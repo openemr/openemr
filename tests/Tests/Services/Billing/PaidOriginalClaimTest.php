@@ -205,20 +205,65 @@ class PaidOriginalClaimTest extends TestCase
         $this->charge('99204', billed: false);
         $insurances = [['provider' => (string) self::PRIMARY]];
 
-        foreach ([[0, true], [1, false], [2, false]] as [$replacementClaim, $found]) {
-            QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid = ?', [self::PID]);
-            $mboId = QueryUtils::sqlInsert(
-                'INSERT INTO form_misc_billing_options (date, pid, user, groupname, authorized, activity, replacement_claim) '
-                . "VALUES (NOW(), ?, 'admin', 'Default', 1, 1, ?)",
-                [self::PID, $replacementClaim]
-            );
+        // A form saved by a user who is not a provider (authorized 0) counts: the claim reads it too.
+        foreach ([[0, 1, true], [1, 1, false], [2, 1, false], [1, 0, false]] as [$replacementClaim, $authorized, $found]) {
+            $this->fileMiscBillingOptions($replacementClaim, $authorized);
 
             $this->assertSame(
                 $found,
-                PaidOriginalClaim::forBillingManagerRow(['mboid' => $mboId] + $this->row(), $insurances, 0) !== null,
-                'replacement_claim ' . $replacementClaim
+                PaidOriginalClaim::forBillingManagerRow($this->row(), $insurances, 0) !== null,
+                'replacement_claim ' . $replacementClaim . ', authorized ' . $authorized
             );
         }
+    }
+
+    public function testADeletedMiscBillingOptionsFormIsNotRead(): void
+    {
+        $this->post(1, self::PRIMARY_SESSION, '92060', 85.00, 'ICNTRICARE01');
+        $this->charge('99204', billed: false);
+        $this->fileMiscBillingOptions(1, 1);
+        QueryUtils::sqlStatementThrowException('UPDATE forms SET deleted = 1 WHERE pid = ?', [self::PID]);
+
+        $this->assertNotNull(
+            PaidOriginalClaim::forBillingManagerRow($this->row(), [['provider' => (string) self::PRIMARY]], 0)
+        );
+    }
+
+    public function testMedicarePartBIsNotFoundAfterItPaidOneLineAndDeniedAnother(): void
+    {
+        $partB = QueryUtils::fetchSingleValue(
+            "SELECT id FROM insurance_type_codes WHERE claim_type = 'MB'",
+            'id'
+        );
+        $this->assertIsNumeric($partB);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE insurance_companies SET ins_type_code = ? WHERE id = ?',
+            [$partB, self::PRIMARY]
+        );
+        $this->post(1, self::PRIMARY_SESSION, '11721', 44.01, 'ICNMEDICARE01');
+        $this->post(2, self::PRIMARY_SESSION, '11720', 0.00, 'ICNMEDICARE01');
+        $this->charge('11720', billed: false);
+
+        $this->assertNull(PaidOriginalClaim::find(self::PID, self::ENC, 1, self::PRIMARY));
+        $this->assertNull(
+            PaidOriginalClaim::forBillingManagerRow($this->row(), [['provider' => (string) self::PRIMARY]], 0)
+        );
+    }
+
+    private function fileMiscBillingOptions(int $replacementClaim, int $authorized): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid = ?', [self::PID]);
+        $mboId = QueryUtils::sqlInsert(
+            'INSERT INTO form_misc_billing_options (date, pid, user, groupname, authorized, activity, replacement_claim) '
+            . "VALUES (NOW(), ?, 'admin', 'Default', ?, 1, ?)",
+            [self::PID, $authorized, $replacementClaim]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO forms (date, encounter, form_name, form_id, pid, user, groupname, authorized, deleted, formdir) '
+            . "VALUES (NOW(), ?, 'Misc Billing Options', ?, ?, 'admin', 'Default', ?, 0, 'misc_billing_options')",
+            [self::ENC, $mboId, self::PID, $authorized]
+        );
     }
 
     /**
@@ -228,7 +273,7 @@ class PaidOriginalClaimTest extends TestCase
      */
     private function row(): array
     {
-        return ['enc_pid' => (string) self::PID, 'enc_encounter' => (string) self::ENC, 'id' => '1', 'billed' => '0', 'mboid' => 0];
+        return ['enc_pid' => (string) self::PID, 'enc_encounter' => (string) self::ENC, 'id' => '1', 'billed' => '0'];
     }
 
     private function charge(string $code, bool $billed, string $codeType = 'CPT4'): void
@@ -273,6 +318,7 @@ class PaidOriginalClaimTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM ar_activity WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException(
             'DELETE FROM ar_session WHERE session_id IN (?, ?)',
             [self::PRIMARY_SESSION, self::FORMER_SESSION]

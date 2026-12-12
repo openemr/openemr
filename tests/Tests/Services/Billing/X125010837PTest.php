@@ -595,6 +595,7 @@ class X125010837PTest extends TestCase
 
     public function testAnOriginalClaimToAPayerThatHasPaidIsLogged(): void
     {
+        $this->makeThePayersCommercial();
         $this->generate();
         $this->assertStringNotContainsString('has already paid on this encounter', $this->log, 'nothing is paid yet');
 
@@ -608,8 +609,19 @@ class X125010837PTest extends TestCase
         );
     }
 
+    public function testAnOriginalClaimToMedicarePartBThatHasPaidIsNotLogged(): void
+    {
+        // The test payers are Medicare Part B, which takes no replacement claim.
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+
+        $this->generate();
+        $this->assertStringNotContainsString('has already paid on this encounter', $this->log);
+    }
+
     public function testAReplacementOrVoidToAPayerThatHasPaidIsNotLogged(): void
     {
+        $this->makeThePayersCommercial();
         $this->postThePrimarysPayment();
         $this->setTheRemitsClaimNumber('ICN2026090100');
         $this->fileMiscBillingOptions(1, '');
@@ -620,11 +632,24 @@ class X125010837PTest extends TestCase
 
     public function testAClaimToTheSecondaryIsNotLoggedForThePrimarysPayment(): void
     {
+        $this->makeThePayersCommercial();
         $this->postThePrimarysPayment();
         $this->setTheRemitsClaimNumber('ICN2026090100');
 
         $this->generate(self::SECONDARY);
         $this->assertStringNotContainsString('has already paid on this encounter', $this->log);
+    }
+
+    /**
+     * The test payers are Medicare Part B, which is never warned about: ins_type_code 17 is
+     * Commercial Insurance Co. (CI).
+     */
+    private function makeThePayersCommercial(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE insurance_companies SET ins_type_code = 17 WHERE id IN (?, ?)',
+            [self::PRIMARY, self::SECONDARY]
+        );
     }
 
     public function testANumberFromAnotherPayersRemitIsNotSent(): void

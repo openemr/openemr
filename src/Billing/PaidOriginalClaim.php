@@ -36,6 +36,7 @@ final readonly class PaidOriginalClaim
     /**
      * The payer's payment on the encounter, if what it paid less what it took back is above
      * zero. Payments posted under a session for a different insurance company are not counted.
+     * Null for Medicare Part B, which takes no replacement claim.
      *
      * @param int $payerLevel 1 primary, 2 secondary, 3 tertiary
      * @param int $payerId    insurance_companies.id
@@ -62,11 +63,23 @@ final readonly class PaidOriginalClaim
             return null;
         }
 
-        $name = QueryUtils::fetchSingleValue(
-            'SELECT name FROM insurance_companies WHERE id = ?',
-            'name',
+        $payer = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT
+                ic.name,
+                t.claim_type
+            FROM insurance_companies AS ic
+            LEFT JOIN insurance_type_codes AS t ON t.id = ic.ins_type_code
+            WHERE ic.id = ?
+            SQL,
             [$payerId]
         );
+        $payer = is_array($payer) ? $payer : [];
+        // Medicare Part B takes no replacement claim: a line it denied goes back as a new claim.
+        if (($payer['claim_type'] ?? null) === 'MB') {
+            return null;
+        }
+        $name = $payer['name'] ?? null;
 
         return new self(
             is_string($name) ? trim($name) : '',
@@ -95,7 +108,7 @@ final readonly class PaidOriginalClaim
      * own billed flag does not speak for the encounter: a charge added beside billed ones is
      * unbilled while the row shown first may not be.
      *
-     * @param array<mixed> $row         the encounter's billing row, with its mboid
+     * @param array<mixed> $row         the encounter's billing row
      * @param array<mixed> $insurances  the patient's insurances on the date of service, primary first
      * @param int          $levelClosed form_encounter.last_level_closed
      */
@@ -112,16 +125,25 @@ final readonly class PaidOriginalClaim
             return null;
         }
 
-        $mboId = $row['mboid'] ?? 0;
-        if (is_numeric($mboId) && (int) $mboId > 0) {
-            $replacement = QueryUtils::fetchSingleValue(
-                'SELECT replacement_claim FROM form_misc_billing_options WHERE id = ?',
-                'replacement_claim',
-                [(int) $mboId]
-            );
-            if (is_numeric($replacement) && (int) $replacement !== 0) {
-                return null;
-            }
+        // The form the claim reads (Claim::getMiscBillingOptions()), whoever saved it.
+        $replacement = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT mbo.replacement_claim
+            FROM forms
+            JOIN form_misc_billing_options AS mbo ON mbo.id = forms.form_id
+            WHERE
+                forms.pid = ?
+                AND forms.encounter = ?
+                AND forms.deleted = 0
+                AND forms.formdir = 'misc_billing_options'
+            ORDER BY forms.date
+            LIMIT 1
+            SQL,
+            'replacement_claim',
+            [(int) $pid, (int) $encounter]
+        );
+        if (is_numeric($replacement) && (int) $replacement !== 0) {
+            return null;
         }
 
         // The dropdown opens on the level being billed, or on the first payer when there is no such level.
