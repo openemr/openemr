@@ -65,6 +65,16 @@ class ModuleManagerListener extends AbstractModuleActionListener
     private function install(mixed $modId, string $currentActionStatus): string
     {
         Schema::ensureTables();
+        // Install is the natural moment to turn the module on: there is nothing
+        // else to do with it, and the next click should be onboarding, not Enable.
+        if (is_numeric($modId) && (int) $modId > 0) {
+            \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
+                "UPDATE `modules` SET `mod_active` = 1, `mod_ui_active` = 1 WHERE `mod_id` = ?",
+                [(int) $modId],
+                true
+            );
+        }
+        self::openOnboarding();
         return $currentActionStatus;
     }
 
@@ -74,7 +84,34 @@ class ModuleManagerListener extends AbstractModuleActionListener
     private function enable(mixed $modId, string $currentActionStatus): string
     {
         Schema::ensureTables();
+        // Nothing else is visible after enabling, so take the user straight to onboarding.
+        self::openOnboarding();
         return $currentActionStatus;
+    }
+
+    /**
+     * Open the onboarding page in a dialog after Install/Enable. The Module Manager
+     * appends its JSON status after this output, so its script cannot parse the reply:
+     * this script clears that leftover text and opens the dialog itself. Without a
+     * dialog helper the page opens in a new tab.
+     */
+    private static function openOnboarding(): void
+    {
+        $url = \OpenEMR\Core\OEGlobalsBag::getInstance()->getWebRoot()
+            . '/interface/modules/custom_modules/oe-module-medex/public/index.php';
+        $urlJson = json_encode($url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $titleJson = json_encode(xl('MedEx Onboarding'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        echo '<script>(function () {'
+            . 'var log = document.getElementById("install_upgrade_log");'
+            . 'if (log) { log.innerHTML = ""; log.style.display = "none"; }'
+            . 'var url = ' . $urlJson . ';'
+            . 'var title = ' . $titleJson . ';'
+            . 'var host = window;'
+            . 'try { if (window.top && typeof window.top.dlgopen === "function") { host = window.top; } } catch (e) {}'
+            . 'if (typeof host.dlgopen === "function") {'
+            . 'host.dlgopen(url, "_blank", "modal-xl", 0, false, title);'
+            . '} else { window.open(url, "_blank"); }'
+            . '})();</script>';
     }
 
     /**
