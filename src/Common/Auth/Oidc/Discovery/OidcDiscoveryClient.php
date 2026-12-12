@@ -197,8 +197,13 @@ final readonly class OidcDiscoveryClient
      */
     private static function assertIssuerUrl(string $issuerUrl): void
     {
-        $uri = self::httpsUri($issuerUrl);
-        if ($uri->getQuery() !== '' || $uri->getFragment() !== '' || $uri->getUserInfo() !== '') {
+        self::httpsUri($issuerUrl);
+        // Read the raw URL: PSR-7 getters return '' for an empty component too,
+        // so `https://idp.example?` would pass a getter check. Neither `?` nor
+        // `#` can appear unencoded in a scheme, host, port or path, and `@`
+        // in the authority marks userinfo.
+        $authority = explode('/', explode('://', $issuerUrl, 2)[1] ?? '', 2)[0];
+        if (str_contains($issuerUrl, '?') || str_contains($issuerUrl, '#') || str_contains($authority, '@')) {
             throw new OidcDiscoveryException('OIDC issuer URL must not have a query, fragment or userinfo');
         }
     }

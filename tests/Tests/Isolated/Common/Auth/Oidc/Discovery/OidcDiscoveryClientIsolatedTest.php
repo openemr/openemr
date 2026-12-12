@@ -204,6 +204,9 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
             'query' => ['https://accounts.example.com?tenant=a'],
             'fragment' => ['https://accounts.example.com#x'],
             'userinfo' => ['https://user@accounts.example.com'],
+            'empty query' => ['https://accounts.example.com?'],
+            'empty fragment' => ['https://accounts.example.com/tenant#'],
+            'empty userinfo' => ['https://@accounts.example.com'],
         ];
     }
 
@@ -222,6 +225,18 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
             $this->assertSame('OIDC issuer URL must not have a query, fragment or userinfo', $failure->getMessage());
         }
         $this->assertCount(0, $this->recorder->sent);
+    }
+
+    public function testIssuerWithAPathIsAccepted(): void
+    {
+        // An @ in the path is not userinfo.
+        $issuer = self::ISSUER . '/realms/team@example';
+        $this->queueDocument($issuer);
+
+        $metadata = $this->client()->getMetadata($issuer);
+
+        $this->assertSame($issuer, $metadata->issuer);
+        $this->assertSame($issuer . '/.well-known/openid-configuration', $this->requestedUrl(0));
     }
 
     /**
