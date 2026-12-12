@@ -19,10 +19,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\E2e;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Enums\NotificationChannel;
-use OpenEMR\Modules\FaxSMS\Enums\ServiceType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -31,90 +29,28 @@ class NotificationCronEmailTest extends TestCase
     private const TEST_EMAIL = 'test-notification-cron@example.com';
     private const NOTIFICATION_HOURS = 24;
 
-    private static bool $functionsLoaded = false;
-
+    private bool $hadTestRun = false;
+    private mixed $previousTestRun = null;
     private int $testPatientPid = 0;
     private int $testEventEid = 0;
 
-    /**
-     * Load the cron script once to define its global functions.
-     *
-     * The script outputs HTML and initializes SMTP services as a side
-     * effect, so we run it in dryrun mode with output buffering.
-     */
     public static function setUpBeforeClass(): void
     {
-        self::markTestSkipped(
-            'Loading rc_sms_notification.php pulls in the full notification '
-            . 'cron pipeline, which requires the faxsms module schema '
-            . '(module_faxsms_credentials etc.), a configured email service, '
-            . 'an authenticated session, and ACL setup. The module is not '
-            . 'installed in the CI database. Re-enable once either the test '
-            . 'env installs the faxsms module or the dedup logic is testable '
-            . 'without require_once-ing the cron script.'
-        );
-
-        if (self::$functionsLoaded) {
-            return;
-        }
-
-        $globals = OEGlobalsBag::getInstance();
-        $faxSmsPath = $globals->getString('fileroot')
+        $faxSmsPath = OEGlobalsBag::getInstance()->getProjectDir()
             . '/interface/modules/custom_modules/oe-module-faxsms';
 
-        // Module source files are not in the main autoloader
+        // Load only the dedup helpers, without initializing the cron's delivery services.
         require_once $faxSmsPath . '/src/Enums/NotificationChannel.php';
-        require_once $faxSmsPath . '/src/Enums/ServiceType.php';
-        require_once $faxSmsPath . '/src/Controller/AppDispatch.php';
-        require_once $faxSmsPath . '/src/Controller/EmailClient.php';
-        require_once $faxSmsPath . '/src/Controller/NotificationTaskManager.php';
-        require_once $faxSmsPath . '/src/BootstrapService.php';
-        require_once $faxSmsPath . '/src/Exception/EmailException.php';
-        require_once $faxSmsPath . '/src/Exception/SmtpNotConfiguredException.php';
-        require_once $faxSmsPath . '/src/Exception/InvalidEmailAddressException.php';
-        require_once $faxSmsPath . '/src/Exception/EmailSendFailedException.php';
-
-        require_once $globals->getString('srcdir') . '/appointments.inc.php';
-
-        // SMTP globals — point at Mailpit so the script initializes
-        $GLOBALS['EMAIL_METHOD'] = 'SMTP';
-        $GLOBALS['SMTP_HOST'] = getenv('OPENEMR_SETTING_SMTP_HOST') ?: 'mailpit';
-        $GLOBALS['SMTP_PORT'] = getenv('OPENEMR_SETTING_SMTP_PORT') ?: '1025';
-        $GLOBALS['SMTP_USER'] = getenv('OPENEMR_SETTING_SMTP_USER') ?: 'openemr';
-        $GLOBALS['SMTP_PASS'] = getenv('OPENEMR_SETTING_SMTP_PASS') ?: 'openemr';
-        $GLOBALS['SMTP_SECURE'] = getenv('OPENEMR_SETTING_SMTP_SECURE') ?: 'none';
-        $GLOBALS['SMTP_Auth'] = getenv('OPENEMR_SETTING_SMTP_Auth') ?: 'TRUE';
-        $GLOBALS['practice_return_email_path'] = 'noreply@openemr.local';
-        $GLOBALS['patient_reminder_sender_name'] = 'OpenEMR Test';
-        $GLOBALS['oe_enable_email'] = true;
-        // AppDispatch::getServiceType() reads the enable flag from the
-        // OEGlobalsBag, not $GLOBALS, and the factory map keys on
-        // ServiceType::EMAIL->value — setting the bag entry is what makes
-        // getApiService('email') resolve to EmailClient.
-        OEGlobalsBag::getInstance()->set('oe_enable_email', ServiceType::EMAIL->value);
-
-        // Session state for ACL check inside the script
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $session->set('authUser', 'admin');
-        $session->set('authUserID', 1);
-        $session->set('site_id', 'default');
-
-        // Dryrun prevents the main loop from sending or updating
-        $_REQUEST['dryrun'] = '1';
-        $_GET['type'] = 'email';
-        $_GET['site'] = 'default';
-
-        ob_start();
-        require_once $faxSmsPath . '/library/rc_sms_notification.php';
-        ob_end_clean();
-
-        self::$functionsLoaded = true;
+        require_once $faxSmsPath . '/library/rc_sms_notification_helpers.php';
     }
 
     protected function setUp(): void
     {
         // The update function reads global $bTestRun — ensure it's off
-        $GLOBALS['bTestRun'] = 0;
+        $globals = OEGlobalsBag::getInstance();
+        $this->hadTestRun = $globals->has('bTestRun');
+        $this->previousTestRun = $globals->get('bTestRun');
+        $globals->set('bTestRun', 0);
 
         $this->insertTestPatient();
         $this->insertTestAppointment();
@@ -122,6 +58,13 @@ class NotificationCronEmailTest extends TestCase
 
     protected function tearDown(): void
     {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->hadTestRun) {
+            $globals->set('bTestRun', $this->previousTestRun);
+        } else {
+            $globals->remove('bTestRun');
+        }
+
         if ($this->testEventEid > 0) {
             QueryUtils::sqlStatementThrowException(
                 'DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?',
@@ -129,10 +72,6 @@ class NotificationCronEmailTest extends TestCase
             );
         }
         if ($this->testPatientPid > 0) {
-            QueryUtils::sqlStatementThrowException(
-                'DELETE FROM notification_log WHERE pid = ? AND pc_eid = ?',
-                [$this->testPatientPid, $this->testEventEid],
-            );
             QueryUtils::sqlStatementThrowException(
                 'DELETE FROM patient_data WHERE pid = ?',
                 [$this->testPatientPid],
@@ -242,18 +181,29 @@ class NotificationCronEmailTest extends TestCase
 
     private function insertTestPatient(): void
     {
-        QueryUtils::sqlStatementThrowException(
-            "INSERT INTO patient_data"
-            . " (fname, lname, email, hipaa_allowemail, hipaa_allowsms, phone_cell, title)"
-            . " VALUES ('TestCron', 'Patient', ?, 'YES', 'YES', '5551234567', 'Mr.')",
-            [self::TEST_EMAIL],
-        );
+        // patient_data.id auto-increments, but pid defaults to zero.
         $pid = QueryUtils::fetchSingleValue(
-            'SELECT MAX(pid) AS v FROM patient_data WHERE email = ?',
-            'v',
-            [self::TEST_EMAIL],
+            'SELECT COALESCE(MAX(pid), 0) + 1 AS next_pid FROM patient_data',
+            'next_pid',
         );
         $this->assertIsNumeric($pid);
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO patient_data (
+                pid,
+                fname,
+                lname,
+                email,
+                hipaa_allowemail,
+                hipaa_allowsms,
+                phone_cell,
+                title
+            ) VALUES (
+                ?, 'TestCron', 'Patient', ?, 'YES', 'YES', '5551234567', 'Mr.'
+            )
+            SQL,
+            [$pid, self::TEST_EMAIL],
+        );
         $this->testPatientPid = (int) $pid;
         $this->assertGreaterThan(0, $this->testPatientPid);
     }
@@ -266,22 +216,20 @@ class NotificationCronEmailTest extends TestCase
         $this->assertIsInt($timestamp);
         $eventDate = date('Y-m-d', $timestamp);
 
-        QueryUtils::sqlStatementThrowException(
-            "INSERT INTO openemr_postcalendar_events"
-            . " (pc_pid, pc_aid, pc_eventDate, pc_endDate,"
-            . "  pc_startTime, pc_endTime, pc_duration, pc_catid,"
-            . "  pc_apptstatus, pc_sendalertemail, pc_sendalertsms,"
-            . "  pc_recurrtype, pc_facility, pc_title)"
-            . " VALUES (?, 1, ?, ?, '12:00:00', '12:30:00', 1800, 5,"
-            . "         '-', 'NO', 'NO', 0, 3, 'Test Notification Cron')",
+        $eid = QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO openemr_postcalendar_events (
+                pc_pid, pc_aid, pc_eventDate, pc_endDate,
+                pc_startTime, pc_endTime, pc_duration, pc_catid,
+                pc_apptstatus, pc_sendalertemail, pc_sendalertsms,
+                pc_recurrtype, pc_facility, pc_title
+            ) VALUES (
+                ?, 1, ?, ?, '12:00:00', '12:30:00', 1800, 5,
+                '-', 'NO', 'NO', 0, 3, 'Test Notification Cron'
+            )
+            SQL,
             [$this->testPatientPid, $eventDate, $eventDate],
         );
-        $eid = QueryUtils::fetchSingleValue(
-            'SELECT MAX(pc_eid) AS v FROM openemr_postcalendar_events WHERE pc_pid = ?',
-            'v',
-            [$this->testPatientPid],
-        );
-        $this->assertIsNumeric($eid);
         $this->testEventEid = (int) $eid;
         $this->assertGreaterThan(0, $this->testEventEid);
     }
