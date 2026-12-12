@@ -308,7 +308,12 @@ class C_Prescription extends Controller
      */
     private function getDrugInteractionDisplayValues(mixed $item): ?array
     {
-        if (!($item instanceof \stdClass) || !is_string($item->comment ?? null)) {
+        if (!($item instanceof \stdClass)) {
+            return null;
+        }
+
+        $comment = $item->comment ?? null;
+        if (!is_string($comment)) {
             return null;
         }
 
@@ -319,12 +324,13 @@ class C_Prescription extends Controller
 
         $firstConcept = $minConcept[0] ?? null;
         $secondConcept = $minConcept[1] ?? null;
-        if (
-            !($firstConcept instanceof \stdClass)
-            || !is_string($firstConcept->name ?? null)
-            || !($secondConcept instanceof \stdClass)
-            || !is_string($secondConcept->name ?? null)
-        ) {
+        if (!($firstConcept instanceof \stdClass) || !($secondConcept instanceof \stdClass)) {
+            return null;
+        }
+
+        $firstDrugName = $firstConcept->name ?? null;
+        $secondDrugName = $secondConcept->name ?? null;
+        if (!is_string($firstDrugName) || !is_string($secondDrugName)) {
             return null;
         }
 
@@ -334,20 +340,22 @@ class C_Prescription extends Controller
         }
 
         $firstInteraction = $interactionPair[0] ?? null;
-        if (
-            !($firstInteraction instanceof \stdClass)
-            || !is_string($firstInteraction->severity ?? null)
-            || !is_string($firstInteraction->description ?? null)
-        ) {
+        if (!($firstInteraction instanceof \stdClass)) {
+            return null;
+        }
+
+        $severity = $firstInteraction->severity ?? null;
+        $description = $firstInteraction->description ?? null;
+        if (!is_string($severity) || !is_string($description)) {
             return null;
         }
 
         return [
-            'comment' => $item->comment,
-            'drug1Name' => $firstConcept->name,
-            'drug2Name' => $secondConcept->name,
-            'severity' => $firstInteraction->severity,
-            'description' => $firstInteraction->description,
+            'comment' => $comment,
+            'drug1Name' => $firstDrugName,
+            'drug2Name' => $secondDrugName,
+            'severity' => $severity,
+            'description' => $description,
         ];
     }
 
