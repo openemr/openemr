@@ -271,6 +271,27 @@ final class LegacyInputNarrowingTest extends TestCase
         self::assertSame([], LegacyInputNarrowing::stringList([]));
     }
 
+    public function testOptionalEventDurationDefaultsToZeroWhenBlankOrOmitted(): void
+    {
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(''));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(null));
+    }
+
+    public function testNonNumericDurationHasNoMinutes(): void
+    {
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes('unknown'));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes([]));
+    }
+
+    public function testEventDurationKeepsAbsoluteMinutesFromTheForm(): void
+    {
+        self::assertSame(30, LegacyInputNarrowing::durationMinutes('30'));
+        self::assertSame(15, LegacyInputNarrowing::durationMinutes('-15'));
+        self::assertSame(5, LegacyInputNarrowing::durationMinutes('05'));
+        self::assertSame(2.5, LegacyInputNarrowing::durationMinutes('-2.5'));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes('0'));
+    }
+
     public function testIntValuePassesThroughInt(): void
     {
         self::assertSame(42, LegacyInputNarrowing::intValue(42));

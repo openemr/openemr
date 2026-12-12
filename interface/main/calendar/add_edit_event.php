@@ -360,7 +360,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
             $tmph += 12;
         }
 
-        $duration = abs($_POST['form_duration']); // fixes #395
+        $duration = \OpenEMR\PostCalendar\LegacyInputNarrowing::durationMinutes(CurrentRequest::get()->request->get('form_duration'));
     }
 
         $starttime = "$tmph:$tmpm:00";

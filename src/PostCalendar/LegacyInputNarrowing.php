@@ -129,6 +129,15 @@ final class LegacyInputNarrowing
     }
 
     /**
+     * The event form can leave duration blank or disable the field entirely.
+     * Keep the absolute value of numeric durations, including zero-padded minutes.
+     */
+    public static function durationMinutes(mixed $value): int|float
+    {
+        return is_numeric($value) ? abs($value + 0) : 0;
+    }
+
+    /**
      * Narrow a mixed value to an int, with an optional default for
      * inputs that aren't int|string-coerceable. Non-empty strings get
      * the PHP `(int)` cast — "12abc" becomes 12, matching the
