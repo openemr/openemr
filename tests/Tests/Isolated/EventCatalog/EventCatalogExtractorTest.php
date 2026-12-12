@@ -12,10 +12,10 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Isolated\Common\EventCatalog;
+namespace OpenEMR\Tests\Isolated\EventCatalog;
 
-use OpenEMR\Common\EventCatalog\EventCatalog;
-use OpenEMR\Common\EventCatalog\EventCatalogExtractor;
+use OpenEMR\EventCatalog\EventCatalog;
+use OpenEMR\EventCatalog\EventCatalogExtractor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;

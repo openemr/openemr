@@ -12,7 +12,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Common\EventCatalog;
+namespace OpenEMR\EventCatalog;
 
 use PhpParser\Error as ParseError;
 use PhpParser\NodeFinder;
@@ -28,7 +28,7 @@ final class EventCatalogExtractor
      * Paths never scanned: third-party, tests, built assets, and generated
      * FHIR/QDM model classes (thousands of files with no events).
      */
-    public const EXCLUDED_PATHS = '#^(vendor/|tests/|node_modules/|public/assets/|src/FHIR/R4/|src/Cqm/Qdm/|gacl/|interface/modules/zend_modules/vendor/)#';
+    public const EXCLUDED_PATHS = '#^(vendor/|tests/|tools/|node_modules/|public/assets/|src/FHIR/R4/|src/Cqm/Qdm/|gacl/|interface/modules/zend_modules/vendor/)#';
 
     /** @var list<string> files that could not be parsed */
     private array $skipped = [];

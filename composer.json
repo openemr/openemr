@@ -244,6 +244,7 @@
     "autoload-dev": {
         "psr-4": {
             "OpenEMR\\": "tests",
+            "OpenEMR\\EventCatalog\\": "tools/event-catalog/src",
             "OpenEMR\\Release\\": "tools/release/src",
             "OpenEMR\\Tests\\Acceptance\\": "tests/Acceptance"
         }

@@ -1,7 +1,7 @@
 # Hand-written notes for docs/events/catalog.md.
 #
 # The catalog is generated from the source by
-#   php bin/console --skip-globals openemr:event-catalog
+#   php tools/event-catalog/bin/generate-event-catalog.php
 # Add a note here when a listener needs a fact the code doesn't show, then
 # regenerate. Keys are fully qualified class names.
 #
