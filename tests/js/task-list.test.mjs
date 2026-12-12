@@ -372,30 +372,6 @@ describe('task list', () => {
         expect(root.querySelector('#task-pid').value).toBe('13');
     });
 
-    test('a note saved while another change redraws the list is not put back as a draft; a refused one is', async () => {
-        page();
-        const win = fakeWindow();
-        win.location.search = '';
-        win.location.href = 'http://x/tasks.php';
-        win.scrollTo = jest.fn();
-        const note = (uuid) => `<form method="post" action="tasks.php" id="n-${uuid}"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${uuid}" /><textarea name="text"></textarea></form>`;
-        const answers = [];
-        win.fetch.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
-        document.getElementById('task-list').insertAdjacentHTML('beforeend', note('a') + note('b'));
-        initTaskList(document, win);
-        document.querySelector('#n-a textarea').value = 'Called back';
-        document.querySelector('#n-b textarea').value = 'Left a message';
-        document.getElementById('n-a').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        document.getElementById('n-b').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-
-        // B's answer, with B turned down, redraws the list while A's is still on its way.
-        answers[1]({ ok: true, url: 'http://x/tasks.php?notice=invalid', text: () => Promise.resolve(`<div id="task-list">${note('a')}${note('b')}</div>`) });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-
-        expect(document.querySelector('#n-a textarea').value).toBe('');
-        expect(document.querySelector('#n-b textarea').value).toBe('Left a message');
-    });
-
     test("a template's retired queue leaves the queue unchosen until the person picks one or None", () => {
         document.body.innerHTML = `<select id="tpl"><option value="">Blank</option><option value="4" data-queue="gone">Old</option></select>
             <select id="task-queue" data-retired="Pick a queue"><option value="">None</option><option value="nursing">n</option></select>`;
@@ -427,62 +403,6 @@ describe('task list', () => {
         const queue = root.querySelector('#task-queue');
         expect(queue.selectedIndex).toBe(-1);
         expect(queue.validationMessage).toBe('Pick a queue');
-    });
-
-    test('a new task refused after another change redrew the list gets its typing and notice back', async () => {
-        page();
-        const win = fakeWindow();
-        win.location.search = '';
-        win.location.href = 'http://x/tasks.php';
-        win.scrollTo = jest.fn();
-        const forms = `<form method="post" action="tasks.php" id="c"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
-            <form method="post" action="tasks.php" id="n"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="b" /><textarea name="text"></textarea></form>`;
-        const answers = [];
-        win.fetch.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
-        document.getElementById('task-list').insertAdjacentHTML('beforeend', forms);
-        initTaskList(document, win);
-        document.querySelector('#c [name="title"]').value = 'Call the lab';
-        document.querySelector('#n textarea').value = 'Left a message';
-        document.getElementById('c').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        document.getElementById('n').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-
-        answers[1]({ ok: true, url: 'http://x/tasks.php?notice=saved', text: () => Promise.resolve(`<div id="task-list">${forms}</div>`) });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(document.querySelector('#c [name="title"]').value).toBe('');
-
-        answers[0]({ ok: true, url: 'http://x/tasks.php?notice=invalid', text: () => Promise.resolve(
-            `<div id="task-list"><div class="alert alert-danger" role="alert">Not saved</div>${forms}</div>`) });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(document.querySelector('#c [name="title"]').value).toBe('Call the lab');
-        expect(document.querySelector('#task-list > .alert').textContent).toBe('Not saved');
-        expect(document.querySelector('#n textarea').value).toBe('');
-    });
-
-    test('a refused new task does not overwrite typing begun in the redrawn form', async () => {
-        page();
-        const win = fakeWindow();
-        win.location.search = '';
-        win.location.href = 'http://x/tasks.php';
-        win.scrollTo = jest.fn();
-        const forms = `<form method="post" action="tasks.php" id="c"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
-            <form method="post" action="tasks.php" id="n"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="b" /><textarea name="text"></textarea></form>`;
-        const answers = [];
-        win.fetch.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
-        document.getElementById('task-list').insertAdjacentHTML('beforeend', forms);
-        initTaskList(document, win);
-        document.querySelector('#c [name="title"]').value = 'Call the lab';
-        document.querySelector('#n textarea').value = 'Left a message';
-        document.getElementById('c').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        document.getElementById('n').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-        answers[1]({ ok: true, url: 'http://x/tasks.php?notice=saved', text: () => Promise.resolve(`<div id="task-list">${forms}</div>`) });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        document.querySelector('#c [name="title"]').value = 'Fax the referral';
-
-        answers[0]({ ok: true, url: 'http://x/tasks.php?notice=invalid', text: () => Promise.resolve(
-            `<div id="task-list"><div class="alert alert-danger" role="alert">Not saved</div>${forms}</div>`) });
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(document.querySelector('#c [name="title"]').value).toBe('Fax the referral');
-        expect(document.querySelector('#task-list > .alert').textContent).toBe('Not saved');
     });
 
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
@@ -526,7 +446,7 @@ describe('task list', () => {
         expect(root.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(true);
     });
 
-    test('a second click sends a change once; a refused change keeps what was typed', async () => {
+    test('one change at a time: while one is on its way the buttons are off and other saves send nothing; a refused change keeps what was typed', async () => {
         page();
         const win = fakeWindow();
         win.location.search = '';
@@ -540,14 +460,20 @@ describe('task list', () => {
         const form = document.getElementById('f');
         form.querySelector('[name="title"]').value = 'Call the lab';
 
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<form method="post" action="tasks.php" id="n"><input type="hidden" name="action" value="note" /><textarea name="text">Left a message</textarea><button type="submit">Add</button></form>');
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        document.getElementById('n').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         expect(win.fetch).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('#n button').disabled).toBe(true);
+        expect(document.getElementById('task-list').getAttribute('aria-busy')).toBe('true');
 
         answer({ ok: true, url: 'http://x/tasks.php?scope=all&notice=invalid', text: () => Promise.resolve(
             '<div id="task-list"><form method="post" action="tasks.php" id="f"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form></div>') });
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(document.querySelector('#f [name="title"]').value).toBe('Call the lab');
+        expect(document.getElementById('task-list').hasAttribute('aria-busy')).toBe(false);
     });
 
     test("a task's panel is asked for with the list's view, so its forms post back to it", () => {

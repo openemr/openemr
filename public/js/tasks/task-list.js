@@ -159,16 +159,14 @@ const KEPT_FORMS = ['create', 'note', 'queues'];
  * its id is a hidden field and its name a read-only one.
  *
  * @param {HTMLElement} root #task-list
- * @param {HTMLFormElement|null|function(HTMLFormElement): boolean} sent the form being sent, or a
- *   test for every form sent and not turned down, whose fields start over
+ * @param {HTMLFormElement|null} sent the form being sent, whose fields start over
  * @returns {{fields: Array<{form: string, name: string, value: string, checked?: boolean}>, checked: string[]}}
  */
 export function draftsOf(root, sent) {
-    const skip = typeof sent === 'function' ? sent : (form) => form === sent;
     const fields = [];
     root.querySelectorAll('form').forEach((form) => {
         const action = hiddenValue(form, 'action');
-        if (skip(form) || !KEPT_FORMS.includes(action)) {
+        if (form === sent || !KEPT_FORMS.includes(action)) {
             return;
         }
         const key = draftKey(form);
@@ -473,10 +471,9 @@ export function isBusy(root, doc) {
  * @param {string} html the whole page the server sent
  * @param {Window} win the page's window
  * @param {string[]} [closing] panels to leave closed, as for a task just marked as new: opening it would see it again
- * @param {{quiet?: boolean, sent?: HTMLFormElement|null|function(HTMLFormElement): boolean}} [options]
- *   quiet: a refresh nobody asked for, so the panels it reopens don't count as activity for the
- *   session timeout, nor mark a task seen; sent: the form whose change this is, or a test for every
- *   form sent and not turned down, whose unsent typing isn't put back
+ * @param {{quiet?: boolean, sent?: HTMLFormElement|null}} [options] quiet: a refresh nobody asked
+ *   for, so the panels it reopens don't count as activity for the session timeout, nor mark a task
+ *   seen; sent: the form whose change this is, the one form whose unsent typing isn't put back
  * @returns {boolean} whether the page had a list to put in
  */
 export function swapIn(root, html, win, closing = [], options = {}) {
@@ -576,18 +573,24 @@ export function applyTemplate(picker, doc) {
 }
 
 /**
- * Shows the notice of a refused change whose list a newer answer already replaced.
+ * Turns off the list's submit buttons while a change is on its way, and marks the list busy.
  *
  * @param {HTMLElement} root #task-list
- * @param {string} html the refused change's page
- * @param {Window} win the page's window
+ * @returns {function(): void} turns back on the buttons it turned off, and clears the mark
  */
-function showRefusal(root, html, win) {
-    const Parser = win.DOMParser || DOMParser;
-    const alert = new Parser().parseFromString(html, 'text/html').querySelector('#task-list > .alert[role="alert"]');
-    if (alert) {
-        root.prepend(root.ownerDocument.importNode(alert, true));
-    }
+export function holdButtons(root) {
+    const held = [...root.querySelectorAll('button:not([type]), button[type="submit"], input[type="submit"]')]
+        .filter((button) => !button.disabled);
+    held.forEach((button) => {
+        button.disabled = true;
+    });
+    root.setAttribute('aria-busy', 'true');
+    return () => {
+        held.forEach((button) => {
+            button.disabled = false;
+        });
+        root.removeAttribute('aria-busy');
+    };
 }
 
 /**
@@ -643,14 +646,12 @@ function enhanceSelects(root, win) {
  * @param {Window} win the page's window
  * @param {string} url the page to fetch
  * @param {RequestInit} init how to fetch it
- * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement, submitted?: WeakSet<HTMLFormElement>, typed?: {fields: Array<object>, checked: string[]}}} [options]
+ * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement}} [options]
  *   panels to leave closed; for a refresh nobody asked for, the page to check again before putting
  *   the list in, so a draft begun meanwhile is kept (it also goes quietly, not counting as activity
- *   for the session timeout); whether a newer request has started since, so this older answer is
- *   dropped; the form whose change this is; and the forms sent and not turned down, from which
- *   this answer takes the sent form back out if the server turned it down; and what was typed in
- *   the sent form, to put back if the server turned it down after a newer change redrew the list
- *   and no one has typed in its replacement since
+ *   for the session timeout); whether a change has been sent since, so this older answer is
+ *   dropped; and the form whose change this is, whose typing starts over unless the server
+ *   turned the change down
  * @returns {Promise<boolean>} whether the list was put in place
  */
 async function refreshFrom(root, win, url, init, options = {}) {
@@ -660,32 +661,15 @@ async function refreshFrom(root, win, url, init, options = {}) {
         throw new Error('task list ' + response.status);
     }
     const html = await response.text();
-    // A change the server turned down keeps what was typed in its form, to correct and send again;
-    // one it took is no draft any more, whichever answer redraws the list.
-    const notice = response.url ? new URL(response.url, win.location.href).searchParams.get('notice') : null;
-    const refused = REFUSED.includes(notice || '') && options.sent !== undefined;
-    if (refused) {
-        options.submitted?.delete(options.sent);
-    }
     if (options.stale && options.stale()) {
-        // A refusal a newer change overtook still reaches the person: its notice shows, and what was
-        // typed goes back into its form if a redraw has replaced it meanwhile.
-        if (refused) {
-            // Only into a form left untouched since: newer typing there wins over the refused change.
-            const key = draftKey(options.sent);
-            if (options.typed && options.sent.isConnected === false && !draftsOf(root, null).fields.some((field) => field.form === key)) {
-                applyDrafts(root, options.typed);
-            }
-            showRefusal(root, html, win);
-        }
         return false;
     }
     if (options.unlessBusy && isBusy(root, options.unlessBusy)) {
         return false;
     }
-    const sent = options.submitted
-        ? (form) => options.submitted.has(form)
-        : (REFUSED.includes(notice || '') ? null : options.sent || null);
+    // A change the server turned down keeps what was typed in its form, to correct and send again.
+    const notice = response.url ? new URL(response.url, win.location.href).searchParams.get('notice') : null;
+    const sent = REFUSED.includes(notice || '') ? null : options.sent || null;
     if (!swapIn(root, html, win, options.closing || [], { quiet: options.unlessBusy !== undefined, sent })) {
         throw new Error('task list missing');
     }
@@ -732,16 +716,14 @@ export function initTaskList(doc, win) {
     // so a slow refresh can't put back the list as it was before a save; no refresh starts while a
     // change is on its way.
     let latest = 0;
+    // One change at a time: while one is on its way, the list's buttons are off and another submit
+    // sends nothing. Each change's answer is then the one that redraws the list, so what the person
+    // typed is never lost to, or restored over, another change's answer.
     let sending = 0;
     const since = () => {
         const mine = latest;
         return () => mine !== latest;
     };
-
-    // The forms on their way to the server: a second click on one sends nothing more.
-    const inFlight = new WeakSet();
-    // The forms sent and not turned down: no redraw, theirs or another's, keeps their typing.
-    const submitted = new WeakSet();
 
     // Changes post in the background and the list redraws in place; without fetch, the form posts as usual.
     root.addEventListener('submit', (event) => {
@@ -755,11 +737,9 @@ export function initTaskList(doc, win) {
             return;
         }
         event.preventDefault();
-        if (inFlight.has(form)) {
+        if (sending > 0) {
             return;
         }
-        inFlight.add(form);
-        submitted.add(form);
         const FormDataClass = win.FormData || FormData;
         const body = new FormDataClass(form, event.submitter);
         // Marking tasks as new closes their panels: reopening one would see the task again.
@@ -772,11 +752,12 @@ export function initTaskList(doc, win) {
         const target = new URL(form.getAttribute('action') || '', win.location.href).href;
         latest++;
         sending++;
-        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form, submitted, typed: { fields: draftsOf(root, (other) => other !== form).fields, checked: [] } })
+        const paused = holdButtons(root);
+        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form })
             .finally(() => {
                 sending--;
-                // Settled either way, so a refused change can be corrected and sent again.
-                inFlight.delete(form);
+                // The redraw brings new buttons; a list left in place gets its own back.
+                paused();
             })
             .catch(() => {
                 // The change may have been saved before the failure, so it isn't posted again:
