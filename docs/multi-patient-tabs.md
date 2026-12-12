@@ -196,6 +196,21 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - `main_screen.php` still accepts the old new-window post (`patientID`);
   nothing in core sends it any more.
 
+## Next phase (after the tabs prototype): saving from hidden patient tabs
+
+Brady, 2026-12-12: hammer out the tabs prototype first, then work out how to
+let work in a hidden (parked) patient tab save safely — e.g. an autosave that
+fires after the user switched patients. Today the guard refuses those
+requests (409), so nothing is lost or mis-filed, but the save does not happen.
+
+Candidate approach: instead of refusing a request that names a non-active
+patient tab, the guard gives that one request the tab's own pid and
+encounter (in memory only; the core session is read-only by default, so the
+session's main patient is unchanged). The request then acts on the patient
+whose page sent it. Needs: no session writes during such a request (or a
+refusal if it tries, e.g. a `setPid()`), audit logging of the tab's
+patient, and a decision on whether reads are allowed the same way.
+
 ## Open questions
 
 - Which existing tabs are global vs patient-owned (needs a full list of menu
