@@ -6158,7 +6158,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 13,
+    'count' => 12,
     'path' => __DIR__ . '/../../sql_patch.php',
 ];
 $ignoreErrors[] = [

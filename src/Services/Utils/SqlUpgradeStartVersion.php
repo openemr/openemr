@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Picks the upgrade file a browser-started database upgrade begins from.
+ * Picks the upgrade files a browser-started database upgrade may begin from.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,24 +18,25 @@ final class SqlUpgradeStartVersion
 {
     /**
      * The newest upgrade file that starts at or below the database's
-     * recorded version. Starting there re-runs the file that produced a
-     * development build's schema and never skips a file the database lacks.
+     * recorded version, then the file before it, newest first.
+     *
+     * A release database starts at the first. A development database
+     * records the version it was heading toward, so its missing changes
+     * may sit in the file before. Neither choice skips a file the
+     * database lacks.
      *
      * @param list<string> $available start versions of the upgrade files, such as "8.6.0" for 8_6_0-to-8_7_0_upgrade.sql
      * @param string $installed the database's recorded version, such as "8.6.0"
+     * @return list<string> at most two start versions
      */
-    public static function select(array $available, string $installed): ?string
+    public static function choices(array $available, string $installed): array
     {
-        $selected = null;
-        foreach ($available as $version) {
-            if (version_compare($version, $installed, '>')) {
-                continue;
-            }
-            if ($selected === null || version_compare($version, $selected, '>')) {
-                $selected = $version;
-            }
-        }
+        $eligible = array_values(array_filter(
+            $available,
+            static fn(string $version): bool => version_compare($version, $installed, '<='),
+        ));
+        usort($eligible, static fn(string $a, string $b): int => version_compare($b, $a));
 
-        return $selected;
+        return array_slice($eligible, 0, 2);
     }
 }

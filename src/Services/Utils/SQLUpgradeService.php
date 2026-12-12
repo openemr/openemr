@@ -34,7 +34,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private $renderOutputToScreen = true;
     private $throwExceptionOnError = false;
     private $outputBuffer = [];
-    private $failureCount = 0;
+    private int $failureCount = 0;
 
     public function __construct()
     {
@@ -75,6 +75,14 @@ class SQLUpgradeService implements ISQLUpgradeService
         return $this;
     }
 
+    /**
+     * Statements that failed across every file this instance has run.
+     * Upgrading continues past a failure unless exceptions are on.
+     */
+    public function getFailureCount(): int
+    {
+        return $this->failureCount;
+    }
 
     private function flush()
     {

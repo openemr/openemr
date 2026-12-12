@@ -73,10 +73,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 // sql_upgrade.php includes this file only when the access controls are behind.
 $aclVersionService = new VersionService();
-if (!PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclVersionService->fetch())->acl) {
+$aclPendingUpgrades = PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclVersionService->fetch());
+if (!$aclPendingUpgrades->acl) {
     (new Response(ServiceContainer::getTwig()->render(
         'core/upgrade-not-needed.html.twig',
-        ['siteId' => SessionWrapperFactory::getInstance()->getActiveSession()->get('site_id')],
+        [
+            'siteId' => SessionWrapperFactory::getInstance()->getActiveSession()->get('site_id'),
+            'databaseUpgradeNeeded' => $aclPendingUpgrades->database,
+        ],
     )))->send();
     return;
 }
@@ -88,7 +92,8 @@ if (empty($acl_version)) {
 
 // Installs from 8.2.0 through 8.4.x hold two Clinicians 'write' ACLs. Merge
 // them before any block below looks that ACL up.
-$merged_acl_ids = (new DuplicateAclMerger(new GaclApi()))->merge('Clinicians', 'write');
+$duplicateAclMerger = new DuplicateAclMerger(new GaclApi());
+$merged_acl_ids = $duplicateAclMerger->merge('Clinicians', 'write');
 if ($merged_acl_ids !== []) {
     echo 'Merged ' . count($merged_acl_ids) . ' duplicate Clinicians group write ACL(s).</BR>';
 }
@@ -941,6 +946,12 @@ if ($acl_version < $upgrade_acl) {
 }
 */
 
-//All done
-AclExtended::setAclVersion($acl_version);
-echo "DONE upgrading access controls";
+// A duplicate the merge could not fold in leaves the version behind, so the
+// next upgrade tries the merge again.
+if ($duplicateAclMerger->pending('Clinicians', 'write') === []) {
+    AclExtended::setAclVersion($acl_version);
+    $aclUpgradeOutcome = 'DONE upgrading access controls';
+} else {
+    $aclUpgradeOutcome = xlt('A duplicate Clinicians write ACL could not be merged, so the access control version was not updated. Run the upgrade again.');
+}
+echo $aclUpgradeOutcome;

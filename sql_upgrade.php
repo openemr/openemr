@@ -178,9 +178,10 @@ if (!$isCli && !$pendingUpgrades->any()) {
     return;
 }
 
-// The command line takes --from=VERSION. A browser upgrade always starts at
-// the version the database records, so a form post can't replay or skip files.
-$webStartVersion = SqlUpgradeStartVersion::select(array_keys($versions), $initialDbHumanVersion);
+// The command line takes --from=VERSION. A browser upgrade starts at one of
+// the versions chosen from the database's record, so a form post can't replay
+// or skip files.
+$webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
 
 CsrfUtils::setupCsrfKey($session);
 
@@ -462,9 +463,9 @@ header('Content-type: text/html; charset=utf-8');
                     <label><?php echo xlt("Please select the prior release you are converting from"); ?>:</label>
                     <select class='mx-3 form-control' name='form_old_version' onchange="setWarnings(this)">
                         <?php
-                        // Offer only the version the upgrade will start from.
-                        if ($webStartVersion !== null) {
-                            echo '<option value="' . attr($webStartVersion) . '" selected>' . text($webStartVersion) . '</option>' . PHP_EOL;
+                        // Offer only the versions the upgrade may start from.
+                        foreach ($webStartVersions as $index => $startVersion) {
+                            echo '<option value="' . attr($startVersion) . '"' . ($index === 0 ? ' selected' : '') . '>' . text($startVersion) . '</option>' . PHP_EOL;
                         }
                         ?>
                     </select>
@@ -505,8 +506,9 @@ header('Content-type: text/html; charset=utf-8');
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
                 <?php
-                $formSubmitted = CurrentRequest::get()->request->getString('form_submit') !== '';
-                $form_old_version = $cliFromVersion ?? ($formSubmitted ? $webStartVersion : null);
+                $postedStartVersion = CurrentRequest::get()->request->getString('form_old_version');
+                $form_old_version = $cliFromVersion
+                    ?? (in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null);
                 if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
                         if (strcmp($version, $form_old_version) < 0) {
@@ -565,28 +567,38 @@ header('Content-type: text/html; charset=utf-8');
                         echo '<br />' . PHP_EOL;
                     }
 
-                    $currentVersion = $versionService->fetch();
-                    $desiredVersion = $currentVersion;
-                    $desiredVersion['v_database'] = $v_database;
-                    $desiredVersion['v_tag'] = $v_tag;
-                    $desiredVersion['v_realpatch'] = $v_realpatch;
-                    $desiredVersion['v_patch'] = $v_patch;
-                    $desiredVersion['v_minor'] = $v_minor;
-                    $desiredVersion['v_major'] = $v_major;
+                    $failureCount = $sqlUpgradeService->getFailureCount();
+                    if ($failureCount > 0) {
+                        // Leave the version behind so the upgrade can run again
+                        // once the failed statements are fixed.
+                        $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
+                            . xlt('The database version was not updated. Fix the errors shown above, then run the upgrade again.') . '</p>';
+                    } else {
+                        $currentVersion = $versionService->fetch();
+                        $desiredVersion = $currentVersion;
+                        $desiredVersion['v_database'] = $v_database;
+                        $desiredVersion['v_tag'] = $v_tag;
+                        $desiredVersion['v_realpatch'] = $v_realpatch;
+                        $desiredVersion['v_patch'] = $v_patch;
+                        $desiredVersion['v_minor'] = $v_minor;
+                        $desiredVersion['v_major'] = $v_major;
 
-                    $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
-                    $line = "Updating version indicators";
+                        $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
+                        $line = "Updating version indicators";
 
-                    if ($canRealPatchBeApplied) {
-                        $line = $line . ". " . xlt("Patch was also installed, updating version patch indicator");
+                        if ($canRealPatchBeApplied) {
+                            $line = $line . ". " . xlt("Patch was also installed, updating version patch indicator");
+                        }
+
+                        echo "<p class='text-success'>" . $line . "...</p><br />\n";
+                        $versionService->update($desiredVersion);
+
+                        $outcome = "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
                     }
 
-                    echo "<p class='text-success'>" . $line . "...</p><br />\n";
-                    $versionService->update($desiredVersion);
-
-                    echo "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>\n";
+                    echo $outcome . PHP_EOL;
                     echo "</div></body></html>\n";
-                    exit();
+                    exit($isCli && $failureCount > 0 ? 1 : 0);
                 }
                 ?>
             </div>

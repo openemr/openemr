@@ -79,7 +79,7 @@ $sqlUpgradeService = new SQLUpgradeService();
 
 
     <?php
-    upgradeFromSqlFile('patch.sql');
+    $sqlUpgradeService->upgradeFromSqlFile('patch.sql');
     flush();
 
     echo "<br /><p class='text-success'>Updating UUIDs (this could take some time)<br />\n";
@@ -108,24 +108,33 @@ $sqlUpgradeService = new SQLUpgradeService();
         }
     }
 
-    $currentVersion = $versionService->fetch();
-    $desiredVersion = $currentVersion;
-    $desiredVersion['v_database'] = $v_database;
-    $desiredVersion['v_tag'] = $v_tag;
-    $desiredVersion['v_realpatch'] = $v_realpatch;
-    $desiredVersion['v_patch'] = $v_patch;
-    $desiredVersion['v_minor'] = $v_minor;
-    $desiredVersion['v_major'] = $v_major;
+    $failureCount = $sqlUpgradeService->getFailureCount();
+    if ($failureCount > 0) {
+        // Leave the patch level behind so the patch can run again once the
+        // failed statements are fixed.
+        $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
+            . xlt('The database version was not updated. Fix the errors shown above, then run the patch again.') . '</p>';
+    } else {
+        $currentVersion = $versionService->fetch();
+        $desiredVersion = $currentVersion;
+        $desiredVersion['v_database'] = $v_database;
+        $desiredVersion['v_tag'] = $v_tag;
+        $desiredVersion['v_realpatch'] = $v_realpatch;
+        $desiredVersion['v_patch'] = $v_patch;
+        $desiredVersion['v_minor'] = $v_minor;
+        $desiredVersion['v_major'] = $v_major;
 
-    $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
-    if ($canRealPatchBeApplied) {
-        echo '<p style="font-weight:bold; text-align:left;">',xlt('Updating version indicators'),'...</p>';
-        $versionService->update($desiredVersion);
+        $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
+        if ($canRealPatchBeApplied) {
+            echo '<p style="font-weight:bold; text-align:left;">',xlt('Updating version indicators'),'...</p>';
+            $versionService->update($desiredVersion);
+        }
+
+        $outcome = '<p style="text-align:center; font-size:1.8em;">' . xlt('Database Patch') . ' ' . text($desiredVersion['v_realpatch']) . ' ' . xlt('finished') . '.</p>'
+            . '<p style="text-align:center; font-size:1.8em;">OpenEMR ' . xlt('Version') . ' = ' . text($EMRversion . '(' . $desiredVersion['v_realpatch'] . ')') . '.</p>';
     }
 
-    echo '<p style="text-align:center; font-size:1.8em;">',xlt('Database Patch'),' ',text($desiredVersion['v_realpatch']),' ',xlt('finished'),'.</p>';
-
-    echo '<p style="text-align:center; font-size:1.8em;">OpenEMR ',xlt('Version'),' = ',text($EMRversion . '(' . $desiredVersion['v_realpatch'] . ')'),'.</p>';
+    echo $outcome;
 
     echo '<p><a style="border-radius: 10px; padding:5px; width:200px; margin:0 auto; background-color:green; color:white; font-weight:bold; display:block; text-align:center;" href="index.php?site=',attr($session->get('site_id')) . '">',xlt('Log in'),'</a></p>';
 
