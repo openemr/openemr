@@ -119,6 +119,19 @@ final class ClaimPosting
                 $this->issue(ClaimIssue::ClaimIdAmbiguous);
             }
         }
+        // The claim id names one patient and encounter; the line control numbers the payer
+        // returned (the billing.id of each line) must not name another.
+        $lineControlMismatch = !$inverror
+            && LineControlNumbers::nameAnotherClaim($claim->lineControlNumbers(), $pid, $encounter);
+        if ($lineControlMismatch) {
+            $inverror = true;
+            $this->issue(ClaimIssue::LineControlMismatch);
+            $invnumber = $claim->ourClaimId;
+            $pid = 0;
+            $encounter = 0;
+            $codes = [];
+            $encounterRow = [];
+        }
 
         // The level the payer processed the claim at.
         $csc = $claim->claimStatusCode;
@@ -142,7 +155,9 @@ final class ClaimPosting
 
         $this->message(ReportStyle::Info, "Claim status $csc: " . (BillingUtilities::CLAIM_STATUS_CODES_CLP02[$csc] ?? ''));
 
-        if ($inverror && $ambiguousClaimId === true) {
+        if ($lineControlMismatch) {
+            $this->message(ReportStyle::Error, "The following claim's line control numbers belong to another patient or visit; it was not posted");
+        } elseif ($inverror && $ambiguousClaimId === true) {
             $this->message(ReportStyle::Error, "The following claim's ID has no separator and fits more than one patient; it was not posted");
         } elseif ($inverror) {
             $this->message(ReportStyle::Error, "The following claim is not in our database");
@@ -166,7 +181,13 @@ final class ClaimPosting
                 }
                 $codeValue = implode(',', $reasons);
                 // A re-posted ERA must not add the same denial again.
-                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
+                $encounterDate = $encounterRow['date'] ?? null;
+                $denialDos = $serviceDate !== ''
+                    ? $serviceDate
+                    : (is_string($encounterDate) ? substr($encounterDate, 0, 10) : '');
+                if (!$this->checkPosting->payerOnClaim($pid, $encounter, $denialDos)) {
+                    $this->message(ReportStyle::Error, "This payer was not billed for the claim and does not cover the patient on the date of service; denial not recorded");
+                } elseif ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
                     $this->message(ReportStyle::Error, "Denial already recorded for this claim; not recorded again");
                 } else {
                     // process_file holds the reasons: a denial has no file name.

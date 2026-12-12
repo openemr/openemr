@@ -307,6 +307,38 @@ final class EraCheckPosting
         return is_numeric($count) && (int) $count > 0;
     }
 
+    /**
+     * Whether the payer the ERA is posted for has to do with the claim: the encounter was
+     * billed to it, or it covers the patient on the date of service. With no payer chosen
+     * (EOB Posting - Search) there is nothing to compare, and a person is reading the ERA.
+     */
+    public function payerOnClaim(int $pid, int $encounter, string $dateOfService): bool
+    {
+        if ($this->payerId === '') {
+            return true;
+        }
+        $billed = QueryUtils::fetchRecords(
+            'SELECT 1 FROM claims WHERE patient_id = ? AND encounter_id = ? AND payer_id = ? LIMIT 1',
+            [$pid, $encounter, $this->payerId]
+        );
+        if ($billed !== []) {
+            return true;
+        }
+        return QueryUtils::fetchRecords(
+            <<<'SQL'
+            SELECT 1
+            FROM insurance_data
+            WHERE
+                pid = ?
+                AND provider = ?
+                AND (date <= ? OR date IS NULL)
+                AND (date_end >= ? OR date_end IS NULL)
+            LIMIT 1
+            SQL,
+            [$pid, $this->payerId, $dateOfService, $dateOfService]
+        ) !== [];
+    }
+
     private function claimHasPostings(int $pid, int $encounter, string $checkNumber, string $checkDate): bool
     {
         [$bare, $era] = self::references($checkNumber);

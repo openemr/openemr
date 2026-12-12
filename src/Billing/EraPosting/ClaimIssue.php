@@ -20,6 +20,8 @@ enum ClaimIssue
     case ClaimNotFound;
     /** The claim id came back without its separator and fits more than one patient. With ClaimNotFound. */
     case ClaimIdAmbiguous;
+    /** The line control numbers the payer returned are charges of another patient or encounter. Nothing posted. */
+    case LineControlMismatch;
     /** This check already posted to the claim in an earlier run. Nothing posted. */
     case AlreadyPosted;
     /** Claim status 4. The denial is recorded on the claim; nothing posted. */
