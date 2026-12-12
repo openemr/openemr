@@ -792,8 +792,16 @@ if [ "$1" = "disable-ldap" ]; then
 fi
 
 if [ "$1" = "xdebug-log" ]; then
-    echo "Generating xdebug error log"
-    cat /tmp/xdebug.log
+    # xdebug writes its diagnostics to stderr (xdebug.log is unset in
+    # xdebug.sh because Alpine 3.25's php85-pecl-xdebug 3.5.3 SIGILLs
+    # whenever xdebug.log is set to any value). mod_php tees PHP stderr
+    # into apache's error log, so pull xdebug lines from there.
+    echo "Generating xdebug error log (from apache error log — xdebug writes to stderr)"
+    if [ -r /var/log/apache2/error.log ]; then
+        grep -iE 'xdebug|\[Step Debug\]' /var/log/apache2/error.log || echo "(no xdebug activity logged)"
+    else
+        echo "/var/log/apache2/error.log not readable"
+    fi
 fi
 
 if [ "$1" = "list-xdebug-profiles" ]; then
