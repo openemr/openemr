@@ -96,18 +96,18 @@
                 return;
             }
 
-            let options = container.querySelectorAll("[data-option-id]");
-            let inputText = [];
-            if (options && options.length) {
-                options.forEach(function(item) { inputText.push(item.dataset.optionId); });
-            }
             let sortOrderInput = _widget.widgetContainer.querySelector('.gbl-field-multi-sorted-list-value');
             if (!sortOrderInput) {
                 console.error("Failed to find DOM Node with class .gbl-field-multi-sorted-list-value for widget " + WIDGET_NAME);
                 return;
             }
-            sortOrderInput.value = inputText.join(";");
-            console.log("sortOrderInput is now '", sortOrderInput.value, ",");
+            const options = container.querySelectorAll('[data-option-id]');
+            const sortOrder = Array.from(options, item => item.dataset.optionId).join(';');
+            if (sortOrderInput.value !== sortOrder) {
+                sortOrderInput.value = sortOrder;
+                // Let the user settings form clear the Default checkbox.
+                sortOrderInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         }
 
         _widget.addSelectedListOption = function(event) {
