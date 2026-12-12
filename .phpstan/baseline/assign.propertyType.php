@@ -1226,5 +1226,10 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/Controllers/Interface/Forms/Observation/ObservationControllerTest.php',
 ];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Tests\\\\Unit\\\\Forms\\\\EyeMag\\\\EyeMagDatabaseWorkflowsTest\\:\\:\\$savedListOptions \\(array\\<int, array\\>\\) does not accept array\\<int\\|string, array\\>\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Unit/Forms/EyeMag/EyeMagDatabaseWorkflowsTest.php',
+];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

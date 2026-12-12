@@ -1215,10 +1215,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
         $parts = array_map(
-            static fn($part) => CodeTypeResolver::normalize($part),
+            static fn($part): string => CodeTypeResolver::normalize($part),
             explode(';', EyeFormData::text($_POST['code'] ?? ''))
         );
-        $diagnosis = implode(';', array_filter($parts, static fn($part) => $part !== ''));
+        $diagnosis = implode(';', array_filter($parts, static fn($part): bool => $part !== ''));
         $query = "UPDATE lists SET diagnosis = ? WHERE id = ?";
         sqlStatement($query, [$diagnosis, $_POST['issue']]);
         exit;

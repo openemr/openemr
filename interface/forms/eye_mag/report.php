@@ -1791,18 +1791,18 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
             }
             return false;
         };
-        if ($hasAdditionalValues($additionalEyeFields) || $hasAdditionalValues($additionalOtherFields)) {
+    if ($hasAdditionalValues($additionalEyeFields) || $hasAdditionalValues($additionalOtherFields)) {
+        ?>
+            <?php
+            ob_start();
+            ReportRenderer::zoneHeading(xl('Additional Findings'), (bool) $PDF_OUTPUT);
             ?>
-                <?php
-                ob_start();
-                ReportRenderer::zoneHeading(xl('Additional Findings'), (bool) $PDF_OUTPUT);
-                ?>
-                        <?php if ($ACT == 'on' and $MOTILITYNORMAL == 'on') { ?>
+                    <?php if ($ACT == 'on' and $MOTILITYNORMAL == 'on') { ?>
                                 <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                             <?php echo xlt('Orthophoric'); ?>
               </span>
                             <?php } ?>
-                            <?php if ($hasAdditionalValues($additionalEyeFields)) { ?>
+                        <?php if ($hasAdditionalValues($additionalEyeFields)) { ?>
                             <table class="report_section report-additional report-bilateral">
                                 <?php ReportRenderer::rlHeader((bool) $PDF_OUTPUT); ?>
                                 <?php
@@ -2081,7 +2081,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             <?php } ?>
                 <?php $additionalSection = EyeFormData::text(ob_get_clean()); ?>
                 <?php
-        } ?>
+    } ?>
         <!-- end of Other exam -->
         <!-- start of the Retina exam -->
         <?php

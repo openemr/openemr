@@ -222,6 +222,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Services/Globals/UserSettingsService.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Instantiated class Lcobucci\\\\JWT\\\\Validation\\\\Constraint\\\\PermissiveValidAt not found\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Services/JWTClientAuthenticationService.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Services\\\\Search\\\\DateSearchField\\:\\:\\$dateType has unknown class OpenEMR\\\\Services\\\\Search\\\\Tracks as its type\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Search/DateSearchField.php',

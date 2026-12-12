@@ -16,6 +16,7 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -33,7 +34,6 @@ use OpenEMR\Forms\EyeMag\RefType;
 use OpenEMR\Forms\EyeMag\RxType;
 use OpenEMR\Pdf\Config_Mpdf;
 use OpenEMR\Services\FacilityService;
-use Mpdf\Mpdf;
 use Symfony\Component\HttpFoundation\Response;
 
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -137,11 +137,13 @@ $pdCandidates = [];
 // never a binocular distance.
 foreach (['BPDD','BPDN','ARBPDD','MRBPDD','CRBPDD','CTLBPDD'] as $pdKey) {
     $v = trim(EyeFormData::text($data[$pdKey] ?? ''));
-    if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
+    if ($v !== '' && is_numeric($v)) {
+        $pdCandidates[] = (float)$v; }
 }
 foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN'],['ODPDMeasured','OSPDMeasured']] as $pair) {
     $a = trim(EyeFormData::text($data[$pair[0]] ?? '')); $b = trim(EyeFormData::text($data[$pair[1]] ?? ''));
-    if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
+    if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) {
+        $pdCandidates[] = (float)$a + (float)$b; }
 }
 $pdCandidates = array_values(array_unique($pdCandidates));
 $pdHighestRecorded = count($pdCandidates) > 1;
@@ -221,9 +223,11 @@ if ($postedTreatPicked !== []) {
         // save_pdf with no selected treatment checkboxes means none selected.
         $hasTreatField = false;
         foreach (array_keys(CurrentRequest::get()->request->all()) as $k) {
-            if (str_starts_with(EyeFormData::text($k), 'LENS_TREATMENTS_')) { $hasTreatField = true; break; }
+            if (str_starts_with(EyeFormData::text($k), 'LENS_TREATMENTS_')) {
+                $hasTreatField = true; break; }
         }
-        if ($hasTreatField) { $LENS_TREATMENTS = ''; }
+        if ($hasTreatField) {
+            $LENS_TREATMENTS = ''; }
     }
 }
 $hasPostedLensTreatments = $postedTreatPicked !== [] || CurrentRequest::get()->request->has('LENS_TREATMENTS');
@@ -236,11 +240,13 @@ $wearPdRows = QueryUtils::fetchRecords(
 foreach ($wearPdRows as $wearPdRow) {
     foreach (['BPDD','BPDN'] as $pdKey) {
         $v = trim(EyeFormData::text($wearPdRow[$pdKey] ?? ''));
-        if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
+        if ($v !== '' && is_numeric($v)) {
+            $pdCandidates[] = (float)$v; }
     }
     foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN']] as $pair) {
         $a = trim(EyeFormData::text($wearPdRow[$pair[0]] ?? '')); $b = trim(EyeFormData::text($wearPdRow[$pair[1]] ?? ''));
-        if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
+        if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) {
+            $pdCandidates[] = (float)$a + (float)$b; }
     }
 }
 $pdCandidates = array_values(array_unique($pdCandidates));
@@ -254,10 +260,10 @@ if ($pdCandidates !== []) {
     $CTLODQUANTITY ??= '';
     $CTLOSQUANTITY ??= '';
 
-    if (!isset($refType) || !in_array($refType, [RefType::W, RefType::OR], true)) {
-        $ODMPDD = $ODPDMeasured;
-        $OSMPDD = $OSPDMeasured;
-    }
+if (!isset($refType) || !in_array($refType, [RefType::W, RefType::OR], true)) {
+    $ODMPDD = $ODPDMeasured;
+    $OSMPDD = $OSPDMeasured;
+}
     $BPDD = trim(EyeFormData::text($data['BPDD']));
 if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSMPDD'] ?? null)) {
     $BPDD = rtrim(rtrim(number_format(EyeFormData::number($data['ODMPDD']) + EyeFormData::number($data['OSMPDD']), 2, '.', ''), '0'), '.');
@@ -275,9 +281,9 @@ if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSM
 
     // For save_pdf requests, populate patient data from the request if the
     // session/form data wasn't loaded (no form data query ran).
-    if (!$pat_data) {
-        $pat_data = QueryUtils::querySingleRow("SELECT * FROM patient_data where pid=?", [$pid]) ?: [];
-    }
+if (!$pat_data) {
+    $pat_data = QueryUtils::querySingleRow("SELECT * FROM patient_data where pid=?", [$pid]) ?: [];
+}
     $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter ?? 0);
 
     $practice_data = $facilityService->getPrimaryBusinessEntity();
@@ -362,9 +368,9 @@ if ((CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->g
 }
 
     $isPdfRequest = (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1';
-    if (!$isPdfRequest) {
-        formHeader("OpenEMR Eye: " . text($prov_data['facility']));
-    }
+if (!$isPdfRequest) {
+    formHeader("OpenEMR Eye: " . text($prov_data['facility']));
+}
 
 // Pre-initialize variables that the REFTYPE branches below populate selectively.
 // Each REFTYPE (W / AR / MR / CR / CTL) sets a different subset, but the form
@@ -496,37 +502,41 @@ if ($refType !== null) {
         $orAxisChangeOD = false;
         $orAxisChangeOS = false;
         if ($refType === RefType::OR) {
-            $round025 = static function (float $n): float {
-                return round($n / 0.25) * 0.25;
-            };
+            $round025 = (static fn(float $n): float => round($n / 0.25) * 0.25);
             $fmtVal = static function (float $n) use ($round025): string {
                 $n = $round025($n);
-                if (abs($n) < 0.00001) { $n = 0.0; }
+                if (abs($n) < 0.00001) {
+                    $n = 0.0; }
                 $s = number_format(abs($n), 2, '.', '');
-                if ($n > 0) { return '+' . $s; }
-                if ($n < 0) { return '-' . $s; }
+                if ($n > 0) {
+                    return '+' . $s; }
+                if ($n < 0) {
+                    return '-' . $s; }
                 return '0.00';
             };
             $orAdd = static function ($base, $delta) use ($fmtVal): ?string {
                 $b = trim(EyeFormData::text($base));
                 $d = trim(EyeFormData::text($delta));
-                if ($d === '' || !is_numeric($d)) { return $b === '' ? null : $b; }
+                if ($d === '' || !is_numeric($d)) {
+                    return $b === '' ? null : $b; }
                 $bv = ($b === '' || !is_numeric($b)) ? 0.0 : (float)$b;
                 return $fmtVal($bv + (float)$d);
             };
             $orParsePrism = static function ($v): array {
                 $h = 0.0; $vt = 0.0; $has = false;
                 $s = strtoupper(trim(EyeFormData::text($v)));
-                if ($s === '') { return ['h' => 0.0, 'v' => 0.0, 'has' => false]; }
+                if ($s === '') {
+                    return ['h' => 0.0, 'v' => 0.0, 'has' => false]; }
                 if (preg_match_all('/([+-]?\d+(?:\.\d+)?)\s*(BI|BO|BU|BD)/', $s, $m, PREG_SET_ORDER)) {
                     foreach ($m as $p) {
                         $amt = (float)$p[1];
                         $base = $p[2];
                         $has = true;
-                        if ($base === 'BI') { $h += $amt; }
-                        elseif ($base === 'BO') { $h -= $amt; }
-                        elseif ($base === 'BU') { $vt += $amt; }
-                        elseif ($base === 'BD') { $vt -= $amt; }
+                        if ($base === 'BI') {
+                            $h += $amt; } elseif ($base === 'BO') {
+                            $h -= $amt; } elseif ($base === 'BU') {
+                                $vt += $amt; } elseif ($base === 'BD') {
+                                $vt -= $amt; }
                     }
                 } elseif (is_numeric($s)) {
                     $has = true; $h = (float)$s;
@@ -543,13 +553,16 @@ if ($refType !== null) {
             $orAddPrism = static function ($base, $delta) use ($orParsePrism, $orFmtPrismAmt): string {
                 $d = $orParsePrism($delta);
                 $b = trim(EyeFormData::text($base));
-                if (!$d['has']) { return $b; }
+                if (!$d['has']) {
+                    return $b; }
                 $bp = $orParsePrism($b);
                 $h = $bp['h'] + $d['h'];
                 $vt = $bp['v'] + $d['v'];
                 $parts = [];
-                if (abs($h) > 0.00001) { $parts[] = $orFmtPrismAmt($h) . ' ' . ($h > 0 ? 'BI' : 'BO'); }
-                if (abs($vt) > 0.00001) { $parts[] = $orFmtPrismAmt($vt) . ' ' . ($vt > 0 ? 'BU' : 'BD'); }
+                if (abs($h) > 0.00001) {
+                    $parts[] = $orFmtPrismAmt($h) . ' ' . ($h > 0 ? 'BI' : 'BO'); }
+                if (abs($vt) > 0.00001) {
+                    $parts[] = $orFmtPrismAmt($vt) . ' ' . ($vt > 0 ? 'BU' : 'BD'); }
                 return implode(' ', $parts);
             };
             $orSphCyl = static function ($sph, $cyl, $axis, $dSph, $dCyl, $dAxis) use ($round025): array {
@@ -593,8 +606,10 @@ if ($refType !== null) {
                     $Craw = -2 * sqrt($J0*$J0 + $J45*$J45);
                     $Sraw = $M - $Craw/2;
                     $Araw = (abs($Craw) < 0.00001) ? $axis : rad2deg(atan2($J45, $J0) / 2);
-                    if ($Araw < 0) { $Araw += 180; }
-                    if ($Araw >= 180) { $Araw -= 180; }
+                    if ($Araw < 0) {
+                        $Araw += 180; }
+                    if ($Araw >= 180) {
+                        $Araw -= 180; }
                     $C = $round025($Craw);
                     $S = $round025($Sraw);
                     $A = (int)round($Araw);
@@ -604,27 +619,34 @@ if ($refType !== null) {
                     }
                     $axisChanged = ((int)round($axis) !== (int)round($A)) || (abs($C - $round025($cyl)) > 0.00001);
                 }
-                if (abs($C) < 0.00001) { $C = 0.0; $A = 0; $axisChanged = false; }
+                if (abs($C) < 0.00001) {
+                    $C = 0.0; $A = 0; $axisChanged = false; }
                 // Preserve wear/preferred cylinder sign convention.
                 $prefSign = 0;
-                if (abs($cyl) > 0.00001) { $prefSign = ($cyl > 0) ? 1 : -1; }
-                elseif (abs($dCyl) > 0.00001) { $prefSign = ($dCyl > 0) ? 1 : -1; }
-                if ($prefSign !== 0 && abs($C) > 0.00001 && (($C > 0) ? 1 : -1) !== $prefSign) {
-                    $S = $round025($S + $C);
-                    $C = $round025(-$C);
-                    $A = (int)round($A + 90);
-                    if ($A >= 180) { $A -= 180; }
-                    if ($A < 0) { $A += 180; }
-                    $axisChanged = true;
-                }
-                $fmt = static function (float $n) use ($round025): string {
-                    $n = $round025($n);
-                    if (abs($n) < 0.00001) { $n = 0.0; }
-                    $s = number_format(abs($n), 2, '.', '');
-                    if ($n > 0) { return '+' . $s; }
-                    if ($n < 0) { return '-' . $s; }
-                    return '0.00';
-                };
+                if (abs($cyl) > 0.00001) {
+                    $prefSign = ($cyl > 0) ? 1 : -1; } elseif (abs($dCyl) > 0.00001) {
+                    $prefSign = ($dCyl > 0) ? 1 : -1; }
+                    if ($prefSign !== 0 && abs($C) > 0.00001 && (($C > 0) ? 1 : -1) !== $prefSign) {
+                        $S = $round025($S + $C);
+                        $C = $round025(-$C);
+                        $A = (int)round($A + 90);
+                        if ($A >= 180) {
+                            $A -= 180; }
+                        if ($A < 0) {
+                            $A += 180; }
+                        $axisChanged = true;
+                    }
+                    $fmt = static function (float $n) use ($round025): string {
+                        $n = $round025($n);
+                        if (abs($n) < 0.00001) {
+                            $n = 0.0; }
+                        $s = number_format(abs($n), 2, '.', '');
+                        if ($n > 0) {
+                            return '+' . $s; }
+                        if ($n < 0) {
+                            return '-' . $s; }
+                        return '0.00';
+                    };
                 $cStr = '';
                 $aStr = '';
                 if (abs($C) > 0.00001) {
@@ -700,11 +722,13 @@ if ($refType !== null) {
         // Include selected Wear Rx PD values in candidate/highest logic.
         foreach (['BPDD','BPDN'] as $pdKey) {
             $v = trim((string)($wearing[$pdKey] ?? ''));
-            if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
+            if ($v !== '' && is_numeric($v)) {
+                $pdCandidates[] = (float)$v; }
         }
         foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN']] as $pair) {
             $a = trim(EyeFormData::text($wearing[$pair[0]] ?? '')); $b = trim(EyeFormData::text($wearing[$pair[1]] ?? ''));
-            if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
+            if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) {
+                $pdCandidates[] = (float)$a + (float)$b; }
         }
         $pdCandidates = array_values(array_unique($pdCandidates));
         $pdHighestRecorded = count($pdCandidates) > 1;
@@ -785,19 +809,19 @@ if ($refType !== null) {
 
         if (count($dispense_fields) > 0) {
         //exclude critical columns/fields, define below as needed
-        $reserved = ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'RXTYPE', 'REFDATE', 'date'];
-        foreach ($dispense_fields as $dispense_field) {
-            if (in_array($dispense_field, $reserved, true)) {
-                continue;
+            $reserved = ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'RXTYPE', 'REFDATE', 'date'];
+            foreach ($dispense_fields as $dispense_field) {
+                if (in_array($dispense_field, $reserved, true)) {
+                    continue;
+                }
+                if (isset(${$dispense_field})) {
+                    $fields[$dispense_field] = ${$dispense_field};
+                }
             }
-            if (isset(${$dispense_field})) {
-                $fields[$dispense_field] = ${$dispense_field};
-            }
-        }
 
-        $fields['RXTYPE'] = $RXTYPE;
-        $fields['REFDATE'] = $data['date'];
-        $insert_this_id = formSubmit($table_name, $fields, $form_id, $session->get('userauthorized'));
+            $fields['RXTYPE'] = $RXTYPE;
+            $fields['REFDATE'] = $data['date'];
+            $insert_this_id = formSubmit($table_name, $fields, $form_id, $session->get('userauthorized'));
         }
     }
 }
@@ -1341,20 +1365,20 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         exit;
 }
 
-    if ($isPdfRequest) {
-        // The saved reprint must show the prescription exactly as the modal
-        // sends it (the clinician may have edited fields since the dialog
-        // opened). The browser print uses the live DOM; mirror that here by
-        // letting the posted snapshot win over the stored exam/Wear values.
-        foreach (['ODSPH','ODCYL','ODAXIS','OSSPH','OSCYL','OSAXIS','ODADD','OSADD','ODADD2','OSADD2','ODMIDADD','OSMIDADD','ODPRISM','OSPRISM','ODHPD','ODHBASE','ODVPD','ODVBASE','OSHPD','OSHBASE','OSVPD','OSVBASE','ODVA','OSVA','BPDD','BPDN','COMMENTS'] as $rxSnapshotField) {
-            if (CurrentRequest::get()->request->has($rxSnapshotField)) {
-                $rxPostedValue = CurrentRequest::get()->request->get($rxSnapshotField);
-                if (is_string($rxPostedValue) || is_numeric($rxPostedValue)) {
-                    ${$rxSnapshotField} = EyeFormData::text($rxPostedValue);
-                }
+if ($isPdfRequest) {
+    // The saved reprint must show the prescription exactly as the modal
+    // sends it (the clinician may have edited fields since the dialog
+    // opened). The browser print uses the live DOM; mirror that here by
+    // letting the posted snapshot win over the stored exam/Wear values.
+    foreach (['ODSPH','ODCYL','ODAXIS','OSSPH','OSCYL','OSAXIS','ODADD','OSADD','ODADD2','OSADD2','ODMIDADD','OSMIDADD','ODPRISM','OSPRISM','ODHPD','ODHBASE','ODVPD','ODVBASE','OSHPD','OSHBASE','OSVPD','OSVBASE','ODVA','OSVA','BPDD','BPDN','COMMENTS'] as $rxSnapshotField) {
+        if (CurrentRequest::get()->request->has($rxSnapshotField)) {
+            $rxPostedValue = CurrentRequest::get()->request->get($rxSnapshotField);
+            if (is_string($rxPostedValue) || is_numeric($rxPostedValue)) {
+                ${$rxSnapshotField} = EyeFormData::text($rxPostedValue);
             }
         }
     }
+}
 
     ob_start();
 ?>
@@ -2204,17 +2228,18 @@ if ($refType?->isContactLens()) {
                                 ?>
                                 <?php if ($isPdfRequest) { ?>
                                 <!-- PDF save: static rows only (no editable controls) -->
-                                <?php if ($matPrint) { ?>
+                                    <?php if ($matPrint) { ?>
                                 <tr>
                                     <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
                                     <td colspan="5"><span class="rx-pdf-field rx-pdf-field-left"><?php echo text($matTitle); ?></span></td>
                                 </tr>
                                 <?php } ?>
-                                <?php if ($treatPrint) { ?>
-                                <?php $treatPairs = array_chunk($treatTitles, 2); ?>
-                                <?php foreach ($treatPairs as $pairIdx => $pair) { ?>
+                                    <?php if ($treatPrint) { ?>
+                                        <?php $treatPairs = array_chunk($treatTitles, 2); ?>
+                                        <?php foreach ($treatPairs as $pairIdx => $pair) { ?>
                                 <tr>
-                                    <?php if ($pairIdx === 0) { ?><td colspan="2" rowspan="<?php echo count($treatPairs); ?>" class="text-right font-weight-bold" style="vertical-align:top;">Lens Treatments:</td><?php } ?>
+                                            <?php if ($pairIdx === 0) {
+                                                ?><td colspan="2" rowspan="<?php echo count($treatPairs); ?>" class="text-right font-weight-bold" style="vertical-align:top;">Lens Treatments:</td><?php } ?>
                                     <td><?php echo text($pair[0]); ?></td>
                                     <td colspan="2"><?php echo isset($pair[1]) ? text($pair[1]) : ''; ?></td>
                                 </tr>
@@ -2237,7 +2262,7 @@ if ($refType?->isContactLens()) {
                                     <td colspan="5" style="text-align:left;">
                                         <div class="rx-options-block"><?php
                                         echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:150px;height:25px;']);
-                                    ?></div>
+                                        ?></div>
                                     </td>
                                 </tr>
                                 <tr class="rx-print-only" id="rxPrintTreatmentsRow">
@@ -2291,9 +2316,9 @@ if ($refType?->isContactLens()) {
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text(getListItemTitle('CTLBrand', $CTLBRANDOD) ?: $CTLBRANDOD); ?><?php
                                         $ctlManufacturerOdTitle = getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROD) ?: $CTLMANUFACTUREROD;
-                                        if ($ctlManufacturerOdTitle !== '') {
-                                            echo " (" . text($ctlManufacturerOdTitle) . ")";
-                                        } ?></td>
+                                    if ($ctlManufacturerOdTitle !== '') {
+                                        echo " (" . text($ctlManufacturerOdTitle) . ")";
+                                    } ?></td>
                                 </tr>
                                 <tr class="bold">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -2336,9 +2361,9 @@ if ($refType?->isContactLens()) {
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text(getListItemTitle('CTLBrand', $CTLBRANDOS) ?: $CTLBRANDOS); ?><?php
                                         $ctlManufacturerOsTitle = getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROS) ?: $CTLMANUFACTUREROS;
-                                        if ($ctlManufacturerOsTitle !== '') {
-                                            echo " (" . text($ctlManufacturerOsTitle) . ")";
-                                        } ?></td>
+                                    if ($ctlManufacturerOsTitle !== '') {
+                                        echo " (" . text($ctlManufacturerOsTitle) . ")";
+                                    } ?></td>
                                 </tr>
                                 <tr class="bold" style="line-height:0.3em;font-size:0.6em;">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -2979,4 +3004,4 @@ if ($refType?->isContactLens()) {
 
     echo $content;
     exit;
-?>
+    ?>

@@ -1963,7 +1963,8 @@ try {
     $seen = [];
     foreach ($dispRows as $dr) {
         $rt = (string)($dr['REFTYPE'] ?? '');
-        if ($rt === '' || isset($seen[$rt])) { continue; }
+        if ($rt === '' || isset($seen[$rt])) {
+            continue; }
         $seen[$rt] = true;
         $map = [
             'AR' => ['ODSPH'=>'ARODSPH','ODCYL'=>'ARODCYL','ODAXIS'=>'ARODAXIS','ODPRISM'=>'ARODPRISM','OSSPH'=>'AROSSPH','OSCYL'=>'AROSCYL','OSAXIS'=>'AROSAXIS','OSPRISM'=>'AROSPRISM','ODADD'=>'ARODADD','OSADD'=>'AROSADD'],
@@ -1971,14 +1972,16 @@ try {
             'CR' => ['ODSPH'=>'CRODSPH','ODCYL'=>'CRODCYL','ODAXIS'=>'CRODAXIS','ODPRISM'=>'CRODPRISM','OSSPH'=>'CROSPH','OSCYL'=>'CROSCYL','OSAXIS'=>'CROSAXIS','OSPRISM'=>'CROSPRISM'],
             'CTL'=> ['ODSPH'=>'CTLODSPH','ODCYL'=>'CTLODCYL','ODAXIS'=>'CTLODAXIS','ODPRISM'=>'CTLODPRISM','OSSPH'=>'CTLOSSPH','OSCYL'=>'CTLOSCYL','OSAXIS'=>'CTLOSAXIS','OSPRISM'=>'CTLOSPRISM'],
         ];
-        if (!isset($map[$rt])) { continue; }
+        if (!isset($map[$rt])) {
+            continue; }
         foreach ($map[$rt] as $dk => $sk) {
             $dv = trim((string)($dr[$dk] ?? ''));
-            $sv = trim(EyeFormData::text($$sk ?? ''));
-            if ($dv !== $sv) { $refractionAdjusted = true; break; }
+            $sv = trim(EyeFormData::text(${$sk} ?? ''));
+            if ($dv !== $sv) {
+                $refractionAdjusted = true; break; }
         }
         $pdField = $rt . 'BPDD';
-        $pdSource = EyeFormData::text($$pdField ?? '');
+        $pdSource = EyeFormData::text(${$pdField} ?? '');
         if ($pdSource === '') {
             $pdSource = EyeFormData::text($clinicalBPDD);
         }
@@ -1987,9 +1990,11 @@ try {
         }
         $dispPd = trim(EyeFormData::text($dr['BPDD'] ?? ''));
         $srcPd = trim($pdSource);
-        if ($dispPd !== $srcPd) { $pdAdjusted = true; }
+        if ($dispPd !== $srcPd) {
+            $pdAdjusted = true; }
     }
-} catch (\RuntimeException) { /* ignore */ }
+} catch (\RuntimeException) {
+/* ignore */ }
 $adjustedLabel = '';
 if ($refractionAdjusted && $pdAdjusted) {
     $adjustedLabel = xlt('Refraction and PD were adjusted');
