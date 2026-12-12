@@ -319,7 +319,7 @@ $stepLabels = [1 => xl('Account'), 2 => xl('Agreements'), 3 => xl('Providers & p
                     <input type="hidden" name="action" value="create">
                     <div class="onb-field"><label><?php echo xlt('Your e-mail (your MedEx login)'); ?></label><input type="email" name="email" required value="" <?php echo $missing ? 'disabled' : ''; ?>></div>
                     <div class="onb-field"><label><?php echo xlt('Choose a MedEx password'); ?></label><input type="password" name="password" required minlength="8" pattern="(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}" title="<?php echo xla('At least 8 characters, with 1 capital letter, 1 number and 1 symbol'); ?>" autocomplete="new-password" <?php echo $missing ? 'disabled' : ''; ?>>
-                        <div class="mx-muted" style="font-size:12px;margin-top:4px"><?php echo xlt('Just for MedEx, not your OpenEMR password. At least 8 characters, with 1 capital letter, 1 number and 1 symbol.'); ?></div></div>
+                        <div class="mx-muted" style="font-size:12px;margin-top:4px"><?php echo xlt('Choose a unique MedEx password. Do not use your OpenEMR password. At least 8 characters, with 1 capital letter, 1 number and 1 symbol.'); ?></div></div>
                     <p class="mx-muted" style="font-size:12.5px;margin:6px 0 0"><?php echo xlt('Next you will read and sign the MedEx Terms, Business Associate Agreement and Software License.'); ?></p>
                     <p style="margin:14px 0 0"><button class="mx-btn mx-btn-primary" type="submit" <?php echo $missing ? 'disabled' : ''; ?>><?php echo xlt('Create account'); ?></button></p>
                 </form>
