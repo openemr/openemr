@@ -93,6 +93,15 @@ final readonly class TaskSummary
     }
 
     /**
+     * Whether the task can be handed to someone else from the list: not a task a referral's
+     * recipient owns, or one made part of it, since the referral names who does the work.
+     */
+    public function mayReassign(): bool
+    {
+        return !($this->ownerType !== null && $this->isReferralTask() && $this->focusIsReferral);
+    }
+
+    /**
      * What the person can do to the task from the list.
      *
      * @return list<TaskAction>

@@ -283,6 +283,7 @@ final class TaskManagerTest extends TestCase
         );
         self::assertTrue($task->followsReferral());
         self::assertSame([], $task->actions(), 'the list offers no status change');
+        self::assertFalse($task->mayReassign());
         $this->list->method('task')->willReturn($task);
         $this->list->method('isReferral')->with('96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d')->willReturnOnConsecutiveCalls(true, false);
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
@@ -303,6 +304,7 @@ final class TaskManagerTest extends TestCase
         );
         self::assertFalse($task->followsReferral());
         self::assertNotSame([], $task->actions());
+        self::assertFalse($task->mayReassign(), 'its recipient comes from the referral');
         $this->list->method('task')->willReturn($task);
         $this->list->expects(self::never())->method('isReferral');
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
