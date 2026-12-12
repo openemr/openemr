@@ -19,6 +19,8 @@
 
 set -euo pipefail
 
+: "${MOCK_CURL_DIR:?MOCK_CURL_DIR must be set (helpers.bash exports it)}"
+
 output_file=""
 url=""
 while [[ $# -gt 0 ]]; do

@@ -40,8 +40,13 @@ teardown_test_dir() {
 # pushed_hours_ago <tag> <hours> -- Docker Hub 200 body whose
 # tag_last_pushed is <hours> before FIXED_NOW_EPOCH.
 pushed_hours_ago() {
-    local tag="$1" hours="$2" ts
-    ts=$(jq -rn --argjson e "$((FIXED_NOW_EPOCH - hours * 3600))" '$e | todate')
+    pushed_seconds_ago "$1" "$(($2 * 3600))"
+}
+
+# pushed_seconds_ago <tag> <seconds> -- same, at second granularity.
+pushed_seconds_ago() {
+    local tag="$1" seconds="$2" ts
+    ts=$(jq -rn --argjson e "$((FIXED_NOW_EPOCH - seconds))" '$e | todate')
     # Docker Hub returns fractional seconds; keep that shape.
     ts="${ts%Z}.253744Z"
     printf '{"name":"%s","last_updated":"%s","tag_last_pushed":"%s"}' "${tag}" "${ts}" "${ts}" \

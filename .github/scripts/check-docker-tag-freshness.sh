@@ -45,10 +45,13 @@ REPO="${REPO:-openemr/openemr}"
 NOW_EPOCH="${NOW_EPOCH:-$(date +%s)}"
 REPORT_FILE="${REPORT_FILE:-}"
 
-if ! [[ "${MAX_AGE_HOURS}" =~ ^[0-9]+$ ]] || [[ "${MAX_AGE_HOURS}" -eq 0 ]]; then
-    echo "::error::MAX_AGE_HOURS must be a positive integer, got '${MAX_AGE_HOURS}'"
+# No leading zeros: bash arithmetic reads "08" as invalid octal and "050"
+# as 40, which would silently change the limit.
+if ! [[ "${MAX_AGE_HOURS}" =~ ^[1-9][0-9]*$ ]]; then
+    echo "::error::MAX_AGE_HOURS must be a positive integer without leading zeros, got '${MAX_AGE_HOURS}'"
     exit 1
 fi
+max_age_seconds=$((MAX_AGE_HOURS * 3600))
 
 body_file=$(mktemp)
 trap 'rm -f "${body_file}"' EXIT
@@ -102,8 +105,11 @@ while read -r branch tag extra; do
         continue
     fi
 
-    age_hours=$(( (NOW_EPOCH - pushed_epoch) / 3600 ))
-    if [[ "${age_hours}" -gt "${MAX_AGE_HOURS}" ]]; then
+    # Compare in seconds so 50h30m is stale under a 50h limit; whole
+    # hours are only for display.
+    age_seconds=$((NOW_EPOCH - pushed_epoch))
+    age_hours=$((age_seconds / 3600))
+    if [[ "${age_seconds}" -gt "${max_age_seconds}" ]]; then
         echo "::error::${REPO}:${tag} (${branch}): last pushed ${pushed}, ${age_hours}h ago (limit ${MAX_AGE_HOURS}h)"
         rows+=("| \`${branch}\` | \`${tag}\` | ${pushed} | **stale: ${age_hours}h** |")
         problems+=("\`${tag}\` (${branch}): last pushed ${pushed}, ${age_hours}h ago")

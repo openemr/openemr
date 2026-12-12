@@ -39,7 +39,9 @@ env:
 
 jobs:
   check:
-    if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr'
+    # master only: release-targets.yml is master-authoritative, and a rel
+    # branch's copy is a frozen snapshot that would miss current tags.
+    if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

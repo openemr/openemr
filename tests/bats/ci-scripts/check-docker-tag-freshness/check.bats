@@ -11,7 +11,9 @@
 #     fail loud, never read as fresh
 #   - last_updated fallback when tag_last_pushed is absent
 #   - every tag is checked even after an earlier one fails
-#   - input guards: TARGETS unset, empty, malformed; bad MAX_AGE_HOURS
+#   - input guards: TARGETS unset, empty, malformed; bad or
+#     leading-zero MAX_AGE_HOURS
+#   - age compared in seconds (50h30m is stale under 50h)
 #   - REPO override reaches the URL
 
 load 'helpers'
@@ -75,6 +77,14 @@ teardown() {
     [[ ${status} -eq 1 ]]
     [[ "${output}" != *"::error::openemr/openemr:next"* ]]
     [[ "${output}" == *"::error::openemr/openemr:latest (rel-860): last pushed"*"51h ago"* ]]
+}
+
+@test "50h30m is stale under a 50h limit (compared in seconds, not truncated hours)" {
+    pushed_seconds_ago next $((50 * 3600 + 1800))
+    pushed_hours_ago latest 5
+    run bash "${CHECK_FRESHNESS_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"::error::openemr/openemr:next (master): last pushed"*"50h ago (limit 50h)"* ]]
 }
 
 @test "one missed nightly (~29h) stays under the default limit" {
@@ -185,10 +195,11 @@ teardown() {
     [[ ! -s "${MOCK_CURL_DIR}/calls.log" ]]
 }
 
-@test "non-numeric or zero MAX_AGE_HOURS -> exit 1" {
-    MAX_AGE_HOURS=abc run bash "${CHECK_FRESHNESS_SCRIPT}"
-    [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"::error::MAX_AGE_HOURS must be a positive integer"* ]]
-    MAX_AGE_HOURS=0 run bash "${CHECK_FRESHNESS_SCRIPT}"
-    [[ ${status} -eq 1 ]]
+@test "non-numeric, zero or leading-zero MAX_AGE_HOURS -> exit 1 before any request" {
+    for bad in abc 0 08 050; do
+        MAX_AGE_HOURS="${bad}" run bash "${CHECK_FRESHNESS_SCRIPT}"
+        [[ ${status} -eq 1 ]]
+        [[ "${output}" == *"::error::MAX_AGE_HOURS must be a positive integer without leading zeros"* ]]
+    done
+    [[ ! -s "${MOCK_CURL_DIR}/calls.log" ]]
 }
