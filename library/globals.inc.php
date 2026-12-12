@@ -2265,6 +2265,13 @@ $GLOBALS_METADATA = [
             xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
         ],
 
+        'force_mfa' => [
+            xl('Require Multi-Factor Authentication for All Users'),
+            'bool',                           // data type
+            '0',                              // default OFF
+            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) is taken to the TOTP enrollment page instead of their dashboard, so every account ends up with MFA set up. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
+        ],
+
         'portal_onetime_max_pin_attempts' => [
             xl('Portal One-Time Token Maximum PIN Attempts'),
             'num',                            // data type
