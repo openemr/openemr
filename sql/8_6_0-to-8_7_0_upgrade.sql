@@ -146,3 +146,71 @@ ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL
 #IfMissingColumn billing ordering_provider_id
 ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
 #EndIf
+
+-- v_database 595: the clinical task list (#15721). A task gets a due date and can wait in a work
+-- queue; its notes and the history of its changes are kept in task_note; task_queue_member says
+-- who works each queue, from the Task Queues list.
+#IfMissingColumn task due_date
+ALTER TABLE `task` ADD `due_date` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.end: when the work is due';
+#EndIf
+
+#IfMissingColumn task queue
+ALTER TABLE `task` ADD `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it';
+#EndIf
+
+#IfNotIndex task queue
+CREATE INDEX `queue` ON `task` (`queue`, `status`);
+#EndIf
+
+#IfNotIndex task due_date
+CREATE INDEX `due_date` ON `task` (`due_date`);
+#EndIf
+
+#IfNotTable task_note
+CREATE TABLE `task_note` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the note was written or the change made',
+  `author_id` bigint(20) DEFAULT NULL COMMENT 'users.id of who wrote it or made the change; NULL when an API client or OpenEMR itself did',
+  `kind` varchar(15) NOT NULL DEFAULT 'note' COMMENT 'note (FHIR Task.note), or the change it records: created, status, owner, queue, priority or due',
+  `old_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value before',
+  `new_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value after',
+  `text` text COMMENT 'the note, or why the change was made',
+  PRIMARY KEY (`id`),
+  KEY `task_id` (`task_id`, `id`)
+) ENGINE=InnoDB COMMENT='A task''s notes and the history of its changes, oldest first';
+#EndIf
+
+#IfNotTable task_queue_member
+CREATE TABLE `task_queue_member` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of a user who works the queue',
+  PRIMARY KEY (`queue`, `user_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Who works each task queue: their task list shows the queue''s tasks';
+#EndIf
+
+-- Each option on its own, so an upgrade stopped part way adds the rest when run again.
+#IfNotRow2D list_options list_id lists option_id task_queue
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'task_queue', 'Task Queues', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id front_desk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'front_desk', 'Front Desk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id nursing
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'nursing', 'Nursing', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id providers
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'providers', 'Providers', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id records
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'records', 'Medical Records', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id billing
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
+#EndIf

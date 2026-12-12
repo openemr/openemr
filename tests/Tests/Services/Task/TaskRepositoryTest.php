@@ -1,0 +1,334 @@
+<?php
+
+/**
+ * The task list against the database: whose tasks each view shows, the queues a user works, the
+ * history every update keeps, and the badge's counts.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\Task;
+
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\TaskService;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAccessLevel;
+use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskDueFilter;
+use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskRepository;
+use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskStatusFilter;
+use OpenEMR\Tests\Fixtures\FixtureManager;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+final class TaskRepositoryTest extends TestCase
+{
+    /** A queue only these tests use, so tasks other tests leave behind don't count. */
+    private const QUEUE = 'test_task_repo';
+
+    private FixtureManager $fixtures;
+
+    private TaskRepository $repository;
+
+    private TaskService $service;
+
+    private int $pid;
+
+    private TaskActor $admin;
+
+    /** A second user: the one tasks are handed to. */
+    private int $otherUserId;
+
+    /** @var list<string> */
+    private array $tasks = [];
+
+    /** @var list<string> the queues the admin worked before the test, put back after */
+    private array $adminQueues = [];
+
+    private \DateTimeImmutable $now;
+
+    /** A referral (a transactions row) a test made, removed after. */
+    private ?string $referralUuid = null;
+
+    /** The patient fixtures, a test queue, a second user, and the admin as a task actor with their queues as stored. */
+    protected function setUp(): void
+    {
+        $this->fixtures = new FixtureManager();
+        $this->fixtures->installPatientFixtures();
+        $fixture = $this->fixtures->getPatientFixtures()[0];
+        self::assertIsArray($fixture);
+        $pid = QueryUtils::fetchSingleValue('SELECT pid FROM patient_data WHERE pubpid = ?', 'pid', [$fixture['pubpid']]);
+        self::assertIsNumeric($pid);
+        $this->pid = (int)$pid;
+
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue', 99, 1)",
+            [self::QUEUE]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO users (username, fname, lname, active, authorized) VALUES ('task-repo-test', 'Nora', 'Nurse', 1, 1)"
+        );
+        $other = QueryUtils::fetchSingleValue("SELECT id FROM users WHERE username = 'task-repo-test'", 'id');
+        self::assertIsNumeric($other);
+        $this->otherUserId = (int)$other;
+
+        $this->repository = new TaskRepository();
+        $this->service = new TaskService();
+        $admin = $this->repository->actor(1);
+        self::assertNotNull($admin, 'the admin user is a task actor, given a uuid if needed');
+        // Their queues first: teardown restores them only once $admin is set, so a failed read here
+        // can't leave the admin with none.
+        // Read as stored, retired queues too, since teardown writes them back as they were.
+        $this->adminQueues = [];
+        foreach (QueryUtils::fetchRecords('SELECT queue FROM task_queue_member WHERE user_id = ?', [$admin->userId]) as $record) {
+            self::assertIsString($record['queue'] ?? null);
+            $this->adminQueues[] = $record['queue'];
+        }
+        $this->admin = $admin;
+        $this->now = new \DateTimeImmutable();
+    }
+
+    /** Removes the tasks, their notes, the test queue and user, and the patient fixtures; puts back the admin's queues. */
+    protected function tearDown(): void
+    {
+        foreach ($this->tasks as $uuid) {
+            $bytes = UuidRegistry::uuidToBytes($uuid);
+            QueryUtils::sqlStatementThrowException('DELETE n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?', [$bytes]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE uuid = ?', [$bytes]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid = ?", [$bytes]);
+        }
+        if ($this->referralUuid !== null) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM transactions WHERE uuid = ?', [UuidRegistry::uuidToBytes($this->referralUuid)]);
+        }
+        QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [self::QUEUE]);
+        // setQueuesOf() replaces all of a user's queues; the admin gets back what they had, once
+        // setUp() got far enough to save them. The rest of the cleanup runs either way.
+        if (isset($this->admin)) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$this->admin->userId]);
+            foreach ($this->adminQueues as $queue) {
+                QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
+            }
+        }
+        QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
+        // actor() gave the test user a uuid; its registry row goes with it.
+        QueryUtils::sqlStatementThrowException(
+            "DELETE r FROM uuid_registry AS r JOIN users AS u ON u.uuid = r.uuid WHERE r.table_name = 'users' AND u.username = 'task-repo-test'"
+        );
+        QueryUtils::sqlStatementThrowException("DELETE FROM users WHERE username = 'task-repo-test'");
+        $this->fixtures->removePatientFixtures();
+    }
+
+    /**
+     * A task in the test queue.
+     *
+     * @param array<string, ?string> $fields
+     */
+    private function task(array $fields = [], ?int $pid = null): string
+    {
+        $uuid = $this->service->insert($fields + [
+            'status' => 'requested',
+            'intent' => 'order',
+            'priority' => 'routine',
+            'description' => 'Test task',
+            'queue' => self::QUEUE,
+        ], $pid ?? $this->pid, $this->admin->userId);
+        $this->tasks[] = $uuid;
+        return $uuid;
+    }
+
+    /**
+     * The uuids of the test queue's tasks a filter shows the admin.
+     *
+     * @return list<string>
+     */
+    private function shown(TaskFilter $filter, ?TaskAccess $access = null): array
+    {
+        $page = $this->repository->tasks($filter, $this->admin, $access ?? TaskAccess::everything(), $this->now, 100);
+        return array_values(array_filter(
+            array_map(static fn($row): string => $row->uuid, $page->rows),
+            fn(string $uuid): bool => in_array($uuid, $this->tasks, true)
+        ));
+    }
+
+    /** A task owned by an address book entry (an outside specialist) is not one the practice works. */
+    #[Test]
+    public function anAddressBookPractitionerIsNotAPracticeOwner(): void
+    {
+        QueryUtils::sqlStatementThrowException("INSERT INTO users (username, fname, lname, active, abook_type) VALUES ('', 'Outside', 'Specialist', 1, 'spe')");
+        $entry = QueryUtils::fetchSingleValue("SELECT id FROM users WHERE username = '' AND lname = 'Specialist' ORDER BY id DESC", 'id');
+        self::assertIsNumeric($entry);
+        try {
+            UuidRegistry::createMissingUuidForRow('users', 'id', (int)$entry);
+            $bytes = QueryUtils::fetchSingleValue('SELECT uuid FROM users WHERE id = ?', 'uuid', [(int)$entry]);
+            self::assertIsString($bytes);
+            $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => UuidRegistry::uuidToString($bytes)]);
+            $task = $this->repository->task($uuid);
+            self::assertNotNull($task);
+            self::assertNull($task->ownerUserId);
+            self::assertFalse($task->isStaffTask());
+        } finally {
+            QueryUtils::sqlStatementThrowException(
+                "DELETE r FROM uuid_registry AS r JOIN users AS u ON u.uuid = r.uuid WHERE r.table_name = 'users' AND u.id = ?",
+                [(int)$entry]
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [(int)$entry]);
+        }
+    }
+
+    #[Test]
+    public function theInboxHoldsYourTasksAndTheUntakenOnesInYourQueues(): void
+    {
+        $mine = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $waiting = $this->task();
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        $theirs = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $other->uuid]);
+
+        self::assertSame([$mine], $this->shown(new TaskFilter()), 'not working the queue yet');
+        $this->repository->setQueuesOf($this->admin->userId, [self::QUEUE, 'no_such_queue']);
+        self::assertSame([self::QUEUE], array_values(array_intersect($this->repository->queuesOf($this->admin->userId), [self::QUEUE, 'no_such_queue'])));
+        self::assertEqualsCanonicalizing([$mine, $waiting], $this->shown(new TaskFilter()));
+        self::assertSame([$mine], $this->shown(new TaskFilter(TaskScope::Mine)));
+        self::assertEqualsCanonicalizing([$mine, $waiting, $theirs], $this->shown(new TaskFilter(TaskScope::Requested)), 'the admin asked for all three');
+        self::assertEqualsCanonicalizing([$mine, $waiting, $theirs], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE)));
+        $this->repository->setQueuesOf($this->admin->userId, []);
+    }
+
+    /** A membership saved as Lab still counts once Lists has the queue as lab, so saving the form keeps it. */
+    #[Test]
+    public function aMembershipIsShownByTheQueuesIdAsListsHasItNow(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)',
+            [mb_strtoupper(self::QUEUE), $this->admin->userId]
+        );
+        self::assertContains(self::QUEUE, $this->repository->queuesOf($this->admin->userId));
+        self::assertNotContains(mb_strtoupper(self::QUEUE), $this->repository->queuesOf($this->admin->userId));
+
+        // A form opened before the rename posts the old id; the save keeps the queue by its new one.
+        $this->repository->setQueuesOf($this->admin->userId, [mb_strtoupper(self::QUEUE), 'no_such_queue']);
+        self::assertSame([self::QUEUE], $this->repository->queuesOf($this->admin->userId));
+        $this->repository->setQueuesOf($this->admin->userId, []);
+
+        // A task stored with the old id is read with the new one, so the reassignment form selects it.
+        $uuid = $this->task(['queue' => mb_strtoupper(self::QUEUE)]);
+        self::assertSame(self::QUEUE, $this->repository->task($uuid)?->queue);
+    }
+
+    /** A ServiceRequest focus is a referral only when it is a transactions row; a lab order's isn't. */
+    #[Test]
+    public function onlyAReferralsTaskIsMarkedAReferral(): void
+    {
+        $this->referralUuid = UuidRegistry::uuidToString(random_bytes(16));
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO transactions (date, title, pid, uuid) VALUES (NOW(), 'LBTref', ?, ?)",
+            [$this->pid, UuidRegistry::uuidToBytes($this->referralUuid)]
+        );
+        $referral = $this->task(['focus_type' => 'ServiceRequest', 'focus_uuid' => $this->referralUuid]);
+        $order = $this->task(['focus_type' => 'ServiceRequest', 'focus_uuid' => UuidRegistry::uuidToString(random_bytes(16))]);
+
+        self::assertTrue($this->repository->task($referral)?->focusIsReferral);
+        self::assertFalse($this->repository->task($order)?->focusIsReferral);
+    }
+
+    #[Test]
+    public function theListIsMostPressingFirstAndOverdueOnlyCountsOpenTasks(): void
+    {
+        $past = $this->now->modify('-2 days')->format('Y-m-d H:i:s');
+        $routineLate = $this->task(['due_date' => $past]);
+        $stat = $this->task(['priority' => 'stat']);
+        $doneLate = $this->task(['due_date' => $past, 'status' => 'completed']);
+        $soon = $this->task(['due_date' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
+
+        self::assertSame([$stat, $routineLate, $soon], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE)));
+        self::assertSame([$routineLate], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::All, TaskDueFilter::Overdue, self::QUEUE)));
+        self::assertSame([$doneLate], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, queue: self::QUEUE)));
+
+        $summary = $this->repository->task($routineLate);
+        self::assertNotNull($summary);
+        self::assertTrue($summary->isOverdue($this->now));
+        self::assertSame('Test queue', $summary->queueTitle);
+        self::assertSame($this->pid, $summary->patientId);
+    }
+
+    #[Test]
+    public function officeTasksAndPatientTasksNeedTheirOwnAccess(): void
+    {
+        $patientTask = $this->task();
+        $officeTask = $this->service->insert(['status' => 'requested', 'intent' => 'order', 'description' => 'Restock', 'queue' => self::QUEUE], null, $this->admin->userId);
+        $this->tasks[] = $officeTask;
+        $all = new TaskFilter(TaskScope::All, queue: self::QUEUE);
+
+        self::assertEqualsCanonicalizing([$patientTask, $officeTask], $this->shown($all));
+        self::assertSame([$officeTask], $this->shown($all, new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change)));
+        self::assertSame([$patientTask], $this->shown($all, new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::None)));
+    }
+
+    #[Test]
+    public function everyUpdateKeepsItsChangesInTheHistory(): void
+    {
+        $uuid = $this->task();
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        self::assertTrue($this->service->update($uuid, [
+            'status' => 'accepted',
+            'owner_type' => 'Practitioner',
+            'owner_uuid' => $other->uuid,
+            'queue' => null,
+        ], $this->admin->userId, 1, null, null, 'Handing it to Nora'));
+        self::assertSame('accepted', $this->service->addNote($uuid, 'Left a voicemail', $this->admin->userId));
+        self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 1), 'the page saw version 1; it is 2 now');
+
+        $history = $this->repository->history($uuid);
+        self::assertSame(['created', 'status', 'queue', 'owner', 'note'], array_map(static fn($e): string => $e->kind, $history));
+        self::assertSame(['requested', 'accepted'], [$history[1]->oldValue, $history[1]->newValue]);
+        self::assertSame(['Test queue', null], [$history[2]->oldValue, $history[2]->newValue], 'the queue by its title');
+        self::assertSame([null, 'Nora Nurse'], [$history[3]->oldValue, $history[3]->newValue], 'the owner by name');
+        self::assertSame('Handing it to Nora', $history[3]->text);
+        self::assertSame('Left a voicemail', $history[4]->text);
+
+        $record = $this->service->getOne($uuid);
+        self::assertIsArray($record);
+        self::assertIsArray($record['notes']);
+        self::assertCount(5, $record['notes'], 'search reads the notes with the task');
+        self::assertSame(TaskStatus::Accepted, $this->repository->task($uuid)?->status);
+    }
+
+    #[Test]
+    public function theBadgeCountsTheInboxAndItsOverdueTasks(): void
+    {
+        $before = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'due_date' => $this->now->modify('-1 hour')->format('Y-m-d H:i:s')]);
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'status' => 'completed']);
+
+        $after = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
+        self::assertSame(['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1], $after);
+    }
+
+    /** By today is what is due today, open or done, and what is past due and still open. */
+    #[Test]
+    public function byTodayIsDueTodayWhateverItsStatusAndOverdueIfOpen(): void
+    {
+        $at = fn(string $modify): string => $this->now->modify($modify)->format('Y-m-d H:i:s');
+        $today = $this->now->setTime(12, 0)->format('Y-m-d H:i:s');
+        $doneToday = $this->task(['due_date' => $today, 'status' => 'completed']);
+        $openToday = $this->task(['due_date' => $today]);
+        $lateOpen = $this->task(['due_date' => $at('-2 days')]);
+        $this->task(['due_date' => $at('-2 days'), 'status' => 'completed']);
+        $this->task(['due_date' => $at('+2 days')]);
+
+        self::assertEqualsCanonicalizing([$doneToday], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Today, self::QUEUE)));
+        self::assertEqualsCanonicalizing([$openToday, $lateOpen], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Open, TaskDueFilter::Today, self::QUEUE)));
+    }
+}

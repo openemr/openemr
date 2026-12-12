@@ -73,6 +73,10 @@ class FhirTaskWriteRulesTest extends TestCase
         $this->assertMatchesRegularExpression('/^2026-10-1[67] \d\d:\d\d:\d\d$/', (string)$fields['authored_on'], 'in the server\'s time zone');
     }
 
+    /**
+     * A PUT that leaves an element out clears it, except the due date: a client that doesn't send
+     * Task.restriction, written before OpenEMR kept one, leaves the date staff set (#15721).
+     */
     public function testLeftOutElementsAreClearedNotKept(): void
     {
         // A PUT replaces the task: an element the body leaves out becomes empty.
@@ -82,7 +86,41 @@ class FhirTaskWriteRulesTest extends TestCase
             $this->assertArrayHasKey($column, $read['fields']);
             $this->assertNull($read['fields'][$column], $column);
         }
+        $this->assertArrayNotHasKey('due_date', $read['fields'], 'without Task.restriction the due date is left as it is');
         $this->assertSame([[], []], [$read['inputs'], $read['outputs']], 'and so do its inputs and outputs');
+
+        $cleared = FhirTaskWriteRules::read(self::task(['restriction' => []]));
+        $this->assertArrayHasKey('due_date', $cleared['fields']);
+        $this->assertNull($cleared['fields']['due_date'], 'a restriction without an end clears it');
+    }
+
+    /**
+     * Task.restriction.period.end is when the work is due: a date alone means by the end of that day,
+     * and a dateTime is kept in the server's time zone (#15721).
+     */
+    public function testTheDueDateIsTheRestrictionPeriodsEnd(): void
+    {
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('Asia/Kolkata');
+        try {
+            $date = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-12-10']]]));
+            $this->assertSame([], $date['errors']);
+            $this->assertSame('2026-12-10 23:59:59', $date['fields']['due_date']);
+
+            $dateTime = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-12-10T15:00:00Z']]]));
+            $this->assertSame([], $dateTime['errors']);
+            $this->assertSame('2026-12-10 20:30:00', $dateTime['fields']['due_date'], 'in the server\'s time zone, half hours included');
+        } finally {
+            date_default_timezone_set($zone);
+        }
+
+        $bad = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-02-30']]]));
+        $this->assertArrayHasKey('restriction', $bad['errors']);
+        $this->assertNull($bad['fields']['due_date']);
+
+        $noEnd = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['start' => '2026-12-01']]]));
+        $this->assertSame([], $noEnd['errors']);
+        $this->assertNull($noEnd['fields']['due_date'], 'only the end of the period is a due date');
     }
 
     /**

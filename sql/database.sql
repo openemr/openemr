@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 594
+-- v_database: 595
 --
 
 --
@@ -7479,6 +7479,12 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'deceased', 'Deceased', 40, 0, 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'duplicate', 'Duplicate record', 50, 0, 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('patient_inactive_reason', 'other', 'Other', 60, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'task_queue', 'Task Queues', 0, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'front_desk', 'Front Desk', 10, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'nursing', 'Nursing', 20, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'providers', 'Providers', 30, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'records', 'Medical Records', 40, 0, 1);
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `option_value`, `notes`, `activity`) VALUES ('lists', 'pronoun', 'Pronouns', 0, 0, 0, '90778-2 (Personal pronouns - Reported): https://loinc.org/90778-2/', 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `codes`, `activity`) VALUES ('pronoun', 'he_him', 'he/him/his/his/himself', 10, 0, 'LOINC:LA29518-0', 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `codes`, `activity`) VALUES ('pronoun', 'she_her', 'she/her/her/hers/herself', 20, 0, 'LOINC:LA29519-8', 1);
@@ -14736,13 +14742,17 @@ CREATE TABLE `task` (
   `created_by` bigint(20) DEFAULT NULL COMMENT 'users.id',
   `updated_by` bigint(20) DEFAULT NULL COMMENT 'users.id',
   `version` int(11) NOT NULL DEFAULT 1 COMMENT 'FHIR meta.versionId: 1 on create, raised by each update (If-Match)',
+  `due_date` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.end: when the work is due',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uuid` (`uuid`),
   KEY `patient_id` (`patient_id`),
   KEY `status` (`status`),
   KEY `focus_uuid` (`focus_uuid`),
   KEY `owner_uuid` (`owner_uuid`),
-  KEY `part_of_uuid` (`part_of_uuid`)
+  KEY `part_of_uuid` (`part_of_uuid`),
+  KEY `queue` (`queue`, `status`),
+  KEY `due_date` (`due_date`)
 ) ENGINE=InnoDB;
 
 --
@@ -14792,6 +14802,36 @@ CREATE TABLE `task_output` (
   PRIMARY KEY (`id`),
   KEY `task_id` (`task_id`, `seq`)
 ) ENGINE=InnoDB;
+
+--
+-- Table structure for table `task_note`
+--
+
+DROP TABLE IF EXISTS `task_note`;
+CREATE TABLE `task_note` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the note was written or the change made',
+  `author_id` bigint(20) DEFAULT NULL COMMENT 'users.id of who wrote it or made the change; NULL when an API client or OpenEMR itself did',
+  `kind` varchar(15) NOT NULL DEFAULT 'note' COMMENT 'note (FHIR Task.note), or the change it records: created, status, owner, queue, priority or due',
+  `old_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value before',
+  `new_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value after',
+  `text` text COMMENT 'the note, or why the change was made',
+  PRIMARY KEY (`id`),
+  KEY `task_id` (`task_id`, `id`)
+) ENGINE=InnoDB COMMENT='A task''s notes and the history of its changes, oldest first';
+
+--
+-- Table structure for table `task_queue_member`
+--
+
+DROP TABLE IF EXISTS `task_queue_member`;
+CREATE TABLE `task_queue_member` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of a user who works the queue',
+  PRIMARY KEY (`queue`, `user_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Who works each task queue: their task list shows the queue''s tasks';
 
 DROP TABLE IF EXISTS `form_questionnaire_assessments`;
 CREATE TABLE `form_questionnaire_assessments` (

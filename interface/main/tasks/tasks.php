@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * Tasks: the clinical task list (#15721).
+ *
+ * Entry point only: the URL the Tasks menu item, the tab bar badge and the patient dashboard's
+ * Tasks card load. The page itself is TaskListController and templates/tasks/task_list.html.twig.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+require_once('../../globals.php');
+
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Controllers\Interface\Task\TaskListController;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\TaskService;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskFeature;
+use OpenEMR\Task\TaskManager;
+use OpenEMR\Task\TaskRepository;
+
+$list = new TaskRepository();
+$controller = new TaskListController(
+    $list,
+    new TaskManager(new TaskService(), $list, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), ServiceContainer::getClock()),
+    ServiceContainer::getTwig(),
+    SessionWrapperFactory::getInstance()->getActiveSession(),
+    ServiceContainer::getClock(),
+    TaskAccess::forCurrentUser(),
+    TaskFeature::isOn(OEGlobalsBag::getInstance()),
+);
+
+$controller->dispatchAction(CurrentRequest::get())->send();

@@ -1,0 +1,483 @@
+<?php
+
+/**
+ * The task list's reads, from task, task_note and task_queue_member, with the names the list shows:
+ * the patient's, the owner's, the queue's and the creator's.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Task;
+
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\TaskService;
+
+final class TaskRepository implements TaskList
+{
+    public const QUEUE_LIST = 'task_queue';
+
+    private const DB_FORMAT = 'Y-m-d H:i:s';
+
+    /** Each task with the names the list shows. Owners that are users here are Practitioners; outside ones, Organizations. */
+    private const SELECT = <<<'SQL'
+        SELECT
+            t.id,
+            t.uuid,
+            t.status,
+            t.priority,
+            t.description,
+            t.code,
+            t.patient_id,
+            t.focus_type,
+            t.focus_uuid,
+            t.part_of_uuid,
+            t.owner_type,
+            t.queue,
+            t.due_date,
+            t.authored_on,
+            t.status_reason,
+            t.version,
+            p.fname AS patient_fname,
+            p.lname AS patient_lname,
+            p.pubpid AS patient_pubpid,
+            ou.id AS owner_user_id,
+            ou.username AS owner_username,
+            ou.fname AS owner_fname,
+            ou.lname AS owner_lname,
+            ou.organization AS owner_organization,
+            q.option_id AS queue_option_id,
+            q.title AS queue_title,
+            cu.fname AS creator_fname,
+            cu.lname AS creator_lname,
+            rt.id AS referral_id
+        FROM task AS t
+        LEFT JOIN patient_data AS p ON t.patient_id = p.pid
+        LEFT JOIN
+            users AS ou
+            ON
+                t.owner_uuid = ou.uuid
+                AND t.owner_type IN ('Practitioner', 'Organization')
+        LEFT JOIN
+            list_options AS q
+            ON q.list_id = 'task_queue' AND t.queue = q.option_id
+        LEFT JOIN users AS cu ON t.created_by = cu.id
+        LEFT JOIN
+            transactions AS rt
+            ON t.focus_type = 'ServiceRequest' AND t.focus_uuid = rt.uuid
+        SQL;
+
+    /** Most pressing first: by priority, then the earliest due, then the oldest. */
+    private const ORDER = "ORDER BY CASE t.priority WHEN 'stat' THEN 0 WHEN 'asap' THEN 1 WHEN 'urgent' THEN 2 ELSE 3 END,"
+        . ' t.due_date IS NULL, t.due_date, t.id';
+
+    /** The tasks the filter matches for this user, most pressing first, with how many matched in all. */
+    public function tasks(TaskFilter $filter, TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now, int $limit): TaskPage
+    {
+        [$where, $binds] = self::where($filter, $actor, $access, $now);
+        $total = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM task AS t WHERE ' . $where, 'n', $binds);
+        $records = QueryUtils::fetchRecords(
+            self::SELECT . ' WHERE ' . $where . ' ' . self::ORDER . ' LIMIT ' . max(1, $limit),
+            $binds
+        );
+        return new TaskPage(array_map(self::summary(...), $records), is_numeric($total) ? (int)$total : 0);
+    }
+
+    /** One task with the names the list shows, or null. */
+    public function task(string $uuid): ?TaskSummary
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return null;
+        }
+        $record = QueryUtils::querySingleRow(self::SELECT . ' WHERE t.uuid = ?', [UuidRegistry::uuidToBytes($uuid)]);
+        return is_array($record) ? self::summary($record) : null;
+    }
+
+    /** A task's notes and changes, owners and queues by name, oldest first. */
+    public function history(string $uuid): array
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return [];
+        }
+        $taskId = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ?', 'id', [UuidRegistry::uuidToBytes($uuid)]);
+        if (!is_numeric($taskId)) {
+            return [];
+        }
+        $notes = TaskService::notesOf([(int)$taskId])[(int)$taskId] ?? [];
+        // Owners and queues are kept as references; the history shows them by name.
+        $owners = [];
+        foreach ($notes as $note) {
+            if ($note['kind'] === 'owner') {
+                foreach ([$note['old_value'], $note['new_value']] as $value) {
+                    if ($value !== null) {
+                        $owners[$value] = $value;
+                    }
+                }
+            }
+        }
+        $ownerNames = self::ownerNames(array_values($owners));
+        $queues = $this->queueTitles();
+        $show = static fn(string $kind, ?string $value): ?string => $value === null ? null : match ($kind) {
+            'owner' => $ownerNames[$value] ?? $value,
+            'queue' => $queues[$value] ?? $value,
+            default => $value,
+        };
+        $entries = [];
+        foreach ($notes as $note) {
+            $at = \DateTimeImmutable::createFromFormat(self::DB_FORMAT, $note['created']);
+            $entries[] = new TaskNoteEntry(
+                $at === false ? new \DateTimeImmutable('@0') : $at,
+                $note['kind'],
+                $show($note['kind'], $note['old_value']),
+                $show($note['kind'], $note['new_value']),
+                $note['text'],
+                $note['author_name'],
+            );
+        }
+        return $entries;
+    }
+
+    /** The open tasks in the user's inbox and how many are overdue, in one query. */
+    public function inboxCounts(TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now): array
+    {
+        [$where, $binds] = self::where(new TaskFilter(), $actor, $access, $now);
+        $record = QueryUtils::querySingleRow(
+            'SELECT COUNT(*) AS open_count, COALESCE(SUM(t.due_date < ?), 0) AS overdue_count FROM task AS t WHERE ' . $where,
+            array_merge([$now->format(self::DB_FORMAT)], $binds),
+            false
+        );
+        $count = static fn(mixed $value): int => is_numeric($value) ? (int)$value : 0;
+        return [
+            'open' => is_array($record) ? $count($record['open_count'] ?? null) : 0,
+            'overdue' => is_array($record) ? $count($record['overdue_count'] ?? null) : 0,
+        ];
+    }
+
+    /**
+     * The active queues' ids as Lists has them, keyed by the id in lower case, as the database's
+     * joins match a stored id to its queue.
+     *
+     * @return array<string, string>
+     */
+    private function activeQueueIds(): array
+    {
+        $active = [];
+        // Ids come back from array_keys() as integers when they look like one, such as 123.
+        foreach (array_keys($this->queues()) as $id) {
+            $active[mb_strtolower((string)$id)] = (string)$id;
+        }
+        return $active;
+    }
+
+    /** The active Task Queues list options, by option_id. */
+    public function queues(): array
+    {
+        $queues = [];
+        $records = QueryUtils::fetchRecords(
+            "SELECT option_id, title FROM list_options WHERE list_id = ? AND activity = 1 ORDER BY seq, title",
+            [self::QUEUE_LIST]
+        );
+        foreach ($records as $record) {
+            // task.queue holds 63 characters; a longer id couldn't be stored, so it isn't offered. Lists
+            // can save an option with an empty id, which the form would send as no queue at all.
+            if (
+                is_string($record['option_id'] ?? null)
+                && $record['option_id'] !== ''
+                && mb_strlen($record['option_id']) <= TaskFilter::QUEUE_MAX
+                && is_string($record['title'] ?? null)
+            ) {
+                $queues[$record['option_id']] = $record['title'];
+            }
+        }
+        return $queues;
+    }
+
+    /**
+     * The active queues a user has said they work, by their ids in Lists. A membership is matched
+     * without case, as the inbox's join matches it, so after Lab is renamed lab the form still shows
+     * it ticked and saving the form keeps it.
+     */
+    public function queuesOf(int $userId): array
+    {
+        $active = $this->activeQueueIds();
+        $queues = [];
+        foreach (QueryUtils::fetchRecords('SELECT queue FROM task_queue_member WHERE user_id = ? ORDER BY queue', [$userId]) as $record) {
+            $queue = is_string($record['queue'] ?? null) ? ($active[mb_strtolower($record['queue'])] ?? null) : null;
+            if ($queue !== null && !in_array($queue, $queues, true)) {
+                $queues[] = $queue;
+            }
+        }
+        return $queues;
+    }
+
+    /**
+     * Replaces the queues a user works, keeping only active queues, in one transaction. Each is
+     * matched without case, so a form opened before Lab was renamed lab still keeps it.
+     */
+    public function setQueuesOf(int $userId, array $queues): void
+    {
+        $active = $this->activeQueueIds();
+        $queues = array_values(array_unique(array_filter(array_map(
+            static fn(string $queue): ?string => $active[mb_strtolower($queue)] ?? null,
+            $queues
+        ), is_string(...))));
+        QueryUtils::inTransaction(static function () use ($userId, $queues): void {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$userId]);
+            foreach ($queues as $queue) {
+                QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $userId]);
+            }
+        });
+    }
+
+    /** The active users who can sign in, by last name, as the people a task can be given to. */
+    public function owners(): array
+    {
+        $owners = [];
+        $records = QueryUtils::fetchRecords(<<<'SQL'
+            SELECT
+                id,
+                fname,
+                lname
+            FROM users
+            WHERE active = 1 AND username IS NOT NULL AND username <> ''
+            ORDER BY lname, fname
+            SQL);
+        foreach ($records as $record) {
+            if (is_numeric($record['id'] ?? null)) {
+                $owners[(int)$record['id']] = self::name($record['fname'] ?? null, $record['lname'] ?? null) ?? ('#' . $record['id']);
+            }
+        }
+        return $owners;
+    }
+
+    /** A patient's name as the list shows it, or null when there is no such patient. */
+    public function patientName(int $patientId): ?string
+    {
+        $record = QueryUtils::querySingleRow('SELECT fname, lname FROM patient_data WHERE pid = ?', [$patientId]);
+        return is_array($record) ? (self::name($record['fname'] ?? null, $record['lname'] ?? null, true) ?? ('#' . $patientId)) : null;
+    }
+
+    /** Whether a ServiceRequest uuid is a referral's: referrals are transactions rows, lab orders procedure_order rows. */
+    public function isReferral(string $serviceRequestUuid): bool
+    {
+        if (!UuidRegistry::isValidStringUUID($serviceRequestUuid)) {
+            return false;
+        }
+        return QueryUtils::fetchSingleValue('SELECT 1 AS found FROM transactions WHERE uuid = ?', 'found', [UuidRegistry::uuidToBytes($serviceRequestUuid)]) !== null;
+    }
+
+    /** An active user as a task actor, giving them a users.uuid first if they have none. */
+    public function actor(int $userId): ?TaskActor
+    {
+        if ($userId <= 0) {
+            return null;
+        }
+        // An address book entry is an active users row too, but one no one signs in as.
+        $uuid = QueryUtils::querySingleRow("SELECT uuid FROM users WHERE id = ? AND active = 1 AND username IS NOT NULL AND username <> ''", [$userId]);
+        if (!is_array($uuid)) {
+            return null;
+        }
+        if (!is_string($uuid['uuid'] ?? null) || $uuid['uuid'] === '') {
+            UuidRegistry::createMissingUuidForRow('users', 'id', $userId);
+            $uuid = QueryUtils::querySingleRow('SELECT uuid FROM users WHERE id = ?', [$userId]);
+        }
+        $bytes = is_array($uuid) ? ($uuid['uuid'] ?? null) : null;
+        return is_string($bytes) && $bytes !== '' ? new TaskActor($userId, UuidRegistry::uuidToString($bytes)) : null;
+    }
+
+    /**
+     * The WHERE clause and its binds for a filter, as this user sees it.
+     *
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private static function where(TaskFilter $filter, TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now): array
+    {
+        $clauses = [];
+        $binds = [];
+        if (!$access->patientTasks) {
+            $clauses[] = 't.patient_id IS NULL';
+        }
+        if (!$access->officeTasks) {
+            $clauses[] = 't.patient_id IS NOT NULL';
+        }
+        $me = UuidRegistry::uuidToBytes($actor->uuid);
+        switch ($filter->scope) {
+            case TaskScope::Inbox:
+                $clauses[] = "((t.owner_type = 'Practitioner' AND t.owner_uuid = ?)"
+                    . ' OR (t.owner_uuid IS NULL AND t.queue IN (SELECT m.queue FROM task_queue_member AS m WHERE m.user_id = ?)))';
+                $binds[] = $me;
+                $binds[] = $actor->userId;
+                break;
+            case TaskScope::Mine:
+                $clauses[] = "t.owner_type = 'Practitioner' AND t.owner_uuid = ?";
+                $binds[] = $me;
+                break;
+            case TaskScope::Requested:
+                $clauses[] = "(t.created_by = ? OR (t.requester_type = 'Practitioner' AND t.requester_uuid = ?))";
+                $binds[] = $actor->userId;
+                $binds[] = $me;
+                break;
+            case TaskScope::All:
+                break;
+        }
+        $open = TaskStatus::openValues();
+        $openList = implode(', ', array_fill(0, count($open), '?'));
+        switch ($filter->status) {
+            case TaskStatusFilter::Open:
+                $clauses[] = "t.status IN ($openList)";
+                $binds = array_merge($binds, $open);
+                break;
+            case TaskStatusFilter::Closed:
+                $clauses[] = "t.status NOT IN ($openList)";
+                $binds = array_merge($binds, $open);
+                break;
+            case TaskStatusFilter::All:
+                break;
+        }
+        switch ($filter->due) {
+            case TaskDueFilter::Overdue:
+                $clauses[] = "t.due_date < ? AND t.status IN ($openList)";
+                $binds = array_merge($binds, [$now->format(self::DB_FORMAT)], $open);
+                break;
+            case TaskDueFilter::Today:
+                // Due today, whatever its status (so Closed and By today shows today's done work);
+                // or past due and still open.
+                $clauses[] = "(t.due_date BETWEEN ? AND ? OR (t.due_date < ? AND t.status IN ($openList)))";
+                $startOfToday = $now->setTime(0, 0)->format(self::DB_FORMAT);
+                $binds = array_merge($binds, [$startOfToday, $now->setTime(23, 59, 59)->format(self::DB_FORMAT), $startOfToday], $open);
+                break;
+            case TaskDueFilter::Any:
+                break;
+        }
+        if ($filter->queue !== null) {
+            $clauses[] = 't.queue = ?';
+            $binds[] = $filter->queue;
+        }
+        if ($filter->patientId !== null) {
+            $clauses[] = 't.patient_id = ?';
+            $binds[] = $filter->patientId;
+        }
+        return [$clauses === [] ? '1 = 1' : implode(' AND ', $clauses), $binds];
+    }
+
+    /**
+     * A row of SELECT as a task summary.
+     *
+     * @param array<mixed> $record
+     */
+    private static function summary(array $record): TaskSummary
+    {
+        $text = static fn(string $column): ?string => is_string($record[$column] ?? null) && $record[$column] !== '' ? $record[$column] : null;
+        $int = static fn(string $column): ?int => is_numeric($record[$column] ?? null) ? (int)$record[$column] : null;
+        $date = static function (string $column) use ($text): ?\DateTimeImmutable {
+            $value = $text($column);
+            $parsed = $value === null ? false : \DateTimeImmutable::createFromFormat(self::DB_FORMAT, $value);
+            return $parsed === false ? null : $parsed;
+        };
+        $uuid = $text('uuid');
+        $focusUuid = $text('focus_uuid');
+        $ownerType = $text('owner_type');
+        // A Practitioner owner is one of the practice's users only when they sign in; an address book
+        // entry (an outside specialist with an NPI, say) is someone else's to work.
+        $ownerUserId = $ownerType === 'Practitioner' && $text('owner_username') !== null ? $int('owner_user_id') : null;
+        $ownerName = match ($ownerType) {
+            'Practitioner' => self::name($record['owner_fname'] ?? null, $record['owner_lname'] ?? null),
+            'Organization' => $text('owner_organization'),
+            default => null,
+        };
+        $patientId = $int('patient_id');
+        return new TaskSummary(
+            $uuid === null ? '' : UuidRegistry::uuidToString($uuid),
+            $text('description'),
+            $text('code'),
+            TaskStatus::tryFrom($text('status') ?? '') ?? TaskStatus::Requested,
+            TaskPriority::tryFrom($text('priority') ?? '') ?? TaskPriority::Routine,
+            $date('due_date'),
+            $patientId !== null && $patientId > 0 ? $patientId : null,
+            self::name($record['patient_fname'] ?? null, $record['patient_lname'] ?? null, true),
+            $text('patient_pubpid'),
+            $ownerType,
+            $ownerUserId,
+            $ownerName,
+            // The queue's id as Lists has it now, which the join matched without case: after Lab is
+            // renamed lab the reassignment form still selects it. A queue since deleted keeps its stored id.
+            $text('queue_option_id') ?? $text('queue'),
+            $text('queue_title'),
+            $text('focus_type'),
+            $focusUuid === null ? null : UuidRegistry::uuidToString($focusUuid),
+            self::name($record['creator_fname'] ?? null, $record['creator_lname'] ?? null),
+            $date('authored_on'),
+            $text('status_reason'),
+            $int('version') ?? 1,
+            focusIsReferral: $int('referral_id') !== null,
+            isSubtask: $text('part_of_uuid') !== null,
+        );
+    }
+
+    /** A person's name as the list shows it, "First Last", or "Last, First" for a patient; null when there is none. */
+    private static function name(mixed $first, mixed $last, bool $lastFirst = false): ?string
+    {
+        $first = is_string($first) ? trim($first) : '';
+        $last = is_string($last) ? trim($last) : '';
+        if ($first === '' && $last === '') {
+            return null;
+        }
+        if ($first === '' || $last === '') {
+            return $first . $last;
+        }
+        return $lastFirst ? "$last, $first" : "$first $last";
+    }
+
+    /**
+     * Names for owners kept as {type}/{uuid} in the history.
+     *
+     * @param list<string> $references
+     * @return array<string, string>
+     */
+    private static function ownerNames(array $references): array
+    {
+        $names = [];
+        foreach ($references as $reference) {
+            [$type, $uuid] = array_pad(explode('/', $reference, 2), 2, '');
+            if (!UuidRegistry::isValidStringUUID($uuid)) {
+                continue;
+            }
+            if ($type === 'Practitioner' || $type === 'Organization') {
+                $user = QueryUtils::querySingleRow('SELECT fname, lname, organization FROM users WHERE uuid = ?', [UuidRegistry::uuidToBytes($uuid)]);
+                if (is_array($user)) {
+                    $name = $type === 'Organization' && is_string($user['organization'] ?? null) && $user['organization'] !== ''
+                        ? $user['organization']
+                        : self::name($user['fname'] ?? null, $user['lname'] ?? null);
+                    if ($name !== null) {
+                        $names[$reference] = $name;
+                    }
+                }
+            } elseif ($type === 'Patient') {
+                $names[$reference] = xl('the patient');
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * Every queue's title, active or not, so the history still names a queue that has been retired.
+     *
+     * @return array<string, string>
+     */
+    private function queueTitles(): array
+    {
+        $titles = [];
+        foreach (QueryUtils::fetchRecords('SELECT option_id, title FROM list_options WHERE list_id = ?', [self::QUEUE_LIST]) as $record) {
+            if (is_string($record['option_id'] ?? null) && is_string($record['title'] ?? null)) {
+                $titles[$record['option_id']] = $record['title'];
+            }
+        }
+        return $titles;
+    }
+}
