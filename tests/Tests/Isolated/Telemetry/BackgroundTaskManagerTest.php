@@ -68,7 +68,7 @@ class BackgroundTaskManagerTest extends TestCase
 
 class BackgroundTaskManagerStub extends BackgroundTaskManager
 {
-    private $mockFetchSingleValue = null;
+    private $mockFetchSingleValue;
     private $lastSql = '';
     private $lastBinds = [];
 

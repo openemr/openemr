@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\Proxy\AbstractProxy;
 
 class ReadAndCloseNativeSessionStorage extends NativeSessionStorage
 {
-    private bool $readAndClose = false;
+    private bool $readAndClose;
 
     private bool $sessionClosedByReadAndClose = false;
 

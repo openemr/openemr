@@ -28,22 +28,20 @@ class FhirSearchWhereClauseBuilder
         ,'or' => []
         ];
 
-        if (!empty($search)) {
-            // make sure all the parameters are actual search fields and clean up any field that is a uuid
-            foreach ($search as $key => $field) {
-                if (!$field instanceof ISearchField) {
-                    // developer logic error
-                    // treat the field as an exact string match if they send us a primitive
-                    if (is_string($field) || is_numeric($field)) {
-                        $field = self::exactFieldForValue($key, $field);
-                    } else {
-                        throw new \BadMethodCallException("Method called with invalid parameter.  Expected string, number, or SearchField object for parameter '" . $key . "'");
-                    }
+        // make sure all the parameters are actual search fields and clean up any field that is a uuid
+        foreach ($search as $key => $field) {
+            if (!$field instanceof ISearchField) {
+                // developer logic error
+                // treat the field as an exact string match if they send us a primitive
+                if (is_string($field) || is_numeric($field)) {
+                    $field = self::exactFieldForValue($key, $field);
+                } else {
+                    throw new \BadMethodCallException("Method called with invalid parameter.  Expected string, number, or SearchField object for parameter '" . $key . "'");
                 }
-                $whereType = $isAndCondition ? "and" : "or";
-
-                $whereClauses[$whereType][] = SearchFieldStatementResolver::getStatementForSearchField($field);
             }
+            $whereType = $isAndCondition ? "and" : "or";
+
+            $whereClauses[$whereType][] = SearchFieldStatementResolver::getStatementForSearchField($field);
         }
         $where = '';
 
