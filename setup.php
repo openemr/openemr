@@ -1299,20 +1299,18 @@ STP2TBLBOT;
                         echo text($errorMsg);
                         break;
                     } else {
-                        echo $dump_results;
+                        $triggerFailures = $installer->installAuditTriggers();
+                        $triggerLine = "Creating audit log triggers...\n";
+                        if ($triggerFailures === 0) {
+                            $triggerLine .= $ok . ".<br />\n";
+                        } else {
+                            $triggerLine .= text((string) $triggerFailures)
+                                . " trigger statements could not be installed."
+                                . " The application still refuses changes to the audit log.<br />\n";
+                        }
+                        echo $dump_results . $triggerLine;
                         flush();
                     }
-
-                    $triggerFailures = $installer->installAuditTriggers();
-                    if ($triggerFailures === 0) {
-                        echo "Creating audit log triggers...\n$ok.<br />\n";
-                    } else {
-                        echo "Creating audit log triggers...\n"
-                            . text((string) $triggerFailures)
-                            . " trigger statements could not be installed."
-                            . " The application still refuses changes to the audit log.<br />\n";
-                    }
-                    flush();
 
                     echo "Writing SQL configuration...\n";
                     flush();
