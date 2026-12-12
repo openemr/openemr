@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A place in the source: file, line, and the enclosing method or function
+ * A public method of an event class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,18 +12,19 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Common\EventCatalog;
+namespace OpenEMR\EventCatalog;
 
-final readonly class CodeSite
+final readonly class EventMethod
 {
     /**
-     * @param string $file  path relative to the project root
-     * @param string $scope `Class::method`, `function()`, or `(file scope)`
+     * @param string $signature `name(Type $param = default): Return`
+     * @param string $summary   first paragraph of the docblock, or ''
      */
     public function __construct(
-        public string $file,
-        public int $line,
-        public string $scope,
+        public string $name,
+        public string $signature,
+        public string $summary,
+        public bool $static,
     ) {
     }
 }

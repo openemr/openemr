@@ -16,7 +16,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Common\EventCatalog;
+namespace OpenEMR\EventCatalog;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Node;

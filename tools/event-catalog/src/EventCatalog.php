@@ -12,7 +12,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Common\EventCatalog;
+namespace OpenEMR\EventCatalog;
 
 final readonly class EventCatalog
 {

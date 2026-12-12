@@ -20,7 +20,7 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Common\EventCatalog;
+namespace OpenEMR\EventCatalog;
 
 use Symfony\Component\Yaml\Yaml;
 

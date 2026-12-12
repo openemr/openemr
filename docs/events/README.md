@@ -11,12 +11,18 @@ This page shows how to use events. [catalog.md](catalog.md) lists every event cl
 with its event names, every place core dispatches it, the methods a listener can call,
 and in-tree listeners you can copy from.
 
-The catalog is generated from the source; don't edit it by hand. Regenerate it with:
+The catalog is generated from the source; don't edit it by hand. The generator is a
+dev tool in [`tools/event-catalog/`](../../tools/event-catalog/), not part of a release.
+Run it from the project root after `composer install` (it needs no database):
 
 ```bash
-php bin/console --skip-globals openemr:event-catalog          # rewrite catalog.md
-php bin/console --skip-globals openemr:event-catalog --check  # exit 1 if it is stale
+php tools/event-catalog/bin/generate-event-catalog.php          # rewrite catalog.md
+php tools/event-catalog/bin/generate-event-catalog.php --check  # exit 1 if it is stale
 ```
+
+The [Refresh event catalog](../../.github/workflows/refresh-event-catalog.yml) workflow
+runs it on the first day of each quarter, and on demand, and opens a pull request when
+the catalog has changed.
 
 A fact the code can't show, such as an event that core fires from Twig, goes in
 [catalog-notes.yaml](catalog-notes.yaml). The generator prints it under the class.
@@ -231,6 +237,6 @@ notification (`sendNotification.service.*`). A one-time notification is the only
 3. Give each insertion point its own name (`…render.pre`, `…render.post`), not one
    trailing name; see `StyleFilterEvent`.
 4. Check that core behaves exactly the same with no listener subscribed.
-5. Regenerate [catalog.md](catalog.md) with `php bin/console --skip-globals openemr:event-catalog`,
+5. Regenerate [catalog.md](catalog.md) with `php tools/event-catalog/bin/generate-event-catalog.php`,
    and add a note to [catalog-notes.yaml](catalog-notes.yaml) if listeners need to know
    something the code doesn't show.

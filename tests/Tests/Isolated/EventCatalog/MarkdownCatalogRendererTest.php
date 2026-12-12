@@ -12,11 +12,11 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Isolated\Common\EventCatalog;
+namespace OpenEMR\Tests\Isolated\EventCatalog;
 
-use OpenEMR\Common\EventCatalog\CatalogNotes;
-use OpenEMR\Common\EventCatalog\EventCatalogExtractor;
-use OpenEMR\Common\EventCatalog\MarkdownCatalogRenderer;
+use OpenEMR\EventCatalog\CatalogNotes;
+use OpenEMR\EventCatalog\EventCatalogExtractor;
+use OpenEMR\EventCatalog\MarkdownCatalogRenderer;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -120,7 +120,7 @@ final class MarkdownCatalogRendererTest extends TestCase
      */
     public function testTheCommittedNotesFileParses(): void
     {
-        $notes = CatalogNotes::fromFile(dirname(__DIR__, 5) . '/docs/events/catalog-notes.yaml');
+        $notes = CatalogNotes::fromFile(dirname(__DIR__, 4) . '/docs/events/catalog-notes.yaml');
 
         self::assertArrayHasKey(\OpenEMR\Events\Services\ServiceSaveEvent::class, $notes->notes);
     }
