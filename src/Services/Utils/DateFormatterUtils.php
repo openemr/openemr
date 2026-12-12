@@ -68,10 +68,7 @@ class DateFormatterUtils
 
     public static function isNotEmptyDateTimeString(?string $dateString): bool
     {
-        return $dateString !== null
-            && $dateString !== ''
-            && $dateString !== '0000-00-00 00:00:00'
-            && $dateString !== '1970-01-01 00:00:00';
+        return !in_array($dateString, [null, '', '0000-00-00 00:00:00', '1970-01-01 00:00:00'], true);
     }
 
     /**

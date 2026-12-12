@@ -85,7 +85,7 @@ if (isset($_GET['group'])) {
 if (isset($_GET['prov'])) {
     // The calendar passes the category type (1). The provider tab link passes the word true.
     $provFlag = $_GET['prov'];
-    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
+    $_GET['prov'] = in_array($provFlag, [true, 'true', '1', 1], true);
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;

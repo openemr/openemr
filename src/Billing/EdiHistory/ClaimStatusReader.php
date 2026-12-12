@@ -124,7 +124,7 @@ final class ClaimStatusReader
                 $sourceReceivedDate = null;
                 continue;
             }
-            if ($id === 'SE' || $id === 'GE' || $id === 'IEA') {
+            if (in_array($id, ['SE', 'GE', 'IEA'], true)) {
                 $in277 = false;
                 $level = '';
                 continue;

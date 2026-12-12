@@ -2135,9 +2135,7 @@ class InternalToCdaConverter
     private function isBlankDate(string $date): bool
     {
         $trimmed = trim($date);
-        return $trimmed === ''
-            || $trimmed === '0000-00-00'
-            || $trimmed === '0000-00-00 00:00:00'
+        return in_array($trimmed, ['', '0000-00-00', '0000-00-00 00:00:00'], true)
             || (int) $trimmed === 0;
     }
 

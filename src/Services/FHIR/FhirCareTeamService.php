@@ -133,7 +133,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         $careTeamResource->setId($id);
 
         // Set status (required by US Core)
-        if (array_search($dataRecord['care_team_status'], self::CARE_TEAM_STATII) !== false) {
+        if (in_array($dataRecord['care_team_status'], self::CARE_TEAM_STATII)) {
             $careTeamResource->setStatus($dataRecord['care_team_status']);
         } else {
             $careTeamResource->setStatus(self::CARE_TEAM_STATUS_ACTIVE);

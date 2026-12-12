@@ -914,7 +914,7 @@ final readonly class CalendarViewModel
         $content .= $recurringIcon;
         $content .= text($apptStatus);
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             if ($catid === 1) {
                 $content .= '<s>';
             }
@@ -1028,7 +1028,7 @@ final readonly class CalendarViewModel
         $content .= text($timeLabel) . ' ';
         $content .= $recurringIcon;
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             if ($catid === 1) {
                 $content .= '<s>';
             }
@@ -1181,7 +1181,7 @@ final readonly class CalendarViewModel
         // event_time_click → EditEvent). Legacy: create_event_time_anchor().
         $content = self::eventTimeAnchorHtml($displayTime);
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             $patientDob = is_string($event['patient_dob'] ?? null) ? $event['patient_dob'] : '';
             $patientAgeRaw = $event['patient_age'] ?? '';
             $patientAge = is_int($patientAgeRaw) || is_string($patientAgeRaw) ? (string) $patientAgeRaw : '';
@@ -1428,7 +1428,7 @@ final readonly class CalendarViewModel
 
         $extraClass = '';
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             $patientDob = is_string($event['patient_dob'] ?? null) ? $event['patient_dob'] : '';
             $patientAgeRaw = $event['patient_age'] ?? '';
             $patientAge = is_int($patientAgeRaw) || is_string($patientAgeRaw) ? (string) $patientAgeRaw : '';
@@ -1658,7 +1658,7 @@ final readonly class CalendarViewModel
 
         $extraClass = '';
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             $patientDob = is_string($event['patient_dob'] ?? null) ? $event['patient_dob'] : '';
             $patientAgeRaw = $event['patient_age'] ?? '';
             $patientAge = is_int($patientAgeRaw) || is_string($patientAgeRaw) ? (string) $patientAgeRaw : '';

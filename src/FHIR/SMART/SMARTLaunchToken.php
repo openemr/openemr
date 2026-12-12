@@ -330,7 +330,7 @@ class SMARTLaunchToken
 
     public function isValidIntent($intent): bool
     {
-        return array_search($intent, self::VALID_INTENTS) !== false;
+        return in_array($intent, self::VALID_INTENTS);
     }
     public function setAppointmentUuid(string $appointmentUuid)
     {

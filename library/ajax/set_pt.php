@@ -34,7 +34,7 @@ CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 $setPid = $request->query->getString('set_pid');
 $sessionPid = $session->get('pid');
 $sessionPidText = is_int($sessionPid) || is_string($sessionPid) ? (string) $sessionPid : '';
-if ($setPid !== '' && $setPid !== '0' && $setPid !== $sessionPidText) {
+if (!in_array($setPid, ['', '0', $sessionPidText], true)) {
     // The only live caller of this branch is the Messages Center document-attach
     // flow in interface/main/messages/templates/linked_documents.php, which
     // requires patients/docs. Widen if future callers legitimately need it.

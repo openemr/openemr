@@ -35,7 +35,7 @@ final class CdaSocialHistoryEntry
     public static function read(mixed $entry): ?array
     {
         $status = self::text($entry, 'observation', 'value', 'code');
-        if ($status === null || $status === '' || $status === '0') {
+        if (in_array($status, [null, '', '0'], true)) {
             return null;
         }
         $field = null;

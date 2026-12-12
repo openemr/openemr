@@ -92,7 +92,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     public function supportsCode($code): bool
     {
-        return array_search($code, array_keys(self::COLUMN_MAPPINGS)) !== false;
+        return in_array($code, array_keys(self::COLUMN_MAPPINGS));
     }
 
 
