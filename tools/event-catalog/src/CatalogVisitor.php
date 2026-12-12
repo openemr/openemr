@@ -197,12 +197,19 @@ final class CatalogVisitor extends NodeVisitorAbstract
     {
         /** @var list<Stmt\Return_> $returns */
         $returns = $this->finder->findInstanceOf($method->stmts ?? [], Stmt\Return_::class);
+        $keys = [];
         foreach ($returns as $return) {
             if ($return->expr instanceof Expr\Array_) {
                 $this->recordSubscriberKeys($return->expr);
             } elseif ($return->expr instanceof Expr\Variable && is_string($return->expr->name)) {
-                $this->recordSubscriberVariable($method, $return->expr->name);
+                // Each return sees its own keys; a key any return can hand back counts once.
+                foreach ($this->returnedKeys($method, $return->expr->name, $return) as [$key, $at]) {
+                    $keys[spl_object_id($key)] = [$key, $at];
+                }
             }
+        }
+        foreach ($keys as [$key, $at]) {
+            $this->recordSubscriberKey($key, $at);
         }
     }
 
@@ -233,12 +240,14 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Record the keys a returned map variable is given, by `$map = [...]` or `$map[KEY] = ...`,
-     * in source order. Keys set under a condition all count, since any of them may be
-     * registered; an unconditional `$map = [...]` in the method body replaces the keys
-     * collected before it. Nothing is evaluated.
+     * The keys a map variable holds at one return: those given by `$map = [...]` or
+     * `$map[KEY] = ...` before the return, in source order. Keys set under a condition
+     * all count, since any of them may be registered; an unconditional `$map = [...]`
+     * in the method body replaces the keys collected before it. Nothing is evaluated.
+     *
+     * @return list<array{Expr, Node}>
      */
-    private function recordSubscriberVariable(Stmt\ClassMethod $method, string $variable): void
+    private function returnedKeys(Stmt\ClassMethod $method, string $variable, Stmt\Return_ $return): array
     {
         $unconditional = [];
         foreach ($method->stmts ?? [] as $stmt) {
@@ -251,6 +260,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
         $assignments = $this->finder->findInstanceOf($method->stmts ?? [], Expr\Assign::class);
         $keys = [];
         foreach ($assignments as $assign) {
+            if ($assign->getEndFilePos() >= $return->getStartFilePos()) {
+                continue;
+            }
             $target = $assign->var;
             if ($target instanceof Expr\Variable && $target->name === $variable && $assign->expr instanceof Expr\Array_) {
                 $added = $this->mapKeys($assign->expr);
@@ -264,9 +276,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
                 $keys[] = [$target->dim, $assign];
             }
         }
-        foreach ($keys as [$key, $at]) {
-            $this->recordSubscriberKey($key, $at);
-        }
+        return $keys;
     }
 
     /**
