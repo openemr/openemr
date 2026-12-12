@@ -1038,7 +1038,7 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $sessions = $this->createStub(SessionWrapperFactory::class);
         $sessions->method('getActiveSession')->willReturn($session);
         $audit = $this->createMock(EventAuditLogger::class);
-        $audit->expects($this->once())->method('newEvent')->with(
+        $audit->expects($this->once())->method('newCommittedEvent')->with(
             'questionnaire-observations',
             'auditor',
             'Default',
@@ -1081,7 +1081,7 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $id = $this->addQuestionnaire('availability records unchanged');
         $missing = self::narrowInt(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id'), 'max id') + 1000;
         $audit = $this->createMock(EventAuditLogger::class);
-        $audit->expects($this->never())->method('newEvent');
+        $audit->expects($this->never())->method('newCommittedEvent');
         $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, new NullLogger());
 
         $this->assertFalse($service->setRecordObservations($missing, false), 'no such questionnaire');
@@ -1193,7 +1193,7 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $second = $this->addQuestionnaire('availability audit follows');
         $comments = [];
         $audit = $this->createMock(EventAuditLogger::class);
-        $audit->expects($this->exactly(2))->method('newEvent')->willReturnCallback(
+        $audit->expects($this->exactly(2))->method('newCommittedEvent')->willReturnCallback(
             function (string $event, string $user, string $provider, int $success, string $comment) use (&$comments, $failure): void {
                 $comments[] = $comment;
                 if (count($comments) === 1) {
@@ -1237,7 +1237,7 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         ];
         $calls = 0;
         $audit = $this->createMock(EventAuditLogger::class);
-        $audit->expects($this->exactly(3))->method('newEvent')->willReturnCallback(
+        $audit->expects($this->exactly(3))->method('newCommittedEvent')->willReturnCallback(
             function () use (&$calls): void {
                 $calls++;
                 if ($calls === 1) {
