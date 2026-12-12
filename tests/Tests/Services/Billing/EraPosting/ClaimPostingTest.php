@@ -254,9 +254,29 @@ class ClaimPostingTest extends TestCase
             $this->report($result)
         );
 
+        // Only queued for that payer, as the next payer's claim is after a payment: still not billed to it.
+        BillingUtilities::updateClaim(true, self::PID, self::ENC, self::STRANGER, 2, 1, 5, '', 'hcfa');
+        $posting->post($this->claim([$this->paidLine()], status: '4'), $this->sessionId);
+        $this->assertSame('0', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ? AND status = 7')[0] ?? null));
+
         // Billed to that payer once: its denial is recorded, whatever the policies say now.
         BillingUtilities::updateClaim(true, self::PID, self::ENC, self::STRANGER, 1, 2, 2, 'batch.txt');
         $result = $posting->post($this->claim([$this->paidLine()], status: '4'), $this->sessionId);
+        $this->assertSame('1', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ? AND status = 7')[0] ?? null));
+    }
+
+    public function testADenialFromAPayerWhosePolicyEndIsAZeroDateIsRecorded(): void
+    {
+        // A 0000-00-00 end is an open policy, as the effective insurance rule reads it.
+        QueryUtils::sqlStatementThrowException('DELETE FROM insurance_data WHERE pid = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO insurance_data (pid, type, provider, date, date_end) VALUES (?, 'primary', ?, '2026-01-01', '0000-00-00')",
+            [self::PID, self::PRIMARY]
+        );
+        $line = new ServiceLine('99213', '', 100.00, 0.0, null, null, [new Adjustment('CO', '204', 100.00)]);
+
+        $this->post($this->claim([$line], status: '4'));
+
         $this->assertSame('1', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ? AND status = 7')[0] ?? null));
     }
 
