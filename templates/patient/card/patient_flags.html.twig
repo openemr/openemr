@@ -1,0 +1,199 @@
+{#
+Patient Flags dashboard card
+
+Each flag the user may see and the patient's answer, with an arrow that shows the answer's
+action, who set it and when (hidden at first), its history and, for users who may set flags, a
+form to change it. Users who may set up flags get a settings icon in the card header. The form
+posts to patient_flags.php beside the dashboard, which sends the browser back here.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    David Eschelbacher <psoas@tampabay.rr.com>
+@copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% extends "patient/card/card_base.html.twig" %}
+
+{% block header_actions %}
+    {% if settingsUrl %}
+        <a href="{{ settingsUrl|safe_href }}" class="js-patient-flags-settings" title="{{ 'Set up patient flags'|xla }}" aria-label="{{ 'Set up patient flags'|xla }}"><i class="fa fa-fw fa-cog" aria-hidden="true"></i></a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="px-1 js-patient-flags-card">
+        {% if error %}
+            <div class="alert alert-danger py-1 px-2 mb-2" role="alert">{{ error|text }}</div>
+        {% endif %}
+
+        {% if flags is empty %}
+            <div class="list-group list-group-flush">
+                <div class="list-group-item p-0 pl-1">{{ 'No patient flags are set up. An administrator adds them in Admin > Practice > Patient Flags.'|xlt }}</div>
+            </div>
+        {% else %}
+            <ul class="list-group list-group-flush">
+                {% for flag in flags %}
+                    <li class="list-group-item px-1 py-1{% if flag.id == savedFlagId %} list-group-item-success{% endif %}">
+                        {% set hasDetails = flag.answer or flag.lapsedAnswer is not null %}
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="font-weight-bold" {% if flag.description %}title="{{ flag.description|attr }}"{% endif %}>{{ flag.title|xlListLabel|text }}</span>
+                                <span class="ml-1">
+                                    {% if flag.answer %}
+                                        {% if flag.answer.showsBadge and flag.answer.badgeStyle %}
+                                            <span class="badge patient-flag-badge badge-{{ flag.answer.badgeStyle|attr }}">{{ flag.abbreviation|text }}</span>
+                                        {% endif %}
+                                        {{ flag.answer.title|xlListLabel|text }}
+                                    {% elseif flag.lapsedAnswer is not null %}
+                                        <span class="text-muted">{{ 'Lapsed'|xlt }} ({{ flag.lapsedAnswer|xlListLabel|text }})</span>
+                                    {% else %}
+                                        <span class="text-muted">{{ 'Not answered'|xlt }}</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="text-nowrap">
+                                {% if hasDetails %}
+                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-details-{{ flag.id|attr }}" aria-expanded="false" aria-controls="patient-flag-details-{{ flag.id|attr }}" title="{{ 'Details'|xla }}" aria-label="{{ 'Details'|xla }} {{ flag.title|xlListLabel|attr }}">
+                                        <i class="fa fa-fw fa-chevron-down" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
+                                {% if canSet %}
+                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-edit-{{ flag.id|attr }}" title="{{ 'Change'|xla }}" aria-label="{{ 'Change'|xla }} {{ flag.title|xlListLabel|attr }}">
+                                        <i class="fa fa-pencil-alt" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
+                                {% if flag.history is not empty %}
+                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-history-{{ flag.id|attr }}" title="{{ 'History'|xla }}" aria-label="{{ 'History'|xla }} {{ flag.title|xlListLabel|attr }}">
+                                        <i class="fa fa-history" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if hasDetails %}
+                            <div class="d-none" id="patient-flag-details-{{ flag.id|attr }}">
+                                {% if flag.answer and flag.answer.actionText %}
+                                    <div class="small">{{ flag.answer.actionText|text }}</div>
+                                {% endif %}
+                                <div class="small text-muted">
+                                    {% if flag.note != '' %}{{ flag.note|text }} &middot; {% endif %}
+                                    {{ flag.updatedBy|text }}{% if flag.updatedAt %}, {{ flag.updatedAt|oeFormatDateTime|text }}{% endif %}
+                                    {% if flag.expiresAt %}
+                                        &middot; {% if flag.answer %}{{ 'Valid until'|xlt }}{% else %}{{ 'Lapsed on'|xlt }}{% endif %} {{ flag.expiresAt|shortDate|text }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if canSet %}
+                            <form method="post" action="patient_flags.php" class="mt-2{% if flag.id != errorFlagId %} d-none{% endif %} js-patient-flag-form" id="patient-flag-edit-{{ flag.id|attr }}">
+                                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                                <input type="hidden" name="pid" value="{{ pid|attr }}" />
+                                <input type="hidden" name="definition_id" value="{{ flag.id|attr }}" />
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-answer-{{ flag.id|attr }}">{{ 'Answer'|xlt }}</label>
+                                    <select class="form-control form-control-sm" name="option_id" id="patient-flag-answer-{{ flag.id|attr }}">
+                                        <option value="">{{ 'Not answered'|xlt }}</option>
+                                        {% for option in flag.options %}
+                                            <option value="{{ option.id|attr }}"{% if option.selected %} selected{% endif %}>{{ option.title|xlListLabel|text }}{% if option.retired %} ({{ 'retired'|xlt }}){% endif %}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-note-{{ flag.id|attr }}">{{ 'Reason'|xlt }}</label>
+                                    <input type="text" class="form-control form-control-sm" name="note" id="patient-flag-note-{{ flag.id|attr }}"
+                                        {% if flag.requiresReason %}placeholder="{{ 'Reason (required)'|xla }}" required{% else %}placeholder="{{ 'Reason (optional)'|xla }}"{% endif %} />
+                                </div>
+                                {% if flag.validForDays %}
+                                    <small class="form-text text-muted mt-0 mb-1">{{ 'An answer lasts this many days:'|xlt }} {{ flag.validForDays|text }}</small>
+                                {% endif %}
+                                <button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-patient-flag-toggle="#patient-flag-edit-{{ flag.id|attr }}">{{ 'Cancel'|xlt }}</button>
+                            </form>
+                        {% endif %}
+
+                        {% if flag.history is not empty %}
+                            <div class="mt-2 d-none" id="patient-flag-history-{{ flag.id|attr }}">
+                                <table class="table table-sm small mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">{{ 'When'|xlt }}</th>
+                                            <th scope="col">{{ 'Change'|xlt }}</th>
+                                            <th scope="col">{{ 'By'|xlt }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for entry in flag.history %}
+                                            <tr>
+                                                <td class="text-nowrap">{{ entry.changedAt|oeFormatDateTime|text }}</td>
+                                                <td>
+                                                    {{ entry.oldAnswer is not null ? entry.oldAnswer|xlListLabel|text : 'Not answered'|xlt }}
+                                                    &rarr;
+                                                    {{ entry.newAnswer is not null ? entry.newAnswer|xlListLabel|text : 'Not answered'|xlt }}
+                                                    {% if entry.note != '' %}<div class="text-muted">{{ entry.note|text }}</div>{% endif %}
+                                                </td>
+                                                <td>{{ entry.changedBy|text }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    <script>
+        $(function () {
+            // The settings icon opens Admin > Practice > Patient Flags in its own tab, as the menu does.
+            const settings = document.querySelector('.js-patient-flags-settings');
+            if (settings) {
+                settings.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    top.restoreSession();
+                    top.navigateTab(settings.href, 'adm', function () {
+                        top.activateTabByName('adm', true);
+                    });
+                });
+            }
+            const card = document.querySelector('.js-patient-flags-card');
+            if (!card) {
+                return;
+            }
+            // Not data-toggle="collapse": the dashboard saves every collapse toggle as a card setting.
+            card.addEventListener('click', function (e) {
+                const button = e.target.closest('[data-patient-flag-toggle]');
+                if (!button) {
+                    return;
+                }
+                const target = card.querySelector(button.getAttribute('data-patient-flag-toggle'));
+                if (!target) {
+                    return;
+                }
+                const shown = !target.classList.toggle('d-none');
+                // The details button says whether its lines are showing, and its arrow points the way they'll go.
+                if (button.hasAttribute('aria-expanded')) {
+                    button.setAttribute('aria-expanded', shown ? 'true' : 'false');
+                    const icon = button.querySelector('.fa');
+                    if (icon) {
+                        icon.classList.toggle('fa-chevron-down', !shown);
+                        icon.classList.toggle('fa-chevron-up', shown);
+                    }
+                }
+            });
+            card.querySelectorAll('.js-patient-flag-form').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    top.restoreSession();
+                });
+            });
+            {% if savedFlagId %}
+            // A flag changed, so the badges near the patient name may have too.
+            const patient = top.app_view_model && top.app_view_model.application_data.patient();
+            if (patient && typeof patient.loadFlags === 'function') {
+                patient.loadFlags();
+            }
+            {% endif %}
+        });
+    </script>
+{% endblock %}

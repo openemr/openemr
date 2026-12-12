@@ -1,0 +1,217 @@
+<section class="card ">
+    <div class="card-body p-1">
+        <h6 class="card-title mb-0 d-flex p-1 justify-content-between">
+            <a class="text-left font-weight-bolder" href="#"  data-toggle="collapse" data-target="#card_patient_flags_expand"  aria-expanded="true" aria-controls="card_patient_flags_expand">Patient Flags<i class="ml-1 fa fa-fw  fa-compress " data-target="#card_patient_flags_expand"></i></a>
+            </h6>
+        <div id="card_patient_flags_expand" class="card-text collapse show">
+            <div class="clearfix pt-2">
+                    <div class="px-1 js-patient-flags-card">
+
+                    <ul class="list-group list-group-flush">
+                                    <li class="list-group-item px-1 py-1">
+                                                <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="font-weight-bold" title="Patient may fall">Fall risk</span>
+                                <span class="ml-1">
+                                                                                                                        <span class="badge patient-flag-badge badge-warning">FALL</span>
+                                                                                Yes
+                                                                    </span>
+                            </div>
+                            <div class="text-nowrap">
+                                                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-details-1" aria-expanded="false" aria-controls="patient-flag-details-1" title="Details" aria-label="Details Fall risk">
+                                        <i class="fa fa-fw fa-chevron-down" aria-hidden="true"></i>
+                                    </button>
+                                                                                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-edit-1" title="Change" aria-label="Change Fall risk">
+                                        <i class="fa fa-pencil-alt" aria-hidden="true"></i>
+                                    </button>
+                                                                                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-history-1" title="History" aria-label="History Fall risk">
+                                        <i class="fa fa-history" aria-hidden="true"></i>
+                                    </button>
+                                                            </div>
+                        </div>
+
+                                                    <div class="d-none" id="patient-flag-details-1">
+                                                                    <div class="small">Assist when walking</div>
+                                                                <div class="small text-muted">
+                                    Uses a cane &middot;                                     Administrator, 2026-12-07 06:31                                                                            &middot; Valid until 2027-03-07
+                                                                    </div>
+                            </div>
+
+                                                    <form method="post" action="patient_flags.php" class="mt-2 d-none js-patient-flag-form" id="patient-flag-edit-1">
+                                <input type="hidden" name="csrf_token_form" value="token" />
+                                <input type="hidden" name="pid" value="5" />
+                                <input type="hidden" name="definition_id" value="1" />
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-answer-1">Answer</label>
+                                    <select class="form-control form-control-sm" name="option_id" id="patient-flag-answer-1">
+                                        <option value="">Not answered</option>
+                                                                                    <option value="10" selected>Yes</option>
+                                                                                    <option value="11">No</option>
+                                                                            </select>
+                                </div>
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-note-1">Reason</label>
+                                    <input type="text" class="form-control form-control-sm" name="note" id="patient-flag-note-1"
+                                        placeholder="Reason (optional)" />
+                                </div>
+                                                                    <small class="form-text text-muted mt-0 mb-1">An answer lasts this many days: 90</small>
+                                                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-patient-flag-toggle="#patient-flag-edit-1">Cancel</button>
+                            </form>
+
+                                                    <div class="mt-2 d-none" id="patient-flag-history-1">
+                                <table class="table table-sm small mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">When</th>
+                                            <th scope="col">Change</th>
+                                            <th scope="col">By</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                                                                    <tr>
+                                                <td class="text-nowrap">2026-12-07 06:31</td>
+                                                <td>
+                                                    Not answered
+                                                    &rarr;
+                                                    Yes
+                                                    <div class="text-muted">Uses a cane</div>                                                </td>
+                                                <td>Administrator</td>
+                                            </tr>
+                                                                            </tbody>
+                                </table>
+                            </div>
+                                            </li>
+                                    <li class="list-group-item px-1 py-1">
+                                                <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="font-weight-bold" >Flu vaccine</span>
+                                <span class="ml-1">
+                                                                            <span class="text-muted">Lapsed (Given)</span>
+                                                                    </span>
+                            </div>
+                            <div class="text-nowrap">
+                                                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-details-2" aria-expanded="false" aria-controls="patient-flag-details-2" title="Details" aria-label="Details Flu vaccine">
+                                        <i class="fa fa-fw fa-chevron-down" aria-hidden="true"></i>
+                                    </button>
+                                                                                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-edit-2" title="Change" aria-label="Change Flu vaccine">
+                                        <i class="fa fa-pencil-alt" aria-hidden="true"></i>
+                                    </button>
+                                                                                            </div>
+                        </div>
+
+                                                    <div class="d-none" id="patient-flag-details-2">
+                                                                <div class="small text-muted">
+                                                                        Administrator, 2025-10-01 09:00                                                                            &middot; Lapsed on 2026-10-01
+                                                                    </div>
+                            </div>
+
+                                                    <form method="post" action="patient_flags.php" class="mt-2 d-none js-patient-flag-form" id="patient-flag-edit-2">
+                                <input type="hidden" name="csrf_token_form" value="token" />
+                                <input type="hidden" name="pid" value="5" />
+                                <input type="hidden" name="definition_id" value="2" />
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-answer-2">Answer</label>
+                                    <select class="form-control form-control-sm" name="option_id" id="patient-flag-answer-2">
+                                        <option value="">Not answered</option>
+                                                                                    <option value="20">Given</option>
+                                                                            </select>
+                                </div>
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-note-2">Reason</label>
+                                    <input type="text" class="form-control form-control-sm" name="note" id="patient-flag-note-2"
+                                        placeholder="Reason (optional)" />
+                                </div>
+                                                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-patient-flag-toggle="#patient-flag-edit-2">Cancel</button>
+                            </form>
+
+                                            </li>
+                                    <li class="list-group-item px-1 py-1">
+                                                <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="font-weight-bold" >Controlled substance</span>
+                                <span class="ml-1">
+                                                                            <span class="text-muted">Not answered</span>
+                                                                    </span>
+                            </div>
+                            <div class="text-nowrap">
+                                                                                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-edit-3" title="Change" aria-label="Change Controlled substance">
+                                        <i class="fa fa-pencil-alt" aria-hidden="true"></i>
+                                    </button>
+                                                                                            </div>
+                        </div>
+
+
+                                                    <form method="post" action="patient_flags.php" class="mt-2 d-none js-patient-flag-form" id="patient-flag-edit-3">
+                                <input type="hidden" name="csrf_token_form" value="token" />
+                                <input type="hidden" name="pid" value="5" />
+                                <input type="hidden" name="definition_id" value="3" />
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-answer-3">Answer</label>
+                                    <select class="form-control form-control-sm" name="option_id" id="patient-flag-answer-3">
+                                        <option value="">Not answered</option>
+                                                                                    <option value="30">Yes</option>
+                                                                            </select>
+                                </div>
+                                <div class="form-group mb-1">
+                                    <label class="sr-only" for="patient-flag-note-3">Reason</label>
+                                    <input type="text" class="form-control form-control-sm" name="note" id="patient-flag-note-3"
+                                        placeholder="Reason (optional)" />
+                                </div>
+                                                                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                <button type="button" class="btn btn-secondary btn-sm" data-patient-flag-toggle="#patient-flag-edit-3">Cancel</button>
+                            </form>
+
+                                            </li>
+                            </ul>
+            </div>
+    <script>
+        $(function () {
+            // The settings icon opens Admin > Practice > Patient Flags in its own tab, as the menu does.
+            const settings = document.querySelector('.js-patient-flags-settings');
+            if (settings) {
+                settings.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    top.restoreSession();
+                    top.navigateTab(settings.href, 'adm', function () {
+                        top.activateTabByName('adm', true);
+                    });
+                });
+            }
+            const card = document.querySelector('.js-patient-flags-card');
+            if (!card) {
+                return;
+            }
+            // Not data-toggle="collapse": the dashboard saves every collapse toggle as a card setting.
+            card.addEventListener('click', function (e) {
+                const button = e.target.closest('[data-patient-flag-toggle]');
+                if (!button) {
+                    return;
+                }
+                const target = card.querySelector(button.getAttribute('data-patient-flag-toggle'));
+                if (!target) {
+                    return;
+                }
+                const shown = !target.classList.toggle('d-none');
+                // The details button says whether its lines are showing, and its arrow points the way they'll go.
+                if (button.hasAttribute('aria-expanded')) {
+                    button.setAttribute('aria-expanded', shown ? 'true' : 'false');
+                    const icon = button.querySelector('.fa');
+                    if (icon) {
+                        icon.classList.toggle('fa-chevron-down', !shown);
+                        icon.classList.toggle('fa-chevron-up', shown);
+                    }
+                }
+            });
+            card.querySelectorAll('.js-patient-flag-form').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    top.restoreSession();
+                });
+            });
+                    });
+    </script>
+            </div>
+        </div>
+    </div>
+</section>

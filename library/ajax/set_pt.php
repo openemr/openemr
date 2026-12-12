@@ -22,9 +22,12 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\PatientBarInfoEndpoint;
 use OpenEMR\Tabs\PatientBarInfoService;
+use OpenEMR\Tabs\PatientFlagBadgesEndpoint;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $request = CurrentRequest::get();
@@ -68,4 +71,14 @@ if ($mode === 'patient_bar_info') {
     (new PatientBarInfoEndpoint(new PatientBarInfoService(new PatientService(), ServiceContainer::getClock())))
         ->respond($request->request->getString('pid'))
         ->send();
+}
+
+// The patient flag badges beside the name in the patient bar, as JSON. The bar asks for every
+// patient, so a user who may not see flags gets none rather than an error.
+if ($mode === 'patient_flag_badges') {
+    $badgesResponse = AclMain::aclCheckCore('patients', 'flags')
+        ? (new PatientFlagBadgesEndpoint(PatientFlagServiceFactory::forCurrentUser(), xl_list_label(...)))
+            ->respond($request->request->getString('pid'))
+        : new JsonResponse(['badges' => []]);
+    $badgesResponse->send();
 }

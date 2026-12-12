@@ -896,9 +896,33 @@ if ($acl_version < $upgrade_acl) {
     $acl_version = $upgrade_acl;
 }
 
-/* This is a template for a new revision, when needed
 // Upgrade for acl_version 16
+// No section headings are echoed here: AclExtended reports each step as it runs.
 $upgrade_acl = 16;
+if ($acl_version < $upgrade_acl) {
+    $admin_write = AclExtended::getAclIdNumber('Administrators', 'write');
+    $doc_write = AclExtended::getAclIdNumber('Physicians', 'write');
+    $clin_write = AclExtended::getAclIdNumber('Clinicians', 'write');
+    $front_write = AclExtended::getAclIdNumber('Front Office', 'write');
+    $back_view = AclExtended::getAclIdNumber('Accounting', 'view');
+    $emergency_write = AclExtended::getAclIdNumber('Emergency Login', 'write');
+
+    AclExtended::addObjectAcl('patients', 'Patients', 'flags', 'Patient Flags (write optional)');
+
+    // Staff who see patients set flags; Accounting sees them (added in 8.7.0)
+    AclExtended::updateAcl($admin_write, 'Administrators', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($doc_write, 'Physicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($clin_write, 'Clinicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($front_write, 'Front Office', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($back_view, 'Accounting', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'view');
+    AclExtended::updateAcl($emergency_write, 'Emergency Login', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+
+    $acl_version = $upgrade_acl;
+}
+
+/* This is a template for a new revision, when needed
+// Upgrade for acl_version 17
+$upgrade_acl = 17;
 if ($acl_version < $upgrade_acl) {
     echo "<B>UPGRADING ACCESS CONTROLS TO VERSION " . $upgrade_acl . ":</B></BR>";
 

@@ -323,6 +323,11 @@ class PatientMergeService
                 $this->updateRows($tableName, 'pc_pid', $sourcePid, $targetPid, $log);
             } elseif ($tableName === 'lists_touch') {
                 $this->mergeRows($tableName, 'pid', $sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'patient_flag') {
+                $this->mergePatientFlags($sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'patient_flag_history') {
+                // Moved by mergePatientFlags(), in the same transaction as the answers.
+                continue;
             } elseif ($tableName === 'log') {
                 // Audit data is never rewritten.
                 continue;
@@ -491,6 +496,114 @@ class PatientMergeService
             'update',
             "Updated rows with $columnName = $sourcePid to $targetPid in table $tableName"
         );
+    }
+
+    /**
+     * Move the source patient's flags onto the target.
+     *
+     * A patient has one patient_flag row per flag, so where both charts answered the same flag the
+     * more recently set answer wins and the other is dropped. A clear counts as an answer too: a
+     * flag either chart cleared after the other's answer was set ends up cleared. The flags' history moves in the same transaction, so both
+     * answers stay on record there and answers and history can't be split.
+     */
+    private function mergePatientFlags(int $sourcePid, int $targetPid, PatientMergeLog $log): void
+    {
+        $count = $this->countRows('patient_flag', 'pid', $sourcePid);
+        $historyCount = $this->countRows('patient_flag_history', 'pid', $sourcePid);
+        if ($count === 0 && $historyCount === 0) {
+            return;
+        }
+        $log->add("patient_flag count is ($count)");
+        $log->add("patient_flag_history count is ($historyCount)");
+
+        $statements = [];
+        if ($historyCount > 0) {
+            // The source cleared the flag after the target's answer was set: clear it on the target.
+            $statements[] = [
+                'DELETE t FROM `patient_flag` t
+                   JOIN `patient_flag_history` h ON h.`flag_definition_id` = t.`flag_definition_id` AND h.`pid` = ?
+                  WHERE t.`pid` = ? AND h.`new_option_id` IS NULL AND h.`changed_at` > t.`updated_at`
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `patient_flag_history` later
+                         WHERE later.`pid` = h.`pid` AND later.`flag_definition_id` = h.`flag_definition_id`
+                           AND (later.`changed_at` > h.`changed_at` OR (later.`changed_at` = h.`changed_at` AND later.`id` > h.`id`))
+                    )',
+                [$sourcePid, $targetPid],
+                'delete',
+                "Deleted rows with pid = $targetPid for flags the source cleared later in table patient_flag",
+            ];
+        }
+        $statements = [...$statements, ...($count === 0 ? [] : [
+            // The target cleared the flag after the source's answer was set: keep it cleared.
+            [
+                'DELETE s FROM `patient_flag` s
+                   JOIN `patient_flag_history` h ON h.`flag_definition_id` = s.`flag_definition_id` AND h.`pid` = ?
+                  WHERE s.`pid` = ? AND h.`new_option_id` IS NULL AND h.`changed_at` >= s.`updated_at`
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `patient_flag_history` later
+                         WHERE later.`pid` = h.`pid` AND later.`flag_definition_id` = h.`flag_definition_id`
+                           AND (later.`changed_at` > h.`changed_at` OR (later.`changed_at` = h.`changed_at` AND later.`id` > h.`id`))
+                    )',
+                [$targetPid, $sourcePid],
+                'delete',
+                "Deleted rows with pid = $sourcePid for flags the target cleared later in table patient_flag",
+            ],
+            // The target's answer is older than the source's: drop it so the source's can move across.
+            [
+                'DELETE t FROM `patient_flag` t
+                   JOIN `patient_flag` s ON s.`flag_definition_id` = t.`flag_definition_id` AND s.`pid` = ?
+                  WHERE t.`pid` = ? AND s.`updated_at` > t.`updated_at`',
+                [$sourcePid, $targetPid],
+                'delete',
+                "Deleted older rows with pid = $targetPid that the merge replaces in table patient_flag",
+            ],
+            // The target's answer is as new or newer: the source's is discarded.
+            [
+                'DELETE s FROM `patient_flag` s
+                   JOIN `patient_flag` t ON t.`flag_definition_id` = s.`flag_definition_id` AND t.`pid` = ?
+                  WHERE s.`pid` = ? AND s.`updated_at` <= t.`updated_at`',
+                [$targetPid, $sourcePid],
+                'delete',
+                "Deleted rows with pid = $sourcePid that the target already answers in table patient_flag",
+            ],
+            [
+                'UPDATE `patient_flag` SET `pid` = ? WHERE `pid` = ?',
+                [$targetPid, $sourcePid],
+                'update',
+                "Updated rows with pid = $sourcePid to $targetPid in table patient_flag",
+            ],
+        ])];
+        if ($historyCount > 0) {
+            $statements[] = [
+                'UPDATE `patient_flag_history` SET `pid` = ? WHERE `pid` = ?',
+                [$targetPid, $sourcePid],
+                'update',
+                "Updated rows with pid = $sourcePid to $targetPid in table patient_flag_history",
+            ];
+        }
+
+        foreach ($statements as [$sql]) {
+            $log->add($sql);
+        }
+        if (!$this->production) {
+            return;
+        }
+        // One transaction, so a failure after the first DELETE can't lose the target's answer.
+        QueryUtils::inTransaction(static function () use ($statements, $sourcePid, $targetPid): void {
+            // Setting a flag locks its patient's row first, so with both rows locked no
+            // change can land between the statements below. Lowest pid first, so two merges cannot deadlock.
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT `pid` FROM `patient_data` WHERE `pid` IN (?, ?) ORDER BY `pid` FOR UPDATE',
+                [$sourcePid, $targetPid]
+            );
+            foreach ($statements as [$sql, $binds]) {
+                QueryUtils::sqlStatementThrowException($sql, $binds);
+            }
+        });
+        // The audit log has its own connection, which a rollback wouldn't undo: log after the commit.
+        foreach ($statements as [, , $eventType, $message]) {
+            $this->logMergeEvent($targetPid, $eventType, $message);
+        }
     }
 
     /**

@@ -218,6 +218,74 @@ body {
   line-height: 1.1;
 }
 
+// The picture and name take at least 40% of the bar, so the encounter buttons start at the
+// same place for most patients and the flag badges get the rest of the line. A long name
+// gets the room it needs, up to half the window, rather than wrapping onto more lines. The
+// picture and the name sit side by side as flex items, not with a float, so the column's
+// width counts both and the icons after a long name don't drop onto a line of their own.
+.patient-bar-name-col {
+  align-items: flex-start;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 40%;
+
+  // The name's block may narrow below its longest word, so a very long name wraps inside the
+  // column instead of pushing past it.
+  > .form-group {
+    min-width: 0;
+  }
+}
+
+// A very long name, even one with no spaces, wraps inside the name column rather than
+// painting over the encounter buttons and flag badges or widening the page (main.php sizes
+// the page to its content). Where the bar is one row, the column takes at most half the window.
+.patient-bar-name {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 992px) {
+  .patient-bar-name-col {
+    max-width: 50vw;
+  }
+}
+
+// The patient's flag badges, right-aligned at the right of the bar and level with the icons
+// after the name. Where those icons sit depends on how the name is shown (the
+// patient_name_display setting), so the line the badges sit on follows the name's element:
+// text by default.
+.patient-bar-flags {
+  font-size: 1rem;
+  line-height: 1;
+  margin-top: -0.22em;
+  text-align: end;
+}
+
+// Margins only when there are badges, so a patient with no flags gets the bar's old width.
+.patient-bar-flags:not(:empty) {
+  margin-inline: 0.5rem;
+}
+
+// The badges' own look is the shared .patient-flag-badge (core/patient/flags.scss); in the bar
+// they are larger, to match the icons after the name.
+.patient-bar-flags .badge.patient-flag-badge {
+  font-size: 0.875rem;
+  margin-inline-start: 0.25rem;
+  top: 0;
+  vertical-align: baseline;
+}
+
+// Large text: the line of the icons after the h3 name.
+.patient-bar:has(h3.patient-bar-name) .patient-bar-flags {
+  font-size: 1.1484rem;
+  margin-top: 0;
+}
+
+// Buttons: level with the middle of the small buttons.
+.patient-bar:has(.patient-bar-name.btn-group) .patient-bar-flags {
+  font-size: 0.875rem;
+  margin-top: 0.2em;
+}
+
 // The line under the patient's name: its parts, never split across lines, with a bullet
 // and a little space between them, in a gray as dark as the open and close icons look.
 .patient-bar-info {

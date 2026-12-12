@@ -1,0 +1,123 @@
+{#
+  A flag's settings on Admin > Practice > Patient Flags. Its answers are edited one at a time in
+  patient_flags_answer_editor.html.twig. Included by patient_flags.html.twig, which passes its
+  own context: in the row just below the flag being edited, or below the list for a new flag.
+  Compact (small inputs, help text as tooltips) so it fits inside the list.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% import "super/patient_flags_macros.html.twig" as m %}
+{% set f = definitionForm %}
+<div class="card mb-2 text-body" id="definition">
+    <div class="card-header py-1 px-2 small font-weight-bold">
+        {% if isNew %}
+            {{ 'New flag'|xlt }}
+        {% else %}
+            {{ 'Edit flag'|xlt }}: {{ selected.title|text }}
+        {% endif %}
+    </div>
+    <div class="card-body p-2">
+        <form method="post" action="{{ page|attr }}?def={{ (f.id ?? 'new')|attr_url }}#{{ (f.id is null ? 'definition' : 'flag-' ~ f.id)|attr }}" onsubmit="return top.restoreSession()">
+            {{ m.hidden(csrfToken, 'save_definition', f.id) }}
+            <div class="form-row">
+                <div class="form-group col-md-4 mb-2">
+                    <label class="small mb-0" for="flag-title">{{ 'Name'|xlt }}</label>
+                    <input type="text" class="form-control form-control-sm" id="flag-title" name="title" maxlength="255" required
+                           value="{{ f.title|attr }}" placeholder="{{ 'e.g. Controlled substance'|xla }}" />
+                </div>
+                <div class="form-group col-md-2 mb-2">
+                    <label class="small mb-0" for="flag-abbreviation">{{ 'Badge label'|xlt }}</label>
+                    <input type="text" class="form-control form-control-sm" id="flag-abbreviation" name="abbreviation" maxlength="10" required
+                           value="{{ f.abbreviation|attr }}" placeholder="{{ 'e.g. CS'|xla }}"
+                           title="{{ '3 to 5 letters work best.'|xla }}" aria-describedby="flag-abbreviation-help" />
+                    <span id="flag-abbreviation-help" class="sr-only">{{ '3 to 5 letters work best.'|xlt }}</span>
+                </div>
+                <div class="form-group col-md-1 mb-2">
+                    <label class="small mb-0" for="flag-seq">{{ 'Order'|xlt }}</label>
+                    <input type="number" class="form-control form-control-sm" id="flag-seq" name="seq" step="1"
+                           value="{{ f.seq|attr }}" title="{{ 'Lower numbers come first and win when space is short.'|xla }}" aria-describedby="flag-seq-help" />
+                    <span id="flag-seq-help" class="sr-only">{{ 'Lower numbers come first and win when space is short.'|xlt }}</span>
+                </div>
+                <div class="form-group col-md-2 mb-2">
+                    <label class="small mb-0" for="flag-valid-for">{{ 'Answers last (days)'|xlt }}</label>
+                    <input type="number" class="form-control form-control-sm" id="flag-valid-for" name="valid_for_days" min="1" max="36500" step="1"
+                           value="{{ f.validForDays|attr }}" placeholder="{{ 'Never expire'|xla }}"
+                           title="{{ 'Leave blank if answers never expire. Use 365 for a yearly flag like Flu Vaccine.'|xla }}" aria-describedby="flag-valid-for-help" />
+                    <span id="flag-valid-for-help" class="sr-only">{{ 'Leave blank if answers never expire. Use 365 for a yearly flag like Flu Vaccine.'|xlt }}</span>
+                </div>
+                <div class="form-group col-md-3 mb-2">
+                    <label class="small mb-0" for="flag-aco">{{ 'Who can see this flag'|xlt }}</label>
+                    <select class="form-control form-control-sm" id="flag-aco" name="aco_spec"
+                            title="{{ 'Limit sensitive flags, such as pregnancy or substance use, to users with this permission.'|xla }}" aria-describedby="flag-aco-help">
+                        <option value="">{{ 'Everyone who can see patient flags'|xlt }}</option>
+                        {% if unavailableAcoSpec is not null %}
+                            <option value="{{ unavailableAcoSpec|attr }}"{% if unavailableAcoSpec == f.acoSpec %} selected{% endif %}>{{ 'No longer available'|xlt }}: {{ unavailableAcoSpec|text }}</option>
+                        {% endif %}
+                        {% for sectionTitle, objects in accessChoices %}
+                            <optgroup label="{{ sectionTitle|xla }}">
+                                {% for value, title in objects %}
+                                    <option value="{{ value|attr }}" {% if value == f.acoSpec %}selected{% endif %}>{{ title|xlt }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        {% endfor %}
+                    </select>
+                    <span id="flag-aco-help" class="sr-only">{{ 'Limit sensitive flags, such as pregnancy or substance use, to users with this permission.'|xlt }}</span>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-6 mb-2">
+                    <label class="small mb-0" for="flag-description">{{ 'Description'|xlt }}</label>
+                    <textarea class="form-control form-control-sm" id="flag-description" name="description" rows="1"
+                              placeholder="{{ 'What the flag means and when to set it'|xla }}">{{ f.description|text }}</textarea>
+                </div>
+                <div class="form-group col-md-6 mb-2 small pt-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="flag-header" name="show_in_header" value="1" {% if f.showInHeader %}checked{% endif %} aria-describedby="flag-header-help" />
+                        <label class="form-check-label" for="flag-header" title="{{ 'Staff set and clear flags in the Patient Flags card on the patient dashboard. A flag always shows there.'|xla }}">{{ 'Show the badge near the patient name on patient screens'|xlt }}</label>
+                        <span id="flag-header-help" class="sr-only">{{ 'Staff set and clear flags in the Patient Flags card on the patient dashboard. A flag always shows there.'|xlt }}</span>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="flag-reason" name="requires_reason" value="1" {% if f.requiresReason %}checked{% endif %} />
+                        <label class="form-check-label" for="flag-reason">{{ 'Require a reason when the flag is set'|xlt }}</label>
+                    </div>
+                </div>
+            </div>
+
+            <details class="mb-2 small" {% if f.codeSystem is not empty or f.code is not empty %}open{% endif %}>
+                <summary>{{ 'Code (optional)'|xlt }}</summary>
+                <div class="form-row mt-1">
+                    <div class="form-group col-md-3 mb-1">
+                        <label class="mb-0" for="flag-code-system">{{ 'Code system'|xlt }}</label>
+                        <input type="text" class="form-control form-control-sm" id="flag-code-system" name="code_system" maxlength="64" value="{{ f.codeSystem|attr }}" />
+                    </div>
+                    <div class="form-group col-md-3 mb-1">
+                        <label class="mb-0" for="flag-code">{{ 'Code'|xlt }}</label>
+                        <input type="text" class="form-control form-control-sm" id="flag-code" name="code" maxlength="64" value="{{ f.code|attr }}" />
+                    </div>
+                    <div class="col-md-6 text-muted pt-md-3">
+                        {{ 'A code lets questionnaires and clinical decision rules refer to this flag the same way at every site.'|xlt }}
+                    </div>
+                </div>
+            </details>
+
+            {% if isNew %}
+                <div class="form-group mb-2">
+                    <label class="small mb-0" for="flag-preset">{{ 'Start with these answers'|xlt }}</label>
+                    <select class="form-control form-control-sm w-auto" id="flag-preset" name="preset" aria-describedby="flag-preset-help">
+                        <option value="yes_no" {% if f.preset == 'yes_no' %}selected{% endif %}>{{ 'Yes / No'|xlt }}</option>
+                        <option value="yes_no_unknown" {% if f.preset == 'yes_no_unknown' %}selected{% endif %}>{{ 'Yes / No / Unknown'|xlt }}</option>
+                        <option value="none" {% if f.preset == 'none' %}selected{% endif %}>{{ 'None (add your own)'|xlt }}</option>
+                    </select>
+                    <small id="flag-preset-help" class="form-text text-muted mt-0">{{ 'Yes shows a yellow badge. You can change the answers after saving.'|xlt }}</small>
+                </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-sm">{{ isNew ? 'Add flag'|xlt : 'Save flag'|xlt }}</button>
+            <a class="btn btn-link btn-sm" href="./{{ page|attr }}{% if f.id is not null %}#flag-{{ f.id|attr }}{% endif %}" onclick="top.restoreSession()">{{ 'Cancel'|xlt }}</a>
+        </form>
+    </div>
+</div>
