@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:03188e749480a1dc60f11279dd95e4e3ffd724d444b7a194d9af0a88877ef8ad
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:e95c61f9d94d10d9325c458bac78b3de8678b6a515dc42cae47f87476f07b5b2
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:1290641229c12862070bd9b072c5c209f00d6194e4678e4cccadbff0503341de
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e
     ports:
     - 8087:80
     - 9087:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:03188e749480a1dc60f11279dd95e4e3ffd724d444b7a194d9af0a88877ef8ad
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:e95c61f9d94d10d9325c458bac78b3de8678b6a515dc42cae47f87476f07b5b2
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:1290641229c12862070bd9b072c5c209f00d6194e4678e4cccadbff0503341de
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e
     ports:
     - 8097:80
     - 9097:443
