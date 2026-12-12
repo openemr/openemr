@@ -4,6 +4,11 @@
  * JsonWebKeySet represents a signing key used for JWT signature verification.  It can take a JSON Web Key Set (JWKS)
  * as a string or as a URI.  If a URI is provided it will retrieve the JWKS and store them internally.
  *
+ * Given a PSR-16 cache, a set fetched from a URI is cached for a few minutes, or less when the response's
+ * Cache-Control or Expires header says so, so a key the provider withdraws stops verifying soon after.
+ * A token whose kid the cached set lacks refetches the set, at most once per URI per cooldown, so a
+ * provider's key rotation is picked up early.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -20,6 +25,7 @@ namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Utils;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\BC\ServiceContainer;
@@ -29,7 +35,11 @@ use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Crypt\RSA\PublicKey;
 use phpseclib3\Math\BigInteger;
 use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheException;
+use Psr\SimpleCache\CacheInterface;
+use Psr\SimpleCache\InvalidArgumentException as CacheArgumentException;
 
 class JsonWebKeySet implements Key
 {
@@ -54,75 +64,115 @@ class JsonWebKeySet implements Key
     public const MAX_RSA_EXPONENT_BYTES = 32;
 
     /**
+     * Longest a fetched set stays cached, in seconds. A key removed from the provider's set keeps
+     * verifying until its cached copy expires, so this stays short; a shorter max-age or Expires wins.
+     */
+    public const DEFAULT_CACHE_TTL_SECONDS = 300;
+
+    /** An unknown kid refetches a cached set at most once per jwks_uri in this many seconds. */
+    public const REFRESH_COOLDOWN_SECONDS = 60;
+
+    private const CACHE_KEY_PREFIX = 'jwks_';
+
+    private const REFRESH_COOLDOWN_KEY_PREFIX = 'jwks_refresh_';
+
+    /**
      * @var non-empty-string
      */
-    private readonly string $content;
+    private string $content;
 
     /**
      * @var string
      */
     private $passphrase;
 
-    /**
-     * @var ClientInterface
-     */
-    private $httpClient;
-
-    /** @var list<object> */
-    private array $jwks = [];
+    /** @var non-empty-list<object> */
+    private array $jwks;
 
     /**
      * @var LoggerInterface
      */
     private $logger;
 
-    public function __construct(ClientInterface $httpClient, $jwks_uri = null, $jwks = null, ?LoggerInterface $logger = null)
-    {
+    /** @var ?non-empty-string */
+    private ?string $jwksUri = null;
+
+    /** Whether the set came from the cache rather than from a fetch this instance made. */
+    private bool $loadedFromCache = false;
+
+    /**
+     * @param ClientInterface|\Closure(): ClientInterface $httpClient A closure is called only when the set must be
+     *   fetched, so a cached set needs none of the work that building the client takes.
+     * @param mixed $jwks_uri Where to fetch the set; a non-string is a JWKValidatorException.
+     * @param mixed $jwks Inline JWKS document, used when $jwks_uri is empty.
+     * @param ?CacheInterface $cache Caches sets fetched from $jwks_uri; null fetches every time.
+     * @param int $cacheTtlSeconds Longest a cached set lives; must be positive.
+     * @throws \InvalidArgumentException When $cacheTtlSeconds is not positive.
+     */
+    public function __construct(
+        private ClientInterface|\Closure $httpClient,
+        mixed $jwks_uri = null,
+        mixed $jwks = null,
+        ?LoggerInterface $logger = null,
+        private readonly ?CacheInterface $cache = null,
+        private readonly int $cacheTtlSeconds = self::DEFAULT_CACHE_TTL_SECONDS,
+    ) {
+        // PSR-16 deletes an entry set with a TTL of zero or less, which would turn caching off.
+        if ($cacheTtlSeconds < 1) {
+            throw new \InvalidArgumentException('JWKS cache TTL must be at least one second');
+        }
         $this->logger = $logger ?? ServiceContainer::getLogger();
-        $this->setHttpClient($httpClient);
+        $this->passphrase = '';
 
-        $passphrase = '';
-        if (empty($jwks_uri) && empty($jwks)) {
-            throw new JWKValidatorException("jwks_uri or jwks string must be provided");
+        if ($jwks_uri !== null && $jwks_uri !== '') {
+            if (!is_string($jwks_uri)) {
+                throw new JWKValidatorException('jwks_uri is not a string');
+            }
+            $this->jwksUri = $jwks_uri;
+            [$this->content, $this->jwks] = $this->loadFromUri($jwks_uri);
+            return;
         }
-        $content = $jwks;
-        if (!empty($jwks_uri)) {
-            // TODO: for optimization in the future we can cache these, SPEC says we should do this as a best practice
-            // since access tokens can't be longer than 5 minutes, but since it's optional we'll leave it out for now.
-            $content = $this->getJWKFromUri($jwks_uri);
-            $this->logger->debug("Retrieved jwk content from jwks_uri", ['jwks_uri' => $jwks_uri]);
+        if ($jwks === null || $jwks === '') {
+            throw new JWKValidatorException('jwks_uri or jwks string must be provided');
         }
-
-        if (!is_string($content) || $content === '') {
+        if (!is_string($jwks)) {
             throw new JWKValidatorException('JWKS content is empty or not a string');
         }
-
-        // grab the keys array from the content
-        try {
-            $jwks = Json::decodeObjects($content, self::MAX_JWKS_DEPTH);
-        } catch (\JsonException $exception) {
-            throw new JWKValidatorException('Malformed jwks missing keys property', 0, $exception);
-        }
-        // The is_array check rejects `{"keys":null}`, which would otherwise
-        // reach array_filter() below and throw a TypeError.
-        if (!is_object($jwks) || !property_exists($jwks, 'keys') || !is_array($jwks->keys)) {
-            throw new JWKValidatorException('Malformed jwks missing keys property');
-        }
-        // Count before filtering, so a hostile set costs no per-key work.
-        if (count($jwks->keys) > self::MAX_JWKS_KEYS) {
-            throw new JWKValidatorException(sprintf('JWKS holds more than %d keys', self::MAX_JWKS_KEYS));
-        }
-        $this->jwks = array_values(array_filter($jwks->keys, is_object(...)));
-
-        $this->content = $content;
-        $this->passphrase = $passphrase;
+        $this->jwks = self::parseKeys($jwks);
+        $this->content = $jwks;
     }
+
+    /**
+     * Fetch the set from its jwks_uri again, bypassing the cache, and cache the result.
+     *
+     * Does nothing for a set built from inline content. On failure, including a set in which
+     * no key converts to a public key, the current set and the cached entry are kept.
+     *
+     * @throws JWKValidatorException When the fetch fails or the document is not a usable key set.
+     */
+    public function refresh(): void
+    {
+        if ($this->jwksUri === null) {
+            return;
+        }
+        [$content, $keys, $ttl] = $this->fetch($this->jwksUri);
+        if (!self::hasUsableKeyMaterial($keys)) {
+            throw new JWKValidatorException('Refetched JWKS holds no key that converts to a public key');
+        }
+        $this->store($this->jwksUri, $content, $ttl);
+        $this->content = $content;
+        $this->jwks = $keys;
+        $this->loadedFromCache = false;
+    }
+
     /**
      * Resolve the JWK with the given kid to a PEM public key.
      *
      * The kid must match exactly, and the key must be RSA. A JWK that declares "alg" must declare
      * the requested one; one without "alg" allows any. A declared "use" must be "sig" and a declared
-     * "key_ops" must list "verify" (RFC 7517); malformed values exclude the key.
+     * "key_ops" must list "verify" (RFC 7517); malformed values exclude the key. When a cached set
+     * has no such key, or its key material does not convert, the lookup refetches the set once,
+     * subject to the refresh cooldown.
      *
      * @param non-empty-string $kid The JWT header "kid" value.
      * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
@@ -130,21 +180,41 @@ class JsonWebKeySet implements Key
      */
     public function getSigningKeyAsPem(string $kid, string $alg): InMemory
     {
-        foreach ($this->jwks as $jwk) {
-            // RFC 7517 lets keys of different types share a kid, so match on kid and the other checks together.
-            if ((get_object_vars($jwk)['kid'] ?? null) === $kid && self::isSelectable($jwk) && self::permitsAlg($jwk, $alg)) {
-                return $this->jwkToPem($jwk);
+        $jwk = $this->findSigningKey($kid, $alg);
+        if ($jwk !== null) {
+            try {
+                return self::jwkToPem($jwk);
+            } catch (JWKValidatorException $exception) {
+                // The provider may have repaired this key since the cache took its copy.
+                if (!$this->claimRefresh()) {
+                    throw $exception;
+                }
             }
+        } elseif (!$this->claimRefresh()) {
+            throw $this->noSigningKey($kid, $alg);
         }
+
+        $this->logger->debug('Refetching JWKS for the requested kid', ['kid' => $kid, 'jwks_uri' => $this->jwksUri]);
+        $this->refresh();
+        $jwk = $this->findSigningKey($kid, $alg);
+        if ($jwk === null) {
+            throw $this->noSigningKey($kid, $alg);
+        }
+        return self::jwkToPem($jwk);
+    }
+
+    private function noSigningKey(string $kid, string $alg): JWKValidatorException
+    {
         $this->logger->debug('No JWK matches the requested kid and alg', ['kid' => $kid, 'alg' => $alg]);
-        throw new JWKValidatorException('No signing key found for the requested kid');
+        return new JWKValidatorException('No signing key found for the requested kid');
     }
 
     /**
      * Resolve the signing key for a token without a kid, when the set leaves no doubt which key signed it.
      *
      * Transitional: clients registered before kid was required may omit it. Succeeds only when exactly
-     * one key passes the checks getSigningKeyAsPem() applies, apart from the kid match.
+     * one key passes the checks getSigningKeyAsPem() applies, apart from the kid match. A cached set is
+     * never refetched here: without a kid, nothing shows that the provider rotated its keys.
      *
      * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
      * @throws JWKValidatorException When no key or more than one key qualifies, or the key material is unusable.
@@ -159,7 +229,57 @@ class JsonWebKeySet implements Key
             throw new JWKValidatorException('JWT has no kid and the JWKS does not hold exactly one usable signing key');
         }
 
-        return $this->jwkToPem($candidates[0]);
+        return self::jwkToPem($candidates[0]);
+    }
+
+    private function findSigningKey(string $kid, string $alg): ?object
+    {
+        foreach ($this->jwks as $jwk) {
+            // RFC 7517 lets keys of different types share a kid, so match on kid and the other checks together.
+            if (
+                (get_object_vars($jwk)['kid'] ?? null) === $kid
+                && self::isSelectable($jwk)
+                && self::permitsAlg($jwk, $alg)
+            ) {
+                return $jwk;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Decode a JWKS document into its keys. Every document is parsed before it is used or cached,
+     * so an error page or a set that could verify nothing is never kept.
+     *
+     * @return non-empty-list<object>
+     * @phpstan-assert non-empty-string $content
+     * @throws JWKValidatorException When the document is empty or malformed, or no key in it could verify a signature.
+     */
+    private static function parseKeys(string $content): array
+    {
+        if ($content === '') {
+            throw new JWKValidatorException('JWKS content is empty or not a string');
+        }
+
+        try {
+            $jwks = Json::decodeObjects($content, self::MAX_JWKS_DEPTH);
+        } catch (\JsonException $exception) {
+            throw new JWKValidatorException('Malformed jwks missing keys property', 0, $exception);
+        }
+        // The is_array check rejects `{"keys":null}`, which would otherwise
+        // reach array_filter() below and throw a TypeError.
+        if (!is_object($jwks) || !property_exists($jwks, 'keys') || !is_array($jwks->keys)) {
+            throw new JWKValidatorException('Malformed jwks missing keys property');
+        }
+        // Count before filtering, so a hostile set costs no per-key work.
+        if (count($jwks->keys) > self::MAX_JWKS_KEYS) {
+            throw new JWKValidatorException(sprintf('JWKS holds more than %d keys', self::MAX_JWKS_KEYS));
+        }
+        $keys = array_values(array_filter($jwks->keys, is_object(...)));
+        if ($keys === [] || array_filter($keys, self::isSelectable(...)) === []) {
+            throw new JWKValidatorException('JWKS holds no key usable for signature verification');
+        }
+        return $keys;
     }
 
     /**
@@ -212,7 +332,7 @@ class JsonWebKeySet implements Key
     /**
      * @throws JWKValidatorException When the RSA parameters are missing, malformed, too large, or shorter than MIN_RSA_MODULUS_BITS.
      */
-    private function jwkToPem(object $jwk): InMemory
+    private static function jwkToPem(object $jwk): InMemory
     {
         $props = get_object_vars($jwk);
         $n = $props['n'] ?? null;
@@ -264,24 +384,282 @@ class JsonWebKeySet implements Key
         $this->httpClient = $client;
     }
 
+    /**
+     * Calls the client factory the constructor was given, if it has not run yet. Anything the
+     * factory throws reaches the caller unwrapped.
+     */
     public function getHttpClient(): ClientInterface
     {
+        if ($this->httpClient instanceof \Closure) {
+            $this->httpClient = ($this->httpClient)();
+        }
         return $this->httpClient;
     }
 
+    /**
+     * @param string $jwk_uri
+     * @return string
+     * @throws JWKValidatorException When the request fails or the endpoint answers with a status other than 200.
+     */
     protected function getJWKFromUri($jwk_uri)
     {
+        return $this->download($jwk_uri)->getBody()->getContents();
+    }
+
+    /**
+     * @throws JWKValidatorException When the request fails or the endpoint answers with a status other than 200.
+     */
+    private function download(string $jwksUri): ResponseInterface
+    {
+        // Outside the try, so a factory that refuses to build a client is not reported as a failed fetch.
+        $client = $this->getHttpClient();
         try {
-            $request = new Request('GET', $jwk_uri);
-            $body = $this->httpClient->sendRequest($request)->getBody();
-            $json = $body->getContents();
-            return $json;
+            $response = $client->sendRequest(new Request('GET', $jwksUri));
+            // Buffer the body here, so a read failure is a fetch failure too.
+            $response = $response->withBody(Utils::streamFor($response->getBody()->getContents()));
         } catch (RequestException | ConnectException $exception) {
             throw new JWKValidatorException("failed to retrieve jwk contents from jwk_uri", 0, $exception);
         } catch (\Throwable $exception) {
-            $this->logger->error("Failed to retrieve jwk contents from jwk_uri and unknown error occurred", ['exception' => $exception, 'jwk_uri' => $jwk_uri]);
+            $this->logger->error("Failed to retrieve jwk contents from jwk_uri and unknown error occurred", ['exception' => $exception, 'jwk_uri' => $jwksUri]);
             throw new JWKValidatorException("failed to retrieve jwk contents from jwk_uri", 0, $exception);
         }
+
+        // PSR-18 clients return 4xx and 5xx responses instead of throwing them.
+        $status = $response->getStatusCode();
+        if ($status !== 200) {
+            throw new JWKValidatorException(sprintf('JWKS endpoint returned HTTP status %d', $status));
+        }
+        return $response;
+    }
+
+    /**
+     * How long to cache a set the response carried: its max-age, or else its Expires less its Date,
+     * capped at the configured TTL. Zero means not to cache it (RFC 9111 no-store or no-cache, or
+     * a lifetime already spent).
+     *
+     * @return int<0, max>
+     */
+    private function cacheLifetime(ResponseInterface $response): int
+    {
+        $maxAge = null;
+        foreach (explode(',', $response->getHeaderLine('Cache-Control')) as $directive) {
+            $directive = strtolower(trim($directive));
+            if ($directive === 'no-store' || $directive === 'no-cache') {
+                return 0;
+            }
+            if (str_starts_with($directive, 'max-age=')) {
+                $value = trim(substr($directive, strlen('max-age=')), '"');
+                // RFC 9111 section 1.2.2: a malformed max-age means the response is stale.
+                $maxAge = ctype_digit($value) ? (int) $value : 0;
+            }
+        }
+        $lifetime = $maxAge ?? self::expiresLifetime($response);
+
+        return max(0, min($lifetime ?? $this->cacheTtlSeconds, $this->cacheTtlSeconds));
+    }
+
+    /**
+     * Expires less Date, in seconds, or null when the response has no Expires or no usable Date.
+     * An Expires that does not parse counts as already past (RFC 9111 section 5.3).
+     */
+    private static function expiresLifetime(ResponseInterface $response): ?int
+    {
+        $expires = $response->getHeaderLine('Expires');
+        $date = $response->getHeaderLine('Date');
+        if ($expires === '' || $date === '') {
+            return null;
+        }
+        try {
+            $sent = new \DateTimeImmutable($date);
+        } catch (\DateMalformedStringException) {
+            return null;
+        }
+        try {
+            $expiresAt = new \DateTimeImmutable($expires);
+        } catch (\DateMalformedStringException) {
+            return 0;
+        }
+        return $expiresAt->getTimestamp() - $sent->getTimestamp();
+    }
+
+    /**
+     * Load the set from the cache, or fetch it when the cache has no usable copy.
+     *
+     * @param non-empty-string $jwksUri
+     * @return array{non-empty-string, non-empty-list<object>}
+     * @throws JWKValidatorException When the fetch fails or the document is not a usable key set.
+     */
+    private function loadFromUri(string $jwksUri): array
+    {
+        $cached = $this->readCache($jwksUri);
+        if ($cached !== null) {
+            $this->loadedFromCache = true;
+            return $cached;
+        }
+
+        [$content, $keys, $ttl] = $this->fetch($jwksUri);
+        if (!$this->cache instanceof CacheInterface) {
+            return [$content, $keys];
+        }
+        // Lookup errors still come from the key itself, but a set that could verify
+        // nothing stays out of the cache, so the next request fetches it again.
+        if (self::hasUsableKeyMaterial($keys)) {
+            $this->store($jwksUri, $content, $ttl);
+        } else {
+            $this->logger->warning(
+                'JWKS holds no key that converts to a public key; not caching',
+                ['jwks_uri' => $jwksUri],
+            );
+        }
+        return [$content, $keys];
+    }
+
+    /**
+     * @param non-empty-string $jwksUri
+     * @return array{non-empty-string, non-empty-list<object>, int<0, max>} The document, its keys, and how long to cache it.
+     * @throws JWKValidatorException When the fetch fails or the document is not a usable key set.
+     */
+    private function fetch(string $jwksUri): array
+    {
+        $response = $this->download($jwksUri);
+        $content = $response->getBody()->getContents();
+        $keys = self::parseKeys($content);
+        $this->logger->debug('Retrieved jwk content from jwks_uri', ['jwks_uri' => $jwksUri]);
+        return [$content, $keys, $this->cacheLifetime($response)];
+    }
+
+    /**
+     * Cache the document for $ttl seconds. A $ttl of zero deletes any cached copy instead, so a
+     * response that may not be cached does not leave an older set in place.
+     */
+    private function store(string $jwksUri, string $content, int $ttl): void
+    {
+        if (!$this->cache instanceof CacheInterface) {
+            return;
+        }
+        $key = self::cacheKey(self::CACHE_KEY_PREFIX, $jwksUri);
+        try {
+            if ($ttl > 0) {
+                $this->cache->set($key, $content, $ttl);
+            } else {
+                $this->cache->delete($key);
+            }
+        } catch (CacheException | CacheArgumentException | \RuntimeException $exception) {
+            $this->logger->warning('JWKS cache write failed', ['jwks_uri' => $jwksUri, 'exception' => $exception]);
+        }
+    }
+
+    /**
+     * Drop the cached set for a jwks_uri, so the next lookup fetches it. Call when a client that
+     * uses the URI changes.
+     *
+     * @return bool False when the cache failed to delete it.
+     */
+    public static function forgetCachedSet(CacheInterface $cache, string $jwksUri): bool
+    {
+        try {
+            return $cache->delete(self::cacheKey(self::CACHE_KEY_PREFIX, $jwksUri));
+        } catch (CacheException | CacheArgumentException | \RuntimeException) {
+            return false;
+        }
+    }
+
+    /**
+     * Return the cached set, or null when there is none, the cache fails, or the entry does not parse.
+     *
+     * @return ?array{non-empty-string, non-empty-list<object>}
+     */
+    private function readCache(string $jwksUri): ?array
+    {
+        if (!$this->cache instanceof CacheInterface) {
+            return null;
+        }
+        try {
+            $cached = $this->cache->get(self::cacheKey(self::CACHE_KEY_PREFIX, $jwksUri));
+        } catch (CacheException | CacheArgumentException | \RuntimeException $exception) {
+            $this->logger->warning(
+                'JWKS cache read failed; fetching instead',
+                ['jwks_uri' => $jwksUri, 'exception' => $exception],
+            );
+            return null;
+        }
+        if (!is_string($cached) || $cached === '') {
+            return null;
+        }
+
+        try {
+            $keys = self::parseKeys($cached);
+        } catch (JWKValidatorException $exception) {
+            $this->logger->warning(
+                'Cached JWKS is not a usable key set; fetching instead',
+                ['jwks_uri' => $jwksUri, 'exception' => $exception],
+            );
+            return null;
+        }
+        $this->logger->debug('Retrieved jwk content from cache', ['jwks_uri' => $jwksUri]);
+        return [$cached, $keys];
+    }
+
+    /**
+     * Decide whether an unknown kid may refetch the set.
+     *
+     * The kid comes from an unverified token header, so every refetch it causes must be rate-limited.
+     * A set this instance fetched is already current. A cached set refetches at most once per jwks_uri
+     * per REFRESH_COOLDOWN_SECONDS, recorded in the shared cache; when that record can't be read or
+     * written, no refetch happens.
+     */
+    private function claimRefresh(): bool
+    {
+        if ($this->jwksUri === null || !$this->cache instanceof CacheInterface || !$this->loadedFromCache) {
+            return false;
+        }
+
+        $cooldownKey = self::cacheKey(self::REFRESH_COOLDOWN_KEY_PREFIX, $this->jwksUri);
+        try {
+            if ($this->cache->has($cooldownKey)) {
+                return false;
+            }
+            $recorded = $this->cache->set($cooldownKey, true, self::REFRESH_COOLDOWN_SECONDS);
+        } catch (CacheException | CacheArgumentException | \RuntimeException $exception) {
+            $this->logger->warning(
+                'JWKS refresh cooldown unavailable; not refetching',
+                ['jwks_uri' => $this->jwksUri, 'exception' => $exception],
+            );
+            return false;
+        }
+        if (!$recorded) {
+            $this->logger->warning(
+                'JWKS refresh cooldown could not be recorded; not refetching',
+                ['jwks_uri' => $this->jwksUri],
+            );
+        }
+        return $recorded;
+    }
+
+    /**
+     * Whether any selectable key in the set converts to a public key.
+     *
+     * @param list<object> $keys
+     */
+    private static function hasUsableKeyMaterial(array $keys): bool
+    {
+        foreach (array_filter($keys, self::isSelectable(...)) as $jwk) {
+            try {
+                self::jwkToPem($jwk);
+                return true;
+            } catch (JWKValidatorException) {
+                continue;
+            }
+        }
+        return false;
+    }
+
+    private static function cacheKey(string $prefix, string $jwksUri): string
+    {
+        // PSR-16 reserves characters a URI may contain and guarantees keys only up to
+        // 64 characters, so key on one sha256 hex digest. The space keeps the prefixes'
+        // inputs apart, since neither prefix contains one.
+        return hash('sha256', $prefix . ' ' . $jwksUri);
     }
 
     /** @return non-empty-string */

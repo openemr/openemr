@@ -169,9 +169,9 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
     public function testReadPathValidatesJwksUriBeforeJsonWebKeySetConstruction(): void
     {
         // The read-path validation call must precede the `new JsonWebKeySet(`
-        // instantiation inside validateJWTClientAssertion. Ordering matters:
-        // JsonWebKeySet fetches the URL immediately in its constructor, so
-        // the check has to run first.
+        // instantiation inside validateJWTClientAssertion: it lives in the
+        // client factory handed to JsonWebKeySet, which calls it before any
+        // fetch.
         $validateOffset = strpos($this->readPathContent, '$this->getJwksUriValidator()->validateAndPin($storedJwksUri)');
         $jwksOffset = strpos($this->readPathContent, 'new JsonWebKeySet(');
         $this->assertIsInt($validateOffset, 'read-path validateAndPin() call not present');
@@ -260,9 +260,9 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
 
     public function testReadPathPinnedClientRunsBeforeJsonWebKeySet(): void
     {
-        // Ordering: the pinned client must be constructed BEFORE
-        // JsonWebKeySet is instantiated, since JsonWebKeySet fetches in its
-        // constructor via the injected client.
+        // Ordering: the pinned client is built by the factory handed to
+        // JsonWebKeySet, so it must be defined BEFORE JsonWebKeySet is
+        // instantiated.
         $buildOffset = strpos($this->readPathContent, 'buildPinnedHttpClient(');
         $jwksOffset = strpos($this->readPathContent, 'new JsonWebKeySet(');
         $this->assertIsInt($buildOffset, 'buildPinnedHttpClient call not present');
