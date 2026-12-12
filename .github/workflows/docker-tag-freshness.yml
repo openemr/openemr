@@ -1,0 +1,134 @@
+# Daily check that every production Docker Hub tag is still being
+# republished.
+#
+# docker-release-orchestrator.yml dispatches one docker-build-release.yml
+# run per row of .github/release-targets.yml and exits without waiting,
+# so the orchestrator stays green even when every child build fails.
+# That hid two multi-day freezes of :dev/:next (G49, G57). This workflow
+# checks the outcome instead of the mechanism: when each tag was last
+# pushed. A tag older than max_age_hours (default 50h, about two missed
+# nightlies) fails the run and opens, or comments on, a tracking issue.
+# When every tag is fresh again, the issue is closed with a comment.
+# See .github/scripts/check-docker-tag-freshness.sh and
+# openemr/openemr#15932.
+#
+# Lives only on master (not byte-identical): it reads master's
+# release-targets.yml, the source of truth for which tags exist.
+
+name: Docker tag freshness
+
+on:
+  schedule:
+  - cron: '0 12 * * *'    # 12:00 UTC daily, 6h after the 06:00 orchestrator tick
+  workflow_dispatch:
+    inputs:
+      max_age_hours:
+        description: 'Fail when a tag was last pushed more than this many hours ago'
+        type: string
+        default: '50'
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ISSUE_TITLE: 'Docker release tags are not being republished'
+
+jobs:
+  check:
+    if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+        sparse-checkout: |
+          .github/release-targets.yml
+          .github/scripts/check-docker-tag-freshness.sh
+
+    - name: List tags from release-targets.yml
+      id: targets
+      run: |
+        # One "<branch> <tag>" line per docker tag of every released row.
+        # Rows marked unreleased are skipped, matching the orchestrator.
+        targets=$(yq -o=json -I=0 . .github/release-targets.yml | jq -r '
+          .[] | select(.unreleased != true) | .branch as $b
+          | .docker_tags | split(",")[] | "\($b) \(.)"')
+        if [[ -z "${targets}" ]]; then
+          echo "::error::No tags found in .github/release-targets.yml"
+          exit 1
+        fi
+        echo "${targets}"
+        {
+          echo 'targets<<EOF'
+          echo "${targets}"
+          echo 'EOF'
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Check when each tag was last pushed
+      id: check
+      env:
+        TARGETS: ${{ steps.targets.outputs.targets }}
+        MAX_AGE_HOURS: ${{ inputs.max_age_hours || '50' }}
+        REPORT_FILE: ${{ runner.temp }}/freshness-report.md
+      run: |
+        rc=0
+        bash .github/scripts/check-docker-tag-freshness.sh || rc=$?
+        cat "${REPORT_FILE}" >> "$GITHUB_STEP_SUMMARY"
+        if [[ "${rc}" -eq 0 ]]; then
+          echo "stale=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "stale=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Open or update the tracking issue
+      if: steps.check.outputs.stale == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        REPORT_FILE: ${{ runner.temp }}/freshness-report.md
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        body_file="${RUNNER_TEMP}/issue-body.md"
+        {
+          cat "${REPORT_FILE}"
+          echo ""
+          echo "Each tag is rebuilt nightly by \`docker-release-orchestrator.yml\`, which does not wait on its \`docker-build-release.yml\` runs. Check that branch's recent \`docker-build-release.yml\` runs for the failure. This issue is closed automatically once every tag is fresh again."
+          echo ""
+          echo "Found by [Docker tag freshness](${RUN_URL})."
+        } > "${body_file}"
+        existing=$(gh issue list --repo "${REPO}" --state open --search "\"${ISSUE_TITLE}\" in:title" \
+          --json number,title --jq "map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty")
+        if [[ -n "${existing}" ]]; then
+          gh issue comment "${existing}" --repo "${REPO}" --body-file "${body_file}"
+          echo "Commented on #${existing}"
+        else
+          gh issue create --repo "${REPO}" --title "${ISSUE_TITLE}" --body-file "${body_file}"
+        fi
+
+    - name: Close the tracking issue once tags are fresh
+      if: steps.check.outputs.stale == 'false'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        existing=$(gh issue list --repo "${REPO}" --state open --search "\"${ISSUE_TITLE}\" in:title" \
+          --json number,title --jq "map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty")
+        if [[ -n "${existing}" ]]; then
+          gh issue close "${existing}" --repo "${REPO}" \
+            --comment "Every Docker release tag is fresh again ([run](${RUN_URL}))."
+          echo "Closed #${existing}"
+        fi
+
+    - name: Fail when a tag is stale
+      if: steps.check.outputs.stale == 'true'
+      run: |
+        echo "::error::One or more Docker release tags are stale or could not be checked. See the job summary."
+        exit 1
