@@ -66,3 +66,8 @@ OpenEMR does not have a way of marking records as education records and so educa
 
 The ONC Certification public URL documentation for this export can be found at
 https://raw.githubusercontent.com/openemr/openemr/7.0.2/Documentation/EHI_Exports/docs/
+
+## Import
+
+The module can also import data in its export format. Import is off by default and
+separate from export; see [Readme-import.md](Readme-import.md).
