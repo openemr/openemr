@@ -21,6 +21,8 @@ function user_data_view_model(username, fname, lname, authGrp) {
     self.lname = ko.observable(lname);
     self.authorization_group = ko.observable(authGrp);
     self.messages = ko.observable(false);
+    self.tasks = ko.observable('');
+    self.tasksOverdue = ko.observable(false);
     self.portal = ko.observable(isPortalEnabled);
     self.portalAlerts = ko.observable("");
     self.portalAudits = ko.observable("");
@@ -80,6 +82,28 @@ function viewMessages()
 {
     navigateTab(webroot_url+"/interface/main/messages/messages.php?form_active=1","msg", function () {
         activateTabByName("msg",true);
+    });
+}
+
+/**
+ * Shows the counts the background poll (library/ajax/dated_reminders_counter.php) returned on the
+ * Messages and Tasks buttons: messages and due reminders, and the open tasks in the user's inbox,
+ * red when any is overdue.
+ */
+function showUserWorkCounts(user, data)
+{
+    user.messages(data.reminderText);
+    // A poll whose task count failed leaves it out: the button keeps what it showed.
+    if ('taskCount' in data) {
+        user.tasks(data.taskCount || '');
+        user.tasksOverdue(!!data.taskOverdue);
+    }
+}
+
+function viewTasks()
+{
+    navigateTab(webroot_url+"/interface/main/tasks/tasks.php","tsk", function () {
+        activateTabByName("tsk",true);
     });
 }
 

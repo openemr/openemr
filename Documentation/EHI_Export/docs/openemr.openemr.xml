@@ -8157,6 +8157,7 @@
       <table catalog="openemr" name="task" numRows="0" remarks="FHIR Tasks: work asked of someone for the patient, such as a referral or a questionnaire to complete" type="TABLE">
          <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="" size="19" type="BIGINT" typeCode="-5">
             <child catalog="openemr" column="task_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task_input"/>
+            <child catalog="openemr" column="task_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task_note"/>
             <child catalog="openemr" column="task_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task_output"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="" size="16" type="BINARY" typeCode="-2"/>
@@ -8187,6 +8188,12 @@
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
          </column>
          <column autoUpdated="false" defaultValue="1" digits="0" id="22" name="version" nullable="false" remarks="FHIR meta.versionId: 1 on create, raised by each update (If-Match)" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="23" name="due_date" nullable="true" remarks="FHIR Task.restriction.period.end: when the work is due" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="24" name="queue" nullable="true" remarks="list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it" size="63" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="25" name="recurrence" nullable="true" remarks="how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one" size="15" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="26" name="escalated_at" nullable="true" remarks="when OpenEMR last escalated the task for being overdue; the next step waits its queue's wait from then" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="27" name="source" nullable="true" remarks="what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module's own key; one task per source" size="127" type="VARBINARY" typeCode="-3"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="28" name="snoozed_until" nullable="true" remarks="FHIR Task.restriction.period.start: the task stays out of inboxes until then (snoozed); NULL: not snoozed" size="19" type="DATETIME" typeCode="93"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -8208,6 +8215,16 @@
          </index>
          <index name="uuid" unique="true">
             <column ascending="true" name="uuid"/>
+         </index>
+         <index name="due_date" unique="false">
+            <column ascending="true" name="due_date"/>
+         </index>
+         <index name="queue" unique="false">
+            <column ascending="true" name="queue"/>
+            <column ascending="true" name="status"/>
+         </index>
+         <index name="source" unique="true">
+            <column ascending="true" name="source"/>
          </index>
       </table>
       <table catalog="openemr" name="task_input" numRows="0" remarks="FHIR Task.input: what the task needs, one row per input" type="TABLE">
@@ -8234,6 +8251,28 @@
          <index name="task_id" unique="false">
             <column ascending="true" name="task_id"/>
             <column ascending="true" name="seq"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="task_note" numRows="0" remarks="A task's notes and the history of its changes, oldest first" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="task_id" nullable="false" remarks="task.id" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task"/>
+         </column>
+         <column autoUpdated="false" defaultValue="current_timestamp()" digits="0" id="2" name="created" nullable="false" remarks="when the note was written or the change made" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="3" name="author_id" nullable="true" remarks="users.id of who wrote it or made the change; NULL when an API client or OpenEMR itself did" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="'note'" digits="0" id="4" name="kind" nullable="false" remarks="note (FHIR Task.note), or the change it records: created, status, owner, queue, priority or due" size="15" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="old_value" nullable="true" remarks="a change: the value before" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="new_value" nullable="true" remarks="a change: the value after" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="7" name="text" nullable="true" remarks="the note, or why the change was made" size="65535" type="TEXT" typeCode="-1"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="task_id" unique="false">
+            <column ascending="true" name="task_id"/>
+            <column ascending="true" name="id"/>
          </index>
       </table>
       <table catalog="openemr" name="task_output" numRows="0" remarks="FHIR Task.output: what the task produced, one row per output" type="TABLE">

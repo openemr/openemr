@@ -1496,6 +1496,29 @@
                 <foreignKey table="task" column="id" />
             </column>
         </table>
+        <table name="task_coverage" comments="Who covers each user's tasks while they are away, and when"/>
+
+        <table name="task_note" comments="FHIR Task.note, and the history of a task's changes: one row per note or change">
+            <column name="task_id" comments="The task the note or change belongs to">
+                <foreignKey table="task" column="id" />
+            </column>
+            <column name="author_id" comments="The user who wrote the note or made the change">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+        <table name="task_queue_member" comments="Who works each task queue">
+            <column name="user_id" comments="A user who works the queue">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_queue_setting" comments="How each task queue escalates its overdue tasks, set by administrators"/>
+
+        <table name="task_seen" comments="Which version of each task each user last saw, so what others change since shows as new"/>
+
+        <table name="task_source" comments="The tasks OpenEMR opens on its own, set by administrators"/>
+
+        <table name="task_template" comments="Ready-made tasks staff start from, set by administrators"/>
 
         <table name="questionnaire_repository" comments="Holds questionnaires that providers or patients fill out for healthcare information collection and/or assessment.">
             <column name="id" comments="Unique identifier for the questionnaire record"/>

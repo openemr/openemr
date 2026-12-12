@@ -1,0 +1,191 @@
+{#
+ # Task queues: who works each queue, and when its overdue tasks escalate. For administrators
+ # (admin/users). Rendered by OpenEMR\Controllers\Interface\Task\TaskListController::queueSetup().
+ # The queues themselves are the Task Queues list, edited under Lists.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Task queues'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader() }}
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
+    <h2 class="mb-0 mr-3">{{ 'Task queues'|xlt }}</h2>
+    {% if canSeeTasks %}
+        <a class="btn btn-link btn-sm ml-auto" href="tasks.php">{{ 'Back to tasks'|xlt }}</a>
+    {% endif %}
+</div>
+
+{% if notice == 'saved' %}
+    <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
+{% elseif notice == 'invalid' %}
+    <div class="alert alert-danger" role="alert">{{ 'That could not be saved. A wait is 1 to %s hours; a queue escalates to another queue, and not to one that escalates back to it; and automatic tasks that are on need a queue.'|xlt|format(maxHours) }}</div>
+{% elseif notice == 'not-allowed' %}
+    <div class="alert alert-warning" role="alert">{{ 'Only administrators can set up the queues.'|xlt }}</div>
+{% endif %}
+
+<p class="text-muted">
+    {{ 'Tasks no one has taken yet in a queue show in the inbox of everyone who works it. People can also choose their own queues from the task list.'|xlt }}
+    {{ 'An overdue task is escalated once it has been overdue for the queue\'s wait: its priority goes up a step, and once it is STAT and still overdue, it moves to the queue it escalates to. Each step waits that long again.'|xlt }}
+    {{ 'The queues themselves are the Task Queues list, edited under Lists.'|xlt }}
+</p>
+
+<h3 class="h5 mt-3">{{ 'Automatic tasks'|xlt }}</h3>
+<p class="text-muted">
+    {{ 'OpenEMR can open a task for each result that arrives waiting for review, and for each thing a patient sends for staff to review from the portal or an app. Turned on, only what arrives after gets a task; each task closes itself once the result is marked reviewed or the request is approved, denied or withdrawn.'|xlt }}
+    {{ 'Modules can open tasks too, such as for refill requests.'|xlt }}
+</p>
+<div class="row">
+{% for source in sources %}
+    <div class="col-lg-6 mb-3">
+        <form method="post" action="tasks.php" class="card h-100">
+            <div class="card-body">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="source_setup" />
+                <input type="hidden" name="source" value="{{ source.kind.value|attr }}" />
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="enabled" value="1" id="source-{{ source.kind.value|attr }}"{% if source.enabled %} checked{% endif %} />
+                    <label class="form-check-label" for="source-{{ source.kind.value|attr }}">
+                        {% if source.kind.value == 'result' %}
+                            <strong>{{ 'Results waiting for review'|xlt }}</strong>
+                        {% else %}
+                            <strong>{{ 'What patients send for review'|xlt }}</strong>
+                        {% endif %}
+                    </label>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="source-queue-{{ source.kind.value|attr }}">
+                        {{ source.kind.value == 'result' ? 'Queue when the ordering provider is not a user here'|xlt : 'Queue'|xlt }}
+                    </label>
+                    <select class="form-control" id="source-queue-{{ source.kind.value|attr }}" name="queue">
+                        <option value="">{{ 'None'|xlt }}</option>
+                        {% for id, title in queues %}
+                            <option value="{{ id|attr }}"{% if (id ~ '') is same as(source.queue) %} selected{% endif %}>{{ title|text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="card-footer"><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
+        </form>
+    </div>
+{% endfor %}
+</div>
+
+<h3 class="h5 mt-3">{{ 'Task templates'|xlt }}</h3>
+<p class="text-muted small">{{ 'Ready-made tasks staff can start a new task from. One no longer offered stays here to be offered again.'|xlt }}</p>
+{% for template in templates %}
+    {{ _self.templateForm(template, queues, csrfToken, template.id) }}
+{% endfor %}
+{{ _self.templateForm(null, queues, csrfToken, 'new') }}
+
+<h3 class="h5 mt-3">{{ 'Queues'|xlt }}</h3>
+{% if setups is empty %}
+    <p class="text-muted">{{ 'There are no active queues in the Task Queues list.'|xlt }}</p>
+{% endif %}
+
+<div class="row">
+{% for setup in setups %}
+    <div class="col-lg-6 mb-3">
+        <form method="post" action="tasks.php" class="card h-100">
+            <div class="card-header"><strong>{{ setup.title|text }}</strong></div>
+            <div class="card-body">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="queue_setup" />
+                <input type="hidden" name="queue" value="{{ setup.queue|attr }}" />
+                <div class="form-group">
+                    <label for="members-{{ loop.index|attr }}">{{ 'Who works it'|xlt }}</label>
+                    <select class="form-control" id="members-{{ loop.index|attr }}" name="members[]" multiple size="6">
+                        {% for id, name in owners %}
+                            <option value="{{ id|attr }}"{% if id in setup.members %} selected{% endif %}>{{ name|text }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="form-text text-muted">{{ 'Hold Ctrl (Cmd on a Mac) to choose more than one.'|xlt }}</small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-sm-6">
+                        <label for="hours-{{ loop.index|attr }}">{{ 'Escalate after (hours overdue)'|xlt }}</label>
+                        <input type="number" class="form-control" id="hours-{{ loop.index|attr }}" name="escalate_after_hours"
+                            min="1" max="{{ maxHours|attr }}" step="1" value="{{ setup.escalateAfterHours|attr }}"
+                            placeholder="{{ 'Never'|xla }}" />
+                    </div>
+                    <div class="form-group col-sm-6">
+                        <label for="escalate-to-{{ loop.index|attr }}">{{ 'Then move to'|xlt }}</label>
+                        <select class="form-control" id="escalate-to-{{ loop.index|attr }}" name="escalate_to">
+                            <option value="">{{ 'Stay in this queue'|xlt }}</option>
+                            {% for id, title in queues %}
+                                {% if (id ~ '') is not same as(setup.queue) %}
+                                    <option value="{{ id|attr }}"{% if (id ~ '') is same as(setup.escalateTo) %} selected{% endif %}>{{ title|text }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer"><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
+        </form>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}
+
+{% macro templateForm(template, queues, csrfToken, key) %}
+{% import "tasks/task_macros.html.twig" as task %}
+<form method="post" action="tasks.php?view=queues" class="card card-body mb-2 p-2">
+    <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+    <input type="hidden" name="action" value="template_save" />
+    <input type="hidden" name="id" value="{{ template ? template.id|attr : '' }}" />
+    <div class="form-row">
+        <div class="form-group col-md-3 mb-1">
+            <label class="small mb-0" for="tpl-title-{{ key|attr }}">{{ 'Name'|xlt }}</label>
+            <input type="text" class="form-control form-control-sm" id="tpl-title-{{ key|attr }}" name="title" maxlength="63" required value="{{ template ? template.title|attr : '' }}" />
+        </div>
+        <div class="form-group col-md-5 mb-1">
+            <label class="small mb-0" for="tpl-description-{{ key|attr }}">{{ 'What needs to be done'|xlt }}</label>
+            <textarea class="form-control form-control-sm" id="tpl-description-{{ key|attr }}" name="description" rows="1" maxlength="10000" required>{{ template ? template.description|text : '' }}</textarea>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-priority-{{ key|attr }}">{{ 'Priority'|xlt }}</label>
+            <select class="form-control form-control-sm" id="tpl-priority-{{ key|attr }}" name="priority">{{ task.priorityOptions(template ? template.priority.value : 'routine') }}</select>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-queue-{{ key|attr }}">{{ 'Queue'|xlt }}</label>
+            <select class="form-control form-control-sm" id="tpl-queue-{{ key|attr }}" name="queue">
+                <option value="">{{ 'None'|xlt }}</option>
+                {% for id, title in queues %}
+                    <option value="{{ id|attr }}"{% if template and (id ~ '') is same as(template.queue) %} selected{% endif %}>{{ title|text }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-row align-items-end">
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-days-{{ key|attr }}">{{ 'Due in (days)'|xlt }}</label>
+            <input type="number" class="form-control form-control-sm" id="tpl-days-{{ key|attr }}" name="due_days" min="0" max="3650" step="1"
+                value="{{ template and template.dueDays is not null ? template.dueDays|attr : '' }}" placeholder="{{ 'No due date'|xla }}" />
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-recurrence-{{ key|attr }}">{{ 'Repeats'|xlt }}</label>
+            <select class="form-control form-control-sm" id="tpl-recurrence-{{ key|attr }}" name="recurrence">{{ task.recurrenceOptions(template and template.recurrence is not null ? template.recurrence.value : '') }}</select>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <input type="hidden" name="active" value="0" />
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="active" value="1" id="tpl-active-{{ key|attr }}"{% if not template or template.active %} checked{% endif %} />
+                <label class="form-check-label small" for="tpl-active-{{ key|attr }}">{{ 'Offered'|xlt }}</label>
+            </div>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <button type="submit" class="btn btn-sm btn-primary">{{ template ? 'Save'|xlt : 'Add template'|xlt }}</button>
+        </div>
+    </div>
+</form>
+{% endmacro %}

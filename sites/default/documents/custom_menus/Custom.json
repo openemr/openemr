@@ -71,6 +71,25 @@
         ]
     },
     {
+        "label": "Tasks",
+        "menu_id": "tsk0",
+        "target": "tsk",
+        "url": "/interface/main/tasks/tasks.php",
+        "children": [],
+        "requirement": 0,
+        "global_req": "!disable_tasks",
+        "acl_req": [
+            [
+                "patients",
+                "med"
+            ],
+            [
+                "patients",
+                "notes"
+            ]
+        ]
+    },
+    {
         "label": "Patient",
         "menu_id": "patimg",
         "children": [
@@ -1208,6 +1227,19 @@
                 "menu_id": "adm0",
                 "target": "adm",
                 "url": "/interface/usergroup/usergroup_admin.php",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "admin",
+                    "users"
+                ]
+            },
+            {
+                "label": "Task Queues",
+                "menu_id": "tsq0",
+                "target": "adm",
+                "url": "/interface/main/tasks/tasks.php?view=queues",
+                "global_req": "!disable_tasks",
                 "children": [],
                 "requirement": 0,
                 "acl_req": [

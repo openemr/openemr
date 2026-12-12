@@ -115,6 +115,7 @@ class FhirTaskServiceIsolatedTest extends TestCase
         $this->assertArrayNotHasKey('code', $json);
     }
 
+    /** A record with only its status and intent renders no optional element, a due date or notes included. */
     public function testASparseRecordLeavesTheOptionalElementsOut(): void
     {
         $json = $this->toArray((new FhirTaskService())->parseOpenEMRRecord([
@@ -130,10 +131,71 @@ class FhirTaskServiceIsolatedTest extends TestCase
 
         $this->assertSame('requested', $json['status']);
         $this->assertSame('order', $json['intent']);
-        foreach (['statusReason', 'businessStatus', 'priority', 'code', 'description', 'for', 'focus', 'owner', 'requester', 'partOf', 'authoredOn'] as $element) {
+        foreach (['statusReason', 'businessStatus', 'priority', 'code', 'description', 'for', 'focus', 'owner', 'requester', 'partOf', 'authoredOn', 'restriction', 'note'] as $element) {
             $this->assertArrayNotHasKey($element, $json, "$element should be left out");
         }
         $this->assertArrayHasKey('lastModified', $json);
+    }
+
+    /**
+     * The due date is Task.restriction.period.end, and the task's notes are Task.note with their
+     * author and time; the history of its changes stays OpenEMR's own (#15721).
+     */
+    public function testTheDueDateAndNotesBecomeRestrictionAndNote(): void
+    {
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('America/New_York');
+        try {
+            $this->dueDateAndNotes();
+        } finally {
+            date_default_timezone_set($zone);
+        }
+    }
+
+    /** Staff notes stay out of Task.note for a patient's app or an outside organization's client. */
+    public function testStaffNotesAreLeftOutForOutsideClients(): void
+    {
+        $service = new FhirTaskService();
+        $service->withoutStaffNotes();
+        $json = $this->toArray($service->parseOpenEMRRecord([
+            'uuid' => self::TASK,
+            'status' => 'requested',
+            'intent' => 'order',
+            'notes' => [['kind' => 'note', 'text' => 'Call the daughter', 'created' => '2026-12-02 10:15:00', 'author_uuid' => null]],
+        ]));
+        $this->assertArrayNotHasKey('note', $json);
+    }
+
+    /** The mapping, in New York: December dates at -05:00, a July one at -04:00. */
+    private function dueDateAndNotes(): void
+    {
+        $json = $this->toArray((new FhirTaskService())->parseOpenEMRRecord([
+            'uuid' => self::TASK,
+            'status' => 'on-hold',
+            'intent' => 'order',
+            'puuid' => self::PATIENT,
+            'due_date' => '2026-12-10 23:59:59',
+            'notes' => [
+                ['kind' => 'created', 'text' => null, 'created' => '2026-12-01 09:00:00', 'author_uuid' => self::ORGANIZATION],
+                ['kind' => 'note', 'text' => 'Left a voicemail', 'created' => '2026-12-02 10:15:00', 'author_uuid' => self::ORGANIZATION],
+                ['kind' => 'status', 'text' => 'Waiting for a call back', 'created' => '2026-12-02 10:16:00', 'author_uuid' => null],
+                ['kind' => 'note', 'text' => 'From the API', 'created' => '2026-12-03 08:00:00', 'author_uuid' => null],
+            ],
+        ]));
+
+        $this->assertSame('2026-12-10T23:59:59-05:00', self::at($json, 'restriction', 'period', 'end'));
+        $this->assertSame(['Left a voicemail', 'From the API'], array_column(is_array($json['note'] ?? null) ? $json['note'] : [], 'text'));
+        $this->assertSame('Practitioner/' . self::ORGANIZATION, self::at($json, 'note', 0, 'authorReference', 'reference'));
+        $this->assertNull(self::at($json, 'note', 1, 'authorReference'), 'a note from the API has no user as its author');
+        $this->assertSame('2026-12-02T10:15:00-05:00', self::at($json, 'note', 0, 'time'));
+
+        $july = $this->toArray((new FhirTaskService())->parseOpenEMRRecord([
+            'uuid' => self::TASK,
+            'status' => 'requested',
+            'intent' => 'order',
+            'due_date' => '2026-07-10 11:00:00',
+        ]));
+        $this->assertSame('2026-07-10T11:00:00-04:00', self::at($july, 'restriction', 'period', 'end'), 'the offset of the date, not of today');
     }
 
     /**

@@ -1,0 +1,297 @@
+{#
+ # The task list's pieces: labels for statuses, priorities and actions, a task's title and who
+ # has it, and the panel under a task with its history and the forms that change it.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+
+{# FHIR Task.status, as people say it. #}
+{% macro statusLabel(code) %}
+    {%- if code == 'draft' -%}{{ 'Draft'|xlt }}
+    {%- elseif code == 'requested' -%}{{ 'To do'|xlt }}
+    {%- elseif code == 'received' -%}{{ 'Received'|xlt }}
+    {%- elseif code == 'accepted' -%}{{ 'Taken'|xlt }}
+    {%- elseif code == 'rejected' -%}{{ 'Declined'|xlt }}
+    {%- elseif code == 'ready' -%}{{ 'Ready'|xlt }}
+    {%- elseif code == 'cancelled' -%}{{ 'Cancelled'|xlt }}
+    {%- elseif code == 'in-progress' -%}{{ 'In progress'|xlt }}
+    {%- elseif code == 'on-hold' -%}{{ 'On hold'|xlt }}
+    {%- elseif code == 'failed' -%}{{ 'Failed'|xlt }}
+    {%- elseif code == 'completed' -%}{{ 'Done'|xlt }}
+    {%- elseif code == 'entered-in-error' -%}{{ 'Entered in error'|xlt }}
+    {%- else -%}{{ code|text }}
+    {%- endif -%}
+{% endmacro %}
+
+{% macro status(code) %}
+    {%- set colour = code in ['completed'] ? 'success' : (code in ['on-hold'] ? 'warning' : (code in ['in-progress', 'accepted'] ? 'info' : (code in ['requested', 'received', 'ready'] ? 'primary' : 'secondary'))) -%}
+    <span class="badge badge-{{ colour|attr }}">{{ _self.statusLabel(code) }}</span>
+{%- endmacro %}
+
+{# FHIR request priority. #}
+{% macro priorityLabel(code) %}
+    {%- if code == 'stat' -%}{{ 'STAT'|xlt }}
+    {%- elseif code == 'asap' -%}{{ 'ASAP'|xlt }}
+    {%- elseif code == 'urgent' -%}{{ 'Urgent'|xlt }}
+    {%- else -%}{{ 'Routine'|xlt }}
+    {%- endif -%}
+{% endmacro %}
+
+{% macro priority(code) %}
+    {%- if code == 'routine' -%}
+        <span class="text-muted">{{ _self.priorityLabel(code) }}</span>
+    {%- else -%}
+        <span class="badge badge-{{ code == 'urgent' ? 'warning' : 'danger' }}">{{ _self.priorityLabel(code) }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{% macro priorityOptions(selected) %}
+    {%- for code in ['routine', 'urgent', 'asap', 'stat'] -%}
+        <option value="{{ code|attr }}"{% if code == selected %} selected{% endif %}>{{ _self.priorityLabel(code) }}</option>
+    {%- endfor -%}
+{% endmacro %}
+
+{# OpenEMR\Task\TaskRecurrence, as people say it. #}
+{% macro recurrenceLabel(code) %}
+    {%- if code == 'daily' -%}{{ 'Every day'|xlt }}
+    {%- elseif code == 'weekly' -%}{{ 'Every week'|xlt }}
+    {%- elseif code == 'every-2-weeks' -%}{{ 'Every 2 weeks'|xlt }}
+    {%- elseif code == 'monthly' -%}{{ 'Every month'|xlt }}
+    {%- elseif code == 'quarterly' -%}{{ 'Every 3 months'|xlt }}
+    {%- elseif code == 'yearly' -%}{{ 'Every year'|xlt }}
+    {%- else -%}{{ 'Once'|xlt }}
+    {%- endif -%}
+{% endmacro %}
+
+{% macro recurrenceOptions(selected) %}
+    {%- for code in ['', 'daily', 'weekly', 'every-2-weeks', 'monthly', 'quarterly', 'yearly'] -%}
+        <option value="{{ code|attr }}"{% if code == selected %} selected{% endif %}>{{ _self.recurrenceLabel(code) }}</option>
+    {%- endfor -%}
+{% endmacro %}
+
+{# OpenEMR\Task\TaskAutoReason: why OpenEMR changed a task on its own. #}
+{% macro autoReasonLabel(code) %}
+    {%- if code == 'openemr:escalated' -%}{{ 'Overdue for longer than its queue allows, so it was escalated'|xlt }}
+    {%- elseif code == 'openemr:result-reviewed' -%}{{ 'The result was marked reviewed'|xlt }}
+    {%- elseif code == 'openemr:request-decided' -%}{{ "The patient's request was approved or denied"|xlt }}
+    {%- elseif code == 'openemr:request-cancelled' -%}{{ "The patient's request was withdrawn"|xlt }}
+    {%- elseif code == 'openemr:source-resolved' -%}{{ 'Dealt with where it came from'|xlt }}
+    {%- elseif code == 'openemr:abnormal-result' -%}{{ 'A value in the result came back abnormal'|xlt }}
+    {%- else -%}{{ code|text }}
+    {%- endif -%}
+{% endmacro %}
+
+{# OpenEMR\Task\TaskAction, as a button says it. #}
+{% macro actionLabel(code) %}
+    {%- if code == 'accept' -%}{{ 'Take'|xlt }}
+    {%- elseif code == 'start' -%}{{ 'Start'|xlt }}
+    {%- elseif code == 'hold' -%}{{ 'Put on hold'|xlt }}
+    {%- elseif code == 'resume' -%}{{ 'Resume'|xlt }}
+    {%- elseif code == 'complete' -%}{{ 'Done'|xlt }}
+    {%- elseif code == 'cancel' -%}{{ 'Cancel task'|xlt }}
+    {%- else -%}{{ code|text }}
+    {%- endif -%}
+{% endmacro %}
+
+{# What a task is about: its description, or, for one made through the API without one, its code or focus. A task OpenEMR opened says what for, and links to where it is dealt with. #}
+{% macro title(row) %}
+    {%- set source = row.source ?? '' -%}
+    {%- if source starts with 'result:' -%}
+        {{ 'Review result'|xlt }}:{{ ' ' }}
+    {%- elseif source starts with 'app-request:' or source starts with 'portal-request:' -%}
+        {{ 'Review what the patient sent'|xlt }}:{{ ' ' }}
+    {%- endif -%}
+    {%- if row.description is not null -%}
+        {{ row.description|text|nl2br }}
+    {%- elseif row.code == 'complete-questionnaire' -%}
+        {{ 'Complete a questionnaire'|xlt }}
+    {%- elseif row.focusType == 'ServiceRequest' -%}
+        {{ row.focusIsReferral ? 'Referral'|xlt : 'Order'|xlt }}
+    {%- else -%}
+        <span class="text-muted">{{ 'No description'|xlt }}</span>
+    {%- endif -%}
+    {%- if row.focusIsReferral -%} <span class="badge badge-light">{{ 'Referral'|xlt }}</span>{%- endif -%}
+    {%- if row.focusOrderId is not null -%}
+        {{ ' ' }}<a class="ml-1 small" href="{{ webroot|attr }}/interface/orders/single_order_results.php?orderid={{ row.focusOrderId|attr_url }}" target="_blank" rel="noopener">{{ 'Open the result'|xlt }}</a>
+    {%- elseif source starts with 'app-request:' -%}
+        {{ ' ' }}<a class="ml-1 small" href="{{ webroot|attr }}/interface/main/patient_app_submissions.php" target="_blank" rel="noopener">{{ 'Open the submissions'|xlt }}</a>
+    {%- elseif source starts with 'portal-request:' and aclCore('patientportal', 'portal') -%}
+        {# The portal dashboard signs out a user without portal access. #}
+        {{ ' ' }}<a class="ml-1 small" href="{{ webroot|attr }}/portal/patient/provider" target="_blank" rel="noopener">{{ 'Open the portal dashboard'|xlt }}</a>
+    {%- endif -%}
+    {%- if row.recurrence is not null -%} <span class="badge badge-light" title="{{ 'Closing it makes the next one'|xla }}"><i class="fa fa-redo" aria-hidden="true"></i> {{ _self.recurrenceLabel(row.recurrence.value) }}</span>{%- endif -%}
+{% endmacro %}
+
+{# A column header that orders the list by that column; the current order is marked. #}
+{% macro sortHeader(label, key, filter) %}
+    {%- set query = filter.toQuery|filter((v, k) => k != 'sort')|merge(key == 'priority' ? {} : {'sort': key}) -%}
+    <a data-task-nav href="tasks.php?{{ query|url_encode|attr }}"{% if filter.sort.value == key %} aria-current="true" class="font-weight-bold"{% endif %}>{{ label }}{% if filter.sort.value == key %} <i class="fa fa-sort-down" aria-hidden="true"></i>{% endif %}</a>
+{%- endmacro %}
+
+{# Who has a task: a user, an outside organization, the patient, or a queue waiting for someone. #}
+{% macro assignee(row) %}
+    {%- if row.ownerName is not null -%}
+        {{ row.ownerName|text }}
+    {%- elseif row.ownerType == 'Patient' -%}
+        {{ 'The patient'|xlt }}
+    {%- elseif row.ownerType is not null -%}
+        <span class="text-muted">{{ row.ownerType|text }}</span>
+    {%- endif -%}
+    {%- if row.queueTitle is not null -%}
+        {%- if row.ownerType is not null -%}<br />{%- endif -%}
+        <span class="badge badge-light">{{ row.queueTitle|text }}</span>
+    {%- elseif row.ownerType is null -%}
+        <span class="text-muted">{{ 'No one'|xlt }}</span>
+    {%- endif -%}
+{% endmacro %}
+
+{#
+ # The panel under a task: its history, a note, and for the tasks staff work, a hold or cancellation
+ # with its reason, reassignment and rescheduling. access (TaskAccess) says which the user may do.
+ #}
+{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow, entries) %}
+<div class="row">
+    <div class="col-lg-6 mb-2">
+        <h6>{{ 'History'|xlt }}</h6>
+        <div data-task-history-body="{{ row.uuid|attr }}">{{ include('tasks/task_history.html.twig', {'entries': entries}) }}</div>
+        <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
+            <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+            <input type="hidden" name="action" value="unseen" />
+            <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+            <button type="submit" class="btn btn-sm btn-link px-0">{{ 'Mark as new'|xlt }}</button>
+        </form>
+        {% if access.mayAdd(row.patientId) %}
+        <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mt-2">
+            <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+            <input type="hidden" name="action" value="note" />
+            <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+            <div class="input-group input-group-sm">
+                <input type="text" class="form-control" name="text" maxlength="10000" required aria-label="{{ 'Add a note'|xla }}" placeholder="{{ 'Add a note'|xla }}" />
+                <div class="input-group-append"><button type="submit" class="btn btn-outline-primary">{{ 'Add note'|xlt }}</button></div>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+    <div class="col-lg-6">
+        {% if row.isStaffTask and not row.followsReferral and row.status.isOpen and access.mayChange(row.patientId) %}
+            {% if row.description is not null %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="describe" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <label class="small mb-0" for="describe-{{ row.uuid|attr }}">{{ 'What needs to be done'|xlt }}</label>
+                <div class="input-group input-group-sm">
+                    <textarea class="form-control" name="description" id="describe-{{ row.uuid|attr }}" rows="2" maxlength="10000" required>{{ row.description|text }}</textarea>
+                    <div class="input-group-append"><button type="submit" class="btn btn-outline-primary">{{ 'Save'|xlt }}</button></div>
+                </div>
+            </form>
+            {% endif %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="form-inline mb-2" data-task-snooze>
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="snooze" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <label class="small mr-1" for="snooze-{{ row.uuid|attr }}">{{ 'Snooze until'|xlt }}</label>
+                <input type="date" class="form-control form-control-sm mr-1 mb-1" name="until" id="snooze-{{ row.uuid|attr }}" min="{{ tomorrow|attr }}" required
+                    value="{{ row.snoozedUntil is not null ? row.snoozedUntil|date('Y-m-d')|attr : '' }}" />
+                <button type="button" class="btn btn-sm btn-link mb-1 px-1" data-task-snooze-days="1">{{ 'Tomorrow'|xlt }}</button>
+                <button type="button" class="btn btn-sm btn-link mb-1 px-1" data-task-snooze-days="7">{{ 'Next week'|xlt }}</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary mb-1">{{ 'Snooze'|xlt }}</button>
+            </form>
+            {% if row.snoozedUntil is not null %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="snooze" />
+                <input type="hidden" name="until" value="" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'Wake it now'|xlt }}</button>
+            </form>
+            {% endif %}
+            {% if row.canReturnToRequester %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="return" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control" name="reason" maxlength="255" required aria-label="{{ 'Why it goes back'|xla }}"
+                        placeholder="{{ 'Why it goes back to %s'|xla|format((row.requesterName ?? 'who asked'|xl)|attr) }}" />
+                    <div class="input-group-append"><button type="submit" class="btn btn-outline-secondary">{{ 'Return to sender'|xlt }}</button></div>
+                </div>
+            </form>
+            {% endif %}
+            {% for action in row.actions %}
+                {% if action.needsReason %}
+                    <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                        <input type="hidden" name="action" value="act" />
+                        <input type="hidden" name="act" value="{{ action.value|attr }}" />
+                        <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                        <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control" name="reason" maxlength="255" required aria-label="{{ 'Reason'|xla }}"
+                                placeholder="{{ action.value == 'hold' ? 'Why, such as waiting on the payer'|xla : 'Why it will not be done'|xla }}" />
+                            <div class="input-group-append"><button type="submit" class="btn btn-outline-{{ action.value == 'cancel' ? 'danger' : 'warning' }}">{{ _self.actionLabel(action.value) }}</button></div>
+                        </div>
+                    </form>
+                {% endif %}
+            {% endfor %}
+            {% if row.mayReassign %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="form-inline mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="assign" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <label class="sr-only" for="assign-owner-{{ row.uuid|attr }}">{{ 'Assign to'|xlt }}</label>
+                <select class="form-control form-control-sm mr-1 mb-1 task-select" name="owner" id="assign-owner-{{ row.uuid|attr }}">
+                    <option value="">{{ 'No one: the queue'|xlt }}</option>
+                    {% for id, name in owners %}
+                        <option value="{{ id|attr }}"{% if id == row.ownerUserId %} selected{% endif %}>{{ name|text }}</option>
+                    {% endfor %}
+                </select>
+                <label class="sr-only" for="assign-queue-{{ row.uuid|attr }}">{{ 'Queue'|xlt }}</label>
+                <select class="form-control form-control-sm mr-1 mb-1" name="queue" id="assign-queue-{{ row.uuid|attr }}">
+                    <option value="">{{ 'No queue'|xlt }}</option>
+                    {% for id, title in queues %}
+                        <option value="{{ id|attr }}"{% if (id ~ '') is same as(row.queue) %} selected{% endif %}>{{ title|text }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" class="form-control form-control-sm mr-1 mb-1" name="reason" maxlength="255" aria-label="{{ 'Note for the handoff'|xla }}" placeholder="{{ 'Note for the handoff'|xla }}" />
+                <button type="submit" class="btn btn-sm btn-outline-primary mb-1">{{ 'Reassign'|xlt }}</button>
+            </form>
+            {% endif %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="form-inline">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="schedule" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <label class="sr-only" for="schedule-priority-{{ row.uuid|attr }}">{{ 'Priority'|xlt }}</label>
+                <select class="form-control form-control-sm mr-1 mb-1" name="priority" id="schedule-priority-{{ row.uuid|attr }}">
+                    {{ _self.priorityOptions(row.priority.value) }}
+                </select>
+                <label class="sr-only" for="schedule-due-{{ row.uuid|attr }}">{{ 'Due'|xlt }}</label>
+                <input type="date" class="form-control form-control-sm mr-1 mb-1" name="due" id="schedule-due-{{ row.uuid|attr }}"
+                    value="{{ row.due is not null ? row.due|date('Y-m-d')|attr : '' }}" />
+                {# A task without a description has nothing to copy, so it can't repeat. #}
+                {% if row.description is not null %}
+                <label class="sr-only" for="schedule-recurrence-{{ row.uuid|attr }}">{{ 'Repeats'|xlt }}</label>
+                <select class="form-control form-control-sm mr-1 mb-1" name="recurrence" id="schedule-recurrence-{{ row.uuid|attr }}">
+                    {{ _self.recurrenceOptions(row.recurrence is not null ? row.recurrence.value : '') }}
+                </select>
+                {% endif %}
+                <button type="submit" class="btn btn-sm btn-outline-primary mb-1">{{ 'Reschedule'|xlt }}</button>
+            </form>
+        {% elseif row.status.isOpen and row.followsReferral %}
+            <p class="text-muted mb-0">{{ 'This task belongs to a referral, so it moves with the referral: the recipient\'s reply completes it. You can still add notes.'|xlt }}</p>
+        {% elseif row.status.isOpen and not row.isStaffTask %}
+            <p class="text-muted mb-0">{{ 'This task belongs to someone outside the practice or to the patient, so its status changes there. You can still add notes.'|xlt }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endmacro %}

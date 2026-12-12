@@ -1,0 +1,59 @@
+{#
+ # A task's notes and changes, oldest first: the fragment the task list opens under a task.
+ # Rendered by OpenEMR\Controllers\Interface\Task\TaskListController::history().
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% import "tasks/task_macros.html.twig" as task %}
+{% if entries is empty %}
+    <span class="text-muted">{{ 'Nothing yet.'|xlt }}</span>
+{% else %}
+<ul class="list-unstyled mb-0 small">
+    {% for entry in entries %}
+        <li class="mb-1">
+            <span class="text-muted">{{ entry.at|date('Y-m-d H:i:s')|oeFormatDateTime|text }}</span>
+            {# A change OpenEMR made on its own keeps why as an OpenEMR\Task\TaskAutoReason code. #}
+            {% set auto = entry.text is not null and entry.text starts with 'openemr:' %}
+            {% if entry.author is not null %}<strong>{{ entry.author|text }}</strong>{% elseif auto %}<strong>{{ 'OpenEMR'|xlt }}</strong>{% endif %}
+            {% if entry.kind == 'note' %}
+                {{ 'wrote'|xlt }}: {{ entry.text|text|nl2br }}
+            {% elseif entry.kind == 'created' %}
+                {{ 'created the task'|xlt }}
+            {% elseif entry.kind == 'status' %}
+                {{ 'changed the status'|xlt }}: {{ task.statusLabel(entry.oldValue) }} &rarr; {{ task.statusLabel(entry.newValue) }}
+            {% elseif entry.kind == 'priority' %}
+                {{ 'changed the priority'|xlt }}: {{ task.priorityLabel(entry.oldValue) }} &rarr; {{ task.priorityLabel(entry.newValue) }}
+            {% elseif entry.kind == 'due' %}
+                {{ 'changed the due date'|xlt }}:
+                {{ entry.oldValue is null ? 'none'|xlt : entry.oldValue|date('Y-m-d')|shortDate|text }} &rarr;
+                {{ entry.newValue is null ? 'none'|xlt : entry.newValue|date('Y-m-d')|shortDate|text }}
+            {% elseif entry.kind == 'owner' %}
+                {{ 'assigned it'|xlt }}: {{ entry.oldValue is null ? 'no one'|xlt : entry.oldValue|text }} &rarr; {{ entry.newValue is null ? 'no one'|xlt : entry.newValue|text }}
+            {% elseif entry.kind == 'snooze' %}
+                {% if entry.newValue is null %}
+                    {{ 'woke it'|xlt }}
+                {% else %}
+                    {{ 'snoozed it until'|xlt }} {{ entry.newValue|date('Y-m-d')|shortDate|text }}
+                {% endif %}
+            {% elseif entry.kind == 'description' %}
+                {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.text is null ? 'none'|xlt : entry.text|text|nl2br }}
+            {% elseif entry.kind == 'queue' %}
+                {{ 'moved it'|xlt }}: {{ entry.oldValue is null ? 'no queue'|xlt : entry.oldValue|text }} &rarr; {{ entry.newValue is null ? 'no queue'|xlt : entry.newValue|text }}
+            {% else %}
+                {{ entry.kind|text }}
+            {% endif %}
+            {% if entry.kind in ['note', 'description'] %}
+                {# Their text is the note, or the earlier wording, shown above. #}
+            {% elseif auto %}
+                <br /><em>{{ task.autoReasonLabel(entry.text) }}</em>
+            {% elseif entry.text is not null %}
+                <br /><em>{{ entry.text|text }}</em>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>
+{% endif %}

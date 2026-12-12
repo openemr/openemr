@@ -160,6 +160,7 @@ groups:
   task:
     - task
     - task_input
+    - task_note
     - task_output
 
   therapy_patient:
