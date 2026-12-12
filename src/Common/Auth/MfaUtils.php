@@ -104,6 +104,20 @@ class MfaUtils
         return !empty($this->types);
     }
 
+    /**
+     * Whether this user must enroll a second factor before they are let in.
+     *
+     * True only when the site requires MFA ($forceMfa, the force_mfa global)
+     * and the user has no registered second factor yet. A user who already
+     * has one is challenged for it instead, so this returns false for them.
+     * The caller passes the global in rather than this class reading it, so
+     * the decision stays testable in isolation.
+     */
+    public function mustEnrollMfa(bool $forceMfa): bool
+    {
+        return $forceMfa && !$this->isMfaRequired();
+    }
+
     public function getType()
     {
         return $this->types;

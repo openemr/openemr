@@ -473,12 +473,29 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
     }
 }
 
+// When the site requires MFA (force_mfa global), a user with no registered
+// second factor is sent to TOTP enrollment instead of their dashboard, the
+// same way an expired password is forced to the reset screen below. A user
+// who already has a second factor was challenged for it above.
+$mustEnrollMfa = false;
+if (OEGlobalsBag::getInstance()->getBoolean('force_mfa')) {
+    $mustEnrollMfa = (new MfaUtils($session->get('authUserID')))->mustEnrollMfa(true);
+}
+
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
 // Set below when a patient opens in a new window; main.php shows it once.
 $session->remove('open_patient_tab');
 
-if ($is_expired) {
+if ($mustEnrollMfa) {
+    // Only the enrollment tab opens, so the user sets up a second factor
+    // before reaching anything else. The next login then challenges for it.
+    $_tabs = [[
+        'notes' => "interface/usergroup/mfa_totp.php?action=reg1",
+        'id' => "adm",
+        "label" => xl("Set Up Multi-Factor Authentication"),
+    ]];
+} elseif ($is_expired) {
     //display the php file containing the password expiration message.
     array_unshift($_tabs, [
         'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
