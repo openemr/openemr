@@ -31,6 +31,7 @@ class ContactAddressService extends BaseService
      * @param int $contactId The contact ID to save addresses for
      * @param array $addressData Address data from form (with data_action, line_1, city, etc as parallel arrays)
      * @return array Array of saved ContactAddress objects
+     * @throws ContactRecordOwnershipException when a submitted address belongs to a different contact
      */
     public function saveAddressesForContact(int $contactId, array $addressData): array
     {
@@ -53,11 +54,10 @@ class ContactAddressService extends BaseService
                 return $savedRecords;
             }
 
+            (new ContactRecordOwnership())->assertOwned(ContactRecordTable::Address, $contactId, $addressData);
+
             $types = $this->getValidAddressTypes();
             $uses = $this->getValidAddressUses();
-
-
-
 
             foreach ($addressData as $index => $address) {
                 $action = $address['data_action'] ?? '';
@@ -67,7 +67,8 @@ class ContactAddressService extends BaseService
                     continue;
                 }
 
-                $contactAddressId = $address['contact_address_id'] ?? null;
+                // A new address never takes the id of an existing one.
+                $contactAddressId = $action === 'ADD' ? null : ($address['contact_address_id'] ?? null);
 
                 // Skip if no ID and not ADD
                 if ($action != 'ADD' && empty($contactAddressId)) {
