@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "650706c1c1ae1e272958857fa35b9345",
+    "content-hash": "15b4b7f124fe2e573f2a060ad6b5e0a0",
     "packages": [
         {
             "name": "academe/authorizenet-objects",
@@ -6485,7 +6485,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-02-13T11:51:03+00:00"
+            "time": "2026-02-13T11:51:03+00:00",
+            "published-time": "2026-02-13T11:52:03+00:00"
         },
         {
             "name": "omnipay/stripe",
@@ -18823,5 +18824,5 @@
         "ext-zlib": "8.4",
         "php": "8.4.28"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

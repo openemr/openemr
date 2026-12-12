@@ -644,6 +644,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             echo json_encode($amsg);
         ?>;
         var publicKey = <?php echo json_encode($gatewayPublicKey); ?>;
+        var stripeAppVersion = <?php echo json_encode(\OpenEMR\Billing\StripeAppInfoClient::openemrVersion()); ?>;
 
         function isPrepaymentAmount(value) {
             return /^\d+(\.\d{1,2})?$/.test(value);

@@ -733,6 +733,7 @@ function toencounter(enc, datestr, topframe) {
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
     var publicKey = <?php echo json_encode($cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key'))); ?>;
+    var stripeAppVersion = <?php echo json_encode(\OpenEMR\Billing\StripeAppInfoClient::openemrVersion()); ?>;
 $(function() {
     $('#openPayModal').on('show.bs.modal', function () {
         // The amount charged is the amount the save records: the prepayment when Pre Pay is
@@ -1843,6 +1844,7 @@ function make_insurance() {
                     return await validate(state);
                 }
                 const stripe = Stripe(publicKey);
+                stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
                 const elements = stripe.elements();
                 const style = {
                     base: {
