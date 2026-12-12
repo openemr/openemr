@@ -34,10 +34,10 @@ foreach ($features as $feature) {
 }
 
 $steps = [
-    xl('Enable this module in Modules > Manage Modules (administrators only), then open Modules > MedEx Onboarding.'),
+    xl('Install and enable this module in Modules > Manage Modules (administrators only). Onboarding opens automatically.'),
     xl('Connect an existing MedEx account or create one. Practices that used MedEx before this OpenEMR upgrade are connected automatically.'),
     xl('Finish onboarding: practice details, providers, agreements and activation.'),
-    xl('Click Install MedEx. The package is verified against MedEx\'s release signature before it is installed, then log out and back in to see MedEx in your menus.'),
+    xl('Click Install MedEx. The package is verified against MedEx\'s release signature before it is installed. Then log out and back in to see MedEx in your menus.'),
 ];
 $stepList = '';
 $n = 0;
@@ -69,8 +69,16 @@ return '<style>'
     . '<p>' . xlt('Connect your MedEx account, finish setup, then install MedEx.') . '</p></div>'
     . '<div class="mx-help-body">'
     . '<h6>' . xlt('What MedEx offers') . '</h6>'
-    . '<p>' . xlt('The MedEx module brings your practice modern patient messaging:') . '</p>'
+
     . '<ul class="mx-help-features">' . $featureList . '</ul>'
+    . '<h6>' . xlt('Pricing') . '</h6>'
+    . '<ul class="mx-help-features">'
+    . '<li>' . text(xl('1 provider: $19.95 per month')) . '</li>'
+    . '<li>' . text(xl('2-5 providers: $39.90 per month')) . '</li>'
+    . '<li>' . text(xl('Each provider above 5: +$9.95 per month')) . '</li>'
+    . '<li>' . text(xl('Optional add-ons (e.g. WhatsApp, dedicated number) are priced separately')) . '</li>'
+    . '</ul>'
+    . '<p class="text-muted" style="font-size:12px;margin:2px 0 6px">' . xlt('Prices in US dollars per month. Onboarding confirms current pricing for your practice and provider count.') . '</p>'
     . '<h6>' . xlt('Install instructions') . '</h6>'
     . '<div class="mx-help-note"><i class="fa fa-wifi" aria-hidden="true"></i> '
     . xlt('An internet connection to the MedEx servers is required: onboarding, account checks and the module download happen online in real time. There is no offline mode.') . '</div>'
