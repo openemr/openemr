@@ -2078,18 +2078,38 @@ class Claim
             return '';
         }
 
-        $icn = QueryUtils::fetchSingleValue(
-            "SELECT a.payer_claim_number FROM ar_activity AS a " .
-            "LEFT JOIN ar_session AS s ON s.session_id = a.session_id WHERE " .
-            "a.pid = ? AND a.encounter = ? AND a.payer_type = ? AND " .
-            "a.payer_claim_number IS NOT NULL AND a.payer_claim_number != '' AND " .
-            "a.deleted IS NULL AND COALESCE(s.payer_id, 0) IN (0, ?) " .
-            "ORDER BY a.post_time DESC, a.sequence_no DESC LIMIT 1",
-            'payer_claim_number',
-            [$this->pid, $this->encounter_id, $level, $payerId]
-        );
+        if (!is_numeric($this->pid) || !is_numeric($this->encounter_id)) {
+            return '';
+        }
 
-        return is_string($icn) ? $this->x12Clean(trim($icn)) : '';
+        return $this->x12Clean(
+            PayerClaimNumber::latestFrom((int) $this->pid, (int) $this->encounter_id, $level, $payerId)
+        );
+    }
+
+    /**
+     * The destination payer's earlier payment on this encounter, when the
+     * claim is going to it as an original (frequency 1) all the same: the
+     * payer will process it as a new claim and leave the paid one standing.
+     *
+     * @return ?PaidOriginalClaim null for a replacement or void, or when the payer has paid nothing
+     */
+    public function paidOriginal(): ?PaidOriginalClaim
+    {
+        if (
+            $this->frequencyTypeCode() !== '1'
+            || !is_numeric($this->pid)
+            || !is_numeric($this->encounter_id)
+        ) {
+            return null;
+        }
+
+        return PaidOriginalClaim::find(
+            (int) $this->pid,
+            (int) $this->encounter_id,
+            $this->payerLevel(0),
+            $this->payerCompanyId(0)
+        );
     }
 
     /**
