@@ -44,9 +44,9 @@ final class JWTRepositoryTest extends TestCase
         $this->repository->saveJwtHistory('in-force', self::CLIENT, $now + 3600);
         $this->repository->saveJwtHistory('expired', self::CLIENT, $now - 3600);
 
-        self::assertCount(1, $this->repository->getClientJwtGrantHistory(self::CLIENT, 'in-force', $now));
-        self::assertSame([], $this->repository->getClientJwtGrantHistory(self::CLIENT, 'expired', $now));
-        self::assertCount(1, $this->repository->getClientJwtGrantHistory(self::CLIENT, 'expired'));
+        self::assertTrue($this->repository->hasClientUsedJti(self::CLIENT, 'in-force', $now));
+        self::assertFalse($this->repository->hasClientUsedJti(self::CLIENT, 'expired', $now));
+        self::assertTrue($this->repository->hasClientUsedJti(self::CLIENT, 'expired'));
     }
 
     public function testLookupAtTheStoredExpiryDoesNotFindTheRecord(): void
@@ -55,14 +55,14 @@ final class JWTRepositoryTest extends TestCase
         $exp = time() + 3600;
         $this->repository->saveJwtHistory('boundary', self::CLIENT, $exp);
 
-        self::assertSame([], $this->repository->getClientJwtGrantHistory(self::CLIENT, 'boundary', $exp));
+        self::assertFalse($this->repository->hasClientUsedJti(self::CLIENT, 'boundary', $exp));
     }
 
     public function testARecordWithNoExpiryStaysInForce(): void
     {
         self::assertTrue($this->repository->saveJwtHistory('no-exp', self::CLIENT, null));
 
-        self::assertCount(1, $this->repository->getClientJwtGrantHistory(self::CLIENT, 'no-exp', time()));
+        self::assertTrue($this->repository->hasClientUsedJti(self::CLIENT, 'no-exp', time()));
     }
 
     public function testSavingAJtiTheClientAlreadyRecordedReturnsFalse(): void
@@ -71,7 +71,7 @@ final class JWTRepositoryTest extends TestCase
 
         self::assertTrue($this->repository->saveJwtHistory('once', self::CLIENT, $exp));
         self::assertFalse($this->repository->saveJwtHistory('once', self::CLIENT, $exp));
-        self::assertCount(1, $this->repository->getClientJwtGrantHistory(self::CLIENT, 'once'));
+        self::assertSame(['once'], $this->storedJtis());
     }
 
     public function testTheTableRefusesASecondRowForTheSameClientAndJti(): void
@@ -91,7 +91,7 @@ final class JWTRepositoryTest extends TestCase
         $exp = time() + 3600;
 
         self::assertTrue($this->repository->saveJwtHistory('shared', self::CLIENT, $exp));
-        self::assertSame([], $this->repository->getClientJwtGrantHistory(self::OTHER_CLIENT, 'shared', time()));
+        self::assertFalse($this->repository->hasClientUsedJti(self::OTHER_CLIENT, 'shared', time()));
         self::assertTrue($this->repository->saveJwtHistory('shared', self::OTHER_CLIENT, $exp));
     }
 
@@ -111,9 +111,7 @@ final class JWTRepositoryTest extends TestCase
 
         self::assertTrue($this->repository->saveJwtHistory($first, self::CLIENT, time() + 3600));
         self::assertTrue($this->repository->saveJwtHistory($second, self::CLIENT, time() + 3600));
-        $rows = $this->repository->getClientJwtGrantHistory(self::CLIENT, $first);
-        self::assertCount(1, $rows);
-        self::assertSame($first, $rows[0]['jti']);
+        self::assertSame([$first, $second], $this->storedJtis());
     }
 
     public function testSavingAJtiLongerThanTheColumnReturnsFalseAndStoresNothing(): void

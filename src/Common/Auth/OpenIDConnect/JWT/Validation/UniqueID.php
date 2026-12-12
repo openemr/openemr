@@ -67,8 +67,7 @@ class UniqueID implements Constraint
         // Ask for records still in force now. The token's own exp would not
         // do: a reused token's stored jti_exp equals it, and the lookup's
         // "jti_exp > ?" would then miss the record.
-        $existing = $this->jwtRepository->getClientJwtGrantHistory($clientId, $jti, $this->clock->now()->getTimestamp());
-        if ($existing !== []) {
+        if ($this->jwtRepository->hasClientUsedJti($clientId, $jti, $this->clock->now()->getTimestamp())) {
             $this->logger->emergency(
                 'Client assertion jti has already been used by this client',
                 OAuthLogContext::forJwtAssertion($token, $clientId),

@@ -41,9 +41,9 @@ final class UniqueIDTest extends TestCase
         $now = new DateTimeImmutable(self::NOW);
         $repository = $this->createMock(JWTRepository::class);
         $repository->expects($this->once())
-            ->method('getClientJwtGrantHistory')
+            ->method('hasClientUsedJti')
             ->with(self::CLIENT_ID, 'jti-1', $now->getTimestamp())
-            ->willReturn([]);
+            ->willReturn(false);
 
         $this->constraint($repository)->assert($this->token(['jti' => 'jti-1']));
     }
@@ -51,7 +51,7 @@ final class UniqueIDTest extends TestCase
     public function testRejectsAJtiTheIssuerHasAlreadyUsed(): void
     {
         $repository = $this->createStub(JWTRepository::class);
-        $repository->method('getClientJwtGrantHistory')->willReturn([['jti' => 'jti-2']]);
+        $repository->method('hasClientUsedJti')->willReturn(true);
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
             ->method('emergency')
@@ -93,7 +93,7 @@ final class UniqueIDTest extends TestCase
     public function testRejectsMalformedClaimsWithoutALookup(array $claims, string $message): void
     {
         $repository = $this->createMock(JWTRepository::class);
-        $repository->expects($this->never())->method('getClientJwtGrantHistory');
+        $repository->expects($this->never())->method('hasClientUsedJti');
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage($message);
@@ -103,7 +103,7 @@ final class UniqueIDTest extends TestCase
     public function testRejectsATokenItCannotReadClaimsFrom(): void
     {
         $repository = $this->createMock(JWTRepository::class);
-        $repository->expects($this->never())->method('getClientJwtGrantHistory');
+        $repository->expects($this->never())->method('hasClientUsedJti');
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage('jti check requires an unencrypted JWT');
@@ -116,7 +116,7 @@ final class UniqueIDTest extends TestCase
     }
 
     /**
-     * A hand-built token: UniqueID reads only claims, so nothing is signed.
+     * A hand-built token: UniqueID reads only claims, so the test signs nothing.
      * An iss of null leaves the claim out.
      *
      * @param array<non-empty-string, mixed> $claims

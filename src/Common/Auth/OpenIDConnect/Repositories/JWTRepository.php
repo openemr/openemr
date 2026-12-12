@@ -22,16 +22,14 @@ use OpenEMR\Common\Database\QueryUtils;
 class JWTRepository
 {
     /**
-     * Longest jti, in bytes, that jwt_grant_history stores (its column is
-     * VARCHAR(512)). A longer jti is refused rather than truncated, because
-     * two jtis that share their first 512 characters would then collide.
+     * Longest jti, in bytes, the VARCHAR(512) column stores. saveJwtHistory()
+     * refuses a longer one rather than truncate it, since truncated jtis could collide.
      */
     public const MAX_JTI_LENGTH = 512;
 
     /**
-     * How long a record outlives its jti_exp before purgeExpired() deletes it.
-     * Validators accept a token for a short clock-drift leeway after exp, and
-     * the record must still exist then; this is far longer than any leeway.
+     * How long purgeExpired() keeps a record past its jti_exp. Validators
+     * accept tokens briefly after exp, so the record must outlive that leeway.
      */
     public const PURGE_GRACE_SECONDS = 3600;
 
@@ -54,23 +52,21 @@ class JWTRepository
     }
 
     /**
-     * One client's records of a jti. With $now, only the records still in
-     * force at that Unix time: a NULL jti_exp never expires.
-     *
-     * @return list<array<mixed>>
+     * Whether the client has recorded this jti. With $now, only records still
+     * in force at that Unix time count: a NULL jti_exp never expires.
      */
-    public function getClientJwtGrantHistory(string $clientId, string $jti, ?int $now = null): array
+    public function hasClientUsedJti(string $clientId, string $jti, ?int $now = null): bool
     {
-        $sql = 'SELECT * FROM jwt_grant_history WHERE client_id = ? AND jti_sha256 = UNHEX(SHA2(?, 256))';
+        $sql = 'SELECT 1 FROM jwt_grant_history WHERE client_id = ? AND jti_sha256 = UNHEX(SHA2(?, 256))';
         $params = [$clientId, $jti];
         if ($now !== null) {
             // jti_exp is a TIMESTAMP. Compared with a bare integer, MySQL
             // reads it as the number YYYYMMDDhhmmss, which is larger than
-            // any Unix time, so FROM_UNIXTIME() is needed.
+            // any Unix time, so the query converts $now with FROM_UNIXTIME().
             $sql .= ' AND (jti_exp IS NULL OR jti_exp > FROM_UNIXTIME(?))';
             $params[] = $now;
         }
-        return QueryUtils::fetchRecords($sql, $params, true);
+        return QueryUtils::fetchRecords($sql . ' LIMIT 1', $params, true) !== [];
     }
 
     /**
@@ -87,8 +83,8 @@ class JWTRepository
             return false;
         }
         // IGNORE turns a duplicate key into "no row inserted." It would also
-        // let an over-long value be truncated: the check above rules that out
-        // for jti, and client_id comes from oauth_clients, a column as wide.
+        // let MySQL truncate an over-long value: the check above rules that
+        // out for jti, and client_id comes from oauth_clients, a column as wide.
         QueryUtils::sqlStatementThrowException(
             'INSERT IGNORE INTO jwt_grant_history (jti, client_id, jti_exp, creation_date) VALUES (?, ?, FROM_UNIXTIME(?), NOW())',
             [$jti, $clientId, $expiration],

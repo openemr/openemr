@@ -165,7 +165,7 @@ final class JWTClientAuthenticationServiceExpiryTest extends TestCase
     private function jwtRepository(): JWTRepository
     {
         $jwtRepository = $this->createMock(JWTRepository::class);
-        $jwtRepository->method('getClientJwtGrantHistory')->willReturn([]);
+        $jwtRepository->method('hasClientUsedJti')->willReturn(false);
         return $jwtRepository;
     }
 
