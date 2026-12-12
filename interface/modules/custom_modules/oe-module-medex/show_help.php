@@ -43,8 +43,8 @@ foreach ($features as $feature) {
 }
 
 $steps = [
-    xl('Install and enable this module in Modules > Manage Modules (administrators only). Onboarding opens automatically.'),
-    xl('Connect an existing MedEx account or create one. Practices that used MedEx before this OpenEMR upgrade are connected automatically.'),
+    xl('OpenEMR 8.6 or later is required. Install and enable this module in Modules > Manage Modules (administrators only); onboarding opens automatically.'),
+    xl('Connect an existing MedEx account or create one. Practices that used MedEx before this OpenEMR upgrade are connected automatically. On a current MedEx customer, try this on a shadow server first.'),
     xl('Finish onboarding: practice details, providers, agreements and activation.'),
     xl('Click Install MedEx. The package is verified against MedEx\'s release signature before it is installed. Then log out and back in to see MedEx in your menus.'),
 ];
