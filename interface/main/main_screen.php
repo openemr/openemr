@@ -38,7 +38,6 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\Header;
@@ -529,8 +528,6 @@ if ((isset($_POST['appChoice'])) && ($_POST['appChoice'] !== '*OpenEMR')) {
 // Pass a unique token, so main.php script can not be run on its own
 $tokenMainPhp = RandomGenUtils::createUniqueToken();
 $session->set('token_main_php', $tokenMainPhp);
-// The previous acceptance time belongs to the previous token.
-SessionUtil::unsetSession('token_main_php_at');
 $siteId = $session->get('site_id');
 header(
     'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() .

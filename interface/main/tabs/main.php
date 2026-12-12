@@ -30,8 +30,6 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\MainScreenToken;
-use OpenEMR\Common\Session\MainScreenTokenDecision;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEEnvBag;
@@ -91,27 +89,10 @@ try {
     $presentedToken = '';
 }
 $expectedToken = is_string($token_main_php) ? $token_main_php : null;
-$acceptedAt = $session->get('token_main_php_at');
-if (is_string($acceptedAt) && ctype_digit($acceptedAt)) {
-    $acceptedAt = (int) $acceptedAt;
-}
-if (!is_int($acceptedAt)) {
-    $acceptedAt = null;
-}
-$decision = MainScreenToken::decide(
-    $expectedToken,
-    $presentedToken,
-    $acceptedAt,
-    time(),
-    OEGlobalsBag::getInstance()->get('prevent_browser_refresh') > 1
-);
-if ($decision === MainScreenTokenDecision::Reject) {
+if (!MainScreenToken::matches($expectedToken, $presentedToken)) {
 // Below functions are from auth.inc, which is included in globals.php
     authCloseSession();
     authLoginScreen(false);
-}
-if ($decision === MainScreenTokenDecision::AcceptAndStamp) {
-    SessionUtil::setSession('token_main_php_at', time());
 }
 
 $esignApi = new Api();
@@ -125,16 +106,15 @@ $twig = ServiceContainer::getTwig();
     <title><?php echo text(OEGlobalsBag::getInstance()->getString('openemr_name')); ?></title>
 
     <script>
-        // This is to prevent users from losing data by refreshing or backing out of OpenEMR.
-        //  (default behavior, however, this behavior can be turned off in the prevent_browser_refresh global)
-        <?php if (OEGlobalsBag::getInstance()->get('prevent_browser_refresh') > 0) { ?>
+        // Reloading or leaving this window closes every open patient's pages, so
+        // always ask first. Browsers show their own generic text for this prompt.
+        // The reload shortcuts are swallowed in every frame (reload-guard.js).
         window.addEventListener('beforeunload', (event) => {
             if (!timed_out) {
-                restoreSession();
-                event.returnValue = <?php echo xlj('Recommend not leaving or refreshing or you may lose data.'); ?>;
+                event.preventDefault();
+                event.returnValue = '';
             }
         });
-        <?php } ?>
 
         <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 

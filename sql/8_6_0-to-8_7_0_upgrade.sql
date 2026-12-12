@@ -146,3 +146,25 @@ ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL
 #IfMissingColumn billing ordering_provider_id
 ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
 #EndIf
+
+-- Retired with patient tabs: a patient always opens in a patient tab in the one
+-- OpenEMR window, and reloading that window always asks first.
+#IfRow globals gl_name gbl_pt_open_new_window
+DELETE FROM `globals` WHERE `gl_name` = 'gbl_pt_open_new_window';
+#EndIf
+
+#IfRow globals gl_name gbl_pt_list_new_window
+DELETE FROM `globals` WHERE `gl_name` = 'gbl_pt_list_new_window';
+#EndIf
+
+#IfRow globals gl_name prevent_browser_refresh
+DELETE FROM `globals` WHERE `gl_name` = 'prevent_browser_refresh';
+#EndIf
+
+#IfRow user_settings setting_label global:gbl_pt_open_new_window
+DELETE FROM `user_settings` WHERE `setting_label` = 'global:gbl_pt_open_new_window';
+#EndIf
+
+#IfRow user_settings setting_label global:gbl_pt_list_new_window
+DELETE FROM `user_settings` WHERE `setting_label` = 'global:gbl_pt_list_new_window';
+#EndIf

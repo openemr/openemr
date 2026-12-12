@@ -58,6 +58,10 @@ assets:
     basePath: '%webroot%/library/js/'
     script: patient-tab-tagging.js
     autoload: true
+  reload-guard:
+    basePath: '%webroot%/library/js/'
+    script: reload-guard.js
+    autoload: true
   main-theme:
     alreadyBuilt: true
     link: '%css_header%'

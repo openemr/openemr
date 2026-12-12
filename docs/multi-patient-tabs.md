@@ -122,6 +122,25 @@ A second OpenEMR window of the same login (duplicate tab, pasted URL) is
 detected with `BroadcastChannel`; it shows "OpenEMR is already open in another
 window" with a "use this window" button that takes over and locks the other.
 
+### Refresh and the main-screen token
+
+Decided 2026-12-12. Reloading the main window closes every open patient's
+pages (the patient tabs come back from the session, each on its dashboard),
+so:
+
+- The reload shortcuts (F5, Ctrl+F5, Ctrl+R / Cmd+R, Ctrl+Shift+R) are
+  swallowed in every frame of the main window (`library/js/reload-guard.js`,
+  autoloaded).
+- The browser's leave-page prompt is always on (`main.php`). Browsers show
+  their own generic text there; the reload button and menu cannot be blocked.
+- `main.php` accepts its `token_main` on every load (it still has to match the
+  session, so the screen is only reachable through login). The old one-time
+  use (`prevent_browser_refresh` = 2, the default) turned a confirmed refresh
+  or a duplicated tab into a logout of the whole session; the window lock now
+  handles a second window.
+- `prevent_browser_refresh` is retired (upgrade deletes its stored value,
+  with `gbl_pt_open_new_window` / `gbl_pt_list_new_window`).
+
 ### Removing cookie swapping
 
 With one window per login there is one session, so `restoreSession()` becomes
@@ -155,8 +174,11 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Isolated tests for `PatientTabSet` and `PatientTabGuard`
 - [ ] E2E test (switch without losing work; parked-tab request refused)
 - [x] Window lock exercised in a browser (2026-12-12)
-- [ ] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
-      values; Flow Board `setting_new_tab` / `setting_new_window` user settings
+- [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
+      main-screen token reusable, `prevent_browser_refresh` retired
+- [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
+      / `prevent_browser_refresh` values
+- [ ] Flow Board `setting_new_tab` / `setting_new_window` user settings
       are now unused, and `library/js/flowBoard.js` still has the (now inert)
       Settings box code and its jest tests
 - [ ] Move CSS into theme SCSS; move limit dialog markup into Twig
@@ -176,8 +198,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
   third patient was refused with "You already have the most patients open
   that you can (2). Close a patient to open another." and nothing changed.
 
-- Window lock (with `prevent_browser_refresh` = 1 so a second `main.php` load
-  is allowed): a second window of the same login locked with "OpenEMR is
+- Window lock (checked while `prevent_browser_refresh` still existed, set to 1
+  so a second `main.php` load was allowed): a second window of the same login locked with "OpenEMR is
   already open in another window"; "Use OpenEMR in this window" made it the
   window in use and locked the first ("now in use in another window").
   The lock texts showed empty at first because `xl()` returns '' until
@@ -186,11 +208,6 @@ session (the login page can no longer expire the old cookie from JavaScript;
 
 ## Prototype design notes
 
-- **`prevent_browser_refresh` = 2 (the default)** already refuses a second
-  `main.php` load (duplicated tab, refresh) and logs the session out, which
-  ends the first window too. The window lock matters for sites at 0 or 1, and
-  for the server-side window check. Worth deciding whether the lock should
-  replace that logout.
 
 - **Chart tabs are an explicit list** (`pat`, `enc`, `ens`, `rev`, `pop`, and
   Flow Board `flb_pat_*`); every other tab is shared. The plan's "patient-owned

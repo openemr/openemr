@@ -415,17 +415,6 @@ $GLOBALS_METADATA = [
             xl('What kind of sorting will be in the drop lists.')
         ],
 
-        'prevent_browser_refresh' => [
-            xl('Prevent Web Browser Refresh') . '*',
-            [
-                '0' => xl('Do not warn or prevent web browser refresh'),
-                '1' => xl('Warn, but do not prevent web browser refresh'),
-                '2' => xl('Warn and prevent web browser refresh')
-            ],
-            '2',                              // default = true
-            xl('Recommended setting is warn and prevent web browser refresh. Only use other settings if needed and use at own risk.')
-        ],
-
         'form_actionbar_position' => [
             xl('Form ActionBar (save, cancel, etc) position')
             ,FormActionBarSettings::getGlobalSettingsList()
