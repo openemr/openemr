@@ -8,6 +8,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * Modified by Daniel Pflieger at GrowlingFlea Software to handle submitters
  *}
+{if $ERROR}<div class="alert alert-danger" role="alert">{$ERROR|text}</div>{/if}
 <form name="x12_partner" method="post" action="{$FORM_ACTION}" class='form-horizontal' onsubmit="return top.restoreSession()">
     <div class="form-row my-sm-2">
         <label for="name" class="col-form-label col-sm-2">{xlt t='Partner Name'}</label>
