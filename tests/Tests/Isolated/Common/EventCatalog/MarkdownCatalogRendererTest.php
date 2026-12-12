@@ -53,6 +53,9 @@ final class MarkdownCatalogRendererTest extends TestCase
         $eventDispatcher->addListener(WidgetEvent::EVENT_SAVED, fn() => null);
         PHP;
 
+    /**
+     * The index, the class section, its note, dispatch table, API, and module listeners all render.
+     */
     public function testRendersIndexSectionApiAndListeners(): void
     {
         $catalog = (new EventCatalogExtractor())->extract([
@@ -74,6 +77,9 @@ final class MarkdownCatalogRendererTest extends TestCase
         self::assertStringNotContainsString('Core listeners:', $markdown);
     }
 
+    /**
+     * A `dispatched` label from the notes replaces "not by core" in the index and the table.
+     */
     public function testADispatchedLabelReplacesNotByCore(): void
     {
         $catalog = (new EventCatalogExtractor())->extract(['src/Widget/save.php' => self::SOURCE]);
@@ -85,6 +91,9 @@ final class MarkdownCatalogRendererTest extends TestCase
         self::assertStringContainsString('| `EVENT_UNUSED` | `widget.unused` | see note |', $markdown);
     }
 
+    /**
+     * Notes are trimmed, empty notes are dropped, and a null file means no notes.
+     */
     public function testNotesFromArray(): void
     {
         $notes = CatalogNotes::fromArray([
@@ -97,12 +106,18 @@ final class MarkdownCatalogRendererTest extends TestCase
         self::assertSame([], CatalogNotes::fromArray(null)->notes);
     }
 
+    /**
+     * A notes file that isn't keyed by class name is rejected.
+     */
     public function testNotesRejectAList(): void
     {
         $this->expectException(\UnexpectedValueException::class);
         CatalogNotes::fromArray(['just a string']);
     }
 
+    /**
+     * docs/events/catalog-notes.yaml stays valid.
+     */
     public function testTheCommittedNotesFileParses(): void
     {
         $notes = CatalogNotes::fromFile(dirname(__DIR__, 5) . '/docs/events/catalog-notes.yaml');

@@ -16,6 +16,9 @@ namespace OpenEMR\Common\EventCatalog;
 
 final readonly class ListenerSite
 {
+    /**
+     * @param EventNameRef $name the event the listener is registered for
+     */
     public function __construct(
         public CodeSite $site,
         public EventNameRef $name,

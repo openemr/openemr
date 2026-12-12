@@ -32,6 +32,9 @@ use Symfony\Component\Filesystem\Path;
 )]
 final class EventCatalogCommand extends Command
 {
+    /**
+     * Declare the output, notes, check, and project-dir options.
+     */
     protected function configure(): void
     {
         $this
@@ -54,6 +57,9 @@ final class EventCatalogCommand extends Command
                 HELP);
     }
 
+    /**
+     * Extract the catalog, render it, and write it, or with --check compare it to the committed file.
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $projectDir = $this->stringOption($input, 'project-dir');
@@ -104,6 +110,9 @@ final class EventCatalogCommand extends Command
         }
     }
 
+    /**
+     * A required, non-empty string option.
+     */
     private function stringOption(InputInterface $input, string $name): string
     {
         $value = $input->getOption($name);

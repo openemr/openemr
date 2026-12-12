@@ -56,6 +56,9 @@ final readonly class EventCatalog
         return $events;
     }
 
+    /**
+     * Whether the class, or a class it extends, is a Symfony event base class.
+     */
     public function isEvent(string $fqcn): bool
     {
         $current = $fqcn;

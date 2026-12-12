@@ -99,6 +99,9 @@ final class EventCatalogExtractorTest extends TestCase
 
     private EventCatalog $catalog;
 
+    /**
+     * Extract a catalog from one event file and one file that dispatches and listens to it.
+     */
     protected function setUp(): void
     {
         $this->catalog = (new EventCatalogExtractor())->extract([
@@ -107,6 +110,9 @@ final class EventCatalogExtractorTest extends TestCase
         ]);
     }
 
+    /**
+     * A class counts as an event through any depth of parents; other classes don't.
+     */
     public function testEventsFollowTheParentChainToASymfonyBase(): void
     {
         self::assertSame(
@@ -116,6 +122,9 @@ final class EventCatalogExtractorTest extends TestCase
         self::assertFalse($this->catalog->isEvent('Acme\Events\NotAnEvent'));
     }
 
+    /**
+     * File, parent, flags, summary, constants, public methods, and promoted public properties are recorded.
+     */
     public function testRecordsTheClassSurface(): void
     {
         $event = $this->catalog->events()['Acme\Events\WidgetSavedEvent'];
@@ -137,6 +146,9 @@ final class EventCatalogExtractorTest extends TestCase
         ], $methods);
     }
 
+    /**
+     * dispatch($var) resolves through an earlier `new` or a typed parameter, and non-event dispatch() calls are dropped.
+     */
     public function testResolvesTheDispatchedClassFromAVariableOrAParameter(): void
     {
         $dispatches = $this->catalog->eventDispatches();
@@ -151,6 +163,9 @@ final class EventCatalogExtractorTest extends TestCase
         self::assertNull($dispatches[1]->name, 'A dispatch with no name uses the class name.');
     }
 
+    /**
+     * Both addListener() calls and getSubscribedEvents() keys are recorded as listeners.
+     */
     public function testRecordsAddListenerCallsAndSubscriberKeys(): void
     {
         $names = array_map(
@@ -164,6 +179,9 @@ final class EventCatalogExtractorTest extends TestCase
         ], $names);
     }
 
+    /**
+     * A file with a syntax error is skipped and reported, not fatal.
+     */
     public function testSkipsFilesThatDoNotParse(): void
     {
         $extractor = new EventCatalogExtractor();
@@ -173,6 +191,9 @@ final class EventCatalogExtractorTest extends TestCase
         self::assertSame(['broken.php'], $extractor->skipped());
     }
 
+    /**
+     * Only PHP files outside the excluded trees are scanned.
+     */
     #[DataProvider('pathProvider')]
     public function testWantsPath(string $path, bool $expected): void
     {
