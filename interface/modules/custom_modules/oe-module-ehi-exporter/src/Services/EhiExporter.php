@@ -351,7 +351,7 @@ class EhiExporter
         return $updatedJobTask;
     }
 
-    private function getXmlNode(string $path)
+    private function getXmlNode(string $path): \SimpleXMLElement
     {
         $contents = file_get_contents($path);
         if ($contents === false) {

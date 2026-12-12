@@ -60,7 +60,7 @@ class HhMainMenuLinksTest extends PantherTestCase
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    public static function menuLinkProvider(): array
     {
         return [
             'Calendar menu link' => ['Calendar', 'Calendar'],

@@ -71,7 +71,7 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    public static function menuLinkProvider(): array
     {
         return [
             'Patient -> Visits -> Current menu link' => ['Patient||Visits||Current', 'Encounter', false, true],

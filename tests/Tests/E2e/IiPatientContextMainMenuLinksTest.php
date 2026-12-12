@@ -71,7 +71,7 @@ class IiPatientContextMainMenuLinksTest extends PantherTestCase
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    public static function menuLinkProvider(): array
     {
         return [
             'Patient -> Dashboard menu link' => ['Patient||Dashboard', 'Dashboard', false],

@@ -96,7 +96,7 @@ class TokenSearchField extends BasicSearchField
         return parent::setValues($convertedFields);
     }
 
-    private function createTokenSearchValue($value)
+    private function createTokenSearchValue($value): \OpenEMR\Services\Search\TokenSearchValue
     {
         if (!is_string($value)) {
             throw new \InvalidArgumentException("Token value must be a valid string");
