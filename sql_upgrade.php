@@ -568,7 +568,8 @@ header('Content-type: text/html; charset=utf-8');
                     echo "<p class='text-success'>" . $line . "...</p><br />\n";
                     $versionService->update($desiredVersion);
 
-                    echo "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>\n";
+                    echo "<p class='text-success'>" . text(\OpenEMR\Common\Logging\Audit\AuditDatabaseAccountApplicator::ensure()) . "</p><br />\n"
+                        . "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>\n";
                     echo "</div></body></html>\n";
                     exit();
                 }

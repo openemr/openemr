@@ -813,6 +813,11 @@ $config = ' . $configMarker . '; /////////////
         }
         // @codeCoverageIgnoreEnd
 
+        $siteDir = dirname($this->conffile);
+        if ($siteDir !== '' && $siteDir !== '.') {
+            \OpenEMR\BC\DatabaseConnectionOptions::forget($siteDir);
+        }
+
         return true;
     }
 
