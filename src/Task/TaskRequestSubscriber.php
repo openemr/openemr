@@ -26,8 +26,9 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
 {
     /**
      * @param ?\Closure(): TaskAutomation $automation builds what opens and closes the tasks, on first use
+     * @param ?\Closure(): bool $enabled whether tasks are turned on (TaskFeature); always, when not given
      */
-    public function __construct(private ?\Closure $automation = null)
+    public function __construct(private ?\Closure $automation = null, private ?\Closure $enabled = null)
     {
     }
 
@@ -45,6 +46,12 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
     /** Opens the task, or finds the one the key has; a refusal is told back on the event. */
     public function onRequested(TaskRequestedEvent $event): void
     {
+        // Turned off, no task is opened; the module hears why. Closing one still works, so a module
+        // can tidy up what it opened before.
+        if ($this->enabled !== null && !($this->enabled)()) {
+            $event->refusal = 'Tasks are turned off';
+            return;
+        }
         try {
             $event->taskUuid = $this->automation()->request($event->key, $event->task);
         } catch (\DomainException $e) {

@@ -53,6 +53,6 @@ final class CoreEventSubscribers
             static fn(string $label): mixed => UserSettingsService::getUserSetting($label),
             static fn(): bool => TaskFeature::isOn(OEGlobalsBag::getInstance()),
         ));
-        $dispatcher->addSubscriber(new TaskRequestSubscriber());
+        $dispatcher->addSubscriber(new TaskRequestSubscriber(enabled: static fn(): bool => TaskFeature::isOn(OEGlobalsBag::getInstance())));
     }
 }
