@@ -49,6 +49,7 @@ return '<div class="row"><div class="col-12">'
     . '<p>' . xlt('The MedEx module brings your practice modern patient messaging:') . '</p>'
     . '<ul>' . $featureList . '</ul>'
     . '<h6>' . xlt('Install instructions') . '</h6>'
+    . '<p class="text-muted">' . xlt('An internet connection to the MedEx servers is required: onboarding, account checks and the module download happen online in real time. There is no offline mode.') . '</p>'
     . '<ol>' . $stepList . '</ol>'
     . '<p><a class="btn btn-primary btn-sm" href="' . attr($webroot . '/interface/modules/custom_modules/oe-module-medex/public/index.php') . '" target="_blank">'
     . xlt('Open MedEx Onboarding')

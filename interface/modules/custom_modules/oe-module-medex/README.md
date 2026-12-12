@@ -17,6 +17,14 @@ into its own module.
 
 All traffic is outbound HTTPS to MedEx; MedEx never calls into OpenEMR. Administrators only (`admin/super`).
 
+## Requirements
+
+- **Network access to MedEx's servers** (`https://api.hipaabank.net`) is required. Connecting,
+  onboarding, entitlement checks, roster sync and the signed download all happen online in real
+  time; there is no offline mode. Unreachable servers produce an explicit error, not a silent
+  success.
+- OpenEMR 8.6 or later (the release that no longer ships MedEx in core).
+
 ## What it does not include
 
 MedEx services themselves, or any MedEx credentials or secrets. The installed MedEx module is
