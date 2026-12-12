@@ -18,6 +18,7 @@
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . "/library/options.inc.php");
 
+use GuzzleHttp\Exception\GuzzleException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -28,7 +29,6 @@ use OpenEMR\Rx\RxList;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\PatientIssuesService;
-use GuzzleHttp\Exception\GuzzleException;
 
 class C_Prescription extends Controller
 {
@@ -213,22 +213,37 @@ class C_Prescription extends Controller
                         if ($response->status() < 200 || $response->status() >= 300) {
                             $interaction = $interactionFailureMessage;
                         } else {
-                            $data = $response->body();
-                            $json = json_decode((string) $data, true);
-                            if (json_last_error() !== JSON_ERROR_NONE) {
+                            $json = json_decode($response->body());
+                            if (
+                                json_last_error() !== JSON_ERROR_NONE
+                                || !($json instanceof \stdClass)
+                                || !isset($json->fullInteractionTypeGroup)
+                                || !is_array($json->fullInteractionTypeGroup)
+                            ) {
                                 $interaction = $interactionFailureMessage;
-                            } elseif (!empty($json['fullInteractionTypeGroup'][0]['fullInteractionType'])) {
-                                foreach ($json['fullInteractionTypeGroup'][0]['fullInteractionType'] as $item) {
-                                    $interaction .= '<div class="alert alert-danger">';
-                                    $interaction .= xlt('Comment') . ":" . text($item['comment']) . "<br />";
-                                    $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item['minConcept'][0]['name']) . "<br />";
-                                    $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item['minConcept'][1]['name']) . "<br />";
-                                    $interaction .= xlt('Severity') . ":" . text($item['interactionPair'][0]['severity']) . "<br />";
-                                    $interaction .= xlt('Description') . ":" . text($item['interactionPair'][0]['description']);
-                                    $interaction .= '</div>';
-                                }
-                            } else {
+                            } elseif ($json->fullInteractionTypeGroup === []) {
                                 $interaction = xlt('No interactions found');
+                            } else {
+                                $firstGroup = $json->fullInteractionTypeGroup[0] ?? null;
+                                if (
+                                    !($firstGroup instanceof \stdClass)
+                                    || !isset($firstGroup->fullInteractionType)
+                                    || !is_array($firstGroup->fullInteractionType)
+                                ) {
+                                    $interaction = $interactionFailureMessage;
+                                } elseif ($firstGroup->fullInteractionType === []) {
+                                    $interaction = xlt('No interactions found');
+                                } else {
+                                    foreach ($firstGroup->fullInteractionType as $item) {
+                                        $interaction .= '<div class="alert alert-danger">';
+                                        $interaction .= xlt('Comment') . ":" . text($item->comment) . "<br />";
+                                        $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item->minConcept[0]->name) . "<br />";
+                                        $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item->minConcept[1]->name) . "<br />";
+                                        $interaction .= xlt('Severity') . ":" . text($item->interactionPair[0]->severity) . "<br />";
+                                        $interaction .= xlt('Description') . ":" . text($item->interactionPair[0]->description);
+                                        $interaction .= '</div>';
+                                    }
+                                }
                             }
                         }
                     } catch (GuzzleException) {
