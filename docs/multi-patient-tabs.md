@@ -105,6 +105,10 @@ fail-closed for patient-scoped writes.
 - Each open patient gets a colour **and** a shape (not colour alone), shown on
   its patient tab, the patient bar, and an edge bar on the content area.
 - Switching is click-only; the patient bar briefly highlights after a switch.
+- The page must not jump when opening or switching patients: the patient bar
+  shows a placeholder for the new patient until its dashboard loads, and is
+  held at its height until it is complete (measured: content top stays put).
+  Decided 2026-12-12.
 - Similar-name warning when two open patients share a last name.
 - Unsaved-work indicator on patient tabs; closing one with unsaved work asks
   first (reuses the #9538 prompt).

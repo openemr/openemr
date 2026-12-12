@@ -33,7 +33,8 @@ var left_nav = {
 
 left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
 {
-    if((app_view_model.application_data.patient()!==null) && (pid===app_view_model.application_data.patient().pid()))
+    // A placeholder (patient_tabs.js) shows the patient until here; replace it as a new patient.
+    if((app_view_model.application_data.patient()!==null) && !app_view_model.application_data.patient().placeholder && (pid===app_view_model.application_data.patient().pid()))
     {
         app_view_model.application_data.patient().pname(pname);
         app_view_model.application_data.patient().pubpid(pubpid);

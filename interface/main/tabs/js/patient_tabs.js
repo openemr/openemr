@@ -253,6 +253,7 @@ function showPatientTab(patientTab)
     if (previous === patientTab) {
         return;
     }
+    holdPatientBarHeight();
     if (previous) {
         parkChartTabsOf(previous);
     } else {
@@ -260,7 +261,9 @@ function showPatientTab(patientTab)
     }
     app_view_model.application_data.activePatientTabId(patientTab.id);
     unparkChartTabsOf(patientTab);
-    app_view_model.application_data.patient(patientTab.patient);
+    // Until the patient's dashboard loads, the patient bar shows what the tab knows, so
+    // it never empties and the page below doesn't jump up and back down.
+    app_view_model.application_data.patient(patientTab.patient || placeholderPatient(patientTab));
     app_view_model.application_data.therapy_group(null);
     attendant_type = 'patient';
     app_view_model.attendant_template_type('patient-data-template');
@@ -269,13 +272,53 @@ function showPatientTab(patientTab)
     }
 
     const shown = patientTab.lastShownTabName || 'pat';
-    if (chartTabsOf(patientTab.id).length === 0 || patientTab.patient === null) {
+    if (chartTabsOf(patientTab.id).length === 0 || patientTab.patient === null || patientTab.patient.placeholder) {
         // Nothing of this patient's chart is open yet: open the dashboard.
         openPatientDashboard(patientTab.pid(), 0);
     } else {
         activateTabByName(shown, true);
+        // Already loaded: the bar is complete once Knockout redraws it.
+        releasePatientBarHeight(300);
     }
     flashPatientBar();
+}
+
+// While a switched-to patient loads, the patient bar fills in piece by piece (the line
+// under the name, the encounter menu). Keep it at least as tall as it was, so the page
+// below does not jump; release it once the patient's dashboard has set the bar.
+let patientBarHoldTimer = null;
+function holdPatientBarHeight()
+{
+    const bar = document.getElementById('attendantData');
+    if (!bar) {
+        return;
+    }
+    bar.style.minHeight = bar.getBoundingClientRect().height + 'px';
+    clearTimeout(patientBarHoldTimer);
+    // Never hold longer than this, even if no dashboard loads.
+    patientBarHoldTimer = setTimeout(releasePatientBarHeight, 8000);
+}
+
+function releasePatientBarHeight(afterMs = 0)
+{
+    clearTimeout(patientBarHoldTimer);
+    patientBarHoldTimer = setTimeout(function () {
+        const bar = document.getElementById('attendantData');
+        if (bar) {
+            bar.style.minHeight = '';
+        }
+    }, afterMs);
+}
+
+/**
+ * The patient bar's view model for a patient whose dashboard has not loaded
+ * yet. left_nav.setPatient() replaces it once the dashboard loads.
+ */
+function placeholderPatient(patientTab)
+{
+    const patient = new patient_data_view_model(patientTab.fname() + ' ' + patientTab.lname(), patientTab.pid(), patientTab.pubpid(), '', false);
+    patient.placeholder = true;
+    return patient;
 }
 
 function openPatientDashboard(pid, encounter)
@@ -400,6 +443,8 @@ async function followPatientChange()
     }
     if (serverActive.id === app_view_model.application_data.activePatientTabId()) {
         serverActive.patient = app_view_model.application_data.patient();
+        // The bar's last pieces (the line under the name) arrive just after.
+        releasePatientBarHeight(1500);
         return;
     }
     // The page opened a patient that already had a tab: the server switched to
