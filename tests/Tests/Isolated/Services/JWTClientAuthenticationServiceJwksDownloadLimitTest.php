@@ -195,11 +195,12 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
     #[DataProvider('clientKindProvider')]
     public function testJwksDownloadIgnoresProxyFromEnvironment(string $clientKind): void
     {
+        $originalProxy = getenv('HTTP_PROXY');
         putenv('HTTP_PROXY=http://127.0.0.1:9');
         try {
             [$client, $baseUrl] = $this->client($clientKind);
         } finally {
-            putenv('HTTP_PROXY');
+            putenv($originalProxy === false ? 'HTTP_PROXY' : 'HTTP_PROXY=' . $originalProxy);
         }
 
         $response = $client->sendRequest(new Request('GET', $baseUrl . '/jwks'));
