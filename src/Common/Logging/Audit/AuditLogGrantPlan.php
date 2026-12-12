@@ -34,6 +34,20 @@ final readonly class AuditLogGrantPlan
         }
     }
 
+    public static function accepts(string $database, string $user, string $host): bool
+    {
+        if (preg_match('/^[A-Za-z0-9_$-]+$/', $database) !== 1) {
+            return false;
+        }
+        foreach ([$user, $host] as $name) {
+            if (preg_match('/^[A-Za-z0-9_.:%-]+$/', $name) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static function assertPart(string $name, string $pattern, string $message): void
     {
         if (preg_match($pattern, $name) !== 1) {
@@ -96,7 +110,6 @@ final readonly class AuditLogGrantPlan
             'ALTER USER ' . $audit . " IDENTIFIED BY '" . $password . "'",
             'GRANT SELECT, INSERT ON ' . $database . '.`log` TO ' . $audit,
             'GRANT SELECT, INSERT ON ' . $database . '.`log_comment_encrypt` TO ' . $audit,
-            'GRANT SELECT, INSERT, UPDATE ON ' . $database . '.`log_chain_anchor` TO ' . $audit,
             'GRANT INSERT ON ' . $database . '.`api_log` TO ' . $audit,
             'GRANT SELECT ON ' . $database . '.`gacl_aro` TO ' . $audit,
             'GRANT SELECT ON ' . $database . '.`gacl_groups_aro_map` TO ' . $audit,

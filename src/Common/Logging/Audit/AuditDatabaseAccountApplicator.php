@@ -60,8 +60,11 @@ final class AuditDatabaseAccountApplicator
     private static function apply(): string
     {
         $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-        if ($siteDir === '' || AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
+        if ($siteDir === '') {
             return 'The application account still appends audit rows.';
+        }
+        if (AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
+            return 'Audit database credentials are already stored.';
         }
 
         $options = DatabaseConnectionOptions::forSite($siteDir);
@@ -71,8 +74,16 @@ final class AuditDatabaseAccountApplicator
             return 'The application account still appends audit rows.';
         }
 
+        $trimmed = trim($account, " \t`'\"");
+        $at = strrpos($trimmed, '@');
+        if ($at === false || $at === 0 || $at === strlen($trimmed) - 1) {
+            return 'The application account still appends audit rows.';
+        }
         $parsed = AuditLogGrantPlan::parseAccount($account);
         $auditUser = 'oe_audit_' . substr(hash('sha256', $options->dbname), 0, 12);
+        if (!AuditLogGrantPlan::accepts($options->dbname, $parsed['user'], $parsed['host'])) {
+            return 'The application account still appends audit rows.';
+        }
         $plan = new AuditLogGrantPlan(
             database: $options->dbname,
             applicationUser: $parsed['user'],
@@ -90,7 +101,11 @@ final class AuditDatabaseAccountApplicator
             }
         }
 
-        AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
+        try {
+            AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
+        } catch (\RuntimeException) {
+            return 'A separate audit database account may exist, but its credential was not stored.';
+        }
 
         return 'A separate audit database account now appends audit rows.';
     }
