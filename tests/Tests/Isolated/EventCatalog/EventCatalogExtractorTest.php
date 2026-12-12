@@ -197,19 +197,23 @@ final class EventCatalogExtractorTest extends TestCase
                     $dispatcher->dispatch($event, 'x');
                     $dispatcher->dispatch(eventName: WidgetSavedEvent::EVENT_HANDLE, event: new WidgetSavedEvent(2));
                     $dispatcher->addListener(listener: fn() => null, eventName: 'widget.saved');
+                    $kept = new WidgetSavedEvent(3);
+                    $kept = $dispatcher->dispatch($kept);
                 }
                 PHP,
         ]);
 
-        self::assertCount(2, $catalog->dispatches);
+        self::assertCount(3, $catalog->dispatches);
         self::assertNull($catalog->dispatches[0]->eventClass, 'make() could return anything.');
         self::assertSame('Acme\Events\WidgetSavedEvent', $catalog->dispatches[1]->eventClass);
         self::assertSame('Acme\Events\WidgetSavedEvent::EVENT_HANDLE', $catalog->dispatches[1]->name?->constantKey());
+        self::assertSame('Acme\Events\WidgetSavedEvent', $catalog->dispatches[2]->eventClass, 'The value is read before the variable is reassigned.');
         self::assertSame('widget.saved', $catalog->listeners[0]->name->literal);
     }
 
     /**
-     * Keys added to a returned map variable, including under a condition, are subscriber keys.
+     * Keys added to a returned map variable, including under a condition, are subscriber keys;
+     * an unconditional replacement drops the keys before it.
      */
     public function testSubscriberMapBuiltInAVariable(): void
     {
@@ -221,7 +225,11 @@ final class EventCatalogExtractorTest extends TestCase
             {
                 public static function getSubscribedEvents(): array
                 {
+                    $events = ['replaced.event' => 'x'];
                     $events = ['first.event' => 'a'];
+                    if (flag()) {
+                        $events = ['maybe.event' => 'm'];
+                    }
                     if (flag()) {
                         $events[WidgetSavedEvent::EVENT_HANDLE] = 'b';
                     }
@@ -232,7 +240,7 @@ final class EventCatalogExtractorTest extends TestCase
             PHP]);
 
         self::assertSame(
-            ["'first.event'", 'Acme\Events\WidgetSavedEvent::EVENT_HANDLE'],
+            ["'first.event'", "'maybe.event'", 'Acme\Events\WidgetSavedEvent::EVENT_HANDLE'],
             array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
         );
     }

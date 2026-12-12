@@ -73,8 +73,6 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
         } elseif ($node instanceof Node\FunctionLike) {
             $this->enterFunction($node);
-        } elseif ($node instanceof Expr\Assign) {
-            $this->trackAssignment($node);
         } elseif ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) {
             $this->recordCall($node);
         }
@@ -82,11 +80,14 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Pop the scope a class or function opened.
+     * Pop the scope a class or function opened, and track an assignment once its
+     * value has been visited, so `$e = $dispatcher->dispatch($e)` still sees `$e`.
      */
     public function leaveNode(Node $node): null
     {
-        if ($node instanceof Stmt\ClassLike) {
+        if ($node instanceof Expr\Assign) {
+            $this->trackAssignment($node);
+        } elseif ($node instanceof Stmt\ClassLike) {
             array_pop($this->classStack);
         } elseif ($node instanceof Node\FunctionLike) {
             array_pop($this->functionStack);
@@ -210,33 +211,61 @@ final class CatalogVisitor extends NodeVisitorAbstract
      */
     private function recordSubscriberKeys(Expr\Array_ $map): void
     {
-        foreach ($map->items as $item) {
-            if ($item->key !== null) {
-                $this->recordSubscriberKey($item->key, $item);
-            }
+        foreach ($this->mapKeys($map) as [$key, $at]) {
+            $this->recordSubscriberKey($key, $at);
         }
     }
 
     /**
+     * The keyed items of a map literal, each with the node that marks its line.
+     *
+     * @return list<array{Expr, Node}>
+     */
+    private function mapKeys(Expr\Array_ $map): array
+    {
+        $keys = [];
+        foreach ($map->items as $item) {
+            if ($item->key !== null) {
+                $keys[] = [$item->key, $item];
+            }
+        }
+        return $keys;
+    }
+
+    /**
      * Record the keys a returned map variable is given, by `$map = [...]` or `$map[KEY] = ...`,
-     * including assignments inside conditions. Nothing is evaluated.
+     * in source order. Keys set under a condition all count, since any of them may be
+     * registered; an unconditional `$map = [...]` in the method body replaces the keys
+     * collected before it. Nothing is evaluated.
      */
     private function recordSubscriberVariable(Stmt\ClassMethod $method, string $variable): void
     {
+        $unconditional = [];
+        foreach ($method->stmts ?? [] as $stmt) {
+            if ($stmt instanceof Stmt\Expression && $stmt->expr instanceof Expr\Assign) {
+                $unconditional[spl_object_id($stmt->expr)] = true;
+            }
+        }
+
         /** @var list<Expr\Assign> $assignments */
         $assignments = $this->finder->findInstanceOf($method->stmts ?? [], Expr\Assign::class);
+        $keys = [];
         foreach ($assignments as $assign) {
             $target = $assign->var;
             if ($target instanceof Expr\Variable && $target->name === $variable && $assign->expr instanceof Expr\Array_) {
-                $this->recordSubscriberKeys($assign->expr);
+                $added = $this->mapKeys($assign->expr);
+                $keys = isset($unconditional[spl_object_id($assign)]) ? $added : [...$keys, ...$added];
             } elseif (
                 $target instanceof Expr\ArrayDimFetch
                 && $target->dim !== null
                 && $target->var instanceof Expr\Variable
                 && $target->var->name === $variable
             ) {
-                $this->recordSubscriberKey($target->dim, $assign);
+                $keys[] = [$target->dim, $assign];
             }
+        }
+        foreach ($keys as [$key, $at]) {
+            $this->recordSubscriberKey($key, $at);
         }
     }
 
