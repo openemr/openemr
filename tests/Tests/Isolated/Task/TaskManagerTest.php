@@ -291,6 +291,25 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null), 'a lab order');
     }
 
+    /** A task an API client made part of a referral's task isn't one the reply completes, so it is worked from the list. */
+    #[Test]
+    public function aSubtaskOfAReferralIsWorkedFromTheList(): void
+    {
+        $task = new TaskSummary(
+            self::TASK, 'Fax the records', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            focusIsReferral: true,
+            isSubtask: true,
+        );
+        self::assertFalse($task->followsReferral());
+        self::assertNotSame([], $task->actions());
+        $this->list->method('task')->willReturn($task);
+        $this->list->expects(self::never())->method('isReferral');
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+    }
+
     /** A view grant lists tasks; addonly adds notes; only write changes a task. */
     #[Test]
     public function changingATaskNeedsWriteAccess(): void

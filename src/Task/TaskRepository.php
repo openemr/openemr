@@ -37,6 +37,7 @@ final class TaskRepository implements TaskList
             t.patient_id,
             t.focus_type,
             t.focus_uuid,
+            t.part_of_uuid,
             t.owner_type,
             t.queue,
             t.due_date,
@@ -415,6 +416,7 @@ final class TaskRepository implements TaskList
             $text('status_reason'),
             $int('version') ?? 1,
             focusIsReferral: $int('referral_id') !== null,
+            isSubtask: $text('part_of_uuid') !== null,
         );
     }
 

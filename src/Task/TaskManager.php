@@ -84,8 +84,9 @@ final readonly class TaskManager implements TaskCommands
         if (
             !$access->mayChange($task->patientId)
             || !$task->isStaffTask()
-            // A referral's own task moves with the referral: its reply completes it.
-            || ($task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid))
+            // A referral's own task moves with the referral: its reply completes it. A task made part
+            // of it through the API isn't one the reply completes, so it is worked here.
+            || (!$task->isSubtask && $task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid))
             || !$action->allowedFrom($task->status)
             || ($action->needsReason() && $reason === null)
             || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM)

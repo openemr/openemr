@@ -28,6 +28,7 @@ final readonly class TaskSummary
      * @param ?string $focusType    what the task is about, by FHIR type
      * @param ?string $createdBy    the name of the user who made it
      * @param bool    $focusIsReferral whether the focus is a referral (a transactions row), not a lab or imaging order
+     * @param bool    $isSubtask    whether it is part of another task (FHIR Task.partOf)
      */
     public function __construct(
         public string $uuid,
@@ -51,6 +52,7 @@ final readonly class TaskSummary
         public ?string $statusReason,
         public int $version,
         public bool $focusIsReferral = false,
+        public bool $isSubtask = false,
     ) {
     }
 
@@ -82,11 +84,12 @@ final readonly class TaskSummary
 
     /**
      * Whether this is the task a referral keeps for its recipient, owned by them: its status moves
-     * with the referral (its reply completes it), not from the task list.
+     * with the referral (its reply completes it), not from the task list. A task made part of it
+     * through the API isn't one the reply completes, so it is worked here.
      */
     public function followsReferral(): bool
     {
-        return $this->ownerType !== null && $this->isReferralTask() && $this->focusIsReferral;
+        return $this->ownerType !== null && !$this->isSubtask && $this->isReferralTask() && $this->focusIsReferral;
     }
 
     /**
