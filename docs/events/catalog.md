@@ -209,6 +209,8 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 |---|---|---|
 | `EVENT_HANDLE` | `appointments.customFilter` | [`library/appointments.inc.php:145`](../../library/appointments.inc.php#L145) `fetchEvents()` |
 
+Also has the listener API of [`AbstractBoundFilterEvent`](#abstractboundfilterevent).
+
 In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/module/PatientFilter/Module.php:73`](../../interface/modules/zend_modules/module/PatientFilter/Module.php#L73)
 
 ### Appointments\\CalendarFilterEvent
@@ -516,6 +518,8 @@ Core listeners: `EVENT_FILTER_IS_ACCEPTED_FILE` → [`src/Common/DirectMessaging
 
 </details>
 
+Also has the listener API of [`Core\TemplatePageEvent`](#coretemplatepageevent).
+
 In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:67`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L67)
 
 ### Core\\StyleFilterEvent
@@ -533,6 +537,8 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 - `setStyles(array $styles): Core\StyleFilterEvent`
 
 </details>
+
+Also has the listener API of [`Core\TemplatePageEvent`](#coretemplatepageevent).
 
 In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:68`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L68)
 
@@ -855,7 +861,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 </details>
 
-In-tree module examples: `ACTIONS_RENDER_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:80`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L80); `JAVASCRIPT_READY_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:81`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L81); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:69`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L69); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:70`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L70); `SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:71`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L71)
+In-tree module examples: `ACTIONS_RENDER_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:80`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L80); `JAVASCRIPT_READY_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:81`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L81); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:69`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L69); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:77`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L77); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:70`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L70); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:78`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L78); …
 
 ### Messaging\\SendSmsEvent
 
@@ -1398,6 +1404,8 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/modul
 
 </details>
 
+Also has the listener API of [`AbstractBoundFilterEvent`](#abstractboundfilterevent).
+
 In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/module/PatientFilter/Module.php:70`](../../interface/modules/zend_modules/module/PatientFilter/Module.php#L70)
 
 ### PatientFinder\\PatientFinderRowEnrichEvent
@@ -1506,6 +1514,8 @@ In-tree module examples: `ACTIONS_RENDER_POST` → [`interface/modules/custom_mo
 | Constant | Name | Dispatched in |
 |---|---|---|
 | `EVENT_HANDLE` | `patientSelect.customFilter` | [`interface/main/finder/patient_select.php:230`](../../interface/main/finder/patient_select.php#L230) `(file scope)` |
+
+Also has the listener API of [`AbstractBoundFilterEvent`](#abstractboundfilterevent).
 
 ## Referral
 
@@ -1646,7 +1656,7 @@ Core listeners: `EVENT_HANDLE` → [`src/RestControllers/Subscriber/Authorizatio
 
 <details><summary>Listener API</summary>
 
-- `__construct(int $formid, int $ppid, ?string $hl7 = null, ?string $reqStr = null)`
+- `__construct(int $formid, int $ppid, ?string &$hl7 = null, ?string &$reqStr = null)`
 - `setSendOrderResponse(mixed $response): void`
 - `getSendOrderResponse(): mixed`
 - `getPpid(): int`
@@ -1735,7 +1745,7 @@ Core listeners: `EVENT_PRE_DELETE` → [`src/Appointment/VisitList/VisitListDele
 
 </details>
 
-Core listeners: `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php:28`](../../src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php#L28); `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php:58`](../../src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php#L58)
+Core listeners: `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php:28`](../../src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php#L28); `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php:58`](../../src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php#L58); `EVENT_POST_SAVE` → [`src/Services/PatientFlowBoard/Subscriber/PatientFlowBoardEventsSubscriber.php:34`](../../src/Services/PatientFlowBoard/Subscriber/PatientFlowBoardEventsSubscriber.php#L34)
 
 ## User
 
@@ -1774,6 +1784,8 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 - `setUserId($userId)`
 
 </details>
+
+Also has the listener API of [`Core\TemplatePageEvent`](#coretemplatepageevent).
 
 In-tree module examples: `EVENT_USER_EDIT_RENDER_AFTER` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/Admin/TeleHealthUserAdminController.php:40`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/Admin/TeleHealthUserAdminController.php#L40)
 
@@ -1826,4 +1838,3 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 Core listeners: `EVENT_PAGE_HEADING_RENDER` → [`interface/main/finder/dynamic_finder.php:148`](../../interface/main/finder/dynamic_finder.php#L148); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:114`](../../src/OeUI/OemrUI.php#L114); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:118`](../../src/OeUI/OemrUI.php#L118); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:122`](../../src/OeUI/OemrUI.php#L122)
 
 In-tree module examples: `EVENT_PAGE_HEADING_RENDER` → [`interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php:74`](../../interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php#L74)
-

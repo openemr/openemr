@@ -122,17 +122,18 @@ final class CatalogVisitor extends NodeVisitorAbstract
 
     /**
      * Remember `$var = new Foo(...)` so a later dispatch($var) resolves to Foo.
+     * Any other assignment forgets the variable: an unknown class is better than a stale one.
      */
     private function trackAssignment(Expr\Assign $node): void
     {
-        if (
-            $node->var instanceof Expr\Variable
-            && is_string($node->var->name)
-            && $node->expr instanceof Expr\New_
-            && $node->expr->class instanceof Node\Name
-        ) {
-            $this->variables[$node->var->name] = $node->expr->class->toString();
+        if (!$node->var instanceof Expr\Variable || !is_string($node->var->name)) {
+            return;
         }
+        if ($node->expr instanceof Expr\New_ && $node->expr->class instanceof Node\Name) {
+            $this->variables[$node->var->name] = $node->expr->class->toString();
+            return;
+        }
+        unset($this->variables[$node->var->name]);
     }
 
     /**
@@ -143,18 +144,49 @@ final class CatalogVisitor extends NodeVisitorAbstract
         if (!$node->name instanceof Node\Identifier) {
             return;
         }
-        $args = array_values(array_filter($node->args, static fn($arg): bool => $arg instanceof Node\Arg));
         $method = $node->name->toString();
-        if ($method === 'dispatch' && $args !== []) {
+        if ($method === 'dispatch') {
+            $event = $this->argument($node, 0, 'event');
+            if ($event === null) {
+                return;
+            }
+            $name = $this->argument($node, 1, 'eventName');
             $this->dispatches[] = new DispatchSite(
                 $this->site($node),
-                $this->classOf($args[0]->value),
-                isset($args[1]) ? $this->nameRef($args[1]->value) : null,
+                $this->classOf($event),
+                $name === null ? null : $this->nameRef($name),
                 $this->printer->prettyPrintExpr($node->var),
             );
-        } elseif ($method === 'addListener' && count($args) >= 2) {
-            $this->listeners[] = new ListenerSite($this->site($node), $this->nameRef($args[0]->value));
+        } elseif ($method === 'addListener') {
+            $name = $this->argument($node, 0, 'eventName');
+            if ($name !== null && $this->argument($node, 1, 'listener') !== null) {
+                $this->listeners[] = new ListenerSite($this->site($node), $this->nameRef($name));
+            }
         }
+    }
+
+    /**
+     * A call's argument by its parameter name, or by position when it is passed positionally.
+     */
+    private function argument(Expr\MethodCall|Expr\NullsafeMethodCall $node, int $position, string $name): ?Expr
+    {
+        $index = 0;
+        foreach ($node->args as $arg) {
+            if (!$arg instanceof Node\Arg) {
+                return null;
+            }
+            if ($arg->name !== null) {
+                if ($arg->name->toString() === $name) {
+                    return $arg->value;
+                }
+                continue;
+            }
+            if ($index === $position) {
+                return $arg->value;
+            }
+            $index++;
+        }
+        return null;
     }
 
     /**
@@ -165,18 +197,58 @@ final class CatalogVisitor extends NodeVisitorAbstract
         /** @var list<Stmt\Return_> $returns */
         $returns = $this->finder->findInstanceOf($method->stmts ?? [], Stmt\Return_::class);
         foreach ($returns as $return) {
-            if (!$return->expr instanceof Expr\Array_) {
-                continue;
-            }
-            foreach ($return->expr->items as $item) {
-                if ($item->key !== null) {
-                    $this->listeners[] = new ListenerSite(
-                        new CodeSite($this->file, $item->getStartLine(), $this->scope()),
-                        $this->nameRef($item->key),
-                    );
-                }
+            if ($return->expr instanceof Expr\Array_) {
+                $this->recordSubscriberKeys($return->expr);
+            } elseif ($return->expr instanceof Expr\Variable && is_string($return->expr->name)) {
+                $this->recordSubscriberVariable($method, $return->expr->name);
             }
         }
+    }
+
+    /**
+     * Record each keyed item of a subscriber map literal.
+     */
+    private function recordSubscriberKeys(Expr\Array_ $map): void
+    {
+        foreach ($map->items as $item) {
+            if ($item->key !== null) {
+                $this->recordSubscriberKey($item->key, $item);
+            }
+        }
+    }
+
+    /**
+     * Record the keys a returned map variable is given, by `$map = [...]` or `$map[KEY] = ...`,
+     * including assignments inside conditions. Nothing is evaluated.
+     */
+    private function recordSubscriberVariable(Stmt\ClassMethod $method, string $variable): void
+    {
+        /** @var list<Expr\Assign> $assignments */
+        $assignments = $this->finder->findInstanceOf($method->stmts ?? [], Expr\Assign::class);
+        foreach ($assignments as $assign) {
+            $target = $assign->var;
+            if ($target instanceof Expr\Variable && $target->name === $variable && $assign->expr instanceof Expr\Array_) {
+                $this->recordSubscriberKeys($assign->expr);
+            } elseif (
+                $target instanceof Expr\ArrayDimFetch
+                && $target->dim !== null
+                && $target->var instanceof Expr\Variable
+                && $target->var->name === $variable
+            ) {
+                $this->recordSubscriberKey($target->dim, $assign);
+            }
+        }
+    }
+
+    /**
+     * Record one subscriber map key as a listener at the node's line.
+     */
+    private function recordSubscriberKey(Expr $key, Node $at): void
+    {
+        $this->listeners[] = new ListenerSite(
+            new CodeSite($this->file, $at->getStartLine(), $this->scope()),
+            $this->nameRef($key),
+        );
     }
 
     /**
@@ -207,7 +279,10 @@ final class CatalogVisitor extends NodeVisitorAbstract
             $constant = $expr->name->toString();
             return new EventNameRef($class . '::' . $constant, $class, $constant);
         }
-        return new EventNameRef($this->printer->prettyPrintExpr($expr));
+        return new EventNameRef(
+            $this->printer->prettyPrintExpr($expr),
+            literal: $expr instanceof Node\Scalar\String_ ? $expr->value : null,
+        );
     }
 
     /**
@@ -293,7 +368,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
      */
     private function paramText(Node\Param $param): string
     {
-        $text = $this->typedName($param->type, $param->var, $param->variadic);
+        $text = $this->typedName($param->type, $param->var, $param->variadic, $param->byRef);
         if ($param->default !== null) {
             $text .= ' = ' . $this->printer->prettyPrintExpr($param->default);
         }
@@ -301,12 +376,16 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * `Type $name` for a parameter or promoted property.
+     * `Type $name` for a parameter or promoted property, with `&` and `...` when they apply.
      */
-    private function typedName(Node\Identifier|Node\Name|Node\ComplexType|null $type, Expr\Variable|Expr\Error $var, bool $variadic = false): string
-    {
+    private function typedName(
+        Node\Identifier|Node\Name|Node\ComplexType|null $type,
+        Expr\Variable|Expr\Error $var,
+        bool $variadic = false,
+        bool $byRef = false,
+    ): string {
         $name = $var instanceof Expr\Variable && is_string($var->name) ? $var->name : '?';
-        return trim($this->typeText($type) . ' ' . ($variadic ? '...' : '') . '$' . $name);
+        return trim($this->typeText($type) . ' ' . ($byRef ? '&' : '') . ($variadic ? '...' : '') . '$' . $name);
     }
 
     /**

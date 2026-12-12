@@ -28,7 +28,7 @@ final class EventCatalogExtractor
      * Paths never scanned: third-party, tests, built assets, and generated
      * FHIR/QDM model classes (thousands of files with no events).
      */
-    public const EXCLUDED_PATHS = '#^(vendor/|tests/|tools/|node_modules/|public/assets/|src/FHIR/R4/|src/Cqm/Qdm/|gacl/|interface/modules/zend_modules/vendor/)#';
+    public const EXCLUDED_PATHS = '#^(\.phpstan/|vendor/|tests/|tools/|node_modules/|public/assets/|src/FHIR/R4/|src/Cqm/Qdm/|gacl/|interface/modules/zend_modules/vendor/)#';
 
     /** @var list<string> files that could not be parsed */
     private array $skipped = [];
@@ -64,10 +64,6 @@ final class EventCatalogExtractor
         $dispatches = [];
         $listeners = [];
         foreach ($files as $path => $code) {
-            // Cheap pre-filter: a file with neither word can hold no event class, dispatch, or listener.
-            if (!str_contains($code, 'Event') && !str_contains($code, 'dispatch')) {
-                continue;
-            }
             try {
                 $ast = $this->parser->parse($code) ?? [];
             } catch (ParseError) {

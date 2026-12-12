@@ -4,7 +4,7 @@
 /**
  * Regenerate docs/events/catalog.md, the reference of every event core dispatches.
  *
- * Parses every PHP file git tracks (except vendor, tests, tools, and generated
+ * Parses every PHP file git tracks (except vendor, tests, tools, PHPStan baselines, and generated
  * FHIR/QDM models) and writes a Markdown reference of each event class: its
  * event names, every place it is dispatched, its public API, and the in-tree
  * listeners that use it. Notes the source can't express go in the notes file
@@ -84,7 +84,14 @@ $sources = static function (GitFileLister $git, Filesystem $filesystem, string $
             $output->writeln(sprintf('<comment>Skipped %s: it does not parse.</comment>', $path));
         }
         $notes = $filesystem->exists($notesFile) ? CatalogNotes::fromFile($notesFile) : new CatalogNotes();
-        $markdown = (new MarkdownCatalogRenderer())->render($catalog, $notes);
+        // Links are relative to wherever the catalog is written.
+        $outputDir = Path::getDirectory($outputFile);
+        $toRoot = Path::makeRelative($projectDir, $outputDir);
+        $renderer = new MarkdownCatalogRenderer(
+            $toRoot === '' ? '' : $toRoot . '/',
+            Path::makeRelative(Path::join($projectDir, 'docs/events/README.md'), $outputDir),
+        );
+        $markdown = $renderer->render($catalog, $notes);
 
         $current = $filesystem->exists($outputFile) ? $filesystem->readFile($outputFile) : null;
         if ($input->getOption('check') === true) {

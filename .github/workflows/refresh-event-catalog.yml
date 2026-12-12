@@ -38,6 +38,8 @@ jobs:
       uses: ./.github/actions/setup-php-composer
       with:
         php-version: '8.5'
+        # The generator parses every tracked PHP file; some are large.
+        ini-values: memory_limit=1G
 
     - name: Install composer dependencies
       run: composer install --no-progress --no-interaction

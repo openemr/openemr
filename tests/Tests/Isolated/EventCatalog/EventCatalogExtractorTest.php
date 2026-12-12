@@ -180,6 +180,96 @@ final class EventCatalogExtractorTest extends TestCase
     }
 
     /**
+     * A reassigned variable forgets its class, and named arguments bind by name.
+     */
+    public function testReassignmentAndNamedArguments(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Service/Other.php' => <<<'PHP'
+                <?php
+                use Acme\Events\WidgetSavedEvent;
+
+                function run($dispatcher): void
+                {
+                    $event = new WidgetSavedEvent(1);
+                    $event = make();
+                    $dispatcher->dispatch($event, 'x');
+                    $dispatcher->dispatch(eventName: WidgetSavedEvent::EVENT_HANDLE, event: new WidgetSavedEvent(2));
+                    $dispatcher->addListener(listener: fn() => null, eventName: 'widget.saved');
+                }
+                PHP,
+        ]);
+
+        self::assertCount(2, $catalog->dispatches);
+        self::assertNull($catalog->dispatches[0]->eventClass, 'make() could return anything.');
+        self::assertSame('Acme\Events\WidgetSavedEvent', $catalog->dispatches[1]->eventClass);
+        self::assertSame('Acme\Events\WidgetSavedEvent::EVENT_HANDLE', $catalog->dispatches[1]->name?->constantKey());
+        self::assertSame('widget.saved', $catalog->listeners[0]->name->literal);
+    }
+
+    /**
+     * Keys added to a returned map variable, including under a condition, are subscriber keys.
+     */
+    public function testSubscriberMapBuiltInAVariable(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/Subscriber.php' => <<<'PHP'
+            <?php
+            use Acme\Events\WidgetSavedEvent;
+
+            class Subscriber
+            {
+                public static function getSubscribedEvents(): array
+                {
+                    $events = ['first.event' => 'a'];
+                    if (flag()) {
+                        $events[WidgetSavedEvent::EVENT_HANDLE] = 'b';
+                    }
+                    $other['ignored'] = 'c';
+                    return $events;
+                }
+            }
+            PHP]);
+
+        self::assertSame(
+            ["'first.event'", 'Acme\Events\WidgetSavedEvent::EVENT_HANDLE'],
+            array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
+        );
+    }
+
+    /**
+     * An intermediate parent whose file mentions neither "Event" nor "dispatch" still links the chain.
+     */
+    public function testAnIntermediateParentWithoutTheWordEvent(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Signal.php' => "<?php\nnamespace Acme;\nclass Signal extends \\Symfony\\Component\\EventDispatcher\\GenericEvent {}\n",
+            'src/Notice.php' => "<?php\nnamespace Acme;\nclass Notice extends Signal {}\n",
+            'src/Saved.php' => "<?php\nnamespace Acme;\nclass Saved extends Notice {}\n",
+        ]);
+
+        self::assertSame(['Acme\Notice', 'Acme\Saved', 'Acme\Signal'], array_keys($catalog->events()));
+    }
+
+    /**
+     * Reference and variadic parameters keep their markers in the signature.
+     */
+    public function testReferenceParametersKeepTheirMarker(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/RefEvent.php' => <<<'PHP'
+            <?php
+            class RefEvent extends \Symfony\Contracts\EventDispatcher\Event
+            {
+                public function change(array &$data, string &...$more): void
+                {
+                }
+            }
+            PHP]);
+
+        self::assertSame('change(array &$data, string &...$more): void', $catalog->events()['RefEvent']->methods[0]->signature);
+    }
+
+    /**
      * A file with a syntax error is skipped and reported, not fatal.
      */
     public function testSkipsFilesThatDoNotParse(): void
@@ -213,6 +303,8 @@ final class EventCatalogExtractorTest extends TestCase
             'not php' => ['src/Events/Foo.js', false],
             'vendor' => ['vendor/symfony/Foo.php', false],
             'tests' => ['tests/Tests/FooTest.php', false],
+            'dev tools' => ['tools/event-catalog/src/Foo.php', false],
+            'PHPStan baseline' => ['.phpstan/baseline/argument.type.php', false],
             'generated FHIR model' => ['src/FHIR/R4/FHIRResource/Foo.php', false],
         ];
     }
