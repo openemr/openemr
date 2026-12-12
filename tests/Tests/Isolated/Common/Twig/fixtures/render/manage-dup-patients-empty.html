@@ -27,10 +27,9 @@
             }
         });
 
+        // Opens the patient in a patient tab of its own, keeping the open patient (patient_tabs.js).
         function openNewTopWindow(pid) {
-            document.fnew.patientID.value = pid;
-            top.restoreSession();
-            document.fnew.submit();
+            top.openPatientTab(pid);
         }
 
         function selectChange(select, toppid, rowpid) {
@@ -103,10 +102,5 @@
             <input type='hidden' name='form_rowpid' value='0' />
         </form>
     </div>
-        <form name='fnew' method='post' target='_blank'
-        action='../main/main_screen.php?auth=login&amp;site=default'>
-        <input type="hidden" name="csrf_token_form" value="test-csrf-token" />
-        <input type='hidden' name='patientID' value='0' />
-    </form>
 </body>
 </html>

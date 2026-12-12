@@ -54,6 +54,10 @@ assets:
     basePath: '%webroot%/library/js/'
     script: utility.js
     autoload: true
+  patient-tab-tagging:
+    basePath: '%webroot%/library/js/'
+    script: patient-tab-tagging.js
+    autoload: true
   main-theme:
     alreadyBuilt: true
     link: '%css_header%'

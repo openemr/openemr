@@ -7,12 +7,37 @@
  # @copyright Copyright (c) 2016 Kevin Yeh <kevin.y@integralemr.com>
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
+{# Several patients open as patient tabs, one window per login: see docs/multi-patient-tabs.md. #}
+<link rel="stylesheet" href="css_patient_tabs.css?v={{ assetVersion|attr_url }}">
+<script src="js/patient_tabs.js?v={{ assetVersion|attr_url }}"></script>
+<script src="js/window_lock.js?v={{ assetVersion|attr_url }}"></script>
 <script type="text/html" id="tabs-controls">
     <div class="tabControls" data-bind="with: tabs">
         <div class="tabsNoHover w-1">
             <i class="fa fa-caret-up menu_arrow" id="patient_caret" title="{{ 'Toggle the Patient Panel'|xla }}" aria-hidden="true"></i>
         </div>
+        {# Open patients, one shown at a time (patient_tabs.js); then the tabs. #}
+        <!-- ko if: $parent.patientTabs().length > 0 -->
+        <div class="patient-tabs d-flex" role="tablist" aria-label="{{ 'Open patients'|xla }}">
+            <!-- ko foreach: $parent.patientTabs -->
+            <div class="tabSpan patient-tab" role="tab"
+                 data-bind="click: patientTabClicked, class: markerClass, css: {'patient-tab-active': isActive(), tabsNoHover: !isActive()}, attr: {'aria-selected': isActive() ? 'true' : 'false', title: label() + ' ' + dob()}">
+                <span class="patient-tab-marker mr-1" aria-hidden="true" data-bind="text: marker"></span>
+                <span class="tabTitle pr-1" data-bind="text: label"></span>
+                <!-- ko if: similarName -->
+                <span class="fa fa-fw fa-xs fa-triangle-exclamation patient-tab-similar" title="{{ 'Another open patient has a similar name'|xla }}" aria-label="{{ 'Another open patient has a similar name'|xla }}"></span>
+                <!-- /ko -->
+                <!-- ko if: unsaved -->
+                <span class="fa fa-fw fa-xs fa-pen" title="{{ 'Unsaved changes'|xla }}" aria-label="{{ 'Unsaved changes'|xla }}"></span>
+                <!-- /ko -->
+                <span class="fa fa-fw fa-xs fa-times" title="{{ 'Close this patient'|xla }}" data-bind="click: closePatientTab, clickBubble: false"></span>
+            </div>
+            <!-- /ko -->
+        </div>
+        <div class="patient-tabs-divider" aria-hidden="true"></div>
+        <!-- /ko -->
         <!-- ko  foreach: tabsList -->
+        <!-- ko ifnot: parked -->
         <div class="tabSpan bgcolor2" data-bind="click: tabClicked, css: {tabsNoHover: !visible()}">
             <span class="tabTitle pr-2" data-bind="text: title, click: tabClicked, css: {tabHidden: !visible()}"></span>
             <span class="fa fa-fw fa-xs mr-1 fa-sync" data-bind="click: tabRefresh, class: spinner"></span>
@@ -26,6 +51,7 @@
             <span class="fa fa-fw fa-xs fa-times" data-bind="click: tabClose"></span>
             <!-- /ko -->
         </div>
+        <!-- /ko -->
         <!-- /ko -->
         <div class="tabsNoHover w-100"></div>
     </div>

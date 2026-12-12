@@ -16,6 +16,7 @@ namespace OpenEMR\Common\Session;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\FormService;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 class EncounterSessionUtil
 {
@@ -54,6 +55,8 @@ class EncounterSessionUtil
 
         SessionUtil::setSession('encounter', $enc);
         $encounter = $enc;
+        // Keep the open patient tabs in step with the main encounter.
+        PatientTabService::forCurrentSite()->followMainEncounter((int) $enc);
 
         // returns 1 on successful global set, or 0 if there was no
         // current encounter, signifying that the interface should load

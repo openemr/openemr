@@ -27,10 +27,9 @@
             }
         });
 
+        // Opens the patient in a patient tab of its own, keeping the open patient (patient_tabs.js).
         function openNewTopWindow(pid) {
-            document.fnew.patientID.value = pid;
-            top.restoreSession();
-            document.fnew.submit();
+            top.openPatientTab(pid);
         }
 
         function selectChange(select, toppid, rowpid) {
@@ -105,7 +104,7 @@
                                                                     </select>
                             </td>
                                                                                                                 <td>20</td>
-                                                                                                                <td class="text-warning" onclick="openNewTopWindow(7)" title="Click to open in a new window or tab" style="cursor:pointer">7</td>
+                                                                                                                <td class="text-warning" onclick="openNewTopWindow(7)" title="Click to open as another patient tab" style="cursor:pointer">7</td>
                                                                                                                 <td>PUB7</td>
                                                                                                                 <td>Merge From</td>
                                                                                                                 <td>Nakamura, Aiko R</td>
@@ -125,7 +124,7 @@
                                                                     </select>
                             </td>
                                                                                                                 <td>20</td>
-                                                                                                                <td class="text-warning" onclick="openNewTopWindow(9)" title="Click to open in a new window or tab" style="cursor:pointer">9</td>
+                                                                                                                <td class="text-warning" onclick="openNewTopWindow(9)" title="Click to open as another patient tab" style="cursor:pointer">9</td>
                                                                                                                 <td>PUB9</td>
                                                                                                                 <td>Merge To</td>
                                                                                                                 <td>Nakamura, Aiko R</td>
@@ -146,7 +145,7 @@
                                                                     </select>
                             </td>
                                                                                                                 <td>13</td>
-                                                                                                                <td class="text-warning" onclick="openNewTopWindow(21)" title="Click to open in a new window or tab" style="cursor:pointer">21</td>
+                                                                                                                <td class="text-warning" onclick="openNewTopWindow(21)" title="Click to open as another patient tab" style="cursor:pointer">21</td>
                                                                                                                 <td>PUB21</td>
                                                                                                                 <td></td>
                                                                                                                 <td>O'Brien, Sean R</td>
@@ -166,7 +165,7 @@
                                                                     </select>
                             </td>
                                                                                                                 <td>14</td>
-                                                                                                                <td class="text-warning" onclick="openNewTopWindow(22)" title="Click to open in a new window or tab" style="cursor:pointer">22</td>
+                                                                                                                <td class="text-warning" onclick="openNewTopWindow(22)" title="Click to open as another patient tab" style="cursor:pointer">22</td>
                                                                                                                 <td>PUB22</td>
                                                                                                                 <td></td>
                                                                                                                 <td>O'Brian, Sean R</td>
@@ -184,10 +183,5 @@
             <input type='hidden' name='form_rowpid' value='0' />
         </form>
     </div>
-        <form name='fnew' method='post' target='_blank'
-        action='../main/main_screen.php?auth=login&amp;site=default'>
-        <input type="hidden" name="csrf_token_form" value="test-csrf-token" />
-        <input type='hidden' name='patientID' value='0' />
-    </form>
 </body>
 </html>

@@ -354,6 +354,20 @@ $GLOBALS_METADATA = [
             xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
         ],
 
+        'gbl_pt_max_open' => [
+            xl('Most Patients Open at Once'),
+            [
+                '1' => '1',
+                '2' => '2',
+                '3' => '3',
+                '4' => '4',
+                '5' => '5',
+                '6' => '6',
+            ],
+            '4',
+            xl('How many patients a user may keep open as patient tabs, switching between them without losing work. Only one patient is shown at a time. With 1, opening a patient replaces the open one.')
+        ],
+
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type

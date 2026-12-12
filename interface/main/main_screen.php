@@ -45,6 +45,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\ListService;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -419,6 +420,9 @@ if (isset($_POST['new_login_session_management'])) {
 
     // This is a new login, so create a new session id and remove the old session
     $session->migrate(true);
+    // No patients open yet, and no window has claimed this login.
+    $session->remove(PatientTabService::SESSION_KEY);
+    $session->remove(PatientTabService::WINDOW_SESSION_KEY);
     // Set up the csrf private_key
     //  Note this key always remains private and never leaves server session. It is used to create
     //  the csrf tokens.

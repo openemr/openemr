@@ -601,12 +601,6 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
             </div>
         </div>
     </div><?php //end container ?>
-    <!-- form used to open a new top level window when a patient row is clicked -->
-    <form name='fnew' method='post' target='_blank' action='../main/main_screen.php?auth=login&site=<?php echo attr_url($session->get('site_id')); ?>'>
-        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-        <input type='hidden' name='patientID' value='0' />
-        <input type='hidden' name='encounterID' value='0' />
-    </form>
 
     <?php myLocalJS($session); ?>
     <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService()))->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
@@ -803,12 +797,9 @@ function myLocalJS(SessionInterface $session): void
             }
         }
 
-        // opens the demographic and encounter screens in a new window
+        // Opens the patient, and the encounter, in a patient tab of its own (patient_tabs.js).
         function openNewTopWindow(newpid, newencounterid) {
-            document.fnew.patientID.value = newpid;
-            document.fnew.encounterID.value = newencounterid;
-            top.restoreSession();
-            document.fnew.submit();
+            top.openPatientTab(newpid, newencounterid);
         }
 
         //opens the two-way SMS phone app

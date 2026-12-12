@@ -1414,16 +1414,10 @@ class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display, 'openNewWindow' => true],
+                ['display' => $display],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
-
-        yield 'interface/main/tabs/patient_name without opening in a new window' => [
-            'interface/main/tabs/patient_name.html.twig',
-            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
-            $fixtureDir . '/patient-name-no-new-window.html',
-        ];
 
         $finderColumns = [['title' => 'Full Name', 'link' => true], ['title' => 'Date of Birth', 'link' => false]];
         $finder = [

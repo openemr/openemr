@@ -1,0 +1,147 @@
+<?php
+
+/**
+ * Keeps the open patient tabs in the session, and the session's main pid and
+ * encounter equal to the active tab's.
+ *
+ * Every change reads the tabs under the session lock (see
+ * SessionUtil::updateSession()), so two requests cannot save over each
+ * other's change.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tabs\PatientTabs;
+
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Core\OEGlobalsBag;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+
+final readonly class PatientTabService
+{
+    public const SESSION_KEY = 'patient_tabs';
+    public const WINDOW_SESSION_KEY = 'patient_tabs_window';
+    public const DEFAULT_MAX_OPEN = 4;
+
+    /**
+     * @param int $maxOpen the gbl_pt_max_open setting
+     * @param \Closure(): string $newId makes an unguessable tab ID
+     */
+    public function __construct(
+        private ClockInterface $clock,
+        private int $maxOpen,
+        private \Closure $newId,
+    ) {
+    }
+
+    /**
+     * For legacy entry points that have nowhere to inject the service from.
+     */
+    public static function forCurrentSite(): self
+    {
+        return new self(
+            ServiceContainer::getClock(),
+            OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', self::DEFAULT_MAX_OPEN),
+            self::newTabId(...),
+        );
+    }
+
+    public static function newTabId(): string
+    {
+        return bin2hex(random_bytes(8));
+    }
+
+    public function current(SessionInterface $session): PatientTabSet
+    {
+        return PatientTabSet::fromSession($session->get(self::SESSION_KEY));
+    }
+
+    /**
+     * The main window in use (window_lock.js), or null before any window claimed it.
+     */
+    public function currentWindow(SessionInterface $session): ?string
+    {
+        $window = $session->get(self::WINDOW_SESSION_KEY);
+        return is_string($window) && $window !== '' ? $window : null;
+    }
+
+    /**
+     * Make $window the main window in use; requests from any other are refused.
+     */
+    public function claimWindow(string $window): void
+    {
+        SessionUtil::setSession(self::WINDOW_SESSION_KEY, $window);
+    }
+
+    /**
+     * @throws PatientTabLimitReached
+     */
+    public function open(int $pid): PatientTabSet
+    {
+        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->open($pid, ($this->newId)(), $this->now(), $this->maxOpen), true);
+    }
+
+    /**
+     * @throws UnknownPatientTab
+     */
+    public function activate(string $id): PatientTabSet
+    {
+        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->activate($id, $this->now()), true);
+    }
+
+    public function close(string $id): PatientTabSet
+    {
+        return $this->change(static fn(PatientTabSet $set): PatientTabSet => $set->close($id), true);
+    }
+
+    /**
+     * Called after the main pid was set some other way (PatientSessionUtil::setPid()).
+     */
+    public function followMainPid(int $pid): void
+    {
+        $this->change(fn(PatientTabSet $set): PatientTabSet => $set->followMainPid($pid, ($this->newId)(), $this->now()), false);
+    }
+
+    /**
+     * Called after the main encounter was set some other way (EncounterSessionUtil::setEncounter()).
+     */
+    public function followMainEncounter(int $encounter): void
+    {
+        $this->change(static fn(PatientTabSet $set): PatientTabSet => $set->followMainEncounter($encounter), false);
+    }
+
+    /**
+     * @param \Closure(PatientTabSet): PatientTabSet $change
+     * @param bool $setMain copy the active tab's pid and encounter into the session
+     */
+    private function change(\Closure $change, bool $setMain): PatientTabSet
+    {
+        $result = PatientTabSet::empty();
+        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, &$result): array {
+            $result = $change($this->current($session));
+            $set = [self::SESSION_KEY => $result->toSession()];
+            if (!$setMain) {
+                return [$set, []];
+            }
+            $active = $result->active();
+            $set['pid'] = $active->pid ?? 0;
+            $set['encounter'] = $active->encounter ?? 0;
+            // A patient chart replaces a therapy group chart, as PatientSessionUtil::setPid() does.
+            return [$set, ['therapy_group']];
+        });
+        return $result;
+    }
+
+    private function now(): int
+    {
+        return $this->clock->now()->getTimestamp();
+    }
+}

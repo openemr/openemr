@@ -54,6 +54,8 @@ left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
     tabCloseByName('gdg');
     attendant_type = 'patient';
     app_view_model.attendant_template_type('patient-data-template');
+    // Keep the patient tabs in step with a patient opened by a page in this tab.
+    followPatientChange();
 };
 
 left_nav.setTherapyGroup = function(group_id, group_name){

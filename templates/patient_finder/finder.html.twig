@@ -83,7 +83,7 @@ dynamic_finder.js), and the options below the list.
                         <div class="form-check form-check-inline">
                             <label for="form_new_window" class="form-check-label" id="form_new_window_label">
                                 <input type="checkbox" class="form-check-input" id="form_new_window" name="form_new_window" value="1"{{ newWindowChecked ? ' checked' : '' }} />
-                                {{ "Open in New Browser Tab"|xlt }}
+                                {{ "Open as Another Patient Tab"|xlt }}
                             </label>
                         </div>
                         {% endif %}
@@ -112,11 +112,6 @@ dynamic_finder.js), and the options below the list.
             </div>
           </div>
         </div>
-        <!-- form used to open a new top level window when a patient row is clicked -->
-        <form name='fnew' method='post' target='_blank' action='../main_screen.php?auth=login&site={{ session.site_id|attr_url }}'>
-            {{ csrfToken('', 'csrf_token_form') }}
-            <input type='hidden' name='patientID' value='0'/>
-        </form>
     </div> <!--End of Container div-->
     {{ oeBelowContainerDiv }}
 

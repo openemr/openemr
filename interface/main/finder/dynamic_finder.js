@@ -235,10 +235,9 @@
             });
     }
 
+    // Opens the patient in a patient tab of its own, keeping the open patient (patient_tabs.js).
     function openNewTopWindow(pid) {
-        document.fnew.patientID.value = pid;
-        top.restoreSession();
-        document.fnew.submit();
+        top.openPatientTab(pid);
     }
 
     function openPatient(pid) {
