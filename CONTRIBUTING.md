@@ -157,7 +157,10 @@ You will need a "local" version of OpenEMR to make changes to the source code. T
     - Navigate to `http://localhost:8310/` where you can login into phpMyAdmin.
     - Or you can directly connect to port 8320 via your favorite sql tool (Mysql Workbench etc.).
     - Use `username/user`: openemr, `password`: openemr .
-6. Make changes to any files on your local file system. Most changes will appear after a refresh of the page or iFrame you're working on.
+6. Edit files in your checkout and refresh the page or iframe to see most changes.
+
+    - The [Easy Docker configuration](docker/development-easy/docker-compose.yml) mounts your checkout into the application container. Edits under `public/js/` and `public/images/` are visible there directly.
+    - Docker mounts separate volumes over `public/assets/`, `public/themes/` and `sites/` (including `sites/default/`). Editing those paths on the host won't update the files the application uses.
 
     - For the Video Tutorials, click below:
 
@@ -167,7 +170,7 @@ You will need a "local" version of OpenEMR to make changes to the source code. T
 
       - (Recommend using Ubuntu Desktop 22.04 for above videos and other videos in the [OpenEMR Easy Docker Development Environment Video Series](https://www.youtube.com/playlist?list=PLFiWG_dDadgQT7zjqvEqbXm1OiuubOVO8). Easiest way to do this is setting up a [Ubuntu Desktop 22.04 Virtual Machine on VirtualBox](https://ubuntu.com/tutorials/how-to-run-ubuntu-desktop-on-a-virtual-machine-using-virtualbox), which recommend configuring with 40GB hard drive, assigning 25% of computer memory, and assigning 25% of cpu cores to the virtual machine.)
 
-    - An exception to this is if making changes to styling scripts in interface/themes/. In that case will need to clear web browser cache and run the following command to rebuild the theme files:
+    - For theme changes, edit the source files in `interface/themes/`, rebuild the theme files with the following command, then clear your browser cache.
       ```sh
       openemr-cmd build-themes
       ```
