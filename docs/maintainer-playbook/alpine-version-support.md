@@ -21,17 +21,18 @@ Alpines built in parallel for release-branch maintenance.
 ## Alpine ↔ PHP calibration
 
 PHP's release cadence is yearly (November GA), Alpine's is twice yearly (May +
-November). Consequently:
+November). A November Alpine *may* ship the just-released PHP minor, but
+packaging can lag; a May Alpine typically inherits the previous November's PHP
+set. Verify what's actually packaged before setting `php_versions`:
 
-- **Every other Alpine release coincides with a new PHP minor.** A November
-  Alpine (e.g. 3.25) typically ships packages for the November-released PHP
-  (e.g. PHP 8.6). A May Alpine (e.g. 3.26) usually inherits the previous
-  November's PHP set with no new minor.
-- When adopting a November Alpine, expect to add PHP support for the
-  freshly-GA'd PHP at the same time — the new Alpine is the vehicle that lets
-  the project's `docker/flex` and `docker/release` images build against that
-  new PHP. See [php-version-support.md](php-version-support.md) for the PHP add
-  surface; the two items are complementary but still land as separate PRs.
+```
+https://pkgs.alpinelinux.org/packages?name=php*&branch=v3.<XX>&repo=community
+```
+
+If the new Alpine lags the just-GA PHP minor, the sidecar track (see
+[php-version-support.md](php-version-support.md)) advances independently;
+the Alpine track catches up on a later Alpine or once `php*` migrates from
+edge/testing to community. Keep as separate PRs.
 
 ---
 
@@ -39,44 +40,110 @@ November). Consequently:
 
 Read these end-to-end before executing. They're the surface map.
 
-### Alpine add (3-stage sequence) — [#13656](https://github.com/openemr/openemr/pull/13656), [#13657](https://github.com/openemr/openemr/pull/13657), [#13658](https://github.com/openemr/openemr/pull/13658) (Alpine 3.24 adoption)
+### Alpine add — PR 1 (build + test), then PR 2 (promote)
 
-The 3.24 adoption split cleanly into three PRs. Mirror that shape:
+Surface map: [#13656](https://github.com/openemr/openemr/pull/13656),
+[#13657](https://github.com/openemr/openemr/pull/13657),
+[#13658](https://github.com/openemr/openemr/pull/13658) (Alpine 3.24 adoption,
+split across three PRs). Current pattern is two PRs — the build + test
+workflows combine into one PR because the test workflow builds locally and
+doesn't depend on the publishing path.
 
-1. **Build workflow** — [#13656](https://github.com/openemr/openemr/pull/13656)
-   adds `.github/workflows/docker-build-3<XX>.yml` for the new Alpine, calling
-   `docker-build-flex-core.yml` with the Alpine version and its supported PHP
-   list. Runs nightly on a cron schedule, publishing images to Docker Hub.
-   `is_default_flex` stays **false** here so the new workflow builds images
-   but doesn't claim the floating `flex` tag yet.
+#### PR 1 — build workflow + test workflow + flex Dockerfile ARG
 
-2. **Test workflow** — [#13657](https://github.com/openemr/openemr/pull/13657)
-   adds `.github/workflows/docker-test-flex-3<XX>.yml`, which calls
-   `docker-test-core.yml`. That reusable workflow does a *local* build:
-   `docker compose build --build-arg ALPINE_VERSION=3.<XX>
-   --build-arg PHP_VERSION=<Y>` against `docker/flex`, then runs tests against
-   the locally-built image. It does not pull from Docker Hub, so it isn't
-   functionally dependent on stage 1 — the ordering is convention. Triggers
-   are `push` to master + `pull_request`, both path-filtered to `docker/flex`
-   and workflow files; no schedule.
+- `.github/workflows/docker-build-3<XX>.yml` — calls
+  `docker-build-flex-core.yml` nightly, publishes images to Docker Hub.
+  `is_default_flex: false`. **`php_versions` is master's currently-supported
+  range only**, not Alpine's full `php*` set. The "keep a PHP version after
+  master drops it" rule is backward-looking for already-pinned `rel-*`
+  branches; a new Alpine line has no `rel-*` pinning it yet, so there's no
+  legacy to preserve.
 
-3. **Promote to default** — [#13658](https://github.com/openemr/openemr/pull/13658)
-   flips the new Alpine's `docker-build-3<XX>.yml`'s `is_default_flex` **true**
-   and the previous default's `is_default_flex` **false**. Bumps `ARG
-   ALPINE_VERSION` in `docker/release/Dockerfile` to the new version (release
-   branches keep the Alpine they were cut with; this is a master-only flip).
-   Also bumps the `openemr/openemr:flex-3.<XX>-php-<Y>@sha256:*` pins across
-   ~26 CI and dev compose files to the new Alpine's digests (dependabot keeps
-   them fresh going forward). Updates `CONTRIBUTING.md` PHP-swap examples and
-   `docker/README.md` flex tag enumeration.
+- `.github/workflows/docker-test-flex-3<XX>.yml` — calls `docker-test-core.yml`,
+  path-filtered to `docker/flex` and workflow files, no cron. Builds locally
+  with explicit `--build-arg ALPINE_VERSION=3.<XX>`, so the stage-2 test CI
+  validates the stage-1 Alpine pick on the same reviewable change.
 
-Land stage 3 only once the new Alpine's images have had time to shake out — a
-week or two of green nightly runs from stage 1 (which publishes to Docker Hub
-on cron), plus any stage-2 test runs that fired on PRs touching `docker/flex`
-during the window. The gate is "no publish-path or build-path regression has
-surfaced across repeated nightly cycles and whatever contributor-driven test
-runs happened in the window," not "a scheduled stage-2 test run went green"
-(stage 2 has no cron).
+- `docker/flex/Dockerfile` — bump `ARG ALPINE_VERSION=` to the new Alpine.
+  This is a CI-coverage knob, not a "promote to default" semantic: the
+  publishing workflows always pass `--build-arg ALPINE_VERSION=…` from their
+  matrix, so the flex Dockerfile's ARG default never decides what gets
+  published. It *does* decide what the Functionality flex lane in
+  `docker-test-container-functionality.yml` builds against, because
+  `test_suite.sh` calls plain `docker build CONTEXT` with no `--build-arg`.
+  Bumping this in PR 1 wires the Functionality flex lane up to exercise the
+  new Alpine immediately; omit it and that lane silently keeps testing the
+  old Alpine until a follow-up PR. `docker/release/Dockerfile` and
+  `docker/binary/Dockerfile` stay unchanged in PR 1 — for those, the ARG
+  default *is* authoritative for what ships, so bumping them is PR 2's
+  cutover.
+
+#### Between PRs — manual dispatch
+
+After PR 1 merges, manually `workflow_dispatch` the new `docker-build-3<XX>.yml`
+to publish images to Docker Hub immediately. Fast (~2 min, single-arch).
+Verify the new tags landed:
+
+```bash
+curl -s "https://registry.hub.docker.com/v2/repositories/openemr/openemr/tags?name=flex-3.<XX>" \
+  | jq -r '.results[] | "\(.name)\t\(.last_updated)"'
+```
+
+Cadence between PR 1 and PR 2 is flexible — open PR 2 as soon as the new tags
+are up, unless there's a reason to let additional `docker/flex/**` PRs
+accumulate test runs against the new Alpine first.
+
+#### PR 2 — promote to default
+
+- Flip `is_default_flex`: new Alpine's workflow `true`, previous default's
+  `false`. Move the `THIS ALPINE … IS TAGGED AS …flex` header comment between
+  the two workflow files.
+- Bump `ARG ALPINE_VERSION` in `docker/release/Dockerfile`,
+  `docker/binary/Dockerfile`, and `docker/binary/README.md`'s default
+  reference. Release branches keep the Alpine they were cut with; this is a
+  master-only flip.
+- Rotate `openemr/openemr:flex-3.<old>-php-<Y>@sha256:*` pins to the new
+  Alpine's digests across every compose file that pins a version-specific
+  flex tag (`docker/development-insane/docker-compose.yml` and
+  `ci/apache_*/docker-compose.yml`). `grep -rln 'flex-3.<old>-php-' --include='*.yml'`
+  enumerates. The easy-dev stacks (`docker/development-easy*`) pin the bare
+  `flex` tag digest-pinned; dependabot's `openemr-images` group + cooldown
+  exemption rotates those automatically on the next scan — no manual action.
+- Update `CONTRIBUTING.md` PHP-swap examples. Add the new line to
+  `docker/README.md`'s flex tag enumeration.
+
+Fetch new digests for the rotation:
+
+```bash
+for tag in flex-3.<XX>-php-<Y1> flex-3.<XX>-php-<Y2>; do
+  digest=$(curl -s "https://registry.hub.docker.com/v2/repositories/openemr/openemr/tags/${tag}" \
+           | jq -r '.digest // (.images[0].digest)')
+  echo "${tag}  ${digest}"
+done
+```
+
+PR 2's `docker/release/**` and `docker/binary/**` edits fire these
+path-filtered workflows on the PR, which validate the new Alpine against the
+production Dockerfiles — the real safety net that justifies the flexible
+between-PRs cadence:
+
+- `Docker release test` (`docker-test-release.yml`)
+- `Container Functionality (release, binary, flex)` (`docker-test-container-functionality.yml`)
+- `Docker test bats` (`docker-test-bats.yml`)
+- `binary-image` — docker/binary against the openemr-static-binary-forge
+  release pin
+
+#### updatecli bot PRs — tripwire, not output
+
+The `updatecli-docker-pins.yml` scheduled bot proposes the
+`docker/release` + `docker/binary` `ARG ALPINE_VERSION` bump on its own
+cadence in an `updatecli/alpine-base` PR. **Treat it as a tripwire, not an
+output.** Its arrival means a new Alpine minor is out and the adoption pass
+is due. Close it (or let it sit) and fold the two-line ARG bump into PR 2 so
+one PR owns the whole cutover. Matters most when a PHP minor moves in the
+same window — `docker/release` also carries `ARG PHP_VERSION` and
+`ARG PHP_MIN_VERSION`, which need to flip in lockstep with the flex matrix
+and the default PHP, not drift across a bot PR and a human PR.
 
 ## Keeping older Alpines alive
 
