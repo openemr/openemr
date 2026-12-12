@@ -1,15 +1,25 @@
 # OpenEMR events
 
-Core reaches modules through events and modules reach core through events. Core
-dispatches an event that carries its inputs, listeners add to it or change it, and core
-uses what comes back. If no listener is subscribed, core behaves as if no module were
+Core reaches a module by dispatching an event, and a module reaches core by subscribing
+to one. Core dispatches an event that carries its inputs, listeners add to it or change
+it, and core uses what comes back. If no listener is subscribed, core behaves as if no module were
 installed. The reasons for this design are in
 [docs/architecture/README.md](../architecture/README.md) and the
 [Module/Core Boundaries](../../AGENTS.md#modulecore-boundaries) section of AGENTS.md.
 
-This page shows how to use events. [catalog.md](catalog.md) lists all 81 event classes
-with their event names, every place core dispatches them, the methods a listener can
-call, and in-tree listeners you can copy from.
+This page shows how to use events. [catalog.md](catalog.md) lists every event class
+with its event names, every place core dispatches it, the methods a listener can call,
+and in-tree listeners you can copy from.
+
+The catalog is generated from the source; don't edit it by hand. Regenerate it with:
+
+```bash
+php bin/console --skip-globals openemr:event-catalog          # rewrite catalog.md
+php bin/console --skip-globals openemr:event-catalog --check  # exit 1 if it is stale
+```
+
+A fact the code can't show, such as an event that core fires from Twig, goes in
+[catalog-notes.yaml](catalog-notes.yaml). The generator prints it under the class.
 
 ## Getting the dispatcher
 
@@ -221,4 +231,6 @@ notification (`sendNotification.service.*`). A one-time notification is the only
 3. Give each insertion point its own name (`…render.pre`, `…render.post`), not one
    trailing name; see `StyleFilterEvent`.
 4. Check that core behaves exactly the same with no listener subscribed.
-5. Add the event to [catalog.md](catalog.md).
+5. Regenerate [catalog.md](catalog.md) with `php bin/console --skip-globals openemr:event-catalog`,
+   and add a note to [catalog-notes.yaml](catalog-notes.yaml) if listeners need to know
+   something the code doesn't show.

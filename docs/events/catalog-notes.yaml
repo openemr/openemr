@@ -1,0 +1,83 @@
+# Hand-written notes for docs/events/catalog.md.
+#
+# The catalog is generated from the source by
+#   php bin/console --skip-globals openemr:event-catalog
+# Add a note here when a listener needs a fact the code doesn't show, then
+# regenerate. Keys are fully qualified class names.
+#
+#   note:       shown under the class heading
+#   dispatched: optional; replaces "not by core" in the index for an event
+#               that core fires by other means (Twig, the browser)
+
+'OpenEMR\Events\Services\ServiceSaveEvent':
+  note: >-
+    Every service shares these two names. Check `$event->getService()` (for example
+    `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService`
+    and `PatientIssuesService` dispatch it through `ServiceEventTrait::dispatchSaveEvent()`.
+    A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
+
+'OpenEMR\Events\Services\ServiceDeleteEvent':
+  note: Only `AppointmentService` dispatches it today. Check `$event->getService()` before acting.
+
+'OpenEMR\Events\PatientReport\PatientReportEvent':
+  note: >-
+    Core dispatches a plain `Symfony\Component\EventDispatcher\GenericEvent` under these names,
+    not this class; the class only holds the names. Type-hint your listener as `GenericEvent`.
+    Render event: echo HTML.
+
+'OpenEMR\Events\PatientDocuments\PatientDocumentEvent':
+  note: >-
+    Dispatched from the Smarty plugin `{dispatchPatientDocumentEvent}` as a plain `GenericEvent`,
+    not this class. Type-hint your listener as `GenericEvent`. Render event: echo HTML.
+
+'OpenEMR\Events\PatientPortal\RenderEvent':
+  dispatched: 4 sites (Twig)
+  note: >-
+    Dispatched from Twig, not PHP: `templates/portal/home.html.twig` calls
+    `{{ fireEvent(eventNames.…) }}`, and `portal/home.php` maps the constants into `eventNames`.
+    `fireEvent` passes a plain `GenericEvent` and captures whatever the listener echoes into the page.
+
+'OpenEMR\Events\Appointments\AppointmentJavascriptEventNames':
+  dispatched: browser event
+  note: >-
+    Not a PHP event. The constant is the name of a browser `CustomEvent` that `add_edit_event.php`
+    fires on the appointment form when a patient is picked; listen with
+    `addEventListener("openemr:appointment:patient:set", …)`. `event.detail` carries `form`, `pid`
+    and the patient data.
+
+'OpenEMR\Events\Encounter\EncounterButtonEvent':
+  note: Nothing in the tree dispatches it. Don't build on it; use `EncounterMenuEvent` instead.
+
+'OpenEMR\Events\AbstractBoundFilterEvent':
+  note: >-
+    Base class for the SQL filter events (`AppointmentsFilterEvent`, `PatientFinderFilterEvent`,
+    `PatientSelectFilterEvent`). A listener adds a WHERE fragment and its bound values to the
+    `BoundFilter`; core ANDs it into the query. Always use `?` placeholders.
+
+'OpenEMR\Events\Core\TemplatePageEvent':
+  note: >-
+    The SMART/OAuth controllers dispatch it with no name argument, so there its event name is the
+    class name, `OpenEMR\Events\Core\TemplatePageEvent`. The other sites use `RENDER_EVENT`.
+    Listeners can swap the Twig template and change its variables before core renders it.
+
+'OpenEMR\Events\Messaging\SendNotificationEvent':
+  note: >-
+    The fax/SMS module listens for `SEND_NOTIFICATION_BY_SERVICE` (`sendNotification.send`), but
+    nothing in the tree dispatches it, and the two `*_UNIVERSAL` render names have no dispatcher
+    either.
+
+'OpenEMR\Events\PatientDemographics\RenderPharmacySectionEvent':
+  note: '`RENDER_JAVASCRIPT` has no dispatcher anywhere in the tree.'
+
+'OpenEMR\Events\Services\DornLabEvent':
+  note: '`GEN_BARCODE` has no dispatcher anywhere in the tree.'
+
+'OpenEMR\Events\Globals\GlobalsInitializedEvent':
+  note: >-
+    Fired when the globals metadata (the Admin > Config sections and fields) is built. Modules use
+    it to add their own settings section; see the weno, telehealth and ehi-exporter modules.
+
+'OpenEMR\Events\Core\ModuleLoadEvents':
+  note: >-
+    Fired once, after every enabled custom module's `openemr.bootstrap.php` has run. Carries the
+    loaded and the failed module lists.

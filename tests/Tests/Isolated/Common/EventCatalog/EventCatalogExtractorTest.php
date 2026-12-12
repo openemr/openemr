@@ -1,0 +1,198 @@
+<?php
+
+/**
+ * Tests what the event catalog extractor records from PHP source
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\EventCatalog;
+
+use OpenEMR\Common\EventCatalog\EventCatalog;
+use OpenEMR\Common\EventCatalog\EventCatalogExtractor;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+
+#[Group('isolated')]
+final class EventCatalogExtractorTest extends TestCase
+{
+    private const EVENT_FILE = <<<'PHP'
+        <?php
+        namespace Acme\Events;
+
+        use Symfony\Contracts\EventDispatcher\Event;
+
+        /**
+         * Fired after a widget is saved.
+         *
+         * @package Acme
+         */
+        final class WidgetSavedEvent extends Event
+        {
+            public const EVENT_HANDLE = 'widget.saved';
+            public const LIMIT = 3;
+
+            public function __construct(public readonly int $widgetId, private array $data = [])
+            {
+            }
+
+            /**
+             * The saved fields.
+             */
+            public function getData(): array
+            {
+                return $this->data;
+            }
+
+            private function hidden(): void
+            {
+            }
+        }
+
+        class ChildEvent extends WidgetSavedEvent
+        {
+        }
+
+        class NotAnEvent
+        {
+        }
+        PHP;
+
+    private const DISPATCH_FILE = <<<'PHP'
+        <?php
+        namespace Acme\Service;
+
+        use Acme\Events\WidgetSavedEvent;
+        use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+
+        class WidgetService implements EventSubscriberInterface
+        {
+            public function save(): void
+            {
+                $event = new WidgetSavedEvent(1);
+                $this->dispatcher->dispatch($event, WidgetSavedEvent::EVENT_HANDLE);
+            }
+
+            public function saveInline(WidgetSavedEvent $passed): void
+            {
+                $this->dispatcher->dispatch($passed);
+                $this->controller->dispatch(['not' => 'an event']);
+            }
+
+            public static function getSubscribedEvents(): array
+            {
+                return [
+                    WidgetSavedEvent::EVENT_HANDLE => 'onSaved',
+                ];
+            }
+        }
+
+        $dispatcher->addListener('widget.saved', fn() => null);
+        PHP;
+
+    private EventCatalog $catalog;
+
+    protected function setUp(): void
+    {
+        $this->catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Service/WidgetService.php' => self::DISPATCH_FILE,
+        ]);
+    }
+
+    public function testEventsFollowTheParentChainToASymfonyBase(): void
+    {
+        self::assertSame(
+            ['Acme\Events\ChildEvent', 'Acme\Events\WidgetSavedEvent'],
+            array_keys($this->catalog->events()),
+        );
+        self::assertFalse($this->catalog->isEvent('Acme\Events\NotAnEvent'));
+    }
+
+    public function testRecordsTheClassSurface(): void
+    {
+        $event = $this->catalog->events()['Acme\Events\WidgetSavedEvent'];
+
+        self::assertSame('src/Events/WidgetSavedEvent.php', $event->site->file);
+        self::assertSame(\Symfony\Contracts\EventDispatcher\Event::class, $event->parent);
+        self::assertTrue($event->final);
+        self::assertSame('Fired after a widget is saved.', $event->summary);
+        self::assertSame(['EVENT_HANDLE' => 'widget.saved', 'LIMIT' => '3'], $event->constants);
+        self::assertSame(['int $widgetId'], $event->properties);
+
+        $methods = [];
+        foreach ($event->methods as $method) {
+            $methods[$method->name] = [$method->signature, $method->summary];
+        }
+        self::assertSame([
+            '__construct' => ['__construct(int $widgetId, array $data = [])', ''],
+            'getData' => ['getData(): array', 'The saved fields.'],
+        ], $methods);
+    }
+
+    public function testResolvesTheDispatchedClassFromAVariableOrAParameter(): void
+    {
+        $dispatches = $this->catalog->eventDispatches();
+
+        self::assertCount(2, $dispatches, 'The controller dispatch() call is not an event dispatch.');
+        self::assertSame('Acme\Events\WidgetSavedEvent', $dispatches[0]->eventClass);
+        self::assertSame('Acme\Events\WidgetSavedEvent::EVENT_HANDLE', $dispatches[0]->name?->constantKey());
+        self::assertSame('Acme\Service\WidgetService::save', $dispatches[0]->site->scope);
+        self::assertSame(12, $dispatches[0]->site->line);
+
+        self::assertSame('Acme\Events\WidgetSavedEvent', $dispatches[1]->eventClass);
+        self::assertNull($dispatches[1]->name, 'A dispatch with no name uses the class name.');
+    }
+
+    public function testRecordsAddListenerCallsAndSubscriberKeys(): void
+    {
+        $names = array_map(
+            static fn($listener): array => [$listener->name->expression, $listener->site->scope],
+            $this->catalog->listeners,
+        );
+
+        self::assertSame([
+            ['Acme\Events\WidgetSavedEvent::EVENT_HANDLE', 'Acme\Service\WidgetService::getSubscribedEvents'],
+            ["'widget.saved'", '(file scope)'],
+        ], $names);
+    }
+
+    public function testSkipsFilesThatDoNotParse(): void
+    {
+        $extractor = new EventCatalogExtractor();
+        $catalog = $extractor->extract(['broken.php' => '<?php class Event {']);
+
+        self::assertSame([], $catalog->classes);
+        self::assertSame(['broken.php'], $extractor->skipped());
+    }
+
+    #[DataProvider('pathProvider')]
+    public function testWantsPath(string $path, bool $expected): void
+    {
+        self::assertSame($expected, EventCatalogExtractor::wantsPath($path));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function pathProvider(): array
+    {
+        return [
+            'core class' => ['src/Events/Foo.php', true],
+            'legacy script' => ['interface/main/main.php', true],
+            'not php' => ['src/Events/Foo.js', false],
+            'vendor' => ['vendor/symfony/Foo.php', false],
+            'tests' => ['tests/Tests/FooTest.php', false],
+            'generated FHIR model' => ['src/FHIR/R4/FHIRResource/Foo.php', false],
+        ];
+    }
+}
