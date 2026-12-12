@@ -434,8 +434,8 @@ class JsonWebKeySet implements Key
 
     /**
      * How long to cache a set the response carried: its max-age, or else its Expires less its Date,
-     * capped at the configured TTL. Zero means not to cache it (RFC 9111 no-store or no-cache, or
-     * a lifetime already spent).
+     * less its Age, capped at the configured TTL. Zero means not to cache it (RFC 9111 no-store or
+     * no-cache, or a lifetime already spent).
      *
      * @return int<0, max>
      */
@@ -449,13 +449,29 @@ class JsonWebKeySet implements Key
             }
             if (str_starts_with($directive, 'max-age=')) {
                 $value = trim(substr($directive, strlen('max-age=')), '"');
-                // RFC 9111 section 1.2.2: a malformed max-age means the response is stale.
-                $maxAge = ctype_digit($value) ? (int) $value : 0;
+                // RFC 9111 sections 1.2.2 and 4.2.1: a malformed or repeated max-age
+                // means the response is stale, and a later directive must not undo that.
+                if ($maxAge !== null || !ctype_digit($value)) {
+                    return 0;
+                }
+                $maxAge = (int) $value;
             }
         }
         $lifetime = $maxAge ?? self::expiresLifetime($response);
+        // RFC 9111 section 4.2.3: time a cache upstream already held the response counts
+        // against its freshness. Without freshness information, our default applies from receipt.
+        $age = $lifetime === null ? 0 : self::age($response);
 
-        return max(0, min($lifetime ?? $this->cacheTtlSeconds, $this->cacheTtlSeconds));
+        return max(0, min(($lifetime ?? $this->cacheTtlSeconds) - $age, $this->cacheTtlSeconds));
+    }
+
+    /**
+     * The Age header in seconds; RFC 9111 section 5.1 says to ignore one that is not delta-seconds.
+     */
+    private static function age(ResponseInterface $response): int
+    {
+        $age = trim($response->getHeaderLine('Age'));
+        return ctype_digit($age) ? (int) $age : 0;
     }
 
     /**

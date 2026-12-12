@@ -455,6 +455,17 @@ final class JsonWebKeySetCacheTest extends TestCase
             'malformed max-age' => [['Cache-Control' => 'max-age=soon'], 0],
             'Expires in the past' => [['Date' => $date, 'Expires' => 'Tue, 01 Dec 2026 11:00:00 GMT'], 0],
             'unparseable Expires' => [['Date' => $date, 'Expires' => 'never-ish'], 0],
+            'repeated max-age' => [['Cache-Control' => 'max-age=60, max-age=120'], 0],
+            'malformed max-age before a valid one' => [['Cache-Control' => 'max-age=soon, max-age=120'], 0],
+            'zero max-age before a valid one' => [['Cache-Control' => 'max-age=0, max-age=120'], 0],
+            'Age counts against max-age' => [['Cache-Control' => 'max-age=60', 'Age' => '20'], 40],
+            'Age past max-age' => [['Cache-Control' => 'max-age=60', 'Age' => '90'], 0],
+            'Age counts against Expires' => [
+                ['Date' => $date, 'Expires' => 'Tue, 01 Dec 2026 12:01:30 GMT', 'Age' => '30'],
+                60,
+            ],
+            'Age without freshness information' => [['Age' => '1000'], JsonWebKeySet::DEFAULT_CACHE_TTL_SECONDS],
+            'malformed Age is ignored' => [['Cache-Control' => 'max-age=60', 'Age' => 'old'], 60],
         ];
     }
 

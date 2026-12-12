@@ -124,9 +124,6 @@ class ClientRepository implements ClientRepositoryInterface
         ];
 
         $result = QueryUtils::sqlInsert($sql, $i_vals);
-        if (is_array($info) && is_string($info['jwks_uri'] ?? null)) {
-            $this->forgetCachedJwks($info['jwks_uri']);
-        }
         return $result !== false;
     }
 
