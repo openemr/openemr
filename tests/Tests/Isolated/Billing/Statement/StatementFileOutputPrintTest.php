@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
 use OpenEMR\Billing\Statement\StatementFileOutput;
+use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -80,6 +82,92 @@ class StatementFileOutputPrintTest extends TestCase
             [["Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site's config.php)", []]],
             $this->logger->records
         );
+    }
+
+
+    public function testAStockFallbackPageUsesLetterWhileAWindowedPageKeepsItsPaper(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
+            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
+                . "\014"
+                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
+                . "\014";
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 419\.530 595\.280\]/', $pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
+            $bag = OEGlobalsBag::getInstance();
+            $bag->set('pdf_size', 'EXECUTIVE');
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 521\.860 756\.000\]/', $pdf);
+        } finally {
+            $bag = OEGlobalsBag::getInstance();
+            if (!$had) {
+                $bag->remove('pdf_size');
+                unset($GLOBALS['pdf_size']);
+            } else {
+                $bag->set('pdf_size', $previous);
+            }
+        }
+    }
+
+    public function testPrintStripsThePageMarkAndLeavesTheBatchIntact(): void
+    {
+        $batch = $this->dir . '/batch.txt';
+        $marked = StatementEnvelope::markTextPage("Clinic street\n", false) . "\014";
+        file_put_contents($batch, $marked);
+        $script = $this->dir . '/print.sh';
+        file_put_contents($script, "#!/bin/sh\ncp \"\$1\" " . escapeshellarg($this->dir . '/printed') . "\n");
+        chmod($script, 0700);
+        $output = new StatementFileOutput('', $this->dir, false, false, $script, $this->logger);
+        $this->assertTrue($output->print($batch));
+        $printed = file_get_contents($this->dir . '/printed');
+        $this->assertIsString($printed);
+        $this->assertStringNotContainsString("\x1e", $printed);
+        $this->assertStringContainsString('Clinic street', $printed);
+        $this->assertSame($marked, file_get_contents($batch));
+    }
+
+    public function testAMixedTextPageKeepsSpaceRuns(): void
+    {
+        $method = new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml');
+        $html = $method->invoke(null, "  City   ST\n", false);
+        $this->assertIsString($html);
+        $this->assertStringContainsString('&#160;&#160;City&#160;&#160;&#160;ST', $html);
+        $this->assertStringContainsString('font-family: ccourier', $html);
+        $this->assertStringContainsString('line-height: 12pt', $html);
+        $windowed = $method->invoke(null, "  City   ST\n", true);
+        $this->assertIsString($windowed);
+        $this->assertStringContainsString('line-height: 12pt', $windowed);
+    }
+
+    public function testAWindowedB5PageKeepsB5BesideAStockLetterPage(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'B5');
+            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
+                . "\014"
+                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
+                . "\014";
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 498\.900 708\.660\]/', $pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
+        } finally {
+            $bag = OEGlobalsBag::getInstance();
+            if (!$had) {
+                $bag->remove('pdf_size');
+                unset($GLOBALS['pdf_size']);
+            } else {
+                $bag->set('pdf_size', $previous);
+            }
+        }
     }
 
     private function fileOutput(string $printCommand): StatementFileOutput

@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -25,8 +27,10 @@ final readonly class StatementRunHandler
     }
 
     /**
-     * A download hands the file to the browser and ends the request; otherwise
-     * this returns the message for the biller ('' for none).
+     * A complete download hands the file to the browser and ends the request.
+     * A run that skipped someone still downloads the statements that were
+     * written. A print names who was left out. The file path is not shown.
+     * Otherwise this returns the message for the biller ('' for none).
      *
      * @param list<array<string, mixed>> $invoices StatementInvoices::forRun() for the checked invoices
      * @param bool $withoutUpdate don't count the invoices as statemented
@@ -36,6 +40,14 @@ final readonly class StatementRunHandler
      */
     public function handle(array $invoices, StatementDelivery $delivery, bool $withoutUpdate, bool $test, bool $skipNothingDue, string $today): string
     {
+        // Portal and email are read on screen, not in an envelope window.
+        if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
+            $refused = StatementEnvelopeDocuments::refusalMessage();
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
         $result = $this->run->run($invoices, $delivery, !$test && !$withoutUpdate, $skipNothingDue, $today);
         file_put_contents($this->batchFile, $result->output);
 
@@ -45,6 +57,10 @@ final readonly class StatementRunHandler
         if ($result->skippedBelowMinimum !== []) {
             $skipped = self::join($skipped, xl('No statement for') . ' ' . implode(', ', $result->skippedBelowMinimum)
                 . ': ' . xl('the amount due does not meet the minimum amount to print set in Globals.'));
+        }
+        if ($result->skippedAddress !== []) {
+            $skipped = self::join($skipped, xl('No statement for') . ' ' . implode(', ', $result->skippedAddress)
+                . ': ' . xl('the address does not fit the envelope window.'));
         }
 
         if ($delivery === StatementDelivery::Portal) {
