@@ -82,7 +82,7 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
         $store = new TaskService();
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         return new TaskAutomation(
-            new TaskManager($store, $list, $dispatcher, ServiceContainer::getClock()),
+            new TaskManager($store, $list, $dispatcher, ServiceContainer::getClock(), ServiceContainer::getLogger()),
             new TaskSourceRepository($list),
             ServiceContainer::getLogger(),
         );

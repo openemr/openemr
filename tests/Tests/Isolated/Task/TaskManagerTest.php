@@ -36,6 +36,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[Group('isolated')]
@@ -62,6 +63,8 @@ final class TaskManagerTest extends TestCase
         $this->tasks = $this->createMock(TaskStore::class);
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('queues')->willReturn(['nursing' => 'Nursing', 'front_desk' => 'Front Desk']);
+        // The database matches a queue as the list's join does: here, without case.
+        $this->list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['nursing', 'front_desk'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
         $this->list->method('patientName')->willReturnCallback(static fn(int $pid): ?string => $pid === 7 ? 'Lovelace, Ada' : null);
         $this->list->method('actor')->willReturnCallback(static fn(int $id): ?TaskActor => match ($id) {
             1 => new TaskActor(1, self::ME),
@@ -80,7 +83,7 @@ final class TaskManagerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        $this->manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock);
+        $this->manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock, new NullLogger());
         $this->me = new TaskActor(1, self::ME);
     }
 
@@ -190,6 +193,41 @@ final class TaskManagerTest extends TestCase
             ->willReturn(true);
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Resume, $this->me, self::everything(), 3, null));
+    }
+
+    /** A repeating task made part of another later (through the API) gets no standalone copy. */
+    #[Test]
+    public function aRepeatingTaskMadePartOfAnotherHasNoNextCopy(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Fax the records', 'Fax them', TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Weekly,
+            isSubtask: true,
+        ));
+        $this->tasks->expects(self::never())->method('insert');
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
+    }
+
+    /** A listener that fails after a change is saved doesn't make the saved change look failed. */
+    #[Test]
+    public function aListenerThatFailsDoesNotUndoASavedChange(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, static function (): never {
+            throw new \RuntimeException('The listener is down');
+        });
+        $manager = new TaskManager($this->tasks, $this->list, $dispatcher, new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        }, new NullLogger());
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
     }
 
     /** A task that is part of another doesn't repeat on its own; it can still be rescheduled. */
@@ -643,6 +681,8 @@ final class TaskManagerTest extends TestCase
         $list = $this->createMock(TaskList::class);
         $list->method('task')->willReturn($this->stored(TaskStatus::Completed, 'Practitioner', 2, recurrence: TaskRecurrence::Weekly));
         $list->method('queues')->willReturn(['nursing' => 'Nursing']);
+        // The database matches a queue as the list's join does: here, without case.
+        $list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['nursing'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
         $list->method('patientName')->willReturn('Lovelace, Ada');
         $list->method('actor')->willReturnOnConsecutiveCalls(new TaskActor(2, self::NURSE), null);
         $this->tasks->expects(self::never())->method('insert');
@@ -652,7 +692,7 @@ final class TaskManagerTest extends TestCase
             {
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
-        });
+        }, new NullLogger());
 
         $this->expectException(\DomainException::class);
         $manager->repeatClosed(self::TASK);

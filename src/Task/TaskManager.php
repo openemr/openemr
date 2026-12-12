@@ -23,6 +23,7 @@ use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class TaskManager implements TaskCommands
@@ -37,6 +38,7 @@ final readonly class TaskManager implements TaskCommands
         private TaskList $list,
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -382,7 +384,7 @@ final readonly class TaskManager implements TaskCommands
         }
         // A note changes no status; the event gives the one the task had as the note was saved,
         // which someone may have changed since this read it.
-        $this->dispatcher->dispatch(
+        $this->tell(
             new TaskChangedEvent($task->uuid, $task->patientId, $status, $status, $actor->userId),
             TaskChangedEvent::EVENT_NAME
         );
@@ -426,7 +428,7 @@ final readonly class TaskManager implements TaskCommands
             'recurrence' => $task->recurrence?->value,
             'source' => $source,
         ], $task->patientId, $actor?->userId);
-        $this->dispatcher->dispatch(
+        $this->tell(
             new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor?->userId),
             TaskCreatedEvent::EVENT_NAME
         );
@@ -465,7 +467,7 @@ final readonly class TaskManager implements TaskCommands
 
     private function changed(TaskSummary $task, string $newStatus, ?TaskActor $actor): void
     {
-        $this->dispatcher->dispatch(
+        $this->tell(
             new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $newStatus, $actor?->userId),
             TaskChangedEvent::EVENT_NAME
         );
@@ -533,6 +535,11 @@ final readonly class TaskManager implements TaskCommands
             // An API client cleared it: there is nothing to copy, and the sweep says so in the log.
             throw new \DomainException('A repeating task without a description has nothing to copy');
         }
+        if ($closed->isSubtask) {
+            // Made part of another task (through the API) after it was set to repeat: a copy would
+            // stand alone, outside the task it belongs to, so the series ends.
+            throw new \DomainException('A task that is part of another is not repeated');
+        }
         if (!$closed->isStaffTask()) {
             // Handed outside the practice, to the patient or an outside organization, through the
             // API: a copy with no owner would turn their task into staff work, so the series ends.
@@ -579,13 +586,20 @@ final readonly class TaskManager implements TaskCommands
      */
     private function activeQueue(string $queue): ?string
     {
-        foreach (array_keys($this->list->queues()) as $id) {
-            $id = (string)$id;
-            if (mb_strtolower($id) === mb_strtolower($queue)) {
-                return $id;
-            }
+        return $this->list->activeQueueId($queue);
+    }
+
+    /**
+     * Tells listeners about a change already saved. A listener that fails is logged, not passed
+     * on: the change stands, and whoever made it, a person or a module, gets its real outcome.
+     */
+    private function tell(object $event, string $name): void
+    {
+        try {
+            $this->dispatcher->dispatch($event, $name);
+        } catch (\RuntimeException $e) {
+            $this->logger->error('Tasks: a listener failed after a task was saved', ['event' => $name, 'exception' => $e]);
         }
-        return null;
     }
 
     /** Text as the person typed it, trimmed, or null for none. */

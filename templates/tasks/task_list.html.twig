@@ -103,7 +103,7 @@
         <div class="form-row">
             <div class="form-group col-md-4">
                 <label for="task-patient-name">{{ 'Patient'|xlt }}</label>
-                <input type="hidden" name="pid" id="task-pid" value="{{ canPatientTasks and filter.patientId is not null ? filter.patientId|attr : '' }}" />
+                <input type="hidden" name="pid" id="task-pid" value="{{ canPatientTasks and filter.patientId is not null ? filter.patientId|attr : '' }}" data-start="{{ canPatientTasks and filter.patientId is not null ? filter.patientId|attr : '' }}" />
                 <div class="input-group">
                     <input type="text" class="form-control" id="task-patient-name" readonly
                         value="{{ canPatientTasks and patientName is not null ? patientName|attr : '' }}"
@@ -148,7 +148,7 @@
             </div>
             <div class="form-group col-md-3">
                 <label for="task-queue">{{ 'Queue'|xlt }}</label>
-                <select class="form-control" id="task-queue" name="queue">
+                <select class="form-control" id="task-queue" name="queue" data-retired="{{ 'The template\'s queue is no longer in use. Choose a queue, or None.'|xla }}">
                     <option value="">{{ 'None'|xlt }}</option>
                     {% for id, title in queues %}
                         <option value="{{ id|attr }}">{{ title|text }}</option>

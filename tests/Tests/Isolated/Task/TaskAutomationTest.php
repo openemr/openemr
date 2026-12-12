@@ -63,11 +63,13 @@ final class TaskAutomationTest extends TestCase
         $this->tasks = $this->createMock(TaskStore::class);
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('queues')->willReturn(['providers' => 'Providers', 'records' => 'Medical Records']);
+        // The database matches a queue as the list's join does: here, without case.
+        $this->list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['providers', 'records'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
         $this->list->method('patientName')->willReturnCallback(static fn(int $pid): ?string => $pid === 7 ? 'Lovelace, Ada' : null);
         $this->list->method('actor')->willReturnCallback(static fn(int $id): ?TaskActor => $id === 4 ? new TaskActor(4, self::DOCTOR) : null);
         $this->sources = $this->createMock(TaskSourceQueries::class);
         // Every queue is active except one called retired.
-        $this->sources->method('queueIsActive')->willReturnCallback(static fn(string $queue): bool => $queue !== 'retired');
+        $this->sources->method('activeQueue')->willReturnCallback(static fn(string $queue): ?string => $queue === 'retired' ? null : mb_strtolower($queue));
         $clock = new class implements ClockInterface {
             public function now(): \DateTimeImmutable
             {
@@ -75,7 +77,7 @@ final class TaskAutomationTest extends TestCase
             }
         };
         $this->automation = new TaskAutomation(
-            new TaskManager($this->tasks, $this->list, new EventDispatcher(), $clock),
+            new TaskManager($this->tasks, $this->list, new EventDispatcher(), $clock, new NullLogger()),
             $this->sources,
             new NullLogger(),
         );
@@ -307,6 +309,17 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'retired')]);
         $this->sources->expects(self::never())->method('newSourceRecords');
         $this->sources->expects(self::never())->method('advanceSource');
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
+    }
+
+    /** A queue Lists renamed only in case (Providers to providers) keeps its source opening tasks. */
+    #[Test]
+    public function aSourceWhoseQueueWasRenamedInCaseKeepsOpening(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'Records')]);
+        $this->sources->expects(self::once())->method('newSourceRecords')->willReturn([]);
         $this->sources->method('resolvedSourceTasks')->willReturn([]);
 
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());

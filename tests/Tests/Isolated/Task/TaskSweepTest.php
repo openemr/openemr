@@ -61,6 +61,8 @@ final class TaskSweepTest extends TestCase
         $this->queries = $this->createMock(TaskSweepQueries::class);
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('queues')->willReturn(['nursing' => 'Nursing']);
+        // The database matches a queue as the list's join does: here, without case.
+        $this->list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['nursing'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
         $this->list->method('patientName')->willReturn('Lovelace, Ada');
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, function (TaskChangedEvent $event): void {
@@ -72,7 +74,7 @@ final class TaskSweepTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        $manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock);
+        $manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock, new NullLogger());
         // No automatic task source is turned on here; TaskAutomationTest covers them.
         $sources = $this->createMock(TaskSourceQueries::class);
         $sources->method('sourceSetups')->willReturn([]);

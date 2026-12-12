@@ -159,14 +159,16 @@ const KEPT_FORMS = ['create', 'note', 'queues'];
  * its id is a hidden field and its name a read-only one.
  *
  * @param {HTMLElement} root #task-list
- * @param {HTMLFormElement|null} sent the form being sent, whose fields start over
+ * @param {HTMLFormElement|null|function(HTMLFormElement): boolean} sent the form being sent, or a
+ *   test for every form sent and not turned down, whose fields start over
  * @returns {{fields: Array<{form: string, name: string, value: string, checked?: boolean}>, checked: string[]}}
  */
 export function draftsOf(root, sent) {
+    const skip = typeof sent === 'function' ? sent : (form) => form === sent;
     const fields = [];
     root.querySelectorAll('form').forEach((form) => {
         const action = hiddenValue(form, 'action');
-        if (form === sent || !KEPT_FORMS.includes(action)) {
+        if (skip(form) || !KEPT_FORMS.includes(action)) {
             return;
         }
         const key = action + '|' + hiddenValue(form, 'uuid');
@@ -184,7 +186,10 @@ export function draftsOf(root, sent) {
         });
         const pid = form.querySelector('#task-pid');
         const name = form.querySelector('#task-patient-name');
-        if (pid && name && (pid.value !== pid.defaultValue || name.value !== name.defaultValue)) {
+        // A hidden field's value is its attribute, so the id the page gave is kept in data-start:
+        // two patients can share a name, and the id alone says which one was chosen.
+        const start = pid?.dataset.start ?? pid?.defaultValue;
+        if (pid && name && (pid.value !== start || name.value !== name.defaultValue)) {
             // "No patient" too: an empty id is a choice, not a field to fill from the page.
             fields.push({ form: key, name: '#task-pid', value: pid.value }, { form: key, name: '#task-patient-name', value: name.value });
         }
@@ -452,9 +457,10 @@ export function isBusy(root, doc) {
  * @param {string} html the whole page the server sent
  * @param {Window} win the page's window
  * @param {string[]} [closing] panels to leave closed, as for a task just marked as new: opening it would see it again
- * @param {{quiet?: boolean, sent?: HTMLFormElement|null}} [options] quiet: a refresh nobody asked
- *   for, so the panels it reopens don't count as activity for the session timeout; sent: the form
- *   whose change this is, the one form whose unsent typing isn't put back
+ * @param {{quiet?: boolean, sent?: HTMLFormElement|null|function(HTMLFormElement): boolean}} [options]
+ *   quiet: a refresh nobody asked for, so the panels it reopens don't count as activity for the
+ *   session timeout, nor mark a task seen; sent: the form whose change this is, or a test for every
+ *   form sent and not turned down, whose unsent typing isn't put back
  * @returns {boolean} whether the page had a list to put in
  */
 export function swapIn(root, html, win, closing = [], options = {}) {
@@ -547,10 +553,38 @@ export function applyTemplate(picker, doc) {
     };
     set('task-description', chosen.dataset.description || '');
     set('task-priority', chosen.dataset.priority || 'routine');
-    set('task-queue', chosen.dataset.queue || '');
+    chooseQueue(doc.getElementById('task-queue'), chosen.dataset.queue || '');
     set('task-recurrence', chosen.dataset.recurrence || '');
     const days = chosen.dataset.dueDays;
     set('task-due', days === undefined || days === '' ? '' : dayAfter(new Date(), Number(days)));
+}
+
+/**
+ * Sets the new task form's queue to a template's. A queue retired since the template was saved
+ * isn't offered: the list is left with nothing chosen and the form won't send until the person
+ * picks a queue or None, rather than the task quietly going to its creator.
+ *
+ * @param {HTMLSelectElement|null} queue the form's queue list
+ * @param {string} wanted the template's queue id, or '' for none
+ */
+function chooseQueue(queue, wanted) {
+    if (!queue) {
+        return;
+    }
+    const offered = [...queue.options].some((option) => option.value === wanted);
+    const settle = () => {
+        queue.setCustomValidity?.('');
+        queue.classList.remove('is-invalid');
+    };
+    if (offered) {
+        queue.value = wanted;
+        settle();
+        return;
+    }
+    queue.selectedIndex = -1;
+    queue.setCustomValidity?.(queue.dataset.retired || 'Choose a queue');
+    queue.classList.add('is-invalid');
+    queue.addEventListener('change', settle, { once: true });
 }
 
 /**
@@ -578,11 +612,12 @@ function enhanceSelects(root, win) {
  * @param {Window} win the page's window
  * @param {string} url the page to fetch
  * @param {RequestInit} init how to fetch it
- * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement}} [options]
+ * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement, submitted?: WeakSet<HTMLFormElement>}} [options]
  *   panels to leave closed; for a refresh nobody asked for, the page to check again before putting
  *   the list in, so a draft begun meanwhile is kept (it also goes quietly, not counting as activity
  *   for the session timeout); whether a newer request has started since, so this older answer is
- *   dropped; and the form whose change this is
+ *   dropped; the form whose change this is; and the forms sent and not turned down, from which
+ *   this answer takes the sent form back out if the server turned it down
  * @returns {Promise<boolean>} whether the list was put in place
  */
 async function refreshFrom(root, win, url, init, options = {}) {
@@ -592,15 +627,21 @@ async function refreshFrom(root, win, url, init, options = {}) {
         throw new Error('task list ' + response.status);
     }
     const html = await response.text();
+    // A change the server turned down keeps what was typed in its form, to correct and send again;
+    // one it took is no draft any more, whichever answer redraws the list.
+    const notice = response.url ? new URL(response.url, win.location.href).searchParams.get('notice') : null;
+    if (REFUSED.includes(notice || '') && options.sent) {
+        options.submitted?.delete(options.sent);
+    }
     if (options.stale && options.stale()) {
         return false;
     }
     if (options.unlessBusy && isBusy(root, options.unlessBusy)) {
         return false;
     }
-    // A change the server turned down keeps what was typed in its form, to correct and send again.
-    const notice = response.url ? new URL(response.url, win.location.href).searchParams.get('notice') : null;
-    const sent = REFUSED.includes(notice || '') ? null : options.sent || null;
+    const sent = options.submitted
+        ? (form) => options.submitted.has(form)
+        : (REFUSED.includes(notice || '') ? null : options.sent || null);
     if (!swapIn(root, html, win, options.closing || [], { quiet: options.unlessBusy !== undefined, sent })) {
         throw new Error('task list missing');
     }
@@ -655,6 +696,8 @@ export function initTaskList(doc, win) {
 
     // The forms on their way to the server: a second click on one sends nothing more.
     const inFlight = new WeakSet();
+    // The forms sent and not turned down: no redraw, theirs or another's, keeps their typing.
+    const submitted = new WeakSet();
 
     // Changes post in the background and the list redraws in place; without fetch, the form posts as usual.
     root.addEventListener('submit', (event) => {
@@ -672,6 +715,7 @@ export function initTaskList(doc, win) {
             return;
         }
         inFlight.add(form);
+        submitted.add(form);
         const FormDataClass = win.FormData || FormData;
         const body = new FormDataClass(form, event.submitter);
         // Marking tasks as new closes their panels: reopening one would see the task again.
@@ -684,7 +728,7 @@ export function initTaskList(doc, win) {
         const target = new URL(form.getAttribute('action') || '', win.location.href).href;
         latest++;
         sending++;
-        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form })
+        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form, submitted })
             .finally(() => {
                 sending--;
                 // Settled either way, so a refused change can be corrected and sent again.

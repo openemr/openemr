@@ -57,7 +57,7 @@ final readonly class TaskSweep
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         $clock = ServiceContainer::getClock();
         $logger = ServiceContainer::getLogger();
-        $manager = new TaskManager($store, $list, $dispatcher, $clock);
+        $manager = new TaskManager($store, $list, $dispatcher, $clock, $logger);
         $automation = new TaskAutomation($manager, new TaskSourceRepository($list), $logger);
         $report = (new self($store, $list, $manager, $automation, $dispatcher, $clock, $logger))->run();
         if (array_sum($report) > 0) {

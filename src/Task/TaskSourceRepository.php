@@ -254,9 +254,9 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     }
 
     /** Open tasks of a kind whose source was dealt with, and how each ends. */
-    public function queueIsActive(string $queue): bool
+    public function activeQueue(string $queue): ?string
     {
-        return array_key_exists($queue, $this->list->queues());
+        return $this->list->activeQueueId($queue);
     }
 
     public function abnormalRoutineResultTasks(int $limit): array

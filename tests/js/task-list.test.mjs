@@ -327,7 +327,7 @@ describe('task list', () => {
             <form id="sent"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">${note}</textarea></form>
             <form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="other" /><textarea name="note"></textarea></form>
             <form><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" />
-                <input type="hidden" name="pid" id="task-pid" value="12" /><input type="text" id="task-patient-name" readonly value="Lovelace, Ada" /></form>
+                <input type="hidden" name="pid" id="task-pid" value="12" data-start="12" /><input type="text" id="task-patient-name" readonly value="Lovelace, Ada" /></form>
             <form><input type="hidden" name="action" value="queues" /><input type="checkbox" name="queues[]" value="nursing" checked /><input type="checkbox" name="queues[]" value="lab" /></form>
             <form><input type="hidden" name="action" value="describe" /><input type="hidden" name="uuid" value="${UUID}" /><input type="hidden" name="version" value="${version}" /><textarea name="description">old</textarea></form>
             <input type="checkbox" data-task-check value="${UUID}:${version}" /><input type="checkbox" data-task-check value="other:2" />`;
@@ -356,6 +356,60 @@ describe('task list', () => {
         expect(root.querySelector('[name="description"]').value).toBe('old');
         // A task checked at version 3 is now at 4: left unchecked; one unchanged stays checked.
         expect([...root.querySelectorAll('[data-task-check]')].map((box) => box.checked)).toEqual([false, true]);
+    });
+
+    test('a patient chosen with the same name as the one the page opened with is still kept by id', () => {
+        const form = `<form><input type="hidden" name="action" value="create" /><input type="hidden" name="pid" id="task-pid" value="12" data-start="12" />
+            <input type="text" id="task-patient-name" readonly value="Smith, John" /></form>`;
+        document.body.innerHTML = `<div id="task-list">${form}</div>`;
+        const root = document.getElementById('task-list');
+        root.querySelector('#task-pid').value = '13';
+
+        const drafts = draftsOf(root, null);
+        root.innerHTML = form;
+        applyDrafts(root, drafts);
+
+        expect(root.querySelector('#task-pid').value).toBe('13');
+    });
+
+    test('a note saved while another change redraws the list is not put back as a draft; a refused one is', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '';
+        win.location.href = 'http://x/tasks.php';
+        win.scrollTo = jest.fn();
+        const note = (uuid) => `<form method="post" action="tasks.php" id="n-${uuid}"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${uuid}" /><textarea name="text"></textarea></form>`;
+        const answers = [];
+        win.fetch.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+        document.getElementById('task-list').insertAdjacentHTML('beforeend', note('a') + note('b'));
+        initTaskList(document, win);
+        document.querySelector('#n-a textarea').value = 'Called back';
+        document.querySelector('#n-b textarea').value = 'Left a message';
+        document.getElementById('n-a').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        document.getElementById('n-b').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+        // B's answer, with B turned down, redraws the list while A's is still on its way.
+        answers[1]({ ok: true, url: 'http://x/tasks.php?notice=invalid', text: () => Promise.resolve(`<div id="task-list">${note('a')}${note('b')}</div>`) });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(document.querySelector('#n-a textarea').value).toBe('');
+        expect(document.querySelector('#n-b textarea').value).toBe('Left a message');
+    });
+
+    test("a template's retired queue leaves the queue unchosen until the person picks one or None", () => {
+        document.body.innerHTML = `<select id="tpl"><option value="">Blank</option><option value="4" data-queue="gone">Old</option></select>
+            <select id="task-queue" data-retired="Pick a queue"><option value="">None</option><option value="nursing">n</option></select>`;
+        const picker = document.getElementById('tpl');
+        const queue = document.getElementById('task-queue');
+        picker.value = '4';
+        applyTemplate(picker, document);
+        expect(queue.selectedIndex).toBe(-1);
+        expect(queue.validationMessage).toBe('Pick a queue');
+
+        queue.value = '';
+        queue.dispatchEvent(new Event('change'));
+        expect(queue.validationMessage).toBe('');
+        expect(queue.classList.contains('is-invalid')).toBe(false);
     });
 
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {

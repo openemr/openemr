@@ -52,11 +52,13 @@ final readonly class TaskAutomation
         $opened = 0;
         $closed = 0;
         foreach ($this->sources->sourceSetups() as $setup) {
-            if ($setup->enabled && $setup->queue !== null && !$this->sources->queueIsActive($setup->queue)) {
+            // The queue as Lists names it now: a rename that only changes case keeps the source going.
+            $queue = $setup->queue === null ? null : $this->sources->activeQueue($setup->queue);
+            if ($setup->enabled && $setup->queue !== null && $queue === null) {
                 // Its queue was retired: what arrives waits, unread, until an administrator picks another.
                 $this->logger->warning('Tasks: an automatic task source waits for a queue', ['source' => $setup->kind->value, 'queue' => $setup->queue]);
             } elseif ($setup->enabled) {
-                $opened += $this->open($setup);
+                $opened += $this->open(new TaskSourceSetup($setup->kind, true, $queue));
             }
             // Tasks opened before a source was turned off still close when their work is done.
             foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {

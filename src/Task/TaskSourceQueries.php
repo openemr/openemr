@@ -63,6 +63,6 @@ interface TaskSourceQueries
      */
     public function abnormalRoutineResultTasks(int $limit): array;
 
-    /** Whether a queue is an active one in the Task Queues list. */
-    public function queueIsActive(string $queue): bool;
+    /** The active queue's id as Lists has it now (Providers renamed providers, say), or null when it's retired. */
+    public function activeQueue(string $queue): ?string;
 }

@@ -140,7 +140,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 t.owner_type IS NOT NULL
                 AND t.code = 'fulfill'
                 AND t.focus_type = 'ServiceRequest'
-                AND t.part_of_uuid IS NULL
+                AND COALESCE(t.priority, '') = 'stat'
                 AND EXISTS (
                     SELECT 1 FROM transactions AS rt
                     WHERE rt.uuid = t.focus_uuid
@@ -575,6 +575,19 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     }
 
     /** The active Task Queues list options, by option_id. */
+    public function activeQueueId(string $queue): ?string
+    {
+        if ($queue === '') {
+            return null;
+        }
+        $record = QueryUtils::querySingleRow(
+            'SELECT option_id FROM list_options WHERE list_id = ? AND activity = 1 AND option_id = ? ORDER BY seq LIMIT 1',
+            [self::QUEUE_LIST, $queue]
+        );
+        $id = is_array($record) ? ($record['option_id'] ?? null) : null;
+        return is_string($id) && $id !== '' && mb_strlen($id) <= TaskFilter::QUEUE_MAX ? $id : null;
+    }
+
     public function queues(): array
     {
         $queues = [];

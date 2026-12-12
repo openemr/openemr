@@ -32,7 +32,7 @@ use OpenEMR\Task\TaskSourceRepository;
 $list = new TaskRepository();
 $controller = new TaskListController(
     $list,
-    new TaskManager(new TaskService(), $list, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), ServiceContainer::getClock()),
+    new TaskManager(new TaskService(), $list, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), ServiceContainer::getClock(), ServiceContainer::getLogger()),
     $list,
     new TaskSourceRepository($list),
     $list,
