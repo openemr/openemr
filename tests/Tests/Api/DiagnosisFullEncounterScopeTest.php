@@ -188,6 +188,21 @@ final class DiagnosisFullEncounterScopeTest extends TestCase
      */
     private function openEncounter(string $token): void
     {
+        // encounter_top.php opens only an encounter the patient has (EncounterSensitivityGuard).
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO `patient_data` (`pid`, `fname`, `lname`)
+            VALUES (?, 'Fixture', 'Scope')
+            SQL,
+            [self::PATIENT],
+        );
+        QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO `form_encounter` (`date`, `pid`, `encounter`)
+            VALUES (NOW(), ?, ?)
+            SQL,
+            [self::PATIENT, self::ENCOUNTER],
+        );
         $opened = $this->http->get($this->baseUrl . '/interface/patient_file/encounter/encounter_top.php?' . http_build_query(['set_pid' => self::PATIENT, 'set_encounter' => self::ENCOUNTER, 'csrf_token_form' => $token]));
         self::assertSame(Response::HTTP_OK, $opened->getStatusCode(), 'the encounter opens');
     }
@@ -251,6 +266,8 @@ final class DiagnosisFullEncounterScopeTest extends TestCase
         foreach ([self::PATIENT, self::OTHER_PATIENT] as $pid) {
             QueryUtils::sqlStatementThrowException('DELETE FROM `billing` WHERE `pid` = ?', [$pid]);
             QueryUtils::sqlStatementThrowException('DELETE FROM `forms` WHERE `pid` = ?', [$pid]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `form_encounter` WHERE `pid` = ?', [$pid]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_data` WHERE `pid` = ?', [$pid]);
         }
     }
 
