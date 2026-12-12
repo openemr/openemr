@@ -27,6 +27,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -189,14 +190,28 @@ final class DocumentEmailAttachmentTest extends TestCase
     private function ensureCouchdbReadyOrSkip(): void
     {
         $this->configureCouchdbFromComposeEnv();
-        $couch = new CouchDB();
-        if (!$couch->check_connection()) {
+        try {
+            $couch = new CouchDB();
+            $reachable = $couch->check_connection();
+        } catch (\Throwable $e) {
+            // DNS / TLS / warning-to-exception failures (common on CI stacks without CouchDB).
+            self::markTestSkipped(
+                'CouchDB is not reachable: ' . $e->getMessage()
+            );
+        }
+        if (!$reachable) {
             self::markTestSkipped(
                 'CouchDB is not reachable (configure OPENEMR_SETTING_couchdb_* or use the easy compose stack).'
             );
         }
-        // createDB() is idempotent enough for tests: success or "already exists".
-        $couch->createDB();
+        try {
+            // createDB() is idempotent enough for tests: success or "already exists".
+            $couch->createDB();
+        } catch (\Throwable $e) {
+            self::markTestSkipped(
+                'CouchDB database could not be prepared: ' . $e->getMessage()
+            );
+        }
     }
 
     /**
@@ -214,6 +229,7 @@ final class DocumentEmailAttachmentTest extends TestCase
         ];
     }
 
+    #[IgnoreDeprecations]
     #[DataProvider('storageEncryptionProvider')]
     public function testResolvedAttachmentIsPlaintextInMemory(
         int $storageMethod,
