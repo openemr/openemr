@@ -615,16 +615,14 @@ trait FhirObservationTrait
     {
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
-        if (!empty($mappedRecords)) {
-            foreach ($mappedRecords as $record) {
-                $resourcePath = $record['resource_path'] ?? '';
-                $code = $this->getCodeFromResourcePath($resourcePath);
-                if (empty($code)) {
-                    // TODO: @adunsulag handle this exception
-                    continue;
-                }
-                $codeMappings[$code] = $record['uuid'];
+        foreach ($mappedRecords as $record) {
+            $resourcePath = $record['resource_path'] ?? '';
+            $code = $this->getCodeFromResourcePath($resourcePath);
+            if (empty($code)) {
+                // TODO: @adunsulag handle this exception
+                continue;
             }
+            $codeMappings[$code] = $record['uuid'];
         }
         return $codeMappings;
     }

@@ -131,10 +131,8 @@ if (isset($mode)) {
             }
         }
 
-        if (!empty($sql)) {
-            foreach ($sql as $q) {
-                QueryUtils::sqlStatementThrowException($q);
-            }
+        foreach ($sql as $q) {
+            QueryUtils::sqlStatementThrowException($q);
         }
 
     // Save NDC fields, if present.

@@ -633,9 +633,6 @@ function markTaxes($taxrates): void
 {
     global $taxes;
     $arates = explode(':', (string) $taxrates);
-    if (empty($arates)) {
-        return;
-    }
     foreach ($arates as $value) {
         if (!empty($taxes[$value])) {
             $taxes[$value][2] = '1';
