@@ -458,6 +458,33 @@ describe('task list', () => {
         expect(document.querySelector('#n textarea').value).toBe('');
     });
 
+    test('a refused new task does not overwrite typing begun in the redrawn form', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '';
+        win.location.href = 'http://x/tasks.php';
+        win.scrollTo = jest.fn();
+        const forms = `<form method="post" action="tasks.php" id="c"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
+            <form method="post" action="tasks.php" id="n"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="b" /><textarea name="text"></textarea></form>`;
+        const answers = [];
+        win.fetch.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+        document.getElementById('task-list').insertAdjacentHTML('beforeend', forms);
+        initTaskList(document, win);
+        document.querySelector('#c [name="title"]').value = 'Call the lab';
+        document.querySelector('#n textarea').value = 'Left a message';
+        document.getElementById('c').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        document.getElementById('n').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        answers[1]({ ok: true, url: 'http://x/tasks.php?notice=saved', text: () => Promise.resolve(`<div id="task-list">${forms}</div>`) });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        document.querySelector('#c [name="title"]').value = 'Fax the referral';
+
+        answers[0]({ ok: true, url: 'http://x/tasks.php?notice=invalid', text: () => Promise.resolve(
+            `<div id="task-list"><div class="alert alert-danger" role="alert">Not saved</div>${forms}</div>`) });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(document.querySelector('#c [name="title"]').value).toBe('Fax the referral');
+        expect(document.querySelector('#task-list > .alert').textContent).toBe('Not saved');
+    });
+
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');

@@ -171,7 +171,7 @@ export function draftsOf(root, sent) {
         if (skip(form) || !KEPT_FORMS.includes(action)) {
             return;
         }
-        const key = action + '|' + hiddenValue(form, 'uuid');
+        const key = draftKey(form);
         form.querySelectorAll('input, textarea, select').forEach((field) => {
             if (!field.name || field.type === 'hidden') {
                 return;
@@ -217,7 +217,7 @@ export function applyDrafts(container, drafts) {
         if (!KEPT_FORMS.includes(action)) {
             return;
         }
-        const key = action + '|' + hiddenValue(form, 'uuid');
+        const key = draftKey(form);
         drafts.fields.filter((draft) => draft.form === key).forEach((draft) => {
             if (draft.name.startsWith('#')) {
                 const field = form.querySelector(draft.name);
@@ -245,6 +245,16 @@ export function applyDrafts(container, drafts) {
             box.checked = true;
         }
     });
+}
+
+/**
+ * Which form a draft belongs to, matched again after a redraw: its action and task.
+ *
+ * @param {HTMLFormElement} form
+ * @returns {string}
+ */
+function draftKey(form) {
+    return hiddenValue(form, 'action') + '|' + hiddenValue(form, 'uuid');
 }
 
 /**
@@ -640,6 +650,7 @@ function enhanceSelects(root, win) {
  *   dropped; the form whose change this is; and the forms sent and not turned down, from which
  *   this answer takes the sent form back out if the server turned it down; and what was typed in
  *   the sent form, to put back if the server turned it down after a newer change redrew the list
+ *   and no one has typed in its replacement since
  * @returns {Promise<boolean>} whether the list was put in place
  */
 async function refreshFrom(root, win, url, init, options = {}) {
@@ -660,7 +671,9 @@ async function refreshFrom(root, win, url, init, options = {}) {
         // A refusal a newer change overtook still reaches the person: its notice shows, and what was
         // typed goes back into its form if a redraw has replaced it meanwhile.
         if (refused) {
-            if (options.typed && options.sent.isConnected === false) {
+            // Only into a form left untouched since: newer typing there wins over the refused change.
+            const key = draftKey(options.sent);
+            if (options.typed && options.sent.isConnected === false && !draftsOf(root, null).fields.some((field) => field.form === key)) {
                 applyDrafts(root, options.typed);
             }
             showRefusal(root, html, win);
