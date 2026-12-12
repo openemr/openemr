@@ -1857,13 +1857,13 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/vitals/growthchart/chart.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Binary operation "/" between mixed and mixed results in an error\\.$#',
-    'count' => 2,
+    'message' => '#^Binary operation "/" between mixed and 2\\.54 results in an error\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/growthchart/chart.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Binary operation "\\*" between mixed and 0\\.393701 results in an error\\.$#',
-    'count' => 1,
+    'message' => '#^Binary operation "/" between mixed and mixed results in an error\\.$#',
+    'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/vitals/growthchart/chart.php',
 ];
 $ignoreErrors[] = [
