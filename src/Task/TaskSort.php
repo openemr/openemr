@@ -32,7 +32,7 @@ enum TaskSort: string
     {
         return 'ORDER BY ' . match ($this) {
             self::Priority => "CASE t.priority WHEN 'stat' THEN 0 WHEN 'asap' THEN 1 WHEN 'urgent' THEN 2 ELSE 3 END,"
-                . ' t.due_date IS NULL, t.due_date, t.id',
+                . ' t.due_date IS NULL, t.due_date, t.authored_on IS NULL, t.authored_on, t.id',
             self::Due => 't.due_date IS NULL, t.due_date, t.id',
             self::Updated => 't.last_modified DESC, t.id DESC',
             self::Created => 't.authored_on DESC, t.id DESC',

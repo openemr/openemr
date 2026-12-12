@@ -43,6 +43,14 @@ final class TaskChangesTest extends TestCase
         ];
     }
 
+    /** A change to how often a task repeats is history too; an unchanged one isn't. */
+    #[Test]
+    public function aRecurrenceChangeIsKept(): void
+    {
+        self::assertSame(['recurrence' => [null, 'daily']], TaskChanges::between(self::stored(), ['recurrence' => 'daily']));
+        self::assertSame([], TaskChanges::between(self::stored() + ['recurrence' => 'daily'], ['recurrence' => 'daily']));
+    }
+
     #[Test]
     public function onlyTheColumnsTheUpdateWritesAreCompared(): void
     {

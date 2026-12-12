@@ -522,7 +522,8 @@ final class TaskRepositoryTest extends TestCase
         $record = $this->service->getOne($uuid);
         self::assertIsArray($record);
         self::assertIsArray($record['notes']);
-        self::assertCount(5, $record['notes'], 'search reads the notes with the task');
+        // Task.note carries notes only, so search reads those and leaves the change history behind.
+        self::assertSame(['note'], array_column($record['notes'], 'kind'), 'search reads only the notes with the task');
         self::assertSame(TaskStatus::Accepted, $this->repository->task($uuid)?->status);
     }
 

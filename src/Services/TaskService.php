@@ -117,7 +117,7 @@ class TaskService extends BaseService implements TaskStore
                     $where->getBoundValues()
                 );
                 $ids = array_map(static fn(array $row): mixed => $row['id'] ?? null, $records);
-                return [$records, array_map(static fn(string $table): array => self::parametersOf($table, $ids), self::PARAMETER_TABLES), self::notesOf($ids)];
+                return [$records, array_map(static fn(string $table): array => self::parametersOf($table, $ids), self::PARAMETER_TABLES), self::notesOf($ids, 'note')];
             });
             foreach ($records as $row) {
                 $record = [];
@@ -294,17 +294,19 @@ class TaskService extends BaseService implements TaskStore
      * The notes and changes of these tasks, oldest first, by task id, each with its author's uuid and name.
      *
      * @param array<mixed> $taskIds
+     * @param ?string      $kind    only entries of this kind, such as 'note' for Task.note; null for all
      * @return array<int, list<array{id: int, created: string, kind: string, old_value: ?string, new_value: ?string, text: ?string, author_id: ?int, author_uuid: ?string, author_name: ?string}>>
      */
-    public static function notesOf(array $taskIds): array
+    public static function notesOf(array $taskIds, ?string $kind = null): array
     {
         $ids = array_values(array_unique(array_map(intval(...), array_filter($taskIds, is_numeric(...)))));
         if ($ids === []) {
             return [];
         }
         $records = QueryUtils::fetchRecords(
-            self::NOTE_SELECT . ' WHERE n.task_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY n.task_id, n.id',
-            $ids
+            self::NOTE_SELECT . ' WHERE n.task_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+                . ($kind === null ? '' : ' AND n.kind = ?') . ' ORDER BY n.task_id, n.id',
+            $kind === null ? $ids : [...$ids, $kind]
         );
         $text = static fn(mixed $value): ?string => is_string($value) && $value !== '' ? $value : null;
         $byTask = [];

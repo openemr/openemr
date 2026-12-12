@@ -124,6 +124,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 )
             )
             AND t.due_date IS NOT NULL
+            -- Snoozed, it waits: moved now, it would leave its owner without reaching the next inbox.
+            AND (t.snoozed_until IS NULL OR t.snoozed_until <= ?)
             AND s.escalate_after_hours IS NOT NULL
             AND TIMESTAMPADD(
                 HOUR,
@@ -138,7 +140,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             -- A referral's own task keeps its recipient: the referral names who does the work.
             AND NOT (
                 t.owner_type IS NOT NULL
-                AND t.code = 'fulfill'
+                AND COALESCE(t.code, '') = 'fulfill'
                 AND t.focus_type = 'ServiceRequest'
                 AND COALESCE(t.priority, '') = 'stat'
                 AND EXISTS (
@@ -788,7 +790,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     public function dueForEscalation(\DateTimeImmutable $now, int $limit): array
     {
         $escalations = [];
-        $records = QueryUtils::fetchRecords(self::DUE_FOR_ESCALATION . ' LIMIT ' . max(1, $limit), [$now->format(self::DB_FORMAT)]);
+        $records = QueryUtils::fetchRecords(self::DUE_FOR_ESCALATION . ' LIMIT ' . max(1, $limit), [$now->format(self::DB_FORMAT), $now->format(self::DB_FORMAT)]);
         foreach ($records as $record) {
             $uuid = $record['uuid'] ?? null;
             $queue = $record['queue'] ?? null;

@@ -405,6 +405,22 @@ describe('task list', () => {
         expect(queue.validationMessage).toBe('Pick a queue');
     });
 
+    test('a person chosen in a draft who is no longer offered leaves the list unchosen', () => {
+        const form = (people) => `<form><input type="hidden" name="action" value="create" />
+            <select id="task-owner" name="owner" data-retired="Choose again"><option value="">Me</option>${people}</select></form>`;
+        document.body.innerHTML = `<div id="task-list">${form('<option value="8">Nora</option>')}</div>`;
+        const root = document.getElementById('task-list');
+        root.querySelector('#task-owner').value = '8';
+
+        const drafts = draftsOf(root, null);
+        root.innerHTML = form('');
+        applyDrafts(root, drafts);
+
+        const owner = root.querySelector('#task-owner');
+        expect(owner.selectedIndex).toBe(-1);
+        expect(owner.validationMessage).toBe('Choose again');
+    });
+
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');

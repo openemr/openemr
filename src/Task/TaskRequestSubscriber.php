@@ -46,6 +46,9 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
     /** Opens the task, or finds the one the key has; a refusal is told back on the event. */
     public function onRequested(TaskRequestedEvent $event): void
     {
+        // Each dispatch gets its own answer: none left over from an earlier one with the same event.
+        $event->taskUuid = null;
+        $event->refusal = null;
         // Turned off, no task is opened; the module hears why. Closing one still works, so a module
         // can tidy up what it opened before.
         if ($this->enabled !== null && !($this->enabled)()) {

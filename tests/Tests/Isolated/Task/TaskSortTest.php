@@ -23,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 final class TaskSortTest extends TestCase
 {
+    /** Every order ends on the id, puts what it sorts by missing last, and breaks ties as it says. */
     #[Test]
     public function eachOrderIsStableAndPutsTheTasksWithoutItLast(): void
     {
@@ -37,5 +38,6 @@ final class TaskSortTest extends TestCase
         self::assertStringStartsWith('ORDER BY p.lname IS NULL', $orders['patient'], 'office work last');
         self::assertStringContainsString('t.last_modified DESC', $orders['updated']);
         self::assertStringContainsString('t.authored_on DESC', $orders['created']);
+        self::assertStringEndsWith('t.due_date, t.authored_on IS NULL, t.authored_on, t.id', $orders['priority'], 'equal due dates: the oldest first');
     }
 }

@@ -16,8 +16,9 @@
     {% for entry in entries %}
         <li class="mb-1">
             <span class="text-muted">{{ entry.at|date('Y-m-d H:i:s')|oeFormatDateTime|text }}</span>
-            {# A change OpenEMR made on its own keeps why as an OpenEMR\Task\TaskAutoReason code. #}
-            {% set auto = entry.text is not null and entry.text starts with 'openemr:' %}
+            {# A change OpenEMR made on its own (no author) keeps why as an OpenEMR\Task\TaskAutoReason code;
+               a person's reason is shown as they wrote it, whatever it starts with. #}
+            {% set auto = entry.author is null and entry.text is not null and entry.text starts with 'openemr:' %}
             {% if entry.author is not null %}<strong>{{ entry.author|text }}</strong>{% elseif auto %}<strong>{{ 'OpenEMR'|xlt }}</strong>{% endif %}
             {% if entry.kind == 'note' %}
                 {{ 'wrote'|xlt }}: {{ entry.text|text|nl2br }}
@@ -41,6 +42,10 @@
                 {% endif %}
             {% elseif entry.kind == 'description' %}
                 {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.text is null ? 'none'|xlt : entry.text|text|nl2br }}
+            {% elseif entry.kind == 'recurrence' %}
+                {{ 'changed how often it repeats'|xlt }}:
+                {{ entry.oldValue is null ? 'does not repeat'|xlt : task.recurrenceLabel(entry.oldValue) }} &rarr;
+                {{ entry.newValue is null ? 'does not repeat'|xlt : task.recurrenceLabel(entry.newValue) }}
             {% elseif entry.kind == 'queue' %}
                 {{ 'moved it'|xlt }}: {{ entry.oldValue is null ? 'no queue'|xlt : entry.oldValue|text }} &rarr; {{ entry.newValue is null ? 'no queue'|xlt : entry.newValue|text }}
             {% else %}

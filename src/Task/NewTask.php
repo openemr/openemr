@@ -41,6 +41,11 @@ final readonly class NewTask
         public ?string $focusUuid = null,
         public ?TaskRecurrence $recurrence = null,
     ) {
+        // A datetime column holds the years 1000 to 9999; outside them the date would be lost.
+        $year = $due === null ? null : (int)$due->format('Y');
+        if ($year !== null && ($year < 1000 || $year > 9999)) {
+            throw new \DomainException('A task due date is between the years 1000 and 9999');
+        }
         if (trim($description) === '') {
             throw new \DomainException('A task needs a description of the work');
         }

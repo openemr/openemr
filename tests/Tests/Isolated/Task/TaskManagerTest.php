@@ -195,6 +195,19 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Resume, $this->me, self::everything(), 3, null));
     }
 
+    /** Put back while snoozed, a task wakes, so the queue's members see it in their inbox to take. */
+    #[Test]
+    public function aSnoozedTaskPutBackWakes(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, snoozedUntil: new \DateTimeImmutable('2026-12-20 00:00:00')));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, self::callback(static fn(array $fields): bool => array_key_exists('snoozed_until', $fields)
+                && $fields['snoozed_until'] === null && $fields['owner_uuid'] === null && $fields['queue'] === 'nursing'))
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+    }
+
     /** A repeating task made part of another later (through the API) gets no standalone copy. */
     #[Test]
     public function aRepeatingTaskMadePartOfAnotherHasNoNextCopy(): void

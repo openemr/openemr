@@ -222,6 +222,40 @@ final class TaskAutomationTest extends TestCase
         self::assertSame('Tasks are turned off', $refused->refusal);
     }
 
+    /** The same event dispatched again gets that dispatch's answer, with nothing left from the first. */
+    #[Test]
+    public function aRequestDispatchedAgainGetsOnlyItsOwnAnswer(): void
+    {
+        $on = false;
+        $this->tasks->method('insert')->willReturn(self::TASK);
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation, static function () use (&$on): bool {
+            return $on;
+        }));
+        $event = new TaskRequestedEvent('weno:refill:8812', new NewTask('Refill request', 7, queue: 'records'));
+
+        $dispatcher->dispatch($event, TaskRequestedEvent::EVENT_NAME);
+        self::assertSame('Tasks are turned off', $event->refusal);
+        $on = true;
+        $again = $dispatcher->dispatch($event, TaskRequestedEvent::EVENT_NAME);
+        self::assertSame([self::TASK, null], [$again->taskUuid, $again->refusal]);
+    }
+
+    /** A due date a datetime column can't hold (before 1000, after 9999) is refused, not stored as a zero date. */
+    #[Test]
+    public function aDueDateOutOfRangeIsRefused(): void
+    {
+        foreach ([new \DateTimeImmutable('0999-12-31'), (new \DateTimeImmutable('9999-12-31'))->modify('+1 day')] as $due) {
+            try {
+                new NewTask('Call back', 7, due: $due);
+                self::fail('Accepted ' . $due->format('Y-m-d'));
+            } catch (\DomainException) {
+                self::addToAssertionCount(1);
+            }
+        }
+        self::assertSame('9999-12-31', (new NewTask('Call back', 7, due: new \DateTimeImmutable('9999-12-31')))->due?->format('Y-m-d'));
+    }
+
     /** A failure after the module's task was stored (a listener told of it, say) gives the module its task, not a refusal. */
     #[Test]
     public function aFailureAfterTheTaskIsStoredStillGivesTheModuleItsTask(): void

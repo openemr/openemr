@@ -222,6 +222,10 @@ final readonly class TaskManager implements TaskCommands
         if ($owner === null && in_array($task->status, [TaskStatus::Accepted, TaskStatus::InProgress, TaskStatus::OnHold], true)) {
             $fields['status'] = TaskStatus::Requested->value;
             $fields['status_reason'] = null;
+            // Awake, too: snoozed, the queue's members wouldn't see it in their inbox to take it.
+            if ($task->snoozedUntil !== null) {
+                $fields['snoozed_until'] = null;
+            }
         }
         return $this->update($task, $fields, $actor, $version, self::text($reason));
     }
@@ -548,7 +552,8 @@ final readonly class TaskManager implements TaskCommands
         // The sweep's escalation describes this occurrence's lateness, not the series: the copy gets
         // the priority, queue and owner the task had before it, and keeps any a person set.
         $base = $this->list->beforeEscalation($closed->uuid);
-        $priority = array_key_exists('priority', $base) ? (TaskPriority::tryFrom($base['priority'] ?? '') ?? $closed->priority) : $closed->priority;
+        // An escalation from no priority at all started from Routine, as the sweep reads it.
+        $priority = array_key_exists('priority', $base) ? (TaskPriority::tryFrom($base['priority'] ?? '') ?? TaskPriority::Routine) : $closed->priority;
         $queue = array_key_exists('queue', $base) ? $base['queue'] : $closed->queue;
         $ownerUserId = array_key_exists('ownerUserId', $base) ? $base['ownerUserId'] : $closed->ownerUserId;
         $owner = $ownerUserId === null ? null : $this->list->actor($ownerUserId);

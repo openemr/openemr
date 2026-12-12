@@ -220,7 +220,7 @@ export function applyDrafts(container, drafts) {
             if (draft.name.startsWith('#')) {
                 const field = form.querySelector(draft.name);
                 if (field && draft.unresolved) {
-                    chooseQueue(field, null);
+                    chooseOption(field, null);
                 } else if (field) {
                     field.value = draft.value;
                 }
@@ -232,7 +232,13 @@ export function applyDrafts(container, drafts) {
                 return;
             }
             if (draft.checked === undefined) {
-                field.value = draft.value;
+                // A choice no longer offered (someone who left, a queue retired) isn't swapped for
+                // the list's first option: the list waits for the person to choose again.
+                if (field.tagName === 'SELECT' && ![...field.options].some((option) => option.value === draft.value)) {
+                    chooseOption(field, null);
+                } else {
+                    field.value = draft.value;
+                }
             } else {
                 field.checked = draft.checked;
             }
@@ -566,7 +572,7 @@ export function applyTemplate(picker, doc) {
     };
     set('task-description', chosen.dataset.description || '');
     set('task-priority', chosen.dataset.priority || 'routine');
-    chooseQueue(doc.getElementById('task-queue'), chosen.dataset.queue || '');
+    chooseOption(doc.getElementById('task-queue'), chosen.dataset.queue || '');
     set('task-recurrence', chosen.dataset.recurrence || '');
     const days = chosen.dataset.dueDays;
     set('task-due', days === undefined || days === '' ? '' : dayAfter(new Date(), Number(days)));
@@ -594,14 +600,15 @@ export function holdButtons(root) {
 }
 
 /**
- * Sets the new task form's queue to a template's. A queue retired since the template was saved
- * isn't offered: the list is left with nothing chosen and the form won't send until the person
- * picks a queue or None, rather than the task quietly going to its creator.
+ * Chooses an option in a list of the new task form, such as a template's queue. One no longer
+ * offered (a queue retired since the template was saved, a person who left) isn't swapped for
+ * another: the list is left with nothing chosen and the form won't send until the person chooses,
+ * rather than the task quietly going to its creator.
  *
- * @param {HTMLSelectElement|null} queue the form's queue list
- * @param {?string} wanted the template's queue id, '' for none, or null for one known to be retired
+ * @param {HTMLSelectElement|null} queue the list
+ * @param {?string} wanted the option's value, '' for none, or null for one known to be gone
  */
-function chooseQueue(queue, wanted) {
+function chooseOption(queue, wanted) {
     if (!queue) {
         return;
     }
@@ -616,7 +623,7 @@ function chooseQueue(queue, wanted) {
         return;
     }
     queue.selectedIndex = -1;
-    queue.setCustomValidity?.(queue.dataset.retired || 'Choose a queue');
+    queue.setCustomValidity?.(queue.dataset.retired || 'Choose again');
     queue.classList.add('is-invalid');
     queue.addEventListener('change', settle, { once: true });
 }

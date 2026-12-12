@@ -261,11 +261,6 @@ INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('res
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('patient-request', 0, 'records', 0);
 #EndIf
 
--- Registered once its tables exist, so a background run can't start the sweep before them.
-#IfNotRow background_services name Task_Sweep
-INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
-#EndIf
-
 #IfMissingColumn task snoozed_until
 ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.start: the task stays out of inboxes until then (snoozed); NULL: not snoozed';
 #EndIf
@@ -302,4 +297,9 @@ CREATE TABLE `task_template` (
   `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether it is offered',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
+#EndIf
+
+-- Registered after every task table and column it reads, so a background run can't start the sweep before them.
+#IfNotRow background_services name Task_Sweep
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
 #EndIf

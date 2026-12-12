@@ -66,7 +66,10 @@
                     <label for="source-queue-{{ source.kind.value|attr }}">
                         {{ source.kind.value == 'result' ? 'Queue when the ordering provider is not a user here'|xlt : 'Queue'|xlt }}
                     </label>
-                    <select class="form-control" id="source-queue-{{ source.kind.value|attr }}" name="queue">
+                    {# A queue retired since is shown, not silently swapped for None: the form waits for a choice. #}
+                    {% set gone = source.queue is not null and queues|keys|filter(k => (k ~ '') is same as(source.queue))|length == 0 %}
+                    <select class="form-control" id="source-queue-{{ source.kind.value|attr }}" name="queue"{% if gone %} required{% endif %}>
+                        {% if gone %}<option value="" disabled selected>{{ 'No longer in use'|xlt }}: {{ source.queue|text }}</option>{% endif %}
                         <option value="">{{ 'None'|xlt }}</option>
                         {% for id, title in queues %}
                             <option value="{{ id|attr }}"{% if (id ~ '') is same as(source.queue) %} selected{% endif %}>{{ title|text }}</option>
@@ -119,7 +122,9 @@
                     </div>
                     <div class="form-group col-sm-6">
                         <label for="escalate-to-{{ loop.index|attr }}">{{ 'Then move to'|xlt }}</label>
-                        <select class="form-control" id="escalate-to-{{ loop.index|attr }}" name="escalate_to">
+                        {% set gone = setup.escalateTo is not null and queues|keys|filter(k => (k ~ '') is same as(setup.escalateTo))|length == 0 %}
+                        <select class="form-control" id="escalate-to-{{ loop.index|attr }}" name="escalate_to"{% if gone %} required{% endif %}>
+                            {% if gone %}<option value="" disabled selected>{{ 'No longer in use'|xlt }}: {{ setup.escalateTo|text }}</option>{% endif %}
                             <option value="">{{ 'Stay in this queue'|xlt }}</option>
                             {% for id, title in queues %}
                                 {% if (id ~ '') is not same as(setup.queue) %}
@@ -158,7 +163,9 @@
         </div>
         <div class="form-group col-md-2 mb-1">
             <label class="small mb-0" for="tpl-queue-{{ key|attr }}">{{ 'Queue'|xlt }}</label>
-            <select class="form-control form-control-sm" id="tpl-queue-{{ key|attr }}" name="queue">
+            {% set gone = template and template.queue is not null and queues|keys|filter(k => (k ~ '') is same as(template.queue))|length == 0 %}
+            <select class="form-control form-control-sm" id="tpl-queue-{{ key|attr }}" name="queue"{% if gone %} required{% endif %}>
+                {% if gone %}<option value="" disabled selected>{{ 'No longer in use'|xlt }}: {{ template.queue|text }}</option>{% endif %}
                 <option value="">{{ 'None'|xlt }}</option>
                 {% for id, title in queues %}
                     <option value="{{ id|attr }}"{% if template and (id ~ '') is same as(template.queue) %} selected{% endif %}>{{ title|text }}</option>

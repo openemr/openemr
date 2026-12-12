@@ -138,7 +138,7 @@
         <div class="form-row">
             <div class="form-group col-md-3">
                 <label for="task-owner">{{ 'Assign to'|xlt }}</label>
-                <select class="form-control task-select" id="task-owner" name="owner">
+                <select class="form-control task-select" id="task-owner" name="owner" data-retired="{{ 'The person chosen before is no longer offered. Choose again.'|xla }}">
                     {# Left blank, the task goes to the queue chosen, or with none, to whoever creates it. #}
                     <option value="" selected>{{ 'Me, or the queue'|xlt }}</option>
                     {% for id, name in owners %}
@@ -380,7 +380,7 @@
                     {% endif %}
                 {% endfor %}
                 {# A queue retired in Lists keeps its name on the task, but nothing can be put back in it. #}
-                {% if row.canPutBack and row.queue in queues|keys and access.mayChange(row.patientId) %}
+                {% if row.canPutBack and queues|keys|filter(k => (k ~ '') is same as(row.queue))|length > 0 and access.mayChange(row.patientId) %}
                     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
                         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
                         <input type="hidden" name="action" value="putback" />
