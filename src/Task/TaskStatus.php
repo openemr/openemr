@@ -53,4 +53,15 @@ enum TaskStatus: string
             array_filter(self::cases(), static fn(self $status): bool => $status->isOpen())
         ));
     }
+
+    /**
+     * The statuses of work that is over: done, turned down, cancelled or failed. Not a draft, which
+     * isn't work yet, nor a task entered in error.
+     *
+     * @return list<string>
+     */
+    public static function finishedValues(): array
+    {
+        return [self::Completed->value, self::Cancelled->value, self::Rejected->value, self::Failed->value];
+    }
 }

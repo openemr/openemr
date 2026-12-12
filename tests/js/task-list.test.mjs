@@ -20,7 +20,7 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyTemplate, chartPath, dayAfter, detailUrl, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, dayAfter, detailUrl, draftsOf, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 
@@ -320,6 +320,45 @@ describe('task list', () => {
         expect(swapIn(root, fresh, win, [UUID])).toBe(true);
         expect(root.querySelector('[data-task-detail="' + UUID + '"]').classList.contains('show')).toBe(false);
         expect(swapIn(root, '<p>Signed out</p>', win)).toBe(false);
+    });
+
+    test('a redraw keeps typing in other forms and the tasks checked, but not the form just sent', () => {
+        document.body.innerHTML = `<div id="task-list">
+            <form id="sent"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">sent text</textarea></form>
+            <form id="draft"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
+            <input type="checkbox" data-task-check value="${UUID}:3" /></div>`;
+        const root = document.getElementById('task-list');
+        root.querySelector('#draft [name="title"]').value = 'Call the lab';
+        root.querySelector('[data-task-check]').checked = true;
+
+        const drafts = draftsOf(root, root.querySelector('#sent'));
+        root.innerHTML = `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note"></textarea></form>
+            <form><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
+            <input type="checkbox" data-task-check value="${UUID}:4" />`;
+        applyDrafts(root, drafts);
+
+        expect(root.querySelector('[name="title"]').value).toBe('Call the lab');
+        expect(root.querySelector('[name="note"]').value).toBe('');
+        expect(root.querySelector('[data-task-check]').checked).toBe(true);
+    });
+
+    test('a panel reopened by a redraw takes the New mark off its row once it loads', async () => {
+        document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
+        const root = document.getElementById('task-list');
+        const win = fakeWindow();
+        win.scrollTo = jest.fn();
+        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<p>History</p>') });
+        const fresh = `<html><body><div id="task-list"><table><tbody>
+            <tr class="font-weight-bold" data-task-row="${UUID}" data-task-new><td><span data-task-new-badge>New</span></td></tr>
+            <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}"></div></td></tr></tbody></table></div></body></html>`;
+
+        swapIn(root, fresh, win, [], { quiet: true });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const row = root.querySelector('[data-task-row="' + UUID + '"]');
+        expect(row.hasAttribute('data-task-new')).toBe(false);
+        expect(row.querySelector('[data-task-new-badge]')).toBeNull();
+        expect(win.fetch.mock.calls[0][0]).toContain('skip_timeout_reset=1');
     });
 
     test("a task's panel is asked for with the list's view, so its forms post back to it", () => {

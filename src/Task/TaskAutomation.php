@@ -77,21 +77,46 @@ final readonly class TaskAutomation
     public function request(string $key, NewTask $task): string
     {
         self::checkModuleKey($key);
-        // createFor() finds the key's task, or the one a request alongside this one just stored.
-        return $this->manager->createFor($task, $key);
+        try {
+            // createFor() finds the key's task, or the one a request alongside this one just stored.
+            return $this->manager->createFor($task, $key);
+        } catch (\DomainException $e) {
+            // A listener told of the new task can fail after it was stored: the task is open, so the
+            // module gets it, not a refusal.
+            $uuid = $this->sources->taskForSource($key);
+            if ($uuid === null) {
+                throw $e;
+            }
+            $this->logger->warning('Tasks: a listener failed after a module\'s task was opened', ['key' => $key, 'exception' => $e]);
+            return $uuid;
+        }
     }
 
     /**
      * Closes the task a module's key has, when it is still open: done, or cancelled, failed...
      * False when there is none to close.
      *
+     * With $repeat false (tasks turned off), a repeating task's next occurrence waits for the sweep.
+     *
      * @throws \DomainException for a key that isn't a module's
      */
-    public function resolve(string $key, TaskStatus $status): bool
+    public function resolve(string $key, TaskStatus $status, bool $repeat = true): bool
     {
         self::checkModuleKey($key);
         $uuid = $this->sources->taskForSource($key);
-        return $uuid !== null && $this->manager->closeFor($uuid, $status, TaskAutoReason::SourceResolved);
+        if ($uuid === null) {
+            return false;
+        }
+        try {
+            return $this->manager->closeFor($uuid, $status, TaskAutoReason::SourceResolved, $repeat);
+        } catch (\DomainException $e) {
+            // A listener told of the change can fail after it was stored: the task is closed.
+            if ($this->manager->isOpen($uuid) !== false) {
+                throw $e;
+            }
+            $this->logger->warning('Tasks: a listener failed after a module\'s task was closed', ['key' => $key, 'exception' => $e]);
+            return true;
+        }
     }
 
     /** Opens a task for each new record of a source, then moves its cursor past them. */

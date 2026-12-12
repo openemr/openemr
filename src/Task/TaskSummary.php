@@ -80,13 +80,14 @@ final readonly class TaskSummary
      */
     public function canReturnToRequester(): bool
     {
-        return $this->status->isOpen() && $this->isStaffTask() && $this->requesterUserId !== null && $this->ownerUserId !== $this->requesterUserId;
+        return $this->status->isOpen() && $this->isStaffTask() && $this->mayReassign()
+            && $this->requesterUserId !== null && $this->ownerUserId !== $this->requesterUserId;
     }
 
     /** Whether a task someone has taken can be put back in its queue for another member to take. */
     public function canPutBack(): bool
     {
-        return $this->status->isOpen() && $this->ownerUserId !== null && $this->queue !== null;
+        return $this->status->isOpen() && $this->ownerUserId !== null && $this->queue !== null && $this->mayReassign();
     }
 
     /** Whether the task is still open and its due time has passed. */

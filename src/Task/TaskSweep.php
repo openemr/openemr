@@ -88,8 +88,15 @@ final readonly class TaskSweep
             if ($fields === null) {
                 continue;
             }
-            if (!$this->tasks->update($task->uuid, $fields, null, $task->version, null, null, TaskAutoReason::Escalated->value)) {
-                // Changed since it was read: the next run looks again.
+            try {
+                if (!$this->tasks->update($task->uuid, $fields, null, $task->version, null, null, TaskAutoReason::Escalated->value)) {
+                    // Changed since it was read: the next run looks again.
+                    continue;
+                }
+            } catch (SqlQueryException $e) {
+                // Held by someone's edit past the lock wait, say: it stays due, so the next run tries
+                // again, and the rest of this run goes on.
+                $this->logger->warning('Task sweep: an overdue task could not be escalated', ['task' => $task->uuid, 'exception' => $e]);
                 continue;
             }
             $count++;

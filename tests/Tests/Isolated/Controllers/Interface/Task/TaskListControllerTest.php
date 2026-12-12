@@ -310,7 +310,8 @@ final class TaskListControllerTest extends TestCase
         $this->commands->expects(self::exactly(2))->method('act')
             ->willReturnCallback(static fn(string $uuid, TaskAction $action, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
                 => $action === TaskAction::Complete && $version === 2 ? TaskWriteOutcome::Done : TaskWriteOutcome::Conflict);
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+        // Seen at the version the change made, so a change someone makes straight after stays new.
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 3);
         $controller = $this->controller();
 
         self::assertSame(['done' => 1, 'skipped' => 1], $controller->bulk(new InputBag([
@@ -327,6 +328,19 @@ final class TaskListControllerTest extends TestCase
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
 
         self::assertSame(['done' => 1, 'skipped' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
+    }
+
+    /** Past the limit, checked tasks are left as they are and counted as skipped, not dropped. */
+    #[Test]
+    public function tasksPastTheBulkLimitAreCountedAsSkipped(): void
+    {
+        $tasks = [];
+        for ($i = 0; $i <= TaskListController::BULK_MAX; $i++) {
+            $tasks[] = sprintf('1b4e28ba-2fa1-41d2-883f-%012d:1', $i);
+        }
+        $this->commands->expects(self::exactly(TaskListController::BULK_MAX))->method('act')->willReturn(TaskWriteOutcome::Done);
+
+        self::assertSame(['done' => TaskListController::BULK_MAX, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'take', 'tasks' => $tasks]), $this->me));
     }
 
     /** A bulk snooze needs a date; one that isn't a date skips them all. */

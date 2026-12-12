@@ -378,7 +378,8 @@
                         </form>
                     {% endif %}
                 {% endfor %}
-                {% if row.canPutBack and not row.followsReferral and access.mayChange(row.patientId) %}
+                {# A queue retired in Lists keeps its name on the task, but nothing can be put back in it. #}
+                {% if row.canPutBack and row.queue in queues|keys and access.mayChange(row.patientId) %}
                     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
                         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
                         <input type="hidden" name="action" value="putback" />

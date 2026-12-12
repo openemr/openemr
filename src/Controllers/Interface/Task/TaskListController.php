@@ -194,9 +194,12 @@ final readonly class TaskListController
         if ($post->getString('action') === 'create' && $outcome === TaskWriteOutcome::Done) {
             return 'created';
         }
-        // A change the user made to a task is one they have seen, even one they had marked as new.
+        // A change the user made to a task is one they have seen, even one they had marked as new: the
+        // version their change made (one past the one they changed), so a change someone else makes
+        // straight after stays new to them. A change made without a version marks the current one.
         if ($outcome === TaskWriteOutcome::Done && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
-            $this->list->markSeen($uuid, $actor->userId);
+            $changed = self::positiveInt($post->getString('version'));
+            $this->list->markSeen($uuid, $actor->userId, $changed === null ? null : $changed + 1);
         }
         return match ($outcome) {
             TaskWriteOutcome::Done => 'saved',
@@ -223,12 +226,14 @@ final readonly class TaskListController
                 $items[$match[1]] = (int)$match[2];
             }
         }
+        // Past the limit, a checked task is left as it is and counted as skipped.
+        $over = max(0, count($items) - self::BULK_MAX);
         $items = array_slice($items, 0, self::BULK_MAX, true);
         $reason = $post->getString('reason');
         try {
             $until = $this->day($post->getString('until'), 0, 0, 0);
         } catch (\DomainException) {
-            return ['done' => 0, 'skipped' => count($items)];
+            return ['done' => 0, 'skipped' => count($items) + $over];
         }
         $done = 0;
         foreach ($items as $uuid => $version) {
@@ -253,13 +258,14 @@ final readonly class TaskListController
             };
             if ($outcome === TaskWriteOutcome::Done) {
                 $done++;
-                // A change the user made is one they've seen; marking read or new already wrote it.
+                // A change the user made is one they've seen (the version it made); marking read or
+                // new already wrote it.
                 if (!in_array($post->getString('op'), ['seen', 'unseen'], true)) {
-                    $this->list->markSeen($uuid, $actor->userId);
+                    $this->list->markSeen($uuid, $actor->userId, $version + 1);
                 }
             }
         }
-        return ['done' => $done, 'skipped' => count($items) - $done];
+        return ['done' => $done, 'skipped' => count($items) - $done + $over];
     }
 
     /**
