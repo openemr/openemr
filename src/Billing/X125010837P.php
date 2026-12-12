@@ -1615,6 +1615,9 @@ class X125010837P
             if ($lineOrderer !== null) {
                 ++$edicount;
                 $out .= self::lineProviderName('DK', $lineOrderer);
+                if ($lineOrderer->lastName === '') {
+                    $log .= "*** Ordering provider of procedure '" . $claim->cptKey($prockey) . "' has no last name.\n";
+                }
                 if ($lineOrderer->npi === '') {
                     $log .= "*** Ordering provider of procedure '" . $claim->cptKey($prockey) . "' has no NPI.\n";
                 }
@@ -1656,6 +1659,9 @@ class X125010837P
             if ($lineReferrer !== null) {
                 ++$edicount;
                 $out .= self::lineProviderName('DN', $lineReferrer);
+                if ($lineReferrer->lastName === '') {
+                    $log .= "*** Referring provider of procedure '" . $claim->cptKey($prockey) . "' has no last name.\n";
+                }
                 if ($lineReferrer->npi === '') {
                     $log .= "*** Referring provider of procedure '" . $claim->cptKey($prockey) . "' has no NPI.\n";
                 }

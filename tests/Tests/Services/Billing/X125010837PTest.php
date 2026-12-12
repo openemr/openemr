@@ -882,6 +882,32 @@ class X125010837PTest extends TestCase
         $this->assertStringContainsString("*** Ordering provider of procedure '" . self::SECOND_CODE . "' has no NPI.", $this->log);
     }
 
+    public function testALineOrderingProviderWithoutALastNameIsLogged(): void
+    {
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '', '', '', '');
+        // An address book entry kept under its organization only.
+        QueryUtils::sqlStatementThrowException("UPDATE users SET lname = '', fname = '', mname = '' WHERE id = ?", [self::LINE_PROVIDER]);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringContainsString("*** Ordering provider of procedure '" . self::SECOND_CODE . "' has no last name.", $this->log);
+        $this->assertStringNotContainsString('Referring provider of procedure', $this->log);
+    }
+
+    public function testALineReferringProviderWithoutALastNameIsLogged(): void
+    {
+        $this->setTheReferringProvider();
+        $this->addAChargeWithItsOwnProvider('referring_provider_id', '', '', '', '');
+        QueryUtils::sqlStatementThrowException("UPDATE users SET lname = '', fname = '', mname = '' WHERE id = ?", [self::LINE_PROVIDER]);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringContainsString("*** Referring provider of procedure '" . self::SECOND_CODE . "' has no last name.", $this->log);
+        $this->assertStringNotContainsString('Ordering provider of procedure', $this->log);
+    }
+
     public function testADeletedOrderingProviderIsLoggedAndTheEncountersIsSent(): void
     {
         $this->setTheOrderingProvider('', '', '', '');
