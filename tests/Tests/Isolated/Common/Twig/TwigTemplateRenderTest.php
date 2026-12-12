@@ -319,6 +319,34 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/autologin-no-pin.html',
         ];
 
+        yield 'patient/card/photo_image centers a photo and keeps its description in the alt text' => [
+            'patient/card/photo_image.html.twig',
+            [
+                'webroot' => '/openemr',
+                'pid' => 101,
+                'documentId' => 7,
+                'category' => 'Profile & Portraits',
+                'filename' => 'portrait "front".jpg',
+                'isPhoto' => true,
+                'thumbnails' => false,
+            ],
+            $fixtureDir . '/patient-photo.html',
+        ];
+
+        yield 'patient/card/photo_image retains the ID card caption and thumbnail size' => [
+            'patient/card/photo_image.html.twig',
+            [
+                'webroot' => '/openemr',
+                'pid' => 101,
+                'documentId' => 8,
+                'category' => 'Patient ID Card',
+                'filename' => 'front.png',
+                'isPhoto' => false,
+                'thumbnails' => true,
+            ],
+            $fixtureDir . '/patient-id-card.html',
+        ];
+
         // Appointments card test cases - verify display flag behavior
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.

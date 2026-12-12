@@ -1,0 +1,13 @@
+{% set imageUrl = webroot ~ '/controller.php?document&retrieve&patient_id=' ~ (pid|url_encode) ~ '&document_id=' ~ (documentId|url_encode) ~ '&as_file=false' %}
+<table{% if isPhoto %} class="mx-auto"{% endif %}>
+    <tr>
+        <td>
+            <a class="image_modal" href="{{ (imageUrl ~ '&original_file=true&disable_exit=false&show_original=true')|attr }}">
+                <img src="{{ imageUrl|attr }}"{% if not thumbnails %} width="100"{% endif %} alt="{{ (category ~ ':' ~ filename)|attr }}">
+            </a>
+        </td>
+        {%~ if not isPhoto %}
+        <td class="align-middle">{{ category|text }}<br>&nbsp;{{ filename|text }}</td>
+        {%~ endif %}
+    </tr>
+</table>
