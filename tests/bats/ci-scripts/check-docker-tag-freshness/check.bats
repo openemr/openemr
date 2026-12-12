@@ -11,8 +11,8 @@
 #     fail loud, never read as fresh
 #   - last_updated fallback when tag_last_pushed is absent
 #   - every tag is checked even after an earlier one fails
-#   - input guards: TARGETS unset, empty, malformed; bad or
-#     leading-zero MAX_AGE_HOURS
+#   - input guards: TARGETS unset, empty, malformed; bad,
+#     leading-zero or overflow-sized MAX_AGE_HOURS
 #   - age compared in seconds (50h30m is stale under 50h)
 #   - REPO override reaches the URL
 
@@ -195,11 +195,19 @@ teardown() {
     [[ ! -s "${MOCK_CURL_DIR}/calls.log" ]]
 }
 
-@test "non-numeric, zero or leading-zero MAX_AGE_HOURS -> exit 1 before any request" {
-    for bad in abc 0 08 050; do
+@test "non-numeric, zero, leading-zero or oversized MAX_AGE_HOURS -> exit 1 before any request" {
+    for bad in abc 0 08 050 100000 2562047788015216; do
         MAX_AGE_HOURS="${bad}" run bash "${CHECK_FRESHNESS_SCRIPT}"
         [[ ${status} -eq 1 ]]
-        [[ "${output}" == *"::error::MAX_AGE_HOURS must be a positive integer without leading zeros"* ]]
+        [[ "${output}" == *"::error::MAX_AGE_HOURS must be an integer from 1 to 99999 without leading zeros"* ]]
     done
     [[ ! -s "${MOCK_CURL_DIR}/calls.log" ]]
+}
+
+@test "largest allowed MAX_AGE_HOURS (99999) is accepted" {
+    pushed_hours_ago next 6
+    pushed_hours_ago latest 5
+    MAX_AGE_HOURS=99999 run bash "${CHECK_FRESHNESS_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"All 2 tags were pushed within 99999h."* ]]
 }

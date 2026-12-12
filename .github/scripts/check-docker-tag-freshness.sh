@@ -46,9 +46,10 @@ NOW_EPOCH="${NOW_EPOCH:-$(date +%s)}"
 REPORT_FILE="${REPORT_FILE:-}"
 
 # No leading zeros: bash arithmetic reads "08" as invalid octal and "050"
-# as 40, which would silently change the limit.
-if ! [[ "${MAX_AGE_HOURS}" =~ ^[1-9][0-9]*$ ]]; then
-    echo "::error::MAX_AGE_HOURS must be a positive integer without leading zeros, got '${MAX_AGE_HOURS}'"
+# as 40, which would silently change the limit. At most 5 digits (about
+# 11 years) so the multiply by 3600 below cannot overflow.
+if ! [[ "${MAX_AGE_HOURS}" =~ ^[1-9][0-9]{0,4}$ ]]; then
+    echo "::error::MAX_AGE_HOURS must be an integer from 1 to 99999 without leading zeros, got '${MAX_AGE_HOURS}'"
     exit 1
 fi
 max_age_seconds=$((MAX_AGE_HOURS * 3600))
