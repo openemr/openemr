@@ -436,7 +436,8 @@ export function initTaskList(doc, win) {
         if (!form || form.tagName !== 'FORM') {
             return;
         }
-        if ((form.method || 'get').toLowerCase() !== 'post' || typeof win.fetch !== 'function') {
+        // Read from the attributes: the forms carry an input named action, which hides form.action.
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post' || typeof win.fetch !== 'function') {
             restoreSession(win);
             return;
         }
@@ -450,7 +451,8 @@ export function initTaskList(doc, win) {
         } else if (body.get('action') === 'bulk' && body.get('op') === 'unseen') {
             closing = body.getAll('tasks[]').map((item) => String(item).split(':')[0]);
         }
-        refreshFrom(root, win, form.action, { method: 'POST', body }, { closing })
+        const target = new URL(form.getAttribute('action') || '', win.location.href).href;
+        refreshFrom(root, win, target, { method: 'POST', body }, { closing })
             .catch(() => {
                 // The change may have been saved before the failure, so it isn't posted again:
                 // the list is reloaded to show where things stand.

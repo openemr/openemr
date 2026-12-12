@@ -254,6 +254,28 @@ describe('task list', () => {
         expect(win.location.assign).toHaveBeenCalledWith('http://x/tasks.php?scope=all');
     });
 
+    test("a change posts to the form's own address, though an input named action hides form.action", async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '?scope=all';
+        win.location.href = 'http://x/interface/main/tasks/tasks.php?scope=all';
+        win.scrollTo = jest.fn();
+        win.fetch.mockResolvedValue({ ok: true, url: '', text: () => Promise.resolve('<div id="task-list"></div>') });
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<form method="post" action="tasks.php?scope=all" id="f"><input type="hidden" name="action" value="act" />'
+            + '<button type="submit" name="act" value="complete">Done</button></form>');
+        initTaskList(document, win);
+
+        const form = document.getElementById('f');
+        form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: form.querySelector('button') }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(win.fetch).toHaveBeenCalledWith('http://x/interface/main/tasks/tasks.php?scope=all', expect.objectContaining({ method: 'POST' }));
+        const posted = win.fetch.mock.calls[0][1].body;
+        expect(posted.get('action')).toBe('act');
+        expect(posted.get('act')).toBe('complete');
+    });
+
     test('the bulk form counts what is checked and shows the fields its change needs', () => {
         document.body.innerHTML = `<div id="task-list">
             <form data-task-bulk><span data-task-bulk-count>0</span>
