@@ -93,7 +93,7 @@ class FormPriorAuth extends ORDataObject implements \Stringable
     }
     public function set_activity($tf)
     {
-        if (!empty($tf) && is_numeric($tf)) {
+        if (is_numeric($tf)) {
             $this->activity = $tf;
         }
     }
