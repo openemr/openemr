@@ -17,6 +17,7 @@
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -28,8 +29,8 @@ use OpenEMR\Core\OEGlobalsBag;
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
-    private $thumb_obj = null;
-    private $couch_obj = null;
+    private $thumb_obj;
+    private $couch_obj;
 
     /**
      * ThumbnailGenerator constructor.
