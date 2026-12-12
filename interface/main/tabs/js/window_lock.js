@@ -46,11 +46,24 @@ var oeWindowState = 'pending';
             channel.postMessage({type: 'here', from: oeWindowId});
         } else if (message.type === 'here' && oeWindowState === 'pending') {
             otherWindowAnswered = true;
-            lockWindow(xl('OpenEMR is already open in another window.'));
+            lockWindow(() => ({text: xl('OpenEMR is already open in another window.'), english: 'OpenEMR is already open in another window.'}));
         } else if (message.type === 'took_over' && oeWindowState === 'active') {
-            lockWindow(xl('OpenEMR is now in use in another window.'));
+            lockWindow(() => ({text: xl('OpenEMR is now in use in another window.'), english: 'OpenEMR is now in use in another window.'}));
         }
     };
+
+    // The lock can show before translations have loaded (xl() returns ''
+    // until i18next is initialized), so each text is a function that falls
+    // back to English and is run again once translations are ready.
+    const lockTexts = new Map();
+
+    function fillLockText()
+    {
+        lockTexts.forEach(function (text, element) {
+            const translated = text();
+            element.textContent = translated.text || translated.english;
+        });
+    }
 
     function lockWindow(text)
     {
@@ -64,11 +77,14 @@ var oeWindowState = 'pending';
             const message = document.createElement('p');
             message.className = 'h4 mb-3 oe-window-lock-message';
             const hint = document.createElement('p');
-            hint.textContent = xl('Only one OpenEMR window can be used at a time, so two patients are never shown side by side.');
+            lockTexts.set(hint, () => ({
+                text: xl('Only one OpenEMR window can be used at a time, so two patients are never shown side by side.'),
+                english: 'Only one OpenEMR window can be used at a time, so two patients are never shown side by side.',
+            }));
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'btn btn-primary';
-            button.textContent = xl('Use OpenEMR in this window');
+            lockTexts.set(button, () => ({text: xl('Use OpenEMR in this window'), english: 'Use OpenEMR in this window'}));
             button.addEventListener('click', function () {
                 // Pages of this window are out of date; reload it as the window in use.
                 claimWindow().then(function () {
@@ -78,8 +94,12 @@ var oeWindowState = 'pending';
             });
             lock.append(message, hint, button);
             document.body.appendChild(lock);
+            if (top.i18next && !top.i18next.isInitialized && typeof top.i18next.on === 'function') {
+                top.i18next.on('initialized', fillLockText);
+            }
         }
-        lock.querySelector('.oe-window-lock-message').textContent = text;
+        lockTexts.set(lock.querySelector('.oe-window-lock-message'), text);
+        fillLockText();
     }
 
     $(function () {

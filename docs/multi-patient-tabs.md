@@ -154,7 +154,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] `restore_sessions` = 0, core cookie `httponly`
 - [x] Isolated tests for `PatientTabSet` and `PatientTabGuard`
 - [ ] E2E test (switch without losing work; parked-tab request refused)
-- [ ] Window lock exercised in a browser
+- [x] Window lock exercised in a browser (2026-12-12)
 - [ ] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
       values; Flow Board `setting_new_tab` / `setting_new_window` user settings
       are now unused, and `library/js/flowBoard.js` still has the (now inert)
@@ -176,7 +176,21 @@ session (the login page can no longer expire the old cookie from JavaScript;
   third patient was refused with "You already have the most patients open
   that you can (2). Close a patient to open another." and nothing changed.
 
+- Window lock (with `prevent_browser_refresh` = 1 so a second `main.php` load
+  is allowed): a second window of the same login locked with "OpenEMR is
+  already open in another window"; "Use OpenEMR in this window" made it the
+  window in use and locked the first ("now in use in another window").
+  The lock texts showed empty at first because `xl()` returns '' until
+  i18next has loaded; they now fall back to English and are re-filled once
+  translations load.
+
 ## Prototype design notes
+
+- **`prevent_browser_refresh` = 2 (the default)** already refuses a second
+  `main.php` load (duplicated tab, refresh) and logs the session out, which
+  ends the first window too. The window lock matters for sites at 0 or 1, and
+  for the server-side window check. Worth deciding whether the lock should
+  replace that logout.
 
 - **Chart tabs are an explicit list** (`pat`, `enc`, `ens`, `rev`, `pop`, and
   Flow Board `flb_pat_*`); every other tab is shared. The plan's "patient-owned
