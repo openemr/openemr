@@ -173,6 +173,59 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
         $this->assertArrayNotHasKey(CURLOPT_RESOLVE, $this->sentCurlOptions());
     }
 
+    public function testVerifiesCertificatesEvenWhenTheInnerClientDoesNot(): void
+    {
+        $this->responses->append(new Response(200));
+        $stack = HandlerStack::create($this->responses);
+        $stack->push($this->recorder);
+        $client = new SsrfSafeHttpClient(
+            new Client(['handler' => $stack, RequestOptions::VERIFY => false]),
+            new FixedDnsUrlValidator(['https'], ['93.184.215.14'], []),
+            self::MAX_BYTES,
+        );
+
+        $client->sendRequest(new Request('GET', 'https://idp.example.com/jwks'));
+
+        $this->assertTrue($this->sentOptions()[RequestOptions::VERIFY]);
+    }
+
+    public function testLiteralIsSentWithAValidatorThatDoesNotResolve(): void
+    {
+        $this->responses->append(new Response(200));
+
+        $this->client(validator: new SsrfSafeUrlValidator(['https'], resolveDns: false))
+            ->sendRequest(new Request('GET', 'https://93.184.215.14/jwks'));
+
+        $this->assertArrayNotHasKey(CURLOPT_RESOLVE, $this->sentCurlOptions());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unpinnedHostProvider(): array
+    {
+        return [
+            'hostname' => ['https://idp.example.com/jwks'],
+            'short-form loopback' => ['https://127.1/jwks'],
+            'hex loopback' => ['https://0x7f000001/jwks'],
+            'decimal loopback' => ['https://2130706433/jwks'],
+        ];
+    }
+
+    #[DataProvider('unpinnedHostProvider')]
+    public function testRefusesAHostTheValidatorDidNotPin(string $url): void
+    {
+        $blocked = $this->sendExpectingBlock(
+            $this->client(validator: new SsrfSafeUrlValidator(['https'], resolveDns: false)),
+            new Request('GET', $url),
+        );
+
+        $this->assertSame(SsrfSafeHttpClient::REASON_UNPINNED_HOST, $blocked->reason);
+        $this->assertCount(0, $this->recorder->sent);
+    }
+
     /**
      * @return array<string, array{string, list<string>, string}>
      *

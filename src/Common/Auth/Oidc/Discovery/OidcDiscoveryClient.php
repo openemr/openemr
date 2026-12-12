@@ -48,6 +48,8 @@ final readonly class OidcDiscoveryClient
 
     /**
      * @param list<string> $crossHostJwksHosts hosts trusted to serve a jwks_uri for an issuer on another host
+     * @param int $ttlSeconds must be positive: PSR-16 deletes an entry set with a TTL of zero or less
+     * @throws \InvalidArgumentException when $ttlSeconds is not positive
      */
     public function __construct(
         private ClientInterface $httpClient,
@@ -55,6 +57,9 @@ final readonly class OidcDiscoveryClient
         private array $crossHostJwksHosts = [],
         private int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
     ) {
+        if ($ttlSeconds < 1) {
+            throw new \InvalidArgumentException('OIDC discovery cache TTL must be at least one second');
+        }
     }
 
     /**
@@ -64,6 +69,7 @@ final readonly class OidcDiscoveryClient
      */
     public function getMetadata(string $issuerUrl): OidcProviderMetadata
     {
+        self::assertIssuerUrl($issuerUrl);
         $cached = $this->cache->get(self::cacheKey($issuerUrl));
         if (is_string($cached)) {
             return $this->metadataFor($issuerUrl, $cached);
@@ -80,7 +86,7 @@ final readonly class OidcDiscoveryClient
      */
     public function refreshMetadata(string $issuerUrl): OidcProviderMetadata
     {
-        self::httpsHost($issuerUrl);
+        self::assertIssuerUrl($issuerUrl);
         $document = $this->fetchDocument(rtrim($issuerUrl, '/') . self::WELL_KNOWN_PATH);
         $metadata = $this->metadataFor($issuerUrl, $document);
         $this->cache->set(self::cacheKey($issuerUrl), $document, $this->ttlSeconds);
@@ -183,11 +189,34 @@ final readonly class OidcDiscoveryClient
     }
 
     /**
+     * OIDC Core section 1.2 allows an issuer identifier only a scheme, host, port and path.
+     * Appending the well-known path to one with a query or fragment would fetch
+     * the wrong document, and userinfo would hide the real host.
+     *
+     * @throws OidcDiscoveryException
+     */
+    private static function assertIssuerUrl(string $issuerUrl): void
+    {
+        $uri = self::httpsUri($issuerUrl);
+        if ($uri->getQuery() !== '' || $uri->getFragment() !== '' || $uri->getUserInfo() !== '') {
+            throw new OidcDiscoveryException('OIDC issuer URL must not have a query, fragment or userinfo');
+        }
+    }
+
+    /**
+     * @throws OidcDiscoveryException when Guzzle can't parse the URL, or it isn't https, or it has no host
+     */
+    private static function httpsHost(string $url): string
+    {
+        return self::httpsUri($url)->getHost();
+    }
+
+    /**
      * Discovery 1.0 requires https for the issuer and RFC 8414 for jwks_uri.
      *
      * @throws OidcDiscoveryException when Guzzle can't parse the URL, or it isn't https, or it has no host
      */
-    private static function httpsHost(string $url): string
+    private static function httpsUri(string $url): Uri
     {
         try {
             $uri = new Uri($url);
@@ -197,11 +226,10 @@ final readonly class OidcDiscoveryClient
         if ($uri->getScheme() !== 'https') {
             throw new OidcDiscoveryException('OIDC URL must use https');
         }
-        $host = $uri->getHost();
-        if ($host === '') {
+        if ($uri->getHost() === '') {
             throw new OidcDiscoveryException('OIDC URL has no host');
         }
 
-        return $host;
+        return $uri;
     }
 }
