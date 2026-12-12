@@ -131,15 +131,16 @@ final readonly class PatientTabSet
     }
 
     /**
-     * Follow a change of the session's main pid made outside the tabs (a
-     * set_pid link, the Patient Finder opening a patient in this tab).
+     * Follow a change of the session's main pid made outside the tabs (a page
+     * that sets the pid itself rather than through patient_tabs.js).
      *
-     * An already-open patient becomes active. Otherwise the active tab now
-     * shows the new patient, as opening a patient in the current tab always
-     * has. With no active tab a new one is added; that path goes past $max
-     * only when every tab was closed but the session still names a patient.
+     * An already-open patient becomes active. Otherwise the patient opens in a
+     * new tab, as every other way of opening a patient does. When $max
+     * patients are already open, the active tab shows the new patient instead:
+     * the page has already set the pid, so it cannot be refused here. Pages
+     * that open patients through patient_tabs.js are told to close one first.
      */
-    public function followMainPid(int $pid, string $newId, int $now): self
+    public function followMainPid(int $pid, string $newId, int $now, int $max): self
     {
         if ($pid <= 0) {
             return $this->activeId === null ? $this : $this->close($this->activeId);
@@ -148,7 +149,7 @@ final readonly class PatientTabSet
         if ($existing !== null) {
             return $this->activate($existing->id, $now);
         }
-        if ($this->activeId === null) {
+        if ($this->activeId === null || count($this->tabs) < max(1, $max)) {
             return new self([...$this->tabs, new PatientTab($newId, $pid, 0, $now)], $newId);
         }
         return $this->replacing($this->activeId, static fn(PatientTab $tab): PatientTab => $tab->withPid($pid)->usedAt($now), $this->activeId);

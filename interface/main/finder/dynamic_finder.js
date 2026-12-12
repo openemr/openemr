@@ -235,20 +235,9 @@
             });
     }
 
-    // Opens the patient in a patient tab of its own, keeping the open patient (patient_tabs.js).
-    function openNewTopWindow(pid) {
-        top.openPatientTab(pid);
-    }
-
+    // A patient always opens in a patient tab of its own, or switches to it when open (patient_tabs.js).
     function openPatient(pid) {
-        // The checkbox is left out when the site turns off opening patients in a new window.
-        if ($("#form_new_window:checked").length > 0) {
-            openNewTopWindow(pid);
-            return;
-        }
-        top.restoreSession();
-        var params = new URLSearchParams({set_pid: pid, csrf_token_form: cfg.csrfToken});
-        top.RTop.location = cfg.webroot + "/interface/patient_file/summary/demographics.php?" + params;
+        top.openPatientTab(pid);
     }
 
     // Whether "Search with exact method" is ticked.

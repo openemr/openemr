@@ -72,9 +72,17 @@ class PatientTabSetTest extends TestCase
         self::assertSame(['a'], array_map(static fn($tab) => $tab->id, $set->tabs));
     }
 
-    public function testFollowingTheMainPidRepointsTheActiveTab(): void
+    public function testFollowingTheMainPidOpensANewTab(): void
     {
-        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->followMainEncounter(5)->followMainPid(30, 'x', 200);
+        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->followMainPid(30, 'x', 200, 4);
+
+        self::assertSame('x', $set->activeId);
+        self::assertSame([10, 30], array_map(static fn($tab) => $tab->pid, $set->tabs));
+    }
+
+    public function testFollowingTheMainPidAtTheLimitRepointsTheActiveTab(): void
+    {
+        $set = PatientTabSet::empty()->open(10, 'a', 100, 1)->followMainEncounter(5)->followMainPid(30, 'x', 200, 1);
 
         $active = $set->active();
         self::assertNotNull($active);
@@ -86,7 +94,7 @@ class PatientTabSetTest extends TestCase
 
     public function testFollowingTheMainPidToAnOpenPatientSwitchesToIt(): void
     {
-        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->open(20, 'b', 200, 4)->followMainPid(10, 'x', 300);
+        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->open(20, 'b', 200, 4)->followMainPid(10, 'x', 300, 4);
 
         self::assertSame('a', $set->activeId);
         self::assertCount(2, $set->tabs);
@@ -94,7 +102,7 @@ class PatientTabSetTest extends TestCase
 
     public function testFollowingTheMainPidWithNoActiveTabAddsOne(): void
     {
-        $set = PatientTabSet::empty()->followMainPid(10, 'x', 100);
+        $set = PatientTabSet::empty()->followMainPid(10, 'x', 100, 4);
 
         self::assertSame('x', $set->activeId);
         self::assertSame(10, $set->active()?->pid);
@@ -102,7 +110,7 @@ class PatientTabSetTest extends TestCase
 
     public function testFollowingAClearedPidClosesTheActiveTab(): void
     {
-        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->open(20, 'b', 200, 4)->followMainPid(0, 'x', 300);
+        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->open(20, 'b', 200, 4)->followMainPid(0, 'x', 300, 4);
 
         self::assertNull($set->activeId);
         self::assertSame(['a'], array_map(static fn($tab) => $tab->id, $set->tabs));

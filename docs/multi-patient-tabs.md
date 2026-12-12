@@ -39,11 +39,15 @@ It also forces `cookie_httponly = false` for core
 2. **Several open patients as in-app patient tabs.** Switching patients is one
    deliberate click; hidden patients' frames stay loaded so no work is lost.
 3. **Max open patients is a global setting** (`gbl_pt_max_open`, default 4).
-   Opening one more asks which open patient to close.
-4. **Keep `gbl_pt_open_new_window`** (added in #16010) as the on/off switch.
-   Its three entry points — patient bar icon (#15488), Patient Finder
-   checkbox, Flow Board "New Window" (#16088) — open an in-app patient tab
-   instead of a new browser window/login.
+4. **Opening a patient always opens a patient tab** (or switches to the
+   patient's tab when already open) — no "open in new tab/window" options.
+   At the max, the user is told to close a patient first; nothing is closed
+   for them. (Decided 2026-12-12, replacing the earlier plan to keep
+   `gbl_pt_open_new_window` as a switch and to offer a pick-one-to-close
+   dialog.) Removed: the Patient Finder checkbox, the Flow Board's "Open
+   Patient in" setting, the patient bar's new-window menu, and the globals
+   `gbl_pt_open_new_window` and `gbl_pt_list_new_window`. Max 1 is the
+   one-patient-at-a-time setting.
 5. Not a security fix; normal public PR flow.
 
 ## Design
@@ -103,7 +107,7 @@ fail-closed for patient-scoped writes.
 - Similar-name warning when two open patients share a last name.
 - Unsaved-work indicator on patient tabs; closing one with unsaved work asks
   first (reuses the #9538 prompt).
-- At the max, a dialog lists open patients (last used) to pick one to close.
+- At the max, a message says to close a patient to open another.
 - Tab ownership: a tab opened while a patient is active belongs to that
   patient, except a known list of global tabs.
 
@@ -134,14 +138,22 @@ session (the login page can no longer expire the old cookie from JavaScript;
       the tab row, per-patient chart tabs parked/unparked, colour + shape
       markers, edge bar, switch highlight, unsaved indicator, similar-name
       warning, limit dialog
-- [x] Re-pointed entry points: Patient Finder checkbox, Flow Board, duplicate
-      patients page → `top.openPatientTab()`; patient bar new-window menu removed
+- [x] Every way of opening a patient goes through `openPatientTab()`: Patient
+      Finder row click, Flow Board, duplicate patients page, and any page that
+      sets `RTop.location` to a dashboard (`set_pid`) link (calendar, reports,
+      messages, ...). Open-in options and their globals removed.
+- [x] Server fallback: a page that sets the pid itself (not through
+      `openPatientTab()`) also gets a new tab when under the max
 - [x] Single-window lock (`interface/main/tabs/js/window_lock.js`) + server
       window check
 - [x] `restore_sessions` = 0, core cookie `httponly`
 - [x] Isolated tests for `PatientTabSet` and `PatientTabGuard`
 - [ ] E2E test (switch without losing work; parked-tab request refused)
-- [ ] Limit dialog and window lock exercised in a browser
+- [ ] Window lock exercised in a browser
+- [ ] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
+      values; Flow Board `setting_new_tab` / `setting_new_window` user settings
+      are now unused, and `library/js/flowBoard.js` still has the (now inert)
+      Settings box code and its jest tests
 - [ ] Move CSS into theme SCSS; move limit dialog markup into Twig
 
 ### Verified by hand (Selenium, 2026-12-12)
@@ -154,6 +166,10 @@ session (the login page can no longer expire the old cookie from JavaScript;
   request from Wanda's frame → 200.
 - Switching back to Phil: his frame kept its in-page state; session pid = 1.
 - Session cookie not visible to `document.cookie` (httponly).
+- With `gbl_pt_max_open` = 2: an `RTop.location` dashboard link opened Phil
+  in a patient tab; a Patient Finder row click opened Wanda in a second; a
+  third patient was refused with "You already have the most patients open
+  that you can (2). Close a patient to open another." and nothing changed.
 
 ## Prototype design notes
 
@@ -163,10 +179,12 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - **Parking renames tabs** (`name~<patientTabId>`) instead of removing them,
   because `navigateTab()`/`tabCloseByName()` find tabs by name and removing a
   tab from the Knockout list destroys its iframe (and the user's work).
-- **Legacy `set_pid` links** in a patient's chart repoint that patient tab to
-  the new patient (as opening a patient "in this tab" always did); if the
-  patient is already open, the server switches to its tab and the client
-  follows (`followPatientChange()`).
+- **Pages that set the pid themselves** (not via `RTop` or
+  `openPatientTab()`, e.g. the billing report, Messages document attach) are
+  followed by the server: an open patient's tab becomes active, otherwise a
+  new tab opens when under the max; at the max the active tab is repointed
+  (the pid is already set, so the server can't refuse). The client follows
+  (`followPatientChange()`).
 - **Untagged requests pass the guard.** Dialog iframes (`dlgopen`) sit in the
   main window, not in a tab, so they are untagged; so are popups.
 - **`clearPatient()` / `unset_pid` race**: a page that clears the patient and

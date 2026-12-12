@@ -126,7 +126,6 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
     'search_any_patient',
     'default_encounter_view',
     'gbl_pt_list_page_size',
-    'gbl_pt_list_new_window',
     'units_of_measurement',
     'us_weight_format',
     'date_display_format',
@@ -347,13 +346,6 @@ $GLOBALS_METADATA = [
             xl('Number of patients to display per page in the patient list.')
         ],
 
-        'gbl_pt_open_new_window' => [
-            xl('Allow Opening Patients in a New Window'),
-            'bool',                           // data type
-            '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
-        ],
-
         'gbl_pt_max_open' => [
             xl('Most Patients Open at Once'),
             [
@@ -365,14 +357,7 @@ $GLOBALS_METADATA = [
                 '6' => '6',
             ],
             '4',
-            xl('How many patients a user may keep open as patient tabs, switching between them without losing work. Only one patient is shown at a time. With 1, opening a patient replaces the open one.')
-        ],
-
-        'gbl_pt_list_new_window' => [
-            xl('Patient List New Window'),
-            'bool',                           // data type
-            '0',                              // default = false
-            xl('Default state of New Window checkbox in the patient list. Has no effect when Allow Opening Patients in a New Window is off.')
+            xl('How many patients a user may keep open as patient tabs, switching between them without losing work. Opening a patient always opens a patient tab; at this number, the user is asked to close a patient first. Only one patient is shown at a time.')
         ],
 
         'gbl_pt_list_recent_same_columns' => [

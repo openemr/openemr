@@ -107,7 +107,7 @@ final readonly class PatientTabService
      */
     public function followMainPid(int $pid): void
     {
-        $this->change(fn(PatientTabSet $set): PatientTabSet => $set->followMainPid($pid, ($this->newId)(), $this->now()), false);
+        $this->change(fn(PatientTabSet $set): PatientTabSet => $set->followMainPid($pid, ($this->newId)(), $this->now(), $this->maxOpen), false);
     }
 
     /**

@@ -294,21 +294,22 @@ function flashPatientBar()
 }
 
 /**
- * Open a patient in a patient tab of its own (or switch to it when already
- * open). Entry points: the Patient Finder, the Flow Board, the patient bar.
+ * Open a patient in a patient tab of its own, or switch to the patient's tab
+ * when already open. Every way of opening a patient comes here: the Patient
+ * Finder, the Flow Board, and any page that sets RTop.location to a dashboard
+ * link (frame_proxies.js). At the most patients allowed, the user is told to
+ * close one first.
  */
 async function openPatientTab(pid, encounter = 0)
 {
     pid = parseInt(pid, 10);
     encounter = parseInt(encounter, 10) || 0;
-    let answer = await patientTabsRequest('open', {pid: pid});
+    const answer = await patientTabsRequest('open', {pid: pid});
     if (answer.status === 409 && answer.body.error === 'limit') {
         syncPatientTabs(answer.body);
-        const closed = await choosePatientTabToClose();
-        if (!closed) {
-            return;
-        }
-        answer = await patientTabsRequest('open', {pid: pid});
+        alert(xl('You already have the most patients open that you can') + ' (' + app_view_model.application_data.patientTabsMax() + '). '
+            + xl('Close a patient to open another.'));
+        return;
     }
     if (answer.status !== 200) {
         alert(xl('Could not open the patient.'));
@@ -369,67 +370,6 @@ async function closePatientTab(patientTab, evt)
     }
     syncPatientTabs(answer.body);
     return true;
-}
-
-// The dialog asking which patient to close, built the first time it is needed.
-function patientTabLimitModal()
-{
-    let $modal = $('#patient-tab-limit-modal');
-    if ($modal.length > 0) {
-        return $modal;
-    }
-    $modal = $('<div class="modal fade" id="patient-tab-limit-modal" tabindex="-1" role="dialog" aria-labelledby="patient-tab-limit-title" aria-hidden="true">'
-        + '<div class="modal-dialog" role="document"><div class="modal-content">'
-        + '<div class="modal-header"><h5 class="modal-title" id="patient-tab-limit-title"></h5>'
-        + '<button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">&times;</span></button></div>'
-        + '<div class="modal-body"><p class="patient-tab-limit-text"></p><div class="list-group patient-tab-limit-list"></div></div>'
-        + '<div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal"></button></div>'
-        + '</div></div></div>');
-    $modal.find('.modal-title').text(xl('Too many patients open'));
-    $modal.find('.close').attr('aria-label', xl('Cancel'));
-    $modal.find('.modal-footer .btn').text(xl('Cancel'));
-    $modal.appendTo('body');
-    return $modal;
-}
-
-/**
- * At the most patients allowed: ask which open patient to close. Resolves true
- * once one was closed.
- */
-function choosePatientTabToClose()
-{
-    return new Promise(function (resolve) {
-        const tabs = app_view_model.application_data.patientTabs().slice()
-            .sort((a, b) => a.lastUsed() - b.lastUsed());
-        const $modal = patientTabLimitModal();
-        const $list = $modal.find('.patient-tab-limit-list').empty();
-        $modal.find('.patient-tab-limit-text').text(
-            xl('The most patients you can have open at once is') + ' ' + app_view_model.application_data.patientTabsMax()
-            + '. ' + xl('Choose a patient to close (least recently used first).')
-        );
-        let settled = false;
-        for (const tab of tabs) {
-            const used = tab.lastUsed() ? new Date(tab.lastUsed() * 1000).toLocaleTimeString() : '';
-            const $button = $('<button type="button" class="list-group-item list-group-item-action d-flex align-items-center"></button>');
-            $('<span class="patient-tab-marker mr-2"></span>').addClass(tab.markerClass).text(tab.marker).appendTo($button);
-            $('<span class="flex-fill text-left"></span>').text(tab.label() + '  ' + tab.dob()).appendTo($button);
-            $('<small class="text-muted ml-2"></small>').text(used).appendTo($button);
-            $button.on('click', async function () {
-                if (await closePatientTab(tab)) {
-                    settled = true;
-                    $modal.modal('hide');
-                    resolve(true);
-                }
-            });
-            $list.append($button);
-        }
-        $modal.one('hidden.bs.modal', function () {
-            if (!settled) {
-                resolve(false);
-            }
-        });
-        $modal.modal('show');
-    });
 }
 
 /**

@@ -79,14 +79,6 @@ dynamic_finder.js), and the options below the list.
                                 {{ "Show inactive"|xlt }}
                             </label>
                         </div>
-                        {% if newWindowAllowed %}
-                        <div class="form-check form-check-inline">
-                            <label for="form_new_window" class="form-check-label" id="form_new_window_label">
-                                <input type="checkbox" class="form-check-input" id="form_new_window" name="form_new_window" value="1"{{ newWindowChecked ? ' checked' : '' }} />
-                                {{ "Open as Another Patient Tab"|xlt }}
-                            </label>
-                        </div>
-                        {% endif %}
                         <div class="form-check form-check-inline">
                             <label for="setting_search_type" class="form-check-label" id="setting_search_type_label">
                                 <input type="checkbox" class="form-check-input" id="setting_search_type" name="setting_search_type" value="{{ exactSearch|attr }}"{{ exactChecked ? ' checked' : '' }} />

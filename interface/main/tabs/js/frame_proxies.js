@@ -11,6 +11,13 @@
 var RTop = {
     set location(url)
     {
+        // A link to a patient's dashboard opens the patient in a patient tab (patient_tabs.js).
+        const parsed = new URL(url, window.location.href);
+        const setPid = parseInt(parsed.searchParams.get('set_pid'), 10);
+        if (parsed.pathname.endsWith('/patient_file/summary/demographics.php') && setPid > 0) {
+            openPatientTab(setPid, parseInt(parsed.searchParams.get('set_encounterid'), 10) || 0);
+            return;
+        }
         navigateTab(url,"pat", function () {
             activateTabByName("pat",true);
         });
