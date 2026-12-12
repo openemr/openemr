@@ -213,36 +213,20 @@ class C_Prescription extends Controller
                         if ($response->status() < 200 || $response->status() >= 300) {
                             $interaction = $interactionFailureMessage;
                         } else {
-                            $json = json_decode($response->body());
-                            if (
-                                json_last_error() !== JSON_ERROR_NONE
-                                || !($json instanceof \stdClass)
-                                || !isset($json->fullInteractionTypeGroup)
-                                || !is_array($json->fullInteractionTypeGroup)
-                            ) {
+                            $interactionTypes = $this->getDrugInteractionTypes($response->body());
+                            if ($interactionTypes === null) {
                                 $interaction = $interactionFailureMessage;
-                            } elseif ($json->fullInteractionTypeGroup === []) {
+                            } elseif ($interactionTypes === []) {
                                 $interaction = xlt('No interactions found');
                             } else {
-                                $firstGroup = $json->fullInteractionTypeGroup[0] ?? null;
-                                if (
-                                    !($firstGroup instanceof \stdClass)
-                                    || !isset($firstGroup->fullInteractionType)
-                                    || !is_array($firstGroup->fullInteractionType)
-                                ) {
-                                    $interaction = $interactionFailureMessage;
-                                } elseif ($firstGroup->fullInteractionType === []) {
-                                    $interaction = xlt('No interactions found');
-                                } else {
-                                    foreach ($firstGroup->fullInteractionType as $item) {
-                                        $interaction .= '<div class="alert alert-danger">';
-                                        $interaction .= xlt('Comment') . ":" . text($item->comment) . "<br />";
-                                        $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item->minConcept[0]->name) . "<br />";
-                                        $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item->minConcept[1]->name) . "<br />";
-                                        $interaction .= xlt('Severity') . ":" . text($item->interactionPair[0]->severity) . "<br />";
-                                        $interaction .= xlt('Description') . ":" . text($item->interactionPair[0]->description);
-                                        $interaction .= '</div>';
-                                    }
+                                foreach ($interactionTypes as $displayValues) {
+                                    $interaction .= '<div class="alert alert-danger">';
+                                    $interaction .= xlt('Comment') . ":" . text($displayValues['comment']) . "<br />";
+                                    $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($displayValues['drug1Name']) . "<br />";
+                                    $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($displayValues['drug2Name']) . "<br />";
+                                    $interaction .= xlt('Severity') . ":" . text($displayValues['severity']) . "<br />";
+                                    $interaction .= xlt('Description') . ":" . text($displayValues['description']);
+                                    $interaction .= '</div>';
                                 }
                             }
                         }
@@ -277,6 +261,94 @@ class C_Prescription extends Controller
         // Pass prescription ID to auto-print on page load (used by Save and Print workflow)
         $vars['printPrescriptionId'] = $printPrescriptionId;
         echo $this->twig->render("prescription/" . $this->template_mod . "_list.html.twig", $vars);
+    }
+
+    /**
+     * @return list<array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}>|null
+     */
+    private function getDrugInteractionTypes(string $responseBody): ?array
+    {
+        $json = json_decode($responseBody);
+        if (
+            json_last_error() !== JSON_ERROR_NONE
+            || !($json instanceof \stdClass)
+            || !isset($json->fullInteractionTypeGroup)
+            || !is_array($json->fullInteractionTypeGroup)
+        ) {
+            return null;
+        }
+
+        if ($json->fullInteractionTypeGroup === []) {
+            return [];
+        }
+
+        $firstGroup = $json->fullInteractionTypeGroup[0] ?? null;
+        if (
+            !($firstGroup instanceof \stdClass)
+            || !isset($firstGroup->fullInteractionType)
+            || !is_array($firstGroup->fullInteractionType)
+        ) {
+            return null;
+        }
+
+        $displayItems = [];
+        foreach ($firstGroup->fullInteractionType as $item) {
+            $displayValues = $this->getDrugInteractionDisplayValues($item);
+            if ($displayValues === null) {
+                return null;
+            }
+            $displayItems[] = $displayValues;
+        }
+
+        return $displayItems;
+    }
+
+    /**
+     * @return array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}|null
+     */
+    private function getDrugInteractionDisplayValues(mixed $item): ?array
+    {
+        if (!($item instanceof \stdClass) || !is_string($item->comment ?? null)) {
+            return null;
+        }
+
+        $minConcept = $item->minConcept ?? null;
+        if (!is_array($minConcept)) {
+            return null;
+        }
+
+        $firstConcept = $minConcept[0] ?? null;
+        $secondConcept = $minConcept[1] ?? null;
+        if (
+            !($firstConcept instanceof \stdClass)
+            || !is_string($firstConcept->name ?? null)
+            || !($secondConcept instanceof \stdClass)
+            || !is_string($secondConcept->name ?? null)
+        ) {
+            return null;
+        }
+
+        $interactionPair = $item->interactionPair ?? null;
+        if (!is_array($interactionPair)) {
+            return null;
+        }
+
+        $firstInteraction = $interactionPair[0] ?? null;
+        if (
+            !($firstInteraction instanceof \stdClass)
+            || !is_string($firstInteraction->severity ?? null)
+            || !is_string($firstInteraction->description ?? null)
+        ) {
+            return null;
+        }
+
+        return [
+            'comment' => $item->comment,
+            'drug1Name' => $firstConcept->name,
+            'drug2Name' => $secondConcept->name,
+            'severity' => $firstInteraction->severity,
+            'description' => $firstInteraction->description,
+        ];
     }
 
     public function block_action($id, $sort = "")
