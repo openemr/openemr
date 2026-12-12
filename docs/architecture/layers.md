@@ -217,8 +217,8 @@ delivered.
 A DDL change is not complete until it lands in **both** canonical locations, which must never
 drift apart:
 
-1. **The versioned upgrade script** — `sql/<X_Y_Z>-to-<A_B_C>_upgrade.sql` (the latest is
-   `sql/8_5_0-to-8_6_0_upgrade.sql`), run by `sql_upgrade.php`. This migrates **existing**
+1. **The versioned upgrade script** — `sql/<X_Y_Z>-to-<A_B_C>_upgrade.sql` (new changes go
+   in the newest one), run by `sql_upgrade.php`. This migrates **existing**
    installations from one release to the next.
 2. **The full baseline schema** — `sql/database.sql`. This is what a **fresh** install
    builds from. A change applied only to the upgrade script leaves new installs missing it
