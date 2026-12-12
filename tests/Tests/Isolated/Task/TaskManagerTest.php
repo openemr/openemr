@@ -205,6 +205,8 @@ final class TaskManagerTest extends TestCase
             isSubtask: true,
         ));
         $this->tasks->expects(self::never())->method('insert');
+        // The series ends for good: the repeat comes off, so the sweep doesn't retry it every run.
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
 
         $this->expectException(\DomainException::class);
         $this->manager->repeatClosed(self::TASK);

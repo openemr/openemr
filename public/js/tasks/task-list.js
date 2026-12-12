@@ -184,6 +184,10 @@ export function draftsOf(root, sent) {
                 fields.push({ form: key, name: field.name, value: field.value });
             }
         });
+        // A template's retired queue left unchosen stays unchosen: a redraw must not make it None.
+        if (form.querySelector('#task-queue')?.classList.contains('is-invalid')) {
+            fields.push({ form: key, name: '#task-queue', value: '', unresolved: true });
+        }
         const pid = form.querySelector('#task-pid');
         const name = form.querySelector('#task-patient-name');
         // A hidden field's value is its attribute, so the id the page gave is kept in data-start:
@@ -217,7 +221,9 @@ export function applyDrafts(container, drafts) {
         drafts.fields.filter((draft) => draft.form === key).forEach((draft) => {
             if (draft.name.startsWith('#')) {
                 const field = form.querySelector(draft.name);
-                if (field) {
+                if (field && draft.unresolved) {
+                    chooseQueue(field, null);
+                } else if (field) {
                     field.value = draft.value;
                 }
                 return;
@@ -560,18 +566,33 @@ export function applyTemplate(picker, doc) {
 }
 
 /**
+ * Shows the notice of a refused change whose list a newer answer already replaced.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {string} html the refused change's page
+ * @param {Window} win the page's window
+ */
+function showRefusal(root, html, win) {
+    const Parser = win.DOMParser || DOMParser;
+    const alert = new Parser().parseFromString(html, 'text/html').querySelector('#task-list > .alert[role="alert"]');
+    if (alert) {
+        root.prepend(root.ownerDocument.importNode(alert, true));
+    }
+}
+
+/**
  * Sets the new task form's queue to a template's. A queue retired since the template was saved
  * isn't offered: the list is left with nothing chosen and the form won't send until the person
  * picks a queue or None, rather than the task quietly going to its creator.
  *
  * @param {HTMLSelectElement|null} queue the form's queue list
- * @param {string} wanted the template's queue id, or '' for none
+ * @param {?string} wanted the template's queue id, '' for none, or null for one known to be retired
  */
 function chooseQueue(queue, wanted) {
     if (!queue) {
         return;
     }
-    const offered = [...queue.options].some((option) => option.value === wanted);
+    const offered = wanted !== null && [...queue.options].some((option) => option.value === wanted);
     const settle = () => {
         queue.setCustomValidity?.('');
         queue.classList.remove('is-invalid');
@@ -612,12 +633,13 @@ function enhanceSelects(root, win) {
  * @param {Window} win the page's window
  * @param {string} url the page to fetch
  * @param {RequestInit} init how to fetch it
- * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement, submitted?: WeakSet<HTMLFormElement>}} [options]
+ * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement, submitted?: WeakSet<HTMLFormElement>, typed?: {fields: Array<object>, checked: string[]}}} [options]
  *   panels to leave closed; for a refresh nobody asked for, the page to check again before putting
  *   the list in, so a draft begun meanwhile is kept (it also goes quietly, not counting as activity
  *   for the session timeout); whether a newer request has started since, so this older answer is
  *   dropped; the form whose change this is; and the forms sent and not turned down, from which
- *   this answer takes the sent form back out if the server turned it down
+ *   this answer takes the sent form back out if the server turned it down; and what was typed in
+ *   the sent form, to put back if the server turned it down after a newer change redrew the list
  * @returns {Promise<boolean>} whether the list was put in place
  */
 async function refreshFrom(root, win, url, init, options = {}) {
@@ -630,10 +652,19 @@ async function refreshFrom(root, win, url, init, options = {}) {
     // A change the server turned down keeps what was typed in its form, to correct and send again;
     // one it took is no draft any more, whichever answer redraws the list.
     const notice = response.url ? new URL(response.url, win.location.href).searchParams.get('notice') : null;
-    if (REFUSED.includes(notice || '') && options.sent) {
+    const refused = REFUSED.includes(notice || '') && options.sent !== undefined;
+    if (refused) {
         options.submitted?.delete(options.sent);
     }
     if (options.stale && options.stale()) {
+        // A refusal a newer change overtook still reaches the person: its notice shows, and what was
+        // typed goes back into its form if a redraw has replaced it meanwhile.
+        if (refused) {
+            if (options.typed && options.sent.isConnected === false) {
+                applyDrafts(root, options.typed);
+            }
+            showRefusal(root, html, win);
+        }
         return false;
     }
     if (options.unlessBusy && isBusy(root, options.unlessBusy)) {
@@ -728,7 +759,7 @@ export function initTaskList(doc, win) {
         const target = new URL(form.getAttribute('action') || '', win.location.href).href;
         latest++;
         sending++;
-        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form, submitted })
+        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form, submitted, typed: { fields: draftsOf(root, (other) => other !== form).fields, checked: [] } })
             .finally(() => {
                 sending--;
                 // Settled either way, so a refused change can be corrected and sent again.

@@ -412,6 +412,52 @@ describe('task list', () => {
         expect(queue.classList.contains('is-invalid')).toBe(false);
     });
 
+    test("a template's retired queue stays unchosen through a redraw", () => {
+        const form = `<form><input type="hidden" name="action" value="create" />
+            <select id="task-queue" name="queue" data-retired="Pick a queue"><option value="">None</option><option value="nursing">n</option></select></form>`;
+        document.body.innerHTML = `<div id="task-list">${form}</div>`;
+        const root = document.getElementById('task-list');
+        document.body.insertAdjacentHTML('beforeend', '<select id="tpl"><option value="4" data-queue="gone" selected>Old</option></select>');
+        applyTemplate(document.getElementById('tpl'), document);
+
+        const drafts = draftsOf(root, null);
+        root.innerHTML = form;
+        applyDrafts(root, drafts);
+
+        const queue = root.querySelector('#task-queue');
+        expect(queue.selectedIndex).toBe(-1);
+        expect(queue.validationMessage).toBe('Pick a queue');
+    });
+
+    test('a new task refused after another change redrew the list gets its typing and notice back', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '';
+        win.location.href = 'http://x/tasks.php';
+        win.scrollTo = jest.fn();
+        const forms = `<form method="post" action="tasks.php" id="c"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
+            <form method="post" action="tasks.php" id="n"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="b" /><textarea name="text"></textarea></form>`;
+        const answers = [];
+        win.fetch.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+        document.getElementById('task-list').insertAdjacentHTML('beforeend', forms);
+        initTaskList(document, win);
+        document.querySelector('#c [name="title"]').value = 'Call the lab';
+        document.querySelector('#n textarea').value = 'Left a message';
+        document.getElementById('c').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        document.getElementById('n').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+        answers[1]({ ok: true, url: 'http://x/tasks.php?notice=saved', text: () => Promise.resolve(`<div id="task-list">${forms}</div>`) });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(document.querySelector('#c [name="title"]').value).toBe('');
+
+        answers[0]({ ok: true, url: 'http://x/tasks.php?notice=invalid', text: () => Promise.resolve(
+            `<div id="task-list"><div class="alert alert-danger" role="alert">Not saved</div>${forms}</div>`) });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(document.querySelector('#c [name="title"]').value).toBe('Call the lab');
+        expect(document.querySelector('#task-list > .alert').textContent).toBe('Not saved');
+        expect(document.querySelector('#n textarea').value).toBe('');
+    });
+
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');

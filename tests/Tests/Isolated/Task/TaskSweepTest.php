@@ -54,6 +54,8 @@ final class TaskSweepTest extends TestCase
 
     private TaskSweep $sweep;
 
+    private EventDispatcher $dispatcher;
+
     /** A sweep at 2026-12-06 09:30 whose dispatcher records each change it tells listeners about. */
     protected function setUp(): void
     {
@@ -65,6 +67,7 @@ final class TaskSweepTest extends TestCase
         $this->list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['nursing'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
         $this->list->method('patientName')->willReturn('Lovelace, Ada');
         $dispatcher = new EventDispatcher();
+        $this->dispatcher = $dispatcher;
         $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, function (TaskChangedEvent $event): void {
             $this->events[] = $event;
         });
@@ -152,5 +155,22 @@ final class TaskSweepTest extends TestCase
         self::assertSame(['escalated' => 1, 'repeated' => 0, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
         self::assertCount(1, $this->events);
         self::assertSame(self::MOVED, $this->events[0]->taskUuid);
+    }
+
+    /** A listener that fails after an escalation is saved doesn't stop the sweep: repeats still run. */
+    #[Test]
+    public function aListenerThatFailsDoesNotStopTheRun(): void
+    {
+        $this->dispatcher->addListener(TaskChangedEvent::EVENT_NAME, static function (): never {
+            throw new \RuntimeException('The listener is down');
+        }, 10);
+        $this->queries->method('dueForEscalation')->willReturn([
+            new TaskEscalation(self::LATE, 2, 7, TaskStatus::Requested, TaskPriority::Routine, 'nursing', null),
+            new TaskEscalation(self::MOVED, 5, 7, TaskStatus::Requested, TaskPriority::Routine, 'nursing', null),
+        ]);
+        $this->queries->expects(self::once())->method('closedRepeating')->willReturn([]);
+        $this->tasks->expects(self::exactly(2))->method('update')->willReturn(true);
+
+        self::assertSame(['escalated' => 2, 'repeated' => 0, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
     }
 }

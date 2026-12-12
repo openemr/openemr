@@ -100,10 +100,15 @@ final readonly class TaskSweep
                 continue;
             }
             $count++;
-            $this->dispatcher->dispatch(
-                new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $fields['status'] ?? $task->status->value, null),
-                TaskChangedEvent::EVENT_NAME
-            );
+            try {
+                $this->dispatcher->dispatch(
+                    new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $fields['status'] ?? $task->status->value, null),
+                    TaskChangedEvent::EVENT_NAME
+                );
+            } catch (\RuntimeException $e) {
+                // The escalation is saved; a listener that fails is logged, and the sweep goes on.
+                $this->logger->error('Task sweep: a listener failed after a task was escalated', ['task' => $task->uuid, 'exception' => $e]);
+            }
         }
         return $count;
     }
