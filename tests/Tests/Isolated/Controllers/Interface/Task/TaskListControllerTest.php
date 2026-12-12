@@ -345,6 +345,15 @@ final class TaskListControllerTest extends TestCase
         self::assertSame(['done' => TaskListController::BULK_MAX, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'take', 'tasks' => $tasks]), $this->me));
     }
 
+    /** A date a datetime column can't hold is refused on every form: the Schedule form's due date too. */
+    #[Test]
+    public function aDateOutsideTheStorableYearsIsInvalid(): void
+    {
+        $this->commands->expects(self::never())->method('schedule');
+
+        self::assertSame('invalid', $this->controller()->change(new InputBag(['action' => 'schedule', 'uuid' => self::TASK, 'version' => '2', 'priority' => 'routine', 'due' => '0999-12-31']), $this->me));
+    }
+
     /** A panel the list reloads on its own (peek) is shown without marking the task seen. */
     #[Test]
     public function aPanelTheListReloadsOnItsOwnIsNotSeen(): void

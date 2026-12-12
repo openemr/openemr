@@ -245,6 +245,16 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::Done, $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
     }
 
+    /** A due date a datetime column can't hold is refused by schedule() itself, whoever calls it. */
+    #[Test]
+    public function aScheduleDueOutsideTheStorableYearsIsRefused(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Routine, new \DateTimeImmutable('0999-12-31'), null, $this->me, self::everything(), 3));
+    }
+
     /** A task that is part of another doesn't repeat on its own; it can still be rescheduled. */
     #[Test]
     public function aSubtaskDoesNotRepeat(): void

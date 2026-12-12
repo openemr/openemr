@@ -626,6 +626,11 @@ function chooseOption(queue, wanted) {
     queue.setCustomValidity?.(queue.dataset.retired || 'Choose again');
     queue.classList.add('is-invalid');
     queue.addEventListener('change', settle, { once: true });
+    // A Select2 list reports a choice as a jQuery event, which a native listener doesn't hear.
+    const $ = queue.ownerDocument?.defaultView?.jQuery;
+    if (typeof $ === 'function') {
+        $(queue).one('change', settle);
+    }
 }
 
 /**

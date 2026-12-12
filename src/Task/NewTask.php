@@ -41,9 +41,7 @@ final readonly class NewTask
         public ?string $focusUuid = null,
         public ?TaskRecurrence $recurrence = null,
     ) {
-        // A datetime column holds the years 1000 to 9999; outside them the date would be lost.
-        $year = $due === null ? null : (int)$due->format('Y');
-        if ($year !== null && ($year < 1000 || $year > 9999)) {
+        if ($due !== null && !self::storable($due)) {
             throw new \DomainException('A task due date is between the years 1000 and 9999');
         }
         if (trim($description) === '') {
@@ -67,5 +65,12 @@ final readonly class NewTask
         if ($focusUuid !== null && !UuidRegistry::isValidStringUUID($focusUuid)) {
             throw new \DomainException('A task focus uuid is not a uuid');
         }
+    }
+
+    /** Whether a datetime column can hold the moment: the years 1000 to 9999. Outside them it would be lost. */
+    public static function storable(\DateTimeImmutable $at): bool
+    {
+        $year = (int)$at->format('Y');
+        return $year >= 1000 && $year <= 9999;
     }
 }

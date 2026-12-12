@@ -421,6 +421,28 @@ describe('task list', () => {
         expect(owner.validationMessage).toBe('Choose again');
     });
 
+    test('a Select2 list clears its choose-again state on its jQuery change event', () => {
+        const form = `<form><input type="hidden" name="action" value="create" />
+            <select id="task-owner" name="owner" data-retired="Choose again"><option value="">Me</option><option value="8">Nora</option></select></form>`;
+        document.body.innerHTML = `<div id="task-list">${form}</div>`;
+        const root = document.getElementById('task-list');
+        const handlers = [];
+        window.jQuery = () => ({ one: (type, handler) => handlers.push([type, handler]) });
+        try {
+            applyDrafts(root, { fields: [{ form: 'create|', name: 'owner', value: '9' }], checked: [] });
+            const owner = root.querySelector('#task-owner');
+            expect(owner.validationMessage).toBe('Choose again');
+
+            // Select2 picks Nora and triggers change through jQuery only.
+            owner.value = '8';
+            handlers.filter(([type]) => type === 'change').forEach(([, handler]) => handler());
+            expect(owner.validationMessage).toBe('');
+            expect(owner.classList.contains('is-invalid')).toBe(false);
+        } finally {
+            delete window.jQuery;
+        }
+    });
+
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');

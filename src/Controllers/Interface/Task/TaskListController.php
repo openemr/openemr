@@ -572,7 +572,7 @@ final readonly class TaskListController
     /**
      * A day from a form's date field at the time given, in the server's time zone; null when blank.
      *
-     * @throws \DomainException for a date that isn't one
+     * @throws \DomainException for a date that isn't one, or one a datetime column can't hold
      */
     private function day(string $value, int $hour, int $minute, int $second): ?\DateTimeImmutable
     {
@@ -582,6 +582,10 @@ final readonly class TaskListController
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($value), $this->clock->now()->getTimezone());
         if ($date === false || $date->format('Y-m-d') !== trim($value)) {
             throw new \DomainException('A date is a date, as YYYY-MM-DD');
+        }
+        // Any date the forms take (due, snooze) is stored as a datetime, which holds 1000 to 9999.
+        if (!NewTask::storable($date)) {
+            throw new \DomainException('A date is between the years 1000 and 9999');
         }
         return $date->setTime($hour, $minute, $second);
     }

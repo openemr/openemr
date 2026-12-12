@@ -352,6 +352,7 @@ final readonly class TaskManager implements TaskCommands
             // A task without a description (one an API client made) has nothing to copy; one that is
             // part of another task belongs to that task's work, so it doesn't repeat on its own.
             || ($recurrence !== null && ($task->description === null || $task->isSubtask))
+            || ($due !== null && !NewTask::storable($due))
         ) {
             return TaskWriteOutcome::NotAllowed;
         }
