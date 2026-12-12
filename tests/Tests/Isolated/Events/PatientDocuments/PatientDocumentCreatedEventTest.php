@@ -117,7 +117,7 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                PatientDocumentCreatedEvent::EVENT_NAME . ' listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['document_id'] ?? null) === 5
                     && ($context['event'] ?? null) === PatientDocumentCreatedEvent::EVENT_NAME
                     && isset($context['listener'])

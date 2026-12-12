@@ -39,7 +39,7 @@ final class FailOpenEventDispatchTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                'test.event listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === 'test.event'
                     && isset($context['listener'])
                     && is_string($context['listener'])
@@ -61,20 +61,39 @@ final class FailOpenEventDispatchTest extends TestCase
     {
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener('test.event', static function (): void {
-            throw new \LogicException('closure boom');
+            throw new \RuntimeException('closure boom');
         });
 
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                'test.event listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === 'test.event'
                     && isset($context['listener'])
                     && is_string($context['listener'])
                     && str_contains($context['listener'], '{closure}')),
             );
 
+        FailOpenEventDispatch::dispatch(
+            $dispatcher,
+            $logger,
+            new GenericEvent(),
+            'test.event',
+        );
+    }
+
+    public function testLogicExceptionFromListenerPropagates(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener('test.event', static function (): void {
+            throw new \LogicException('coding error');
+        });
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+
+        $this->expectException(\LogicException::class);
         FailOpenEventDispatch::dispatch(
             $dispatcher,
             $logger,
@@ -94,7 +113,7 @@ final class FailOpenEventDispatchTest extends TestCase
         $logger->expects($this->once())
             ->method('error')
             ->with(
-                'test.event listener failed',
+                'Event listener failed',
                 $this->callback(static fn(array $context): bool => ($context['exception'] ?? null) instanceof CryptoGenException),
             );
 

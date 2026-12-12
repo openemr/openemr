@@ -3,10 +3,10 @@
 /**
  * Shared fail-open dispatch helper for optional module listeners.
  *
- * Catches named recoverable listener failures so a throwing listener cannot
- * undo work that already succeeded (for example a persisted document).
- * `\Error`, `\TypeError`, and `\ErrorException` are not caught (see
- * `openemr.forbiddenCatchType`).
+ * Catches named recoverable listener runtime failures so a throwing listener
+ * cannot undo work that already succeeded (for example a persisted document).
+ * `\LogicException` is not caught (coding error). `\Error`, `\TypeError`, and
+ * `\ErrorException` are not caught (see `openemr.forbiddenCatchType`).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -39,8 +39,8 @@ final class FailOpenEventDispatch
         try {
             $dispatcher->dispatch($event, $eventName);
             return true;
-        } catch (\RuntimeException | \LogicException | CryptoGenException $e) {
-            $logger->error($eventName . ' listener failed', [
+        } catch (\RuntimeException | CryptoGenException $e) {
+            $logger->error('Event listener failed', [
                 ...$context,
                 'event' => $eventName,
                 'listener' => self::resolveListenerClass($e),
