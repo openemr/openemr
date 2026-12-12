@@ -442,9 +442,9 @@ CODE_SAMPLE
     /**
      * PHP-Parser attaches both a file header and the declaration's own
      * docblock to the same node. Only the last Doc documents the symbol.
-     * A class docblock can itself contain @package even after a blank
-     * line. Only trust that tag on plain block comments. Legacy headers
-     * such as smtp.php instead start with the filename.
+     * Class docblocks can have package and license tags of their own.
+     * Only use those markers on plain block comments. A filename alone
+     * on the first line also identifies legacy headers such as smtp.php.
      */
     private function isFileHeader(Comment $comment, Node\Stmt $stmt): bool
     {
@@ -458,6 +458,7 @@ CODE_SAMPLE
             return false;
         }
 
+        $heading = trim($text, "/* \t\r\n");
         if ($comment instanceof Doc) {
             if (!($stmt instanceof ClassLike || $stmt instanceof Function_) || $stmt->getDocComment() !== $comment) {
                 return true;
@@ -466,10 +467,15 @@ CODE_SAMPLE
             if ($stmt->getStartLine() <= $comment->getEndLine() + 1) {
                 return false;
             }
-        } elseif (preg_match('/@package\b/', $text) === 1) {
+        } elseif (
+            preg_match('/@(?:package|copyright|license)\b/', $text) === 1
+            || preg_match('/^copyright\h+(?:\(c\)|©|\d{4}\b)/', $heading) === 1
+            || str_starts_with($heading, 'spdx-license-identifier:')
+            || str_starts_with($heading, 'licensed under ')
+        ) {
             return true;
         }
 
-        return preg_match('/^[\w.-]+\.php\b/', ltrim($text, "/* \t\r\n")) === 1;
+        return preg_match('/^[\w.-]+\.php\h*(?:\R|$)/', $heading) === 1;
     }
 }
