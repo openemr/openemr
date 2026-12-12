@@ -101,10 +101,13 @@ class FhirMetaDataRestController
 
         $capabilityStatement->addRest($restObj);
         $composerStr = file_get_contents($this->config->getWebServerRoot() . "/composer.json");
-        $composerObj = json_decode($composerStr, true);
+        $composerObj = $composerStr === false ? null : json_decode($composerStr, true);
+        $version = is_array($composerObj) ? ($composerObj['version'] ?? null) : null;
         $software = new FHIRCapabilityStatementSoftware();
         $software->setName(new FHIRString("OpenEMR"));
-        $software->setVersion($composerObj["version"]);
+        if (is_string($version) && trim($version) !== '') {
+            $software->setVersion(new FHIRString($version));
+        }
         $capabilityStatement->setSoftware($software);
 
         // add the fact that we support Bulk FHIR operations.
