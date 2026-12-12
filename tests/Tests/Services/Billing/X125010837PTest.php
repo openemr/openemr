@@ -33,6 +33,10 @@ class X125010837PTest extends TestCase
     private const ADDRESS_SECONDARY = 99990582;
     private const SESSION = 99990681;
     private const ORDERER = 99990781;
+    private const REFERRER = 99990782;
+    private const LINE_PROVIDER = 99990783;
+    /** A second procedure on the claim, for a line with a provider of its own. */
+    private const SECOND_CODE = '99214';
     private const OTHER_SESSION = 99990682;
     /** A HCPCS code no code set has, for a reporting-only line. */
     private const MEASURE_CODE = 'G9T81';
@@ -795,6 +799,223 @@ class X125010837PTest extends TestCase
         ));
     }
 
+    public function testAChargeReferredByAnotherProviderNamesItsOwnInLoop2420F(): void
+    {
+        $this->setTheReferringProvider();
+        $this->addAChargeWithItsOwnProvider('referring_provider_id', '', '', '', '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $own = 'NM1*DN*1*LINEPROVIDER*LEE*M***XX*1679576722';
+        // The claim names the encounter's referring provider (loop 2310A); the second line names its own.
+        $claimLevel = array_slice($segments, 0, $this->position($segments, 'LX*1'));
+        $this->assertContains('NM1*DN*1*REFERRER*RITA****XX*1245319599', $claimLevel);
+        $this->assertNotContains($own, $claimLevel);
+        $this->assertNotContains($own, $this->serviceLine($segments, '99213'));
+        $second = $this->serviceLine($segments, self::SECOND_CODE);
+        $this->assertContains($own, $second);
+        // 2420F is a name only: a referring provider's address is not sent.
+        $this->assertSame([], array_values(array_filter($second, static fn(string $s): bool => str_starts_with($s, 'N3*') || str_starts_with($s, 'N4*'))));
+        $this->assertStringNotContainsString('has no NPI', $this->log);
+    }
+
+    public function testAChargeThatNamesTheClaimsReferringProviderSendsNoLoop2420F(): void
+    {
+        $this->setTheReferringProvider();
+        $this->addAChargeWithItsOwnProvider('referring_provider_id', '', '', '', '');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE billing SET referring_provider_id = ? WHERE pid = ? AND code = ?',
+            [self::REFERRER, self::PID, self::SECOND_CODE]
+        );
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertCount(1, array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'NM1*DN*')));
+    }
+
+    public function testAChargeWithItsOwnOrderingProviderNamesItInLoop2420EInPlaceOfTheEncounters(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '9 LINE RD', 'BARRE', 'VT', '05641');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $encounters = 'NM1*DK*1*ORDERER*OLIVE****XX*1234567893';
+        $first = $this->serviceLine($segments, '99213');
+        $this->assertContains($encounters, $first);
+        $second = $this->serviceLine($segments, self::SECOND_CODE);
+        $this->assertNotContains($encounters, $second);
+        $this->assertSame(
+            ['NM1*DK*1*LINEPROVIDER*LEE*M***XX*1679576722', 'N3*9 LINE RD', 'N4*BARRE*VT*05641'],
+            $this->loopAfter($second, 'NM1*DK*1*LINEPROVIDER*', 3)
+        );
+    }
+
+    public function testAChargesOwnOrderingProviderIsNamedWhenTheEncounterHasNone(): void
+    {
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '', '', '', '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame(
+            ['NM1*DK*1*LINEPROVIDER*LEE*M***XX*1679576722'],
+            array_values(array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'NM1*DK*')))
+        );
+        $second = $this->serviceLine($segments, self::SECOND_CODE);
+        // No address on file: the name ends the line's loop.
+        $this->assertSame(['NM1*DK*1*LINEPROVIDER*LEE*M***XX*1679576722'], array_slice($second, -1));
+    }
+
+    public function testALineProviderWithoutAnNpiIsNamedWithoutOneAndLogged(): void
+    {
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '', '', '', '');
+        QueryUtils::sqlStatementThrowException("UPDATE users SET npi = '' WHERE id = ?", [self::LINE_PROVIDER]);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertContains('NM1*DK*1*LINEPROVIDER*LEE*M', $this->serviceLine($segments, self::SECOND_CODE));
+        $this->assertStringContainsString("*** Ordering provider of procedure '" . self::SECOND_CODE . "' has no NPI.", $this->log);
+    }
+
+    public function testALineOrderingProviderWithoutALastNameIsLogged(): void
+    {
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '', '', '', '');
+        // An address book entry kept under its organization only.
+        QueryUtils::sqlStatementThrowException("UPDATE users SET lname = '', fname = '', mname = '' WHERE id = ?", [self::LINE_PROVIDER]);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringContainsString("*** Ordering provider of procedure '" . self::SECOND_CODE . "' has no last name.", $this->log);
+        $this->assertStringNotContainsString('Referring provider of procedure', $this->log);
+    }
+
+    public function testALineReferringProviderWithoutALastNameIsLogged(): void
+    {
+        $this->setTheReferringProvider();
+        $this->addAChargeWithItsOwnProvider('referring_provider_id', '', '', '', '');
+        QueryUtils::sqlStatementThrowException("UPDATE users SET lname = '', fname = '', mname = '' WHERE id = ?", [self::LINE_PROVIDER]);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringContainsString("*** Referring provider of procedure '" . self::SECOND_CODE . "' has no last name.", $this->log);
+        $this->assertStringNotContainsString('Ordering provider of procedure', $this->log);
+    }
+
+    public function testADeletedOrderingProviderIsLoggedAndTheEncountersIsSent(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '', '', '', '');
+        $this->deleteTheLineProvider();
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertContains('NM1*DK*1*ORDERER*OLIVE****XX*1234567893', $this->serviceLine($segments, self::SECOND_CODE));
+        $this->assertStringContainsString(
+            "*** The ordering provider chosen for procedure '" . self::SECOND_CODE . "' no longer exists, so the claim does not name it.",
+            $this->log
+        );
+        $this->assertStringNotContainsString('The referring provider chosen', $this->log);
+    }
+
+    public function testADeletedReferringProviderIsLoggedAndLoop2420FIsLeftOut(): void
+    {
+        $this->setTheReferringProvider();
+        $this->addAChargeWithItsOwnProvider('referring_provider_id', '', '', '', '');
+        $this->deleteTheLineProvider();
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertCount(1, array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'NM1*DN*')));
+        $this->assertStringContainsString(
+            "*** The referring provider chosen for procedure '" . self::SECOND_CODE . "' no longer exists, so the claim does not name it.",
+            $this->log
+        );
+        $this->assertStringNotContainsString('The ordering provider chosen', $this->log);
+    }
+
+    public function testAChargeWithNoProviderOfItsOwnIsNotLoggedAsMissingOne(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+        $this->setTheReferringProvider();
+
+        $this->generate();
+
+        $this->assertStringNotContainsString('no longer exists', $this->log);
+    }
+
+    /**
+     * What deleting an entry in the address book does: the users row goes, the charge keeps its id.
+     */
+    private function deleteTheLineProvider(): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [self::LINE_PROVIDER]);
+    }
+
+    /**
+     * An address book entry as the encounter's referring provider.
+     */
+    private function setTheReferringProvider(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO users (id, username, password, authorized, fname, lname, npi, active, abook_type) " .
+            "VALUES (?, '', '', 0, 'RITA', 'REFERRER', '1245319599', 1, 'external_provider')",
+            [self::REFERRER]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE form_encounter SET referring_provider_id = ? WHERE pid = ? AND encounter = ?',
+            [self::REFERRER, self::PID, self::ENC]
+        );
+    }
+
+    /**
+     * A second procedure on the claim that names an address book entry of its own in $column
+     * (billing.referring_provider_id or billing.ordering_provider_id).
+     */
+    private function addAChargeWithItsOwnProvider(string $column, string $street, string $city, string $state, string $zip): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO users (id, username, password, authorized, fname, mname, lname, npi, street, city, state, zip, active, abook_type) " .
+            "VALUES (?, '', '', 0, 'LEE', 'M', 'LINEPROVIDER', '1679576722', ?, ?, ?, ?, 1, 'external_provider')",
+            [self::LINE_PROVIDER, $street, $city, $state, $zip]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
+            "activity, billed, units, fee, code_text, justify, payer_id, " . ($column === 'referring_provider_id' ? 'referring_provider_id' : 'ordering_provider_id') . ") " .
+            "VALUES (NOW(), 'CPT4', ?, ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 150.00, 'Office visit', 'ICD10|I10:', ?, ?)",
+            [self::SECOND_CODE, self::PID, self::ENC, self::PRIMARY, self::LINE_PROVIDER]
+        );
+    }
+
+    /**
+     * @param list<string> $segments
+     * @return list<string> the segments of the service line (loop 2400) that bills $code
+     */
+    private function serviceLine(array $segments, string $code): array
+    {
+        $line = [];
+        $found = false;
+        foreach ($segments as $segment) {
+            if (str_starts_with($segment, 'LX*') || str_starts_with($segment, 'SE*')) {
+                if ($found) {
+                    return $line;
+                }
+                $line = [];
+            }
+            $line[] = $segment;
+            $found = $found || str_starts_with($segment, 'SV1*HC:' . $code);
+        }
+        $this->fail("no service line bills $code");
+    }
+
     /**
      * An address book entry as the encounter's ordering provider.
      */
@@ -925,6 +1146,9 @@ class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM insurance_companies WHERE id IN (?, ?)', [self::PRIMARY, self::SECONDARY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id = ?', [self::FACILITY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM x12_partners WHERE id = ?', [self::PARTNER]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [self::ORDERER]);
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM users WHERE id IN (?, ?, ?)',
+            [self::ORDERER, self::REFERRER, self::LINE_PROVIDER]
+        );
     }
 }
