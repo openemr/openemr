@@ -887,7 +887,7 @@ $GLOBALS_METADATA = [
             xl('Disable Tasks'),
             'bool',                           // data type
             '0',                              // default = false: tasks are on
-            xl('Removes the Tasks page, its menu item, tab bar count and dashboard card. The FHIR Task API stays, for referrals and questionnaires.')
+            xl('Removes the Tasks page, its menu items, tab bar count and dashboard card, stops the background task sweep, and refuses modules\' task requests. The FHIR Task API stays, for referrals and questionnaires.')
         ],
 
         'disable_chart_tracker' => [
