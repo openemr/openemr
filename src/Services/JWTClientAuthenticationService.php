@@ -359,8 +359,11 @@ class JWTClientAuthenticationService
         // the resolved addresses so the subsequent fetch can bind to the
         // same IP the check saw, closing the gap between validate() and the
         // connect step.
-        $pinResult = null;
-        if ($storedJwksUri !== '') {
+        //
+        // JsonWebKeySet calls this factory only when it has to fetch. A set
+        // served from the cache needs no DNS lookup, so an outage at the
+        // client's DNS doesn't fail assertions the cached keys can verify.
+        $jwksClientFactory = function () use ($storedJwksUri, $clientId, $request): ClientInterface {
             $pinResult = $this->getJwksUriValidator()->validateAndPin($storedJwksUri);
             $rejectionReason = $pinResult['reason'];
             if ($rejectionReason !== null) {
@@ -384,7 +387,14 @@ class JWTClientAuthenticationService
                 );
                 throw OAuthServerException::invalidClient($request);
             }
-        }
+
+            // When the validator returned resolved addresses (hostname URL,
+            // not an IP literal), pin curl to those addresses so the connect
+            // step targets the same IP the validator classified.
+            return $pinResult['ips'] !== []
+                ? $this->buildPinnedHttpClient($pinResult)
+                : $this->getHttpClient();
+        };
 
         $params = (array) $request->getParsedBody();
         $jwt = $params['client_assertion'] ?? '';
@@ -421,16 +431,9 @@ class JWTClientAuthenticationService
                 }
             }
 
-            // Get the JSON Web Key Set for signature validation. When the
-            // validator returned resolved addresses (hostname URL, not an IP
-            // literal), hand JsonWebKeySet a client whose curl transport is
-            // pinned to those addresses so the connect step targets the same
-            // IP the validator classified.
-            $jwksClient = ($pinResult !== null && $pinResult['ips'] !== [])
-                ? $this->buildPinnedHttpClient($pinResult)
-                : $this->getHttpClient();
+            // Get the JSON Web Key Set for signature validation.
             $jsonWebKeySet = new JsonWebKeySet(
-                $jwksClient,
+                $jwksClientFactory,
                 $client->getJwksUri(),
                 $client->getJwks(),
                 $this->logger,

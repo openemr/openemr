@@ -78,7 +78,23 @@ final class JWTClientAuthenticationServiceJwksCacheTest extends TestCase
         self::assertSame(2, $this->requestCount);
     }
 
-    private function service(CacheInterface $cache): JWTClientAuthenticationService
+    public function testACachedSetNeedsNoOutboundUrlCheck(): void
+    {
+        // The check resolves the client's host, so running it for a cached set
+        // would let a DNS outage fail assertions the cached keys can verify.
+        $validator = $this->createMock(SsrfSafeUrlValidator::class);
+        $validator->expects($this->once())->method('validateAndPin')->willReturn(
+            ['reason' => null, 'host' => 'client.example', 'port' => 443, 'scheme' => 'https', 'ips' => []],
+        );
+        $service = $this->service(new Psr16Cache(new ArrayAdapter()), $validator);
+
+        $service->validateJWTClientAssertion($this->request(self::KID), $this->client());
+        $service->validateJWTClientAssertion($this->request(self::KID), $this->client());
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    private function service(CacheInterface $cache, ?SsrfSafeUrlValidator $validator = null): JWTClientAuthenticationService
     {
         $jwtRepository = $this->createStub(JWTRepository::class);
         // Every assertion carries a fresh jti, so recording it always succeeds.
@@ -94,10 +110,12 @@ final class JWTClientAuthenticationServiceJwksCacheTest extends TestCase
         );
 
         // No resolved addresses, so the service fetches through the client set below.
-        $validator = $this->createStub(SsrfSafeUrlValidator::class);
-        $validator->method('validateAndPin')->willReturn(
-            ['reason' => null, 'host' => 'client.example', 'port' => 443, 'scheme' => 'https', 'ips' => []],
-        );
+        if (!$validator instanceof SsrfSafeUrlValidator) {
+            $validator = $this->createStub(SsrfSafeUrlValidator::class);
+            $validator->method('validateAndPin')->willReturn(
+                ['reason' => null, 'host' => 'client.example', 'port' => 443, 'scheme' => 'https', 'ips' => []],
+            );
+        }
         $service->setJwksUriValidator($validator);
 
         $jwks = Json::encode(['keys' => [

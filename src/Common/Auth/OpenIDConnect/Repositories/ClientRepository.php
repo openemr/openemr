@@ -17,6 +17,7 @@ namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
@@ -25,6 +26,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\SimpleCache\CacheInterface;
 
 class ClientRepository implements ClientRepositoryInterface
 {
@@ -32,7 +34,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     private CryptoInterface $cryptoGen;
 
-    public function __construct()
+    public function __construct(private readonly ?CacheInterface $jwksCache = null)
     {
         $this->cryptoGen = ServiceContainer::getCrypto();
     }
@@ -122,6 +124,9 @@ class ClientRepository implements ClientRepositoryInterface
         ];
 
         $result = QueryUtils::sqlInsert($sql, $i_vals);
+        if (is_array($info) && is_string($info['jwks_uri'] ?? null)) {
+            $this->forgetCachedJwks($info['jwks_uri']);
+        }
         return $result !== false;
     }
 
@@ -278,6 +283,7 @@ class ClientRepository implements ClientRepositoryInterface
             // TODO: adunsulag is there a better exception to throw here in OpenEMR than runtime?
             throw new \RuntimeException("Failed to save oauth_clients is_enabled flag.  Check logs for sql error");
         }
+        $this->forgetCachedJwks($client->getJwksUri());
         return true;
     }
 
@@ -341,6 +347,7 @@ class ClientRepository implements ClientRepositoryInterface
             // TODO: adunsulag is there a better exception to throw here in OpenEMR than runtime?
             throw new \RuntimeException("Failed to save oauth_clients skip_ehr_launch_authorization_flow flag.  Check logs for sql error");
         }
+        $this->forgetCachedJwks($client->getJwksUri());
         return true;
     }
 
@@ -354,6 +361,7 @@ class ClientRepository implements ClientRepositoryInterface
             [implode('|', $grantTypes), $client->getIdentifier()]
         );
         $client->setGrantTypes($grantTypes);
+        $this->forgetCachedJwks($client->getJwksUri());
     }
 
     /**
@@ -367,6 +375,7 @@ class ClientRepository implements ClientRepositoryInterface
             [$uuid === null ? null : UuidRegistry::uuidToBytes($uuid), $client->getIdentifier()]
         );
         $client->setAddressBookUuid($uuid);
+        $this->forgetCachedJwks($client->getJwksUri());
     }
 
     /**
@@ -413,6 +422,7 @@ class ClientRepository implements ClientRepositoryInterface
         });
         if ($saved) {
             $client->setScopes($scopes);
+            $this->forgetCachedJwks($client->getJwksUri());
         }
         return $saved;
     }
@@ -420,5 +430,20 @@ class ClientRepository implements ClientRepositoryInterface
     public function remove(ClientEntity $clientEntity, bool $noLog = false)
     {
         QueryUtils::sqlStatementThrowException("DELETE FROM oauth_clients WHERE client_id = ?", [$clientEntity->getIdentifier()], $noLog);
+        $this->forgetCachedJwks($clientEntity->getJwksUri());
+    }
+
+    /**
+     * Drop the cached key set of a client that was just written, so the next assertion fetches its
+     * keys and the change applies at once rather than when the cached copy expires.
+     */
+    private function forgetCachedJwks(?string $jwksUri): void
+    {
+        if ($jwksUri === null || $jwksUri === '') {
+            return;
+        }
+        if (!JsonWebKeySet::forgetCachedSet($this->jwksCache ?? ServiceContainer::getCache(), $jwksUri)) {
+            ($this->logger ?? ServiceContainer::getLogger())->warning('Failed to clear the cached JWKS of a changed client', ['jwks_uri' => $jwksUri]);
+        }
     }
 }
