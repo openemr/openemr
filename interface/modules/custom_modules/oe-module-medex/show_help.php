@@ -4,7 +4,9 @@
  * MedEx Onboarding - Module Manager help dialog.
  *
  * Included by ModuleManagerListener::help_requested(); returns the help HTML
- * as a string so the listener can show it.
+ * as a string so the listener can show it. Styled with the MedEx UI tokens
+ * (same palette as the onboarding page) without loading its remote stylesheet
+ * into the admin page.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,7 +30,7 @@ $features = [
 ];
 $featureList = '';
 foreach ($features as $feature) {
-    $featureList .= '<li>' . text($feature) . '</li>';
+    $featureList .= '<li><i class="fa fa-check mx-help-check" aria-hidden="true"></i> ' . text($feature) . '</li>';
 }
 
 $steps = [
@@ -38,19 +40,40 @@ $steps = [
     xl('Click Install MedEx. The package is verified against MedEx\'s release signature before it is installed, then log out and back in to see MedEx in your menus.'),
 ];
 $stepList = '';
+$n = 0;
 foreach ($steps as $step) {
-    $stepList .= '<li>' . text($step) . '</li>';
+    $n++;
+    $stepList .= '<li><b class="mx-help-step">' . $n . '</b> ' . text($step) . '</li>';
 }
 
-return '<div class="row"><div class="col-12">'
-    . '<h5>' . xlt('MedEx Onboarding') . '</h5>'
-    . '<p>' . xlt('This onboarding module connects OpenEMR to your MedEx account, walks you through setup, and then installs the MedEx module.') . '</p>'
+return '<style>'
+    . '#mx-help{--mx-primary:#153a63;--mx-accent:#2f80ed;--mx-line:#d7dee8;--mx-muted:#5b6b7c;font-size:14px;color:#1f2933}'
+    . '#mx-help .mx-help-head{background:linear-gradient(135deg,#153a63,#24507f);color:#fff;border-radius:10px 10px 0 0;padding:14px 18px}'
+    . '#mx-help .mx-help-head h5{margin:0;font-size:17px;font-weight:600;letter-spacing:.2px}'
+    . '#mx-help .mx-help-head p{margin:2px 0 0;font-size:12.5px;opacity:.85}'
+    . '#mx-help .mx-help-body{background:#fff;border:1px solid var(--mx-line);border-top:0;border-radius:0 0 10px 10px;padding:16px 18px}'
+    . '#mx-help h6{margin:14px 0 6px;color:var(--mx-primary);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}'
+    . '#mx-help h6:first-of-type{margin-top:4px}'
+    . '#mx-help ul,#mx-help ol{margin:0 0 6px;padding-left:4px;list-style:none}'
+    . '#mx-help li{margin:5px 0;line-height:1.4}'
+    . '#mx-help .mx-help-check{color:#1e7e34;margin-right:6px}'
+    . '#mx-help .mx-help-step{display:inline-flex;width:20px;height:20px;margin-right:6px;align-items:center;justify-content:center;border-radius:50%;background:var(--mx-accent);color:#fff;font-size:11px}'
+    . '#mx-help .mx-help-note{background:#dcebfa;border:1px solid var(--mx-line);border-radius:8px;padding:9px 12px;font-size:12.5px;color:#33475b;margin:8px 0 12px}'
+    . '#mx-help .mx-help-btn{display:inline-block;background:var(--mx-accent);color:#fff;border-radius:8px;padding:8px 16px;font-weight:600;font-size:13px;text-decoration:none}'
+    . '#mx-help .mx-help-btn:hover{filter:brightness(.95);color:#fff;text-decoration:none}'
+    . '</style>'
+    . '<div id="mx-help">'
+    . '<div class="mx-help-head"><h5>' . xlt('MedEx Onboarding') . '</h5>'
+    . '<p>' . xlt('Connect your MedEx account, finish setup, then install MedEx.') . '</p></div>'
+    . '<div class="mx-help-body">'
     . '<h6>' . xlt('What MedEx offers') . '</h6>'
     . '<p>' . xlt('The MedEx module brings your practice modern patient messaging:') . '</p>'
     . '<ul>' . $featureList . '</ul>'
     . '<h6>' . xlt('Install instructions') . '</h6>'
-    . '<p class="text-muted">' . xlt('An internet connection to the MedEx servers is required: onboarding, account checks and the module download happen online in real time. There is no offline mode.') . '</p>'
+    . '<div class="mx-help-note"><i class="fa fa-wifi" aria-hidden="true"></i> '
+    . xlt('An internet connection to the MedEx servers is required: onboarding, account checks and the module download happen online in real time. There is no offline mode.') . '</div>'
     . '<ol>' . $stepList . '</ol>'
-    . '<p><a class="btn btn-primary btn-sm" href="' . attr($webroot . '/interface/modules/custom_modules/oe-module-medex/public/index.php') . '" target="_blank">'
+    . '<p style="margin:12px 0 2px"><a class="mx-help-btn" href="' . attr($webroot . '/interface/modules/custom_modules/oe-module-medex/public/index.php') . '" target="_blank">'
     . xlt('Open MedEx Onboarding')
-    . '</a></p></div></div>';
+    . '</a></p>'
+    . '</div></div>';
