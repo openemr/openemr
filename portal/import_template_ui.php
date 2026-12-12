@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -32,6 +34,11 @@ if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// The patient list and search take demographics (the chart's portal card opens this page)
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('Portal templates: patients/demo required');
+}
 
 // Service
 $eventDispatcher = $globalsBag->getKernel()->getEventDispatcher();

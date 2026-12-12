@@ -8,12 +8,33 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 
 require_once('./../../interface/globals.php');
 $globalsBag = OEGlobalsBag::getInstance();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Patient lists and search take demographics; saving takes the permission of what is saved
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('Patient groups: patients/demo required');
+}
+$postMode = CurrentRequest::get()->request->getString('mode');
+if ($postMode !== '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
+if ($postMode === 'save_profile_groups' && !AclMain::aclCheckCore('admin', 'forms')) {
+    AccessDeniedHelper::deny('Patient groups: admin/forms required to save profile groups');
+}
+if ($postMode === 'save_groups' && !AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+    AccessDeniedHelper::deny('Patient groups: patients/demo write required to save patient groups');
+}
 
 $templateService = new DocumentTemplateService();
 $group_list =  $templateService->fetchDefaultGroups();
@@ -121,7 +142,7 @@ if (!isset($_GET['render_group_assignments'])) {
 </style>
 <script>
     const groups = <?php echo js_escape($group_list); ?>;
-    const profiles = <?php echo js_escape($profile_list); ?>;
+    const profiles = <?php echo js_escape($profile_list) . ";\n    const csrfTokenForm = " . js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
     const demoPatient = <?php echo js_escape($_REQUEST['from_demo_pid'] ?? '0'); ?>;
     document.addEventListener('DOMContentLoaded', function () {
         // init drag and drop
@@ -225,7 +246,7 @@ if (!isset($_GET['render_group_assignments'])) {
         });
         const data = new FormData();
         data.append('groups', JSON.stringify(groupArray));
-        data.append('mode', 'save_groups');
+        data.append('mode', 'save_groups'); data.append('csrf_token_form', csrfTokenForm);
         fetch('./patient_groups.php', {
             method: 'POST',
             body: data,
@@ -373,7 +394,7 @@ if (!isset($_GET['render_group_assignments'])) {
 </style>
 <script>
 const groups = <?php echo js_escape($group_list); ?>;
-const profiles = <?php echo js_escape($profile_list); ?>;
+const profiles = <?php echo js_escape($profile_list) . ";\nconst csrfTokenForm = " . js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
 const demoPatient = <?php echo js_escape($_REQUEST['from_demo_pid'] ?? '0'); ?>;
 
 function thisPopPatientDialog() {
@@ -413,7 +434,7 @@ function submitPatientGroups() {
     });
     const data = new FormData();
     data.append('patient_groups', JSON.stringify(groupArray));
-    data.append('mode', 'save_profile_groups');
+    data.append('mode', 'save_profile_groups'); data.append('csrf_token_form', csrfTokenForm);
     fetch('./patient_groups.php', {
         method: 'POST',
         body: data,

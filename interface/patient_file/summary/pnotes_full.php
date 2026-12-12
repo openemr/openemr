@@ -518,7 +518,8 @@ function restoreSession() {
                                 echo "   $body";
                                 echo "  </td>\n";
                                 echo "  <td class='notecell' id='" . attr($row_note_id) . "'>\n";
-                                echo getListItemTitle("message_status", $iter['message_status']);
+                                $statusTitle = getListItemTitle("message_status", $iter['message_status']);
+                                echo is_string($statusTitle) ? text($statusTitle) : '';
                                 echo "  </td>\n";
                                 echo "  <td class='notecell'>";
                                 echo text(DateFormatterUtils::oeFormatDateTime($iter['update_date']));

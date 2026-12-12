@@ -297,7 +297,8 @@ if ($screen == 'new_payment' && $payment_id * 1 > 0) {//After saving from the Ne
             <input type="text" class="form-control" name="payment_method1" id="payment_method" value="<?php
             $list = 'payment_method';
             $option = $PaymentMethod;
-            echo getListItemTitle($list, $option); ?>" disabled />
+            $listTitle = getListItemTitle($list, $option);
+            echo is_string($listTitle) ? attr($listTitle) : ''; ?>" disabled />
             <input type="hidden" name="payment_method" value="<?php echo attr($PaymentMethod); ?>" />
         </div>
         <div class="forms col-3">
@@ -315,7 +316,8 @@ if ($screen == 'new_payment' && $payment_id * 1 > 0) {//After saving from the Ne
             <input type="text" class="form-control" name="type_name1" id="type_name1" value="<?php
             $list = 'payment_type';
             $option = $PaymentType;
-            echo getListItemTitle($list, $option); ?>" disabled />
+            $listTitle = getListItemTitle($list, $option);
+            echo is_string($listTitle) ? attr($listTitle) : ''; ?>" disabled />
             <input type="hidden" name="type_name" id="type_name" value="<?php echo attr($PaymentType); ?>" />
         </div>
         <div class="forms col-3">
@@ -323,7 +325,8 @@ if ($screen == 'new_payment' && $payment_id * 1 > 0) {//After saving from the Ne
             <input type="text" class="form-control" name="adjustment_code1" id="adjustment_code1" value="<?php
             $list = 'payment_adjustment_code';
             $option = $AdjustmentCode;
-            echo getListItemTitle($list, $option); ?>" disabled />
+            $listTitle = getListItemTitle($list, $option);
+            echo is_string($listTitle) ? attr($listTitle) : ''; ?>" disabled />
             <input type="hidden" name="adjustment_code" value="<?php echo attr($AdjustmentCode); ?>" />
         </div>
     </div>

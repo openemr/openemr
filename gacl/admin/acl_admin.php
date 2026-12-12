@@ -190,20 +190,20 @@ switch ($_POST['action']) {
             if (is_object($rs)) {
                 $i = 0;
                 while ($row = $rs->FetchRow()) {
-                    $section_value = addslashes((string) $row[0]);
-                    $value = addslashes((string) $row[1]);
-                    $name = addslashes((string) $row[2]);
+                    $section_value = (string) $row[0];
+                    $value = (string) $row[1];
+                    $name = (string) $row[2];
 
                     //Prepare javascript code for dynamic select box.
                     //Init the javascript sub-array.
                     if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
                         $i = 0;
-                        $js_array .= 'options[\''. $type .'\'][\''. $section_value . '\'] = new Array();' . "\n";
+                        $js_array .= 'options[\''. $type .'\'][' . js_escape($section_value) . '] = new Array();' . "\n";
                         $tmp_section_value = $section_value;
                     }
 
                     //Add each select option for the section
-                    $js_array .= 'options[\''. $type .'\'][\''. $section_value .'\']['. $i .'] = new Array(\''. $value . '\', \''. $name . "');\n";
+                    $js_array .= 'options[\''. $type .'\'][' . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
                     $i++;
                 }
             }
