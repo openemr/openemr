@@ -1,3 +1,11 @@
+{#
+    Care team card: view and edit a patient's care team.
+
+    @package   OpenEMR
+    @link      https://www.open-emr.org
+    @author    Jerry Padgett <sjpadgett@gmail.com>
+    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% extends "patient/card/card_base.html.twig" %}
 {% block content %}
     <html>
@@ -28,6 +36,9 @@
                 const roleOptions = {{ role_options|js_escape }};
                 const statusOptions = {{ status_options|js_escape }};
 
+                // Stored values are shown as text inside the row markup built below
+                const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+
                 function preloadTeamRows() {
                     if (!existingCareTeam.length) return;
                     existingCareTeam.forEach((member, idx) => {
@@ -46,31 +57,31 @@
                             <td>
                                 <span class="viewOnly badge ${badgeClass}">${badgeText}</span>
                                 <span class="editShow badge ${badgeClass} d-none">${badgeText}</span>
-                                <input type="hidden" name="team[${idx}][member_type]" value="${memberType}">
+                                <input type="hidden" name="team[${idx}][member_type]" value="${escapeHtml(memberType)}">
                             </td>
                             <td>
-                                <span class="viewOnly">${memberName}</span>
+                                <span class="viewOnly">${escapeHtml(memberName)}</span>
                                 <select name="team[${idx}][${memberSelectName}]" class="form-control form-control-sm editShow d-none">${memberOptions}</select>
                             </td>
                             <td>
-                                <span class="viewOnly">${member.role_display || ''}</span>
+                                <span class="viewOnly">${escapeHtml(member.role_display)}</span>
                                 <select name="team[${idx}][role]" class="form-control form-control-sm editShow d-none">${roleOptions}</select>
                             </td>
                             <td>
-                                <span class="viewOnly">${member.facility_display || ''}</span>
+                                <span class="viewOnly">${escapeHtml(member.facility_display)}</span>
                                 <select name="team[${idx}][facility_id]" class="form-control form-control-sm editShow d-none" ${facilityDisabled}>${facilityOptions}</select>
                             </td>
                             <td>
-                                <span class="viewOnly">${member.provider_since || ''}</span>
-                                <input type="text" name="team[${idx}][provider_since]" value="${member.provider_since || ''}" class="datepicker form-control form-control-sm editShow d-none">
+                                <span class="viewOnly">${escapeHtml(member.provider_since)}</span>
+                                <input type="text" name="team[${idx}][provider_since]" value="${escapeHtml(member.provider_since)}" class="datepicker form-control form-control-sm editShow d-none">
                             </td>
                             <td>
-                                <span class="viewOnly">${member.status_display || ''}</span>
+                                <span class="viewOnly">${escapeHtml(member.status_display)}</span>
                                 <select name="team[${idx}][status]" class="form-control form-control-sm editShow d-none">${statusOptions}</select>
                             </td>
                             <td>
-                                <span class="viewOnly">${member.note || ''}</span>
-                                <input name="team[${idx}][note]" value="${member.note || ''}" class="form-control form-control-sm editShow d-none">
+                                <span class="viewOnly">${escapeHtml(member.note)}</span>
+                                <input name="team[${idx}][note]" value="${escapeHtml(member.note)}" class="form-control form-control-sm editShow d-none">
                             </td>
                             <td>
                                 <button type="button" class="btn btn-danger btn-sm float-right editShow d-none" onclick="this.closest('tr').remove()">×</button>
@@ -130,7 +141,7 @@
                     row.innerHTML = `
                     <td>
                         <span class="badge ${badgeClass}">${badgeText}</span>
-                        <input type="hidden" name="team[${idx}][member_type]" value="${memberType}">
+                        <input type="hidden" name="team[${idx}][member_type]" value="${escapeHtml(memberType)}">
                     </td>
                     <td><select name="team[${idx}][${memberSelectName}]" class="form-control form-control-sm" required>${memberOptions}</select></td>
                     <td><select name="team[${idx}][role]" class="form-control form-control-sm">${roleOptions}</select></td>

@@ -133,19 +133,19 @@ switch ($postAction) {
             while ($row = $rs->FetchRow()) {
                 //list($section_value, $value, $name) = $row;
 
-                $section_value = addslashes((string) $row[0]);
-                $value = addslashes((string) $row[1]);
-                $name = addslashes((string) $row[2]);
+                $section_value = (string) $row[0];
+                $value = (string) $row[1];
+                $name = (string) $row[2];
 
                 //Prepare javascript code for dynamic select box.
                 //Init the javascript sub-array.
                 if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
                     $i = 0;
-                    $js_array .= $js_array_name .'[\''. $section_value .'\'] = new Array();' . "\n";
+                    $js_array .= $js_array_name . '[' . js_escape($section_value) . '] = new Array();' . "\n";
                 }
 
                 //Add each select option for the section
-                $js_array .= $js_array_name .'[\''. $section_value .'\']['. $i .'] = new Array(\''. $value .'\', \''. $name ."');\n";
+                $js_array .= $js_array_name . '[' . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
 
                 $tmp_section_value = $section_value;
                 $i++;

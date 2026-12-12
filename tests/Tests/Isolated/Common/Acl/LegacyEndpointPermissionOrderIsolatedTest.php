@@ -34,7 +34,8 @@ final class LegacyEndpointPermissionOrderIsolatedTest extends TestCase
      */
     private const DATA_CALL = '/^(sql[A-Z]\w*|getPatient\w*|fetchRecords|fetchAppointments|getX12Partner'
         . '|processAmcCall|set_rule_activity_patient|set_plan_activity_patient|update_reminders_batch_method'
-        . '|bookmarkReportDatabase|getStatusReportDatabase|birthdayAlertResponse|file_put_contents)$/';
+        . '|bookmarkReportDatabase|getStatusReportDatabase|birthdayAlertResponse|file_put_contents'
+        . '|test_rules_clinic_batch_method|listGroups)$/';
 
     /**
      * Calls that are the permission check.
@@ -63,6 +64,15 @@ final class LegacyEndpointPermissionOrderIsolatedTest extends TestCase
             'birthday alert' => ['library/ajax/turnoff_birthday_alert.php'],
             'eligibility 270 batch' => ['interface/billing/edi_270.php'],
             'eligibility 271 upload' => ['interface/billing/edi_271.php'],
+            'encounter superbill codes' => ['interface/patient_file/encounter/superbill_codes.php'],
+            'encounter cash receipt' => ['interface/patient_file/encounter/cash_receipt.php'],
+            'encounter copay list' => ['interface/patient_file/encounter/copay.php'],
+            'CAMOS prescription print' => ['interface/forms/CAMOS/rx_print.php'],
+            'flow board' => ['interface/patient_tracker/patient_tracker.php'],
+            'clinical report run' => ['library/ajax/execute_cdr_report.php'],
+            'portal template patient groups' => ['portal/lib/patient_groups.php'],
+            'portal template manager' => ['portal/import_template_ui.php'],
+            'therapy groups' => ['interface/therapy_groups/index.php'],
         ];
     }
 

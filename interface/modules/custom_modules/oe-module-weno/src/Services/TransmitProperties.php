@@ -19,6 +19,7 @@ namespace OpenEMR\Modules\WenoModule\Services;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
@@ -63,7 +64,7 @@ class TransmitProperties
     public function __construct($returnFlag = false)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $this->wenoLocation = $_GET['location'] ?? '';
+        $this->wenoLocation = CurrentRequest::get()->query->getString('location');
         $this->setWenoLocation($this->wenoLocation);
         $this->errors = ['errors' => '', 'warnings' => '', 'info' => '', 'string' => ''];
         $this->csrf = js_escape(CsrfUtils::collectCsrfToken(session: $session));
@@ -126,7 +127,7 @@ class TransmitProperties
 
     /**
      * Generate a list of errors, warnings and info messages.
-     * All messages should be escaped and translated.
+     * Messages are translated where they are created and escaped here.
      *
      * @return string[]
      */
@@ -161,27 +162,31 @@ class TransmitProperties
             $authUserID = $session->get('authUserID') ?? 0;
             // Iterate through the values
             foreach ($values as $v) {
-                if (str_contains((string) $v, "REQED")) {
+                if (!is_string($v)) {
+                    continue;
+                }
+                if (str_contains($v, "REQED")) {
                     $type = 'errors';
-                } elseif (str_contains((string) $v, "WARNS")) {
+                } elseif (str_contains($v, "WARNS")) {
                     $type = 'warnings';
-                } elseif (str_contains((string) $v, "INFO")) {
+                } elseif (str_contains($v, "INFO")) {
                     $type = 'info';
                 } else {
                     continue; // Skip if no error type detected
                 }
                 // Extract action from value
                 $action = '';
-                if (preg_match('/{([^}]*)}/', (string) $v, $matches)) {
+                if (preg_match('/{([^}]*)}/', $v, $matches)) {
                     $action = $matches[1];
                     $v = str_replace('{' . $matches[1] . '}', '', $v);
                 }
                 // Add error to the respective error type if not already present
-                if (!str_contains($error[$type], (string) $v)) {
+                $v = text($v);
+                if (!str_contains($error[$type], $v)) {
                     // Append error with icon and onclick event
                     $uid = attr_js($authUserID);
                     $action = attr_js($action);
-                    $error[$type] .= "<i onclick='renderDialog($action, $uid, event)' role='button' class='fas fa-pen text-warning mx-1'></i>$v<br>";
+                    $error[$type] .= "<i onclick='renderDialog($action, $uid, event)' role='button' class='fas fa-pen text-warning mx-1'></i>" . $v . "<br>";
                 }
             }
         }
@@ -295,10 +300,10 @@ class TransmitProperties
             $relation = sqlQuery($insurance, [$session->get('pid')]);
         }
         if (empty($relation)) {
-            return 'REQED:{demographics}' . xlt("Patient is under 19 years old. A Responsible Party is required. From the Patient Chart select Demographics Primary Insurance or Guardian to add a person.");
+            return 'REQED:{demographics}' . xl("Patient is under 19 years old. A Responsible Party is required. From the Patient Chart select Demographics Primary Insurance or Guardian to add a person.");
         }
         if (empty($relation['ResponsiblePartyPostalCode']) || empty($relation['ResponsiblePartyAddressLine1']) || empty($relation['ResponsiblePartyCity'])) {
-            return 'REQED:{demographics}' . xlt("Responsible Party Zip, Street and or City Missing, From the Patient Chart select Demographics Primary Insurance or Guardian to add or edit a person.");
+            return 'REQED:{demographics}' . xl("Responsible Party Zip, Street and or City Missing, From the Patient Chart select Demographics Primary Insurance or Guardian to add or edit a person.");
         }
 
         return $relation;
@@ -329,7 +334,7 @@ class TransmitProperties
     {
         $provider_info = ['email' => (OEGlobalsBag::getInstance()->get('weno_provider_email') ?? '')];
         if (empty($provider_info['email'])) {
-            return "REQED:{user_settings}" . (xlt('Weno Prescriber Email is missing. Go to User Settings Weno Tab and enter your Weno User Email'));
+            return "REQED:{user_settings}" . (xl('Weno Prescriber Email is missing. Go to User Settings Weno Tab and enter your Weno User Email'));
         } else {
             return $provider_info;
         }
@@ -363,7 +368,7 @@ class TransmitProperties
             }
             if (empty($default_facility['weno_id'])) {
                 // still no joy so let user know and get it set!
-                $default_facility['error'] = "REQED:{weno_manage}" . xlt('Facility ID is missing. From Admin select Weno eRx Tools then Weno eRx Service Setup. Enter the Weno Location ID of your facility');
+                $default_facility['error'] = "REQED:{weno_manage}" . xl('Facility ID is missing. From Admin select Weno eRx Tools then Weno eRx Service Setup. Enter the Weno Location ID of your facility');
             }
             return $default_facility;
         }
@@ -386,31 +391,31 @@ class TransmitProperties
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $patient = sqlQuery("select title, fname, lname, mname, street, state, city, email, phone_cell, phone_home, postal_code, dob, sex, pid from patient_data where pid=?", [$session->get('pid')]);
         if (empty($patient['fname'])) {
-            $patient['fname'] = "REQED:{demographics}" . xlt("First Name Missing, From the Patient Chart select Demographics select Who.");
+            $patient['fname'] = "REQED:{demographics}" . xl("First Name Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['lname'])) {
-            $patient['lname'] = "REQED:{demographics}" . xlt("Last Name Missing, From the Patient Chart select Demographics select Who.");
+            $patient['lname'] = "REQED:{demographics}" . xl("Last Name Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['dob'])) {
-            $patient['dob'] = "REQED:{demographics}" . xlt("Date of Birth Missing, From the Patient Chart select Demographics select Who.");
+            $patient['dob'] = "REQED:{demographics}" . xl("Date of Birth Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['sex'])) {
-            $patient['sex'] = "REQED:{demographics}" . xlt("Gender Missing, From the Patient Chart select Demographics select Who.");
+            $patient['sex'] = "REQED:{demographics}" . xl("Gender Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['postal_code'])) {
-            $patient['postal_code'] = "REQED:{demographics}" . xlt("Zip Code Missing, From the Patient Chart select Demographics select Contact select Postal Code.");
+            $patient['postal_code'] = "REQED:{demographics}" . xl("Zip Code Missing, From the Patient Chart select Demographics select Contact select Postal Code.");
         }
         if (empty($patient['street'])) {
-            $patient['street'] = "REQED:{demographics}" . xlt("Street Address Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['street'] = "REQED:{demographics}" . xl("Street Address Missing, From the Patient Chart select Demographics select Contact.");
         }
         if (empty($patient['city'])) {
-            $patient['city'] = "REQED:{demographics}" . xlt("City Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['city'] = "REQED:{demographics}" . xl("City Missing, From the Patient Chart select Demographics select Contact.");
         }
         if (empty($patient['state'])) {
-            $patient['state'] = "REQED:{demographics}" . xlt("State Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['state'] = "REQED:{demographics}" . xl("State Missing, From the Patient Chart select Demographics select Contact.");
         }
         if (empty($patient['phone_cell'])) {
-            $patient['phone_cell'] = "REQED:{demographics}" . xlt("Cell or Home Phone Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['phone_cell'] = "REQED:{demographics}" . xl("Cell or Home Phone Missing, From the Patient Chart select Demographics select Contact.");
             if (!empty($patient['phone_home'])) {
                 $patient['phone_cell'] = $patient['phone_home'];
             }
@@ -466,10 +471,10 @@ class TransmitProperties
             try {
                 return $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->get('weno_provider_password'));
             } catch (CryptoGenException) {
-                return ("REQED:{user_settings}" . xlt('Your Weno Prescriber Password fails decryption. Go to User Settings Weno Tab and reenter your Weno User Password'));
+                return ("REQED:{user_settings}" . xl('Your Weno Prescriber Password fails decryption. Go to User Settings Weno Tab and reenter your Weno User Password'));
             }
         } else {
-            return "REQED:{user_settings}" . xlt('Your Weno Prescriber Password is missing. Go to User Settings Weno Tab and enter your Weno User Password');
+            return "REQED:{user_settings}" . xl('Your Weno Prescriber Password is missing. Go to User Settings Weno Tab and enter your Weno User Password');
         }
     }
 
@@ -485,7 +490,7 @@ class TransmitProperties
         if (self::getAge($patient['dob']) < 19) {
             if (empty($vitals) || ($vitals['height'] <= 0) || ($vitals['weight'] <= 0)) {
                 return [
-                    "REQED:{vitals}" . xlt("Vitals Height and Weight required for patient under 19 yo. Create or add Vitals in an encounter.")
+                    "REQED:{vitals}" . xl("Vitals Height and Weight required for patient under 19 yo. Create or add Vitals in an encounter.")
                 ];
             }
         } elseif (empty($vitals)) {
@@ -525,7 +530,7 @@ class TransmitProperties
 
         if (empty($response['primary'])) {
             $response['errors'] = true;
-            $e = 'REQED:{demographics}' . xlt("Weno Primary Pharmacy not set. From Patient's Demographics Choices assign Primary Pharmacy");
+            $e = 'REQED:{demographics}' . xl("Weno Primary Pharmacy not set. From Patient's Demographics Choices assign Primary Pharmacy");
             $response['primary'] = $e;
         }
 
@@ -604,7 +609,7 @@ class TransmitProperties
         }
 
         if ($resolvedUid === '') {
-            return "REQED:{users}" . xlt("Weno User Id missing. Select Admin then Users and edit the user to add Weno User Id");
+            return "REQED:{users}" . xl("Weno User Id missing. Select Admin then Users and edit the user to add Weno User Id");
         }
 
         if ($userUid !== $resolvedUid) {

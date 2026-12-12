@@ -22,11 +22,25 @@ require_once __DIR__ . '/../globals.php';
 require_once __DIR__ . '/therapy_groups_controllers/therapy_groups_controller.php';
 require_once __DIR__ . '/therapy_groups_controllers/participants_controller.php';
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\TherapyGroupSessionUtil;
 
 $request = CurrentRequest::get();
 $method = $request->query->getString('method');
+
+// Group screens take the groups permission the views show them for; saving or deleting takes write
+if (!AclMain::aclCheckCore('groups', 'gadd')) {
+    AccessDeniedHelper::deny('Therapy groups: groups/gadd required');
+}
+$changesGroups = $request->request->has('save')
+    || $request->request->has('save_new')
+    || $request->query->has('deleteGroup')
+    || $request->query->has('deleteParticipant');
+if ($changesGroups && !AclMain::aclCheckCore('groups', 'gadd', '', 'write')) {
+    AccessDeniedHelper::deny('Therapy groups: groups/gadd write required');
+}
 
 switch ($method) {
     case 'addGroup':

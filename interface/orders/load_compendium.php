@@ -21,6 +21,7 @@
 *
 * @package   OpenEMR
 * @author    Rod Roark <rod@sunsetsystems.com>
+* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
 set_time_limit(0);
@@ -29,6 +30,9 @@ require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -64,6 +68,11 @@ function getLabID($npi): int
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Load Compendium", xl("Load Compendium"));
+}
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+if (CurrentRequest::get()->isMethod('POST')) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $form_step   = isset($_POST['form_step']) ? trim((string) $_POST['form_step']) : '0';
@@ -552,6 +561,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
         </table>
     <input type='hidden' name='form_step' value='<?php echo attr($form_step); ?>' />
     <input type='hidden' name='form_status' value='<?php echo attr($form_status); ?>' />
+    <input type='hidden' name='csrf_token_form' value='<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' />
 </form>
 
 <?php

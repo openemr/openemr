@@ -698,7 +698,7 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
                 if (isset($sar[2])) {
                     $lq02 = ($lq01 == 'HE') ? $sar[2] : "";
                     //$lq02 = $cd835->get_835_code('RARC', $sar[2]);
-                    $rarc_str .= ($rarc_str) ? ' ' . $sar[2] : '<em>Service Remarks</em> ' . text($sar[2]);
+                    $rarc_str .= ($rarc_str) ? ' ' . text($sar[2]) : '<em>Service Remarks</em> ' . text($sar[2]);
                     $lq_ar[] = $sar[2];
                 } else {
                     $lq02 = "";
@@ -784,7 +784,7 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
             $str_html .= ($rarc_str) ? "<tr class='" . attr($cls) . "'><td colspan=4>$rarc_str</td></tr>" . PHP_EOL : "";
             foreach ($lq_ar as $lq) {
                 $lqr = $cd835->get_835_code('RARC', $lq);
-                $str_html .= "<tr class='" . attr($cls) . "'><td style='text-align: center;'>$lq</td><td colspan=3>" . text($lqr) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr class='" . attr($cls) . "'><td style='text-align: center;'>" . text($lq) . "</td><td colspan=3>" . text($lqr) . "</td></tr>" . PHP_EOL;
             }
         }
 

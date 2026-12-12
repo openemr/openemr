@@ -21,6 +21,9 @@
  * MA 02110-1301, USA.
  *
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //
@@ -192,7 +195,7 @@ function edih_271_transaction_html($obj271, $bht03): string
                 $idtype = (isset($sar[3]) &&  $sar[3]) ? $cd271->get_271_code('PER03', $sar[3]) : "";
                 $per04 = (isset($sar[4]) &&  $sar[2]) ? $sar[4] : '';
                 if ($loopid == '2100A') {
-                    $src_html .= "<tr><td colspan=3>$per02</td><td title='" . attr($idtype) . "'>$per04</td></tr>" . PHP_EOL;
+                    $src_html .= "<tr><td colspan=3>" . text($per02) . "</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2120C') {
                     $sbr_eb_html .= "<tr class=" . attr($cls) . "><td>&gt;</td><td title='" . attr($idtype) . "'>" . text($per04) . "</td><td colspan=2>" . text($per02) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2120D') {

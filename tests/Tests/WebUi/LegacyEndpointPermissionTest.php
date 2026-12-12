@@ -466,4 +466,35 @@ final class LegacyEndpointPermissionTest extends TestCase
         [$appointments, $appointmentsToken] = $this->appointmentsOnly();
         $this->assertSame(200, $this->setting($appointments, $appointmentsToken, 'turnoff_birthday_alert.php', $fields)->getStatusCode());
     }
+
+    #[Test]
+    public function theFlowBoardTakesTheAppointmentsPermission(): void
+    {
+        $board = '/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1';
+
+        [$demographics] = $this->signInAs('Demographics', '', 'view', [self::DEMOGRAPHICS]);
+        $this->assertRefused($demographics->get($this->baseUrl . $board), 'flow board');
+
+        [$appointments] = $this->appointmentsOnly();
+        $this->assertSame(200, $appointments->get($this->baseUrl . $board)->getStatusCode());
+    }
+
+    #[Test]
+    public function pagesRefuseAUserWithoutTheirPermission(): void
+    {
+        [$http, $token] = $this->appointmentsOnly();
+
+        $pages = [
+            'coding copay list' => $http->get($this->baseUrl . '/interface/patient_file/encounter/copay.php'),
+            'coding cash receipt' => $http->get($this->baseUrl . '/interface/patient_file/encounter/cash_receipt.php', ['query' => ['csrf_token_form' => $token]]),
+            'CAMOS prescription print' => $http->get($this->baseUrl . '/interface/forms/CAMOS/rx_print.php'),
+            'clinical report run' => $http->post($this->baseUrl . '/library/ajax/execute_cdr_report.php', ['form_params' => ['csrf_token_form' => $token]]),
+            'therapy groups' => $http->get($this->baseUrl . '/interface/therapy_groups/index.php', ['query' => ['method' => 'listGroups']]),
+            'portal template manager' => $http->get($this->baseUrl . '/portal/import_template_ui.php'),
+            'portal template patient groups' => $http->get($this->baseUrl . '/portal/lib/patient_groups.php'),
+        ];
+        foreach ($pages as $what => $response) {
+            $this->assertRefused($response, $what);
+        }
+    }
 }
