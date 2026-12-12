@@ -27,7 +27,7 @@ $activeRaw = $moduleRows[0]['mod_active'] ?? 0;
 $moduleEnabled = is_numeric($activeRaw) && (int) $activeRaw === 1;
 
 $features = [
-    xl('Reminders by SMS/WhatsApp, phone and email'),
+    xl('Reminders by SMS, WhatsApp, phone and email'),
     xl('Secure Chat'),
     xl('TeleHealth'),
     xl('A modern scheduler'),
@@ -85,7 +85,8 @@ return '<style>'
     . '<li>' . text(xl('1 provider: $19.95 per month')) . '</li>'
     . '<li>' . text(xl('2-5 providers: $39.90 per month')) . '</li>'
     . '<li>' . text(xl('Each provider above 5: +$9.95 per month')) . '</li>'
-    . '<li>' . text(xl('Optional add-ons (e.g. WhatsApp, dedicated number) are priced separately')) . '</li>'
+    . '<li>' . text(xl('WhatsApp reminders (optional, opt-in): $19.95 per month plus Meta\'s $10 per month surcharge and message usage')) . '</li>'
+    . '<li>' . text(xl('Other add-ons (e.g. dedicated number) are priced separately')) . '</li>'
     . '</ul>'
     . '<p class="text-muted" style="font-size:12px;margin:2px 0 6px">' . xlt('Prices in US dollars per month. Onboarding confirms current pricing for your practice and provider count.') . '</p>'
     . '<h6>' . xlt('Install instructions') . '</h6>'
