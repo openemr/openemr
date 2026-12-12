@@ -73,6 +73,14 @@ function patient_tab_view_model(data, markerIndex)
 app_view_model.application_data.patientTabs = ko.observableArray([]);
 app_view_model.application_data.activePatientTabId = ko.observable(null);
 app_view_model.application_data.patientTabsMax = ko.observable(1);
+// The tab row shows the shown patient's chart tabs right after the patient tabs,
+// then the tabs shared by all patients.
+app_view_model.application_data.tabs.chartTabs = ko.pureComputed(function () {
+    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() !== null && !tab.parked());
+});
+app_view_model.application_data.tabs.sharedTabs = ko.pureComputed(function () {
+    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() === null);
+});
 // Classes for the patient bar and content area: the shown patient's colour as an edge.
 app_view_model.application_data.activePatientEdgeClass = ko.pureComputed(function () {
     const tab = activePatientTab();
@@ -100,7 +108,7 @@ function patientTabIdForWindow(win)
     for (let w = win; w && w !== window; w = w.parent) {
         const tab = tabs.find((t) => t.window === w);
         if (tab) {
-            return tab.owner;
+            return tab.owner();
         }
         if (w === w.parent) {
             break;
@@ -181,7 +189,7 @@ function markSimilarNames()
 
 function chartTabsOf(patientTabId)
 {
-    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner === patientTabId);
+    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() === patientTabId);
 }
 
 function closeChartTabsOf(patientTabId)
@@ -199,13 +207,13 @@ function closeChartTabsOf(patientTabId)
 function adoptOrphanChartTabs(patientTabId)
 {
     for (const tab of app_view_model.application_data.tabs.tabsList().slice()) {
-        if (tab.owner !== null || !isPatientChartTabName(tab.homeName)) {
+        if (tab.owner() !== null || !isPatientChartTabName(tab.homeName)) {
             continue;
         }
         if (tab.homeName.startsWith('flb_pat_')) {
             app_view_model.application_data.tabs.tabsList.remove(tab);
         } else {
-            tab.owner = patientTabId;
+            tab.owner(patientTabId);
         }
     }
 }

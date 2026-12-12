@@ -34,7 +34,7 @@ function tabStatus(title,url,name,loading_label,closable,visible,locked)
     // The name the tab opened with; a parked tab's name() differs (see patient_tabs.js).
     self.homeName=name;
     // The patient tab whose chart this tab is part of, or null for a tab shared by all patients.
-    self.owner=null;
+    self.owner=ko.observable(null);
     // Hidden because its patient is not the one shown.
     self.parked=ko.observable(false);
     return this;
@@ -201,7 +201,7 @@ function navigateTab(url,name,afterLoadFunction,loading_label='')
     {
         let curTab=new tabStatus(xl("Loading") + "...",url,name,loading_label,true,false,false);
         if (isPatientChartTabName(name)) {
-            curTab.owner = app_view_model.application_data.activePatientTabId();
+            curTab.owner(app_view_model.application_data.activePatientTabId());
         }
         app_view_model.application_data.tabs.tabsList.push(curTab);
         if(typeof afterLoadFunction === 'function'){

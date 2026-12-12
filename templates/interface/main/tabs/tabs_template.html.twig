@@ -36,24 +36,28 @@
         </div>
         <div class="patient-tabs-divider" aria-hidden="true"></div>
         <!-- /ko -->
-        <!-- ko  foreach: tabsList -->
-        <!-- ko ifnot: parked -->
-        <div class="tabSpan bgcolor2" data-bind="click: tabClicked, css: {tabsNoHover: !visible()}">
-            <span class="tabTitle pr-2" data-bind="text: title, click: tabClicked, css: {tabHidden: !visible()}"></span>
-            <span class="fa fa-fw fa-xs mr-1 fa-sync" data-bind="click: tabRefresh, class: spinner"></span>
-            <!--ko if:!locked() -->
-            <span class="fa fa-fw fa-xs mr-1 fa-unlock" data-bind="click: tabLockToggle"></span>
-            <!-- /ko -->
-            <!--ko if:locked() -->
-            <span class="fa fa-fw fa-xs mr-1 fa-lock" data-bind="click: tabLockToggle"></span>
-            <!-- /ko -->
-            <!-- ko if:closable-->
-            <span class="fa fa-fw fa-xs fa-times" data-bind="click: tabClose"></span>
-            <!-- /ko -->
-        </div>
+        {# The shown patient's chart tabs sit next to the patient tabs; shared tabs follow. #}
+        <!-- ko template: {name: 'tab-control', foreach: chartTabs} --><!-- /ko -->
+        <!-- ko if: chartTabs().length > 0 && sharedTabs().length > 0 -->
+        <div class="patient-tabs-divider" aria-hidden="true"></div>
         <!-- /ko -->
-        <!-- /ko -->
+        <!-- ko template: {name: 'tab-control', foreach: sharedTabs} --><!-- /ko -->
         <div class="tabsNoHover w-100"></div>
+    </div>
+</script>
+<script type="text/html" id="tab-control">
+    <div class="tabSpan bgcolor2" data-bind="click: tabClicked, css: {tabsNoHover: !visible()}">
+        <span class="tabTitle pr-2" data-bind="text: title, click: tabClicked, css: {tabHidden: !visible()}"></span>
+        <span class="fa fa-fw fa-xs mr-1 fa-sync" data-bind="click: tabRefresh, class: spinner"></span>
+        <!--ko if:!locked() -->
+        <span class="fa fa-fw fa-xs mr-1 fa-unlock" data-bind="click: tabLockToggle"></span>
+        <!-- /ko -->
+        <!--ko if:locked() -->
+        <span class="fa fa-fw fa-xs mr-1 fa-lock" data-bind="click: tabLockToggle"></span>
+        <!-- /ko -->
+        <!-- ko if:closable-->
+        <span class="fa fa-fw fa-xs fa-times" data-bind="click: tabClose"></span>
+        <!-- /ko -->
     </div>
 </script>
 <script type="text/html" id="tabs-frames">

@@ -99,8 +99,9 @@ fail-closed for patient-scoped writes.
 ▌ Dashboard │ Encounter 2026-12-12 │ Visit History                 ← Phil's tabs only
 ```
 
-- Patient tabs on the left of the tab row, styled differently; global tabs to
-  the right of a divider.
+- Tab row order: patient tabs, divider, the shown patient's chart tabs
+  (Dashboard, Encounter, Visit History, ...), divider, then the tabs shared
+  by all patients (Calendar, Messages, Finder, ...). Decided 2026-12-12.
 - Each open patient gets a colour **and** a shape (not colour alone), shown on
   its patient tab, the patient bar, and an edge bar on the content area.
 - Switching is click-only; the patient bar briefly highlights after a switch.
