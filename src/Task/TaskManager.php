@@ -107,9 +107,10 @@ final readonly class TaskManager implements TaskCommands
 
     /**
      * Closes an open staff task whose work was dealt with somewhere else, as OpenEMR, keeping why.
-     * False when it is closed already, isn't the practice's to close, or changed meanwhile.
+     * False when it is closed already, isn't the practice's to close, or changed meanwhile. With
+     * $repeat false, a repeating task's next occurrence is left for the sweep.
      */
-    public function closeFor(string $uuid, TaskStatus $status, TaskAutoReason $reason): bool
+    public function closeFor(string $uuid, TaskStatus $status, TaskAutoReason $reason, bool $repeat = true): bool
     {
         $task = $this->list->task($uuid);
         if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $status->isOpen()) {
@@ -120,7 +121,7 @@ final readonly class TaskManager implements TaskCommands
             return false;
         }
         $this->changed($task, $status->value, null);
-        if (self::repeatsWhen($status)) {
+        if ($repeat && self::repeatsWhen($status)) {
             try {
                 $this->repeat($task, $task->version + 1, null);
             } catch (\DomainException | SqlQueryException) {
@@ -128,6 +129,12 @@ final readonly class TaskManager implements TaskCommands
             }
         }
         return true;
+    }
+
+    /** Whether the task is open: null when there is no such task. */
+    public function isOpen(string $uuid): ?bool
+    {
+        return $this->list->task($uuid)?->status->isOpen();
     }
 
     /**

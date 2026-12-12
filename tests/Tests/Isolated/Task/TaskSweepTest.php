@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Task\TaskAutomation;
 use OpenEMR\Task\TaskEscalation;
@@ -127,5 +128,27 @@ final class TaskSweepTest extends TestCase
         $this->tasks->expects(self::once())->method('insert')->willReturn(self::MOVED);
 
         self::assertSame(['escalated' => 0, 'repeated' => 1, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
+    }
+
+    /** A task held past the lock wait is left for the next run; the rest of the run goes on. */
+    #[Test]
+    public function aTaskThatCannotBeEscalatedDoesNotStopTheRun(): void
+    {
+        $this->queries->method('dueForEscalation')->willReturn([
+            new TaskEscalation(self::LATE, 2, 7, TaskStatus::Requested, TaskPriority::Routine, 'nursing', null),
+            new TaskEscalation(self::MOVED, 5, 7, TaskStatus::Requested, TaskPriority::Routine, 'nursing', null),
+        ]);
+        $this->queries->method('closedRepeating')->willReturn([]);
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->willReturnCallback(static function (string $uuid): bool {
+                if ($uuid === self::LATE) {
+                    throw new SqlQueryException('SELECT ... FOR UPDATE', 'Lock wait timeout exceeded');
+                }
+                return true;
+            });
+
+        self::assertSame(['escalated' => 1, 'repeated' => 0, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
+        self::assertCount(1, $this->events);
+        self::assertSame(self::MOVED, $this->events[0]->taskUuid);
     }
 }

@@ -24,6 +24,7 @@ use OpenEMR\Task\TaskAutoReason;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskManager;
 use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskRequestSubscriber;
 use OpenEMR\Task\TaskSourceKind;
 use OpenEMR\Task\TaskSourceQueries;
@@ -216,6 +217,35 @@ final class TaskAutomationTest extends TestCase
         $refused = $dispatcher->dispatch(new TaskRequestedEvent('weno:refill:8812', new NewTask('Refill request', 7, queue: 'records')), TaskRequestedEvent::EVENT_NAME);
         self::assertNull($refused->taskUuid);
         self::assertSame('Tasks are turned off', $refused->refusal);
+    }
+
+    /** A failure after the module's task was stored (a listener told of it, say) gives the module its task, not a refusal. */
+    #[Test]
+    public function aFailureAfterTheTaskIsStoredStillGivesTheModuleItsTask(): void
+    {
+        $this->tasks->method('insert')->willThrowException(new \DomainException('A listener refused'));
+        $this->sources->method('taskForSource')->with('weno:refill:8812')->willReturn(self::TASK);
+
+        self::assertSame(self::TASK, $this->automation->request('weno:refill:8812', new NewTask('Refill request', 7, queue: 'records')));
+    }
+
+    /** With tasks turned off, a module's repeating task still closes, but its next occurrence waits for the sweep. */
+    #[Test]
+    public function turnedOffAResolvedRepeatingTaskClosesWithoutTheNextOne(): void
+    {
+        $this->sources->method('taskForSource')->willReturn(self::TASK);
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Weekly refill review', null, TaskStatus::Requested, TaskPriority::Routine, null, 7, null, null,
+            null, null, null, 'records', null, null, null, null, null, null, 1, TaskRecurrence::Weekly, 'weno:refill:8812',
+        ));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], null, 1, null, null, 'openemr:source-resolved')
+            ->willReturn(true);
+        $this->tasks->expects(self::never())->method('insert');
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation, static fn(): bool => false));
+
+        self::assertTrue($dispatcher->dispatch(new TaskResolvedEvent('weno:refill:8812'), TaskResolvedEvent::EVENT_NAME)->closed);
     }
 
     /** A resolved task is a closed one. */

@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Task;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\TaskService;
 
@@ -256,13 +257,14 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /** The templates, by title. */
     public function templates(bool $all = false): array
     {
+        // A queue as Lists has its id now, matched the way the database compares them, so the edit
+        // form still selects it after a rename that changed only case or accents.
         $records = QueryUtils::fetchRecords(
-            'SELECT id, title, description, priority, queue, due_days, recurrence, active FROM task_template'
-            . ($all ? '' : ' WHERE active = 1') . ' ORDER BY title, id'
+            'SELECT t.id, t.title, t.description, t.priority, COALESCE(q.option_id, t.queue) AS queue, t.due_days, t.recurrence, t.active'
+            . " FROM task_template AS t LEFT JOIN list_options AS q ON q.list_id = 'task_queue' AND q.activity = 1 AND q.option_id = t.queue"
+            . ($all ? '' : ' WHERE t.active = 1') . ' ORDER BY t.title, t.id'
         );
         $templates = [];
-        // A queue as Lists has its id now, so the edit form still selects it after a case-only rename.
-        $active = $this->activeQueueIds();
         foreach ($records as $record) {
             $queue = is_string($record['queue'] ?? null) && $record['queue'] !== '' ? $record['queue'] : null;
             try {
@@ -271,7 +273,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                     is_string($record['title'] ?? null) ? $record['title'] : '',
                     is_string($record['description'] ?? null) ? $record['description'] : '',
                     TaskPriority::tryFrom(is_string($record['priority'] ?? null) ? $record['priority'] : '') ?? TaskPriority::Routine,
-                    $queue === null ? null : ($active[mb_strtolower($queue)] ?? $queue),
+                    $queue,
                     is_numeric($record['due_days'] ?? null) ? (int)$record['due_days'] : null,
                     TaskRecurrence::tryFrom(is_string($record['recurrence'] ?? null) ? $record['recurrence'] : ''),
                     is_numeric($record['active'] ?? null) && (int)$record['active'] === 1,
@@ -429,7 +431,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         // GREATEST keeps a later version seen before; it also replaces an unread mark (-1).
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO task_seen (task_id, user_id, version) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE version = GREATEST(version, VALUES(version))',
-            [(int)$task['id'], $userId, $version ?? (int)$task['version']]
+            [(int)$task['id'], $userId, $version === null ? (int)$task['version'] : min($version, (int)$task['version'])]
         );
     }
 
@@ -720,7 +722,21 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             }
             $this->writeQueueSetup($setup, $members);
         } finally {
+            self::releaseQueueLock();
+        }
+    }
+
+    /**
+     * Lets go of the queue settings lock. A failure here doesn't replace how the save went (saved,
+     * refused, or its own error): MySQL holds a named lock for its connection, so it goes when the
+     * request's connection closes.
+     */
+    private static function releaseQueueLock(): void
+    {
+        try {
             QueryUtils::fetchSingleValue("SELECT RELEASE_LOCK('openemr.task_queue_setting') AS released", 'released');
+        } catch (SqlQueryException) {
+            // The connection is failing; the lock ends with it.
         }
     }
 
@@ -980,8 +996,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 $binds = array_merge($binds, $open);
                 break;
             case TaskStatusFilter::Closed:
-                $clauses[] = "t.status NOT IN ($openList)";
-                $binds = array_merge($binds, $open);
+                // Finished work only: a draft or a task entered in error isn't closed work.
+                $finished = TaskStatus::finishedValues();
+                $clauses[] = 't.status IN (' . implode(', ', array_fill(0, count($finished), '?')) . ')';
+                $binds = array_merge($binds, $finished);
                 break;
             case TaskStatusFilter::All:
                 break;

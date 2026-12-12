@@ -77,10 +77,104 @@ export function detailUrl(uuid, search) {
  * @param {HTMLElement} body the panel's element
  * @param {string} uuid the task's uuid
  * @param {Window} win the page's window
+ * @param {boolean} [quiet] for a refresh nobody asked for: the request doesn't count as activity
+ *   that keeps the session from timing out
  * @returns {Promise<boolean>} whether the panel is in place, now or from before
  */
-export async function loadDetail(body, uuid, win) {
-    return loadFragment(body, detailUrl(uuid, win.location?.search || ''), win, 'This task could not be loaded.');
+export async function loadDetail(body, uuid, win, quiet = false) {
+    const url = detailUrl(uuid, win.location?.search || '') + (quiet ? '&' + QUIET + '=1' : '');
+    return loadFragment(body, url, win, 'This task could not be loaded.');
+}
+
+/**
+ * Takes the New mark off a task's row, once its panel has loaded: the server marked it read as it
+ * sent the panel.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {string} uuid the task's uuid
+ */
+function clearNew(root, uuid) {
+    const row = root.querySelector('[data-task-row="' + uuid + '"]');
+    if (row && row.hasAttribute('data-task-new')) {
+        row.classList.remove('font-weight-bold');
+        row.removeAttribute('data-task-new');
+        row.querySelector('[data-task-new-badge]')?.remove();
+    }
+}
+
+/**
+ * What has been typed, chosen or checked and not sent, in every form but the one being sent, so
+ * a redraw can put it back. A form is known by its action and task; a field by its name.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {HTMLFormElement|null} sent the form being sent, whose fields start over
+ * @returns {{fields: Array<{form: string, name: string, value: string}>, checked: string[]}}
+ */
+export function draftsOf(root, sent) {
+    const fields = [];
+    root.querySelectorAll('form').forEach((form) => {
+        if (form === sent) {
+            return;
+        }
+        const key = formKey(form);
+        form.querySelectorAll('input[type="text"], input[type="search"], input[type="date"], input[type="number"], textarea, select').forEach((field) => {
+            if (field.name && field.type !== 'hidden' && changed(field)) {
+                fields.push({ form: key, name: field.name, value: field.value });
+            }
+        });
+    });
+    // A checked task is known by its uuid: its version may have moved with the change being sent.
+    const checked = [...root.querySelectorAll('[data-task-check]:checked')].map((box) => String(box.value).split(':')[0]);
+    return { fields, checked };
+}
+
+/**
+ * Puts drafts back into the forms and checkboxes within an element that a redraw just filled.
+ *
+ * @param {HTMLElement} container the element filled
+ * @param {{fields: Array<{form: string, name: string, value: string}>, checked: string[]}} drafts
+ */
+export function applyDrafts(container, drafts) {
+    container.querySelectorAll('form').forEach((form) => {
+        const key = formKey(form);
+        drafts.fields.filter((draft) => draft.form === key).forEach((draft) => {
+            const field = [...form.elements].find((element) => element.name === draft.name);
+            if (field) {
+                field.value = draft.value;
+            }
+        });
+    });
+    container.querySelectorAll('[data-task-check]').forEach((box) => {
+        if (drafts.checked.includes(String(box.value).split(':')[0])) {
+            box.checked = true;
+        }
+    });
+}
+
+/**
+ * A form's identity across redraws: what it does and to which task.
+ *
+ * @param {HTMLFormElement} form
+ * @returns {string}
+ */
+function formKey(form) {
+    const value = (name) => form.querySelector('input[type="hidden"][name="' + name + '"]')?.value || '';
+    return value('action') + '|' + value('uuid');
+}
+
+/**
+ * Whether a field holds something other than what the page gave it.
+ *
+ * @param {HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement} field
+ * @returns {boolean}
+ */
+function changed(field) {
+    if (field.tagName !== 'SELECT') {
+        return field.value !== field.defaultValue;
+    }
+    const options = [...field.options];
+    const start = options.find((option) => option.defaultSelected) || options[0];
+    return start !== undefined && field.value !== start.value;
 }
 
 /** The fragment requests under way, by the element each fills. */
@@ -174,8 +268,14 @@ export const VIEW_KEY = 'openemr.tasks.view';
 /** How often the list refreshes itself while left alone. */
 export const REFRESH_MS = 120000;
 
-/** Query parameters that describe one moment, not a view: a notice and the counts that go with it. */
-const MOMENTARY = ['notice', 'done', 'skipped', 'new'];
+/** The parameter that keeps a background request from counting as activity for the session timeout. */
+const QUIET = 'skip_timeout_reset';
+
+/**
+ * Query parameters that describe one moment, not a view: a notice and the counts that go with it,
+ * and a background refresh's opt-out of the session timeout.
+ */
+const MOMENTARY = ['notice', 'done', 'skipped', 'new', QUIET];
 
 /**
  * The query string of a view without its momentary parameters, so it can be kept and reloaded.
@@ -264,9 +364,12 @@ export function isBusy(root, doc) {
  * @param {string} html the whole page the server sent
  * @param {Window} win the page's window
  * @param {string[]} [closing] panels to leave closed, as for a task just marked as new: opening it would see it again
+ * @param {{quiet?: boolean, sent?: HTMLFormElement|null}} [options] quiet: a refresh nobody asked
+ *   for, so the panels it reopens don't count as activity for the session timeout; sent: the form
+ *   whose change this is, the one form whose unsent typing isn't put back
  * @returns {boolean} whether the page had a list to put in
  */
-export function swapIn(root, html, win, closing = []) {
+export function swapIn(root, html, win, closing = [], options = {}) {
     const parsed = new win.DOMParser().parseFromString(html, 'text/html');
     const fresh = parsed.getElementById('task-list');
     if (!fresh) {
@@ -275,16 +378,25 @@ export function swapIn(root, html, win, closing = []) {
     const open = [...root.querySelectorAll('[data-task-detail].show')]
         .map((row) => row.dataset.taskDetail)
         .filter((uuid) => !closing.includes(uuid));
+    // Typing in other forms, including any done while the change was being sent, survives the redraw.
+    const drafts = draftsOf(root, options.sent || null);
     const scroll = win.scrollY || 0;
     root.dataset.csrf = fresh.dataset.csrf || root.dataset.csrf;
     root.replaceChildren(...fresh.childNodes);
+    applyDrafts(root, drafts);
     open.forEach((uuid) => {
         const detail = root.querySelector('[data-task-detail="' + uuid + '"]');
         if (detail) {
             detail.classList.add('show');
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
-                loadDetail(body, uuid, win).then(() => enhanceSelects(body, win));
+                loadDetail(body, uuid, win, options.quiet === true).then((loaded) => {
+                    if (loaded) {
+                        applyDrafts(body, drafts);
+                        clearNew(root, uuid);
+                    }
+                    enhanceSelects(body, win);
+                });
             }
         }
     });
@@ -374,8 +486,11 @@ function enhanceSelects(root, win) {
  * @param {Window} win the page's window
  * @param {string} url the page to fetch
  * @param {RequestInit} init how to fetch it
- * @param {{closing?: string[], unlessBusy?: Document}} [options] panels to leave closed; for a refresh
- *   nobody asked for, the page to check again before putting the list in, so a draft begun meanwhile is kept
+ * @param {{closing?: string[], unlessBusy?: Document, stale?: function(): boolean, sent?: HTMLFormElement}} [options]
+ *   panels to leave closed; for a refresh nobody asked for, the page to check again before putting
+ *   the list in, so a draft begun meanwhile is kept (it also goes quietly, not counting as activity
+ *   for the session timeout); whether a newer request has started since, so this older answer is
+ *   dropped; and the form whose change this is
  * @returns {Promise<boolean>} whether the list was put in place
  */
 async function refreshFrom(root, win, url, init, options = {}) {
@@ -385,10 +500,13 @@ async function refreshFrom(root, win, url, init, options = {}) {
         throw new Error('task list ' + response.status);
     }
     const html = await response.text();
+    if (options.stale && options.stale()) {
+        return false;
+    }
     if (options.unlessBusy && isBusy(root, options.unlessBusy)) {
         return false;
     }
-    if (!swapIn(root, html, win, options.closing || [])) {
+    if (!swapIn(root, html, win, options.closing || [], { quiet: options.unlessBusy !== undefined, sent: options.sent || null })) {
         throw new Error('task list missing');
     }
     // The address shows the view, not the notice, so reloading doesn't repeat it.
@@ -430,6 +548,16 @@ export function initTaskList(doc, win) {
     }
     keepView(storage, search);
 
+    // Each change sent takes the next number. An answer from before the latest change is dropped,
+    // so a slow refresh can't put back the list as it was before a save; no refresh starts while a
+    // change is on its way.
+    let latest = 0;
+    let sending = 0;
+    const since = () => {
+        const mine = latest;
+        return () => mine !== latest;
+    };
+
     // Changes post in the background and the list redraws in place; without fetch, the form posts as usual.
     root.addEventListener('submit', (event) => {
         const form = event.target;
@@ -452,7 +580,12 @@ export function initTaskList(doc, win) {
             closing = body.getAll('tasks[]').map((item) => String(item).split(':')[0]);
         }
         const target = new URL(form.getAttribute('action') || '', win.location.href).href;
-        refreshFrom(root, win, target, { method: 'POST', body }, { closing })
+        latest++;
+        sending++;
+        refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form })
+            .finally(() => {
+                sending--;
+            })
             .catch(() => {
                 // The change may have been saved before the failure, so it isn't posted again:
                 // the list is reloaded to show where things stand.
@@ -481,12 +614,7 @@ export function initTaskList(doc, win) {
                     }
                     enhanceSelects(body, win);
                     // Opened is seen: the server marked it read as it sent the panel.
-                    const row = root.querySelector('[data-task-row="' + uuid + '"]');
-                    if (row && row.hasAttribute('data-task-new')) {
-                        row.classList.remove('font-weight-bold');
-                        row.removeAttribute('data-task-new');
-                        row.querySelector('[data-task-new-badge]')?.remove();
-                    }
+                    clearNew(root, uuid);
                 });
             }
             return;
@@ -562,8 +690,11 @@ export function initTaskList(doc, win) {
     // Left alone, the list keeps itself current; nothing is fetched while someone is mid-change.
     if (typeof win.setInterval === 'function' && typeof win.fetch === 'function') {
         win.setInterval(() => {
-            if (doc.visibilityState === 'visible' && !isBusy(root, doc)) {
-                refreshFrom(root, win, win.location.href, {}, { unlessBusy: doc }).catch(() => {
+            if (doc.visibilityState === 'visible' && sending === 0 && !isBusy(root, doc)) {
+                // Quiet: a list left open on the screen doesn't keep its session from timing out.
+                const url = new URL(win.location.href);
+                url.searchParams.set(QUIET, '1');
+                refreshFrom(root, win, url.href, {}, { unlessBusy: doc, stale: since() }).catch(() => {
                     // Tried again at the next interval.
                 });
             }

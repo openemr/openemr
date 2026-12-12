@@ -59,11 +59,14 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
         }
     }
 
-    /** Closes the key's task when it is still open. */
+    /**
+     * Closes the key's task when it is still open. With tasks turned off it still closes, but a
+     * repeating task's next occurrence waits for the sweep, once they are on again.
+     */
     public function onResolved(TaskResolvedEvent $event): void
     {
         try {
-            $event->closed = $this->automation()->resolve($event->key, $event->status);
+            $event->closed = $this->automation()->resolve($event->key, $event->status, $this->enabled === null || ($this->enabled)());
         } catch (\DomainException) {
             $event->closed = false;
         }
