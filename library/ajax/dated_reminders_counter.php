@@ -18,12 +18,12 @@ require_once(__DIR__ . "/../../interface/globals.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskBadge;
+use OpenEMR\Task\TaskBadgePoll;
 use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskRepository;
 
@@ -55,21 +55,14 @@ $activeMessages = getPnotesByUser("1", "no", $session->get('authUser'), true);
 // Below for Message Button count display.
 $totalNumber = $dueReminders + $activeMessages;
 $total_counts['reminderText'] = ($totalNumber > 0 ? text((string)$totalNumber) : '');
-// The Tasks button: open tasks in the user's inbox, and whether any is overdue. A failure here (a
-// database not yet upgraded to the task tables, say) leaves out only the Tasks count.
+// The Tasks button: TaskBadgePoll says what to add (the count; an empty one with tasks turned off;
+// nothing when it can't be read).
 $authUserId = $session->get('authUserID');
-// Turned off in Administration > Config > Features > Disable Tasks: an empty count, so a button
-// that showed one before the setting changed clears without a reload.
-if (!TaskFeature::isOn(OEGlobalsBag::getInstance())) {
-    $total_counts += ['taskCount' => '', 'taskOverdue' => false];
-} else {
-    try {
-        $total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
-            ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('Tasks: the task count could not be read', ['exception' => $e]);
-    }
-}
+$total_counts += (new TaskBadgePoll(
+    new TaskBadge(new TaskRepository(), ServiceContainer::getClock()),
+    TaskFeature::isOn(OEGlobalsBag::getInstance()),
+    ServiceContainer::getLogger()
+))->counts(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
 
 // Background repeater requests include skip_timeout_reset=1, so this read does
 // not extend the session. An unavailable tracker value is deliberately omitted
