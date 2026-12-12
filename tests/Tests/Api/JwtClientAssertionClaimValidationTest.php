@@ -32,6 +32,7 @@ use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -268,6 +269,8 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         $sub = $overrideSub ?? $clientId;
 
         $builder = $configuration->builder()
+            // Name the registered key, so the claim under test is what fails.
+            ->withHeader('kid', TestJwks::KID)
             ->issuedBy($iss)
             ->permittedFor($oauthTokenUrl)
             ->issuedAt($iat)

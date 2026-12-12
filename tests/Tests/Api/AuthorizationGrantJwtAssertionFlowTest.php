@@ -37,6 +37,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -160,6 +161,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         $tokenResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -216,6 +218,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         // Replace the signature segment with a valid-base64url string of
         // the same length. 'A' decodes to six zero bits, so the segment
@@ -273,6 +276,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -300,6 +304,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         $parts = explode('.', $refreshAssertion);
         $parts[2] = str_repeat('A', strlen($parts[2]));
@@ -359,6 +364,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -386,6 +392,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         $refreshResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -425,6 +432,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->registeredClientId(),
+            TestJwks::KID,
         );
         $refreshResp2 = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [

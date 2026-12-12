@@ -67,6 +67,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -752,6 +753,8 @@ class TokenGrantRateLimitSymmetryApiTest extends TestCase
         $configuration = Configuration::forAsymmetricSigner(new Sha384(), $privateKey, $publicKey);
         $now = new DateTimeImmutable();
         $token = $configuration->builder()
+            // Name the registered key, so the audience is what fails.
+            ->withHeader('kid', TestJwks::KID)
             ->issuedBy($clientId)
             ->relatedTo($clientId)
             ->permittedFor('https://invalid-audience.example/token')

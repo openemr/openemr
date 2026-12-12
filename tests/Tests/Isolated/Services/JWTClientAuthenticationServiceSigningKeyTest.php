@@ -115,54 +115,34 @@ final class JWTClientAuthenticationServiceSigningKeyTest extends TestCase
         self::assertSame('invalid_client', $exception->getErrorType());
     }
 
-    public function testAcceptsAnAssertionWithoutKidWhenTheJwksHasOneKeyAndWarns(): void
-    {
-        $client = $this->client([$this->jwk(self::$signingKey, self::KID)]);
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('warning')->with(
-            'JWT client assertion has no kid header; a future release will reject it',
-            ['client_id' => self::CLIENT_ID],
-        );
-        $logger->expects($this->never())->method('error');
-
-        $token = $this->service($logger)->validateJWTClientAssertion($this->request($this->assertion(null)), $client);
-
-        self::assertFalse($token->headers()->has('kid'));
-    }
-
-    public function testRejectsAnAssertionWithoutKidWhenTheJwksHasTwoKeys(): void
-    {
-        $client = $this->client([$this->jwk(self::$signingKey, self::KID), $this->jwk(self::$otherKey, self::OTHER_KID)]);
-
-        $this->expectException(OAuthServerException::class);
-        $this->expectExceptionMessage('Client authentication failed');
-        $this->service($this->loggerExpectingError('Failed to retrieve or validate JWK for client'))
-            ->validateJWTClientAssertion($this->request($this->assertion(null)), $client);
-    }
-
     /**
-     * @return array<string, array{string|int}>
+     * @return array<string, array{string|int|null, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public static function malformedKidProvider(): array
+    public static function unusableKidProvider(): array
     {
         return [
-            'empty string' => [''],
-            'integer' => [7],
+            'missing' => [null, 'JWT kid header is missing'],
+            'empty string' => ['', 'JWT kid header must be a non-empty string'],
+            'integer' => [7, 'JWT kid header must be a non-empty string'],
         ];
     }
 
-    #[DataProvider('malformedKidProvider')]
-    public function testRejectsAnAssertionWithAMalformedKidEvenWhenTheJwksHasOneKey(string|int $kid): void
+    #[DataProvider('unusableKidProvider')]
+    public function testRejectsAnAssertionWithoutAUsableKidEvenWhenTheJwksHasOneKey(string|int|null $kid, string $reason): void
     {
-        // Without the check, a malformed kid would fall through to the kid-less one-key fallback.
+        // A one-key set leaves no doubt which key signed, so only the kid requirement rejects these.
         $client = $this->client([$this->jwk(self::$signingKey, self::KID)]);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Failed to retrieve or validate JWK for client',
+            ['client_id' => self::CLIENT_ID, 'exception' => $reason],
+        );
 
         $this->expectException(OAuthServerException::class);
         $this->expectExceptionMessage('Client authentication failed');
-        $this->service($this->loggerExpectingError('Failed to retrieve or validate JWK for client'))
-            ->validateJWTClientAssertion($this->request($this->assertion($kid)), $client);
+        $this->service($logger)->validateJWTClientAssertion($this->request($this->assertion($kid)), $client);
     }
 
     /**
