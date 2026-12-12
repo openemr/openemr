@@ -47,6 +47,7 @@ use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
 use OpenEMR\Forms\EyeMag\FeeSheetLine;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
+use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\Config_Mpdf;
@@ -500,10 +501,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($DOC1['suffix']) {
                 $DOCS['pcp']['name'] .= ", " . $DOC1['suffix'];
             }
-            $DOCS['pcp']['address'] =  $DOC1['street'] . "<br />" . $DOC1['city'] . ", " . $DOC1['state'] . "  " . $DOC1['zip'] . "<br />";
-            if (!empty($DOC1['organization'])) {
-                $DOCS['pcp']['address'] = $DOC1['organization'] . "<br />" . $DOCS['pcp']['address'];
-            }
+            $DOCS['pcp']['address'] = ProviderAddress::format($DOC1);
             $DOCS['pcp']['fax']     = $DOC1['fax'];
             $DOCS['pcp']['phone']   = $DOC1['phonew1'];
             // does the fax already exist?
@@ -538,10 +536,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($DOC2['suffix']) {
                 $DOCS['ref']['name'] .= ", " . $DOC2['suffix'];
             }
-            if ($DOCS['ref']['address'] > '') {
-                $DOCS['ref']['address'] = $DOC2['organization'] . "<br />";
-            }
-            $DOCS['ref']['address'] .= $DOC2['street'] . "<br />" . $DOC2['city'] . ", " . $DOC2['state'] . "  " . $DOC2['zip'] . "<br />";
+            $DOCS['ref']['address'] = ProviderAddress::format($DOC2);
             $DOCS['ref']['fax'] = $DOC2['fax'];
             $DOCS['ref']['phone'] = $DOC2['phonew1'];
 
