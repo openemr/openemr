@@ -17,6 +17,15 @@ use OpenEMR\Core\OEGlobalsBag;
 
 $webroot = OEGlobalsBag::getInstance()->getWebRoot();
 
+// The onboarding page only loads while the module is enabled; after Unregister
+// the link would land on an access-denied page, so say what to do first instead.
+$moduleRows = \OpenEMR\Common\Database\QueryUtils::fetchRecords(
+    "SELECT `mod_active` FROM `modules` WHERE `mod_directory` = ? LIMIT 1",
+    ['oe-module-medex']
+);
+$activeRaw = $moduleRows[0]['mod_active'] ?? 0;
+$moduleEnabled = is_numeric($activeRaw) && (int) $activeRaw === 1;
+
 $features = [
     xl('Reminders by SMS/WhatsApp, phone and email'),
     xl('Secure Chat'),
@@ -83,7 +92,9 @@ return '<style>'
     . '<div class="mx-help-note"><i class="fa fa-wifi" aria-hidden="true"></i> '
     . xlt('An internet connection to the MedEx servers is required: onboarding, account checks and the module download happen online in real time. There is no offline mode.') . '</div>'
     . '<ol>' . $stepList . '</ol>'
-    . '<p style="margin:12px 0 2px"><a class="mx-help-btn" href="' . attr($webroot . '/interface/modules/custom_modules/oe-module-medex/public/index.php') . '" target="_blank">'
-    . xlt('Open MedEx Onboarding')
-    . '</a></p>'
+    . ($moduleEnabled
+        ? '<p style="margin:12px 0 2px"><a class="mx-help-btn" href="' . attr($webroot . '/interface/modules/custom_modules/oe-module-medex/public/index.php') . '" target="_blank">'
+            . xlt('Open MedEx Onboarding') . '</a></p>'
+        : '<p class="text-muted" style="margin:12px 0 2px"><i class="fa fa-info-circle" aria-hidden="true"></i> '
+            . xlt('Install and enable the module first; onboarding then opens automatically (or use the gear icon).') . '</p>')
     . '</div></div>';
