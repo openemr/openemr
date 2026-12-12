@@ -246,6 +246,33 @@ final class EventCatalogExtractorTest extends TestCase
     }
 
     /**
+     * Keys an early return hands back still count when the map is replaced after it.
+     */
+    public function testSubscriberMapWithAnEarlyReturn(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/EarlySubscriber.php' => <<<'PHP'
+            <?php
+            class EarlySubscriber
+            {
+                public static function getSubscribedEvents(): array
+                {
+                    if (flag()) {
+                        $events = ['early.event' => 'a'];
+                        return $events;
+                    }
+                    $events = ['late.event' => 'b'];
+                    return $events;
+                }
+            }
+            PHP]);
+
+        self::assertSame(
+            ["'early.event'", "'late.event'"],
+            array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
+        );
+    }
+
+    /**
      * An intermediate parent whose file mentions neither "Event" nor "dispatch" still links the chain.
      */
     public function testAnIntermediateParentWithoutTheWordEvent(): void
