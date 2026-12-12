@@ -235,15 +235,5 @@ class PortalMailArchiveTest extends TestCase
             'DELETE FROM onsite_mail WHERE `owner` IN (?, ?)',
             [self::OWNER, self::OTHER_OWNER],
         );
-        QueryUtils::sqlStatementThrowException(
-            'DELETE FROM log_comment_encrypt WHERE log_id IN (' .
-            'SELECT id FROM `log` WHERE user = ? AND event = ? AND groupname = ?' .
-            ')',
-            [self::AUDIT_USER, 'delete', 'Portal'],
-        );
-        QueryUtils::sqlStatementThrowException(
-            'DELETE FROM `log` WHERE user = ? AND event = ? AND groupname = ?',
-            [self::AUDIT_USER, 'delete', 'Portal'],
-        );
     }
 }
