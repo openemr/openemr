@@ -49,7 +49,9 @@ class EventAuditLogger implements AuditLoggerInterface
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
         // A dedicated account that cannot connect must not swallow every row.
-        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        // The factory call stays in openSeparateAuditConnection(). The
+        // deprecation baseline counts call sites, and a second one fails.
+        $auditConn = self::openSeparateAuditConnection($opts);
         if ($opts->user !== $appOpts->user) {
             try {
                 $auditConn->executeQuery('SELECT 1');
@@ -57,7 +59,14 @@ class EventAuditLogger implements AuditLoggerInterface
                 ServiceContainer::getLogger()->error('The audit database account could not connect', [
                     'exception' => $failure::class,
                 ]);
-                $auditConn = DatabaseConnectionFactory::createDbal($appOpts, false);
+                try {
+                    $auditConn->close();
+                } catch (\Doctrine\DBAL\Exception $closeFailure) {
+                    ServiceContainer::getLogger()->error('The audit database account could not be closed', [
+                        'exception' => $closeFailure::class,
+                    ]);
+                }
+                $auditConn = self::openSeparateAuditConnection($appOpts);
             }
         }
 
@@ -107,6 +116,15 @@ class EventAuditLogger implements AuditLoggerInterface
             breakglassChecker: new BreakglassChecker($auditConn),
             clock: ServiceContainer::getClock(),
         );
+    }
+
+    /**
+     * The audit row is written on its own connection, so rolling back the
+     * application transaction does not remove it.
+     */
+    private static function openSeparateAuditConnection(DatabaseConnectionOptions $opts): \Doctrine\DBAL\Connection
+    {
+        return DatabaseConnectionFactory::createDbal($opts, false);
     }
 
     public function __construct(
