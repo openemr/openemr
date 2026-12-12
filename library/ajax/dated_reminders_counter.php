@@ -58,8 +58,11 @@ $total_counts['reminderText'] = ($totalNumber > 0 ? text((string)$totalNumber) :
 // The Tasks button: open tasks in the user's inbox, and whether any is overdue. A failure here (a
 // database not yet upgraded to the task tables, say) leaves out only the Tasks count.
 $authUserId = $session->get('authUserID');
-// Turned off in Administration > Config > Features > Disable Tasks: no Tasks count.
-if (TaskFeature::isOn(OEGlobalsBag::getInstance())) {
+// Turned off in Administration > Config > Features > Disable Tasks: an empty count, so a button
+// that showed one before the setting changed clears without a reload.
+if (!TaskFeature::isOn(OEGlobalsBag::getInstance())) {
+    $total_counts += ['taskCount' => '', 'taskOverdue' => false];
+} else {
     try {
         $total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
             ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
