@@ -109,7 +109,7 @@ class Claim
         "b.user, b.groupname, b.authorized, b.encounter, b.code_text, b.billed, " .
         "b.activity, b.payer_id, b.bill_process, b.bill_date, b.process_date, " .
         "b.process_file, b.modifier, b.units, b.fee, b.justify, b.target, b.x12_partner_id, " .
-        "b.ndc_info, b.notecodes, b.revenue_code, ct.ct_diag " .
+        "b.ndc_info, b.notecodes, b.revenue_code, b.referring_provider_id, b.ordering_provider_id, ct.ct_diag " .
         "FROM billing as b " .
         "INNER JOIN code_types as ct ON b.code_type = ct.ct_key " .
         "WHERE ct.ct_claim = '1' AND ct.ct_active = '1' AND b.pid = ? AND b.encounter = ? AND " .
@@ -2078,18 +2078,38 @@ class Claim
             return '';
         }
 
-        $icn = QueryUtils::fetchSingleValue(
-            "SELECT a.payer_claim_number FROM ar_activity AS a " .
-            "LEFT JOIN ar_session AS s ON s.session_id = a.session_id WHERE " .
-            "a.pid = ? AND a.encounter = ? AND a.payer_type = ? AND " .
-            "a.payer_claim_number IS NOT NULL AND a.payer_claim_number != '' AND " .
-            "a.deleted IS NULL AND COALESCE(s.payer_id, 0) IN (0, ?) " .
-            "ORDER BY a.post_time DESC, a.sequence_no DESC LIMIT 1",
-            'payer_claim_number',
-            [$this->pid, $this->encounter_id, $level, $payerId]
-        );
+        if (!is_numeric($this->pid) || !is_numeric($this->encounter_id)) {
+            return '';
+        }
 
-        return is_string($icn) ? $this->x12Clean(trim($icn)) : '';
+        return $this->x12Clean(
+            PayerClaimNumber::latestFrom((int) $this->pid, (int) $this->encounter_id, $level, $payerId)
+        );
+    }
+
+    /**
+     * The destination payer's earlier payment on this encounter, when the
+     * claim is going to it as an original (frequency 1) all the same: the
+     * payer will process it as a new claim and leave the paid one standing.
+     *
+     * @return ?PaidOriginalClaim null for a replacement or void, or when the payer has paid nothing
+     */
+    public function paidOriginal(): ?PaidOriginalClaim
+    {
+        if (
+            $this->frequencyTypeCode() !== '1'
+            || !is_numeric($this->pid)
+            || !is_numeric($this->encounter_id)
+        ) {
+            return null;
+        }
+
+        return PaidOriginalClaim::find(
+            (int) $this->pid,
+            (int) $this->encounter_id,
+            $this->payerLevel(0),
+            $this->payerCompanyId(0)
+        );
     }
 
     /**
@@ -2854,5 +2874,102 @@ class Claim
             && $this->ordererCity() !== ''
             && $this->ordererState() !== ''
             && in_array(strlen($this->x12Zip($this->ordererZip())), [5, 9], true);
+    }
+
+    /**
+     * The ordering provider a service line names in place of the encounter's
+     * (billing.ordering_provider_id), for loop 2420E. Null when the charge has none of its
+     * own, or names the encounter's.
+     */
+    public function lineOrderingProvider(int $prockey): ?ClaimLineProvider
+    {
+        return $this->lineProvider($prockey, 'ordering_provider_id', $this->orderer);
+    }
+
+    /**
+     * The referring provider a service line names (billing.referring_provider_id), for loop
+     * 2420F: one who is not the claim's referring provider (loop 2310A). Null when the charge
+     * has none of its own, or names the claim's.
+     */
+    public function lineReferringProvider(int $prockey): ?ClaimLineProvider
+    {
+        return $this->lineProvider($prockey, 'referring_provider_id', $this->referrer);
+    }
+
+    /**
+     * Whether the service line names an ordering provider of its own that no longer exists
+     * (an address book entry deleted after the charge was entered). lineOrderingProvider()
+     * is null for it, so the claim names the encounter's instead.
+     */
+    public function lineOrderingProviderIsMissing(int $prockey): bool
+    {
+        return $this->lineProviderIsMissing($prockey, 'ordering_provider_id', $this->orderer);
+    }
+
+    /**
+     * Whether the service line names a referring provider of its own that no longer exists.
+     * lineReferringProvider() is null for it, so the claim leaves loop 2420F out.
+     */
+    public function lineReferringProviderIsMissing(int $prockey): bool
+    {
+        return $this->lineProviderIsMissing($prockey, 'referring_provider_id', $this->referrer);
+    }
+
+    /**
+     * The users.id a service line names in a role, when it is not the one the claim already
+     * names in that role. Null when the charge has none of its own.
+     *
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProviderId(int $prockey, string $column, mixed $claimProvider): ?int
+    {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        $proc = $procs[$prockey] ?? null;
+        $id = is_array($proc) ? ($proc[$column] ?? null) : null;
+        if (!is_numeric($id) || (int) $id <= 0) {
+            return null;
+        }
+        $claimProviderId = is_array($claimProvider) ? ($claimProvider['id'] ?? null) : null;
+        if (is_numeric($claimProviderId) && (int) $claimProviderId === (int) $id) {
+            return null;
+        }
+
+        return (int) $id;
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProviderIsMissing(int $prockey, string $column, mixed $claimProvider): bool
+    {
+        $id = $this->lineProviderId($prockey, $column, $claimProvider);
+
+        return $id !== null && (new UserService())->getUser($id) === false;
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProvider(int $prockey, string $column, mixed $claimProvider): ?ClaimLineProvider
+    {
+        $id = $this->lineProviderId($prockey, $column, $claimProvider);
+        if ($id === null) {
+            return null;
+        }
+        $user = (new UserService())->getUser($id);
+        if ($user === false) {
+            return null;
+        }
+
+        return new ClaimLineProvider(
+            $this->x12Clean(trim($user['lname'] ?? '')),
+            $this->x12Clean(trim($user['fname'] ?? '')),
+            $this->x12Clean(trim($user['mname'] ?? '')),
+            self::npiDigits($user['npi'] ?? ''),
+            $this->x12Clean(trim($user['street'] ?? '')),
+            $this->x12Clean(trim($user['city'] ?? '')),
+            $this->x12Clean(trim($user['state'] ?? '')),
+            $this->x12Zip($user['zip'] ?? ''),
+        );
     }
 }
