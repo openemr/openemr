@@ -85,7 +85,7 @@ final class JWTClientAuthenticationServiceExpiryTest extends TestCase
     public function testAcceptsAnAssertionBeforeItsExp(): void
     {
         $jwtRepository = $this->jwtRepository();
-        $jwtRepository->expects($this->once())->method('saveJwtHistory');
+        $jwtRepository->expects($this->once())->method('saveJwtHistory')->willReturn(true);
 
         $token = $this->service($jwtRepository)->validateJWTClientAssertion(
             $this->request($this->assertion(exp: '+30 seconds')),
@@ -98,7 +98,7 @@ final class JWTClientAuthenticationServiceExpiryTest extends TestCase
     public function testStillAppliesTheDriftToAFutureNbf(): void
     {
         $jwtRepository = $this->jwtRepository();
-        $jwtRepository->expects($this->once())->method('saveJwtHistory');
+        $jwtRepository->expects($this->once())->method('saveJwtHistory')->willReturn(true);
 
         $token = $this->service($jwtRepository)->validateJWTClientAssertion(
             $this->request($this->assertion(nbf: '+30 seconds', exp: '+2 minutes')),
@@ -165,7 +165,7 @@ final class JWTClientAuthenticationServiceExpiryTest extends TestCase
     private function jwtRepository(): JWTRepository
     {
         $jwtRepository = $this->createMock(JWTRepository::class);
-        $jwtRepository->method('getJwtGrantHistoryForJTI')->willReturn([]);
+        $jwtRepository->method('getClientJwtGrantHistory')->willReturn([]);
         return $jwtRepository;
     }
 
