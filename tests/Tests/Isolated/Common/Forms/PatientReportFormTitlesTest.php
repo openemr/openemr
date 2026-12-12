@@ -1,8 +1,13 @@
 <?php
 
 /**
- * @package OpenEMR
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * Verify patient report headings and search options use standard form nicknames.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
@@ -60,6 +65,17 @@ final class PatientReportFormTitlesTest extends TestCase
         self::assertSame('Lab-B-13-2026-01-03', $titles->title('procedure_order', 'Lab-B-13-2026-01-03'));
         self::assertSame('Notes', $titles->title('clinical_notes', 'Clinical Notes Form'));
         self::assertSame('Vision', $titles->title('eye_mag', 'eye_mag'));
+    }
+
+    public function testMiscBillingNicknameOnlyReplacesTheStandardStoredLabel(): void
+    {
+        $titles = new PatientReportFormTitles([
+            ['directory' => 'misc_billing_options', 'name' => 'Misc Billing Options HCFA', 'nickname' => 'Billing'],
+            ['directory' => 'other', 'name' => 'Misc Billing Options HCFA', 'nickname' => 'Other'],
+        ]);
+        self::assertSame('Billing', $titles->title('misc_billing_options', 'Misc Billing Options'));
+        self::assertSame('Custom billing note', $titles->title('misc_billing_options', 'Custom billing note'));
+        self::assertSame('Misc Billing Options', $titles->title('other', 'Misc Billing Options'));
     }
 
     public function testEmptyAndAmbiguousNicknamesKeepTheOriginalFormTitle(): void

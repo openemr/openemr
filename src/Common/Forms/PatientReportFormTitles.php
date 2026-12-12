@@ -3,8 +3,11 @@
 /**
  * Form labels shared by the generated patient report and its search options.
  *
- * @package OpenEMR
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
@@ -63,7 +66,11 @@ final readonly class PatientReportFormTitles
             // Only replace standard labels. A stored title can include order details or a custom visit name.
             $name = $form['name'];
             $matchesName = $name !== '' && ($storedName === $name || $storedName === $name . ' Form');
-            if ($encounter || $storedName === $directory || $matchesName) {
+            // The billing form saves its standard title without the registry's HCFA suffix.
+            $billingAlias = $directory === 'misc_billing_options'
+                && $name === 'Misc Billing Options HCFA'
+                && $storedName === 'Misc Billing Options';
+            if ($encounter || $storedName === $directory || $matchesName || $billingAlias) {
                 return xl_form_title($form['nickname']);
             }
         }
