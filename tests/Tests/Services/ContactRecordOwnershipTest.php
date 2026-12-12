@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\ORDataObject\ContactAddress;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactRecordOwnershipException;
 use OpenEMR\Services\ContactRelationService;
@@ -210,6 +211,15 @@ final class ContactRecordOwnershipTest extends TestCase
         $this->assertSame('I', $this->addressRow($inactivate)['status']);
         $this->assertSame('2 Own St', $this->addressRow($inactivate)['line1']);
         $this->assertNull($this->row('contact_address', $inactivate)['use'], 'inactivating keeps an empty use empty');
+    }
+
+    public function testStoredAddressWithNoUseDoesNotTakeTheDefault(): void
+    {
+        $this->assertSame(ContactAddress::DEFAULT_USE, (new ContactAddress())->get_use());
+
+        $loaded = new ContactAddress();
+        $loaded->populate_array(['use' => null]);
+        $this->assertNull($loaded->get_use());
     }
 
     public function testOwnTelecomsCanBeUpdatedAndInactivated(): void
