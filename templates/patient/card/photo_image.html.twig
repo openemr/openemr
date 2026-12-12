@@ -1,3 +1,10 @@
+{#
+    Patient dashboard photo or ID card image.
+
+    @package   OpenEMR
+    @link      https://www.open-emr.org
+    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% set imageUrl = webroot ~ '/controller.php?document&retrieve&patient_id=' ~ (pid|url_encode) ~ '&document_id=' ~ (documentId|url_encode) ~ '&as_file=false' %}
 <table{% if isPhoto %} class="mx-auto"{% endif %}>
     <tr>
