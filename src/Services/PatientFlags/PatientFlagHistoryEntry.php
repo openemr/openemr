@@ -27,7 +27,7 @@ final readonly class PatientFlagHistoryEntry
         public string $note,
         public string $changedBy,
         public \DateTimeImmutable $changedAt,
-        public string $source,
+        public FlagChangeSource $source,
     ) {
     }
 }

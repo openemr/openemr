@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\PatientFlags;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Core\OEGlobalsBag;
 
 final class PatientFlagServiceFactory
 {
@@ -25,6 +26,7 @@ final class PatientFlagServiceFactory
             new PatientFlagDefinitionService(),
             new AclFlagAccess(),
             ServiceContainer::getClock(),
+            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
         );
     }
 }

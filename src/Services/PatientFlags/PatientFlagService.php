@@ -5,7 +5,8 @@
  *
  * Only active flags the current user may see (through each flag's access control object) are
  * listed or can be changed. An answer older than its flag's "days valid" has lapsed and counts as
- * unanswered. Every change is recorded in patient_flag_history.
+ * unanswered. Every change is recorded in patient_flag_history and, once saved, announced with a
+ * PatientFlagChangedEvent.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,19 +21,19 @@ namespace OpenEMR\Services\PatientFlags;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Events\PatientFlags\PatientFlagChangedEvent;
 use Psr\Clock\ClockInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class PatientFlagService
 {
-    /** What started a change, stored in patient_flag_history.source. */
-    public const SOURCE_STAFF = 'staff';
-
     private const DATETIME_FORMAT = 'Y-m-d H:i:s';
 
     public function __construct(
         private readonly PatientFlagDefinitionService $definitions,
         private readonly FlagAccess $access,
         private readonly ClockInterface $clock,
+        private readonly EventDispatcherInterface $dispatcher,
         private readonly UuidRegistry $flagUuids = new UuidRegistry(['table_name' => PatientFlagDefinitionService::FLAG_TABLE]),
     ) {
     }
@@ -144,7 +145,7 @@ class PatientFlagService
                 note: self::stringOf($row, 'note'),
                 changedBy: self::userName($row),
                 changedAt: $this->dateOf($row, 'changed_at') ?? $this->clock->now(),
-                source: self::stringOf($row, 'source'),
+                source: FlagChangeSource::from(self::stringOf($row, 'source')),
             );
         }
 
@@ -152,7 +153,8 @@ class PatientFlagService
     }
 
     /**
-     * Set a flag to an answer, or clear it, and record the change in the flag's history.
+     * Set a flag to an answer, or clear it, record the change in the flag's history, and once it
+     * is committed send a PatientFlagChangedEvent.
      *
      * Setting the same answer again is recorded too: it confirms the answer and restarts its
      * "days valid". A retired answer can only be set again on a patient who already has it, so a
@@ -174,7 +176,7 @@ class PatientFlagService
             throw new PatientFlagRefusedException(PatientFlagRefusal::ReasonRequired);
         }
 
-        QueryUtils::inTransaction(function () use ($change, $userId, $definition): void {
+        $changed = QueryUtils::inTransaction(function () use ($change, $userId, $definition): ?PatientFlagChangedEvent {
             // Changes to one patient's flags take turns on the patient's row, so two first answers
             // to the same flag can't both insert (the second finds the first's row and updates it).
             // A merge locks the same row and a flag's deletion locks its definition, so a change
@@ -227,15 +229,16 @@ class PatientFlagService
 
             // Read the clock after the row lock, so a change that waited for another is dated after it.
             $now = $this->clock->now();
-            $expiresAt = ($change->optionId !== null && $definition->validForDays !== null)
-                ? $now->modify('+' . $definition->validForDays . ' days')->format(self::DATETIME_FORMAT)
+            $expires = ($change->optionId !== null && $definition->validForDays !== null)
+                ? $now->modify('+' . $definition->validForDays . ' days')
                 : null;
+            $expiresAt = $expires?->format(self::DATETIME_FORMAT);
             $changedAt = $now->format(self::DATETIME_FORMAT);
 
             if ($change->optionId === null) {
                 if ($currentId === null) {
-                    // Already unanswered; nothing changed, so nothing to record.
-                    return;
+                    // Already unanswered; nothing changed, so nothing to record or announce.
+                    return null;
                 }
                 QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag` WHERE `id` = ?', [$currentId]);
             } elseif ($currentId === null) {
@@ -265,8 +268,8 @@ class PatientFlagService
 
             QueryUtils::sqlInsert(
                 'INSERT INTO `patient_flag_history`
-                    (`pid`, `flag_definition_id`, `old_option_id`, `new_option_id`, `note`, `changed_by`, `changed_at`, `source`)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    (`pid`, `flag_definition_id`, `old_option_id`, `new_option_id`, `note`, `changed_by`, `changed_at`, `source`, `source_id`)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [
                     $change->pid->value,
                     $change->definitionId->value,
@@ -275,10 +278,29 @@ class PatientFlagService
                     $change->note,
                     $userId->value,
                     $changedAt,
-                    self::SOURCE_STAFF,
+                    $change->source->value,
+                    $change->sourceId,
                 ]
             );
+
+            return new PatientFlagChangedEvent(
+                pid: $change->pid,
+                definitionId: $change->definitionId,
+                oldOptionId: $oldOptionId === null ? null : new FlagOptionId($oldOptionId),
+                newOptionId: $change->optionId,
+                newOptionCode: $change->optionId === null ? null : self::optionOf($definition, $change->optionId->value)?->code,
+                userId: $userId,
+                source: $change->source,
+                sourceId: $change->sourceId,
+                changedAt: $now,
+                expiresAt: $expires,
+            );
         });
+
+        // Only after the commit, so a change that was rolled back is never announced.
+        if ($changed !== null) {
+            $this->dispatcher->dispatch($changed, PatientFlagChangedEvent::EVENT_NAME);
+        }
     }
 
     /**

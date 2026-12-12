@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Patient\Cards;
 
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
+use OpenEMR\Services\PatientFlags\FlagChangeSource;
 use OpenEMR\Services\PatientFlags\FlagDefinition;
 use OpenEMR\Services\PatientFlags\FlagDefinitionId;
 use OpenEMR\Services\PatientFlags\FlagOption;
@@ -53,7 +54,7 @@ class PatientFlagsViewCardTest extends TestCase
         $flu = FakePatientFlagService::definition(2, 'Flu Vaccine');
         $service->statuses = [FakePatientFlagService::status($cs, 'Yes'), FakePatientFlagService::status($flu, null)];
         $service->history = [
-            new PatientFlagHistoryEntry(new FlagDefinitionId(1), null, 'Yes', 'Signed', 'Pat Staff', new \DateTimeImmutable('2026-03-01 09:00:00'), 'staff'),
+            new PatientFlagHistoryEntry(new FlagDefinitionId(1), null, 'Yes', 'Signed', 'Pat Staff', new \DateTimeImmutable('2026-03-01 09:00:00'), FlagChangeSource::Staff),
         ];
 
         $vars = self::card($service, ['flag_saved' => '1'])->getTemplateVariables();

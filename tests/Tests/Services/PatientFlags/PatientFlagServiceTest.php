@@ -20,7 +20,9 @@ namespace OpenEMR\Tests\Services\PatientFlags;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Events\PatientFlags\PatientFlagChangedEvent;
 use OpenEMR\Services\PatientFlags\BadgeStyle;
+use OpenEMR\Services\PatientFlags\FlagChangeSource;
 use OpenEMR\Services\PatientFlags\FlagDefinition;
 use OpenEMR\Services\PatientFlags\FlagDefinitionDraft;
 use OpenEMR\Services\PatientFlags\FlagDefinitionId;
@@ -36,6 +38,7 @@ use OpenEMR\Services\PatientFlags\PatientId;
 use OpenEMR\Services\PatientFlags\UserId;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 class PatientFlagServiceTest extends TestCase
 {
@@ -45,6 +48,9 @@ class PatientFlagServiceTest extends TestCase
     private PatientFlagDefinitionService $definitions;
     private FrozenClock $clock;
     private FakeFlagAccess $access;
+    private EventDispatcher $dispatcher;
+    /** @var list<PatientFlagChangedEvent> */
+    private array $events = [];
     private PatientFlagService $service;
     private int $pid;
     private PatientId $patient;
@@ -56,7 +62,11 @@ class PatientFlagServiceTest extends TestCase
         $this->definitions = new PatientFlagDefinitionService();
         $this->clock = new FrozenClock(new \DateTimeImmutable('2026-03-01 09:00:00'));
         $this->access = new FakeFlagAccess();
-        $this->service = new PatientFlagService($this->definitions, $this->access, $this->clock);
+        $this->dispatcher = new EventDispatcher();
+        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, function (PatientFlagChangedEvent $event): void {
+            $this->events[] = $event;
+        });
+        $this->service = new PatientFlagService($this->definitions, $this->access, $this->clock, $this->dispatcher);
 
         $maxPid = QueryUtils::fetchSingleValue('SELECT MAX(`pid`) AS `max` FROM `patient_data`', 'max');
         $this->pid = (is_numeric($maxPid) ? (int) $maxPid : 0) + 1;
@@ -108,7 +118,7 @@ class PatientFlagServiceTest extends TestCase
         $this->assertNull($history[0]->oldAnswer);
         $this->assertSame('Yes', $history[0]->newAnswer);
         $this->assertSame('Agreement signed', $history[0]->note);
-        $this->assertSame(PatientFlagService::SOURCE_STAFF, $history[0]->source);
+        $this->assertSame(FlagChangeSource::Staff, $history[0]->source);
 
         $uuid = QueryUtils::fetchSingleValue('SELECT `uuid` FROM `patient_flag` WHERE `pid` = ?', 'uuid', [$this->pid]);
         $this->assertIsString($uuid);
@@ -143,6 +153,101 @@ class PatientFlagServiceTest extends TestCase
         $this->service->setFlag(new PatientFlagChange($this->patient, $id, null, ''), $this->user);
 
         $this->assertSame([], $this->service->historyForPatient($this->patient));
+        $this->assertSame([], $this->events, 'nothing changed, so nothing is announced');
+    }
+
+    #[Test]
+    public function eachSavedChangeIsAnnouncedAfterItIsSaved(): void
+    {
+        $id = $this->flag('Controlled substance', validForDays: 30);
+        $yes = $this->option($id, 'Yes');
+        $no = $this->option($id, 'No');
+        $saved = [];
+        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, function () use (&$saved): void {
+            $saved[] = self::rowCount('patient_flag_history', $this->pid);
+        });
+
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $yes, ''), $this->user);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $no, ''), $this->user);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, null, 'Entered in error'), $this->user);
+
+        $this->assertSame([1, 2, 3], $saved, 'each event follows its history row');
+        $this->assertCount(3, $this->events);
+        [$set, $changed, $cleared] = $this->events;
+
+        $this->assertSame($this->pid, $set->pid->value);
+        $this->assertSame($id->value, $set->definitionId->value);
+        $this->assertNull($set->oldOptionId);
+        $this->assertSame($yes->value, $set->newOptionId?->value);
+        $this->assertSame('PFYES', $set->newOptionCode);
+        $this->assertSame(self::USER_ID, $set->userId->value);
+        $this->assertSame(FlagChangeSource::Staff, $set->source);
+        $this->assertNull($set->sourceId);
+        $this->assertSame('2026-03-01 09:00:00', $set->changedAt->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-03-31 09:00:00', $set->expiresAt?->format('Y-m-d H:i:s'));
+
+        $this->assertSame([$yes->value, $no->value], [$changed->oldOptionId?->value, $changed->newOptionId?->value]);
+        $this->assertNull($changed->newOptionCode, 'the No answer has no code');
+
+        $this->assertSame($no->value, $cleared->oldOptionId?->value);
+        $this->assertNull($cleared->newOptionId);
+        $this->assertNull($cleared->newOptionCode);
+        $this->assertNull($cleared->expiresAt);
+    }
+
+    #[Test]
+    public function aRefusedChangeIsNotAnnounced(): void
+    {
+        $id = $this->flag('Controlled substance', requiresReason: true);
+
+        $this->assertRefused(PatientFlagRefusal::ReasonRequired, new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''));
+
+        $this->assertSame([], $this->events);
+    }
+
+    #[Test]
+    public function aListenerThatFailsDoesNotUndoTheChange(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): void {
+            throw new \RuntimeException('listener failed');
+        });
+
+        try {
+            $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''), $this->user);
+            $this->fail('the listener\'s exception should reach the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('listener failed', $e->getMessage());
+        }
+
+        $this->assertSame('Yes', $this->statusOf('Controlled substance')->answer?->title);
+        $this->assertSame(1, self::rowCount('patient_flag_history', $this->pid));
+    }
+
+    #[Test]
+    public function theCallerSaysWhatStartedTheChange(): void
+    {
+        $id = $this->flag('Controlled substance');
+
+        $this->service->setFlag(
+            new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), '', FlagChangeSource::Questionnaire, 42),
+            $this->user
+        );
+
+        $history = $this->service->historyForPatient($this->patient);
+        $this->assertSame(FlagChangeSource::Questionnaire, $history[0]->source);
+        $this->assertSame(
+            42,
+            QueryUtils::fetchSingleValue('SELECT `source_id` FROM `patient_flag_history` WHERE `pid` = ?', 'source_id', [$this->pid])
+        );
+        $this->assertSame([FlagChangeSource::Questionnaire, 42], [$this->events[0]->source, $this->events[0]->sourceId]);
+    }
+
+    #[Test]
+    public function aSourceIdMustBePositive(): void
+    {
+        $this->expectException(\DomainException::class);
+        new PatientFlagChange($this->patient, new FlagDefinitionId(1), null, '', FlagChangeSource::Rule, 0);
     }
 
     #[Test]
@@ -331,6 +436,7 @@ class PatientFlagServiceTest extends TestCase
             },
             $this->access,
             $this->clock,
+            $this->dispatcher,
         );
     }
 
@@ -366,7 +472,7 @@ class PatientFlagServiceTest extends TestCase
                 seq: 0,
             ),
             [
-                new FlagOptionDraft('Yes', 10, false, true, BadgeStyle::Warning, 'Check it', null),
+                new FlagOptionDraft('Yes', 10, false, true, BadgeStyle::Warning, 'Check it', 'PFYES'),
                 new FlagOptionDraft('No', 20, true, false, null, '', null),
             ]
         );
