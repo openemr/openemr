@@ -138,7 +138,18 @@ class EventAuditLogger implements AuditLoggerInterface
         $opts = DatabaseConnectionOptions::forSite($site);
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
+        // A dedicated account that cannot connect must not swallow every row.
         $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        if ($opts->user !== $appOpts->user) {
+            try {
+                $auditConn->executeQuery('SELECT 1');
+            } catch (\Doctrine\DBAL\Exception $failure) {
+                ServiceContainer::getLogger()->error('The audit database account could not connect', [
+                    'exception' => $failure::class,
+                ]);
+                $auditConn = DatabaseConnectionFactory::createDbal($appOpts, false);
+            }
+        }
 
         // The experimental CLI container does not load site globals. Read the
         // selected site's audit settings before the singleton captures them.

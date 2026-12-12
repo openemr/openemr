@@ -94,6 +94,12 @@ class DatabaseConnectionFactory
                 sprintf('Could not connect to the database (%s)', $conn->ErrorMsg()),
                 $conn->ErrorNo(),
             );
+        if ($connected !== true) {
+            $driverError = $conn->ErrorMsg();
+            $detail = $driverError !== ''
+                ? $driverError
+                : 'The database connection failed.';
+            throw new RuntimeException($detail);
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
