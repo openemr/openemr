@@ -24,6 +24,7 @@ use OpenEMR\Controllers\Interface\Task\TaskListController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\TaskService;
 use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskManager;
 use OpenEMR\Task\TaskRepository;
 
@@ -35,6 +36,7 @@ $controller = new TaskListController(
     SessionWrapperFactory::getInstance()->getActiveSession(),
     ServiceContainer::getClock(),
     TaskAccess::forCurrentUser(),
+    TaskFeature::isOn(OEGlobalsBag::getInstance()),
 );
 
 $controller->dispatchAction(CurrentRequest::get())->send();

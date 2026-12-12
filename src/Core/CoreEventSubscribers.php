@@ -20,6 +20,7 @@ namespace OpenEMR\Core;
 use OpenEMR\Appointment\VisitList\VisitListDeleteSubscriber;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\SMART\Subscriber\PortalSmartLaunchSubscriber;
 use OpenEMR\Patient\Cards\TasksCardSubscriber;
 use OpenEMR\Services\CodeTypes\Subscriber\CodeTypeEventsSubscriber;
@@ -28,6 +29,7 @@ use OpenEMR\Services\FHIR\Subscriber\UuidMappingEventsSubscriber;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientFlowBoard\Subscriber\PatientFlowBoardEventsSubscriber;
 use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskRepository;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -48,6 +50,7 @@ final class CoreEventSubscribers
             static fn(): SessionInterface => SessionWrapperFactory::getInstance()->getActiveSession(),
             TaskAccess::forCurrentUser(...),
             static fn(string $label): mixed => UserSettingsService::getUserSetting($label),
+            static fn(): bool => TaskFeature::isOn(OEGlobalsBag::getInstance()),
         ));
     }
 }

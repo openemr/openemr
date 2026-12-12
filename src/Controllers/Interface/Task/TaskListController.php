@@ -42,6 +42,7 @@ final readonly class TaskListController
 {
     public const TEMPLATE = 'tasks/task_list.html.twig';
     public const HISTORY_TEMPLATE = 'tasks/task_history.html.twig';
+    public const OFF_TEMPLATE = 'tasks/task_off.html.twig';
 
     /** The most tasks a view lists; the page says so when more match. */
     public const LIMIT = 500;
@@ -56,6 +57,8 @@ final readonly class TaskListController
         private SessionInterface $session,
         private ClockInterface $clock,
         private TaskAccess $access,
+        // Administration > Config > Features > Disable Tasks (TaskFeature): off, every view says so.
+        private bool $enabled = true,
     ) {
     }
 
@@ -64,6 +67,9 @@ final readonly class TaskListController
      */
     public function dispatchAction(Request $request): Response
     {
+        if (!$this->enabled) {
+            return new Response($this->twig->render(self::OFF_TEMPLATE), Response::HTTP_NOT_FOUND, ['Content-Type' => 'text/html; charset=utf-8']);
+        }
         if (!$this->access->any()) {
             return AccessDeniedHelper::createDeniedResponse('ACL check failed for patients/med and patients/notes: Tasks', xl('Tasks'));
         }

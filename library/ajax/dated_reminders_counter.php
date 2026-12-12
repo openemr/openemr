@@ -21,8 +21,10 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskBadge;
+use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskRepository;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -56,11 +58,14 @@ $total_counts['reminderText'] = ($totalNumber > 0 ? text((string)$totalNumber) :
 // The Tasks button: open tasks in the user's inbox, and whether any is overdue. A failure here (a
 // database not yet upgraded to the task tables, say) leaves out only the Tasks count.
 $authUserId = $session->get('authUserID');
-try {
-    $total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
-        ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
-} catch (SqlQueryException $e) {
-    ServiceContainer::getLogger()->error('Tasks: the task count could not be read', ['exception' => $e]);
+// Turned off in Administration > Config > Features > Disable Tasks: no Tasks count.
+if (TaskFeature::isOn(OEGlobalsBag::getInstance())) {
+    try {
+        $total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
+            ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
+    } catch (SqlQueryException $e) {
+        ServiceContainer::getLogger()->error('Tasks: the task count could not be read', ['exception' => $e]);
+    }
 }
 
 // Background repeater requests include skip_timeout_reset=1, so this read does

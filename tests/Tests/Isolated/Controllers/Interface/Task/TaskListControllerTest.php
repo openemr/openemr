@@ -77,12 +77,13 @@ final class TaskListControllerTest extends TestCase
         $this->session->set('authUserID', '7');
     }
 
-    private function controller(?TaskAccess $access = null): TaskListController
+    private function controller(?TaskAccess $access = null, bool $enabled = true): TaskListController
     {
         $access ??= TaskAccess::everything();
         $twig = new Environment(new ArrayLoader([
             TaskListController::TEMPLATE => '{{ rows|length }}/{{ total }}/{{ limit }}|{{ selfQuery|raw }}|{{ counts.open }},{{ counts.overdue }}'
                 . '|{{ myQueues|join(",") }}|{{ patientName }}|{{ notice }}|{{ openNew ? "new" : "" }}|{{ today }}|{{ csrfToken is empty ? "" : "token" }}',
+            TaskListController::OFF_TEMPLATE => 'off',
             TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
         ]));
         $clock = new class implements ClockInterface {
@@ -91,7 +92,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $twig, $this->session, $clock, $access);
+        return new TaskListController($this->list, $this->commands, $twig, $this->session, $clock, $access, $enabled);
     }
 
     private static function task(?int $patientId = 3): TaskSummary
@@ -100,6 +101,23 @@ final class TaskListControllerTest extends TestCase
             self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, null, $patientId, null, null,
             null, null, null, null, null, null, null, null, null, null, 1,
         );
+    }
+
+    /** Turned off in Features, every view and every change says so and touches nothing. */
+    #[Test]
+    public function turnedOffEveryViewSaysSo(): void
+    {
+        $this->list->expects(self::never())->method('tasks');
+        $this->commands->expects(self::never())->method('create');
+        $off = $this->controller(enabled: false);
+
+        foreach (['', '?view=history&uuid=' . self::TASK, '?scope=all'] as $query) {
+            $response = $off->dispatchAction(Request::create('/interface/main/tasks/tasks.php' . $query));
+            self::assertSame(404, $response->getStatusCode());
+            self::assertSame('off', $response->getContent());
+        }
+        $posted = $off->dispatchAction(Request::create('/interface/main/tasks/tasks.php', 'POST', ['action' => 'create', 'description' => 'Call']));
+        self::assertSame('off', $posted->getContent());
     }
 
     #[Test]

@@ -31,6 +31,7 @@ final readonly class TasksCardSubscriber implements EventSubscriberInterface
      * @param \Closure(): SessionInterface $session the signed-in user's session
      * @param \Closure(): TaskAccess $access the signed-in user's task access
      * @param \Closure(string): mixed $userSetting one of the signed-in user's settings, by name
+     * @param ?\Closure(): bool $enabled whether tasks are turned on (TaskFeature); always, when not given
      */
     public function __construct(
         private TaskList $list,
@@ -38,6 +39,7 @@ final readonly class TasksCardSubscriber implements EventSubscriberInterface
         private \Closure $session,
         private \Closure $access,
         private \Closure $userSetting,
+        private ?\Closure $enabled = null,
     ) {
     }
 
@@ -52,7 +54,7 @@ final readonly class TasksCardSubscriber implements EventSubscriberInterface
     /** Adds the card to the secondary section; the primary one is the patient's demographics and billing. */
     public function addCard(SectionEvent $event): void
     {
-        if ($event->getSection() !== 'secondary') {
+        if ($event->getSection() !== 'secondary' || ($this->enabled !== null && !($this->enabled)())) {
             return;
         }
         $access = ($this->access)();

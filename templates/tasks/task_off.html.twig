@@ -1,0 +1,23 @@
+{#
+ # Shown in place of every Tasks view while tasks are turned off (Administration > Config >
+ # Features > Disable Tasks). Rendered by OpenEMR\Controllers\Interface\Task\TaskListController.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Tasks'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader() }}
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-secondary mt-3" role="status">
+    {{ 'Tasks are turned off. An administrator can turn them on under Administration > Config > Features.'|xlt }}
+</div>
+{% endblock %}

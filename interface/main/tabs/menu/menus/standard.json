@@ -77,6 +77,7 @@
         "url": "/interface/main/tasks/tasks.php",
         "children": [],
         "requirement": 0,
+        "global_req": "!disable_tasks",
         "acl_req": [
             [
                 "patients",

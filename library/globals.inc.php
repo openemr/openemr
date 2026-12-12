@@ -883,6 +883,13 @@ $GLOBALS_METADATA = [
             xl('Option to support inventory and sales of products')
         ],
 
+        'disable_tasks' => [
+            xl('Disable Tasks'),
+            'bool',                           // data type
+            '0',                              // default = false: tasks are on
+            xl('Removes the Tasks page, its menu items, tab bar count and dashboard card, and stops the background task sweep. The FHIR Task API stays, for referrals and questionnaires.')
+        ],
+
         'disable_chart_tracker' => [
             xl('Disable Chart Tracker'),
             'bool',                           // data type
