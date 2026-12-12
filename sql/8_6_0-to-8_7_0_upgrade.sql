@@ -215,7 +215,7 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 #EndIf
 
--- v_database 595: tasks that repeat, escalate and open on their own (#15721). Closing a repeating
+-- v_database 596: tasks that repeat, escalate and open on their own (#15721). Closing a repeating
 -- task makes the next one; task_queue_setting says when a queue's overdue tasks escalate; the
 -- Task_Sweep background service escalates them and opens tasks for the task_source rows turned on.
 #IfMissingColumn task recurrence
