@@ -45,6 +45,7 @@ final readonly class EngineCheckPoster implements CheckPoster
                 'our_claim_id' => $claim->ourClaimId,
                 'patient_lname' => $claim->patientLastName,
                 'patient_fname' => $claim->patientFirstName,
+                'line_control_numbers' => $claim->lineControlNumbers(),
             ];
             [$pid, $encounter] = SLEOB::slInvoiceNumber($key);
             if (!is_numeric($pid) || (int) $pid <= 0 || !is_numeric($encounter) || (int) $encounter <= 0) {

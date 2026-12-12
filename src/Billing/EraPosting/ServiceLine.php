@@ -22,6 +22,7 @@ final readonly class ServiceLine
      * @param ?float           $allowed     AMT*B6, when the payer sent it
      * @param ?string          $remark      LQ*HE remark code, when the payer sent one
      * @param list<Adjustment> $adjustments
+     * @param string           $lineControlNumber REF*6R, the billing.id the 837 sent for the line, or ''
      */
     public function __construct(
         public string $code,
@@ -31,6 +32,7 @@ final readonly class ServiceLine
         public ?float $allowed,
         public ?string $remark,
         public array $adjustments,
+        public string $lineControlNumber = '',
     ) {
     }
 }
