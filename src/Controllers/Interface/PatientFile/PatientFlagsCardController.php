@@ -23,6 +23,7 @@ use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Services\PatientFlags\FlagDefinitionId;
 use OpenEMR\Services\PatientFlags\FlagOptionId;
 use OpenEMR\Services\PatientFlags\PatientFlagChange;
+use OpenEMR\Services\PatientFlags\PatientFlagChangeNotAnnouncedException;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
 use OpenEMR\Services\PatientFlags\PatientFlagService;
@@ -110,6 +111,18 @@ final readonly class PatientFlagsCardController
                 PatientFlagsViewCard::QUERY_ERROR => $e->refusal->name,
                 PatientFlagsViewCard::QUERY_FLAG => $definitionId,
                 PatientFlagsViewCard::QUERY_OPTION => self::postedOption($post),
+            ];
+        } catch (PatientFlagChangeNotAnnouncedException $e) {
+            // Saved, so the card shows it saved, with a warning that the announcement failed.
+            $this->logger->error('Patient flag change saved but not announced', [
+                'definition_id' => $e->event->definitionId->value,
+                'pid' => $e->event->pid->value,
+                'exception' => $e,
+            ]);
+
+            return [
+                PatientFlagsViewCard::QUERY_SAVED => $e->event->definitionId->value,
+                PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_NOT_ANNOUNCED,
             ];
         } catch (SqlQueryException $e) {
             $this->logger->error('Patient flag change failed', ['definition_id' => $definitionId, 'exception' => $e]);

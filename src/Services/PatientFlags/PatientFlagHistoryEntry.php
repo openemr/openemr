@@ -19,6 +19,7 @@ final readonly class PatientFlagHistoryEntry
     /**
      * @param ?string $oldAnswer title of the answer before the change; null when it was unanswered
      * @param ?string $newAnswer title of the answer after the change; null when it was cleared
+     * @param ?FlagChangeSource $source what started the change; null for a source this version doesn't know
      */
     public function __construct(
         public FlagDefinitionId $definitionId,
@@ -27,7 +28,7 @@ final readonly class PatientFlagHistoryEntry
         public string $note,
         public string $changedBy,
         public \DateTimeImmutable $changedAt,
-        public FlagChangeSource $source,
+        public ?FlagChangeSource $source,
     ) {
     }
 }

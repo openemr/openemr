@@ -29,6 +29,7 @@ use OpenEMR\Services\PatientFlags\FlagDefinitionId;
 use OpenEMR\Services\PatientFlags\FlagOptionDraft;
 use OpenEMR\Services\PatientFlags\FlagOptionId;
 use OpenEMR\Services\PatientFlags\PatientFlagChange;
+use OpenEMR\Services\PatientFlags\PatientFlagChangeNotAnnouncedException;
 use OpenEMR\Services\PatientFlags\PatientFlagDefinitionService;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
@@ -213,12 +214,16 @@ class PatientFlagServiceTest extends TestCase
             throw new \RuntimeException('listener failed');
         });
 
+        $caught = null;
         try {
             $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''), $this->user);
-            $this->fail('the listener\'s exception should reach the caller');
-        } catch (\RuntimeException $e) {
-            $this->assertSame('listener failed', $e->getMessage());
+        } catch (PatientFlagChangeNotAnnouncedException $e) {
+            $caught = $e;
         }
+
+        $this->assertInstanceOf(PatientFlagChangeNotAnnouncedException::class, $caught, 'saved, so not a failed save');
+        $this->assertSame('listener failed', $caught->getPrevious()?->getMessage());
+        $this->assertSame($id->value, $caught->event->definitionId->value);
 
         $this->assertSame('Yes', $this->statusOf('Controlled substance')->answer?->title);
         $this->assertSame(1, self::rowCount('patient_flag_history', $this->pid));
@@ -241,6 +246,19 @@ class PatientFlagServiceTest extends TestCase
             QueryUtils::fetchSingleValue('SELECT `source_id` FROM `patient_flag_history` WHERE `pid` = ?', 'source_id', [$this->pid])
         );
         $this->assertSame([FlagChangeSource::Questionnaire, 42], [$this->events[0]->source, $this->events[0]->sourceId]);
+    }
+
+    #[Test]
+    public function aSourceThisVersionDoesNotKnowStillListsTheHistory(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''), $this->user);
+        QueryUtils::sqlStatementThrowException("UPDATE `patient_flag_history` SET `source` = 'newer' WHERE `pid` = ?", [$this->pid]);
+
+        $history = $this->service->historyForPatient($this->patient);
+
+        $this->assertCount(1, $history);
+        $this->assertNull($history[0]->source);
     }
 
     #[Test]

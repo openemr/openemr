@@ -15,12 +15,15 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\PatientFlags;
 
+use OpenEMR\Events\PatientFlags\PatientFlagChangedEvent;
 use OpenEMR\Services\PatientFlags\BadgeStyle;
+use OpenEMR\Services\PatientFlags\FlagChangeSource;
 use OpenEMR\Services\PatientFlags\FlagDefinition;
 use OpenEMR\Services\PatientFlags\FlagDefinitionId;
 use OpenEMR\Services\PatientFlags\FlagOption;
 use OpenEMR\Services\PatientFlags\FlagOptionId;
 use OpenEMR\Services\PatientFlags\PatientFlagChange;
+use OpenEMR\Services\PatientFlags\PatientFlagChangeNotAnnouncedException;
 use OpenEMR\Services\PatientFlags\PatientFlagHistoryEntry;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
@@ -38,6 +41,8 @@ class FakePatientFlagService extends PatientFlagService
     /** @var list<array{PatientFlagChange, UserId}> */
     public array $changes = [];
     public ?PatientFlagRefusal $refuseWith = null;
+    /** Saves the change, then fails as a throwing PatientFlagChangedEvent listener would. */
+    public bool $failToAnnounce = false;
 
     public function __construct()
     {
@@ -59,6 +64,23 @@ class FakePatientFlagService extends PatientFlagService
             throw new PatientFlagRefusedException($this->refuseWith);
         }
         $this->changes[] = [$change, $userId];
+        if ($this->failToAnnounce) {
+            throw new PatientFlagChangeNotAnnouncedException(
+                new PatientFlagChangedEvent(
+                    $change->pid,
+                    $change->definitionId,
+                    null,
+                    $change->optionId,
+                    null,
+                    $userId,
+                    FlagChangeSource::Staff,
+                    null,
+                    new \DateTimeImmutable('2026-03-01 09:00:00'),
+                    null,
+                ),
+                new \RuntimeException('listener failed'),
+            );
+        }
     }
 
     /**

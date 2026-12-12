@@ -78,6 +78,8 @@ class PatientFlagsViewCard extends CardModel
 
     /** Sent back in QUERY_ERROR when the database refused the change. */
     public const ERROR_SAVE_FAILED = 'SaveFailed';
+    /** Sent back in QUERY_ERROR, with QUERY_SAVED, when the change was saved but announcing it failed. */
+    public const ERROR_NOT_ANNOUNCED = 'NotAnnounced';
     /** Sent back in QUERY_ERROR when the form was for a patient other than the one now open. */
     public const ERROR_PATIENT_CHANGED = 'PatientChanged';
 
@@ -199,6 +201,9 @@ class PatientFlagsViewCard extends CardModel
         }
         if ($code === self::ERROR_SAVE_FAILED) {
             return xl('The change could not be saved. See the error log for details.');
+        }
+        if ($code === self::ERROR_NOT_ANNOUNCED) {
+            return xl('The change was saved, but other parts of OpenEMR that follow flag changes may not know about it. See the error log for details.');
         }
         if ($code === self::ERROR_PATIENT_CHANGED) {
             return xl('Another patient was opened in this login, so the change was not saved. The chart now shows that patient.');

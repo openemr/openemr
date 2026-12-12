@@ -185,6 +185,7 @@ class PatientFlagsViewCardTest extends TestCase
             $this->assertNotEmpty(PatientFlagsViewCard::errorMessage($refusal->name), $refusal->name);
         }
         $this->assertNotEmpty(PatientFlagsViewCard::errorMessage(PatientFlagsViewCard::ERROR_SAVE_FAILED));
+        $this->assertNotEmpty(PatientFlagsViewCard::errorMessage(PatientFlagsViewCard::ERROR_NOT_ANNOUNCED));
         $this->assertNull(PatientFlagsViewCard::errorMessage(''));
         $this->assertNull(PatientFlagsViewCard::errorMessage('<script>'));
     }

@@ -7,7 +7,9 @@
  * It is sent once the change's transaction has committed, so a change that was rolled back is
  * never announced. When the caller wraps setFlag() in a transaction of its own (a smart
  * transaction), the event goes out before that outer transaction commits. A listener that throws
- * doesn't undo the change, which is already saved.
+ * doesn't undo the change, which is already saved: setFlag() throws
+ * PatientFlagChangeNotAnnouncedException, wrapping the listener's exception, so the caller can
+ * report the change as saved.
  *
  * Clearing a flag that had no answer changes nothing and sends no event. Setting the same answer
  * again does send one (it restarts the answer's days valid), with the same old and new answer.

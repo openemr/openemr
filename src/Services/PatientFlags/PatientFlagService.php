@@ -145,7 +145,7 @@ class PatientFlagService
                 note: self::stringOf($row, 'note'),
                 changedBy: self::userName($row),
                 changedAt: $this->dateOf($row, 'changed_at') ?? $this->clock->now(),
-                source: FlagChangeSource::from(self::stringOf($row, 'source')),
+                source: FlagChangeSource::tryFrom(self::stringOf($row, 'source')),
             );
         }
 
@@ -162,6 +162,7 @@ class PatientFlagService
      *
      * @throws PatientFlagRefusedException when the patient, flag or answer is not valid for this
      *         user, or a required reason is missing
+     * @throws PatientFlagChangeNotAnnouncedException when the change was saved but a listener threw
      */
     public function setFlag(PatientFlagChange $change, UserId $userId): void
     {
@@ -298,8 +299,14 @@ class PatientFlagService
         });
 
         // Only after the commit, so a change that was rolled back is never announced.
-        if ($changed !== null) {
+        if ($changed === null) {
+            return;
+        }
+        try {
             $this->dispatcher->dispatch($changed, PatientFlagChangedEvent::EVENT_NAME);
+        } catch (\Throwable $e) {
+            // The change is committed; a listener's failure must not make it look unsaved.
+            throw new PatientFlagChangeNotAnnouncedException($changed, $e);
         }
     }
 

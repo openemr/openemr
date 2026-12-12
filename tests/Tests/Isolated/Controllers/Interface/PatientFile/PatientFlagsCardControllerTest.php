@@ -125,6 +125,21 @@ class PatientFlagsCardControllerTest extends TestCase
     }
 
     #[Test]
+    public function aChangeSavedButNotAnnouncedShowsAsSavedWithAWarning(): void
+    {
+        $this->service->failToAnnounce = true;
+
+        $result = $this->controller->apply(self::post(['option_id' => '11']));
+
+        $this->assertCount(1, $this->service->changes);
+        $this->assertSame(
+            [PatientFlagsViewCard::QUERY_SAVED => 1, PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_NOT_ANNOUNCED],
+            $result,
+            'saved, not SaveFailed, and the form stays closed'
+        );
+    }
+
+    #[Test]
     public function aGetGoesBackToTheDashboard(): void
     {
         $response = $this->controller->handle(Request::create('/', 'GET'));
