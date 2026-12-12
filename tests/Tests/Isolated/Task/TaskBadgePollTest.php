@@ -44,9 +44,10 @@ final class TaskBadgePollTest extends TestCase
     #[Test]
     public function withTasksOnThePollGetsTheCount(): void
     {
-        $this->list->method('inboxCounts')->willReturn(['open' => 4, 'overdue' => 1]);
+        // Four in the inbox, and one task the user asked for that someone closed.
+        $this->list->method('inboxCounts')->willReturn(['open' => 4, 'overdue' => 1, 'new' => 0, 'updates' => 1]);
 
-        self::assertSame(['taskCount' => '4', 'taskOverdue' => true], $this->poll(true)->counts(7, TaskAccess::everything()));
+        self::assertSame(['taskCount' => '5', 'taskOverdue' => true], $this->poll(true)->counts(7, TaskAccess::everything()));
     }
 
     /** With tasks turned off, an empty count, read from nothing, so a button showing one clears. */
