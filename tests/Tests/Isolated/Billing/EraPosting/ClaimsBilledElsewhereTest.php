@@ -63,6 +63,17 @@ class ClaimsBilledElsewhereTest extends TestCase
         $this->assertSame(['SMI00123RR', 'JON00456RR'], array_map(static fn(ClaimPayment $claim): string => $claim->ourClaimId, $kept->claims()));
     }
 
+    public function testLeavesAClaimIdThatFitsMoreThanOnePatientInTheReport(): void
+    {
+        $kept = new ClaimsBilledElsewhere();
+
+        $this->assertFalse($kept->keep(
+            self::claim('99990213'),
+            self::postingResult([ClaimIssue::ClaimNotFound, ClaimIssue::ClaimIdAmbiguous])
+        ));
+        $this->assertSame(0, $kept->count());
+    }
+
     public function testLeavesAClaimIdOfOursThatWasNotFoundInTheReport(): void
     {
         $kept = new ClaimsBilledElsewhere();
