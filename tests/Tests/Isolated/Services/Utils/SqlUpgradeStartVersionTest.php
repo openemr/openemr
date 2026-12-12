@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Isolated tests for SqlUpgradeStartVersion.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>

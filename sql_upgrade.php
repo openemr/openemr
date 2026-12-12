@@ -175,7 +175,7 @@ if (!$isCli && !$pendingUpgrades->any()) {
         'core/upgrade-not-needed.html.twig',
         ['siteId' => $session->get('site_id')],
     )))->send();
-    exit();
+    return;
 }
 
 // The command line takes --from=VERSION. A browser upgrade always starts at
@@ -464,7 +464,7 @@ header('Content-type: text/html; charset=utf-8');
                         <?php
                         // Offer only the version the upgrade will start from.
                         if ($webStartVersion !== null) {
-                            echo " <option value='" . attr($webStartVersion) . "' selected>" . text($webStartVersion) . "</option>\n";
+                            echo '<option value="' . attr($webStartVersion) . '" selected>' . text($webStartVersion) . '</option>' . PHP_EOL;
                         }
                         ?>
                     </select>
@@ -560,9 +560,9 @@ header('Content-type: text/html; charset=utf-8');
                     }
 
                     if ($pendingUpgrades->acl) {
-                        echo "<p class='text-success'>" . xlt("Updating Access Controls") . "..." . "</p><br />\n";
-                        require("acl_upgrade.php");
-                        echo "<br />\n";
+                        echo '<p class="text-success">' . xlt('Updating Access Controls') . '...</p><br />' . PHP_EOL;
+                        require('acl_upgrade.php');
+                        echo '<br />' . PHP_EOL;
                     }
 
                     $currentVersion = $versionService->fetch();
