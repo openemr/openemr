@@ -20,11 +20,13 @@ final readonly class EventNameRef
      * @param string  $expression the argument as source text
      * @param ?string $className  set when the argument is a class constant, `Foo::BAR`
      * @param ?string $constant   the constant name, set with $className
+     * @param ?string $literal    the string value, set when the argument is a string literal
      */
     public function __construct(
         public string $expression,
         public ?string $className = null,
         public ?string $constant = null,
+        public ?string $literal = null,
     ) {
     }
 

@@ -35,7 +35,7 @@ it belongs to the kernel.
 | Where your code runs | How to get it |
 |---|---|
 | A custom module's `openemr.bootstrap.php` | `$eventDispatcher` is already in scope, and so is `$classLoader`. `ModulesApplication::loadCustomModule()` includes the file, so these two variables are all it can see. |
-| Classes in a module or in core | Inject `Symfony\Contracts\EventDispatcher\EventDispatcherInterface` through the constructor. Legacy code without a constructor to inject into can call `OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()`. |
+| Classes in a module or in core | Inject the dispatcher through the constructor. A class that only dispatches can take `Symfony\Contracts\EventDispatcher\EventDispatcherInterface`; a class that calls `addListener()` or `addSubscriber()` needs `Symfony\Component\EventDispatcher\EventDispatcherInterface`, because the Contracts interface declares only `dispatch()`. Legacy code without a constructor to inject into can call `OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()`. |
 | A Laminas (`zend_modules`) module | Register a subscriber in the module's `module.config.php` and attach it in `Module.php`. `Carecoordination\Listener\CCDAEventsSubscriber` is the example. |
 
 Custom modules are loaded in `ModulesApplication::bootstrapCustomModules()`
@@ -143,7 +143,7 @@ Core passes a value in, listeners replace it or add to it, and core uses the res
 | `postcalendar_userapi_pcGetEvents.filter`, `calendar.customFilter` | Calendar events |
 | `restConfig.route_map.create`, `restapi.service.get`, `api.scope.get-supported-scopes`, `api.route.security.check` | REST/FHIR routes, the service class behind a resource, OAuth scopes, and per-route security |
 | `core.twig.environment.create` | The Twig `Environment` (add extensions, globals, template paths) |
-| `events.core.page` (`TemplatePageEvent`), `user.edit.render.*` | The Twig template a page renders and its variables |
+| `events.core.page` (`TemplatePageEvent`) | The Twig template a page renders and its variables |
 | `menu.update` / `menu.restrict`, `patient.menu.update` / `patient.menu.restrict`, `menu.render` (`EncounterMenuEvent`) | The main menu, the patient menu, and the encounter form menu |
 | `globals.initialized` | The globals metadata. This is how a module adds its own Admin > Config section. |
 
@@ -151,15 +151,31 @@ Core passes a value in, listeners replace it or add to it, and core uses the res
 
 `appointments.customFilter`, `patientFinder.customFilter` and `patientSelect.customFilter`
 hand the listener a `BoundFilter`. Set a WHERE fragment and its bound values; core ANDs
-it into the query:
+it into the query. Three rules:
+
+- **Keep what is already there.** Another module may have set a clause first.
+  `setFilterClause()` replaces the clause, but `addBoundValue()` appends, so a plain
+  replace leaves the earlier module's values bound to your placeholders. Wrap the
+  existing clause and add yours after it, so the values stay in placeholder order.
+- **Parenthesize your clause.** The appointments query adds it as `AND <clause>`
+  without parentheses, so `a OR b` would escape the date and patient restrictions.
+- **Use the query's table aliases.** Each query has its own. `appointments.customFilter`
+  runs inside `fetchEvents()` (`library/appointments.inc.php`), which joins
+  `patient_data` as `p`, so a bare `patient_data.pid` is an unknown column there.
+
+For `appointments.customFilter`:
 
 ```php
 $filter = $event->getBoundFilter();
-$filter->setFilterClause('patient_data.pid IN (SELECT pid FROM my_table WHERE flag = ?)');
+$filter->setFilterClause(
+    '(' . $filter->getFilterClause() . ') AND (p.pid IN (SELECT pid FROM my_table WHERE flag = ?))'
+);
 $filter->addBoundValue(1);
 ```
 
-Always use `?` placeholders. The clause goes straight into core's SQL.
+The clause starts as `1`, so with no other module this is `(1) AND (...)`. Always use `?`
+placeholders: the clause goes straight into core's SQL. Check the query behind any other
+filter event for its aliases before you copy this.
 
 ### 5. Render (echo at an insertion point)
 

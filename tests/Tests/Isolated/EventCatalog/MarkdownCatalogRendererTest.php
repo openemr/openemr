@@ -75,6 +75,7 @@ final class MarkdownCatalogRendererTest extends TestCase
         self::assertStringContainsString('- `getId(): int`', $markdown);
         self::assertStringContainsString('In-tree module examples: `EVENT_SAVED` → [`interface/modules/custom_modules/acme/openemr.bootstrap.php:4`]', $markdown);
         self::assertStringNotContainsString('Core listeners:', $markdown);
+        self::assertStringEndsWith(")\n", $markdown, 'one trailing newline, as end-of-file-fixer wants');
     }
 
     /**
@@ -89,6 +90,57 @@ final class MarkdownCatalogRendererTest extends TestCase
 
         self::assertStringContainsString('| `widget.unused` | [`Widget\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent) | from Twig |', $markdown);
         self::assertStringContainsString('| `EVENT_UNUSED` | `widget.unused` | see note |', $markdown);
+    }
+
+    /**
+     * Literal event names count as the constant they spell, for dispatches and listeners alike.
+     */
+    public function testLiteralNamesMatchTheirConstant(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/literal.php' => <<<'PHP'
+                <?php
+                use OpenEMR\Events\Widget\WidgetEvent;
+
+                $dispatcher->dispatch(new WidgetEvent(), 'widget.unused');
+                $dispatcher->addListener('widget.saved', fn() => null);
+                PHP,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('| `widget.unused` | [`Widget\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent) | 1 site |', $markdown);
+        self::assertStringNotContainsString("| — | `'widget.unused'` |", $markdown);
+        self::assertStringContainsString('Core listeners: `EVENT_SAVED` → [`src/Widget/literal.php:5`]', $markdown);
+    }
+
+    /**
+     * A child event links to the listener API it inherits from a parent event.
+     */
+    public function testLinksTheInheritedListenerApi(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/ChildEvent.php' => "<?php\nnamespace OpenEMR\\Events\\Widget;\nclass ChildEvent extends WidgetEvent {}\n",
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('Also has the listener API of [`Widget\WidgetEvent`](#widgetwidgetevent).', $markdown);
+    }
+
+    /**
+     * The link prefix and guide link given to the renderer are used for every link.
+     */
+    public function testUsesTheGivenLinkPrefixAndGuideLink(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/Widget/save.php' => self::SOURCE]);
+
+        $markdown = (new MarkdownCatalogRenderer('', 'docs/events/README.md'))->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('[`src/Widget/save.php:19`](src/Widget/save.php#L19)', $markdown);
+        self::assertStringContainsString('See [README.md](docs/events/README.md)', $markdown);
     }
 
     /**
