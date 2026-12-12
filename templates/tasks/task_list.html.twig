@@ -378,7 +378,7 @@
                         </form>
                     {% endif %}
                 {% endfor %}
-                {% if row.canPutBack and access.mayChange(row.patientId) %}
+                {% if row.canPutBack and not row.followsReferral and access.mayChange(row.patientId) %}
                     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
                         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
                         <input type="hidden" name="action" value="putback" />
