@@ -53,7 +53,7 @@ class ModuleManagerListener extends AbstractModuleActionListener
             . 'var host = window;'
             . 'try { if (window.top && typeof window.top.dlgopen === "function") { host = window.top; } } catch (e) {}'
             . 'if (typeof host.dlgopen === "function") {'
-            . 'host.dlgopen("", "", 650, 0, "", title, { type: "alert", html: html, buttons: [{ text: "OK", close: true, style: "primary" }] });'
+            . 'host.dlgopen("", "", "modal-xl", 0, "", title, { type: "alert", html: html, buttons: [{ text: "OK", close: true, style: "primary" }] });'
             . '} else if (log) { log.innerHTML = html; log.style.display = "block"; }'
             . '})();</script>';
         return $currentActionStatus;
