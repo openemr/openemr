@@ -93,11 +93,15 @@ doesn't depend on the publishing path.
 
 - Flex PHP prerequisites — if `php_versions` includes a PHP minor flex
   hasn't previously built, add both a new arm in `docker/flex/Dockerfile`'s
-  minimum-patch `case` block (e.g. `8.6) php_min_version=8.6.0 ;;` — the
-  `*)` branch exits 1) and a `docker/flex/configs/php<X>/php.ini` file (the
-  Dockerfile has a per-PHP `COPY` for it; the build fails if the directory
-  is missing). Nightly flex builds stay red until both are in place. These
-  flex-specific prerequisites live here, not in the sidecar track that
+  minimum-patch `case` block (e.g. `8.6) php_min_version=8.6.<patch> ;;` —
+  the `*)` branch exits 1) and a `docker/flex/configs/php<X>/php.ini` file
+  (the Dockerfile has a per-PHP `COPY` for it; the build fails if the
+  directory is missing). Pick `<patch>` as the lowest patch containing
+  known security fixes, not `.0` — the existing arms in that `case` block
+  pin specific patches (`8.4.27`, `8.5.12`, …) because the floor exists to
+  prevent shipping a PHP missing a fix Alpine hasn't packaged yet. Nightly
+  flex builds stay red until both are in place. These flex-specific
+  prerequisites live here, not in the sidecar track that
   [php-version-support.md](php-version-support.md) covers.
 
 #### Between PRs — manual dispatch
@@ -136,17 +140,26 @@ PRs accumulate test runs against the new Alpine first.
   `docker/binary/Dockerfile`, and `docker/binary/README.md`'s default
   reference. Release branches keep the Alpine they were cut with; this is a
   master-only flip.
-- Rotate `openemr/openemr:flex-3.<old>-php-<Y>@sha256:*` pins to the new
-  Alpine's digests across every compose file that pins a version-specific
-  flex tag — but **only for `<Y>` in the new Alpine's `php_versions`**. For
-  PHP versions master still supports that the new Alpine doesn't package
-  (there's no `flex-3.<new>-php-<Y>` tag to rotate to), leave those pins
-  on the most-recent prior Alpine line that still builds them. Applies to
-  `docker/development-insane/docker-compose.yml` and
-  `ci/apache_*/docker-compose.yml`; `grep -rln 'flex-3.<old>-php-' --include='*.yml'`
-  enumerates. The easy-dev stacks (`docker/development-easy*`) pin the bare
-  `flex` tag digest-pinned; dependabot's `openemr-images` group + cooldown
-  exemption rotates those automatically on the next scan — no manual action.
+- Rotate version-specific flex pins across every compose file that carries
+  them. Enumerate **all** such pins, not just the immediate prior Alpine
+  line — an earlier adoption may have grounded a pin on an older Alpine
+  when the then-current one didn't package that PHP, and today's new Alpine
+  may finally be able to replace it:
+
+  ```bash
+  grep -rlnE 'openemr/openemr:flex-3\.[0-9]+-php-[0-9.]+@sha256:' --include='*.yml'
+  ```
+
+  For each pin found: if its `<Y>` is in the new Alpine's `php_versions`,
+  rotate to `flex-3.<new>-php-<Y>@sha256:…`. If `<Y>` isn't in the new
+  Alpine's package set (and master still supports it), leave the pin on
+  whatever Alpine it's grounded on — there's no `flex-3.<new>-php-<Y>` tag
+  to rotate to. Applies to `docker/development-insane/docker-compose.yml`
+  and `ci/apache_*/docker-compose.yml`.
+
+  The easy-dev stacks (`docker/development-easy*`) pin the bare `flex` tag
+  digest-pinned; dependabot's `openemr-images` group + cooldown exemption
+  rotates those automatically on the next scan — no manual action.
 - Update `CONTRIBUTING.md` PHP-swap examples to reference the appropriate
   newest Alpine per PHP version: the new Alpine for PHP versions it
   packages, the most-recent prior Alpine for ones it doesn't. Add the new
