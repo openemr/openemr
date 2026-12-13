@@ -70,4 +70,35 @@ final readonly class PayerClaimNumber
 
         return array_values($numbers);
     }
+
+    /**
+     * The claim control number on the payer's most recently posted remit for
+     * the encounter. Payments posted under a session for a different insurance
+     * company are skipped, so a number from an insurance the patient has since
+     * dropped is not returned.
+     *
+     * @param int $payerLevel 1 primary, 2 secondary, 3 tertiary
+     * @param int $payerId    insurance_companies.id
+     * @return string empty if no remit from this payer carried one
+     */
+    public static function latestFrom(int $pid, int $encounter, int $payerLevel, int $payerId): string
+    {
+        $icn = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT a.payer_claim_number
+            FROM ar_activity AS a
+            LEFT JOIN ar_session AS s ON a.session_id = s.session_id
+            WHERE
+                a.pid = ? AND a.encounter = ? AND a.payer_type = ?
+                AND a.payer_claim_number IS NOT NULL AND a.payer_claim_number != ''
+                AND a.deleted IS NULL AND COALESCE(s.payer_id, 0) IN (0, ?)
+            ORDER BY a.post_time DESC, a.sequence_no DESC
+            LIMIT 1
+            SQL,
+            'payer_claim_number',
+            [$pid, $encounter, $payerLevel, $payerId]
+        );
+
+        return is_string($icn) ? trim($icn) : '';
+    }
 }

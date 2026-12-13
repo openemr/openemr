@@ -18,6 +18,8 @@ enum ClaimIssue
 {
     /** No encounter matches the claim id the payer sent back. Nothing posted. */
     case ClaimNotFound;
+    /** The claim id came back without its separator and fits more than one patient. With ClaimNotFound. */
+    case ClaimIdAmbiguous;
     /** This check already posted to the claim in an earlier run. Nothing posted. */
     case AlreadyPosted;
     /** Claim status 4. The denial is recorded on the claim; nothing posted. */

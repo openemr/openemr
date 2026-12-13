@@ -366,6 +366,12 @@
          <column autoUpdated="false" defaultValue="''" digits="0" id="29" name="chargecat" nullable="true" remarks="Comes from the list_options.list_id='chargecats' and represents the charge category for certain insursers" size="31" type="VARCHAR" typeCode="12">
             <parent catalog="openemr" column="option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="list_options"/>
          </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="30" name="referring_provider_id" nullable="true" remarks="The provider who referred this charge, when it is another than the referring provider of the encounter. Empty means the encounter's" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="31" name="ordering_provider_id" nullable="true" remarks="The provider who ordered this charge, when it is another than the ordering provider of the encounter. Empty means the encounter's" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -8402,6 +8408,8 @@
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="amendments_history"/>
             <child catalog="openemr" column="post_user" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="ar_activity"/>
             <child catalog="openemr" column="user_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="ar_session"/>
+            <child catalog="openemr" column="ordering_provider_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
+            <child catalog="openemr" column="referring_provider_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
             <child catalog="openemr" column="user" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="care_team"/>
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="care_team"/>
