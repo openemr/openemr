@@ -122,8 +122,13 @@ if ($request->query->has('set_pid')) {
 }
 // A flag change refused because another patient was opened reloads the dashboard without
 // set_pid; the patient header still names the form's patient, so bring it up to date too.
+// If the patient was closed before this page loaded there is no patient to show in the
+// header, so leave it alone.
 $syncPatientHeader = $request->query->has('set_pid')
-    || $request->query->getString(PatientFlagsViewCard::QUERY_ERROR) === PatientFlagsViewCard::ERROR_PATIENT_CHANGED;
+    || (
+        $request->query->getString(PatientFlagsViewCard::QUERY_ERROR) === PatientFlagsViewCard::ERROR_PATIENT_CHANGED
+        && filter_var($pid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false
+    );
 
 // Note: it would eventually be a good idea to move this into
 // it's own module that people can remove / add if they don't
