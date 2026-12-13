@@ -38,6 +38,7 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\AgeCalculator;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
 
@@ -55,7 +56,7 @@ class FeeSheet
     public $default_warehouse = '';             // logged-in user's default warehouse
     public $visit_date = '';                    // YYYY-MM-DD date of this visit
     public $match_services_to_products = false; // For IPPF
-    public $patient_age = 0;                    // Age in years as of the visit date
+    public ?int $patient_age = null;            // Age in years as of the visit date; null when the DOB is unknown
     public $patient_male = 0;                   // 1 if male
     public $patient_pricelevel = '';            // From patient_data.pricelevel
     public $provider_id = 0;
@@ -141,7 +142,8 @@ class FeeSheet
 
         // Get some information about the patient.
         $patientrow = getPatientData($this->pid, "DOB, sex, pricelevel");
-        $this->patient_age = static::getAge($patientrow['DOB'], $this->visit_date);
+        $dob = $patientrow['DOB'] ?? null;
+        $this->patient_age = static::getAge(is_string($dob) ? $dob : null, $this->visit_date);
         $this->patient_male = strtoupper(substr((string) $patientrow['sex'], 0, 1)) == 'M' ? 1 : 0;
         $this->patient_pricelevel = $patientrow['pricelevel'];
     }
@@ -160,22 +162,18 @@ class FeeSheet
         return '';
     }
 
-  // Compute age in years given a DOB and "as of" date.
-  //
-    public static function getAge($dob, $asof = '')
+    /**
+     * Age in whole years as of $asof (default today). Returns null when the
+     * DOB is missing or not a valid date, instead of the TypeError an empty
+     * DOB used to throw (openemr/openemr#9378).
+     */
+    public static function getAge(?string $dob, string $asof = ''): ?int
     {
-        if (empty($asof)) {
+        if ($asof === '') {
             $asof = date('Y-m-d');
         }
 
-        $a1 = explode('-', substr((string) $dob, 0, 10));
-        $a2 = explode('-', substr((string) $asof, 0, 10));
-        $age = $a2[0] - $a1[0];
-        if ($a2[1] < $a1[1] || ($a2[1] == $a1[1] && $a2[2] < $a1[2])) {
-            --$age;
-        }
-
-        return $age;
+        return AgeCalculator::yearsBetween($dob ?? '', $asof);
     }
 
   // Gets the provider from the encounter, logged-in user or patient demographics.
