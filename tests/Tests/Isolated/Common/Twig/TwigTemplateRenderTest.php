@@ -42,6 +42,7 @@ use OpenEMR\Services\Patient\DuplicatePatientRow;
 use OpenEMR\Services\Patient\PatientMergeResult;
 use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Tabs\PatientNameDisplay;
+use OpenEMR\Task\TaskNoteEntry;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
@@ -238,6 +239,17 @@ class TwigTemplateRenderTest extends TestCase
                 'localLink' => false,
             ],
             $fixtureDir . '/nav-icon-external-link.html',
+        ];
+
+        // Task text is what staff and API clients typed: it is shown as text, markup and all.
+        yield 'tasks/task_history with markup in a note' => [
+            'tasks/task_history.html.twig',
+            [
+                'entries' => [
+                    new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:30:00'), 'note', null, null, "<img src=x onerror=alert(1)>\nsecond line", 'Ada'),
+                ],
+            ],
+            $fixtureDir . '/task-history-note-markup.html',
         ];
 
         yield 'oauth2/ehr-launch-autosubmit' => [

@@ -210,6 +210,11 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
         if (($search['code'] ?? null) instanceof TokenSearchField && $search['code']->getModifier() !== SearchModifier::MISSING) {
             $search['code'] = self::codeSearch($search['code']);
         }
+        // Office tasks (no patient) are the practice's own, seen in the task list only with
+        // patients/notes. The API doesn't serve them: Task.for is required here, and the route
+        // checks only patients/med. Under its own key, so no search parameter can replace it.
+        $search['has_patient'] = new TokenSearchField('patient_id', [new TokenSearchValue(false)]);
+        $search['has_patient']->setModifier(SearchModifier::MISSING);
         // Under its own key, so a search by owner narrows it and can't replace it.
         if ($this->ownerOnly !== null) {
             $search['restricted_owner'] = new TokenSearchField('owner_uuid', [new TokenSearchValue($this->ownerOnly, null, true)], true);
@@ -474,7 +479,12 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
         // authoredOn is when the task was made: an update keeps the stored one, so a bad one in the body doesn't matter.
         unset($errors['authoredOn']);
         $stored = UuidRegistry::isValidStringUUID($fhirResourceId) ? $this->getTaskService()->getForWrite($fhirResourceId) : null;
-        if ($stored === null || ($this->ownerOnly !== null && strtolower((string)$stored['owner_uuid']) !== $this->ownerOnly)) {
+        if (
+            $stored === null
+            // An office task isn't served by the API (see searchFields()), so it isn't there to update.
+            || $stored['patient_id'] === null
+            || ($this->ownerOnly !== null && strtolower((string)$stored['owner_uuid']) !== $this->ownerOnly)
+        ) {
             // Nothing to update: handleFhirProcessingResult() answers 404 for an empty result.
             return new ProcessingResult();
         }
@@ -502,7 +512,7 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
         if (isset($fields['status']) && ($problem = FhirTaskWriteRules::transitionProblem($stored['status'], $fields['status'])) !== null) {
             $errors['status'] = $problem;
         }
-        if ($stored['patient_id'] !== null && ($problem = $this->parentProblem($fields['part_of_uuid'] ?? null, $stored['patient_id'], $fhirResourceId)) !== null) {
+        if (($problem = $this->parentProblem($fields['part_of_uuid'] ?? null, $stored['patient_id'], $fhirResourceId)) !== null) {
             $errors['partOf'] = $problem;
         }
         if ($this->referralTaskService !== null) {
