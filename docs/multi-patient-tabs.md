@@ -237,7 +237,10 @@ session (the login page can no longer expire the old cookie from JavaScript;
       with their data in `data-` attributes. Edits to inline script that
       already existed (`main.php`'s leave-page prompt,
       `new_comprehensive.php`'s Create check) stay as small edits to legacy
-      code.
+      code. Only files this branch adds move (Brady, 2026-12-13): existing
+      files it edits (`library/dialog.js`, `library/js/flowBoard.js`,
+      `tabs_view_model.js`, `frame_proxies.js`, `dynamic_finder.js`) stay
+      where they are, so their diffs stay readable.
 - [ ] Compact tab layout: compiled CSS checked, look not yet checked
       (`tabs_style_compact` has smaller tabs, so the patient row's fixed
       height may not match)

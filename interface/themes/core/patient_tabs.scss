@@ -37,8 +37,10 @@ $patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
   }
 }
 
-.patient-tab {
-  border-top: 3px solid var(--patient-tab-color);
+// The same width as the tab styles' top border, so patient tabs and the
+// empty-row placeholder are the same height.
+.tabSpan.patient-tab {
+  border-top: 4px solid var(--patient-tab-color);
 }
 
 // Patients not shown read like the other tabs not shown: plain and grey.
@@ -52,6 +54,9 @@ $patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
 
 .patient-tab.patient-tab-active {
   background-color: var(--patient-tab-color);
+  // Tabs not shown have a 1px bottom border; this one has the same, in its
+  // fill colour, so the row is one height with only the shown patient open.
+  border-bottom: 1px solid var(--patient-tab-color);
   color: $patient-tab-active-text;
   font-weight: 600;
 }
@@ -76,19 +81,20 @@ $patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
 }
 
 // The row of open patients, above the tab row (tabs_template.html.twig).
+// No fixed height: with no patient open it holds a placeholder shaped like a
+// tab, so it is one tab high in the full and the compact tab layouts alike.
 .patient-tabs {
   border-bottom: 1px solid var(--primary);
-  min-height: 2.9375rem; // a patient tab's height, so the row keeps its height when empty
   overflow-x: auto;
   padding-left: 1.5rem;
   padding-top: 4px;
 }
 
-.patient-tabs-empty {
-  align-self: center;
+.tabSpan.patient-tabs-empty {
+  border-color: transparent;
   color: var(--gray);
+  cursor: default;
   font-style: italic;
-  padding: 0 0.5rem;
 }
 
 .patient-tabs-divider {

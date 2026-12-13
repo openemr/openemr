@@ -47,7 +47,8 @@
     <!-- ko if: patientTabsMax() > 1 -->
     <div class="patient-tabs d-flex" role="tablist" aria-label="{{ 'Open patients'|xla }}">
         <!-- ko if: patientTabs().length === 0 -->
-        <span class="patient-tabs-empty">{{ 'No patient open'|xlt }}</span>
+        {# Shaped like a tab, so the row is one tab high in either tab layout, with or without patients. #}
+        <span class="tabSpan tabsNoHover patient-tabs-empty">{{ 'No patient open'|xlt }}</span>
         <!-- /ko -->
         <!-- ko foreach: patientTabs -->
         <div class="tabSpan patient-tab" role="tab"
