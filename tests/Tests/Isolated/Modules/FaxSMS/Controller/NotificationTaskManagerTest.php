@@ -58,6 +58,14 @@ class NotificationTaskManagerTest extends TestCase
         self::assertSame($hours, (new NotificationTaskManager($registry))->getTaskHours('sms'));
     }
 
+    public function testUnknownChannelUsesDefaultHoursWithoutLookingUpAService(): void
+    {
+        $registry = $this->createMock(BackgroundServiceRegistry::class);
+        $registry->expects(self::never())->method('get');
+
+        self::assertSame(24, (new NotificationTaskManager($registry))->getTaskHours('unknown'));
+    }
+
     public function testRegistrationPreservesTheStoredMinutesWithoutAnOverride(): void
     {
         $registry = $this->createMock(BackgroundServiceRegistry::class);

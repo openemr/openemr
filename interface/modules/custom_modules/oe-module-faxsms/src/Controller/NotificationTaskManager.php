@@ -25,7 +25,7 @@ class NotificationTaskManager
     {
     }
 
-    public function getTaskHours(mixed $type): int
+    public function getTaskHours(string $type): int
     {
         $name = match ($type) {
             'email' => 'Notification_Email_Task',
