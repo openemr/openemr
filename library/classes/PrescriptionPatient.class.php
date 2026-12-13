@@ -44,7 +44,7 @@ class PrescriptionPatient extends ORDataObject
     {
         if (!empty($this->id)) {
             $res = sqlQuery("SELECT providerID , fname , lname , mname, " .
-                "DATE_FORMAT(DOB,'%m/%d/%Y') as date_of_birth, " .
+                "DOB as date_of_birth, " .
                 "pubpid " .
                 "FROM " . escape_table_name($this->_table) . " " .
                 "WHERE pid = ?", [$this->id]);
@@ -54,7 +54,7 @@ class PrescriptionPatient extends ORDataObject
                 $this->mname = $res['mname'];
                 $this->fname = $res['fname'];
                 $this->provider = new Provider($res['providerID']);
-                $this->date_of_birth = $res['date_of_birth'];
+                $this->date_of_birth = oeFormatShortDate($res['date_of_birth']);
             }
         }
     }
