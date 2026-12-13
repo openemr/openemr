@@ -268,7 +268,9 @@ session (the login page can no longer expire the old cookie from JavaScript;
 ## Prototype design notes
 
 - **Patient row.** Open patients sit on their own row above the tab row,
-  in the order they were opened, the shown one filled with its colour. The
+  in the order they were opened, the shown one bold and filled with its
+  colour; the others plain and grey like the tab row's tabs not shown,
+  keeping their coloured shape and top edge. The
   row is there whenever the max is above 1, even with no patient open ("No
   patient open"), and keeps one height, so nothing below it moves as
   patients open and close. The max reaches the page with the template

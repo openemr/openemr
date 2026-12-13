@@ -30,7 +30,11 @@
 
 .patient-tab {
   border-top: 3px solid var(--patient-tab-color);
-  font-weight: 600;
+}
+
+/* Patients not shown read like the other tabs not shown: plain and grey. */
+.patient-tab:not(.patient-tab-active) .tabTitle {
+  color: var(--gray);
 }
 
 #patient-tab-limit .patient-tab-marker {
@@ -44,6 +48,7 @@
 .patient-tab.patient-tab-active {
   background-color: var(--patient-tab-color);
   color: #fff;
+  font-weight: 600;
 }
 
 .patient-tab.patient-tab-active .patient-tab-marker,
