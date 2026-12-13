@@ -184,14 +184,17 @@ if (!$isCli && !$pendingUpgrades->any()) {
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
 $postedForm = CurrentRequest::get()->request;
 $postedStartVersion = $postedForm->getString('form_old_version');
+$offeredPostedVersion = in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
 // Check the form's token before setupCsrfKey replaces the key that signed it.
 $csrfKey = $session->get('csrf_private_key');
-$formAccepted = $postedForm->getString('form_submit') !== ''
+$formSubmitted = $postedForm->getString('form_submit') !== '';
+$formAccepted = $formSubmitted
     && is_string($csrfKey) && $csrfKey !== ''
     && CsrfUtils::verifyCsrfToken($postedForm->getString('csrf_token_form'), $session, 'sqlupgrade');
-$requestedStartVersion = $formAccepted && in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
-// A retry keeps the start version the operator chose.
-$selectedStartVersion = $requestedStartVersion ?? $webStartVersions[0] ?? null;
+$requestedStartVersion = $formAccepted ? $offeredPostedVersion : null;
+// A retry, or a form returned for a stale token, keeps the start version the
+// operator chose.
+$selectedStartVersion = $offeredPostedVersion ?? $webStartVersions[0] ?? null;
 
 CsrfUtils::setupCsrfKey($session);
 $csrfToken = CsrfUtils::collectCsrfToken($session, 'sqlupgrade');
@@ -602,9 +605,11 @@ header('Content-type: text/html; charset=utf-8');
                             : "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
                     }
 
-                    echo $outcome . PHP_EOL;
-                    echo "</div></body></html>\n";
+                    echo $outcome . PHP_EOL . '</div></body></html>' . PHP_EOL;
                     exit($isCli && ($failureCount > 0 || $aclStillBehind) ? 1 : 0);
+                }
+                if ($formSubmitted && !$formAccepted) {
+                    echo '<p class="text-danger">' . xlt('The upgrade did not start because the form had expired. Submit it again.') . '</p>' . PHP_EOL;
                 }
                 ?>
             </div>
