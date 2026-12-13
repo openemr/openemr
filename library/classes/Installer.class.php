@@ -1052,6 +1052,8 @@ $config = ' . $configMarker . '; /////////////
         // xl('Lab Results (write,addonly optional)')
         $gacl->add_object('patients', 'Patient Report', 'pat_rep', 10, 0, 'ACO');
         // xl('Patient Report')
+        $gacl->add_object('patients', 'Patient Flags (write optional)', 'flags', 10, 0, 'ACO');
+        // xl('Patient Flags (write optional)')
 
 
         $gacl->add_object('groups', 'View/Add/Update groups', 'gadd', 10, 0, 'ACO');
@@ -1141,7 +1143,7 @@ $config = ' . $configMarker . '; /////////////
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
                 'camos' => ['administer'],
@@ -1209,7 +1211,7 @@ $config = ' . $configMarker . '; /////////////
                 'admin' => ['drugs'],
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert',
-                    'disclosure', 'rx', 'amendment', 'lab'],
+                    'disclosure', 'rx', 'amendment', 'lab', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'camos' => ['administer'],
                 'groups' => ['gcalendar','glog']
@@ -1275,7 +1277,7 @@ $config = ' . $configMarker . '; /////////////
                 'admin' => ['drugs'],
                 'camos' => ['administer'],
                 'encounters' => ['auth', 'coding', 'notes'],
-                'patients' => ['appt', 'med'],
+                'patients' => ['appt', 'med', 'flags'],
                 'groups' => ['gcalendar', 'glog']
             ],
             null,
@@ -1334,7 +1336,7 @@ $config = ' . $configMarker . '; /////////////
         // xl('Things that front office can read and partly modify')
         $gacl->add_acl(
             [
-                'patients' => ['appt', 'demo'],
+                'patients' => ['appt', 'demo', 'flags'],
                 'groups' => ['gcalendar']
             ],
             null,
@@ -1351,7 +1353,7 @@ $config = ' . $configMarker . '; /////////////
         // Set permissions for back office staff.
         $gacl->add_acl(
             [
-                'patients' => ['alert']
+                'patients' => ['alert', 'flags']
             ],
             null,
             [$back],
@@ -1417,7 +1419,7 @@ $config = ' . $configMarker . '; /////////////
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
                 'camos' => ['administer'],
