@@ -394,7 +394,8 @@ CodeRabbit, third round (2026-12-13), fixed:
 - When a refused form post locks the window, the lock screen says that what
   was just sent was not saved (it covers the "Not saved" page).
 - `clearPatient()`'s close request (and its answer) runs in turn too (fourth
-  round).
+  round), through `closePatientTabOnServer()` in `patient-tabs.js`, so the
+  old `tabs_view_model.js` only calls it.
 Answered, not changed: a new patient whose not-yet-existing pid is already on
 a PatientFilter blacklist would be saved and then refused.
 

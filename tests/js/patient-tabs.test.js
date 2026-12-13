@@ -50,6 +50,7 @@ const EXPORTS = [
     'activePatientTab', 'closePatientTab', 'findPatientTab', 'isPatientChartTabName', 'notePatientTabOfDialog',
     'notePatientTabRefusal', 'openPatientTab', 'patientTabClicked', 'patientTabIdForWindow', 'patientTabsFull',
     'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav', 'patientTabsStopNewPatientForm',
+    'closePatientTabOnServer',
 ];
 let pt;
 
@@ -581,5 +582,18 @@ describe('the New Patient form at the max', () => {
 
         await pt.openPatientTab(20);
         expect(pt.patientTabsStopNewPatientForm('/openemr/interface/main/calendar/index.php')).toBe(false);
+    });
+});
+
+describe('closing a patient on the server for clearPatient()', () => {
+    test('runs in turn: a patient opened meanwhile is not undone by the late answer', async () => {
+        server.slow = true;
+        await pt.openPatientTab(10);
+        const closing = pt.closePatientTabOnServer(pt.findPatientTab('tab1'));
+        const opening = pt.openPatientTab(20);
+        await Promise.all([closing, opening]);
+
+        expect(server.mostInFlight).toBe(1);
+        expect(patientTabs().map((tab) => tab.pid())).toEqual([20]);
     });
 });

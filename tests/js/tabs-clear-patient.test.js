@@ -80,27 +80,21 @@ test('clears the session patient once the window has claimed the login', async (
     }));
 });
 
-test('with a patient tab shown, closes it in turn with the other patient changes', async () => {
-    const queued = [];
-    window.oneAtATime = jest.fn((work) => queued.push(work));
-    window.patientTabsRequest = jest.fn(() => Promise.resolve({ status: 200, body: { tabs: [] } }));
-    window.syncPatientTabs = jest.fn();
+test('with a patient tab shown, has patient-tabs.js close it on the server, and sends no unset_pid', () => {
+    window.closePatientTabOnServer = jest.fn();
     window.closeChartTabsOf = jest.fn();
     window.activePatientTab = () => ({ id: 'tab1' });
     window.app_view_model.application_data.activePatientTabId = observable('tab1');
     ({ clearPatient } = new Function(source + '\nreturn { clearPatient };')());
 
     clearPatient(false);
-    expect(window.patientTabsRequest).not.toHaveBeenCalled();
-    expect(queued).toHaveLength(1);
 
-    await queued[0]();
-    expect(window.patientTabsRequest).toHaveBeenCalledWith('close', { tab: 'tab1' });
-    expect(window.syncPatientTabs).toHaveBeenCalledWith({ tabs: [] });
+    expect(window.closePatientTabOnServer).toHaveBeenCalledWith({ id: 'tab1' });
+    expect(window.closeChartTabsOf).toHaveBeenCalledWith('tab1');
+    expect(window.app_view_model.application_data.activePatientTabId()).toBeNull();
     expect(window.$.ajax).not.toHaveBeenCalled();
-    for (const name of ['oneAtATime', 'patientTabsRequest', 'syncPatientTabs', 'closeChartTabsOf']) {
-        delete window[name];
-    }
+    delete window.closePatientTabOnServer;
+    delete window.closeChartTabsOf;
 });
 
 test('clears it right away when the window is already the one in use', async () => {

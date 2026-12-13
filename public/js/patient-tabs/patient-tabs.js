@@ -512,6 +512,16 @@ function oneAtATime(work)
     return run;
 }
 
+/**
+ * Close patientTab on the server, in turn with the other patient changes, so a
+ * late answer can't undo a patient opened after it. For clearPatient()
+ * (tabs_view_model.js), which has already cleared the screen.
+ */
+function closePatientTabOnServer(patientTab)
+{
+    return oneAtATime(() => patientTabsRequest('close', {tab: patientTab.id}).then((answer) => syncPatientTabs(answer.body)));
+}
+
 function openPatientTab(pid, encounter = 0)
 {
     return oneAtATime(() => openPatientTabNow(pid, encounter));
