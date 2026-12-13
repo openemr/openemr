@@ -127,12 +127,18 @@ final readonly class MarkdownCatalogRenderer
         foreach ($catalog->eventDispatches() as $dispatch) {
             $nameClass = $dispatch->name?->className;
             $constant = $dispatch->name?->constant;
+            $class = $dispatch->eventClass;
             if ($nameClass !== null && $constant !== null && isset($events[$nameClass])) {
-                $byKey[$this->declaringKey($nameClass, $constant, $events)][] = $dispatch;
+                $key = $this->declaringKey($nameClass, $constant, $events);
+                $byKey[$key][] = $dispatch;
+                $owner = explode('::', $key)[0];
+                if ($class !== null && isset($events[$class]) && !in_array($owner, $this->ancestry($class, $events), true)) {
+                    // Another class's constant: keep the row in the payload class's section too.
+                    $byKey[$class . '::' . $dispatch->name->expression][] = $dispatch;
+                }
                 continue;
             }
             $literal = $dispatch->name?->literal;
-            $class = $dispatch->eventClass;
             $key = $class !== null && isset($events[$class]) && $literal !== null
                 ? $this->keyForValue($class, $literal, $events)
                 : null;
