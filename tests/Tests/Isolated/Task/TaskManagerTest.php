@@ -651,6 +651,22 @@ final class TaskManagerTest extends TestCase
         self::assertTrue($this->manager->repeatClosed(self::TASK), 'and again');
     }
 
+    /** Closed on the spot by someone other than who asked (user 1 closing user 2's series): the copy is still the asker's. */
+    #[Test]
+    public function aRepeatClosedByAnotherUserKeepsTheSeriesRequester(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::InProgress, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly, requesterUserId: 2));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static function (array $fields): bool {
+                self::assertSame(['Practitioner', self::NURSE], [$fields['requester_type'], $fields['requester_uuid']]);
+                return true;
+            }))
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+    }
+
     /** A repeating task closed through the API is repeated by the sweep, with no one as its requester. */
     #[Test]
     public function aRepeatingTaskClosedElsewhereIsRepeated(): void

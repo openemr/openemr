@@ -306,6 +306,9 @@ final class TaskRepositoryTest extends TestCase
         self::assertSame([$call, $supplies, $mri], $this->shown($all(null)), 'stat first');
         self::assertSame([$mri, $supplies, $call], $this->shown($all(null, TaskSort::Due)), 'soonest due first');
         self::assertSame([$supplies, $mri, $call], $this->shown($all(null, TaskSort::Created)), 'newest first');
+        // A percent sign is matched as itself: "100 doses" has 100 but no %, so it isn't found.
+        $this->task(['description' => 'Give 100 doses']);
+        self::assertSame([$mri], $this->shown($all('100%')), 'a percent sign is not a wildcard');
     }
 
     /** A queue's count is its open tasks no one has taken that are awake, with the overdue ones counted apart. */
