@@ -22,6 +22,7 @@ use OpenEMR\Common\Command\RootCliGuard;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Installer\InstallerInterface;
+use OpenEMR\Common\Installer\SiteCopySource;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
@@ -702,11 +703,10 @@ class Installer implements InstallerInterface
     public function create_site_directory(): bool
     {
         if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
-            if ($this->source_site_id === '') {
-                $this->error_message = 'A source site is required to create a new site directory.';
+            if (($error = SiteCopySource::validationError($this->source_site_id)) !== null) {
+                $this->error_message = $error;
                 return false;
             }
-
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
