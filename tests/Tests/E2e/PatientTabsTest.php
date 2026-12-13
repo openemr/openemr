@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\E2e;
 
+use Facebook\WebDriver\Exception\TimeoutException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
@@ -137,7 +138,8 @@ class PatientTabsTest extends PantherTestCase
                 'activeChartFrame().dlgopen(webroot_url + "/interface/patient_file/summary/demographics_full.php", "e2eDialog", "modal-lg", 500, "", "Dialog", {type: "iframe"});'
             );
             $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
-                'const f = document.querySelector("iframe[name=e2eDialog]"); return !!f && f.contentWindow.document.readyState === "complete";'
+                'const f = document.querySelector("iframe[name=e2eDialog]"); return !!f && f.contentWindow.location.pathname.endsWith("/demographics_full.php")'
+                . ' && f.contentWindow.document.readyState === "complete" && !(f.contentWindow.jQuery && f.contentWindow.jQuery.active > 0);'
             ) === true);
             $this->assertSame(200, $this->sessionKeyStatusFrom('document.querySelector("iframe[name=e2eDialog]").contentWindow'), 'The dialog should save while its patient is shown');
 
@@ -304,8 +306,8 @@ class PatientTabsTest extends PantherTestCase
         $pid = $this->client->executeAsyncScript(
             <<<'JS'
             const done = arguments[arguments.length - 1];
-            const body = new URLSearchParams({action: 'list', csrf_token_form: csrf_token_js});
-            fetch(webroot_url + '/library/ajax/patient_tabs.php', {method: 'POST', body: body})
+            const body = new URLSearchParams({mode: 'patient_tabs', action: 'list'});
+            fetch(webroot_url + '/library/ajax/set_pt.php?csrf_token_form=' + encodeURIComponent(csrf_token_js), {method: 'POST', body: body})
                 .then((r) => r.json())
                 .then((b) => done((b.tabs.find((t) => t.id === b.active) || {pid: null}).pid), (e) => done(String(e)));
             JS
@@ -337,10 +339,53 @@ class PatientTabsTest extends PantherTestCase
     {
         try {
             if (isset($this->client)) {
+                $this->waitForPageLoadsToFinish();
                 $this->client->quit();
             }
         } finally {
             $this->cleanUpFixtureData();
+        }
+    }
+
+    /**
+     * Wait until the main window and every frame in it have finished loading, with no jQuery
+     * request pending, and stay that way for a moment: a dashboard starts loading its cards
+     * just after its page has loaded, and a frame refused at the max steps back and loads
+     * again. A dashboard still loading its cards when the fixture patients are deleted finds
+     * no patient (the clinical reminders card then fails on an empty birth date). Gives up
+     * after 30 seconds and cleans up anyway.
+     */
+    private function waitForPageLoadsToFinish(): void
+    {
+        $settledSince = null;
+        try {
+            $this->client->switchTo()->defaultContent();
+            $this->client->wait(30, 250)->until(function () use (&$settledSince): bool {
+                $settled = $this->client->executeScript(
+                    <<<'JS'
+                    function settled(win) {
+                        if (win.document.readyState !== 'complete' || (win.jQuery && win.jQuery.active > 0)) {
+                            return false;
+                        }
+                        for (let i = 0; i < win.frames.length; i++) {
+                            if (!settled(win.frames[i])) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                    return settled(window);
+                    JS
+                ) === true;
+                if (!$settled) {
+                    $settledSince = null;
+                    return false;
+                }
+                $settledSince ??= microtime(true);
+                return microtime(true) - $settledSince >= 1.5;
+            });
+        } catch (TimeoutException) {
+            // Clean up anyway; a test that left pages loading has already said what failed.
         }
     }
 
@@ -360,7 +405,7 @@ class PatientTabsTest extends PantherTestCase
     private function toInt(mixed $value): int
     {
         if (!is_numeric($value)) {
-            $this->fail('Expected a number, got ' . get_debug_type($value));
+            $this->fail('Expected a number, got ' . get_debug_type($value) . (is_string($value) ? ': ' . $value : ''));
         }
         return (int) $value;
     }

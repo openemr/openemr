@@ -8,7 +8,7 @@
  * The script is loaded into this page as the tabs page loads it, with real
  * Knockout. The rest of the tabs page (navigateTab, the patient bar's view
  * model, the server) is stood in for: a fake server answers the tab bar's
- * requests the way library/ajax/patient_tabs.php does.
+ * requests the way library/ajax/set_pt.php (mode patient_tabs) does.
  *
  * Run with: npm run test:js -- tests/js/patient-tabs.test.js
  *
@@ -51,7 +51,7 @@ const EXPORTS = [
 ];
 let pt;
 
-// A fake library/ajax/patient_tabs.php: the open tabs and which is active.
+// A fake of set_pt.php's patient_tabs mode: the open tabs and which is active.
 let server;
 
 function answer() {

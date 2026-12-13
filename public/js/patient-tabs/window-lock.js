@@ -6,8 +6,8 @@
  * pasted link) finds the first over a BroadcastChannel and shows a lock screen
  * offering to move OpenEMR there; moving it locks the other window.
  *
- * The server keeps which window is in use (library/ajax/patient_tabs.php,
- * action claim_window). Every request names its window (request-tagging.js),
+ * The server keeps which window is in use (library/ajax/set_pt.php, mode
+ * patient_tabs, action claim_window). Every request names its window (request-tagging.js),
  * and the server refuses requests from any other window, so a locked window
  * cannot change anything even if the lock screen is removed.
  *
@@ -95,9 +95,9 @@ function claimOnServer(windowId) {
     return new Promise(function (resolve) {
         window.$.ajax({
             type: 'POST',
-            url: window.webroot_url + '/library/ajax/patient_tabs.php',
+            url: window.webroot_url + '/library/ajax/set_pt.php?csrf_token_form=' + encodeURIComponent(window.csrf_token_js),
             headers: { 'X-OpenEMR-Window-Claim': '1' },
-            data: { action: 'claim_window', window: windowId, csrf_token_form: window.csrf_token_js },
+            data: { mode: 'patient_tabs', action: 'claim_window', window: windowId },
         }).always(resolve);
     });
 }

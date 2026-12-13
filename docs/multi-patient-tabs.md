@@ -166,7 +166,9 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Running plan doc (this file)
 - [x] Server registry (`src/Tabs/PatientTabs/`) + session sync from
       `setPid()`/`setEncounter()` + `gbl_pt_max_open` global
-- [x] Patient tabs endpoint `library/ajax/patient_tabs.php`
+- [x] Patient tabs endpoint: `library/ajax/set_pt.php`, mode `patient_tabs`
+      (`PatientTabsEndpoint`; at first a new `library/ajax/patient_tabs.php`,
+      which the frozen-legacy-directory check refuses)
       (open / activate / close / list / claim_window)
 - [x] Wrong-patient guard (`PatientTabGuard`, run from `interface/globals.php`)
       + client tagging (`public/js/patient-tabs/request-tagging.js`, autoloaded)
@@ -309,6 +311,22 @@ Run with `openemr-cmd worktree exec feat-multi-patient-tabs <cmd>`.
   WebDriver ignores real reload keys; checked with synthetic key events, and
   a real F5 still wants a check by hand), the New Patient form at the max,
   the look and layout (screenshots, light/dark/compact), and memory.
+
+CI fixes (2026-12-13):
+- `v_database` bumped to 596 (`version.php`, `sql/database.sql`), since the
+  upgrade script gained statements.
+- The endpoint moved into `library/ajax/set_pt.php` as mode `patient_tabs`:
+  the legacy-directory check refuses new files under `library/`, and
+  `set_pt.php` already hands its `patient_bar_info` mode to a class in
+  `src/Tabs` the same way.
+- E2E: the CI job also fails on any request that died on an uncaught
+  exception. `PatientTabsTest` deleted its fixture patients while a dashboard
+  was still loading its cards (they start just after the page loads, and a
+  frame refused at the max steps back and loads again), so the clinical
+  reminders card found no patient and failed on an empty birth date. The test
+  now waits until every frame has been settled for 1.5 s before cleaning up.
+  It also waits for the dialog's real page rather than the empty frame
+  `dlgopen` creates first.
 
 ### Verified by hand (Selenium, 2026-12-12 and 2026-12-13)
 

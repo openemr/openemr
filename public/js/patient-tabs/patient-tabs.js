@@ -8,7 +8,7 @@
  * active patient's — and unparks the new patient's. Parked tabs keep their
  * iframes, so unsaved work survives the switch.
  *
- * The server keeps the list (library/ajax/patient_tabs.php) and sets the
+ * The server keeps the list (library/ajax/set_pt.php, mode patient_tabs) and sets the
  * session's main pid and encounter to the active patient's. Pages in a parked
  * tab name their tab on every request (request-tagging.js), and the server
  * refuses those requests, so a hidden tab can never write to the patient that
@@ -168,8 +168,8 @@ function patientTabsRequest(action, fields = {})
     return new Promise(function (resolve) {
         $.ajax({
             type: 'POST',
-            url: webroot_url + '/library/ajax/patient_tabs.php',
-            data: Object.assign({action: action, csrf_token_form: csrf_token_js}, fields),
+            url: webroot_url + '/library/ajax/set_pt.php?csrf_token_form=' + encodeURIComponent(csrf_token_js),
+            data: Object.assign({mode: 'patient_tabs', action: action}, fields),
             dataType: 'json',
         }).done(function (body, textStatus, xhr) {
             resolve({status: xhr.status, body: body});
