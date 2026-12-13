@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Services\FHIR\FhirTaskWriteRules;
@@ -26,6 +27,7 @@ use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskManager;
 use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStore;
 use OpenEMR\Task\TaskSummary;
@@ -35,6 +37,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[Group('isolated')]
@@ -65,6 +68,8 @@ final class TaskManagerTest extends TestCase
         $this->tasks = $this->createMock(TaskStore::class);
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('queues')->willReturn(['nursing' => 'Nursing', 'front_desk' => 'Front Desk']);
+        // The database matches a queue as the list's join does: here, without case.
+        $this->list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['nursing', 'front_desk'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
         $this->list->method('patientName')->willReturnCallback(static fn(int $pid): ?string => $pid === 7 ? 'Lovelace, Ada' : null);
         $this->list->method('actor')->willReturnCallback(static fn(int $id): ?TaskActor => match ($id) {
             1 => new TaskActor(1, self::ME),
@@ -83,16 +88,27 @@ final class TaskManagerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        $this->manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock);
+        $this->manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock, new NullLogger());
         $this->me = new TaskActor(1, self::ME);
     }
 
     /** A task as the list reads it, with what a test changes. */
-    private function stored(TaskStatus $status = TaskStatus::Requested, ?string $ownerType = null, ?int $ownerUserId = null, ?int $patientId = 7): TaskSummary
-    {
+    private function stored(
+        TaskStatus $status = TaskStatus::Requested,
+        ?string $ownerType = null,
+        ?int $ownerUserId = null,
+        ?int $patientId = 7,
+        ?TaskRecurrence $recurrence = null,
+        string $queue = 'nursing',
+        ?\DateTimeImmutable $snoozedUntil = null,
+        ?int $requesterUserId = null,
+    ): TaskSummary {
+        $due = $recurrence === null ? null : new \DateTimeImmutable('2026-12-01 23:59:59');
         return new TaskSummary(
-            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, null, $patientId, 'Lovelace, Ada', 'T001',
-            $ownerType, $ownerUserId, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, $due, $patientId, 'Lovelace, Ada', 'T001',
+            $ownerType, $ownerUserId, null, $queue, 'Nursing', null, null, 'Admin', null, null, 3, $recurrence,
+            snoozedUntil: $snoozedUntil,
+            requesterUserId: $requesterUserId,
         );
     }
 
@@ -179,6 +195,98 @@ final class TaskManagerTest extends TestCase
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
         self::assertEquals([new TaskChangedEvent(self::TASK, 7, 'requested', 'accepted', 1)], $this->events);
+    }
+
+    /** Resuming a held task no one has makes it yours, or it would sit in progress with no one to take it. */
+    #[Test]
+    public function resumingATaskNoOneHasMakesItYours(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::OnHold));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, [
+                'status' => 'in-progress',
+                'status_reason' => null,
+                'owner_type' => 'Practitioner',
+                'owner_uuid' => self::ME,
+            ], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Resume, $this->me, self::everything(), 3, null));
+    }
+
+    /** Put back while snoozed, a task wakes, so the queue's members see it in their inbox to take. */
+    #[Test]
+    public function aSnoozedTaskPutBackWakes(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, snoozedUntil: new \DateTimeImmutable('2026-12-20 00:00:00')));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, self::callback(static fn(array $fields): bool => array_key_exists('snoozed_until', $fields)
+                && $fields['snoozed_until'] === null && $fields['owner_uuid'] === null && $fields['queue'] === 'nursing'))
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+    }
+
+    /** A repeating task made part of another later (through the API) gets no standalone copy. */
+    #[Test]
+    public function aRepeatingTaskMadePartOfAnotherHasNoNextCopy(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Fax the records', 'Fax them', TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Weekly,
+            isSubtask: true,
+        ));
+        $this->tasks->expects(self::never())->method('insert');
+        // The series ends for good: the repeat comes off, so the sweep doesn't retry it every run.
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
+    }
+
+    /** A listener that fails after a change is saved doesn't make the saved change look failed. */
+    #[Test]
+    public function aListenerThatFailsDoesNotUndoASavedChange(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, static function (): never {
+            throw new \RuntimeException('The listener is down');
+        });
+        $manager = new TaskManager($this->tasks, $this->list, $dispatcher, new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        }, new NullLogger());
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
+    }
+
+    /** A due date a datetime column can't hold is refused by schedule() itself, whoever calls it. */
+    #[Test]
+    public function aScheduleDueOutsideTheStorableYearsIsRefused(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Routine, new \DateTimeImmutable('0999-12-31'), null, $this->me, self::everything(), 3));
+    }
+
+    /** A task that is part of another doesn't repeat on its own; it can still be rescheduled. */
+    #[Test]
+    public function aSubtaskDoesNotRepeat(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Fax the records', 'Fax them', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+            isSubtask: true,
+        ));
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Routine, null, TaskRecurrence::Weekly, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, null, null, $this->me, self::everything(), 3));
     }
 
     #[Test]
@@ -378,7 +486,7 @@ final class TaskManagerTest extends TestCase
 
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, $view, 3, null));
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, $view, 3, null));
-        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, $this->me, $view, 3));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, null, $this->me, $view, 3));
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->note(self::TASK, 'Hello', $this->me, $view));
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, $add, 3, null));
         self::assertSame(TaskWriteOutcome::Done, $this->manager->note(self::TASK, 'Hello', $this->me, $add));
@@ -399,23 +507,206 @@ final class TaskManagerTest extends TestCase
                 return true;
             });
 
-        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-08 23:59:59'), $this->me, self::everything(), 3));
-        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-09 23:59:59'), $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-08 23:59:59'), null, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-09 23:59:59'), null, $this->me, self::everything(), 3));
         self::assertSame([
-            ['priority' => 'urgent', 'due_date' => '2026-12-08 09:00:00'],
-            ['priority' => 'urgent', 'due_date' => '2026-12-09 23:59:59'],
+            ['priority' => 'urgent', 'due_date' => '2026-12-08 09:00:00', 'recurrence' => null],
+            ['priority' => 'urgent', 'due_date' => '2026-12-09 23:59:59', 'recurrence' => null],
         ], $written, 'the same day keeps its time; another day is due by its end');
     }
 
     #[Test]
-    public function reschedulingSetsThePriorityAndDueDate(): void
+    public function reschedulingSetsThePriorityDueDateAndRepeat(): void
     {
         $this->list->method('task')->willReturn($this->stored());
         $this->tasks->expects(self::once())->method('update')
-            ->with(self::TASK, ['priority' => 'stat', 'due_date' => null], 1, 3, null, null, null)
+            ->with(self::TASK, ['priority' => 'stat', 'due_date' => null, 'recurrence' => 'weekly'], 1, 3, null, null, null)
             ->willReturn(true);
 
-        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, TaskRecurrence::Weekly, $this->me, self::everything(), 3));
+    }
+
+    /**
+     * Closing a repeating task makes the next copy, keyed to it, then takes the repeat off it at
+     * the version the close left.
+     */
+    #[Test]
+    public function closingARepeatingTaskMakesTheNextOne(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::InProgress, 'Practitioner', 2, recurrence: TaskRecurrence::Weekly));
+        $written = [];
+        // One trace for both, so the order shows: the close, then the next copy, then the repeat off.
+        $trace = [];
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->willReturnCallback(static function (string $uuid, array $fields, ?int $userId, ?int $version) use (&$written, &$trace): bool {
+                $written[] = [$fields, $userId, $version];
+                $trace[] = array_key_exists('recurrence', $fields) ? 'repeat off' : 'close';
+                return true;
+            });
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(
+                self::callback(static function (array $fields) use (&$trace): bool {
+                    $trace[] = 'next copy';
+                    self::assertSame('Call the patient', $fields['description']);
+                    self::assertSame(['Practitioner', self::NURSE], [$fields['owner_type'], $fields['owner_uuid']]);
+                    self::assertSame('nursing', $fields['queue']);
+                    self::assertSame('weekly', $fields['recurrence']);
+                    self::assertSame('repeat:' . self::TASK, $fields['source']);
+                    // Due 2026-12-01, closed on the 6th: the next one is due on the 8th, not one already overdue.
+                    self::assertSame('2026-12-08 23:59:59', $fields['due_date']);
+                    return true;
+                }),
+                7,
+                1
+            )
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+        self::assertSame(['close', 'next copy', 'repeat off'], $trace);
+        self::assertSame([
+            [['status' => 'completed', 'status_reason' => null], 1, 3],
+            // Taken off as whoever closed it, so the close stays theirs.
+            [['recurrence' => null], 1, 4],
+        ], $written);
+    }
+
+    /** When the next copy can't be made, the close is still saved and the task keeps its repeat for the sweep. */
+    #[Test]
+    public function aCloseIsSavedWhenTheNextCopyCannotBeMade(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, patientId: 99, recurrence: TaskRecurrence::Weekly));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], 1, 3, null, null, null)
+            ->willReturn(true);
+        $this->tasks->expects(self::never())->method('insert');
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+    }
+
+    /** A repeating task closed through the API is repeated by the sweep, with no one as its requester. */
+    #[Test]
+    public function aRepeatingTaskClosedElsewhereIsRepeated(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Cancelled, recurrence: TaskRecurrence::Daily));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['recurrence' => null], null, 3)
+            ->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(
+                self::callback(static function (array $fields): bool {
+                    self::assertSame([null, null], [$fields['requester_type'], $fields['requester_uuid']]);
+                    // Daily from 2026-12-01, closed on the morning of the 6th: due by the end of the 6th.
+                    self::assertSame('2026-12-06 23:59:59', $fields['due_date']);
+                    return true;
+                }),
+                7,
+                null
+            )
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** A task stored in NURSING, the queue Lists now has as nursing, puts its next copy in nursing; a retired queue, in none. */
+    #[Test]
+    public function theNextCopyGoesToItsQueueAsListsHasItNow(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily, queue: 'NURSING'),
+            $this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily, queue: 'retired'),
+        );
+        $this->tasks->method('update')->willReturn(true);
+        $queues = [];
+        $this->tasks->expects(self::exactly(2))->method('insert')
+            ->willReturnCallback(static function (array $fields) use (&$queues): string {
+                $queues[] = $fields['queue'];
+                return '2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10';
+            });
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+        self::assertSame(['nursing', null], $queues);
+    }
+
+    /** A repeating task handed to the patient through the API ends its series rather than becoming staff work. */
+    #[Test]
+    public function aRepeatOwnedOutsideThePracticeEndsItsSeries(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, 'Patient', null, recurrence: TaskRecurrence::Weekly));
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
+    }
+
+    /** One late occurrence's escalation isn't copied: the next one has the priority, queue and owner from before it. */
+    #[Test]
+    public function theNextCopyLeavesThisOnesEscalationBehind(): void
+    {
+        $escalated = new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Stat, new \DateTimeImmutable('2026-12-01 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'front_desk', 'Front Desk', null, null, 'Admin', null, null, 3, TaskRecurrence::Weekly,
+        );
+        $this->list->method('task')->willReturn($escalated);
+        $this->list->method('beforeEscalation')->with(self::TASK)->willReturn(['priority' => 'routine', 'queue' => 'Nursing', 'ownerUserId' => 2]);
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(
+                self::callback(static function (array $fields): bool {
+                    self::assertSame('routine', $fields['priority']);
+                    self::assertSame('nursing', $fields['queue']);
+                    self::assertSame(['Practitioner', self::NURSE], [$fields['owner_type'], $fields['owner_uuid']]);
+                    return true;
+                }),
+                7,
+                null
+            )
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** A copy made before, by a run that failed to take the repeat off, is found rather than made again. */
+    #[Test]
+    public function aCopyMadeBeforeIsNotMadeAgain(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily));
+        $this->list->method('taskForSource')->with('repeat:' . self::TASK)->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        // Looked up first, so no insert is tried and no uuid is registered for it.
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** Two runs making the first copy at once: the one the unique source refuses finds the other's copy. */
+    #[Test]
+    public function aCopyMadeAtTheSameTimeIsFoundAfterTheRefusal(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily));
+        $this->list->method('taskForSource')->willReturnOnConsecutiveCalls(null, '2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $this->tasks->expects(self::once())->method('insert')->willThrowException(new SqlQueryException('INSERT INTO task', 'Duplicate entry'));
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** Only done or cancelled repeats: a draft, a refusal or a failure doesn't. */
+    #[Test]
+    public function onlyADoneOrCancelledTaskRepeats(): void
+    {
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::never())->method('update');
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Draft, recurrence: TaskRecurrence::Daily),
+            $this->stored(TaskStatus::Rejected, recurrence: TaskRecurrence::Daily),
+            $this->stored(TaskStatus::Failed, recurrence: TaskRecurrence::Daily),
+        );
+
+        self::assertFalse($this->manager->repeatClosed(self::TASK));
+        self::assertFalse($this->manager->repeatClosed(self::TASK));
+        self::assertFalse($this->manager->repeatClosed(self::TASK));
     }
 
     #[Test]
@@ -431,5 +722,164 @@ final class TaskManagerTest extends TestCase
         self::assertFalse($this->events[0]->statusChanged());
         // Started by someone else after the read: the event gives the status the note was saved on.
         self::assertSame(['in-progress', 'in-progress'], [$this->events[0]->oldStatus, $this->events[0]->newStatus]);
+    }
+
+    /** A task an API client made without a description has nothing to copy, so it can't be set to repeat. */
+    #[Test]
+    public function aTaskWithoutADescriptionCantRepeat(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, null, null, TaskStatus::Requested, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3,
+        ));
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, TaskRecurrence::Monthly, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, null, $this->me, self::everything(), 3), 'its priority still changes');
+    }
+
+    /** A repeating task whose description an API client cleared has nothing to copy: the sweep takes the repeat off and says why. */
+    #[Test]
+    public function aRepeatWithNothingToCopyIsTakenOffAndSaysWhy(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, null, null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3, TaskRecurrence::Weekly,
+        ));
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
+    }
+
+    /** An owner who leaves between the copy's checks keeps the repeat: the next run routes around them. */
+    #[Test]
+    public function aRoutingRaceKeepsTheRepeatForTheNextRun(): void
+    {
+        $list = $this->createMock(TaskList::class);
+        $list->method('task')->willReturn($this->stored(TaskStatus::Completed, 'Practitioner', 2, recurrence: TaskRecurrence::Weekly));
+        $list->method('queues')->willReturn(['nursing' => 'Nursing']);
+        // The database matches a queue as the list's join does: here, without case.
+        $list->method('activeQueueId')->willReturnCallback(static fn(string $queue): ?string => array_find(['nursing'], static fn(string $id): bool => mb_strtolower($id) === mb_strtolower($queue)));
+        $list->method('patientName')->willReturn('Lovelace, Ada');
+        $list->method('actor')->willReturnOnConsecutiveCalls(new TaskActor(2, self::NURSE), null);
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::never())->method('update');
+        $manager = new TaskManager($this->tasks, $list, new EventDispatcher(), new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        }, new NullLogger());
+
+        $this->expectException(\DomainException::class);
+        $manager->repeatClosed(self::TASK);
+    }
+
+    /** Put back: a task someone took goes back to its queue as a new request; one no one has taken can't. */
+    #[Test]
+    public function aTakenTaskIsPutBackInItsQueue(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::InProgress, 'Practitioner', 1),
+            $this->stored(TaskStatus::InProgress, 'Practitioner', 1),
+            $this->stored(),
+        );
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['owner_type' => null, 'owner_uuid' => null, 'queue' => 'nursing', 'status' => 'requested', 'status_reason' => null], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+    }
+
+    /** Return to sender: back to who asked, as a new request, awake, with why; a reason is needed. */
+    #[Test]
+    public function aTaskGoesBackToWhoAskedForItWithWhy(): void
+    {
+        $this->list->method('task')->willReturn(
+            $this->stored(TaskStatus::OnHold, 'Practitioner', 1, snoozedUntil: new \DateTimeImmutable('2026-12-09'), requesterUserId: 2)
+        );
+        $this->tasks->expects(self::once())->method('update')
+            ->with(
+                self::TASK,
+                ['owner_type' => 'Practitioner', 'owner_uuid' => self::NURSE, 'status' => 'requested', 'status_reason' => null, 'snoozed_until' => null],
+                1,
+                3,
+                null,
+                null,
+                'Wrong patient'
+            )
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, '  '));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, ' Wrong patient '));
+    }
+
+    /** A task OpenEMR opened has no one to go back to, and neither does one its requester already has. */
+    #[Test]
+    public function aTaskWithNoOneElseWhoAskedCannotGoBack(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Requested, 'Practitioner', 1),
+            $this->stored(TaskStatus::Requested, 'Practitioner', 2, requesterUserId: 2),
+        );
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, 'Not mine'));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, 'Not mine'));
+    }
+
+    /** Snooze: until a time to come, not one past; waking clears it, and a task not snoozed has nothing to wake. */
+    #[Test]
+    public function aTaskIsSnoozedUntilATimeToComeAndWoken(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(),
+            $this->stored(),
+            $this->stored(),
+            $this->stored(snoozedUntil: new \DateTimeImmutable('2026-12-09')),
+        );
+        $written = [];
+        $this->tasks->method('update')->willReturnCallback(static function (string $uuid, array $fields) use (&$written): bool {
+            $written[] = $fields;
+            return true;
+        });
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->snooze(self::TASK, new \DateTimeImmutable('2026-12-06 09:00:00'), $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->snooze(self::TASK, new \DateTimeImmutable('2026-12-08 00:00:00'), $this->me, self::everything(), 3, 'Waiting on the fax'));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->snooze(self::TASK, null, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->snooze(self::TASK, null, $this->me, self::everything(), 3, null));
+        self::assertSame([['snoozed_until' => '2026-12-08 00:00:00'], ['snoozed_until' => null]], $written);
+    }
+
+    /** Edit: new wording for an open staff task; blank is refused and the same wording writes nothing. */
+    #[Test]
+    public function whatATaskAsksForCanBeRewritten(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['description' => 'Call the patient back about the MRI'], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->describe(self::TASK, ' ', $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->describe(self::TASK, 'Call the patient', $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->describe(self::TASK, ' Call the patient back about the MRI ', $this->me, self::everything(), 3));
+    }
+
+    /** A series whose next copy would be due past the year 9999 ends there rather than storing a date the column can't hold. */
+    #[Test]
+    public function aSeriesEndsWhereADatetimeEnds(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Renew the certificate', null, TaskStatus::Completed, TaskPriority::Routine, new \DateTimeImmutable('9999-12-31 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Daily,
+        ));
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
     }
 }

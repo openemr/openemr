@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
+
 interface TaskStore
 {
     /**
@@ -23,6 +25,7 @@ interface TaskStore
      * @param array<string, string|null> $fields the task's columns, uuids as strings
      * @param list<array<string, string|null>> $inputs task_input rows in order, value_uuid as a string
      * @param list<array<string, string|null>> $outputs task_output rows in order, value_uuid as a string
+     * @throws SqlQueryException when the database refuses it, as the unique task.source does a second task for one source
      */
     public function insert(array $fields, ?int $patientId, ?int $userId, array $inputs = [], array $outputs = []): string;
 

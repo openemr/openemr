@@ -21,12 +21,21 @@ use OpenEMR\Services\TaskService;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskAutoReason;
+use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskDueFilter;
+use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskQueueFigures;
+use OpenEMR\Task\TaskQueueSetup;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskRepository;
 use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskSort;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStatusFilter;
+use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -104,6 +113,7 @@ final class TaskRepositoryTest extends TestCase
         foreach ($this->tasks as $uuid) {
             $bytes = UuidRegistry::uuidToBytes($uuid);
             QueryUtils::sqlStatementThrowException('DELETE n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?', [$bytes]);
+            QueryUtils::sqlStatementThrowException('DELETE s FROM task_seen AS s JOIN task AS t ON t.id = s.task_id WHERE t.uuid = ?', [$bytes]);
             QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE uuid = ?', [$bytes]);
             QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid = ?", [$bytes]);
         }
@@ -119,6 +129,7 @@ final class TaskRepositoryTest extends TestCase
                 QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
             }
         }
+        QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [self::QUEUE]);
         QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
         // actor() gave the test user a uuid; its registry row goes with it.
         QueryUtils::sqlStatementThrowException(
@@ -158,6 +169,217 @@ final class TaskRepositoryTest extends TestCase
             array_map(static fn($row): string => $row->uuid, $page->rows),
             fn(string $uuid): bool => in_array($uuid, $this->tasks, true)
         ));
+    }
+
+    /** A snoozed task is out of the inbox and Mine until its time, and listed under Snoozed; its requester is a user here. */
+    #[Test]
+    public function aSnoozedTaskWaitsUnderSnoozedUntilItsTime(): void
+    {
+        $mine = ['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'requester_type' => 'Practitioner', 'requester_uuid' => $this->admin->uuid];
+        $awake = $this->task($mine);
+        $snoozed = $this->task($mine + ['snoozed_until' => $this->now->modify('+2 days')->format('Y-m-d H:i:s')]);
+        $woken = $this->task($mine + ['snoozed_until' => $this->now->modify('-1 hour')->format('Y-m-d H:i:s')]);
+
+        self::assertEqualsCanonicalizing([$awake, $woken], $this->shown(new TaskFilter()));
+        self::assertEqualsCanonicalizing([$awake, $woken], $this->shown(new TaskFilter(TaskScope::Mine)));
+        self::assertSame([$snoozed], $this->shown(new TaskFilter(TaskScope::Snoozed)));
+        self::assertEqualsCanonicalizing([$awake, $snoozed, $woken], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE)));
+        $task = $this->repository->task($snoozed);
+        self::assertNotNull($task);
+        self::assertTrue($task->isSnoozed($this->now));
+        self::assertSame($this->admin->userId, $task->requesterUserId);
+    }
+
+    /** New to the user: what someone else made or changed since they saw it, or what they marked; not their own changes. */
+    #[Test]
+    public function aTaskIsNewUntilSeenAndAgainWhenSomeoneElseChangesIt(): void
+    {
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        $mine = ['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid];
+        $fromNora = $this->service->insert($mine + ['status' => 'requested', 'intent' => 'order', 'description' => 'From Nora', 'queue' => self::QUEUE], $this->pid, $this->otherUserId);
+        $this->tasks[] = $fromNora;
+        $ownTask = $this->task($mine);
+        $unread = fn(): array => $this->repository->tasks(new TaskFilter(TaskScope::All, queue: self::QUEUE), $this->admin, TaskAccess::everything(), $this->now, 100)->unread;
+
+        self::assertSame([$fromNora], $unread(), 'what someone else made is new; your own is not');
+        self::assertSame([$fromNora], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE, onlyNew: true)));
+        $this->repository->markSeen($fromNora, $this->admin->userId);
+        self::assertSame([], $unread());
+        self::assertTrue($this->service->update($fromNora, ['priority' => 'urgent'], $this->otherUserId));
+        self::assertSame([$fromNora], $unread(), 'changed by someone else since');
+        $this->repository->markSeen($fromNora, $this->admin->userId);
+        $this->repository->markUnseen($ownTask, $this->admin->userId);
+        self::assertSame([$ownTask], $unread(), 'marked as new');
+        self::assertGreaterThanOrEqual(1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['new']);
+    }
+
+    /** Seen at the version shown, never lowered by a late write; a change OpenEMR made is new even to the task's creator. */
+    #[Test]
+    public function theVersionSeenIsTheOneShownAndOpenEMRsChangesAreNew(): void
+    {
+        $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $unread = fn(): array => $this->repository->tasks(new TaskFilter(TaskScope::All, queue: self::QUEUE), $this->admin, TaskAccess::everything(), $this->now, 100)->unread;
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
+        self::assertSame([$uuid], $unread());
+        $this->repository->markSeen($uuid, $this->admin->userId, 1);
+        self::assertSame([$uuid], $unread(), 'seen at version 1, before Nora changed it');
+        $this->repository->markSeen($uuid, $this->admin->userId, 2);
+        $this->repository->markSeen($uuid, $this->admin->userId, 1);
+        self::assertSame([], $unread(), 'a late write does not lower what was seen');
+
+        self::assertTrue($this->service->update($uuid, ['priority' => 'stat'], null, null, null, null, 'openemr:escalated'));
+        self::assertSame([$uuid], $unread(), "OpenEMR's change is new to the creator too");
+    }
+
+    /** A rewritten description keeps the whole earlier wording in its history, past old_value's 255 characters. */
+    #[Test]
+    public function theWholeEarlierDescriptionIsKept(): void
+    {
+        $long = str_repeat('a', 300) . ' the end';
+        $uuid = $this->task(['description' => $long]);
+        self::assertTrue($this->service->update($uuid, ['description' => 'Shorter'], $this->admin->userId));
+
+        $history = $this->repository->history($uuid);
+        $entry = array_values(array_filter($history, static fn($e): bool => $e->kind === 'description'))[0] ?? null;
+        self::assertNotNull($entry);
+        self::assertSame($long, $entry->text);
+    }
+
+    /** A task the user asked for that someone else closed is an update to them until they see it. */
+    #[Test]
+    public function aTaskYouAskedForThatSomeoneClosedIsAnUpdate(): void
+    {
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        $before = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates'];
+        $asked = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $other->uuid, 'requester_type' => 'Practitioner', 'requester_uuid' => $this->admin->uuid]);
+        self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates'], 'still open');
+        self::assertTrue($this->service->update($asked, ['status' => 'completed'], $this->otherUserId));
+        self::assertSame($before + 1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+        $this->repository->markSeen($asked, $this->admin->userId);
+        self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+    }
+
+    /** Search finds words in what a task asks for or in its patient's name, taking % and _ literally; sorts order the list. */
+    #[Test]
+    public function aSearchFindsTasksAndASortOrdersThem(): void
+    {
+        $mri = $this->task(['description' => 'Fax the MRI report to 100% of payers', 'due_date' => $this->now->modify('+3 days')->format('Y-m-d H:i:s')]);
+        $call = $this->task(['description' => 'Call about refill', 'priority' => 'stat', 'due_date' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
+        $patient = QueryUtils::fetchSingleValue('SELECT lname FROM patient_data WHERE pid = ?', 'lname', [$this->pid]);
+        self::assertIsString($patient);
+        $all = static fn(?string $q, TaskSort $sort = TaskSort::Priority): TaskFilter => new TaskFilter(TaskScope::All, queue: self::QUEUE, search: $q, sort: $sort);
+
+        self::assertSame([$mri], $this->shown($all('mri report')));
+        self::assertSame([$mri], $this->shown($all('100%')));
+        self::assertSame([], $this->shown($all('1_0')), 'an underscore is not a wildcard');
+        self::assertEqualsCanonicalizing([$mri, $call], $this->shown($all($patient)), "the patient's name");
+        self::assertSame([$call, $mri], $this->shown($all(null)), 'stat first');
+        self::assertSame([$call, $mri], $this->shown($all(null, TaskSort::Due)));
+        self::assertSame([$call, $mri], $this->shown($all(null, TaskSort::Created)), 'newest first');
+    }
+
+    /** A queue's count is its open tasks no one has taken that are awake, with the overdue ones counted apart. */
+    #[Test]
+    public function eachQueueCountsItsWaitingAndOverdueTasks(): void
+    {
+        $before = $this->repository->queueCounts(TaskAccess::everything(), $this->now)[self::QUEUE] ?? ['waiting' => 0, 'overdue' => 0];
+        $this->task(['due_date' => $this->now->modify('-1 day')->format('Y-m-d H:i:s')]);
+        $this->task();
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $this->task(['snoozed_until' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
+        $this->task(['status' => 'completed']);
+
+        self::assertSame(
+            ['waiting' => $before['waiting'] + 2, 'overdue' => $before['overdue'] + 1],
+            $this->repository->queueCounts(TaskAccess::everything(), $this->now)[self::QUEUE]
+        );
+        $officeOnly = new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change);
+        self::assertArrayNotHasKey(self::QUEUE, $this->repository->queueCounts($officeOnly, $this->now), "a patient's tasks need patient access");
+    }
+
+    /** While Nora is away and the admin covers, her tasks and her queues' waiting tasks are in the admin's inbox. */
+    #[Test]
+    public function aCoveringUsersInboxHoldsTheAwayUsersWork(): void
+    {
+        $nora = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($nora);
+        $norasOwn = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $nora->uuid]);
+        $other = self::QUEUE . '_away';
+        QueryUtils::sqlStatementThrowException("INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Away queue', 99, 1)", [$other]);
+        QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$other, $this->otherUserId]);
+        try {
+            $norasQueue = $this->task(['queue' => $other]);
+            $inbox = fn(): array => array_values(array_intersect(
+                array_map(static fn($row): string => $row->uuid, $this->repository->tasks(new TaskFilter(), $this->admin, TaskAccess::everything(), $this->now, 500)->rows),
+                [$norasOwn, $norasQueue]
+            ));
+            self::assertSame([], $inbox(), 'not covering');
+
+            $today = new \DateTimeImmutable($this->now->format('Y-m-d'));
+            $this->repository->setCoverage(new TaskCoverage($this->otherUserId, $this->admin->userId, $today, $today->modify('+2 days')));
+            self::assertEqualsCanonicalizing([$norasOwn, $norasQueue], $inbox());
+            $covering = $this->repository->coveringFor($this->admin->userId, $this->now);
+            self::assertCount(1, $covering);
+            self::assertSame('Nora Nurse', $covering[0]->userName);
+            self::assertSame($this->admin->userId, $this->repository->coverageOf($this->otherUserId)?->coveredBy);
+
+            $this->repository->setCoverage(new TaskCoverage($this->otherUserId, $this->admin->userId, $today->modify('+1 day'), $today->modify('+2 days')));
+            self::assertSame([], $inbox(), 'not yet');
+            $this->repository->clearCoverage($this->otherUserId);
+            self::assertNull($this->repository->coverageOf($this->otherUserId));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_coverage WHERE user_id = ?', [$this->otherUserId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$other]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+        }
+    }
+
+    /** A template is stored with its queue as Lists has it, offered until retired, and refused for a queue that isn't one. */
+    #[Test]
+    public function templatesAreStoredOfferedAndRetired(): void
+    {
+        $title = 'Test template ' . bin2hex(random_bytes(3));
+        try {
+            $this->repository->saveTemplate(new TaskTemplate(null, $title, 'Call with results', TaskPriority::Urgent, mb_strtoupper(self::QUEUE), 2, TaskRecurrence::Weekly));
+            $mine = array_values(array_filter($this->repository->templates(), static fn(TaskTemplate $t): bool => $t->title === $title));
+            self::assertCount(1, $mine);
+            self::assertSame([self::QUEUE, 2, 'urgent', 'weekly'], [$mine[0]->queue, $mine[0]->dueDays, $mine[0]->priority->value, $mine[0]->recurrence?->value]);
+
+            $this->repository->saveTemplate(new TaskTemplate($mine[0]->id, $title, 'Call with results', active: false));
+            self::assertSame([], array_values(array_filter($this->repository->templates(), static fn(TaskTemplate $t): bool => $t->title === $title)));
+            self::assertCount(1, array_filter($this->repository->templates(true), static fn(TaskTemplate $t): bool => $t->title === $title));
+
+            $this->expectException(\DomainException::class);
+            $this->repository->saveTemplate(new TaskTemplate(null, $title . ' 2', 'Call', queue: 'no_such_queue'));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_template WHERE title LIKE ?', [$title . '%']);
+        }
+    }
+
+    /** The report counts a queue's open, waiting and overdue work, and its work done lately. */
+    #[Test]
+    public function theReportCountsEachQueuesWork(): void
+    {
+        $figure = fn(): ?TaskQueueFigures => array_values(array_filter(
+            $this->repository->queueFigures(TaskAccess::everything(), $this->now),
+            static fn(TaskQueueFigures $f): bool => $f->queue === self::QUEUE
+        ))[0] ?? null;
+        $before = $figure();
+        $this->task(['due_date' => $this->now->modify('-1 day')->format('Y-m-d H:i:s')]);
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $done = $this->task();
+        self::assertTrue($this->service->update($done, ['status' => 'completed'], $this->admin->userId));
+
+        $after = $figure();
+        self::assertNotNull($after);
+        self::assertSame(($before->open ?? 0) + 2, $after->open);
+        self::assertSame(($before->waiting ?? 0) + 1, $after->waiting);
+        self::assertSame(($before->overdue ?? 0) + 1, $after->overdue);
+        self::assertSame(($before->done ?? 0) + 1, $after->done);
+        self::assertNotNull($after->hoursToDone);
+        self::assertSame('Test queue', $after->title);
     }
 
     /** A task owned by an address book entry (an outside specialist) is not one the practice works. */
@@ -287,7 +509,7 @@ final class TaskRepositoryTest extends TestCase
             'queue' => null,
         ], $this->admin->userId, 1, null, null, 'Handing it to Nora'));
         self::assertSame('accepted', $this->service->addNote($uuid, 'Left a voicemail', $this->admin->userId));
-        self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 1), 'the page saw version 1; it is 2 now');
+        self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 2), 'the page saw version 2; the note made it 3');
 
         $history = $this->repository->history($uuid);
         self::assertSame(['created', 'status', 'queue', 'owner', 'note'], array_map(static fn($e): string => $e->kind, $history));
@@ -300,7 +522,8 @@ final class TaskRepositoryTest extends TestCase
         $record = $this->service->getOne($uuid);
         self::assertIsArray($record);
         self::assertIsArray($record['notes']);
-        self::assertCount(5, $record['notes'], 'search reads the notes with the task');
+        // Task.note carries notes only, so search reads those and leaves the change history behind.
+        self::assertSame(['note'], array_column($record['notes'], 'kind'), 'search reads only the notes with the task');
         self::assertSame(TaskStatus::Accepted, $this->repository->task($uuid)?->status);
     }
 
@@ -313,7 +536,11 @@ final class TaskRepositoryTest extends TestCase
         $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'status' => 'completed']);
 
         $after = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
-        self::assertSame(['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1], $after);
+        self::assertSame(
+            ['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1, 'new' => $before['new'], 'updates' => $before['updates']],
+            $after,
+            'your own new tasks are not new to you'
+        );
     }
 
     /** By today is what is due today, open or done, and what is past due and still open. */
@@ -330,5 +557,157 @@ final class TaskRepositoryTest extends TestCase
 
         self::assertEqualsCanonicalizing([$doneToday], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Today, self::QUEUE)));
         self::assertEqualsCanonicalizing([$openToday, $lateOpen], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Open, TaskDueFilter::Today, self::QUEUE)));
+    }
+
+    /** An administrator's setup replaces the queue's members, keeping only active users, and its escalation. */
+    #[Test]
+    public function aQueueSetupReplacesItsMembersAndEscalation(): void
+    {
+        $this->repository->setQueuesOf($this->otherUserId, [self::QUEUE]);
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [$this->admin->userId, 999999], 24, 'nursing'));
+
+        $setup = array_values(array_filter($this->repository->queueSetups(), static fn(TaskQueueSetup $s): bool => $s->queue === self::QUEUE))[0] ?? null;
+        self::assertNotNull($setup);
+        self::assertSame('Test queue', $setup->title);
+        self::assertSame([$this->admin->userId], $setup->members, 'Nora is taken off; no such user 999999');
+        self::assertSame([24, 'nursing'], [$setup->escalateAfterHours, $setup->escalateTo]);
+        self::assertSame([], $this->repository->queuesOf($this->otherUserId));
+
+        $this->expectException(\DomainException::class);
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], null, 'no_such_queue'));
+    }
+
+    /** Only open tasks in a queue that escalates, overdue past its wait since due or last escalated, with a step left. */
+    #[Test]
+    public function escalationFindsTasksOverduePastTheirQueuesWait(): void
+    {
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24));
+        $at = fn(string $modify): string => $this->now->modify($modify)->format('Y-m-d H:i:s');
+        $late = $this->task(['due_date' => $at('-30 hours')]);
+        $this->task(['due_date' => $at('-2 hours')]);
+        $this->task(['due_date' => $at('-30 hours'), 'status' => 'on-hold']);
+        $this->task(['due_date' => $at('-30 hours'), 'status' => 'completed']);
+        $this->task(['due_date' => $at('-30 hours'), 'escalated_at' => $at('-1 hour')]);
+        $this->task(['due_date' => $at('-30 hours'), 'priority' => 'stat']);
+        // Made through the API without a priority: routine, so it can go up.
+        $noPriority = $this->task(['due_date' => $at('-30 hours'), 'priority' => null]);
+        // Owned outside the practice: not the practice's to escalate.
+        $this->task(['due_date' => $at('-30 hours'), 'owner_type' => 'Organization', 'owner_uuid' => $this->admin->uuid]);
+
+        $found = array_values(array_filter(
+            $this->repository->dueForEscalation($this->now, 500),
+            fn(TaskEscalation $e): bool => in_array($e->uuid, $this->tasks, true)
+        ));
+        self::assertSame([$late, $noPriority], array_map(static fn(TaskEscalation $e): string => $e->uuid, $found), 'on hold, done, escalated an hour ago, STAT with nowhere to go, and one owned by another organization, are left');
+        self::assertSame([self::QUEUE, null, $this->pid], [$found[0]->queue, $found[0]->escalateTo, $found[0]->patientId]);
+
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24, 'nursing'));
+        self::assertCount(3, array_filter(
+            $this->repository->dueForEscalation($this->now, 500),
+            fn(TaskEscalation $e): bool => in_array($e->uuid, $this->tasks, true)
+        ), 'a STAT task can move on once the queue escalates somewhere');
+    }
+
+    /** A done or cancelled task still marked as repeating is one whose next copy wasn't made; a draft or a refusal isn't. */
+    #[Test]
+    public function closedRepeatingTasksAreFound(): void
+    {
+        $closed = $this->task(['status' => 'completed', 'recurrence' => 'weekly']);
+        $cancelled = $this->task(['status' => 'cancelled', 'recurrence' => 'weekly']);
+        $this->task(['recurrence' => 'weekly']);
+        $this->task(['status' => 'completed']);
+        $this->task(['status' => 'draft', 'recurrence' => 'weekly']);
+        $this->task(['status' => 'rejected', 'recurrence' => 'weekly']);
+
+        self::assertSame([$closed, $cancelled], array_values(array_intersect($this->repository->closedRepeating(500), $this->tasks)));
+    }
+
+    /** Escalation's changes are undone for the series; a change a person made since stands. */
+    #[Test]
+    public function theValuesBeforeEscalationAreReadFromTheHistory(): void
+    {
+        $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $escalated = TaskAutoReason::Escalated->value;
+        self::assertSame([], $this->repository->beforeEscalation($uuid), 'never escalated');
+
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], null, null, null, null, $escalated));
+        self::assertTrue($this->service->update($uuid, ['priority' => 'stat'], null, null, null, null, $escalated));
+        self::assertTrue($this->service->update($uuid, ['queue' => 'test_task_repo_esc', 'owner_type' => null, 'owner_uuid' => null, 'status' => 'requested'], null, null, null, null, $escalated));
+        self::assertSame(
+            ['priority' => 'routine', 'queue' => self::QUEUE, 'ownerUserId' => $this->admin->userId],
+            $this->repository->beforeEscalation($uuid)
+        );
+
+        // Someone lowers it again: the series takes what they set.
+        self::assertTrue($this->service->update($uuid, ['priority' => 'asap'], $this->admin->userId));
+        self::assertSame(['queue' => self::QUEUE, 'ownerUserId' => $this->admin->userId], $this->repository->beforeEscalation($uuid));
+
+        // A person who hands it on with the sweep's words as their reason still sets the queue and owner.
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        self::assertTrue($this->service->update($uuid, ['queue' => self::QUEUE, 'owner_type' => 'Practitioner', 'owner_uuid' => $other->uuid], $this->admin->userId, null, null, null, $escalated));
+        self::assertSame([], $this->repository->beforeEscalation($uuid));
+    }
+
+    /** Two queues that escalate to each other would move a task back and forth: the second is refused. */
+    #[Test]
+    public function aQueueCantEscalateToOneThatEscalatesBack(): void
+    {
+        $other = self::QUEUE . '_2';
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue 2', 99, 1)",
+            [$other]
+        );
+        try {
+            $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $other));
+            $this->repository->saveQueueSetup(new TaskQueueSetup($other, '', [], null, self::QUEUE));
+            try {
+                $this->repository->saveQueueSetup(new TaskQueueSetup($other, '', [], 4, self::QUEUE));
+                self::fail('a queue that escalates back is refused');
+            } catch (\DomainException $e) {
+                // The cycle, not a lock timeout or a missing queue, is what refused it.
+                self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
+            }
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [$other]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$other]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+        }
+    }
+
+    /** A queue retired since it was chosen to escalate to is no queue to move to: a STAT task stays. */
+    #[Test]
+    public function aRetiredEscalationQueueIsNoneToMoveTo(): void
+    {
+        $other = self::QUEUE . '_3';
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue 3', 99, 1)",
+            [$other]
+        );
+        try {
+            $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24, $other));
+            $stat = $this->task(['due_date' => $this->now->modify('-30 hours')->format('Y-m-d H:i:s'), 'priority' => 'stat']);
+            $due = fn(): array => array_values(array_filter(
+                $this->repository->dueForEscalation($this->now, 500),
+                static fn(TaskEscalation $e): bool => $e->uuid === $stat
+            ));
+            self::assertCount(1, $due());
+            QueryUtils::sqlStatementThrowException("UPDATE list_options SET activity = 0 WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+            self::assertSame([], $due(), 'with nowhere to go, it is left where it is');
+        } finally {
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+        }
+    }
+
+    /** A queue renamed only in case keeps its members and wait on the queues page, as it does in the sweep. */
+    #[Test]
+    public function aCaseOnlyRenameKeepsTheQueuesSetup(): void
+    {
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [$this->admin->userId], 24, 'nursing'));
+        QueryUtils::sqlStatementThrowException("UPDATE list_options SET option_id = ? WHERE list_id = 'task_queue' AND option_id = ?", [strtoupper(self::QUEUE), self::QUEUE]);
+
+        $setup = array_values(array_filter($this->repository->queueSetups(), static fn(TaskQueueSetup $s): bool => $s->queue === strtoupper(self::QUEUE)))[0] ?? null;
+        self::assertNotNull($setup);
+        self::assertSame([[$this->admin->userId], 24, 'nursing'], [$setup->members, $setup->escalateAfterHours, $setup->escalateTo]);
     }
 }

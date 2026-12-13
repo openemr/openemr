@@ -27,8 +27,14 @@ final readonly class TaskSummary
      * @param ?string $queueTitle   that queue's title
      * @param ?string $focusType    what the task is about, by FHIR type
      * @param ?string $createdBy    the name of the user who made it
+     * @param ?TaskRecurrence $recurrence how often the work repeats, or null for once
+     * @param ?string $source       what OpenEMR or a module opened it for (task.source), such as result:12
+     * @param ?int    $focusOrderId procedure_order.procedure_order_id, when it follows up on a result
      * @param bool    $focusIsReferral whether the focus is a referral (a transactions row), not a lab or imaging order
      * @param bool    $isSubtask    whether it is part of another task (FHIR Task.partOf)
+     * @param ?\DateTimeImmutable $snoozedUntil when a snoozed task comes back to inboxes (Task.restriction.period.start)
+     * @param ?int    $requesterUserId users.id of who asked for it, when that is a user here who signs in
+     * @param ?string $requesterName  that user's name
      */
     public function __construct(
         public string $uuid,
@@ -51,9 +57,37 @@ final readonly class TaskSummary
         public ?\DateTimeImmutable $authoredOn,
         public ?string $statusReason,
         public int $version,
+        public ?TaskRecurrence $recurrence = null,
+        public ?string $source = null,
+        public ?int $focusOrderId = null,
         public bool $focusIsReferral = false,
         public bool $isSubtask = false,
+        public ?\DateTimeImmutable $snoozedUntil = null,
+        public ?int $requesterUserId = null,
+        public ?string $requesterName = null,
     ) {
+    }
+
+    /** Whether the task is snoozed: out of inboxes until a time still to come. */
+    public function isSnoozed(\DateTimeImmutable $now): bool
+    {
+        return $this->snoozedUntil !== null && $this->snoozedUntil > $now;
+    }
+
+    /**
+     * Whether the task can go back to who asked for it: an open staff task that a user here asked
+     * for and someone else now has, or that waits in a queue.
+     */
+    public function canReturnToRequester(): bool
+    {
+        return $this->status->isOpen() && $this->isStaffTask() && $this->mayReassign()
+            && $this->requesterUserId !== null && $this->ownerUserId !== $this->requesterUserId;
+    }
+
+    /** Whether a task someone has taken can be put back in its queue for another member to take. */
+    public function canPutBack(): bool
+    {
+        return $this->status->isOpen() && $this->ownerUserId !== null && $this->queue !== null && $this->mayReassign();
     }
 
     /** Whether the task is still open and its due time has passed. */
