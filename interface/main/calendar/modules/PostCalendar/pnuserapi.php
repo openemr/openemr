@@ -313,6 +313,7 @@ function postcalendar_userapi_buildView($args): string
         } else {
             $provinfo = $userService->getUsersForCalendar();
         }
+        $allProvinfo = $provinfo;
 
                 //EOS FACILITY FILTERING (CHEMED)
                 //==================================
@@ -555,6 +556,7 @@ function postcalendar_userapi_buildView($args): string
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
         $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
+        $allProvidersList = LegacyInputNarrowing::rowList($allProvinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
         $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
@@ -630,7 +632,7 @@ function postcalendar_userapi_buildView($args): string
             $renderData = $builder->buildMonthScreenRenderData(
                 $aEvents,
                 $providersList,
-                LegacyInputNarrowing::rowList($provinfo ?? null),
+                $allProvidersList,
                 LegacyInputNarrowing::rowList($facilitiesList),
                 $dateStr,
                 $shortDayNames,
@@ -684,7 +686,7 @@ function postcalendar_userapi_buildView($args): string
             $renderData = $builder->buildDayScreenRenderData(
                 $aEvents,
                 $providersList,
-                LegacyInputNarrowing::rowList($provinfo ?? null),
+                $allProvidersList,
                 LegacyInputNarrowing::rowList($facilitiesList),
                 LegacyInputNarrowing::timeRows($times),
                 $intervalInt,
@@ -747,7 +749,7 @@ function postcalendar_userapi_buildView($args): string
             $renderData = $builder->buildWeekScreenRenderData(
                 $aEvents,
                 $providersList,
-                LegacyInputNarrowing::rowList($provinfo ?? null),
+                $allProvidersList,
                 LegacyInputNarrowing::rowList($facilitiesList),
                 LegacyInputNarrowing::timeRows($times),
                 $intervalInt,
