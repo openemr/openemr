@@ -16,14 +16,18 @@
 
 // Set $sessionAllowWrite to true to prevent session concurrency issues during authorization related code
 $sessionAllowWrite = true;
+// A user held at MFA enrollment (force_mfa) is sent here, so this page must run while one is
+$allowedDuringMfaEnrollment = true;
 require_once('../globals.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -31,6 +35,10 @@ $userid = $session->get('authUserID');
 $action = $_REQUEST['action'];
 $user_name = getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
+// A held user has the page on its own, with no tab shell to return to (so no
+// top.restoreSession() either): Cancel and a finished registration sign them out.
+$heldForEnrollment = MfaEnrollmentGate::isHeld($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'));
+$logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
 
 ?>
 <html>
@@ -46,13 +54,12 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                 f.error.value = error;
             }
             f.action.value = step;
-            top.restoreSession();
+            if (typeof top.restoreSession === 'function') top.restoreSession();
             f.submit();
         }
 
         function docancel() {
-            var redirectUrl = 'mfa_registrations.php';
-            window.location.href = 'mfa_registrations.php';
+            window.location.href = window.top === window ? '../logout.php' : 'mfa_registrations.php';
         }
 
         $(function () {
@@ -219,8 +226,6 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                         } elseif ($action == 'reg3') {
                             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-                            echo "<script>\n";
-
                             // Verify that no TOTP method exists already
                             $row = privQuery(
                                 "SELECT COUNT(*) AS count FROM login_mfa_registrations WHERE " .
@@ -228,6 +233,8 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                                 [$userid]
                             );
 
+                            $alertMessage = null;
+                            $nextLocation = "window.location.href = 'mfa_registrations.php';";
                             $totpSecret = $session->get('totpSecret');
                             if (empty($row['count']) && $totpSecret) {
                                 $cryptoGen = ServiceContainer::getCrypto();
@@ -238,12 +245,19 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                                     [$userid, $cryptoGen->encryptForDatabase(is_string($totpSecret) ? $totpSecret : null)]
                                 );
                                 $session->remove('totpSecret');
+                                if ($heldForEnrollment) {
+                                    // Enrolled: sign in again, this time with the new factor.
+                                    MfaEnrollmentGate::release($session);
+                                    $alertMessage = xl('Multi-factor authentication is set up. Sign in again with your authenticator code.');
+                                    $nextLocation = 'top.location.href = ' . js_escape($logoutUrl) . ';';
+                                }
                             } else {
-                                echo " alert(" . xlj('TOTP Method already exists and is enabled. Try again.') . ");\n";
+                                $alertMessage = xl('TOTP Method already exists and is enabled. Try again.');
                             }
 
-                            echo "window.location.href = 'mfa_registrations.php';\n";
-                            echo "</script>\n";
+                            echo "<script>\n"
+                                . ($alertMessage === null ? '' : ' alert(' . js_escape($alertMessage) . ");\n")
+                                . $nextLocation . "\n</script>\n";
                         }
                         ?>
 

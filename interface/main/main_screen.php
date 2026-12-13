@@ -22,6 +22,8 @@
 $sessionAllowWrite = true;
 // This page checks the second factor, so auth.inc.php may resume a login held for it
 $resumesPendingMfaLogin = true;
+// It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
+$allowedDuringMfaEnrollment = true;
 require_once('../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
@@ -30,6 +32,7 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaChallengeUser;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Auth\U2fAnswer;
@@ -474,28 +477,25 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
 }
 
 // When the site requires MFA (force_mfa global), a user with no registered
-// second factor is sent to TOTP enrollment instead of their dashboard, the
-// same way an expired password is forced to the reset screen below. A user
-// who already has a second factor was challenged for it above.
-$mustEnrollMfa = false;
-if (OEGlobalsBag::getInstance()->getBoolean('force_mfa')) {
-    $mustEnrollMfa = (new MfaUtils($session->get('authUserID')))->mustEnrollMfa(true);
+// second factor is held at TOTP enrollment: auth.inc.php sends every other page
+// there until a factor is registered. A user who already has a second factor
+// was challenged for it above.
+if (
+    OEGlobalsBag::getInstance()->getBoolean('force_mfa')
+    && (new MfaUtils($session->get('authUserID')))->mustEnrollMfa(true)
+) {
+    MfaEnrollmentGate::hold($session);
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
+    exit();
 }
+MfaEnrollmentGate::release($session);
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
 // Set below when a patient opens in a new window; main.php shows it once.
 $session->remove('open_patient_tab');
 
-if ($mustEnrollMfa) {
-    // Only the enrollment tab opens, so the user sets up a second factor
-    // before reaching anything else. The next login then challenges for it.
-    $_tabs = [[
-        'notes' => "interface/usergroup/mfa_totp.php?action=reg1",
-        'id' => "adm",
-        "label" => xl("Set Up Multi-Factor Authentication"),
-    ]];
-} elseif ($is_expired) {
+if ($is_expired) {
     //display the php file containing the password expiration message.
     array_unshift($_tabs, [
         'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),

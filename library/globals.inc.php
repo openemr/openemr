@@ -2269,7 +2269,7 @@ $GLOBALS_METADATA = [
             xl('Require Multi-Factor Authentication for All Users'),
             'bool',                           // data type
             '0',                              // default OFF
-            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) is taken to the TOTP enrollment page instead of their dashboard, so every account ends up with MFA set up. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
+            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) can only reach the TOTP enrollment page until they register an authenticator app, and is then signed out to sign in again with it. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
         ],
 
         'portal_onetime_max_pin_attempts' => [

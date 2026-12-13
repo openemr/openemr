@@ -57,6 +57,8 @@ class WebLoginTotpFlowTest extends TestCase
     private array $blockedIpIds = [];
     /** Whether a test locked admin out, for tearDown to clear its failed-login counters. */
     private bool $resetsAdminLoginCounters = false;
+    /** Admin session that turned the force_mfa global on, for tearDown to turn it off. */
+    private ?Client $forceMfaAdmin = null;
 
     protected function setUp(): void
     {
@@ -77,6 +79,9 @@ class WebLoginTotpFlowTest extends TestCase
 
     protected function tearDown(): void
     {
+        if ($this->forceMfaAdmin instanceof Client) {
+            $this->setForceMfa($this->forceMfaAdmin, false);
+        }
         $admin = $this->adminHttp;
         if ($admin instanceof Client) {
             try {
@@ -152,6 +157,76 @@ class WebLoginTotpFlowTest extends TestCase
             '/token_main=[A-Za-z0-9]+/',
             $location,
             'Post-login redirect must carry a token_main — its absence means the session was not minted'
+        );
+    }
+
+    /**
+     * With the force_mfa global on, a user with no second factor is held at
+     * TOTP enrollment: every other page, the tab shell included, sends them
+     * there. Registering a factor releases them and signs them out, so the
+     * next login is challenged for it.
+     */
+    #[Test]
+    public function testForceMfaHoldsAnUnenrolledUserAtEnrollment(): void
+    {
+        // Turn force_mfa on from a session that signed in before it was on.
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->forceMfaAdmin = $settings;
+        $this->setForceMfa($settings, true);
+
+        $http = $this->buildHttp(allowRedirects: false);
+        $login = $this->signInWithoutMfa($http);
+        $this->assertSame(302, $login->getStatusCode(), 'Login without a factor should redirect');
+        $this->assertStringContainsString(
+            '/interface/usergroup/mfa_totp.php?action=reg1',
+            $login->getHeaderLine('Location'),
+            'With force_mfa on, a user with no factor should be sent to enrollment, not the tab shell'
+        );
+
+        foreach (['/interface/main/tabs/main.php', '/interface/main/finder/dynamic_finder.php'] as $page) {
+            $resp = $http->get($this->baseUrl . $page);
+            $this->assertSame(302, $resp->getStatusCode(), "{$page} should refuse a user held at enrollment");
+            $this->assertStringContainsString(
+                '/interface/usergroup/mfa_totp.php?action=reg1',
+                $resp->getHeaderLine('Location'),
+                "{$page} should send a user held at enrollment back to enrollment"
+            );
+        }
+
+        $reg1 = $http->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
+        $this->assertSame(200, $reg1->getStatusCode(), 'The enrollment page should open for a held user');
+        $reg2 = $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken((string) $reg1->getBody(), 'held reg1'),
+                'action' => 'reg2',
+                'clearPass' => 'pass',
+                'error' => '',
+            ],
+        ]);
+        $reg2Body = (string) $reg2->getBody();
+        $this->extractPlainSecret($reg2Body);
+        // From here admin has a factor: tearDown removes it.
+        $this->adminHttp = $settings;
+        $reg3 = $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken($reg2Body, 'held reg2'),
+                'action' => 'reg3',
+                'error' => '',
+            ],
+        ]);
+        // js_escape() writes the URL with escaped slashes.
+        $this->assertStringContainsString(
+            'logout.php',
+            (string) $reg3->getBody(),
+            'Registering while held should sign the user out to sign in again with the new factor'
+        );
+
+        $after = $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php');
+        $this->assertStringNotContainsString(
+            'mfa_totp.php',
+            $after->getHeaderLine('Location'),
+            'Registering a factor should release the user from enrollment'
         );
     }
 
@@ -644,6 +719,54 @@ class WebLoginTotpFlowTest extends TestCase
         $form = new Crawler((string) $resp->getBody());
         $this->assertGreaterThan(0, $form->filterXPath('//input[@name="totp"]')->count(), 'Login POST should render the TOTP challenge form');
         return $form;
+    }
+
+    /** Sign admin in on a site where admin has no second factor. */
+    private function signInWithoutMfa(Client $http): \Psr\Http\Message\ResponseInterface
+    {
+        $resp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertCount(
+            0,
+            (new Crawler((string) $resp->getBody()))->filterXPath('//input[@name="totp"]'),
+            'admin should have no second factor before this test'
+        );
+        return $resp;
+    }
+
+    /**
+     * Turn the force_mfa global on or off through the Globals page. The whole
+     * form is posted back as loaded, as a browser would: the page saves every
+     * global it is sent, so a partial post would clear the others.
+     */
+    private function setForceMfa(Client $admin, bool $on): void
+    {
+        $url = $this->baseUrl . '/interface/super/edit_globals.php';
+        $page = new Crawler((string) $admin->get($url)->getBody(), $url);
+        $checkbox = $page->filterXPath(
+            '//div[contains(@class, "form-group")]'
+                . '[div[normalize-space(.) = "Require Multi-Factor Authentication for All Users"]]'
+                . '//input[@type="checkbox"]'
+        );
+        self::assertCount(1, $checkbox, 'The Globals page should show the force_mfa checkbox');
+        $name = $checkbox->attr('name');
+        self::assertIsString($name);
+        $form = $page->filterXPath('//button[@name="form_save"]')->first()->form();
+        $field = $form[$name];
+        self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $field);
+        if ($on) {
+            $field->tick();
+        } else {
+            $field->untick();
+        }
+        $saved = $admin->post($form->getUri(), ['form_params' => $form->getPhpValues()]);
+        self::assertSame(200, $saved->getStatusCode(), 'Saving the Globals page should succeed');
     }
 
     /** The challenge id a challenge form echoes back with its answer. */
