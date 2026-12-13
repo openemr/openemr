@@ -67,6 +67,7 @@ use OpenEMR\Patient\Cards\CareTeamViewCard;
 use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\RecallCardRenderer;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
@@ -1821,7 +1822,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $bgColor = $colorSet1;
 
                         $past_appts = [];
-                        $recallArr = [];
 
                         $events = fetchNextXAppts($current_date2, $pid, $apptNum2 + $extraAppts, true);
 
@@ -1946,32 +1946,22 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $appts[] = $row;
                         }
 
-                        if ($resNotNull) {
-                            if (!OEGlobalsBag::getInstance()->getBoolean('disable_rcb')) {
-                                // Show Recall if one exists
-                                $query = sqlStatement("SELECT * FROM `medex_recalls` WHERE `r_pid` = ?", [(int)$pid]);
-                                $recallArr = [];
-                                $count2 = 0;
-                                while ($result2 = sqlFetchArray($query)) {
-                                    $recallArr[] = [
-                                        'date' => $result2['r_eventDate'],
-                                        'reason' => $result2['r_reason'],
-                                    ];
-                                    $count2++;
-                                }
-                                $id = "recall_ps_expand";
-                                $dispatchResult = $ed->dispatch(new CardRenderEvent('recall'), CardRenderEvent::EVENT_HANDLE);
-                                echo $twig->getTwig()->render('patient/card/recall.html.twig', [
-                                    'title' => xl('Recall'),
-                                    'id' => $id,
-                                    'initiallyCollapsed' => getUserSetting($id) == 0,
-                                    'recalls' => $recallArr,
-                                    'recallsAvailable' => ($count < 1 && empty($count2)) ? false : true,
-                                    'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                                    'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                                ]);
+                        $recallCard = new RecallCardRenderer(OEGlobalsBag::getInstance(), $ed, $twig);
+                        echo $recallCard->render($resNotNull, $count, static function (string $id) use ($pid): array {
+                            $query = sqlStatement("SELECT * FROM `medex_recalls` WHERE `r_pid` = ?", [(int)$pid]);
+                            $recalls = [];
+                            while ($row = sqlFetchArray($query)) {
+                                $recalls[] = [
+                                    'date' => $row['r_eventDate'],
+                                    'reason' => $row['r_reason'],
+                                ];
                             }
-                        }
+                            return [
+                                'title' => xl('Recall'),
+                                'initiallyCollapsed' => getUserSetting($id) == 0,
+                                'recalls' => $recalls,
+                            ];
+                        });
                     } // End of Appointments Widget.
 
                     /* Widget that shows recurrences for appointments. */
