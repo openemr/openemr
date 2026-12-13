@@ -38,7 +38,7 @@ final readonly class MarkdownCatalogRenderer
     }
 
     /**
-     * The whole catalog: header, index by event name, and one section per event class.
+     * The whole catalog: header, statistics, indexes by area and by event name, and one section per event class.
      */
     public function render(EventCatalog $catalog, CatalogNotes $notes): string
     {
@@ -70,7 +70,10 @@ final readonly class MarkdownCatalogRenderer
             'For each event: the class, the event names it is dispatched under (constant → string value), every place core dispatches it, the public API a listener can call, and the in-tree listeners that use it (useful as working examples).',
             '',
         ];
-        array_push($md, ...$this->index($events, $dispatchesByKey, $notes));
+        $rows = $this->indexRows($events, $dispatchesByKey, $notes);
+        array_push($md, ...$this->statistics($catalog, $events, $rows, $unmatched));
+        array_push($md, ...$this->areaIndex($rows));
+        array_push($md, ...$this->index($rows));
         array_push($md, ...$this->unmatchedSection($unmatched));
 
         $groups = [];
@@ -250,11 +253,14 @@ final readonly class MarkdownCatalogRenderer
     }
 
     /**
+     * One row per event-name constant, in class order: its value, the class that
+     * declares it, the sites that dispatch it, and the label for the Dispatched column.
+     *
      * @param array<string, ClassInfo>          $events
      * @param array<string, list<DispatchSite>> $dispatchesByKey
-     * @return list<string>
+     * @return list<IndexRow>
      */
-    private function index(array $events, array $dispatchesByKey, CatalogNotes $notes): array
+    private function indexRows(array $events, array $dispatchesByKey, CatalogNotes $notes): array
     {
         $rows = [];
         foreach ($events as $fqcn => $event) {
@@ -265,21 +271,124 @@ final readonly class MarkdownCatalogRenderer
                 $sites = $dispatchesByKey[$fqcn . '::' . $constant] ?? [];
                 $moduleCount = count(array_filter($sites, $this->inModule(...)));
                 $count = count($sites) - $moduleCount;
-                $label = match (true) {
-                    $count > 1 => $count . ' sites',
-                    $count === 1 => '1 site',
-                    isset($notes->dispatched[$fqcn]) => $notes->dispatched[$fqcn],
-                    $moduleCount > 0 => '**not by core** (in-tree module only)',
-                    default => '**not by core**',
+                [$status, $label] = match (true) {
+                    $count > 1 => [DispatchStatus::Core, $count . ' sites'],
+                    $count === 1 => [DispatchStatus::Core, '1 site'],
+                    isset($notes->dispatched[$fqcn]) => [DispatchStatus::Noted, $notes->dispatched[$fqcn]],
+                    $moduleCount > 0 => [DispatchStatus::ModuleOnly, '**not by core** (in-tree module only)'],
+                    default => [DispatchStatus::Nowhere, '**not by core**'],
                 };
-                $rows[] = [$value, $this->short($fqcn) . '::' . $constant, $this->anchor($fqcn), $label];
+                $rows[] = new IndexRow($value, $fqcn, $constant, $sites, $status, $label);
             }
         }
-        usort($rows, static fn(array $a, array $b): int => strcmp($a[0], $b[0]));
+        return $rows;
+    }
+
+    /**
+     * Counts of what the catalog covers, so a reader sees its size at a glance.
+     *
+     * @param array<string, ClassInfo> $events
+     * @param list<IndexRow>           $rows
+     * @param list<DispatchSite>       $unmatched
+     * @return list<string>
+     */
+    private function statistics(EventCatalog $catalog, array $events, array $rows, array $unmatched): array
+    {
+        $byStatus = static fn(DispatchStatus $status): int => count(array_filter(
+            $rows,
+            static fn(IndexRow $row): bool => $row->status === $status,
+        ));
+        $dispatches = $catalog->eventDispatches();
+        $moduleSites = count(array_filter($dispatches, $this->inModule(...)));
+        $moduleListeners = count(array_filter(
+            $catalog->listeners,
+            static fn(ListenerSite $listener): bool => str_starts_with($listener->site->file, 'interface/modules/'),
+        ));
+        $areas = array_unique(array_map($this->area(...), array_keys($events)));
+
+        $stats = [
+            'Event classes' => count($events),
+            'Areas' => count($areas),
+            'Event names (constants)' => count($rows),
+            '… dispatched by core' => $byStatus(DispatchStatus::Core),
+            '… dispatched only by an in-tree module' => $byStatus(DispatchStatus::ModuleOnly),
+            '… fired another way (see the class note)' => $byStatus(DispatchStatus::Noted),
+            '… not dispatched anywhere in the tree' => $byStatus(DispatchStatus::Nowhere),
+            'Event names with no constant' => count($unmatched),
+            'Dispatch sites in core' => count($dispatches) - $moduleSites,
+            'Dispatch sites in in-tree modules' => $moduleSites,
+            'Listeners in core' => count($catalog->listeners) - $moduleListeners,
+            'Listeners in in-tree modules' => $moduleListeners,
+        ];
+        $md = ['## Statistics', '', '| | Count |', '|---|---:|'];
+        foreach ($stats as $label => $count) {
+            $md[] = sprintf('| %s | %d |', $label, $count);
+        }
+        $md[] = '';
+        return $md;
+    }
+
+    /**
+     * The event names grouped by area, each area collapsed, with where core dispatches each one.
+     *
+     * @param list<IndexRow> $rows
+     * @return list<string>
+     */
+    private function areaIndex(array $rows): array
+    {
+        $byArea = [];
+        foreach ($rows as $row) {
+            $byArea[$this->area($row->fqcn)][] = $row;
+        }
+        ksort($byArea);
+
+        $md = [
+            '## Index by area',
+            '',
+            'Expand an area to see where each event name is dispatched. A site marked _(module)_ fires only when that module is installed.',
+            '',
+        ];
+        foreach ($byArea as $area => $areaRows) {
+            array_push(
+                $md,
+                sprintf('<details><summary><b>%s</b> (%d)</summary>', $area, count($areaRows)),
+                '',
+                '| Event name | Constant | Dispatched in |',
+                '|---|---|---|',
+            );
+            foreach ($areaRows as $row) {
+                $md[] = sprintf(
+                    '| `%s` | [`%s`](#%s) | %s |',
+                    $row->value,
+                    $this->short($row->fqcn) . '::' . $row->constant,
+                    $this->anchor($row->fqcn),
+                    $row->sites === [] ? $row->label : $this->siteList($row->sites),
+                );
+            }
+            array_push($md, '', '</details>', '');
+        }
+        return $md;
+    }
+
+    /**
+     * Every event name in alphabetical order, with a count of the places core dispatches it.
+     *
+     * @param list<IndexRow> $rows
+     * @return list<string>
+     */
+    private function index(array $rows): array
+    {
+        usort($rows, static fn(IndexRow $a, IndexRow $b): int => strcmp($a->value, $b->value));
 
         $md = ['## Index by event name', '', '| Event name (string) | Constant | Dispatched |', '|---|---|---|'];
-        foreach ($rows as [$value, $constant, $anchor, $label]) {
-            $md[] = sprintf('| `%s` | [`%s`](#%s) | %s |', $value, $constant, $anchor, $label);
+        foreach ($rows as $row) {
+            $md[] = sprintf(
+                '| `%s` | [`%s`](#%s) | %s |',
+                $row->value,
+                $this->short($row->fqcn) . '::' . $row->constant,
+                $this->anchor($row->fqcn),
+                $row->label,
+            );
         }
         $md[] = '';
         return $md;

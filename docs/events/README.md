@@ -20,6 +20,12 @@ php tools/event-catalog/bin/generate-event-catalog.php          # rewrite catalo
 php tools/event-catalog/bin/generate-event-catalog.php --check  # exit 1 if it is stale
 ```
 
+The generator runs only in a git checkout of the repository, not on an installed site.
+Release packages leave out `tools/`, its classes load only through `autoload-dev` (so a
+`composer install --no-dev` site can't find them), and it lists the files to scan with
+`git ls-files`. A site's own modules appear only if their code is tracked in the checkout
+it runs in. To see a site's events, read `catalog.md`; it describes the code, not the site.
+
 The [Refresh event catalog](../../.github/workflows/refresh-event-catalog.yml) workflow
 runs it on the first day of each quarter, and on demand, and opens a pull request when
 the catalog has changed.

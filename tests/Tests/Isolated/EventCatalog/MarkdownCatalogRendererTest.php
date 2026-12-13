@@ -54,6 +54,30 @@ final class MarkdownCatalogRendererTest extends TestCase
         PHP;
 
     /**
+     * The statistics count names by where they fire, and the area index lists each name's sites.
+     */
+    public function testRendersStatisticsAndAreaIndex(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/save.php' => self::SOURCE,
+            'interface/modules/custom_modules/acme/openemr.bootstrap.php' => self::MODULE_LISTENER,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString("## Statistics\n", $markdown);
+        self::assertStringContainsString('| Event classes | 1 |', $markdown);
+        self::assertStringContainsString('| Event names (constants) | 2 |', $markdown);
+        self::assertStringContainsString('| … dispatched by core | 1 |', $markdown);
+        self::assertStringContainsString('| … not dispatched anywhere in the tree | 1 |', $markdown);
+        self::assertStringContainsString('| Dispatch sites in core | 1 |', $markdown);
+        self::assertStringContainsString('| Listeners in in-tree modules | 1 |', $markdown);
+        self::assertStringContainsString('<details><summary><b>Widget</b> (2)</summary>', $markdown);
+        self::assertStringContainsString('| `widget.saved` | [`Widget\WidgetEvent::EVENT_SAVED`](#widgetwidgetevent) | [`src/Widget/save.php:19`](../../src/Widget/save.php#L19) `save()` |', $markdown);
+        self::assertLessThan(strpos($markdown, '## Index by event name'), strpos($markdown, '## Index by area'));
+    }
+
+    /**
      * The index, the class section, its note, dispatch table, API, and module listeners all render.
      */
     public function testRendersIndexSectionApiAndListeners(): void
