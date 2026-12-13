@@ -38,7 +38,7 @@ final readonly class MarkdownCatalogRenderer
     }
 
     /**
-     * The whole catalog: header, statistics, indexes by area and by event name, and one section per event class.
+     * The whole catalog: header, statistics, problems found, indexes by area and by event name, and one section per event class.
      */
     public function render(EventCatalog $catalog, CatalogNotes $notes): string
     {
@@ -72,6 +72,7 @@ final readonly class MarkdownCatalogRenderer
         ];
         $rows = $this->indexRows($events, $dispatchesByKey, $notes);
         array_push($md, ...$this->statistics($catalog, $events, $rows, $unmatched));
+        array_push($md, ...$this->problems($events, $rows, $listenersByKey, $notes));
         array_push($md, ...$this->areaIndex($rows));
         array_push($md, ...$this->index($rows));
         array_push($md, ...$this->unmatchedSection($unmatched));
@@ -325,6 +326,77 @@ final readonly class MarkdownCatalogRenderer
             $md[] = sprintf('| %s | %d |', $label, $count);
         }
         $md[] = '';
+        return $md;
+    }
+
+    /**
+     * What the catalog shows is wrong with the events: names nothing dispatches, names
+     * only a module fires, names dispatched with an object other than the class that
+     * declares them, and the problems the notes file records.
+     *
+     * @param array<string, ClassInfo>          $events
+     * @param list<IndexRow>                    $rows
+     * @param array<string, list<ListenerSite>> $listenersByKey
+     * @return list<string>
+     */
+    private function problems(array $events, array $rows, array $listenersByKey, CatalogNotes $notes): array
+    {
+        $name = fn(IndexRow $row): string => sprintf(
+            '`%s` ([`%s`](#%s))',
+            $row->value,
+            $this->short($row->fqcn) . '::' . $row->constant,
+            $this->anchor($row->fqcn),
+        );
+        $listened = static function (IndexRow $row) use ($listenersByKey): string {
+            $count = count($listenersByKey[$row->fqcn . '::' . $row->constant] ?? []);
+            return match (true) {
+                $count > 1 => sprintf(', though %d in-tree listeners wait for it', $count),
+                $count === 1 => ', though an in-tree listener waits for it',
+                default => '',
+            };
+        };
+
+        $nowhere = [];
+        $moduleOnly = [];
+        $wrongClass = [];
+        foreach ($rows as $row) {
+            if ($row->status === DispatchStatus::Nowhere) {
+                $nowhere[] = '- ' . $name($row) . $listened($row);
+            } elseif ($row->status === DispatchStatus::ModuleOnly) {
+                $moduleOnly[] = '- ' . $name($row) . $listened($row);
+            }
+            $payloads = [];
+            foreach ($row->sites as $dispatch) {
+                $class = $dispatch->eventClass;
+                if ($class !== null && !in_array($row->fqcn, $this->ancestry($class, $events), true)) {
+                    $payloads[$class][] = $dispatch;
+                }
+            }
+            foreach ($payloads as $class => $sites) {
+                $wrongClass[] = sprintf('- %s is dispatched as `%s` at %s', $name($row), $this->short($class), $this->siteList($sites));
+            }
+        }
+        $noted = [];
+        foreach ($notes->problems as $fqcn => $problem) {
+            $noted[] = sprintf('- [`%s`](#%s): %s', $this->short($fqcn), $this->anchor($fqcn), $problem);
+        }
+        if ($nowhere === [] && $moduleOnly === [] && $wrongClass === [] && $noted === []) {
+            return [];
+        }
+
+        $md = ['## Problems found', '', 'Found in the source when the catalog was generated. Fix them in core, not here; they drop off when the catalog is next regenerated.', ''];
+        $sections = [
+            'Event names nothing in the tree dispatches' => $nowhere,
+            'Event names only an in-tree module dispatches' => $moduleOnly,
+            'Dispatched with another object than the class that declares the name. A listener type-hinted to that class gets a `TypeError`.' => $wrongClass,
+            'Recorded in catalog-notes.yaml' => $noted,
+        ];
+        foreach ($sections as $heading => $items) {
+            if ($items !== []) {
+                array_push($md, sprintf('**%s** (%d)', $heading, count($items)), '', ...$items);
+                $md[] = '';
+            }
+        }
         return $md;
     }
 

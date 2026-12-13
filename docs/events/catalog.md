@@ -24,6 +24,36 @@ For each event: the class, the event names it is dispatched under (constant → 
 | Listeners in core | 32 |
 | Listeners in in-tree modules | 65 |
 
+## Problems found
+
+Found in the source when the catalog was generated. Fix them in core, not here; they drop off when the catalog is next regenerated.
+
+**Event names nothing in the tree dispatches** (6)
+
+- `button.render` ([`Encounter\EncounterButtonEvent::BUTTON_RENDER`](#encounterencounterbuttonevent))
+- `sendNotification.send` ([`Messaging\SendNotificationEvent::SEND_NOTIFICATION_BY_SERVICE`](#messagingsendnotificationevent)), though 2 in-tree listeners wait for it
+- `sendNotification.actions.render.universal` ([`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_UNIVERSAL`](#messagingsendnotificationevent))
+- `sendNotification.javascript.load.universal` ([`Messaging\SendNotificationEvent::JAVASCRIPT_LOAD_NOTIFICATION_UNIVERSAL`](#messagingsendnotificationevent))
+- `patientDemographics.render.javascript` ([`PatientDemographics\RenderPharmacySectionEvent::RENDER_JAVASCRIPT`](#patientdemographicsrenderpharmacysectionevent))
+- `dorn.gen_barcode` ([`Services\DornLabEvent::GEN_BARCODE`](#servicesdornlabevent))
+
+**Event names only an in-tree module dispatches** (1)
+
+- `sendNotification.service.universal.onetime` ([`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME`](#messagingsendnotificationevent)), though 2 in-tree listeners wait for it
+
+**Dispatched with another object than the class that declares the name. A listener type-hinted to that class gets a `TypeError`.** (4)
+
+- `documents.actions.render.fax.anchor` ([`PatientDocuments\PatientDocumentEvent::ACTIONS_RENDER_FAX_ANCHOR`](#patientdocumentspatientdocumentevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:51`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L51) `smarty_function_dispatchPatientDocumentEvent()`
+- `documents.javascript.fax.dialog` ([`PatientDocuments\PatientDocumentEvent::JAVASCRIPT_READY_FAX_DIALOG`](#patientdocumentspatientdocumentevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:49`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L49) `smarty_function_dispatchPatientDocumentEvent()`
+- `patientReport.actions.render.post` ([`PatientReport\PatientReportEvent::ACTIONS_RENDER_POST`](#patientreportpatientreportevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`interface/patient_file/report/patient_report.php:274`](../../interface/patient_file/report/patient_report.php#L274) `(file scope)`
+- `patientReport.javascript.load.post` ([`PatientReport\PatientReportEvent::JAVASCRIPT_READY_POST`](#patientreportpatientreportevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`interface/patient_file/report/patient_report.php:777`](../../interface/patient_file/report/patient_report.php#L777) `(file scope)`
+
+**Recorded in catalog-notes.yaml** (3)
+
+- [`Services\ServiceSaveEvent`](#servicesservicesaveevent): `service.save.pre` and `service.save.post` are shared by every service that saves through it, so each listener has to check `getService()`.
+- [`PatientPortal\RenderEvent`](#patientportalrenderevent): Twig fires these names with a plain `GenericEvent`, not this class, so a listener type-hinted to `RenderEvent` gets a `TypeError`.
+- [`Patient\PatientCreatedEvent`](#patientpatientcreatedevent): `getPatientData()` returns a different array depending on how the patient was created: the inserted fields from `PatientService`, or the whole `patient_data` row from the New Patient form.
+
 ## Index by area
 
 Expand an area to see where each event name is dispatched. A site marked _(module)_ fires only when that module is installed.
@@ -1297,6 +1327,8 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 ### Patient\\PatientCreatedEvent
 
 `OpenEMR\Events\Patient\PatientCreatedEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/Patient/PatientCreatedEvent.php:21`](../../src/Events/Patient/PatientCreatedEvent.php#L21)
+
+**Note:** Each new patient fires it once, from whichever path created them. `PatientService::databaseInsert()` (the API and services) passes the fields it inserted plus `id`. The chart's New Patient form inserts through `newPatientData()`, which fires nothing, so `new_patient_save.php` then calls `PatientCreatedEventNotifier::notify()` with the whole `patient_data` row. Read only keys that both carry, such as `pid`.
 
 | Constant | Name | Dispatched in |
 |---|---|---|

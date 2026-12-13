@@ -29,15 +29,17 @@ final readonly class CatalogNotes
     /**
      * @param array<string, string> $notes      FQCN => note
      * @param array<string, string> $dispatched FQCN => label for events core fires by other means
+     * @param array<string, string> $problems   FQCN => a problem the code can't show, listed under Problems found
      */
     public function __construct(
         public array $notes = [],
         public array $dispatched = [],
+        public array $problems = [],
     ) {
     }
 
     /**
-     * @throws \UnexpectedValueException when the file is not a map of FQCN => {note, dispatched?}
+     * @throws \UnexpectedValueException when the file is not a map of FQCN => {note, dispatched?, problem?}
      */
     public static function fromFile(string $path): self
     {
@@ -45,7 +47,7 @@ final readonly class CatalogNotes
     }
 
     /**
-     * @throws \UnexpectedValueException when the data is not a map of FQCN => {note, dispatched?}
+     * @throws \UnexpectedValueException when the data is not a map of FQCN => {note, dispatched?, problem?}
      */
     public static function fromArray(mixed $data): self
     {
@@ -57,6 +59,7 @@ final readonly class CatalogNotes
         }
         $notes = [];
         $dispatched = [];
+        $problems = [];
         foreach ($data as $class => $entry) {
             if (!is_string($class) || !is_array($entry)) {
                 throw new \UnexpectedValueException('Each catalog note must be a class name mapped to {note, dispatched}.');
@@ -69,7 +72,11 @@ final readonly class CatalogNotes
             if (is_string($label) && $label !== '') {
                 $dispatched[$class] = $label;
             }
+            $problem = $entry['problem'] ?? null;
+            if (is_string($problem) && $problem !== '') {
+                $problems[$class] = trim($problem);
+            }
         }
-        return new self($notes, $dispatched);
+        return new self($notes, $dispatched, $problems);
     }
 }

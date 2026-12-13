@@ -78,6 +78,39 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
+     * Problems found lists names nothing dispatches, names dispatched with another
+     * object than their class, and problems from the notes file.
+     */
+    public function testListsProblemsFound(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/generic.php' => <<<'PHP'
+                <?php
+                use OpenEMR\Events\Widget\WidgetEvent;
+                use Symfony\Component\EventDispatcher\GenericEvent;
+
+                $dispatcher->dispatch(new GenericEvent(), WidgetEvent::EVENT_SAVED);
+                PHP,
+            'interface/modules/custom_modules/acme/openemr.bootstrap.php' => <<<'PHP'
+                <?php
+                use OpenEMR\Events\Widget\WidgetEvent;
+
+                $eventDispatcher->addListener(WidgetEvent::EVENT_UNUSED, fn() => null);
+                PHP,
+        ]);
+        $notes = new CatalogNotes(problems: ['OpenEMR\Events\Widget\WidgetEvent' => 'Shared by every widget.']);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, $notes);
+
+        self::assertStringContainsString("## Problems found\n", $markdown);
+        self::assertStringContainsString("**Event names nothing in the tree dispatches** (1)\n\n- `widget.unused` ([`Widget\\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent)), though an in-tree listener waits for it\n", $markdown);
+        self::assertStringContainsString('- `widget.saved` ([`Widget\\WidgetEvent::EVENT_SAVED`](#widgetwidgetevent)) is dispatched as `Symfony\\Component\\EventDispatcher\\GenericEvent` at [`src/Widget/generic.php:5`]', $markdown);
+        self::assertStringNotContainsString('dispatched as `Widget\\WidgetEvent`', $markdown, 'The declaring class is not a problem.');
+        self::assertStringContainsString('- [`Widget\\WidgetEvent`](#widgetwidgetevent): Shared by every widget.', $markdown);
+    }
+
+    /**
      * The index, the class section, its note, dispatch table, API, and module listeners all render.
      */
     public function testRendersIndexSectionApiAndListeners(): void
@@ -278,12 +311,13 @@ final class MarkdownCatalogRendererTest extends TestCase
     public function testNotesFromArray(): void
     {
         $notes = CatalogNotes::fromArray([
-            'A\B' => ['note' => "  Spaced.\n", 'dispatched' => 'Twig'],
-            'C\D' => ['note' => ''],
+            'A\B' => ['note' => "  Spaced.\n", 'dispatched' => 'Twig', 'problem' => " Broken.\n"],
+            'C\D' => ['note' => '', 'problem' => ''],
         ]);
 
         self::assertSame(['A\B' => 'Spaced.'], $notes->notes);
         self::assertSame(['A\B' => 'Twig'], $notes->dispatched);
+        self::assertSame(['A\B' => 'Broken.'], $notes->problems);
         self::assertSame([], CatalogNotes::fromArray(null)->notes);
     }
 

@@ -9,6 +9,9 @@
 #   dispatched: optional; replaces "not by core" in the index for an event
 #               that core fires by other means (Twig, the browser). It is shown
 #               on every name of the class, so describe the class, not a count.
+#   problem:    optional; a problem the code can't show, listed under
+#               "Problems found". Names nothing dispatches, and names
+#               dispatched with another class's object, are found without it.
 
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
@@ -17,6 +20,9 @@
     `PatientIssuesService`, `SocialHistoryService` and `VitalsService` dispatch it through
     `ServiceEventTrait::dispatchSaveEvent()`.
     A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
+  problem: >-
+    `service.save.pre` and `service.save.post` are shared by every service that saves through it,
+    so each listener has to check `getService()`.
 
 'OpenEMR\Events\Services\ServiceDeleteEvent':
   note: Only `AppointmentService` dispatches it today. Check `$event->getService()` before acting.
@@ -38,6 +44,9 @@
     Dispatched from Twig, not PHP: `templates/portal/home.html.twig` calls
     `{{ fireEvent(eventNames.…) }}`, and `portal/home.php` maps the constants into `eventNames`.
     `fireEvent` passes a plain `GenericEvent` and captures whatever the listener echoes into the page.
+  problem: >-
+    Twig fires these names with a plain `GenericEvent`, not this class, so a listener type-hinted
+    to `RenderEvent` gets a `TypeError`.
 
 'OpenEMR\Events\Appointments\AppointmentJavascriptEventNames':
   dispatched: browser event
@@ -46,6 +55,17 @@
     fires on the appointment form when a patient is picked; listen with
     `addEventListener("openemr:appointment:patient:set", …)`. `event.detail` carries `form`, `pid`
     and the patient data.
+
+'OpenEMR\Events\Patient\PatientCreatedEvent':
+  note: >-
+    Each new patient fires it once, from whichever path created them. `PatientService::databaseInsert()`
+    (the API and services) passes the fields it inserted plus `id`. The chart's New Patient form
+    inserts through `newPatientData()`, which fires nothing, so `new_patient_save.php` then calls
+    `PatientCreatedEventNotifier::notify()` with the whole `patient_data` row. Read only keys that
+    both carry, such as `pid`.
+  problem: >-
+    `getPatientData()` returns a different array depending on how the patient was created: the
+    inserted fields from `PatientService`, or the whole `patient_data` row from the New Patient form.
 
 'OpenEMR\Events\Encounter\EncounterButtonEvent':
   note: Nothing in the tree dispatches it. Don't build on it; use `EncounterMenuEvent` instead.
