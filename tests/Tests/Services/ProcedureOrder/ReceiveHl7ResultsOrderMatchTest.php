@@ -529,6 +529,77 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function repeatedPatientGroupsDoNotShareAPid18Account(): void
+    {
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                placer: '0',
+                filler: 'FILL-SHARE-1',
+                patientAccount: 'ACCOUNT-A',
+            )
+            . $this->patientGroup(
+                'Secondaccession',
+                '19800202',
+                'F',
+                '120',
+                placer: '0',
+                filler: 'FILL-SHARE-2',
+                visitNumber: 'VISIT-B',
+            );
+
+        $this->receive($hl7);
+
+        $this->assertSame(
+            'ACCOUNT-A',
+            $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-SHARE-1'))['patient_account_number']
+        );
+        $this->assertSame(
+            'VISIT-B',
+            $this->orderRow($this->orderIdForFiller(self::SECOND_PUBPID, 'FILL-SHARE-2'))['patient_account_number'],
+            'An empty PID-18 must not leave the first patient account on the second order'
+        );
+    }
+
+    #[Test]
+    public function repeatedPatientGroupsDoNotShareAVisitNumber(): void
+    {
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                placer: '0',
+                filler: 'FILL-SHARE-3',
+                visitNumber: 'VISIT-A',
+            )
+            . $this->patientGroup(
+                'Secondaccession',
+                '19800202',
+                'F',
+                '120',
+                placer: '0',
+                filler: 'FILL-SHARE-4',
+                visitNumber: '',
+            );
+
+        $this->receive($hl7);
+
+        $this->assertSame(
+            'VISIT-A',
+            $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-SHARE-3'))['patient_account_number']
+        );
+        $this->assertNull(
+            $this->orderRow($this->orderIdForFiller(self::SECOND_PUBPID, 'FILL-SHARE-4'))['patient_account_number'],
+            'An empty PV1-19 must clear the first group visit number'
+        );
+    }
+
+    #[Test]
     public function patientAccountDoesNotCarryToTheNextMessageInABatch(): void
     {
         $firstMessage = $this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-BATCH-1', 'ACCOUNT-A');
@@ -662,7 +733,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         bool $pv1BeforePid = false,
     ): string {
         $pid = self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex, 18 => $patientAccount ?? ''], 20);
-        $pv1 = $visitNumber !== null && $visitNumber !== ''
+        $pv1 = $visitNumber !== null
             ? self::segment('PV1', [1 => '1', 19 => $visitNumber], 19)
             : null;
 

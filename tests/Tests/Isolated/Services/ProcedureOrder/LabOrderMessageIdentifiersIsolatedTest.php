@@ -71,6 +71,27 @@ class LabOrderMessageIdentifiersIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function anEmptyPid18ClearsThePreviousGroupsAccount(): void
+    {
+        $identifiers = LabOrderMessageIdentifiers::forMessage(true)
+            ->withPid18('ACCOUNT-1', '^')
+            ->withPid18('', '^');
+
+        $this->assertNull($identifiers->patientAccountNumber());
+    }
+
+    #[Test]
+    public function anEmptyPv119ClearsThePreviousGroupsVisit(): void
+    {
+        $identifiers = LabOrderMessageIdentifiers::forMessage(true)
+            ->withPv119('VISIT-1', '^')
+            ->withPv119('', '^');
+
+        $this->assertNull($identifiers->visitNumber());
+        $this->assertNull($identifiers->patientAccountNumber());
+    }
+
+    #[Test]
     public function theLastNonEmptyPid18Wins(): void
     {
         $identifiers = LabOrderMessageIdentifiers::forMessage(true)
