@@ -13,6 +13,7 @@
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Common\Translation\TranslationCache;
 use PHPUnit\Framework\TestCase;
 
 class EDI270Test extends TestCase
@@ -268,5 +269,36 @@ class EDI270Test extends TestCase
         $this->assertSame('S', EDI270::translateRelationship('self'));
         $this->assertSame('S', EDI270::translateRelationship('other'));
         $this->assertSame('S', EDI270::translateRelationship(''));
+    }
+
+    public function testRequestEligibilityReturnsAUserSafeErrorWhenTheEndpointIsInvalid(): void
+    {
+        $errorMessage = 'Unable to contact the eligibility service. Check the X12 partner configuration and try again.';
+        TranslationCache::set(xlLanguageId(), $errorMessage, $errorMessage);
+
+        $hadX12Info = array_key_exists('X12info', $GLOBALS);
+        $previousX12Info = $GLOBALS['X12info'] ?? null;
+        $GLOBALS['X12info'] = [
+            'id' => 1,
+            'x12_sftp_pass' => '',
+            'x12_sftp_login' => '',
+            'x12_sender_id' => 'SENDER01',
+            'x12_receiver_id' => 'RECEIVER01',
+            'x12_eligibility_endpoint' => '',
+        ];
+
+        try {
+            $result = EDI270::requestEligibility(1, 'ST*270~');
+        } finally {
+            if ($hadX12Info) {
+                $GLOBALS['X12info'] = $previousX12Info;
+            } else {
+                unset($GLOBALS['X12info']);
+            }
+        }
+
+        self::assertIsString($result);
+        self::assertStringStartsWith('Error:', $result);
+        self::assertStringContainsString('Unable to contact the eligibility service.', $result);
     }
 }
