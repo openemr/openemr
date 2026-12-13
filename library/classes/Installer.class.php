@@ -23,6 +23,7 @@ use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Installer\InstallerInterface;
 use OpenEMR\Common\Installer\SiteCopySource;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
@@ -701,7 +702,7 @@ class Installer implements InstallerInterface
 
     private function siteDirectoryExists(): bool
     {
-        return $this->fileExists($GLOBALS['OE_SITE_DIR']);
+        return $this->fileExists(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'));
     }
 
     public function validate_site_source(): bool
