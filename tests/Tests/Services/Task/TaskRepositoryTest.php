@@ -335,9 +335,10 @@ final class TaskRepositoryTest extends TestCase
         self::assertNotNull($nora);
         $norasOwn = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $nora->uuid]);
         $other = self::QUEUE . '_away';
-        QueryUtils::sqlStatementThrowException("INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Away queue', 99, 1)", [$other]);
-        QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$other, $this->otherUserId]);
+        // The cleanup covers the fixture's own inserts, so one that fails partway leaves nothing behind.
         try {
+            QueryUtils::sqlStatementThrowException("INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Away queue', 99, 1)", [$other]);
+            QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$other, $this->otherUserId]);
             $norasQueue = $this->task(['queue' => $other]);
             $inbox = fn(): array => array_values(array_intersect(
                 array_map(static fn($row): string => $row->uuid, $this->repository->tasks(new TaskFilter(), $this->admin, TaskAccess::everything(), $this->now, 500)->rows),
@@ -378,6 +379,17 @@ final class TaskRepositoryTest extends TestCase
             $this->repository->saveTemplate(new TaskTemplate($mine[0]->id, $title, 'Call with results', active: false));
             self::assertSame([], array_values(array_filter($this->repository->templates(), static fn(TaskTemplate $t): bool => $t->title === $title)));
             self::assertCount(1, array_filter($this->repository->templates(true), static fn(TaskTemplate $t): bool => $t->title === $title));
+
+            // An id that names no template is refused rather than reported saved.
+            $missing = QueryUtils::fetchSingleValue('SELECT COALESCE(MAX(id), 0) + 1000 AS id FROM task_template', 'id');
+            self::assertIsNumeric($missing);
+            $missing = intval($missing);
+            try {
+                $this->repository->saveTemplate(new TaskTemplate($missing, $title . ' 3', 'Call'));
+                self::fail('an id that names no template is refused');
+            } catch (\DomainException) {
+                self::assertSame([], array_filter($this->repository->templates(true), static fn(TaskTemplate $t): bool => $t->title === $title . ' 3'));
+            }
 
             $this->expectException(\DomainException::class);
             $this->repository->saveTemplate(new TaskTemplate(null, $title . ' 2', 'Call', queue: 'no_such_queue'));
@@ -453,6 +465,9 @@ final class TaskRepositoryTest extends TestCase
         self::assertSame([$mine], $this->shown(new TaskFilter(TaskScope::Mine)));
         self::assertEqualsCanonicalizing([$mine, $waiting, $theirs], $this->shown(new TaskFilter(TaskScope::Requested)), 'the admin asked for all three');
         self::assertEqualsCanonicalizing([$mine, $waiting, $theirs], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE)));
+        // Made by the admin for Nora's asking (a repeat's copy keeps the series' requester): Nora's, not the admin's.
+        $forNora = $this->task(['requester_type' => 'Practitioner', 'requester_uuid' => $other->uuid]);
+        self::assertNotContains($forNora, $this->shown(new TaskFilter(TaskScope::Requested)));
         $this->repository->setQueuesOf($this->admin->userId, []);
     }
 
@@ -732,19 +747,28 @@ final class TaskRepositoryTest extends TestCase
     {
         $third = self::QUEUE . '_3';
         $fourth = self::QUEUE . '_4';
-        foreach ([$third, $fourth] as $queue) {
-            QueryUtils::sqlStatementThrowException(
-                "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue', 99, 1)",
-                [$queue]
-            );
-        }
+        // The cleanup covers the fixture's own inserts, so one that fails partway leaves nothing behind.
         try {
+            foreach ([$third, $fourth] as $queue) {
+                QueryUtils::sqlStatementThrowException(
+                    "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue', 99, 1)",
+                    [$queue]
+                );
+            }
             $this->repository->saveQueueSetup(new TaskQueueSetup($fourth, '', [], 4, self::QUEUE));
             $this->repository->saveQueueSetup(new TaskQueueSetup($third, '', [], 4, $fourth));
             QueryUtils::sqlStatementThrowException("UPDATE list_options SET activity = 0 WHERE list_id = 'task_queue' AND option_id = ?", [$fourth]);
             try {
                 $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $third));
                 self::fail('a loop through a retired queue is refused');
+            } catch (\DomainException $e) {
+                self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
+            }
+            // Deleted from Lists, not only turned off: its saved setting still closes the loop.
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$fourth]);
+            try {
+                $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $third));
+                self::fail('a loop through a deleted queue is refused');
             } catch (\DomainException $e) {
                 self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
             }

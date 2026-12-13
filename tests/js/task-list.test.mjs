@@ -194,6 +194,44 @@ describe('task list', () => {
         expect(practiceToday(null)).toBeInstanceOf(Date);
     });
 
+    test('a redraw keeps Out of office typing and the new day, and an open panel\'s note survives its failed reload', async () => {
+        const note = `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note"></textarea></form>`;
+        const list = (today) => `<div id="task-list" data-today="${today}"><form><input type="hidden" name="action" value="coverage" />
+            <input type="date" name="starts" value="" /></form><table><tbody><tr data-task-row="${UUID}"></tr>
+            <tr class="collapse show" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}" data-loaded="1">${note}</div></td></tr></tbody></table></div>`;
+        document.body.innerHTML = list('2026-12-12');
+        const root = document.getElementById('task-list');
+        root.querySelector('[name="starts"]').value = '2026-12-20';
+        root.querySelector('textarea').value = 'Unsent';
+        const win = fakeWindow();
+        win.fetch.mockResolvedValueOnce({ ok: false, status: 500, text: () => Promise.resolve('') });
+
+        swapIn(root, list('2026-12-13'), win);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(root.querySelector('[name="starts"]').value).toBe('2026-12-20');
+        expect(root.dataset.today).toBe('2026-12-13');
+
+        // The reload failed; the next open still gets the note.
+        const body = root.querySelector('[data-task-detail-body]');
+        win.fetch.mockResolvedValueOnce(fragment(note));
+        await openDetail(root, body, UUID, win);
+        expect(body.querySelector('textarea').value).toBe('Unsent');
+    });
+
+    test('while a bulk change is on its way, the rows it names and Check them all are locked', () => {
+        document.body.innerHTML = `<div id="task-list"><form id="task-bulk" data-task-bulk><input type="hidden" name="action" value="bulk" />
+            <button type="submit">Apply</button></form><input type="checkbox" data-task-check-all />
+            <input type="checkbox" data-task-check form="task-bulk" value="a" /><form><textarea name="note"></textarea></form></div>`;
+        const root = document.getElementById('task-list');
+        const release = holdButtons(root, root.querySelector('[data-task-bulk]'));
+        expect(root.querySelector('[data-task-check]').disabled).toBe(true);
+        expect(root.querySelector('[data-task-check-all]').disabled).toBe(true);
+        expect(root.querySelector('textarea').readOnly).toBe(false);
+        release();
+        expect(root.querySelector('[data-task-check]').disabled).toBe(false);
+        expect(root.querySelector('[data-task-check-all]').disabled).toBe(false);
+    });
+
     test('a redraw keeps open the page forms that were open, and holds a closed panel\'s typing until it loads again', async () => {
         const note = (text) => `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">${text}</textarea></form>`;
         const list = (body) => `<div id="task-list"><button data-target="#task-my-queues" aria-expanded="false"></button>

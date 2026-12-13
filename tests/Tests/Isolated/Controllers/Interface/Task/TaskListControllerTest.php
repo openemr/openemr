@@ -390,6 +390,22 @@ final class TaskListControllerTest extends TestCase
         self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => "2027-01\0-30", 'tasks' => [self::TASK . ':2']]), $this->me));
     }
 
+    /** A change the database rolls back (a lock wait) skips that task, and the batch goes on to the rest. */
+    #[Test]
+    public function aRolledBackBulkChangeSkipsItsTaskAndTheBatchGoesOn(): void
+    {
+        $other = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+        $this->commands->expects(self::exactly(2))->method('act')
+            ->willReturnCallback(static function (string $uuid): TaskWriteOutcome {
+                if ($uuid === self::TASK) {
+                    throw new SqlQueryException(sqlStatement: 'UPDATE', message: 'Lock wait timeout exceeded');
+                }
+                return TaskWriteOutcome::Done;
+            });
+
+        self::assertSame(['done' => 1, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'complete', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
+    }
+
     /** A read mark that fails to save (a lock wait) skips that task, and the batch goes on to the rest. */
     #[Test]
     public function aFailedReadMarkSkipsItsTaskAndTheBatchGoesOn(): void

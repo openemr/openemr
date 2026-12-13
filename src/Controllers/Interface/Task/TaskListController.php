@@ -241,24 +241,14 @@ final readonly class TaskListController
         $done = 0;
         foreach ($items as $uuid => $version) {
             $uuid = (string)$uuid;
-            $outcome = match ($post->getString('op')) {
-                'take' => $this->commands->act($uuid, TaskAction::Accept, $actor, $this->access, $version, null),
-                'complete' => $this->commands->act($uuid, TaskAction::Complete, $actor, $this->access, $version, null),
-                'putback' => $this->commands->putBack($uuid, $actor, $this->access, $version),
-                'snooze' => $until === null ? TaskWriteOutcome::NotAllowed : $this->commands->snooze($uuid, $until, $actor, $this->access, $version, $reason),
-                'assign' => $this->commands->assign(
-                    $uuid,
-                    self::positiveInt($post->getString('owner')),
-                    self::optional($post->getString('queue')),
-                    $actor,
-                    $this->access,
-                    $version,
-                    $reason
-                ),
-                'seen' => $this->markSeen($uuid, $actor, true, $version),
-                'unseen' => $this->markSeen($uuid, $actor, false),
-                default => TaskWriteOutcome::NotAllowed,
-            };
+            try {
+                $outcome = $this->bulkOne($post, $uuid, $version, $until, $reason, $actor);
+            } catch (SqlQueryException $e) {
+                // A write the database rolled back (a lock wait, say) leaves that task as it was; it is
+                // counted as skipped and the batch goes on, so the totals still come back.
+                $this->logger->warning('Tasks: a bulk change to a task was not saved', ['task' => $uuid, 'exception' => $e]);
+                $outcome = TaskWriteOutcome::Conflict;
+            }
             if ($outcome === TaskWriteOutcome::Done) {
                 $done++;
                 // A change the user made is one they've seen (the version the list showed); marking
@@ -269,6 +259,33 @@ final readonly class TaskListController
             }
         }
         return ['done' => $done, 'skipped' => count($items) - $done + $over];
+    }
+
+    /**
+     * One task's part of a bulk change, at the version the list showed.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     */
+    private function bulkOne(InputBag $post, string $uuid, int $version, ?\DateTimeImmutable $until, string $reason, TaskActor $actor): TaskWriteOutcome
+    {
+        return match ($post->getString('op')) {
+            'take' => $this->commands->act($uuid, TaskAction::Accept, $actor, $this->access, $version, null),
+            'complete' => $this->commands->act($uuid, TaskAction::Complete, $actor, $this->access, $version, null),
+            'putback' => $this->commands->putBack($uuid, $actor, $this->access, $version),
+            'snooze' => $until === null ? TaskWriteOutcome::NotAllowed : $this->commands->snooze($uuid, $until, $actor, $this->access, $version, $reason),
+            'assign' => $this->commands->assign(
+                $uuid,
+                self::positiveInt($post->getString('owner')),
+                self::optional($post->getString('queue')),
+                $actor,
+                $this->access,
+                $version,
+                $reason
+            ),
+            'seen' => $this->markSeen($uuid, $actor, true, $version),
+            'unseen' => $this->markSeen($uuid, $actor, false),
+            default => TaskWriteOutcome::NotAllowed,
+        };
     }
 
     /**

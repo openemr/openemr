@@ -202,7 +202,7 @@ function clearNew(root, uuid) {
  * queues the person works. None carries a task's version, so nothing kept can land on a newer
  * version of a task than the one it was typed against.
  */
-const KEPT_FORMS = ['create', 'note', 'queues'];
+const KEPT_FORMS = ['create', 'note', 'queues', 'coverage'];
 
 /**
  * What has been typed, chosen or ticked and not sent in the forms a redraw keeps (all but the one
@@ -576,13 +576,16 @@ export function swapIn(root, html, win, closing = [], options = {}) {
     const drafts = draftsOf(root, options.sent || null);
     const scroll = win.scrollY || 0;
     root.dataset.csrf = fresh.dataset.csrf || root.dataset.csrf;
+    // The practice's today too: a list redrawn past midnight counts its shortcuts from the new day.
+    root.dataset.today = fresh.dataset.today || root.dataset.today || '';
     destroySelects(root, win);
     root.replaceChildren(...fresh.childNodes);
     applyDrafts(root, drafts);
-    // A closed panel's typing waits for the panel to load again.
+    // A panel's typing waits until a panel for its task has it: the redraw's reload, or, when the
+    // panel is closed or that reload fails, the next open.
     drafts.fields.forEach((draft) => {
         const uuid = draft.form.split('|')[1] || '';
-        if (uuid !== '' && !open.includes(uuid)) {
+        if (uuid !== '') {
             const kept = heldDrafts.get(uuid) || [];
             heldDrafts.set(uuid, [...kept.filter((k) => k.form !== draft.form || k.name !== draft.name), draft]);
         }
@@ -607,7 +610,7 @@ export function swapIn(root, html, win, closing = [], options = {}) {
                     if (!loaded || !isCurrent(root, body, uuid)) {
                         return;
                     }
-                    applyDrafts(body, drafts);
+                    takeHeldDrafts(body, uuid);
                     enhanceSelects(body, win);
                 });
             }
@@ -705,9 +708,14 @@ export function holdButtons(root, sent = null) {
     // Read-only rather than disabled, for typed fields: a disabled field's focus is lost. Checkboxes,
     // radio buttons and lists ignore read-only, so they are disabled.
     const ticked = 'input[type="checkbox"], input[type="radio"]';
-    const frozen = sent ? [...sent.querySelectorAll('input:not([type="hidden"]), textarea')]
-        .filter((field) => !field.matches(ticked) && !field.readOnly && !field.disabled) : [];
-    const locked = sent ? [...sent.querySelectorAll('select, ' + ticked)].filter((field) => !field.disabled) : [];
+    // The form's own fields, which include those outside it that name it (the rows' checkboxes name
+    // the bulk form); and while a bulk change is on its way, Check them all too.
+    const fields = sent ? [...sent.elements].filter((field) => field.matches('input:not([type="hidden"]), textarea, select')) : [];
+    if (sent && sent.matches('[data-task-bulk]')) {
+        fields.push(...root.querySelectorAll('[data-task-check-all]'));
+    }
+    const frozen = fields.filter((field) => field.matches('input, textarea') && !field.matches(ticked) && !field.readOnly && !field.disabled);
+    const locked = fields.filter((field) => field.matches('select, ' + ticked) && !field.disabled);
     frozen.forEach((field) => {
         field.readOnly = true;
     });

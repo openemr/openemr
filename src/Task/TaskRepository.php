@@ -324,6 +324,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             $template->recurrence?->value,
             $template->active ? 1 : 0,
         ];
+        // An id that names no template is refused, not an UPDATE that matches nothing reported saved.
+        if ($template->id !== null && !is_numeric(QueryUtils::fetchSingleValue('SELECT id FROM task_template WHERE id = ?', 'id', [$template->id]))) {
+            throw new \DomainException('There is no task template ' . $template->id);
+        }
         if ($template->id === null) {
             QueryUtils::sqlInsert(
                 'INSERT INTO task_template (title, description, priority, queue, due_days, recurrence, active) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -493,9 +497,15 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         $ownerNames = self::ownerNames(array_values($owners));
         $queues = $this->queueTitles();
+        // A queue renamed only in case (Lab to lab) is the same queue to the database's comparison,
+        // which the list's join uses; the history finds it the same way. A deleted one shows its id.
+        $folded = [];
+        foreach ($queues as $id => $title) {
+            $folded[mb_strtolower((string)$id)] ??= $title;
+        }
         $show = static fn(string $kind, ?string $value): ?string => $value === null ? null : match ($kind) {
             'owner' => $ownerNames[$value] ?? $value,
-            'queue' => $queues[$value] ?? $value,
+            'queue' => $queues[$value] ?? $folded[mb_strtolower($value)] ?? $value,
             default => $value,
         };
         $entries = [];
@@ -701,7 +711,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         // old members. The snapshot needs REPEATABLE READ, asked for as TaskService::search() does,
         // since a site can set the server's default to READ COMMITTED.
         QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ', [], true);
-        [$memberRows, $settingRows] = QueryUtils::inTransaction(static fn(): array => [
+        // The queues themselves are read in the same snapshot: a rename between would show a queue
+        // with none of its members or wait, which saving the form unchanged would then store.
+        [$memberRows, $settingRows, $queues] = QueryUtils::inTransaction(fn(): array => [
             QueryUtils::fetchRecords(
                 <<<'SQL'
                     SELECT
@@ -733,6 +745,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                     SQL,
                 [self::QUEUE_LIST, self::QUEUE_LIST]
             ),
+            $this->queues(),
         ]);
         $members = [];
         foreach ($memberRows as $record) {
@@ -746,7 +759,6 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 $settings[$record['queue']] = $record;
             }
         }
-        $queues = $this->queues();
         $setups = [];
         foreach ($queues as $queue => $title) {
             // PHP keeps an id such as '123' as an integer key.
@@ -779,15 +791,16 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         // Each stored id is matched to its queue by the database, as the sweep's joins match it, so a
         // queue renamed from Café to Cafe (where the collation ignores accents) is still the same
         // queue here. Retired queues' settings count too: the sweep skips them, but turning a queue
-        // back on in Lists would bring a loop through it back with it.
+        // back on in Lists would bring a loop through it back with it. So do a deleted queue's, by
+        // their stored ids: adding the queue back to Lists would do the same.
         $records = QueryUtils::fetchRecords(
             <<<'SQL'
                 SELECT
-                    lo.option_id AS queue,
-                    eq.option_id AS escalate_to
+                    COALESCE(lo.option_id, s.queue) AS queue,
+                    COALESCE(eq.option_id, s.escalate_to) AS escalate_to
                 FROM task_queue_setting AS s
-                INNER JOIN list_options AS lo ON lo.list_id = ? AND s.queue = lo.option_id
-                INNER JOIN list_options AS eq ON eq.list_id = ? AND s.escalate_to = eq.option_id
+                LEFT JOIN list_options AS lo ON lo.list_id = ? AND s.queue = lo.option_id
+                LEFT JOIN list_options AS eq ON eq.list_id = ? AND s.escalate_to = eq.option_id
                 WHERE s.escalate_after_hours IS NOT NULL
                 SQL,
             [self::QUEUE_LIST, self::QUEUE_LIST]
@@ -1089,9 +1102,11 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 array_push($binds, $me, $nowValue);
                 break;
             case TaskScope::Requested:
-                $clauses[] = "(t.created_by = ? OR (t.requester_type = 'Practitioner' AND t.requester_uuid = ?))";
-                $binds[] = $actor->userId;
+                // Who asked is the task's requester; its creator counts only for a task with none (one an
+                // API client made). A repeat's copy keeps the series' requester, whoever made the copy.
+                $clauses[] = "((t.requester_type = 'Practitioner' AND t.requester_uuid = ?) OR (t.requester_uuid IS NULL AND t.created_by = ?))";
                 $binds[] = $me;
+                $binds[] = $actor->userId;
                 break;
             case TaskScope::All:
                 break;
