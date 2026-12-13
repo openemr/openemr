@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Generate OFX statements from billing records.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
@@ -21,31 +29,34 @@ class OFX
 
     public function get_OFX(): string
     {
-        $string = $this->_ofx_header() . "\n";
+        if (!is_array($this->billing_array) || $this->billing_array === []) {
+            throw new \InvalidArgumentException("Cannot generate OFX without billing records.");
+        }
+
+        $date_start = $this->formatBillDate($this->billing_array[0]['bill_date'] ?? null);
+        $date_end = $date_start;
         $trns = [];
         $sum = 0.00;
-        $date_start = date("YmdHis", strtotime((string) $this->billing_array[0]['bill_date']));
-        $date_end = date("YmdHis", strtotime((string) $this->billing_array[0]['bill_date']));
         foreach ($this->billing_array as $bill) {
             $key = $bill['pid'] . "-" . $bill['encounter'];
             if ($bill['code_type'] != "ICD9" && $bill['code_type'] != "COPAY") {
+                $formattedDate = $this->formatBillDate($bill['bill_date'] ?? null);
                 $trns[$key]['amount'] += $bill['fee'];
-                $trns[$key]['date'] = $bill['bill_date'];
+                $trns[$key]['date'] = $formattedDate;
                 $trns[$key]['memo'] .= $bill['code'] . " ";
                 $trns[$key]['payeeid'] = $bill['pid'];
                 $trns[$key]['name'] = $bill['name'];
-                if ($date_start > date("YmdHis", strtotime((string) $trns[$key]['date']))) {
-                    //echo "\nsd: $date_start < " . date("YmdHis",strtotime($trn[$key]['date'])) . "\n";
-                    $date_start = date("YmdHis", strtotime((string) $trns[$key]['date']));
+                if ($date_start > $formattedDate) {
+                    $date_start = $formattedDate;
                 }
 
-                if ($date_end < date("YmdHis", strtotime((string) $trns[$key]['date']))) {
-                    //echo "\ned: $date_end < " . date("YmdHis",strtotime($trn[$key]['date'])) . "\n";
-                    $date_end = date("YmdHis", strtotime((string) $trns[$key]['date']));
+                if ($date_end < $formattedDate) {
+                    $date_end = $formattedDate;
                 }
             }
         }
 
+        $string = $this->_ofx_header() . "\n";
         if (!empty($date_start) && !empty($date_end)) {
             $string .= "<DTSTART>" . $date_start . "\n";
             $string .= "<DTEND>" . $date_end . "\n";
@@ -54,7 +65,7 @@ class OFX
         foreach ($trns as $key => $trn) {
             $string .= "<STMTTRN>\n";
             $string .= "<TRNTYPE>CREDIT\n";
-            $string .= "<DTPOSTED>" . date("YmdHis", strtotime((string) $trn['date'])) . "\n";
+            $string .= "<DTPOSTED>" . $trn['date'] . "\n";
             $string .= "<TRNAMT>" . sprintf("%0.2f", $trn['amount']) . "\n";
             $string .= "<FITID>" . $key . "\n";
             $string .= "<NAME>" . $trn['name'] . "\n";
@@ -67,6 +78,15 @@ class OFX
 
         $string .= $this->_ofx_footer($sum);
         return $string;
+    }
+
+    private function formatBillDate(mixed $billDate): string
+    {
+        if (!is_string($billDate) || ($timestamp = strtotime($billDate)) === false) {
+            throw new \InvalidArgumentException("Cannot generate OFX with an invalid bill date.");
+        }
+
+        return date("YmdHis", $timestamp);
     }
 
     public function _ofx_header(): string
