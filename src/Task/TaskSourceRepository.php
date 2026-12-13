@@ -81,7 +81,8 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 SELECT 1 FROM task AS t
                 WHERE
                     t.source = CONCAT(
-                        IF(r.type = 'fhir-write', 'app-request:', 'portal-request:'), r.id
+                        IF(r.type = 'fhir-write', 'app-request:', 'portal-request:'),
+                        r.id
                     )
             )
         ORDER BY r.id
