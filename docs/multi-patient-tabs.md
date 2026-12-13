@@ -197,17 +197,24 @@ session (the login page can no longer expire the old cookie from JavaScript;
   in a patient tab; a Patient Finder row click opened Wanda in a second; a
   third patient was refused with "You already have the most patients open
   that you can (2). Close a patient to open another." and nothing changed.
-
 - Window lock (checked while `prevent_browser_refresh` still existed, set to 1
-  so a second `main.php` load was allowed): a second window of the same login locked with "OpenEMR is
-  already open in another window"; "Use OpenEMR in this window" made it the
+  so a second `main.php` load was allowed): a second window of the same login
+  locked with "OpenEMR is already open in another window"; "Use OpenEMR in this window" made it the
   window in use and locked the first ("now in use in another window").
   The lock texts showed empty at first because `xl()` returns '' until
   i18next has loaded; they now fall back to English and are re-filled once
   translations load.
+- Refresh (2026-12-12, after `prevent_browser_refresh` was retired, with its
+  old row still at 2 in the database): the reload shortcuts are cancelled in
+  the main window and inside a patient's frame, other keys and pages outside
+  the main window are untouched; a second window locks instead of logging the
+  session out, and the first window's session stays alive. Chrome under
+  WebDriver ignores reload keys even on unguarded pages, so a real F5 being
+  blocked still needs a check by hand.
+- Screenshots posted to the PR (comment of 2026-12-12; images on the fork
+  branch `pr-16162-screenshots`).
 
 ## Prototype design notes
-
 
 - **Chart tabs are an explicit list** (`pat`, `enc`, `ens`, `rev`, `pop`, and
   Flow Board `flb_pat_*`); every other tab is shared. The plan's "patient-owned
@@ -220,7 +227,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
   followed by the server: an open patient's tab becomes active, otherwise a
   new tab opens when under the max; at the max the active tab is repointed
   (the pid is already set, so the server can't refuse). The client follows
-  (`followPatientChange()`).
+  (`followPatientChange()`). **The repoint is a wrong-patient bug**, see
+  "Review feedback" below.
 - **Untagged requests pass the guard.** Dialog iframes (`dlgopen`) sit in the
   main window, not in a tab, so they are untagged; so are popups.
 - **`clearPatient()` / `unset_pid` race**: a page that clears the patient and
@@ -231,6 +239,99 @@ session (the login page can no longer expire the old cookie from JavaScript;
   session (the login page can no longer expire the httponly cookie from JS).
 - `main_screen.php` still accepts the old new-window post (`patientID`);
   nothing in core sends it any more.
+
+## Review feedback (sjpadgett, 2026-12-12)
+
+A colleague's concept review of the prototype (UX/UI, feasibility, other
+EHRs). It agrees with the core design: one session holding the open patient
+tabs, enforced on the server. Points and our analysis, checked against the
+code:
+
+### Other EHRs and the evidence (from the review)
+
+- Epic: one workspace tab per patient, the site sets the max (4 is common).
+  CPRS: one patient per instance, CCOW link icon. NextGen Office and
+  athenaOne: browser tabs, with published wrong-patient save problems
+  (a save went to whichever patient was current); both discourage it.
+- Capping open records did not reduce wrong-patient orders (Adelman 2019
+  JAMA, 1 vs 4 open; similar 2↔4 studies); the review says the 2024 ONC
+  SAFER Patient Identification guide dropped its limit recommendation. So a
+  default of 4 that sites can change is fine.
+- What did help: re-entering patient identifiers before an order (Adelman
+  2013, OR 0.60; a confirm prompt OR 0.84), and a patient photo (review cites
+  Salmasian 2020, about 28% lower odds).
+- Not yet checked by us: the photo figure and the SAFER claim (sources were
+  behind bot checks). Check before citing.
+- FHIRcast's multi-tab guidance uses nearly the same model (several contexts
+  open, one current, switching away is not closing). Worth noting in the PR
+  description.
+
+### Bugs confirmed
+
+- **At-the-max repoint can write to the wrong patient.** When a page sets the
+  pid itself at the max, the server repoints the active patient tab to the
+  new patient. The active tab's other open chart tabs (e.g. an encounter
+  form with unsaved work) keep its tab ID, so the guard lets their saves
+  through to the new patient. (The review placed the risk in the parked tabs;
+  those belong to other tab IDs and are not affected.) Proposed fix: never
+  repoint a tab to another patient; in this fallback open a new tab even one
+  over the max and tell the user to close a patient. User-initiated opens
+  still enforce the max.
+- **Similar-name check is narrower than its comment.** `markSimilarNames()`
+  compares last names only; the comment also claims first and last initial
+  plus birth year. Widen: same DOB, initials plus birth year, a sound-alike
+  last name (Smith/Smyth).
+- **Red and green markers** (`#c2185b`, `#2e7d32` in
+  `css_patient_tabs.css`) are close to the alert and OK colours used in the
+  chart. Swap for blues, purples, teals and ambers.
+
+### Agreed, cheap
+
+- Carry the patient's colour and shape into the name in the patient bar, not
+  only the edge bar.
+- Show a refused (409) save: mark the patient tab "not saved, switch back"
+  until the hidden-tab saving phase exists.
+- Tag `dlgopen` dialogs with the patient tab of the frame that opened them;
+  covers most chart writes before any fail-closed work. Watch non-modal
+  draggable dialogs left open across a switch.
+- Replace `alert()`/`confirm()` with modals. The at-the-max modal could list
+  the open patients with a Close button each (still the user's choice, so
+  within decision 4).
+- Use the patient photo in the bar (the avatar slot exists); offer to add one
+  when missing.
+- Check memory with 4+ parked patients (encounter forms are heavy) on a
+  low-end PC before recommending a higher max.
+
+### Needs Brady's decision
+
+1. **Dual monitors.** Clinics often keep Calendar or Flow Board on a second
+   monitor as a second window of the same login; the single-window lock
+   ends that. Review's proposal: allow secondary windows that never hold a
+   patient (Calendar, Flow Board, Messages, Reports, Finder). Opening a
+   patient there sends `openPatientTab()` to the main window over the same
+   `BroadcastChannel` and brings it forward. Server rule becomes "only the
+   main window may send patient-tagged requests or change the pid". Still
+   one visible patient. Our view: sound and doable; the main work is the
+   server refusing a pid change from a secondary window (pages that set the
+   pid themselves).
+2. **Screen space.** With 3 patients at 1500px the tab row already cuts off
+   Message Center (screenshot 4). Options: shrink inactive patient tabs as
+   the row fills (full name → last name → marker and initials, "+N"
+   overflow); move the patient tabs into the patient bar as compact chips;
+   collapse shared tabs into a dropdown; an optional vertical rail; keep
+   "recent patients" separate from "open patients". Our suggestion: try
+   shrinking first, chips if not enough.
+3. **Re-confirm the patient before high-risk writes** (orders, eRx, signing)
+   when more than one patient is open, behind a global, off by default. Fits
+   the later phase.
+
+### Suggested order
+
+1. Wrong-patient repoint fix.
+2. Tag dialogs.
+3. Quick visual fixes: palette, name in the bar, similar-name check.
+4. Visible 409, modals.
+5. Screen space and dual monitors once decided.
 
 ## Next phase (after the tabs prototype): saving from hidden patient tabs
 
@@ -251,8 +352,8 @@ patient, and a decision on whether reads are allowed the same way.
 
 - Which existing tabs are global vs patient-owned (needs a full list of menu
   entries and `navigateTab` callers).
-- Whether `gbl_pt_open_new_window` = off should simply mean max 1.
 - Fail-closed for untagged patient-scoped writes: how to get coverage first
   (CSRF token bound to the tab is one option).
 - Coordinate with David Eschelbacher, author of the current patient bar /
   new-window UI.
+- Dual monitors and screen space (see "Review feedback").
