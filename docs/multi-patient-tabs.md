@@ -96,6 +96,13 @@ would break untagged legacy code); programmatic `form.submit()` does not fire
 the submit event, so those posts are untagged. Later phases should move to
 fail-closed for patient-scoped writes.
 
+Note (Brady, 2026-12-13): OpenEMR does many GETs that change data (delete
+links, `set_pid`, mode parameters), so a check that only covers POSTs, or
+that lets page loads through because they "only read", is not enough. Plain
+page loads (links, `location.href`, an iframe's `src`), `window.open`
+popups and `sendBeacon` carry no tag today. See "Plan: no wrong-patient
+writes" below.
+
 ### Client: UI
 
 ```
@@ -125,8 +132,12 @@ fail-closed for patient-scoped writes.
 - "Not saved" icon on a patient tab whose save was refused while hidden.
 - At the max, the limit modal (the one modal): lists the open patients, each
   with a Close button.
-- Tab ownership: a tab opened while a patient is active belongs to that
-  patient, except a known list of global tabs.
+- Tab ownership (today): decided in the browser by tab name. A tab named in
+  `PATIENT_CHART_TAB_NAMES` (`pat`, `enc`, `ens`, `rev`, `pop`) or starting
+  with `flb_pat_` belongs to the patient shown when it opened; every other
+  tab is shared. The server does not flag pages. The plan below replaces
+  this with server-flagged pages (owned by default, a short list of shared
+  pages).
 
 ### Client: single-window lock
 
@@ -272,7 +283,12 @@ session (the login page can no longer expire the old cookie from JavaScript;
       there before recommending a max above 4. Script: worktree
       `tmp/memory.php`.
 - [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
-- [ ] New screenshots for the PR (patient row, bar name, not-saved icon)
+- [x] New screenshots for the PR (2026-12-13): status comment
+      (issuecomment-7678881376) with the patient row, bar name, look-alike
+      pair, not-saved icon and page, keyboard focus, limit dialog, window
+      lock, dark and compact; images on the fork branch
+      `pr-16162-screenshots` under `pr-16162/status/`. Script: worktree
+      `tmp/status.php`.
 - [ ] Likely this PR, if needed (was planned as a separate PR): one shared OpenEMR modal for the unsaved-work
       prompt and the last `alert()`. The browser's `confirm()` is used in
       three places: closing a patient tab (`patient-tabs.js`), and closing an
@@ -493,6 +509,8 @@ are the known limitation); the inline script in `new_comprehensive.php`
   run (max 2) passed again with the dialog built from the Twig templates.
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
+- Status comment with new screenshots posted 2026-12-13, and the PR
+  description's "Where it stands" brought up to date (history kept).
 
 ## Prototype design notes
 
@@ -716,7 +734,8 @@ monitors, the shared modal) will likely be taken on in this PR, if needed.
 Moving the endpoint to a front-controller route is truly a later PR, once
 that router exists.
 
-- **Saving from hidden patient tabs** (next phase, below).
+- **Saving from hidden patient tabs** (next phase, below), built on the
+  page stamps in "Plan: no wrong-patient writes".
 - **Dual monitors**: patient-free secondary windows (Calendar, Flow Board,
   Messages, Reports, Finder) that hand patient opens to the main window over
   `BroadcastChannel`; the server lets only the main window change the pid or
@@ -726,20 +745,142 @@ that router exists.
 - **Re-confirmation before high-risk writes**: not planned; revisit only if
   the later phases show a need.
 
-## Next phase (after the tabs prototype): saving from hidden patient tabs
+## Plan: no wrong-patient writes (2026-12-13)
 
-Brady, 2026-12-12: hammer out the tabs prototype first, then work out how to
-let work in a hidden (parked) patient tab save safely — e.g. an autosave that
-fires after the user switched patients. Today the guard refuses those
-requests (409), so nothing is lost or mis-filed, but the save does not happen.
+Brady, 2026-12-13: the worst case is OpenEMR mixing patients up; what can
+the backend do so that cannot happen, and can hidden tabs autosave safely?
+Agreed to write up this plan; it is the design for the hidden-tab saving
+phase.
 
-Candidate approach: instead of refusing a request that names a non-active
-patient tab, the guard gives that one request the tab's own pid and
-encounter (in memory only; the core session is read-only by default, so the
-session's main patient is unchanged). The request then acts on the patient
-whose page sent it. Needs: no session writes during such a request (or a
-refusal if it tries, e.g. a `setPid()`), audit logging of the tab's
-patient, and a decision on whether reads are allowed the same way.
+A guarantee of 0% is not possible while thousands of legacy scripts read
+"the current patient" from the session. The aim is fail-closed: every write
+either proves which patient it is for, or it is refused. The rule enforced:
+**a write always goes to the patient the page that sent it was built for.**
+
+### Gaps in the current guard
+
+1. Fail-open: a request with no patient tab tag passes and acts on the
+   session's patient. Only XHR, `fetch` and form posts are tagged; page
+   loads, popups (their top window is not the main window), `sendBeacon`
+   and pages without the tagging script are not. OpenEMR does many GETs
+   that change data, so untagged page loads are a real path.
+2. The browser decides which patient tab a page belongs to
+   (`patientTabIdForWindow()`). A bookkeeping slip there gives the server a
+   valid-looking tag.
+3. A page load in a hidden frame is built for the *shown* patient. Phil's
+   hidden frame loads a page while Wanda is shown: it shows Wanda's data in
+   Phil's tab, and after switching back to Phil its saves are tagged with
+   Phil's (now active) tab and pass.
+4. Pages are not flagged as patient pages on the server. Ownership is the
+   tab-name list above, so a patient page opened in a shared tab (e.g.
+   `navigateTab(url, 'rep')` for a patient report) is owned by nobody and
+   its requests pass untagged.
+
+### 1. Page stamps
+
+- When the server builds a page while a patient is shown, it stamps the
+  page with a signed context: session, patient tab, pid, encounter (an HMAC
+  over them, keyed per session). The stamp is in a meta tag and a response
+  header.
+- **Owned by default.** Every page built while a patient is shown gets the
+  stamp, except a short list of shared pages that never belong to a
+  patient (Calendar, Message Center, Finder, Flow Board, admin and report
+  pages, the main screen). The list is kept in one place on the server, or
+  each such script declares it before including `globals.php`, the way
+  `$sessionAllowWrite` is declared today. The shared list is much shorter
+  than a list of patient pages would be.
+- **Mistakes fail safe.** A shared page missing from the list gets a stamp;
+  after a switch its writes are refused (the visible "not saved" mark). That
+  is annoying and gets fixed by adding it to the list; it never writes to
+  the wrong patient.
+- **Ownership comes from the server.** The tab view reads the stamp of the
+  page a tab loaded and assigns the tab to that patient, so
+  `PATIENT_CHART_TAB_NAMES` goes away, and a patient report built in the
+  `rep` tab is parked with its patient (gap 4).
+- **The stamp is sent back on every request from the page**, in place of the
+  tab ID the browser worked out (gap 2):
+  - XHR/`fetch`: a header, as now.
+  - Form posts and GET forms: a field, as now.
+  - Page loads: a query parameter added to same-origin link clicks (a
+    capture-phase click handler), to `navigateTab()`/frame loads from the
+    main window, and to script navigations where the browser's Navigation
+    API lets them be caught and re-issued. Whatever navigations remain
+    unstamped are covered by the write check below.
+  - `sendBeacon`: a field in the body.
+  - Popups have their own stamped page, so they carry their stamp too.
+- **The server checks the stamp:** valid signature, same session, the tab
+  still open. A page built for Wanda sends Wanda's stamp from whichever
+  frame or popup it is in (gap 3). The browser can also compare a page's
+  stamp with the tab it sits in and cover a mismatched page with a "this
+  page is for another patient, reload" notice, so a stale page cannot be
+  clicked.
+
+### 2. Consistency checks on every request
+
+- **The encounter belongs to the patient:** whenever a request has both, the
+  encounter's `form_encounter.pid` must equal the pid. Refuse otherwise.
+- **A pid in the request matches the stamp:** a `pid`/`set_pid` parameter
+  that differs from the stamped patient is refused, unless it is a
+  deliberate patient switch through the patient tabs.
+- **One pid for the whole request:** the request's pid comes from its stamp,
+  not from re-reading the session. Each request reads the session once
+  (`read_and_close`), but a handler that reopens it to write would read it
+  again and could see a switch made meanwhile.
+
+### 3. A write check in the database layer (any HTTP method)
+
+Since GETs change data, blocking cannot depend on the method. Both database
+layers already pass every statement through one wrapper each (ADODB's
+`ADODB_mysqli_log::Execute()` and the DBAL logging middleware, which feed
+`EventAuditLogger::auditSQLEvent()`). A check before execution there:
+
+- When more than one patient is open and the request has no valid stamp
+  (and is not a shared page), an INSERT/UPDATE/DELETE/REPLACE on patient
+  data (tables with a `pid` column, plus a list of the rest, such as
+  `forms` and the `form_*` tables, which key on encounter) is refused.
+  Reads still run, so pages still render.
+- Rolled out log-only first: each unstamped write is logged with its script
+  and table. That log is the inventory of legacy pages to fix; enforcement
+  starts when it is empty.
+- The audit log also records the request's stamped pid, so a row written
+  for a different pid can be flagged afterwards (detection, as a second
+  line).
+
+### 4. Saving from hidden tabs (autosave)
+
+Instead of refusing a request whose stamp names a hidden tab that is still
+open, the server runs it as that tab's patient:
+
+- **For that request only:** `$pid`, `$encounter` and the session's
+  pid/encounter are set from the stamp in memory. The core session is
+  opened read-only, so nothing is saved and the shown patient does not
+  change.
+- **No session writes:** `setPid`/`setEncounter`/`updateSession` during such
+  a request throw and the request is refused, so a hidden page can never
+  switch the shown patient.
+- **Audit logging** reads the overridden pid, so it names the right patient.
+- **Endpoint by endpoint:** only endpoints marked safe run this way, first
+  encounter form saves, notes and dashboard card refreshes, each with a test
+  that its write lands on the stamped patient while another patient is
+  shown. Everything else keeps the 409 and the "not saved" mark; the list
+  grows over time.
+- A request from a closed tab is still refused.
+
+What can still go wrong afterwards is a handler that takes its patient from
+somewhere other than the request's patient; the checks in 2 and the
+detection in 3 are aimed at that.
+
+### Order
+
+1. Page stamps, checked by the server (replaces the browser's tab IDs);
+   tab ownership from the stamp.
+2. The encounter and pid consistency checks.
+3. The database write check, log-only.
+4. Hidden-tab autosave for the first marked endpoints.
+5. The database write check enforced, once the log from 3 is empty.
+
+1, 2 and 4 are the hidden-tab saving phase planned for this PR. 5 depends
+on how many legacy pages the log turns up.
 
 ## Open questions
 
@@ -760,10 +901,10 @@ patient, and a decision on whether reads are allowed the same way.
   the router. Brady, 2026-12-13: keep the `set_pt.php` mode for this PR and
   track the move here.
 
-- Which existing tabs are global vs patient-owned (needs a full list of menu
-  entries and `navigateTab` callers).
-- Fail-closed for untagged patient-scoped writes: how to get coverage first
-  (CSRF token bound to the tab is one option).
+- Which pages go on the shared (never a patient) list for the page stamps.
+  Menu entries that require a patient (`"requirement"` > 0 in
+  `standard.json`) all open in chart tabs already, except Group Details
+  (`gdg`, therapy groups) and Ensora eRx (no target); `navigateTab` callers
+  and `RTop` links still need a pass.
 - Coordinate with David Eschelbacher, author of the current patient bar /
   new-window UI.
-- Whether to post an update comment on the PR with new screenshots.
