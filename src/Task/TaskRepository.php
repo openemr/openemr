@@ -631,6 +631,39 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     }
 
     /**
+     * The retired queues a user still works: memberships no active queue matches (the database
+     * comparing, as the inbox does), titled from Lists where the queue is only turned off.
+     */
+    public function retiredQueuesOf(int $userId): array
+    {
+        $records = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT
+                    m.queue,
+                    MAX(lo.title) AS title
+                FROM task_queue_member AS m
+                LEFT JOIN
+                    list_options AS active
+                    ON active.list_id = ? AND active.activity = 1 AND m.queue = active.option_id
+                LEFT JOIN list_options AS lo ON lo.list_id = ? AND m.queue = lo.option_id
+                WHERE m.user_id = ? AND active.option_id IS NULL
+                GROUP BY m.queue
+                ORDER BY m.queue
+                SQL,
+            [self::QUEUE_LIST, self::QUEUE_LIST, $userId]
+        );
+        $queues = [];
+        foreach ($records as $record) {
+            $queue = $record['queue'] ?? null;
+            if (is_string($queue) && $queue !== '') {
+                $title = $record['title'] ?? null;
+                $queues[$queue] = is_string($title) && $title !== '' ? $title : $queue;
+            }
+        }
+        return $queues;
+    }
+
+    /**
      * Replaces the active queues a user works, in one transaction. Each is matched to its queue by
      * the database, so a form opened before Lab was renamed lab still keeps it. A membership of a
      * retired queue isn't on the form and is kept: its waiting tasks stay in the user's inbox.

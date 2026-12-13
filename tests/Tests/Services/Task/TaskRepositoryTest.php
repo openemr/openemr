@@ -448,6 +448,24 @@ final class TaskRepositoryTest extends TestCase
         $this->repository->setQueuesOf($this->admin->userId, []);
     }
 
+    /**
+     * A queue retired while a user works it is shown to them as retired, kept when they save My
+     * Queues, and its waiting tasks stay in their inbox.
+     */
+    #[Test]
+    public function aRetiredQueueIsShownAndKeptInMyQueues(): void
+    {
+        $this->repository->setQueuesOf($this->admin->userId, [self::QUEUE]);
+        $waiting = $this->task();
+        QueryUtils::sqlStatementThrowException("UPDATE list_options SET activity = 0 WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
+
+        self::assertNotContains(self::QUEUE, $this->repository->queuesOf($this->admin->userId));
+        self::assertArrayHasKey(self::QUEUE, $this->repository->retiredQueuesOf($this->admin->userId));
+        $this->repository->setQueuesOf($this->admin->userId, []);
+        self::assertArrayHasKey(self::QUEUE, $this->repository->retiredQueuesOf($this->admin->userId), 'kept on save');
+        self::assertContains($waiting, $this->shown(new TaskFilter()), 'its waiting task stays in the inbox');
+    }
+
     /** A membership saved as Lab still counts once Lists has the queue as lab, so saving the form keeps it. */
     #[Test]
     public function aMembershipIsShownByTheQueuesIdAsListsHasItNow(): void

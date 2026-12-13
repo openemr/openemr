@@ -284,6 +284,14 @@
                     <label class="form-check-label" for="my-queue-{{ id|attr }}">{{ title|text }}</label>
                 </div>
             {% endfor %}
+            {# Retired queues the user still works: not sent, and kept on save. #}
+            {% for id, title in retiredQueues|default([]) %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="my-retired-queue-{{ loop.index|attr }}" checked disabled />
+                    <label class="form-check-label text-muted" for="my-retired-queue-{{ loop.index|attr }}"
+                        title="{{ 'Retired; its waiting tasks stay in your inbox until they are moved'|xla }}">{{ title|text }} ({{ 'no longer in use'|xlt }})</label>
+                </div>
+            {% endfor %}
         </div>
         <div><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
     </form>

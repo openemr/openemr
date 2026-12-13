@@ -300,6 +300,8 @@ final readonly class TaskListController
                 'counts' => $this->list->inboxCounts($actor, $this->access, $now),
                 'queues' => $this->list->queues(),
                 'myQueues' => $this->list->queuesOf($actor->userId),
+                // Kept on save, and their waiting tasks stay in the inbox, so they are shown too.
+                'retiredQueues' => $this->list->retiredQueuesOf($actor->userId),
                 'owners' => $this->list->owners(),
                 'actorUserId' => $actor->userId,
                 'patientName' => $patientName,

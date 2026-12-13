@@ -60,6 +60,14 @@ interface TaskList
     public function queuesOf(int $userId): array;
 
     /**
+     * The retired queues a user still works, by their stored ids, with their titles where Lists
+     * still has them: their waiting tasks stay in the user's inbox, so My Queues shows them.
+     *
+     * @return array<string, string>
+     */
+    public function retiredQueuesOf(int $userId): array;
+
+    /**
      * Sets the queues a user works to exactly these, leaving out any that isn't an active queue.
      *
      * @param list<string> $queues task_queue option_ids
