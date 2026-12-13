@@ -17,10 +17,18 @@ $pid = $session->get('pid', 0);
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\PaymentGateway;
+use OpenEMR\Billing\StripeAppInfoClient;
 use OpenEMR\Core\OEGlobalsBag;
 use Stripe\PaymentIntent;
 use Stripe\Stripe;
 use Stripe\Terminal\ConnectionToken;
+
+// Identify OpenEMR to Stripe on every SDK call below (terminal and payment-intent modes).
+Stripe::setAppInfo(
+    'OpenEMR',
+    StripeAppInfoClient::openemrVersion(),
+    'https://www.open-emr.org'
+);
 
 if ($_POST['mode'] == 'AuthorizeNet') {
     $form_pid = $_POST['form_pid'];
