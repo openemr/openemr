@@ -3571,9 +3571,9 @@ Note on rel-820: the longer fsupgrade chain (9 → 10 → 11 → 12) is correct 
 
 **Systemic lesson:** the pre-G56 docker-side derivation tried to use the SAME signal the package side uses (max sql-candidate) because the sql-upgrade file naming is a convenient shared source of truth. But docker and package have fundamentally different coupling to their FROM selection: package runs `sql_upgrade.php` directly (works for any X.Y.Z → next with a sql chain), docker gates on docker-version + `$v_database` delta inside the entrypoint (needs FROM at a specific docker-version boundary). Selecting FROM from the signal that matches THE actual coupling (fsupgrade-N scaffolding on the docker side; sql-latest on the package side) eliminates the cross-side design debt. The pattern generalizes: when a test's FROM must match a specific scaffolded invariant, derive FROM from the scaffolding metadata itself, not from an adjacent proxy.
 
-### G57 — DCR status change (#15449) missed an acceptance assertion; master's nightly docker build failed for 11 days and froze `:dev`/`:next`/`:8.6.0`, and the orchestrator stayed green the whole time  *(behavior SHIPPED 2026-12-06 via openemr/openemr#15887 + openemr/openemr#15892; detection gap OPEN as openemr/openemr#15932)*
+### G57 — DCR status change (#15449) missed an acceptance assertion; master's nightly docker build failed for 11 days and froze `:dev`/`:next`/`:8.6.0`, and the orchestrator stayed green the whole time  *(behavior SHIPPED 2026-12-06 via openemr/openemr#15887 + openemr/openemr#15892; detection gap closed by the `docker-tag-freshness.yml` monitor, openemr/openemr#15932)*
 
-**STATUS:** the frozen tags and the assertion are fixed. Nothing alerts when an orchestrator-dispatched `docker-build-release.yml` run fails; that is tracked in openemr/openemr#15932, deferred to post-8.6.0.
+**STATUS:** the frozen tags and the assertion are fixed. For the detection gap (openemr/openemr#15932), `.github/workflows/docker-tag-freshness.yml` now checks every `release-targets.yml` tag on Docker Hub daily at 12:00 UTC. When a tag hasn't been pushed in 50h (about two missed nightlies), it fails and opens, or comments on, a tracking issue, then closes the issue once every tag is fresh again. It checks the outcome (tags moving), not the orchestrator, so it also catches an orchestrator that never fires. Waiting on child runs inside the orchestrator and a `workflow_run` failure listener were the other options in #15932; neither was needed once the outcome is checked.
 
 **What happened:** openemr/openemr#15449 (merged 2026-11-25) changed dynamic client registration (DCR) to return 201 Created per RFC 7591 §3.2.1. It missed the inline `assertSame(200, …)` in `tests/Acceptance/OAuth/OAuth2ApiEnabledTest.php`. Starting with the 2026-11-26 nightly, every master `docker-build-release.yml` run (`8.6.0,dev,next`) failed its acceptance gate with `Failed asserting that 201 is identical to 200` on every to-tag and upgrade cell. The gate blocked publish, as designed, so `openemr/openemr:dev`, `:next` and `:8.6.0` stayed on the 2026-11-24 digest until 2026-12-06. (The 2026-11-25 nightly also failed, but on an unrelated `AppointmentPersistenceAcceptanceTest` flake. #15449 merged an hour after that run.)
 
@@ -3596,11 +3596,11 @@ It was found by hand on 2026-12-06 while preparing the rel-860 cut. The same ass
 **Systemic lessons:**
 
 - **An intentional behavior change needs a version-gated acceptance assertion, landed in two steps.** First accept both values on the new version, then pin it once `next` is republished. Documented in `artifact-acceptance-testing-plan.md` under "Product bugs frozen into from_tag images".
-- **A fan-out that doesn't wait is not a signal.** A green orchestrator run means "dispatched", not "published". Until #15932 lands, operators confirm a publish by checking the child `docker-build-release.yml` run or the Docker Hub tag's `last_updated`. This is the same detection class as G49, where tags froze for 13 days and were also found by noticing tags not moving.
+- **A fan-out that doesn't wait is not a signal.** A green orchestrator run means "dispatched", not "published". The `docker-tag-freshness.yml` monitor (#15932) now checks each tag's push time on Docker Hub daily; for an immediate check, operators still look at the child `docker-build-release.yml` run. This is the same detection class as G49, where tags froze for 13 days and were also found by noticing tags not moving.
 
-### G58 — rel-820 build-tarball upgrade cells 404 on a nonexistent `v8_0_0` GitHub Release  *(OPEN as openemr/openemr#15930 — deferred to post-8.6.0)*
+### G58 — rel-820 build-tarball upgrade cells 404 on a nonexistent `v8_0_0` GitHub Release  *(fixed by a rel-820-only upgrade skip, openemr/openemr#15930)*
 
-**STATUS: OPEN.** It has been worked around twice by admin-merging the affected byte-identical sync PR.
+**STATUS: FIXED (openemr/openemr#15930).** Before the fix it was worked around twice by admin-merging the affected byte-identical sync PR.
 
 **Symptom:** whenever a byte-identical sync PR carries `tools/release/` changes to rel-820, package acceptance switches to build-tarball mode and all four upgrade cells (`upgrade`, `wizard-upgrade` × tar/zip) fail at "Boot tarball artifact (from_version)":
 
@@ -3613,12 +3613,11 @@ Seen on 2026-10-19 (run 39312818888, admin-merged as openemr/openemr#14713) and 
 
 **Root cause:** `derive_from_version` in `.github/scripts/detect-acceptance-mode.sh` intersects the "from" versions of rel-820's `sql/*-to-*_upgrade.sql` files (`7.0.0` … `8.1.1`) with the FINAL entries in `website-openemr/data/releases.json` and takes the highest. 8.1.0 and 8.1.1 never shipped, so the highest shipped match is `8.0.0`. The script assumes "FINAL in the manifest" means "tarball on GitHub Releases", but 8.0.0 predates automated releases and has no `v8_0_0` GitHub Release (only `v8_0_0_2` and `v8_0_0_3` exist).
 
-**Fix options:** see openemr/openemr#15930. The recommended fix is to pick an upgrade-from version only when its GitHub Release tarball exists, and to skip the upgrade cells with a visible step-summary notice when none qualifies. It needs guardrails, because the same script drives release-prep's pre-publish tarball gate:
-- skip only on a definite 404 and fail loudly on any other error;
-- leave 8.2.0+ rows unchanged, covered by BATS negative-wall cases;
-- confirm `All Checks Passed` treats skipped cells as passing.
+**Fix:** `detect-acceptance-mode.sh` now emits `run_upgrade`, and `acceptance-package.yml` drops the upgrade and wizard-upgrade cells when it is `false`. It is `false` only for the exact known case: a checkout whose `version.php` is on the 8.2.x line with an auto-derived `from_version` of `8.0.0`. The step logs a `::notice::` and writes the reason to the step summary.
 
-Dropping rel-820 from `release-targets.yml` would make the fix moot.
+The skip is deliberately not "skip when the from-tarball is missing". On every other line a missing from-tarball is a real problem, so the upgrade cells still run and fail loudly. An explicit `from_version` dispatch input is never skipped either. BATS regression cases pin `run_upgrade=true` for the real master, rel-860, rel-850, rel-840 and rel-830 shapes, for an 8.2.x patch cycle that derives `8.2.0`, and for a derived `8.0.0` on any other line. rel-800 does not carry `acceptance-package.yml`, so it is not affected. A general fallback (pick the newest from-version that has a GitHub Release) was rejected because it would turn a missing tarball into a quiet change of what gets tested.
+
+Removing rel-820 from `release-targets.yml` would make the guard dead code; delete it then.
 
 **Timing / impact on 8.6.0 ship:** none. It only affects rel-820 PRs that touch `tools/release/`.
 
