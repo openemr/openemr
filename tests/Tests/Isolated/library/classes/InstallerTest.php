@@ -18,6 +18,7 @@ declare(strict_types=1);
 // Include standard libraries/classes
 require_once __DIR__ . '/../../../../../vendor/autoload.php';
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -639,6 +640,24 @@ class InstallerTest extends TestCase
         $this->assertEquals($expectedResult, $result);
     }
 
+    #[TestWith([''])]
+    #[TestWith(['1'])]
+    public function testQuickInstallRejectsMissingSiteBeforeDatabaseAccess(string $noRoot): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller(['site' => 'newsite', 'no_root_db_access' => $noRoot], [
+            'root_database_connection',
+            'user_database_connection',
+        ]);
+        $installer->method('fileExists')->willReturn(false);
+        $installer->expects($this->never())->method('root_database_connection');
+        $installer->expects($this->never())->method('user_database_connection');
+        $installer->expects($this->never())->method('recurse_copy');
+
+        $this->assertFalse($installer->quick_install());
+        $this->assertStringContainsString('source site', $installer->error_message);
+    }
+
     public function testQuickInstallSuccess(): void
     {
         $mockInstaller = $this->createMockInstaller([], [
@@ -647,7 +666,6 @@ class InstallerTest extends TestCase
             'create_database',
             'create_database_user',
             'create_dumpfiles',
-            'create_site_directory',
             'disconnect',
             'grant_privileges',
             'igroup_is_valid',
@@ -664,6 +682,7 @@ class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file'
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         // Mock all validation methods to return true
         $mockInstaller->expects($this->once())->method('login_is_valid')->willReturn(true);
@@ -744,6 +763,7 @@ class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file',
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         $mockInstaller->method('login_is_valid')->willReturn(true);
         $mockInstaller->method('iuser_is_valid')->willReturn(true);
@@ -849,6 +869,7 @@ class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file'
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         // Should not call user validation methods when cloning
         $mockInstaller->expects($this->never())->method('login_is_valid');

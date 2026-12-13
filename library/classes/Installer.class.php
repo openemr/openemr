@@ -699,12 +699,29 @@ class Installer implements InstallerInterface
         return false;
     }
 
-    /** Require a source site when creating a missing site directory. */
+    private function siteDirectoryExists(): bool
+    {
+        return $this->fileExists($GLOBALS['OE_SITE_DIR']);
+    }
+
+    public function validate_site_source(): bool
+    {
+        return $this->siteDirectoryExists() || $this->validateCopySource();
+    }
+
+    private function validateCopySource(): bool
+    {
+        if (($error = SiteCopySource::validationError($this->source_site_id)) !== null) {
+            $this->error_message = $error;
+            return false;
+        }
+        return true;
+    }
+
     public function create_site_directory(): bool
     {
-        if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
-            if (($error = SiteCopySource::validationError($this->source_site_id)) !== null) {
-                $this->error_message = $error;
+        if (!$this->siteDirectoryExists()) {
+            if (!$this->validateCopySource()) {
                 return false;
             }
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
@@ -1439,15 +1456,7 @@ $config = ' . $configMarker . '; /////////////
         return true;
     }
 
-    /**
-     * Perform a complete OpenEMR installation process.
-     *
-     * Orchestrates the entire installation by validating settings,
-     * creating databases and users, loading SQL files, configuring
-     * access controls, and setting up the initial system state.
-     *
-     * @return bool True if installation completed successfully, false otherwise
-     */
+    /** Validate settings, prepare the database and commit the site configuration. */
     public function quick_install(): bool
     {
         // Refuse to run the installer as root from the CLI. The Installer
@@ -1466,25 +1475,15 @@ $config = ' . $configMarker . '; /////////////
         //   (applicable if not cloning from another database)
         if (empty($this->clone_database)) {
             $this->logger->debug('Validating installation parameters');
-            if (! $this->login_is_valid()) {
-                return false;
-            }
-
-            if (! $this->iuser_is_valid()) {
-                return false;
-            }
-
-            if (! $this->user_password_is_valid()) {
-                return false;
-            }
-
-            if (! $this->igroup_is_valid()) {
+            if (
+                ! $this->login_is_valid() || ! $this->iuser_is_valid()
+                || ! $this->user_password_is_valid() || ! $this->igroup_is_valid()
+            ) {
                 return false;
             }
         }
 
-        // Validation of mysql database password
-        if (! $this->password_is_valid()) {
+        if (! $this->password_is_valid() || ! $this->validate_site_source()) {
             return false;
         }
 
