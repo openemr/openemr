@@ -163,6 +163,7 @@ final class MarkdownCatalogRendererTest extends TestCase
                 use Symfony\Component\EventDispatcher\GenericEvent;
 
                 $dispatcher->dispatch(new GenericEvent(), 'widget.generic');
+                $dispatcher->dispatch(new \OpenEMR\Events\Widget\WidgetEvent(), 'widget.extra');
                 PHP,
         ]);
 
@@ -170,6 +171,34 @@ final class MarkdownCatalogRendererTest extends TestCase
 
         self::assertStringContainsString("## Event names with no constant\n", $markdown);
         self::assertStringContainsString('| `widget.generic` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Widget/generic.php:4`]', $markdown);
+        self::assertStringContainsString('| `widget.extra` | `Widget\WidgetEvent` | [`src/Widget/generic.php:5`]', $markdown);
+        self::assertStringContainsString("| — | `'widget.extra'` | [`src/Widget/generic.php:5`]", $markdown, 'The class section keeps its row.');
+    }
+
+    /**
+     * A string name that several constants spell counts as dispatched for each of them.
+     */
+    public function testAnAmbiguousNameCountsForEveryConstant(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/OtherEvent.php' => <<<'PHP'
+                <?php
+                namespace OpenEMR\Events\Widget;
+
+                class OtherEvent extends \Symfony\Contracts\EventDispatcher\Event
+                {
+                    public const EVENT_ALSO = 'widget.unused';
+                }
+                PHP,
+            'src/Widget/generic.php' => "<?php\n\$dispatcher->dispatch(new \\Symfony\\Component\\EventDispatcher\\GenericEvent(), 'widget.unused');\n",
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('| `widget.unused` | [`Widget\OtherEvent::EVENT_ALSO`](#widgetotherevent) | 1 site |', $markdown);
+        self::assertStringContainsString('| `widget.unused` | [`Widget\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent) | 1 site |', $markdown);
+        self::assertStringNotContainsString('## Event names with no constant', $markdown);
     }
 
     /**

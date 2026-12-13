@@ -110,10 +110,11 @@ final readonly class MarkdownCatalogRenderer
      * Group event dispatches by `Fqcn::CONSTANT`, or by `Fqcn::<name text>` when the
      * name isn't a constant of an event class. A constant is filed under the class
      * that declares it, and a literal name that matches a constant of the dispatched
-     * class (or, failing that, of exactly one event class) counts as that constant.
+     * class counts as that constant. Otherwise a literal is filed under every event
+     * constant with that value, since a dispatch by name reaches all their listeners.
      *
-     * Dispatches under a literal name that matches nothing, such as a GenericEvent
-     * fired under a string, are returned separately so they still get listed.
+     * Dispatches under a literal name that no constant spells, such as a GenericEvent
+     * fired under a string, are also returned separately so they still get listed.
      *
      * @param array<string, ClassInfo>     $events
      * @param array<string, list<string>>  $keysByValue
@@ -132,12 +133,24 @@ final readonly class MarkdownCatalogRenderer
             }
             $literal = $dispatch->name?->literal;
             $class = $dispatch->eventClass;
+            $key = $class !== null && isset($events[$class]) && $literal !== null
+                ? $this->keyForValue($class, $literal, $events)
+                : null;
+            if ($key !== null) {
+                $byKey[$key][] = $dispatch;
+                continue;
+            }
+            if ($literal !== null && isset($keysByValue[$literal])) {
+                foreach ($keysByValue[$literal] as $valueKey) {
+                    $byKey[$valueKey][] = $dispatch;
+                }
+                continue;
+            }
             if ($class !== null && isset($events[$class])) {
-                $key = $literal === null ? null : $this->keyForValue($class, $literal, $events);
-                $byKey[$key ?? $class . '::' . ($dispatch->name->expression ?? '(class name)')][] = $dispatch;
-            } elseif ($literal !== null && count($keysByValue[$literal] ?? []) === 1) {
-                $byKey[$keysByValue[$literal][0]][] = $dispatch;
-            } elseif ($literal !== null) {
+                // Keep the row in the class section, where the payload API is.
+                $byKey[$class . '::' . ($dispatch->name->expression ?? '(class name)')][] = $dispatch;
+            }
+            if ($literal !== null) {
                 $unmatched[] = $dispatch;
             }
         }

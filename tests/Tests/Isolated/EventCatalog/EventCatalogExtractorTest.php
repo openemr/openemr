@@ -263,6 +263,7 @@ final class EventCatalogExtractorTest extends TestCase
                     $e = $dispatcher->dispatch($e, 'foo.pre');
                     $dispatcher->dispatch($e, 'foo.post');
                     $arrow = fn() => $dispatcher->dispatch($e, 'arrow');
+                    $shadow = fn($e) => $dispatcher->dispatch($e, 'arrow.param');
                     $closure = function () use ($e, $dispatcher) {
                         $dispatcher->dispatch($e, 'closure');
                     };
@@ -270,7 +271,7 @@ final class EventCatalogExtractorTest extends TestCase
                         $dispatcher->dispatch($e, 'not.imported');
                     };
                     $a = new WidgetSavedEvent(2);
-                    foreach ($list as $a) {
+                    foreach (items($dispatcher->dispatch($a, 'iterable')) as $a) {
                         $dispatcher->dispatch($a, 'foreach');
                     }
                     $b = new WidgetSavedEvent(3);
@@ -300,8 +301,10 @@ final class EventCatalogExtractorTest extends TestCase
             'foo.pre' => 'Acme\Events\WidgetSavedEvent',
             'foo.post' => 'Acme\Events\WidgetSavedEvent',
             'arrow' => 'Acme\Events\WidgetSavedEvent',
+            'arrow.param' => null,
             'closure' => 'Acme\Events\WidgetSavedEvent',
             'not.imported' => null,
+            'iterable' => 'Acme\Events\WidgetSavedEvent',
             'foreach' => null,
             'destructured' => null,
             'by.reference' => null,

@@ -51,6 +51,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
     /** @var list<array<string, string>> the variable maps of the enclosing scopes, innermost last */
     private array $outerVariables = [];
 
+    /** @var array<int, Stmt\Foreach_> foreach loops by the object id of their iterable, until it has been visited */
+    private array $pendingLoops = [];
+
     /**
      * @param string $file project-relative path of the file being walked
      */
@@ -76,10 +79,8 @@ final class CatalogVisitor extends NodeVisitorAbstract
         } elseif ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) {
             $this->recordCall($node);
         } elseif ($node instanceof Stmt\Foreach_) {
-            $this->forget($node->valueVar);
-            if ($node->keyVar !== null) {
-                $this->forget($node->keyVar);
-            }
+            // The loop variables are bound after the iterable is evaluated; see leaveNode().
+            $this->pendingLoops[spl_object_id($node->expr)] = $node;
         } elseif ($node instanceof Stmt\Catch_ && $node->var !== null && is_string($node->var->name)) {
             $types = array_map(static fn(Node\Name $type): string => $type->toString(), $node->types);
             if (count($types) === 1) {
@@ -97,6 +98,14 @@ final class CatalogVisitor extends NodeVisitorAbstract
      */
     public function leaveNode(Node $node): null
     {
+        $loop = $this->pendingLoops[spl_object_id($node)] ?? null;
+        if ($loop !== null && $loop->expr === $node) {
+            unset($this->pendingLoops[spl_object_id($node)]);
+            $this->forget($loop->valueVar);
+            if ($loop->keyVar !== null) {
+                $this->forget($loop->keyVar);
+            }
+        }
         if ($node instanceof Expr\Assign) {
             $this->trackAssignment($node);
         } elseif ($node instanceof Expr\AssignRef) {
@@ -137,7 +146,12 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
         }
         foreach ($node->getParams() as $param) {
-            if ($param->var instanceof Expr\Variable && is_string($param->var->name) && $param->type instanceof Node\Name) {
+            if (!$param->var instanceof Expr\Variable || !is_string($param->var->name)) {
+                continue;
+            }
+            // A parameter shadows a variable an arrow function would otherwise capture.
+            unset($variables[$param->var->name]);
+            if ($param->type instanceof Node\Name) {
                 $variables[$param->var->name] = $param->type->toString();
             }
         }
