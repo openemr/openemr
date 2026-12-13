@@ -3,9 +3,9 @@
 # (Recommend not running it from your git repo and instead mirroring your
 #  git repo to a testing directory (such as your web directory).)
 #
-# Brief instructions on how to use (for fuller instructions and examples,
-#  see the document at contrib/util/docker/README.md):
-#   1. go to contrib/util/docker directory
+# For full instructions and examples, see docker/development-insane/README.md.
+# Quick start from the repository root:
+#   1. cd docker/development-insane
 #   2. docker compose up -d
 #   3. Choose one of any of the following links:
 #        http://localhost:8086 (with Alpine 3.23 (Apache and PHP 8.4))
