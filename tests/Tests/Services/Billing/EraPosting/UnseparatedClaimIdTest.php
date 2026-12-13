@@ -179,8 +179,8 @@ class UnseparatedClaimIdTest extends TestCase
         $id = self::FIRST_CHARGE + $this->charges++;
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
-            . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
+                . "encounter, code_text, billed, activity, fee, units, modifier) "
+                . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
             [$id, $pid, $encounter]
         );
         return $id;
@@ -202,8 +202,8 @@ class UnseparatedClaimIdTest extends TestCase
 
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
-            . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
+                . "encounter, code_text, billed, activity, fee, units, modifier) "
+                . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
             [$id, $pid, $encounter]
         );
         return $id;

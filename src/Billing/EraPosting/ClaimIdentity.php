@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Pedro P. Camellon <pedropcamellon@gmail.com>
- * @copyright Copyright (c) 2026 Pedro P. Camellon
+ * @copyright Copyright (c) 2026 Pedro P. Camellon <pedropcamellon@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -29,6 +29,5 @@ final readonly class ClaimIdentity
         public bool $notFound,
         public bool $ambiguous,
         public bool $lineControlMismatch,
-    ) {
-    }
+    ) {}
 }
