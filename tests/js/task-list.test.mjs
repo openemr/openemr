@@ -196,25 +196,32 @@ describe('task list', () => {
 
     test('a redraw keeps Out of office typing and the new day, and an open panel\'s note survives its failed reload', async () => {
         const note = `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note"></textarea></form>`;
-        const list = (today) => `<div id="task-list" data-today="${today}"><form><input type="hidden" name="action" value="coverage" />
+        // The page has the panel loaded; the server's new page has it as an empty placeholder to fill.
+        const list = (today, panel) => `<div id="task-list" data-today="${today}"><form><input type="hidden" name="action" value="coverage" />
             <input type="date" name="starts" value="" /></form><table><tbody><tr data-task-row="${UUID}"></tr>
-            <tr class="collapse show" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}" data-loaded="1">${note}</div></td></tr></tbody></table></div>`;
-        document.body.innerHTML = list('2026-12-12');
+            <tr class="collapse show" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}" ${panel}</div></td></tr></tbody></table></div>`;
+        document.body.innerHTML = list('2026-12-12', `data-loaded="1">${note}`);
         const root = document.getElementById('task-list');
         root.querySelector('[name="starts"]').value = '2026-12-20';
         root.querySelector('textarea').value = 'Unsent';
         const win = fakeWindow();
         win.fetch.mockResolvedValueOnce({ ok: false, status: 500, text: () => Promise.resolve('') });
 
-        swapIn(root, list('2026-12-13'), win);
+        swapIn(root, list('2026-12-13', 'data-error="Could not load">'), win);
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(root.querySelector('[name="starts"]').value).toBe('2026-12-20');
         expect(root.dataset.today).toBe('2026-12-13');
 
-        // The reload failed; the next open still gets the note.
+        // The redraw's reload of the panel failed: nothing to put the note in yet.
         const body = root.querySelector('[data-task-detail-body]');
+        expect(win.fetch).toHaveBeenCalledTimes(1);
+        expect(body.dataset.loaded).toBeUndefined();
+        expect(body.querySelector('textarea')).toBeNull();
+
+        // The next open loads it, and the note held for it goes in.
         win.fetch.mockResolvedValueOnce(fragment(note));
         await openDetail(root, body, UUID, win);
+        expect(win.fetch).toHaveBeenCalledTimes(2);
         expect(body.querySelector('textarea').value).toBe('Unsent');
     });
 
