@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -330,8 +331,8 @@ Search options include diagnosis, procedure, prescription, medical history, and 
                         <td class='col-form-label' width='63'><?php echo xlt('Sort By'); ?>:</td>
                         <td>
                             <?php
-                            echo ServiceContainer::getTwig()->render('reports/clinical/sort_options.html.twig', [
-                                'selected' => array_keys(array_filter($_POST)),
+                            ServiceContainer::getTwig()->display('reports/clinical/sort_options.html.twig', [
+                                'selected' => array_keys(array_filter(CurrentRequest::get()->request->all())),
                             ]);
                             ?>
                         </td>
