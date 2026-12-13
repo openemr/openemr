@@ -579,13 +579,17 @@ header('Content-type: text/html; charset=utf-8');
                     }
 
                     $failureCount = $sqlUpgradeService->getFailureCount();
+                    $recordedVersion = $versionService->fetch();
+                    // acl_upgrade.php leaves the access-control version behind when
+                    // its work is unfinished.
+                    $aclStillBehind = PendingUpgrades::compare($versionService->getSoftwareVersion(), $recordedVersion)->acl;
                     if ($failureCount > 0) {
                         // Leave the version behind so the upgrade can run again
                         // once the failed statements are fixed.
                         $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
                             . xlt('The database version was not updated. Fix the errors shown above, then run the upgrade again.') . '</p>';
                     } else {
-                        $desiredVersion = $versionService->getSoftwareVersion()->upgradedRow($versionService->fetch()['v_acl']);
+                        $desiredVersion = $versionService->getSoftwareVersion()->upgradedRow($recordedVersion['v_acl']);
                         $line = $versionService->canRealPatchBeApplied($desiredVersion)
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
@@ -593,12 +597,14 @@ header('Content-type: text/html; charset=utf-8');
                         echo "<p class='text-success'>" . $line . "...</p><br />\n";
                         $versionService->update($desiredVersion);
 
-                        $outcome = "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
+                        $outcome = $aclStillBehind
+                            ? '<p class="text-danger">' . xlt('The database upgrade finished, but the access controls are still behind. Fix the errors shown above, then run the upgrade again.') . '</p>'
+                            : "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
                     }
 
                     echo $outcome . PHP_EOL;
                     echo "</div></body></html>\n";
-                    exit($isCli && $failureCount > 0 ? 1 : 0);
+                    exit($isCli && ($failureCount > 0 || $aclStillBehind) ? 1 : 0);
                 }
                 ?>
             </div>
