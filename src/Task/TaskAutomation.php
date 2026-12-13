@@ -168,9 +168,12 @@ final readonly class TaskAutomation
             }
         }
         // Every sweep moves the cursor, even past nothing, so the rows read again are only those
-        // since the sweep before. One that waits for a queue keeps its place instead.
-        if (!$waits || $lastId !== null) {
+        // since the sweep before. One that waits for a queue keeps its place, and the rows it had
+        // yet to read again stay to be read.
+        if (!$waits) {
             $this->sources->advanceSource($setup->kind, $lastId ?? 0);
+        } elseif ($lastId !== null) {
+            $this->sources->advanceSource($setup->kind, $lastId, false);
         }
         return $opened;
     }

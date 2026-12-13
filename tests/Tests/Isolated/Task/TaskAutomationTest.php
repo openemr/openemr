@@ -423,6 +423,41 @@ final class TaskAutomationTest extends TestCase
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $automation->run());
     }
 
+    /**
+     * A queue retired part way through a run moves the cursor past only what was dealt with, and
+     * tells the store the run stopped, so the rows still to be read again aren't dropped.
+     */
+    #[Test]
+    public function aQueueRetiredPartWayKeepsTheRowsToReadAgain(): void
+    {
+        $list = $this->createMock(TaskList::class);
+        $list->method('activeQueueId')->willReturn(null);
+        $sources = $this->createMock(TaskSourceQueries::class);
+        $calls = 0;
+        $sources->method('activeQueue')->willReturnCallback(static function () use (&$calls): ?string {
+            return $calls++ === 0 ? 'records' : null;
+        });
+        $sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'records')]);
+        $sources->method('newSourceRecords')->willReturn([
+            new TaskSourceRecord(20, 'patient-request:20', 7, null, 'Review a document'),
+            new TaskSourceRecord(21, 'patient-request:21', 7, null, 'Review a questionnaire'),
+        ]);
+        // The first already has its task; the second can't be opened in the retired queue.
+        $sources->method('taskForSource')->willReturnCallback(static fn(string $key): ?string => $key === 'patient-request:20' ? 'a1b2c3d4-0000-4000-8000-000000000020' : null);
+        $sources->method('resolvedSourceTasks')->willReturn([]);
+        $sources->expects(self::once())->method('advanceSource')->with(TaskSourceKind::PatientRequest, 20, false);
+        $this->tasks->expects(self::never())->method('insert');
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        $automation = new TaskAutomation(new TaskManager($this->tasks, $list, new EventDispatcher(), $clock, new NullLogger()), $sources, new NullLogger());
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $automation->run());
+    }
+
     /** A queue Lists renamed only in case (Providers to providers) keeps its source opening tasks. */
     #[Test]
     public function aSourceWhoseQueueWasRenamedInCaseKeepsOpening(): void

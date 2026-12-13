@@ -261,9 +261,20 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         return $records;
     }
 
-    /** Moves a source's cursor on, never back, keeping where it was for one more look. */
-    public function advanceSource(TaskSourceKind $kind, int $lastId): void
+    /**
+     * Moves a source's cursor on, never back. A finished sweep keeps where the cursor was for one
+     * more look; one stopped part way keeps the rows to read again as they were, so none it
+     * didn't reach is left behind.
+     */
+    public function advanceSource(TaskSourceKind $kind, int $lastId, bool $finished = true): void
     {
+        if (!$finished) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE task_source SET last_id = GREATEST(last_id, ?) WHERE source = ?',
+                [$lastId, $kind->value]
+            );
+            return;
+        }
         // MySQL applies SET left to right: prev_id takes last_id before last_id moves on.
         QueryUtils::sqlStatementThrowException(
             'UPDATE task_source SET prev_id = last_id, last_id = GREATEST(last_id, ?) WHERE source = ?',

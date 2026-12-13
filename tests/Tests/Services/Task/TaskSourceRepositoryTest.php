@@ -188,6 +188,11 @@ final class TaskSourceRepositoryTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE procedure_report SET review_status = 'received' WHERE procedure_report_id = ?", [$late]);
         $found = $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $late, $read);
         self::assertSame(["result:$late"], array_map(static fn(TaskSourceRecord $r): string => $r->key, $found));
+
+        // A sweep that stopped part way (its queue retired) leaves it to be read again.
+        $this->sources->advanceSource(TaskSourceKind::Result, $read, false);
+        $found = $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $late, $read);
+        self::assertSame(["result:$late"], array_map(static fn(TaskSourceRecord $r): string => $r->key, $found), 'kept by a stopped sweep');
     }
 
     /** A result's task is found once the result is marked reviewed. */

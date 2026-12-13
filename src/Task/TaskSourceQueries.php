@@ -42,8 +42,11 @@ interface TaskSourceQueries
      */
     public function newSourceRecords(TaskSourceKind $kind, int $limit): array;
 
-    /** Moves a source's cursor on to the last row looked at; each sweep calls it, even with none. */
-    public function advanceSource(TaskSourceKind $kind, int $lastId): void;
+    /**
+     * Moves a source's cursor on to the last row looked at; each sweep calls it, even with none.
+     * A sweep that stopped part way says so, and the rows to read again stay as they were.
+     */
+    public function advanceSource(TaskSourceKind $kind, int $lastId, bool $finished = true): void;
 
     /** The uuid of the task a source key already has, open or not, or null. */
     public function taskForSource(string $key): ?string;
