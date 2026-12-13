@@ -537,6 +537,32 @@ describe('task list', () => {
         expect(body.dataset.peeked).toBeUndefined();
     });
 
+    test('two quick opens of a peeked panel share one reload, and a reload landing during a save is left to its redraw', async () => {
+        const note = (text) => `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">${text}</textarea></form>`;
+        const panel = () => `<div id="task-list"><table><tbody>
+            <tr data-task-row="${UUID}"></tr><tr class="collapse show" data-task-detail="${UUID}"><td>
+            <div data-task-detail-body="${UUID}" data-loaded="1" data-peeked="1">${note('')}</div></td></tr></tbody></table></div>`;
+        document.body.innerHTML = panel();
+        let root = document.getElementById('task-list');
+        let body = root.querySelector('[data-task-detail-body]');
+        const win = fakeWindow();
+        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<p>Seen</p>' + note('')) });
+
+        const [first, second] = await Promise.all([openDetail(root, body, UUID, win), openDetail(root, body, UUID, win)]);
+        expect([first, second]).toEqual([true, true]);
+        expect(win.fetch).toHaveBeenCalledTimes(1);
+        expect(body.querySelectorAll('p')).toHaveLength(1);
+
+        document.body.innerHTML = panel();
+        root = document.getElementById('task-list');
+        body = root.querySelector('[data-task-detail-body]');
+        body.querySelector('textarea').value = 'Sent already';
+        root.setAttribute('aria-busy', 'true');
+        expect(await openDetail(root, body, UUID, win)).toBe(false);
+        expect(body.dataset.peeked).toBe('1');
+        expect(body.querySelector('p')).toBeNull();
+    });
+
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');

@@ -110,14 +110,26 @@ export async function openDetail(root, body, uuid, win) {
     if (loaded && body.dataset.peeked === '1') {
         // Loaded again off the page and swapped in only once it is in, keeping anything typed into
         // the peeked panel meanwhile; if it fails, the peeked panel stays as it was, typing and all.
-        const seen = body.ownerDocument.createElement('div');
-        if (!await loadDetail(seen, uuid, win) || !isCurrent(root, body, uuid)) {
+        // A second click while it loads waits for the same request.
+        if (!seenLoads.has(body)) {
+            const seen = body.ownerDocument.createElement('div');
+            seenLoads.set(body, loadDetail(seen, uuid, win)
+                .then((ok) => (ok ? seen : null))
+                .finally(() => seenLoads.delete(body)));
+        }
+        const seen = await seenLoads.get(body);
+        // A change sent meanwhile redraws the list itself: swapping now could put the note it sent
+        // back as unsent typing, so the panel is left to that redraw.
+        if (!seen || !isCurrent(root, body, uuid) || root.getAttribute('aria-busy') === 'true') {
             return false;
         }
-        const drafts = draftsOf(body, null);
-        body.replaceChildren(...seen.childNodes);
-        delete body.dataset.peeked;
-        applyDrafts(body, drafts);
+        // The first of two clicks has already swapped it in.
+        if (body.dataset.peeked === '1') {
+            const drafts = draftsOf(body, null);
+            body.replaceChildren(...seen.childNodes);
+            delete body.dataset.peeked;
+            applyDrafts(body, drafts);
+        }
     }
     if (!loaded || !isCurrent(root, body, uuid)) {
         return false;
@@ -301,6 +313,9 @@ function changed(field) {
 
 /** The fragment requests under way, by the element each fills. */
 const pendingFragments = new WeakMap();
+
+/** The reloads, as seen, of panels the list only peeked at, by the panel on the page. */
+const seenLoads = new WeakMap();
 
 /**
  * Fetches a fragment the server rendered into an element, once.
