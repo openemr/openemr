@@ -35,6 +35,7 @@ use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -701,7 +702,6 @@ if (!empty($_POST['form_csvexport'])) {
 </table>
 </div>
 
-
     <?php
 } // end not form_csvexport
 
@@ -709,7 +709,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
     $rows = [];
     $where = "";
     $sqlArray = [];
-    $selectedInvoices = CollectionsReportSelection::fromPost($_POST);
+    $selectedInvoices = CollectionsReportSelection::fromPost(CurrentRequest::get()->request->all());
     if ($_POST['form_export'] || $_POST['form_csvexport']) {
         $where = "( 1 = 2";
         foreach ($selectedInvoices as $key => $value) {
