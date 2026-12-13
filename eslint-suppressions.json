@@ -1,0 +1,72 @@
+{
+  "interface/main/tabs/js/tabs_view_model.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "interface/modules/custom_modules/oe-module-dashboard-context/public/assets/js/dashboard-context-admin.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "interface/modules/custom_modules/oe-module-dashboard-context/public/assets/js/dashboard-context.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "interface/modules/custom_modules/oe-module-faxsms/public/js/messageUI.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "interface/modules/zend_modules/public/js/application/sendTo.js": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "interface/modules/zend_modules/public/js/installer/action.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "interface/modules/zend_modules/public/js/scripts/file_uploader.js": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "library/dialog.js": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "library/js/calendarDirectSelect.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "library/js/clickmap.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "portal/messaging/js/messages.js": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "portal/sign/assets/signer_api.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/js/flow-board.test.js": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/js/issue-medication-search.test.js": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  }
+}
