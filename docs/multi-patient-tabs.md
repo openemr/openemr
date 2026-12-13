@@ -184,7 +184,14 @@ session (the login page can no longer expire the old cookie from JavaScript;
       window check
 - [x] `restore_sessions` = 0, core cookie `httponly`
 - [x] Isolated tests for `PatientTabSet` and `PatientTabGuard`
-- [ ] E2E test (switch without losing work; parked-tab request refused)
+- [x] E2E test `tests/Tests/E2e/PatientTabsTest.php` (switch keeps the first
+      patient's page; hidden patient's request refused and marked not saved;
+      one over the max shows the limit dialog and changes nothing). The E2E
+      helper `XpathsConstants::ACTIVE_TAB` now looks in the tab row only (it
+      was taking the shown patient tab or the chart/shared divider).
+      Full E2E suite on the branch before that fix: 10 failures and 1 error,
+      all in the main-menu-link and therapy group classes; after it those
+      classes pass (Hh 92, Ii + Jj + TherapyGroupCsrf 29).
 - [x] Window lock exercised in a browser (2026-12-12)
 - [x] At-the-max fix: `setPid()` refuses instead of repointing; limit dialog
       (lists open patients with Close buttons) for every way of hitting the
@@ -211,10 +218,10 @@ session (the login page can no longer expire the old cookie from JavaScript;
       (`style_dark`, `style_solar`) set `$patient-tab-dark-theme: true` and get
       a lighter palette with dark text on the shown patient's tab. The limit
       dialog's markup and text are `<template>`s in `tabs_template.html.twig`
-- [ ] Merge conflict with master (2026-12-13): `sql/8_6_0-to-8_7_0_upgrade.sql`.
+- [x] Merge conflict with master (2026-12-13): `sql/8_6_0-to-8_7_0_upgrade.sql`.
       Master's #16101 appended `jwt_grant_history` blocks where this branch
-      appended its cleanup blocks; keep both, master's first. Resolve after
-      the full E2E run finishes.
+      appended its cleanup blocks; kept both, master's first (merge
+      98e9f7e5aa; `#If`/`#EndIf` balanced, 15 each).
 - [ ] JS placement (`CONTRIBUTING.md`, from #15724): new JavaScript goes under
       `public/js/` as modules loaded with `<script src>` (an asset in
       `config/config.yaml`, `type: module`, like `public/js/tabs/`), page data
@@ -241,9 +248,14 @@ session (the login page can no longer expire the old cookie from JavaScript;
       files it edits (`library/dialog.js`, `library/js/flowBoard.js`,
       `tabs_view_model.js`, `frame_proxies.js`, `dynamic_finder.js`) stay
       where they are, so their diffs stay readable.
-- [ ] Compact tab layout: compiled CSS checked, look not yet checked
-      (`tabs_style_compact` has smaller tabs, so the patient row's fixed
-      height may not match)
+- [x] Compact tab layout checked (2026-12-13). The row's fixed 47px height
+      (measured from the full layout) stretched the patient tabs taller than
+      the compact chart tabs. Now there is no fixed height: with no patient
+      open the row holds a placeholder shaped like a tab, the patient tabs'
+      top edge matches the tab styles' 4px, and the shown patient tab has a
+      bottom border like the others, so the row is one tab high in either
+      layout: measured 48px full and 33px compact with none, one and three
+      patients open.
 - [ ] Memory check with 4+ patients open (encounter forms are heavy) on a
       low-end PC before recommending a higher max
 - [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
@@ -311,7 +323,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
   The tab styles' `.tabSpan .fa` rule greyed the coloured tab icons (the
   look-alike icon too); the patient tab rules now outrank it.
 - Patient row (2026-12-13, max 4): the row was there from the first paint
-  with "No patient open", 47px high empty or with tabs, so opening a patient
+  with "No patient open", 47px high empty or with tabs (later 48px full and
+  33px compact, see the compact check), so opening a patient
   did not move the tab row (the patient bar appearing still does, as
   before). With Phil, Wanda and Paula open the order stayed as opened while
   switching, the shown one highlighted; Calendar and Message Center fit on
@@ -334,8 +347,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
   colour; the others plain and grey like the tab row's tabs not shown,
   keeping their coloured shape and top edge. The
   row is there whenever the max is above 1, even with no patient open ("No
-  patient open"), and keeps one height, so nothing below it moves as
-  patients open and close. The max reaches the page with the template
+  patient open", a placeholder shaped like a tab), and is one tab high in
+  either tab layout, so nothing below it moves as patients open and close. The max reaches the page with the template
   (`data-patient-tabs-max` on the `patient_tabs.js` script tag) so the row is
   there from the first paint. With a max of 1 there is no row; the patient
   bar's close button closes the patient, as before.
