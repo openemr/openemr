@@ -69,6 +69,15 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     protected array $prior_self_of_insured = [];
 
+    /** @var array<int|string, int> */
+    protected array $additional_billing_provider_hl_count = [];
+
+    /** @var array<int|string, int|null> */
+    protected array $billing_provider_hl_id = [];
+
+    /** @var array<int|string, int|string|null> */
+    protected array $prior_billing_facility_id = [];
+
     /**
      * @param mixed $action
      * @param bool $encounter_claim If "Allow Encounter Claims" is enabled, this allows the claims to use the alternate payor ID on the claim and sets the claims to report, not chargeable. ie: RP = reporting, CH = chargeable
@@ -131,6 +140,9 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
             // We need to track the patient segment count for each x-12 partner, initialize them to zero here
             $this->pat_segment_counts[$row['id']] = 0;
+            $this->additional_billing_provider_hl_count[$row['id']] = 0;
+            $this->billing_provider_hl_id[$row['id']] = null;
+            $this->prior_billing_facility_id[$row['id']] = null;
 
             // Store the directory in an associative array with the partner ID as the index
             $this->x12_partner_batches[$row['id']] = $batch;
@@ -229,9 +241,9 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
         $log = 'X12Direct ' . $claim->action . ' ';
         $is_last_claim = $claim->getIsLast();
-        $HLCount = count($batch->getClaims());
         $partner = $claim->getPartner();
         $partnerKey = is_int($partner) || is_string($partner) ? $partner : '';
+        $HLCount = count($batch->getClaims()) + $this->additional_billing_provider_hl_count[$partnerKey];
         // The preceding claim's flag was worked out while that claim was being
         // processed, so its reads were audited against its own patient.
         if ($HLCount > 1 && !($this->prior_self_of_insured[$partnerKey] ?? true)) {
@@ -240,12 +252,18 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         // Build this claim for the payer it's generated for; that payer is at
         // index 0, so its subscriber relationship is the one this claim's
         // hierarchy uses. The next claim for this partner reads it.
-        $this->prior_self_of_insured[$partnerKey] = (new Claim(
+        $claimDetails = new Claim(
             $claim->getPid(),
             $claim->getEncounter(),
             $partner,
             $claim->getSelectedPayerId()
-        ))->isSelfOfInsured(0);
+        );
+        $this->prior_self_of_insured[$partnerKey] = $claimDetails->isSelfOfInsured(0);
+        $billingFacilityId = $claimDetails->billingFacilityId();
+        $billingProviderHL = $this->billing_provider_hl_id[$partnerKey];
+        $emitBillingProvider = $billingProviderHL === null
+            || $billingFacilityId !== $this->prior_billing_facility_id[$partnerKey];
+        $previousBillingProviderHL = $billingProviderHL;
 
         //$is_self_of_insured = $claim->isSelfOfInsured();
         $segs = explode("~\n", (string) X125010837P::genX12837P(
@@ -258,8 +276,15 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $HLCount,
             $edicount,
             $patSegmentCount,
-            $claim->getSelectedPayerId()
+            $claim->getSelectedPayerId(),
+            $billingProviderHL,
+            $emitBillingProvider
         ));
+        if ($emitBillingProvider && $previousBillingProviderHL !== null) {
+            $this->additional_billing_provider_hl_count[$partnerKey]++;
+        }
+        $this->billing_provider_hl_id[$partnerKey] = $billingProviderHL;
+        $this->prior_billing_facility_id[$partnerKey] = $billingFacilityId;
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
         $this->edi_counts[$claim->getPartner()] = $edicount;
         // also for the patient segment counts
