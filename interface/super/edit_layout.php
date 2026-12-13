@@ -232,8 +232,8 @@ function tableNameFromLayout($layout_id): string
     return $tablename;
 }
 
-// This tells you if a column name is required in code and therefore must not
-// be deleted or renamed.
+// This tells you if a field ID is required in code and therefore must not be
+// removed from a layout or renamed.
 function isColumnReserved($tablename, $field_id): bool
 {
     if ($tablename == 'patient_data') {
@@ -297,10 +297,8 @@ function isColumnReserved($tablename, $field_id): bool
     return false;
 }
 
-// Call this when adding or removing a layout field.  This will create or drop
-// the corresponding table column when appropriate.  Table columns are not
-// dropped if they contain any non-empty values or are required internally.
-function addOrDeleteColumn($layout_id, $field_id, $add = true): void
+// Ensure the corresponding table column exists when adding a layout field.
+function ensureLayoutColumnExists($layout_id, $field_id): void
 {
     $tablename = tableNameFromLayout($layout_id);
     if (!$tablename) {
@@ -315,51 +313,21 @@ function addOrDeleteColumn($layout_id, $field_id, $add = true): void
     );
     $column_exists = !empty($tmp);
 
-    $session = SessionWrapperFactory::getInstance()->getActiveSession();
-
-    if ($add && !$column_exists) {
-        $addQuery = "ALTER TABLE " . escape_table_name($tablename) . " ADD `" . escape_identifier($field_id, 'a-zA-Z0-9_', true) . "` TEXT";
-        sqlStatement($addQuery);
-        EventAuditLogger::getInstance()->newEvent(
-            "alter_table",
-            $session->get('authUser'),
-            $session->get('authProvider'),
-            1,
-            "$tablename ADD $field_id"
-        );
-    } elseif (!$add && $column_exists) {
-        // Do not drop a column that has any data.
-        $tmp = sqlQuery(
-            "SELECT " . escape_sql_column_name($field_id, [$tablename]) .
-            " AS field_id FROM " . escape_table_name($tablename) . " WHERE " .
-            escape_sql_column_name($field_id, [$tablename]) . " IS NOT NULL AND "
-            . escape_sql_column_name($field_id, [$tablename]) . " != '' LIMIT 1"
-        );
-        if (!isset($tmp['field_id']) && !isColumnReserved($tablename, $field_id)) {
-            $lotmp = [];
-            // For History layouts do not delete a field name duplicated in another History layout
-            // (should not happen, but a bug allowed it).
-            if (str_starts_with((string) $layout_id, 'HIS')) {
-                $lotmp = sqlQuery(
-                    "SELECT COUNT(*) AS count FROM layout_options WHERE " .
-                    "form_id LIKE 'HIS%' AND form_id != ? AND field_id = ?",
-                    [$layout_id, $field_id]
-                );
-            }
-            if (empty($lotmp['count'])) {
-                $dropQuery = "ALTER TABLE " . escape_table_name($tablename) . " " .
-                    "DROP " . escape_sql_column_name($field_id, [$tablename]);
-                sqlStatement($dropQuery);
-                EventAuditLogger::getInstance()->newEvent(
-                    "alter_table",
-                    $session->get('authUser'),
-                    $session->get('authProvider'),
-                    1,
-                    "$tablename DROP $field_id "
-                );
-            }
-        }
+    if ($column_exists) {
+        return;
     }
+
+    $addQuery = "ALTER TABLE " . escape_table_name($tablename) . " ADD `" .
+        escape_identifier($field_id, 'a-zA-Z0-9_', true) . "` TEXT";
+    sqlStatement($addQuery);
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    EventAuditLogger::getInstance()->newEvent(
+        "alter_table",
+        $session->get('authUser'),
+        $session->get('authProvider'),
+        1,
+        "$tablename ADD $field_id"
+    );
 }
 
 // Call this before renaming a layout field.
@@ -584,7 +552,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         ]
     );
     // End of AI/Claude Code changes
-    addOrDeleteColumn($layout_id, trim((string) $_POST['newid']), true);
+    ensureLayoutColumnExists($layout_id, trim((string) $_POST['newid']));
     setLayoutTimestamp($layout_id);
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "movefields") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -636,7 +604,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         }
         // echo "<!-- $qstr ("; foreach ($qarr as $tmp) echo "'$tmp',"; echo ") -->\n"; // debugging
         sqlStatement($qstr, $qarr);
-        addOrDeleteColumn($tlayout, $onefield, true);
+        ensureLayoutColumnExists($tlayout, $onefield);
         setLayoutTimestamp($tlayout);
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "deletefields") && $layout_id) {
@@ -656,9 +624,6 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
             "DELETE FROM layout_options WHERE form_id = ? AND field_id IN ($placeholders)",
             $params
         );
-        foreach (explode(" ", (string) $_POST['selectedfields']) as $onefield) {
-            addOrDeleteColumn($layout_id, $onefield, false);
-        }
         setLayoutTimestamp($layout_id);
     }
     // End of AI/Claude Code changes
@@ -676,15 +641,6 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     setLayoutTimestamp($layout_id);
 } elseif (!empty($_POST['formaction']) && $_POST['formaction'] == "deletegroup" && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-    // drop the fields from the related table (this is critical)
-    $res = sqlStatement(
-        "SELECT field_id FROM layout_options WHERE " .
-        "form_id = ? AND group_id = ?",
-        [$_POST['layout_id'], $_POST['deletegroupid']]
-    );
-    while ($row = sqlFetchArray($res)) {
-        addOrDeleteColumn($layout_id, $row['field_id'], false);
-    }
     // Delete an entire group from the form
     sqlStatement(
         "DELETE FROM layout_options WHERE " .
