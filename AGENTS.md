@@ -849,6 +849,11 @@ When modifying PHP files, ensure proper docblock:
 
 Preserve existing authors/copyrights when editing files.
 
+Name a real author and copyright holder: a person, an organization, or both.
+Don't write a collective placeholder such as `OpenEMR Contributors`. It names
+no one, so it records neither who wrote the file nor who holds its copyright.
+If you can't name one, leave that `@author` or `@copyright` line out.
+
 The `License Headers` check and its pre-commit hook run
 `php bin/console --skip-globals openemr:license-headers` on every PHP, JS,
 CSS, SCSS, and Twig file a change touches. Each needs a `@license` tag whose
