@@ -182,12 +182,19 @@ if (!$isCli && !$pendingUpgrades->any()) {
 // the versions chosen from the database's record, so a form post can't replay
 // or skip files.
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
-$postedStartVersion = CurrentRequest::get()->request->getString('form_old_version');
-$requestedStartVersion = in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
+$postedForm = CurrentRequest::get()->request;
+$postedStartVersion = $postedForm->getString('form_old_version');
+// Check the form's token before setupCsrfKey replaces the key that signed it.
+$csrfKey = $session->get('csrf_private_key');
+$formAccepted = $postedForm->getString('form_submit') !== ''
+    && is_string($csrfKey) && $csrfKey !== ''
+    && CsrfUtils::verifyCsrfToken($postedForm->getString('csrf_token_form'), $session, 'sqlupgrade');
+$requestedStartVersion = $formAccepted && in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
 // A retry keeps the start version the operator chose.
 $selectedStartVersion = $requestedStartVersion ?? $webStartVersions[0] ?? null;
 
 CsrfUtils::setupCsrfKey($session);
+$csrfToken = CsrfUtils::collectCsrfToken($session, 'sqlupgrade');
 
 $sqlUpgradeService = new SQLUpgradeService();
 
@@ -227,6 +234,7 @@ header('Content-type: text/html; charset=utf-8');
         const VERSION_CHECK_INTERVAL_MS = 15000;
         const INITIAL_VERSION = <?php echo json_encode($initialDbHumanVersion); ?>;
         const TARGET_VERSION = <?php echo json_encode($targetHumanVersion); ?>;
+        <?php echo 'const CSRF_TOKEN = ' . js_escape($csrfToken) . ';' . PHP_EOL; ?>
         // recursive long polling where ending is based
         // on global doPoll true or false.
         // added a forcePollOff parameter to avoid polling from staying on indefinitely when updating from patch.sql
@@ -243,7 +251,7 @@ header('Content-type: text/html; charset=utf-8');
             // start polling
             let url = "library/ajax/sql_server_status.php?poll=" + encodeURIComponent(currentVersion);
             let data = new FormData;
-            data.append("csrf_token_form", <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'sqlupgrade')); ?>);
+            data.append("csrf_token_form", CSRF_TOKEN);
             data.append("poll", currentVersion);
 
             let response = await fetch(url, {
@@ -322,7 +330,7 @@ header('Content-type: text/html; charset=utf-8');
                 }
                 try {
                     let data = new FormData;
-                    data.append("csrf_token_form", <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'sqlupgrade')); ?>);
+                    data.append("csrf_token_form", CSRF_TOKEN);
                     let resp = await fetch('library/ajax/sql_upgrade_version_check.php', {
                         method: 'post',
                         body: data
@@ -463,6 +471,7 @@ header('Content-type: text/html; charset=utf-8');
         </div>
         <div class="col-md-10 mx-auto">
             <form class="form-inline col-sm-6 mx-auto" method='post' action='sql_upgrade.php'>
+                <?php echo '<input type="hidden" name="csrf_token_form" value="' . attr($csrfToken) . '" />' . PHP_EOL; ?>
                 <div class="form-group mb-1">
                     <label><?php echo xlt("Please select the prior release you are converting from"); ?>:</label>
                     <select class='mx-3 form-control' name='form_old_version' onchange="setWarnings(this)">
