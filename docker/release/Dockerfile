@@ -166,8 +166,18 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin -
 ARG OPENEMR_VERSION=master
 FROM base AS openemr-source
 ARG OPENEMR_GIT=https://github.com/openemr/openemr.git
+# The EHI schema documentation is left out the same way .gitattributes leaves it out of release
+# archives (export-ignore, which git clone does not honour): ~140M of generated SchemaSpy output,
+# including its jars, whose bundled Spring, SnakeYAML and logback copies image scanners flag. The EHI
+# exporter reads only docs/openemr.openemr.xml and schemaspy/schemas/openemr.meta.xml, which stay.
 RUN git clone "${OPENEMR_GIT}" --branch "${OPENEMR_VERSION}" --depth 1 openemr \
-    && rm -rf openemr/.git
+    && rm -rf openemr/.git \
+    && ehi=openemr/Documentation/EHI_Export \
+    && find "${ehi}/docs" -mindepth 1 -maxdepth 1 ! -name openemr.openemr.xml -exec rm -rf {} + \
+    && find "${ehi}/schemaspy" -mindepth 1 -maxdepth 1 ! -name schemas -exec rm -rf {} + \
+    && find "${ehi}/schemaspy/schemas" -mindepth 1 -maxdepth 1 ! -name openemr.meta.xml -exec rm -rf {} + \
+    && test -f "${ehi}/docs/openemr.openemr.xml" \
+    && test -f "${ehi}/schemaspy/schemas/openemr.meta.xml"
 
 # Stage 2: Install PHP dependencies (Composer)
 # Separate stage allows Docker to cache this layer independently
