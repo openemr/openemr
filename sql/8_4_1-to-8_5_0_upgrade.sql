@@ -325,6 +325,12 @@ CREATE TABLE `oauth_auth_code_revocations` (
 ) ENGINE=InnoDB;
 #EndIf
 
+#IfTable modules
+DELETE FROM `modules`
+WHERE `mod_type` = '1'
+  AND (`mod_name` IN ('CodeTypes', 'MultipleDB') OR `mod_directory` IN ('CodeTypes', 'MultipleDB'));
+#EndIf
+
 -- FHIR Task (#14521, D9 of #13266): its own table, as QuestionnaireResponse has.
 #IfNotTable task
 CREATE TABLE `task` (
