@@ -24,6 +24,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reports\ClinicalReportSortOptions;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
@@ -332,7 +333,7 @@ Search options include diagnosis, procedure, prescription, medical history, and 
                         <td>
                             <?php
                             ServiceContainer::getTwig()->display('reports/clinical/sort_options.html.twig', [
-                                'selected' => array_keys(array_filter(CurrentRequest::get()->request->all())),
+                                'selected' => ClinicalReportSortOptions::selectedFields(CurrentRequest::get()),
                             ]);
                             ?>
                         </td>

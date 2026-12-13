@@ -4,6 +4,9 @@
  * Check the accessible names and submitted state of the Clinical report sort options.
  *
  * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -12,8 +15,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Reports;
 
 use Dom\HTMLDocument;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Twig\TwigExtension;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reports\ClinicalReportSortOptions;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
@@ -23,6 +28,22 @@ use Twig\Loader\FilesystemLoader;
 #[Group('twig')]
 final class ClinicalReportSortOptionsTest extends TestCase
 {
+    public function testOnlyTruthyPostedFieldsAreSelected(): void
+    {
+        $request = new HttpRestRequest(['lab_results' => 'on'], [
+            'form_pt_age' => 'on',
+            'ndc_no' => '0',
+            'form_pt_name' => '',
+            'communication_check' => '1',
+            'other' => 'unrelated',
+        ]);
+
+        self::assertSame(
+            ['form_pt_age', 'communication_check', 'other'],
+            ClinicalReportSortOptions::selectedFields($request)
+        );
+    }
+
     public function testEachCaptionLabelsItsOwnCheckboxAndRetainsTheSelection(): void
     {
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 4) . '/templates'), ['autoescape' => false]);
