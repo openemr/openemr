@@ -2097,7 +2097,7 @@ Core listeners: `EVENT_PRE_DELETE` → [`src/Appointment/VisitList/VisitListDele
 
 `OpenEMR\Events\Services\ServiceSaveEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/Services/ServiceSaveEvent.php:18`](../../src/Events/Services/ServiceSaveEvent.php#L18)
 
-**Note:** Every service shares these two names. Check `$event->getService()` (for example `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService`, `PatientIssuesService`, `SocialHistoryService` and `VitalsService` dispatch it through `ServiceEventTrait::dispatchSaveEvent()`. A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
+**Note:** Every service shares these two names. Check `$event->getService()` (for example `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService`, `PatientIssuesService`, `SocialHistoryService` and `VitalsService` dispatch it through `ServiceEventTrait::dispatchSaveEvent()`. A pre-save listener can change the data with `setSaveData()`; core saves what comes back. `HistorySdohService` keeps the original data when the replacement is empty, so `setSaveData([])` doesn't cancel its save.
 
 | Constant | Name | Dispatched in |
 |---|---|---|

@@ -384,8 +384,9 @@ final readonly class MarkdownCatalogRenderer
             $payloads = [];
             foreach ($row->sites as $dispatch) {
                 $class = $dispatch->eventClass;
-                // A parameter type is only an upper bound, so a supertype of the declaring class may hold it.
-                if ($class !== null && !in_array($row->fqcn, $this->ancestry($class, $events), true) && !in_array($class, $this->supertypes($row->fqcn, $events), true)) {
+                // A declared type is only an upper bound: a supertype of the declaring class may hold it.
+                $mayBeSubclass = !$dispatch->exactClass && in_array($class, $this->supertypes($row->fqcn, $events), true);
+                if ($class !== null && !$mayBeSubclass && !in_array($row->fqcn, $this->ancestry($class, $events), true)) {
                     $payloads[$class][] = $dispatch;
                 }
             }

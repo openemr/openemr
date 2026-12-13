@@ -58,10 +58,15 @@ final class CatalogVisitor extends NodeVisitorAbstract
     /** @var list<string> enclosing function names, innermost last */
     private array $functionStack = [];
 
-    /** @var array<string, string> current scope: variable name => class of the `new` last assigned to it */
+    /**
+     * Current scope: variable name => [class, exact]. The class comes from the `new` last
+     * assigned to it (exact), or from a parameter or catch type (a bound a subclass can meet).
+     *
+     * @var array<string, array{string, bool}>
+     */
     private array $variables = [];
 
-    /** @var list<array<string, string>> the variable maps of the enclosing scopes, innermost last */
+    /** @var list<array<string, array{string, bool}>> the variable maps of the enclosing scopes, innermost last */
     private array $outerVariables = [];
 
     /** @var array<int, Stmt\Foreach_> foreach loops by the object id of their iterable, until it has been visited */
@@ -100,7 +105,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
         } elseif ($node instanceof Stmt\Catch_ && $node->var !== null && is_string($node->var->name)) {
             $types = array_map(static fn(Node\Name $type): string => $type->toString(), $node->types);
             if (count($types) === 1) {
-                $this->variables[$node->var->name] = $types[0];
+                $this->variables[$node->var->name] = [$types[0], false];
             } else {
                 unset($this->variables[$node->var->name]);
             }
@@ -170,7 +175,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
             unset($variables[$param->var->name]);
             $class = $this->parameterClass($param->type);
             if ($class !== null) {
-                $variables[$param->var->name] = $class;
+                $variables[$param->var->name] = [$class, false];
             }
         }
         $this->outerVariables[] = $this->variables;
@@ -193,8 +198,10 @@ final class CatalogVisitor extends NodeVisitorAbstract
             return;
         }
         $class = null;
+        $exact = false;
         if ($node->expr instanceof Expr\New_) {
             $class = $this->classOf($node->expr);
+            $exact = true;
         } elseif (
             ($node->expr instanceof Expr\MethodCall || $node->expr instanceof Expr\NullsafeMethodCall)
             && $node->expr->name instanceof Node\Identifier
@@ -202,11 +209,12 @@ final class CatalogVisitor extends NodeVisitorAbstract
         ) {
             $event = $this->argument($node->expr, 0, 'event');
             $class = $event === null ? null : $this->classOf($event);
+            $exact = $event !== null && $this->isExact($event);
         }
         if ($class === null) {
             unset($this->variables[$node->var->name]);
         } else {
-            $this->variables[$node->var->name] = $class;
+            $this->variables[$node->var->name] = [$class, $exact];
         }
     }
 
@@ -260,6 +268,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
                 $this->classOf($event),
                 $name === null ? null : $this->nameRef($name),
                 $this->printer->prettyPrintExpr($node->var),
+                $this->isExact($event),
             );
         } elseif ($method === 'addListener') {
             $name = $this->argument($node, 0, 'eventName');
@@ -291,6 +300,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
             $this->classOf($event),
             $name === null ? null : $this->nameRef($name),
             $node->class->getLast() . '::' . $wrapper[0],
+            $this->isExact($event),
         );
     }
 
@@ -482,9 +492,23 @@ final class CatalogVisitor extends NodeVisitorAbstract
             return $this->className($expr->class);
         }
         if ($expr instanceof Expr\Variable && is_string($expr->name)) {
-            return $this->variables[$expr->name] ?? null;
+            return $this->variables[$expr->name][0] ?? null;
         }
         return null;
+    }
+
+    /**
+     * Whether the object is known to be exactly the class classOf() gives, not a subclass of it.
+     */
+    private function isExact(Expr $expr): bool
+    {
+        if ($expr instanceof Expr\New_) {
+            return $expr->class instanceof Node\Name;
+        }
+        if ($expr instanceof Expr\Variable && is_string($expr->name)) {
+            return $this->variables[$expr->name][1] ?? false;
+        }
+        return false;
     }
 
     /**

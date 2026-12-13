@@ -20,6 +20,8 @@
     `PatientIssuesService`, `SocialHistoryService` and `VitalsService` dispatch it through
     `ServiceEventTrait::dispatchSaveEvent()`.
     A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
+    `HistorySdohService` keeps the original data when the replacement is empty, so `setSaveData([])`
+    doesn't cancel its save.
   problem: >-
     `service.save.pre` and `service.save.post` are shared by every service that saves through it,
     so each listener has to check `getService()`.

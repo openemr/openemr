@@ -141,6 +141,36 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
+     * A `new` of the parent class is exactly that class, so dispatching it under a name
+     * the subclass declares is still reported.
+     */
+    public function testAnExactParentInstanceIsAWrongClass(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/ChildEvent.php' => <<<'PHP'
+                <?php
+                namespace OpenEMR\Events\Widget;
+
+                class ChildEvent extends WidgetEvent
+                {
+                    public const EVENT_CHILD = 'widget.child';
+                }
+
+                function fire($dispatcher): void
+                {
+                    $event = new WidgetEvent();
+                    $dispatcher->dispatch($event, ChildEvent::EVENT_CHILD);
+                }
+                PHP,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('- `widget.child` ([`Widget\\ChildEvent::EVENT_CHILD`](#widgetchildevent)) is dispatched as `Widget\\WidgetEvent`', $markdown);
+    }
+
+    /**
      * The index, the class section, its note, dispatch table, API, and module listeners all render.
      */
     public function testRendersIndexSectionApiAndListeners(): void
