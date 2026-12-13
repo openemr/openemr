@@ -30,7 +30,7 @@ if (!AclMain::aclCheckCore('patients', 'demo')) {
     AccessDeniedHelper::deny('patient_tabs.php: patients/demo required');
 }
 
-(new PatientTabsEndpoint(
+PatientTabsEndpoint::forCurrentSite(
     PatientTabService::forCurrentSite(),
     OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', PatientTabService::DEFAULT_MAX_OPEN),
-))->respond(CurrentRequest::get(), SessionWrapperFactory::getInstance()->getActiveSession())->send();
+)->respond(CurrentRequest::get(), SessionWrapperFactory::getInstance()->getActiveSession())->send();

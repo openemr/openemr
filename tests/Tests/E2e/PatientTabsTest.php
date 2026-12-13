@@ -122,6 +122,140 @@ class PatientTabsTest extends PantherTestCase
         }
     }
 
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testADialogLeftOpenAcrossASwitchCannotSaveToTheNewPatient(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+
+            $this->openPatient($first);
+            $this->client->executeScript(
+                'activeChartFrame().dlgopen(webroot_url + "/interface/patient_file/summary/demographics_full.php", "e2eDialog", "modal-lg", 500, "", "Dialog", {type: "iframe"});'
+            );
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const f = document.querySelector("iframe[name=e2eDialog]"); return !!f && f.contentWindow.document.readyState === "complete";'
+            ) === true);
+            $this->assertSame(200, $this->sessionKeyStatusFrom('document.querySelector("iframe[name=e2eDialog]").contentWindow'), 'The dialog should save while its patient is shown');
+
+            $this->openPatient($second);
+
+            $this->assertSame(409, $this->sessionKeyStatusFrom('document.querySelector("iframe[name=e2eDialog]").contentWindow'), "The first patient's dialog should be refused once the second patient is shown");
+            $this->assertSame($second, $this->sessionPid());
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testAFormPostedFromAHiddenPatientsPageIsNotSaved(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+
+            $this->openPatient($first);
+            $firstTab = $this->client->executeScript('return activePatientTab().id;');
+            $this->openPatient($second);
+
+            $this->client->executeScript(
+                <<<'JS'
+                const tab = app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === 'pat' && t.owner() === arguments[0]);
+                const doc = tab.window.document;
+                const form = doc.createElement('form');
+                form.method = 'post';
+                form.action = webroot_url + '/interface/patient_file/summary/demographics.php';
+                const token = doc.createElement('input');
+                token.type = 'hidden';
+                token.name = 'csrf_token_form';
+                token.value = csrf_token_js;
+                form.appendChild(token);
+                doc.body.appendChild(form);
+                form.submit();
+                JS,
+                [$firstTab]
+            );
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'return findPatientTab(arguments[0]).notSaved();',
+                [$firstTab]
+            ) === true);
+            $this->assertSame($second, $this->sessionPid(), 'The refused form post should not change the session patient');
+
+            $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript('const s = activePatientTab(); return !!s && s.pid() === arguments[0];', [$first]) === true);
+            $this->assertStringContainsString(
+                'Not saved',
+                $this->toStringValue($this->client->executeScript('return activeChartFrame().document.body.innerText;')),
+                "The first patient's page should say the form was not saved"
+            );
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testAPatientLinkInsideAPageAtTheMaxShowsTheLimitAndStepsBack(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second, $third] = $this->pids;
+
+            $this->openPatient($first);
+            $this->openPatient($second);
+
+            // A page that links to another patient's dashboard, as about 20 core pages do.
+            $this->client->executeScript(
+                <<<'JS'
+                const doc = activeChartFrame().document;
+                const link = doc.createElement('a');
+                link.href = webroot_url + '/interface/patient_file/summary/demographics.php?' + new URLSearchParams({set_pid: arguments[0], csrf_token_form: csrf_token_js});
+                doc.body.appendChild(link);
+                link.click();
+                JS,
+                [$third]
+            );
+            $this->client->wait(30)->until(
+                fn(): bool => $this->client->executeScript('return !!document.querySelector("#patient-tab-limit.show");') === true
+            );
+            $this->waitForShownPatient($second);
+            $this->assertSame([$first, $second], $this->openPids(), 'No patient should open over the max');
+            $this->assertSame($second, $this->sessionPid(), 'The session patient should not change');
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    /**
+     * The status of a request that reads the session's pid, sent from the window $frameExpression names.
+     */
+    private function sessionKeyStatusFrom(string $frameExpression): int
+    {
+        $status = $this->client->executeAsyncScript(
+            'const done = arguments[arguments.length - 1]; const win = ' . $frameExpression . ';'
+            . ' const body = new URLSearchParams({mode: "session_key", key: "pid", csrf_token_form: csrf_token_js});'
+            . ' win.fetch(webroot_url + "/library/ajax/set_pt.php?csrf_token_form=" + encodeURIComponent(csrf_token_js), {method: "POST", body: body})'
+            . '.then((r) => done(r.status), (e) => done(String(e)));'
+        );
+        return $this->toInt($status);
+    }
+
+    private function toStringValue(mixed $value): string
+    {
+        if (!is_string($value)) {
+            $this->fail('Expected a string, got ' . get_debug_type($value));
+        }
+        return $value;
+    }
+
     private function openPatient(int $pid): void
     {
         $this->client->executeScript('openPatientTab(arguments[0]);', [$pid]);

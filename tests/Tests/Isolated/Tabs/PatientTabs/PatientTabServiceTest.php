@@ -1,0 +1,155 @@
+<?php
+
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Tabs\PatientTabs;
+
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Tabs\PatientTabs\PatientTabLimitReached;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
+use OpenEMR\Tabs\PatientTabs\UnknownPatientTab;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+
+#[Group('isolated')]
+class PatientTabServiceTest extends TestCase
+{
+    private SessionWrapperFactory $factory;
+    private ?SessionInterface $savedSession = null;
+    private Session $session;
+    private int $nextId = 0;
+
+    protected function setUp(): void
+    {
+        $this->factory = SessionWrapperFactory::getInstance();
+        $active = (new \ReflectionClass($this->factory))->getProperty('activeSession')->getValue($this->factory);
+        $this->savedSession = $active instanceof SessionInterface ? $active : null;
+        $this->session = new Session(new MockArraySessionStorage());
+        $this->factory->setActiveSession($this->session);
+    }
+
+    protected function tearDown(): void
+    {
+        (new \ReflectionClass($this->factory))->getProperty('activeSession')->setValue($this->factory, $this->savedSession);
+    }
+
+    private function service(int $max = 2): PatientTabService
+    {
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('@1000');
+            }
+        };
+        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId);
+    }
+
+    public function testOpeningAPatientMakesItTheSessionPatientAndLeavesTheTherapyGroup(): void
+    {
+        $this->session->set('therapy_group', 7);
+
+        $set = $this->service()->open(10);
+
+        self::assertSame('tab1', $set->activeId);
+        self::assertSame(10, $this->session->get('pid'));
+        self::assertSame(0, $this->session->get('encounter'));
+        self::assertFalse($this->session->has('therapy_group'));
+        self::assertSame($set->toSession(), $this->session->get(PatientTabService::SESSION_KEY));
+    }
+
+    public function testSwitchingBackRestoresThatPatientsEncounter(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $service->followMainEncounter(500);
+        $service->open(20);
+        self::assertSame(20, $this->session->get('pid'));
+
+        $service->activate('tab1');
+
+        self::assertSame(10, $this->session->get('pid'));
+        self::assertSame(500, $this->session->get('encounter'));
+    }
+
+    public function testClosingTheShownPatientLeavesNoPatient(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+
+        $set = $service->close('tab1');
+
+        self::assertNull($set->activeId);
+        self::assertSame(0, $this->session->get('pid'));
+    }
+
+    public function testOpeningOneOverTheMaxChangesNothing(): void
+    {
+        $service = $this->service(2);
+        $service->open(10);
+        $service->open(20);
+        $before = $this->session->all();
+
+        try {
+            $service->open(30);
+            self::fail('Opening a third patient with a max of 2 should be refused');
+        } catch (PatientTabLimitReached $limit) {
+            self::assertSame(2, $limit->max);
+        }
+        self::assertSame($before, $this->session->all());
+        self::assertTrue($service->isFull($this->session));
+    }
+
+    public function testSwitchingToAClosedTabIsRefused(): void
+    {
+        $this->expectException(UnknownPatientTab::class);
+
+        $this->service()->activate('gone');
+    }
+
+    public function testFollowingTheMainPidKeepsTheRegistryButNotTheMainPid(): void
+    {
+        // setPid() sets the main pid itself once the registry has followed.
+        $this->session->set('pid', 99);
+
+        $this->service()->followMainPid(10);
+
+        self::assertSame(99, $this->session->get('pid'));
+        self::assertSame('tab1', $this->service()->current($this->session)->activeId);
+    }
+
+    public function testTheWindowInUseIsKept(): void
+    {
+        $service = $this->service();
+        self::assertNull($service->currentWindow($this->session));
+
+        $service->claimWindow('w1');
+
+        self::assertSame('w1', $service->currentWindow($this->session));
+    }
+
+    public function testTheMaxIsAtLeastOne(): void
+    {
+        self::assertSame(1, $this->service(0)->maxOpen());
+        self::assertSame(4, $this->service(4)->maxOpen());
+    }
+
+    public function testTabIdsAreLongAndDiffer(): void
+    {
+        $first = PatientTabService::newTabId();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $first);
+        self::assertNotSame($first, PatientTabService::newTabId());
+    }
+}

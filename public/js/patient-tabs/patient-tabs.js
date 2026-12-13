@@ -228,9 +228,14 @@ let lookAlikeModule = null;
 function loadLookAlike()
 {
     if (lookAlikeModule === null) {
-        const url = new URL('look-alike.js', PATIENT_TABS_SCRIPT_URL);
-        url.search = new URL(PATIENT_TABS_SCRIPT_URL).search;
-        lookAlikeModule = import(url.href);
+        if (PATIENT_TABS_SCRIPT_URL === '') {
+            // Not loaded from a file (a test): no look-alike marks.
+            lookAlikeModule = Promise.resolve({markLookAlikes: (patients) => patients.map(() => false)});
+        } else {
+            const url = new URL('look-alike.js', PATIENT_TABS_SCRIPT_URL);
+            url.search = new URL(PATIENT_TABS_SCRIPT_URL).search;
+            lookAlikeModule = import(url.href);
+        }
     }
     return lookAlikeModule;
 }

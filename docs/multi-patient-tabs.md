@@ -278,6 +278,38 @@ session (the login page can no longer expire the old cookie from JavaScript;
       patient-tab one would make them differ, so all three move together.
       Same for `alert('Could not open the patient.')` in `openPatientTab()`.
 
+### Testing (2026-12-13)
+
+Run with `openemr-cmd worktree exec feat-multi-patient-tabs <cmd>`.
+
+- **PHP, isolated** (`pit`, no database), `tests/Tests/Isolated/Tabs/PatientTabs/`:
+  `PatientTabSetTest` (the registry), `PatientTabGuardTest` (which requests
+  are refused, the refused-tab header, the not-saved page),
+  `PatientTabServiceTest` (session's pid/encounter follow the active tab,
+  nothing changes at the max, window claim), `PatientTabsEndpointTest`
+  (every action and error answer; the patient lookup is injected, so no
+  database), `PatientTabLimitResponseTest` (page for a frame load, JSON for
+  a script); plus `MainScreenTokenTest`.
+- **JavaScript, Jest** (`npm run test:js`, in `tests/js/`):
+  `patient-tabs.test.js` (the main script with real Knockout and a fake
+  server: opening, switching, parking, markers, the limit dialog, which
+  patient tab a request or dialog belongs to, the not-saved mark),
+  `patient-tabs-look-alike`, `-reload-guard`, `-request-tagging`,
+  `-window-lock`, `-refusal-page`. `tabs-visit-history.test.js` (existing)
+  needed patient tab stand-ins.
+- **E2E** (`et`, a real browser through Selenium),
+  `tests/Tests/E2e/PatientTabsTest.php`: switching keeps the hidden
+  patient's page; a hidden page's request is refused and marked; the limit
+  from the tab bar and from a link inside a page (which steps back); a dialog
+  left open across a switch is refused; a hidden page's form post shows
+  "Not saved". The rest of the E2E suite passes with the patient row (after
+  the `ACTIVE_TAB` XPath fix).
+- **Not automated** (checked by hand with Selenium scripts in the worktree's
+  `tmp/`): the window lock between two windows, the reload keys (Chrome under
+  WebDriver ignores real reload keys; checked with synthetic key events, and
+  a real F5 still wants a check by hand), the New Patient form at the max,
+  the look and layout (screenshots, light/dark/compact), and memory.
+
 ### Verified by hand (Selenium, 2026-12-12 and 2026-12-13)
 
 - Opening Phil then Wanda: two patient tabs; Phil's `pat`/`enc` tabs parked

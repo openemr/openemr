@@ -25,10 +25,20 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final readonly class PatientTabsEndpoint
 {
+    /**
+     * @param \Closure(list<int>): array<int, array<string, string>> $people the patients' names
+     *        and birth dates by pid (fname, lname, DOB, sex, pubpid); see peopleFromDatabase()
+     */
     public function __construct(
         private PatientTabService $service,
         private int $maxOpen,
+        private \Closure $people,
     ) {
+    }
+
+    public static function forCurrentSite(PatientTabService $service, int $maxOpen): self
+    {
+        return new self($service, $maxOpen, self::peopleFromDatabase(...));
     }
 
     public function respond(Request $request, SessionInterface $session): JsonResponse
@@ -75,7 +85,7 @@ final readonly class PatientTabsEndpoint
 
     private function answer(PatientTabSet $set, int $status, ?string $error): JsonResponse
     {
-        $people = $this->people(array_map(static fn(PatientTab $tab): int => $tab->pid, $set->tabs));
+        $people = $set->tabs === [] ? [] : ($this->people)(array_map(static fn(PatientTab $tab): int => $tab->pid, $set->tabs));
         $tabs = [];
         foreach ($set->tabs as $tab) {
             $person = $people[$tab->pid] ?? [];
@@ -103,7 +113,7 @@ final readonly class PatientTabsEndpoint
      * @param list<int> $pids
      * @return array<int, array<string, string>>
      */
-    private function people(array $pids): array
+    public static function peopleFromDatabase(array $pids): array
     {
         if ($pids === []) {
             return [];
