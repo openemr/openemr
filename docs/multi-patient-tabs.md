@@ -178,6 +178,9 @@ session (the login page can no longer expire the old cookie from JavaScript;
       (lists open patients with Close buttons) for every way of hitting the
       max; new patient checked before saving
 - [x] Dialogs (`dlgopen`) carry the patient tab of the page that opened them
+- [x] Palette without reds and greens; the shown patient's shape and colour on
+      the name in the patient bar; look-alike check widened (same or
+      sound-alike last name, same birth date, same initials and birth year)
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
@@ -234,10 +237,28 @@ session (the login page can no longer expire the old cookie from JavaScript;
   after switching to Wanda with the dialog still open. A dialog opened from
   the main window (no patient) stayed untagged (200 either way); one opened
   from Wanda's dashboard sent her tab (200).
+- Identity cues (2026-12-13, with a temporary test patient Paula Belfort,
+  pid 900, DOB 1985-05-05): the bar showed her shape before her name, both in
+  her colour; Phil Belford and Paula Belfort both got the look-alike icon
+  (Soundex B416), Wanda Moore did not; switching back to Phil changed the
+  bar's shape and colour to his. Soundex checked against the standard
+  examples (Robert/Rupert R163, Ashcraft A261, Tymczak T522, Pfister P236).
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
 ## Prototype design notes
+
+- **Identity cues.** Each open patient gets a colour and a shape (shapes so
+  colour is never the only cue). The palette has no reds or greens, which
+  the chart uses for alerts and OK states: blue, dark amber, purple, teal,
+  slate, indigo. The shown patient's shape and colour mark the patient tab,
+  the name in the patient bar, and the edge of the bar and content area.
+  The colours are dark, picked for the light themes; the dark themes need
+  their own when the CSS moves into the theme SCSS.
+- **Look-alike icon** (`patientsLookAlike()`): two open patients with the
+  same or a sound-alike (Soundex) last name, the same birth date, or the same
+  first and last initials and birth year both get a small warning icon on
+  their patient tab. Passive: no popup.
 
 - **Chart tabs are an explicit list** (`pat`, `enc`, `ens`, `rev`, `pop`, and
   Flow Board `flb_pat_*`); every other tab is shared. The plan's "patient-owned
@@ -406,8 +427,8 @@ code:
 
 1. ~~Wrong-patient repoint fix.~~ Done (b179e6d07c).
 2. ~~Tag dialogs.~~ Done.
-3. Quick visual fixes: palette, the patient's colour and shape on the name in
-   the bar, similar-name check.
+3. ~~Quick visual fixes: palette, the patient's colour and shape on the name
+   in the bar, similar-name check.~~ Done.
 4. Visible 409 on the patient tab.
 5. Patient tabs on their own row above the main tabs.
 

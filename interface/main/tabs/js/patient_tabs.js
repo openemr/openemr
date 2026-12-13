@@ -86,6 +86,11 @@ app_view_model.application_data.activePatientEdgeClass = ko.pureComputed(functio
     const tab = activePatientTab();
     return tab ? 'patient-tab-edge ' + tab.markerClass : '';
 });
+// The shown patient's shape, before the name in the patient bar ('' with no patient tab).
+app_view_model.application_data.activePatientMarker = ko.pureComputed(function () {
+    const tab = activePatientTab();
+    return tab ? tab.marker : '';
+});
 
 function findPatientTab(id)
 {
@@ -203,16 +208,83 @@ function syncPatientTabs(body)
     markSimilarNames();
 }
 
+// A name part folded for comparison: trimmed, lower case, accents removed.
+function foldName(name)
+{
+    return (name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+// American Soundex of a folded name ('' when it has no letters a-z), so names
+// that sound alike (Smith, Smyth) compare equal.
+function soundex(name)
+{
+    const letters = name.replace(/[^a-z]/g, '');
+    if (letters === '') {
+        return '';
+    }
+    const codes = {b: 1, f: 1, p: 1, v: 1, c: 2, g: 2, j: 2, k: 2, q: 2, s: 2, x: 2, z: 2, d: 3, t: 3, l: 4, m: 5, n: 5, r: 6};
+    let result = letters[0].toUpperCase();
+    let last = codes[letters[0]] || 0;
+    for (const letter of letters.slice(1)) {
+        if (letter === 'h' || letter === 'w') {
+            // Letters with the same code either side of h or w count once.
+            continue;
+        }
+        const code = codes[letter] || 0;
+        if (code !== 0 && code !== last) {
+            result += code;
+            if (result.length === 4) {
+                break;
+            }
+        }
+        last = code;
+    }
+    return result.padEnd(4, '0');
+}
+
+// A usable YYYY-MM-DD birth date, or ''.
+function birthDate(dob)
+{
+    return /^\d{4}-\d{2}-\d{2}$/.test(dob || '') && !dob.startsWith('0000') ? dob : '';
+}
+
 /**
- * Warn when two open patients could be mistaken for each other: same last
- * name, or the same first and last initial and birth year.
+ * Whether two open patients could be mistaken for each other: the same or a
+ * sound-alike last name, the same birth date, or the same first and last
+ * initials and birth year (twins, spouses, Smith and Smyth).
+ */
+function patientsLookAlike(a, b)
+{
+    const lastA = foldName(a.lname());
+    const lastB = foldName(b.lname());
+    if (lastA !== '' && lastA === lastB) {
+        return true;
+    }
+    const soundA = soundex(lastA);
+    if (soundA !== '' && soundA === soundex(lastB)) {
+        return true;
+    }
+    const dobA = birthDate(a.dob());
+    const dobB = birthDate(b.dob());
+    if (dobA !== '' && dobA === dobB) {
+        return true;
+    }
+    const firstA = foldName(a.fname());
+    const firstB = foldName(b.fname());
+    return dobA !== '' && dobB !== '' && dobA.slice(0, 4) === dobB.slice(0, 4)
+        && firstA !== '' && firstA[0] === firstB[0]
+        && lastA !== '' && lastA[0] === lastB[0];
+}
+
+/**
+ * Mark each open patient that could be mistaken for another open patient
+ * (patientsLookAlike()). The patient tab shows a small icon; nothing pops up.
  */
 function markSimilarNames()
 {
     const tabs = app_view_model.application_data.patientTabs();
-    const key = (tab) => (tab.lname() || '').trim().toLowerCase();
     for (const tab of tabs) {
-        tab.similarName(tabs.some((other) => other !== tab && key(other) !== '' && key(other) === key(tab)));
+        tab.similarName(tabs.some((other) => other !== tab && patientsLookAlike(tab, other)));
     }
 }
 

@@ -1,5 +1,5 @@
 {#
- # The patient bar's name line: the name (to the Dashboard; its ID is on the line below) and the close
+ # The patient bar's name line: the shown patient's shape (patient_tabs.js) and name (to the Dashboard; its ID is on the line below) and the close
  # button. Other patients open as patient tabs (patient_tabs.js), not in new windows. It sits inside the Knockout patient-data
  # template, so the data-bind attributes are evaluated by Knockout, not Twig.
  #
@@ -14,7 +14,7 @@
  #}
 <{{ display.wrapperElement() }} class="patient-bar-name {{ display.wrapperClass()|attr }}">
     <a class="ptName {{ display.nameClass()|attr }}" data-bind="click:refreshPatient,with: patient" href="#" title="{{ 'To Dashboard'|xla }}">
-        <span data-bind="text: pname()"></span>
+        <span class="patient-bar-marker" aria-hidden="true" data-bind="text: $parent.activePatientMarker()"></span><span data-bind="text: pname()"></span>
     </a>
     {% if display.actionsElement() != '' %}<{{ display.actionsElement() }} class="patient-name-actions">{% endif %}
     <a href="#" class="pt-1 {{ display.linkClass()|attr }}" data-bind="click:closePatientChart" title="{{ 'Close Patient Chart'|xla }}">

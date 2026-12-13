@@ -12,12 +12,13 @@
  */
 
 :root {
+  /* No reds or greens: the chart uses those for alerts and OK states. */
   --patient-tab-0: #0b6bcb;
-  --patient-tab-1: #c2185b;
-  --patient-tab-2: #2e7d32;
-  --patient-tab-3: #6a1b9a;
-  --patient-tab-4: #b34700;
-  --patient-tab-5: #00838f;
+  --patient-tab-1: #8a6100;
+  --patient-tab-2: #6a1b9a;
+  --patient-tab-3: #00838f;
+  --patient-tab-4: #455a64;
+  --patient-tab-5: #283593;
 }
 
 .patient-tab-marker-0 { --patient-tab-color: var(--patient-tab-0); }
@@ -58,6 +59,16 @@
   border-left: 2px solid currentColor;
   margin: 0.25rem 0.5rem;
   opacity: 0.4;
+}
+
+/* The patient shown: its shape and colour on the name in the patient bar. */
+#attendantData.patient-tab-edge .ptName,
+#attendantData.patient-tab-edge .patient-bar-marker {
+  color: var(--patient-tab-color);
+}
+
+.patient-bar-marker {
+  margin-right: 0.25rem;
 }
 
 /* The patient shown: an edge in its colour on the patient bar and the content area. */
