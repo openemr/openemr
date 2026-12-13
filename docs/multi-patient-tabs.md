@@ -942,8 +942,71 @@ Planned with the page stamps:
    check's log turns them up.
 
 The session write itself is locked against two requests at once (file
-sessions, and `LockingRedisSessionHandler`); the other Redis session path
-still needs checking for the same.
+sessions, and `LockingRedisSessionHandler`), but correctness must not rely
+on that; see the next section.
+
+### 6. No reliance on the session lock
+
+Brady, 2026-12-13: what if the session can't be relied on to lock? Agreed:
+the lock may keep the tab row and the session in step, but which patient a
+write goes to must come from something an unlocked session cannot corrupt.
+
+How an unlocked session breaks: PHP writes the whole session as one blob,
+last writer wins. Two requests that each read the session, change
+different keys and write it back: the later one puts back every key as it
+read them. An unrelated session write (e.g. `disablePreviousNameAdds`) can
+so undo a patient switch, putting the tab list, `pid` and `encounter` back
+to the old patient. The "written together" fix in 5 assumes nobody writes
+between the read and the write.
+
+Where the lock stands today:
+- File sessions lock.
+- The Sentinel Redis path (`LockingRedisSessionHandler`) locks and fails
+  closed: if it cannot get the lock in time it throws rather than going on
+  unlocked. But a request that runs past the lock's TTL (60 s by default)
+  lets another request take it, and a Sentinel failover can lose a lock not
+  yet copied to the replica. Rare, not zero.
+- A raw `session.save_handler = redis` in php.ini does not lock at all (it
+  is already unsupported for HA).
+
+The design, so the lock does not decide correctness:
+
+1. **Page stamps make each write carry its own patient** (1 above). The
+   stamp is signed when the page is built and never changes, so a lost
+   session update cannot change where a page's writes go. If a lost update
+   leaves the session on the wrong patient, the worst case is a page built
+   for that patient: it shows that patient, carries that patient's stamp
+   and saves to that patient, so what the user sees and where it saves
+   always match. The browser sees the stamp does not match the tab the page
+   is in and covers it with a reload notice: a glitch, not a mix-up.
+   Further, frame loads can name the tab they are loading for, and the
+   server builds the page for that tab's patient rather than the session's
+   current one, so the session's current patient stops mattering.
+2. **The patient tab list moves from the session into the database**, e.g.
+   a table keyed by login session: one row per open tab (unique session +
+   pid) and a row for the active tab with a version. Each transition is a
+   row change in a transaction, or a compare-and-swap on the version.
+   InnoDB row locks work whatever the session handler is, and an unrelated
+   session write cannot undo a switch. Needs a schema change (upgrade SQL,
+   a `v_database` bump).
+3. **The session's `pid`/`encounter` are a derived copy**, written only from
+   the tab list in the same transition. Each request takes its patient from
+   its stamp (the per-request `PatientContext`, 5.5), not from the session;
+   unstamped writes are refused once the database write check (3) is
+   enforced.
+4. **Drift is detected and refused.** At the start of a request, if the
+   session's `pid` differs from the active tab in the database, log it,
+   refuse the request and resync from the database. A lost update becomes
+   one refused request, never a save to the wrong patient.
+5. **Operators are warned.** The session health check
+   (`src/Health/Check/SessionCheck.php`) flags a session handler that does
+   not lock when more than one patient may be open (`gbl_pt_max_open` > 1).
+   A warning only; 1 to 4 are what keep writes right.
+
+Order: page stamps first (they make writes correct with or without the
+lock), then the tab list in the database, then the drift check, then the
+health check. The fixes in 5 still help where the lock exists; with the
+stamps they are no longer what correctness rests on.
 
 ### Order
 
@@ -955,7 +1018,10 @@ still needs checking for the same.
 5. The database write check enforced, once the log from 3 is empty.
 
 The plumbing refactors (4 and 5 of "The session's pid/encounter plumbing")
-go with step 1; 6 goes with step 3's log.
+go with step 1; 6 goes with step 3's log. "No reliance on the session lock"
+follows its own order: its page stamps are step 1, the tab list in the
+database and the drift check come after step 2, and the health check any
+time.
 
 1, 2 and 4 are the hidden-tab saving phase planned for this PR. 5 depends
 on how many legacy pages the log turns up.
