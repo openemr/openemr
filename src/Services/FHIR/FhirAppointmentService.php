@@ -353,6 +353,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
 
         // Parse participants - Patient, Practitioner, Location
         $participants = $json['participant'] ?? null;
+        $hasInvalidLocation = false;
         if (is_array($participants)) {
             foreach ($participants as $participant) {
                 $actor = is_array($participant) ? ($participant['actor'] ?? null) : null;
@@ -364,16 +365,22 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
                 $referenceUuid = $parsed['uuid'] ?? null;
                 $referenceType = $parsed['type'] ?? null;
 
-                if (
-                    !is_string($referenceUuid) || $referenceUuid === ''
-                    || !is_string($referenceType) || $referenceType === ''
-                ) {
+                if (!is_string($referenceType) || $referenceType === '') {
+                    continue;
+                }
+                if (!is_string($referenceUuid) || $referenceUuid === '') {
+                    if ($referenceType === 'Location') {
+                        $hasInvalidLocation = true;
+                    }
                     continue;
                 }
 
                 // Reject malformed UUIDs before touching UuidRegistry — uuidToBytes()
                 // throws on invalid input, which would surface as a 500 to the client.
                 if (!UuidRegistry::isValidStringUUID($referenceUuid)) {
+                    if ($referenceType === 'Location') {
+                        $hasInvalidLocation = true;
+                    }
                     continue;
                 }
 
@@ -407,17 +414,21 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
                     }
                 } elseif ($referenceType === 'Location') {
                     $facilityUuidBytes = UuidRegistry::uuidToBytes($referenceUuid);
-                    $facilityId = BaseService::getIdByUuid($facilityUuidBytes, 'facility', 'id');
-                    // Honour any resolvable facility — the patients/appt ACL
-                    // already gates *who* can schedule, and FHIR R4 lets a
-                    // participant actor name any Location. Admin-only restrictions
-                    // here would prevent clinical staff from scheduling their
-                    // own appointments at the facilities they operate in.
-                    if ($facilityId !== false) {
-                        $data['pc_facility'] = $facilityId;
+                    $facility = QueryUtils::querySingleRow(
+                        'SELECT `id` FROM `facility` WHERE `uuid` = ? AND `service_location` = 1 AND `inactive` = 0',
+                        [$facilityUuidBytes]
+                    );
+                    $facilityId = is_array($facility) ? ($facility['id'] ?? null) : null;
+                    if (is_numeric($facilityId) && (int) $facilityId > 0) {
+                        $data['pc_facility'] = (int) $facilityId;
+                    } else {
+                        $hasInvalidLocation = true;
                     }
                 }
             }
+        }
+        if ($hasInvalidLocation) {
+            unset($data['pc_facility']);
         }
 
         // Appointment.start / .end are FHIR `instant`, so a timezone is always
@@ -533,7 +544,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
         $facilityId = $openEmrRecord['pc_facility'] ?? null;
         if (!is_numeric($facilityId) || (int) $facilityId <= 0) {
             $processingResult->setValidationMessages([
-                'participant' => 'Appointment requires a participant whose actor is a Location reference',
+                'participant' => 'Appointment requires a schedulable service location referenced by a Location participant',
             ]);
             return $processingResult;
         }
