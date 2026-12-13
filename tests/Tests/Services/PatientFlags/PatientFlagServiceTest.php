@@ -412,6 +412,21 @@ class PatientFlagServiceTest extends TestCase
     }
 
     #[Test]
+    public function theEventReportsTheAnswerCodeAsSaved(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $yes = $this->option($id, 'Yes');
+        // The service reads the flag, then an admin recodes the answer before it saves.
+        $this->service = $this->serviceReading($this->definitions->listDefinitions());
+        QueryUtils::sqlStatementThrowException('UPDATE `patient_flag_option` SET `code` = ? WHERE `id` = ?', ['PFNEW', $yes->value]);
+
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $yes, ''), $this->user);
+
+        $this->assertCount(1, $this->events);
+        $this->assertSame('PFNEW', $this->events[0]->newOptionCode);
+    }
+
+    #[Test]
     public function aFlagThatNeedsAReasonRefusesAChangeWithoutOne(): void
     {
         $id = $this->flag('Controlled substance', requiresReason: true);

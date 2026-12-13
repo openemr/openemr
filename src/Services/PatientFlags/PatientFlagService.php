@@ -198,17 +198,20 @@ class PatientFlagService
             }
             // Read the answer as it is now, not as it was when the flag was loaded: one deleted since
             // is refused rather than left to the foreign key, and one retired since is seen as retired.
-            // The lock makes a delete or retirement that starts later wait for this change.
+            // The lock makes a delete or retirement that starts later wait for this change, and the
+            // code read here is the one the change event reports.
             $answerActive = null;
+            $answerCode = null;
             if ($change->optionId !== null) {
                 $answer = QueryUtils::fetchRecordsNoLog(
-                    'SELECT `active` FROM `patient_flag_option` WHERE `id` = ? AND `flag_definition_id` = ? LOCK IN SHARE MODE',
+                    'SELECT `active`, `code` FROM `patient_flag_option` WHERE `id` = ? AND `flag_definition_id` = ? LOCK IN SHARE MODE',
                     [$change->optionId->value, $change->definitionId->value]
                 );
                 if ($answer === []) {
                     throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
                 }
                 $answerActive = self::intOf($answer[0], 'active') === 1;
+                $answerCode = self::nullableStringOf($answer[0], 'code');
             }
 
             $current = QueryUtils::fetchRecordsNoLog(
@@ -289,7 +292,7 @@ class PatientFlagService
                 definitionId: $change->definitionId,
                 oldOptionId: $oldOptionId === null ? null : new FlagOptionId($oldOptionId),
                 newOptionId: $change->optionId,
-                newOptionCode: $change->optionId === null ? null : self::optionOf($definition, $change->optionId->value)?->code,
+                newOptionCode: $answerCode,
                 userId: $userId,
                 source: $change->source,
                 sourceId: $change->sourceId,
