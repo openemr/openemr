@@ -3619,35 +3619,6 @@ The skip is deliberately not "skip when the from-tarball is missing". On every o
 
 Removing rel-820 from `release-targets.yml` would make the guard dead code; delete it then.
 
-**Timing / impact on 8.6.0 ship:** none after the fix. rel-860 was cut 2026-12-07 from a master that already carried both fixes.
-
-**Systemic lessons:**
-
-- **An intentional behavior change needs a version-gated acceptance assertion, landed in two steps.** First accept both values on the new version, then pin it once `next` is republished. Documented in `artifact-acceptance-testing-plan.md` under "Product bugs frozen into from_tag images".
-- **A fan-out that doesn't wait is not a signal.** A green orchestrator run means "dispatched", not "published". The `docker-tag-freshness.yml` monitor (#15932) now checks each tag's push time on Docker Hub daily; for an immediate check, operators still look at the child `docker-build-release.yml` run. This is the same detection class as G49, where tags froze for 13 days and were also found by noticing tags not moving.
-
-### G58 — rel-820 build-tarball upgrade cells 404 on a nonexistent `v8_0_0` GitHub Release  *(fixed by a rel-820-only upgrade skip, openemr/openemr#15930)*
-
-**STATUS: FIXED (openemr/openemr#15930).** Before the fix it was worked around twice by admin-merging the affected byte-identical sync PR.
-
-**Symptom:** whenever a byte-identical sync PR carries `tools/release/` changes to rel-820, package acceptance switches to build-tarball mode and all four upgrade cells (`upgrade`, `wizard-upgrade` × tar/zip) fail at "Boot tarball artifact (from_version)":
-
-```
-==> Downloading https://github.com/openemr/openemr/releases/download/v8_0_0/openemr-8.0.0.tar.gz
-curl: (22) The requested URL returned error: 404
-```
-
-Seen on 2026-10-19 (run 39312818888, admin-merged as openemr/openemr#14713) and 2026-12-06 (openemr/openemr#15908, carrying openemr/openemr#15884's changelog changes, admin-merged 2026-12-07). Released-tarball runs on rel-820 (the usual sync PRs) don't run the upgrade cells, so they pass.
-
-**Root cause:** `derive_from_version` in `.github/scripts/detect-acceptance-mode.sh` intersects the "from" versions of rel-820's `sql/*-to-*_upgrade.sql` files (`7.0.0` … `8.1.1`) with the FINAL entries in `website-openemr/data/releases.json` and takes the highest. 8.1.0 and 8.1.1 never shipped, so the highest shipped match is `8.0.0`. The script assumes "FINAL in the manifest" means "tarball on GitHub Releases", but 8.0.0 predates automated releases and has no `v8_0_0` GitHub Release (only `v8_0_0_2` and `v8_0_0_3` exist).
-
-**Fix options:** see openemr/openemr#15930. The recommended fix is to pick an upgrade-from version only when its GitHub Release tarball exists, and to skip the upgrade cells with a visible step-summary notice when none qualifies. It needs guardrails, because the same script drives release-prep's pre-publish tarball gate:
-- skip only on a definite 404 and fail loudly on any other error;
-- leave 8.2.0+ rows unchanged, covered by BATS negative-wall cases;
-- confirm `All Checks Passed` treats skipped cells as passing.
-
-Dropping rel-820 from `release-targets.yml` would make the fix moot.
-
 **Timing / impact on 8.6.0 ship:** none. It only affects rel-820 PRs that touch `tools/release/`.
 
 **Systemic lesson:** a shipped-versions manifest and a download location are different contracts. "FINAL in `releases.json`" covers releases published long before GitHub Releases carried the tarballs. Any consumer that turns a manifest entry into a download URL must check the URL exists, or know which era the entry comes from.
