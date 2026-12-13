@@ -223,7 +223,7 @@ if (!isset($_GET['render_group_assignments'])) {
 
     function submitGroups() {
         top.restoreSession();
-        document.getElementById('search_spinner').classList.toggle('d-none');
+        document.getElementById('search_spinner').classList.remove('d-none');
         let target = document.getElementById('edit-groups');
         let groupTarget = target.querySelectorAll('ul');
         let groupArray = [];
@@ -251,7 +251,7 @@ if (!isset($_GET['render_group_assignments'])) {
             method: 'POST',
             body: data,
         }).then(rtn => rtn.ok ? rtn.text() : Promise.reject(new Error(rtn.statusText))).then((rtn) => {
-            document.getElementById('search_spinner').classList.toggle('d-none');
+            document.getElementById('search_spinner').classList.add('d-none');
             (async (time) => {
                 await asyncAlertMsg(rtn, time, 'success', 'lg');
             })(1500).then(rtn => {
@@ -261,7 +261,7 @@ if (!isset($_GET['render_group_assignments'])) {
                 dlgclose();
             });
         }).catch((error) => {
-            console.error('Error:', error);
+            document.getElementById('search_spinner').classList.add('d-none'); console.error('Error:', error);
         });
     }
 
