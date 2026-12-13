@@ -11,8 +11,8 @@
  * the host itself. The Host header and TLS SNI keep the hostname, so
  * certificate checks still apply.
  *
- * A hostname the validator returned no addresses for is refused, since curl
- * would resolve it unchecked; only a strict IP literal goes unpinned.
+ * The client refuses a hostname the validator returned no addresses for,
+ * since curl would resolve it unchecked; only a strict IP literal goes unpinned.
  *
  * It also refuses to follow redirects, which would reach a host nobody
  * validated, and bounds every request in time and response size. Each request
@@ -43,10 +43,6 @@ use Psr\Http\Message\UriInterface;
 
 final readonly class SsrfSafeHttpClient implements ClientInterface
 {
-    public const REASON_TARGET_MISMATCH = 'url host or port differs from the request target';
-
-    public const REASON_UNPINNED_HOST = 'url host is not an ip literal and the validator returned no addresses to pin';
-
     private const DEFAULT_PORTS = ['http' => 80, 'https' => 443];
 
     /**
@@ -73,14 +69,14 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
         $uri = $request->getUri();
         $pin = $this->validator->validateAndPin((string) $uri);
         if ($pin['reason'] !== null) {
-            throw new SsrfBlockedException($pin['reason'], $request);
+            throw new SsrfBlockedException(SsrfBlockReason::from($pin['reason']), $request);
         }
 
         // The validator parses with parse_url() and Guzzle with its own Uri
         // class. If they disagree about the host or port, the pin would not
         // apply to the connection curl makes, so refuse instead.
         if (!self::matchesTarget($uri, $pin['host'], $pin['port'])) {
-            throw new SsrfBlockedException(self::REASON_TARGET_MISMATCH, $request);
+            throw new SsrfBlockedException(SsrfBlockReason::TargetMismatch, $request);
         }
 
         $curl = [CURLOPT_MAXFILESIZE_LARGE => $this->maxResponseBytes];
@@ -90,7 +86,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
             // A validator built without DNS resolution accepts hosts such as
             // 127.1 or 0x7f000001 that it does not read as IP literals, and
             // curl would resolve them to loopback. Pin or refuse.
-            throw new SsrfBlockedException(self::REASON_UNPINNED_HOST, $request);
+            throw new SsrfBlockedException(SsrfBlockReason::UnpinnedHost, $request);
         }
 
         return $this->inner->send($request, [

@@ -30,7 +30,7 @@ final readonly class OidcProviderMetadata
     }
 
     /**
-     * @param array<mixed> $document the decoded discovery document
+     * @param array<mixed> $document
      * @throws OidcDiscoveryException when issuer or jwks_uri is missing or not a non-empty string
      */
     public static function fromDiscoveryDocument(array $document): self

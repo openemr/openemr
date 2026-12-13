@@ -132,16 +132,16 @@ final readonly class OidcDiscoveryClient
     private static function readAtMost(StreamInterface $stream, int $limit): string
     {
         $contents = '';
-        try {
-            while (strlen($contents) < $limit && !$stream->eof()) {
+        while (strlen($contents) < $limit && !$stream->eof()) {
+            try {
                 $chunk = $stream->read($limit - strlen($contents));
-                if ($chunk === '') {
-                    break;
-                }
-                $contents .= $chunk;
+            } catch (\RuntimeException $e) {
+                throw new OidcDiscoveryException('Failed to read the OIDC discovery document', 0, $e);
             }
-        } catch (\RuntimeException $e) {
-            throw new OidcDiscoveryException('Failed to read the OIDC discovery document', 0, $e);
+            if ($chunk === '') {
+                break;
+            }
+            $contents .= $chunk;
         }
 
         return $contents;
