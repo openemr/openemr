@@ -97,10 +97,15 @@ function activePatientTab()
     return findPatientTab(app_view_model.application_data.activePatientTabId());
 }
 
+// Dialog frame name -> the patient tab of the page that opened the dialog
+// (null for a page with no patient). See notePatientTabOfDialog().
+const dialogPatientTabs = new Map();
+
 /**
- * The patient tab whose chart holds this window (a tab's iframe, or a frame
- * inside one), or null. library/js/patient-tab-tagging.js asks this so each
- * request can name its patient tab.
+ * The patient tab whose chart holds this window (a tab's iframe, a frame
+ * inside one, or a dialog opened from one), or null.
+ * library/js/patient-tab-tagging.js asks this so each request can name its
+ * patient tab.
  */
 function patientTabIdForWindow(win)
 {
@@ -110,11 +115,35 @@ function patientTabIdForWindow(win)
         if (tab) {
             return tab.owner();
         }
+        if (w.parent === window && dialogPatientTabs.has(w.name)) {
+            return dialogPatientTabs.get(w.name);
+        }
         if (w === w.parent) {
             break;
         }
     }
     return null;
+}
+
+/**
+ * Called by dlgopen() (library/dialog.js) as it opens a dialog. A dialog's
+ * frame sits in the main window, outside every chart tab, so it is given the
+ * patient tab of the page that opened it. Its saves then name that patient
+ * tab, and are refused once the user has switched to another patient, the
+ * same as a hidden chart tab's are.
+ */
+function notePatientTabOfDialog(name, opener)
+{
+    if (typeof name !== 'string' || name === '') {
+        return;
+    }
+    let patientTab = null;
+    try {
+        patientTab = patientTabIdForWindow(opener);
+    } catch (e) {
+        patientTab = null;
+    }
+    dialogPatientTabs.set(name, patientTab);
 }
 
 function patientTabsRequest(action, fields = {})

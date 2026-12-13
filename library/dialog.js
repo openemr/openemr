@@ -1,10 +1,16 @@
-// Copyright (C) 2005 Rod Roark <rod@sunsetsystems.com>
-// Copyright (C) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Dialog helpers: dlgopen(), alertMsg() and friends.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 (function (define) {
     define(['jquery'], function ($, root) {
@@ -676,6 +682,10 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
 
     // let opener array know about us.
     top.set_opener(winname, window);
+    // The dialog's requests name the patient tab of the page that opened it.
+    if (typeof top.notePatientTabOfDialog === "function") {
+        top.notePatientTabOfDialog(winname, window);
+    }
 
     // Write the completed template to calling document or 'where' window.
     where.jQuery("body").append(dlgContainer);

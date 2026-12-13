@@ -177,6 +177,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] At-the-max fix: `setPid()` refuses instead of repointing; limit dialog
       (lists open patients with Close buttons) for every way of hitting the
       max; new patient checked before saving
+- [x] Dialogs (`dlgopen`) carry the patient tab of the page that opened them
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
@@ -185,6 +186,12 @@ session (the login page can no longer expire the old cookie from JavaScript;
       are now unused, and `library/js/flowBoard.js` still has the (now inert)
       Settings box code and its jest tests
 - [ ] Move CSS into theme SCSS; move limit dialog markup into Twig
+- [ ] Separate PR, later: one shared OpenEMR modal for the unsaved-work
+      prompt and the last `alert()`. The browser's `confirm()` is used in
+      three places: closing a patient tab (`patient_tabs.js`), and closing an
+      ordinary tab (`tabs_view_model.js`, two places). Replacing only the
+      patient-tab one would make them differ, so all three move together.
+      Same for `alert('Could not open the patient.')` in `openPatientTab()`.
 
 ### Verified by hand (Selenium, 2026-12-12)
 
@@ -222,6 +229,11 @@ session (the login page can no longer expire the old cookie from JavaScript;
   post to `new_comprehensive_save.php` → 409 and no patient created; the
   dialog's Close closed Phil and the message changed to "You can open
   another patient now."
+- Dialogs (2026-12-13): a `dlgopen` dialog opened from Phil's dashboard sent
+  Phil's patient tab: 200 while Phil was active, 409 `patient_tab_inactive`
+  after switching to Wanda with the dialog still open. A dialog opened from
+  the main window (no patient) stayed untagged (200 either way); one opened
+  from Wanda's dashboard sent her tab (200).
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
@@ -248,8 +260,17 @@ session (the login page can no longer expire the old cookie from JavaScript;
   dialog (`showPatientLimitIfFull()`) instead of submitting (typed data
   stays), and `new_comprehensive_save.php` refuses before inserting, so a
   patient is never created and then refused.
-- **Untagged requests pass the guard.** Dialog iframes (`dlgopen`) sit in the
-  main window, not in a tab, so they are untagged; so are popups.
+- **Dialogs carry their opener's patient tab.** `dlgopen` iframes sit in the
+  main window, outside every chart tab, so `dlgopen()` calls
+  `top.notePatientTabOfDialog(name, window)` as it opens one: the dialog's
+  frame name is mapped to the patient tab of the page that opened it, and
+  `patientTabIdForWindow()` uses that map for a frame directly in the main
+  window. A dialog left open across a switch (draggable, non-modal) is then
+  refused like a hidden chart tab. Nested dialogs inherit through their
+  opener. A dialog opened from a page with no patient stays untagged.
+- **Untagged requests pass the guard.** Popup windows (`dlgopen` with
+  `forceNewWindow`, `window.open`) are outside the main window, so they are
+  untagged.
 - **`clearPatient()` / `unset_pid` race**: a page that clears the patient and
   immediately opens another (billing report) can have the clear land after
   the open. Pre-existing for the session pid; with patient tabs it can also
@@ -316,8 +337,10 @@ code:
 - Replace `alert()`/`confirm()` with modals. The at-the-max modal could list
   the open patients with a Close button each (still the user's choice, so
   within decision 4).
-- Use the patient photo in the bar (the avatar slot exists); offer to add one
-  when missing.
+- Use the patient photo in the bar. Already there before this branch: the
+  bar shows the patient's photo (Patient Photograph document category) or
+  the default placeholder, and follows the active patient. Nothing to do;
+  "offer to add one when missing" is optional and not planned.
 - Check memory with 4+ parked patients (encounter forms are heavy) on a
   low-end PC before recommending a higher max.
 
@@ -374,13 +397,19 @@ code:
   main tab row, fixed order, active highlighted; the row is always shown when
   the max is above 1, so the page doesn't jump.
 
-### Suggested order
+- **Photo (clarified 2026-12-13):** already in the patient bar; no work.
+- **Unsaved-work prompt (decided 2026-12-13):** not in this PR. The same
+  `confirm()` guards closing an ordinary tab, so a shared modal for all
+  three places (and the last `alert()`) is a later, separate PR.
 
-1. Wrong-patient repoint fix.
-2. Tag dialogs.
-3. Quick visual fixes: palette, name in the bar, similar-name check.
-4. Visible 409, modals.
-5. Screen space and dual monitors once decided.
+### Order (updated 2026-12-13)
+
+1. ~~Wrong-patient repoint fix.~~ Done (b179e6d07c).
+2. ~~Tag dialogs.~~ Done.
+3. Quick visual fixes: palette, the patient's colour and shape on the name in
+   the bar, similar-name check.
+4. Visible 409 on the patient tab.
+5. Patient tabs on their own row above the main tabs.
 
 ## Next phase (after the tabs prototype): saving from hidden patient tabs
 
