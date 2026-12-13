@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Tests when the patient dashboard shows or suppresses the Recall card.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    OpenEMR Contributors

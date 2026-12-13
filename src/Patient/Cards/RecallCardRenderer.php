@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Renders the patient dashboard Recall card after checking the appointment result and Recall Board setting.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    OpenEMR Contributors
