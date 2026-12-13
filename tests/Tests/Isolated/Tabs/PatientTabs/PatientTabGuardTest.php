@@ -68,7 +68,7 @@ class PatientTabGuardTest extends TestCase
     private static function guard(): PatientTabGuard
     {
         return new PatientTabGuard(new Environment(new ArrayLoader([
-            'patient_tabs/not_saved.html.twig' => 'not saved {{ patientTab }}',
+            'patient_tabs/not_saved.html.twig' => '{{ windowNotInUse ? "window" : "not saved" }} {{ patientTab }}',
         ])));
     }
 
@@ -93,6 +93,19 @@ class PatientTabGuardTest extends TestCase
         self::assertSame(409, $refusal->getStatusCode());
         self::assertSame('not saved a', $refusal->getContent());
         self::assertSame('a', $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER));
+        self::assertStringStartsWith('text/html', (string) $refusal->headers->get('Content-Type'));
+    }
+
+    public function testAFormFromAWindowNoLongerInUseGetsTheNotSavedPage(): void
+    {
+        $request = Request::create('/x', 'POST', ['oe_window' => 'w2']);
+
+        $refusal = self::guard()->check($request, PatientTabSet::empty(), 'w1', 'other tab', 'other window');
+
+        self::assertNotNull($refusal);
+        self::assertSame(409, $refusal->getStatusCode());
+        self::assertSame('window ', $refusal->getContent());
+        self::assertSame('1', $refusal->headers->get(PatientTabGuard::REFUSED_WINDOW_HEADER));
         self::assertStringStartsWith('text/html', (string) $refusal->headers->get('Content-Type'));
     }
 

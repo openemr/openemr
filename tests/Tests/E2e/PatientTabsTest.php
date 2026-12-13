@@ -111,6 +111,17 @@ class PatientTabsTest extends PantherTestCase
             $this->assertSame([$first, $second], $this->openPids(), 'No patient should open over the max');
             $this->assertSame($second, $this->sessionPid(), 'The session patient should not change');
 
+            // New/Search opens the form in the shown patient's chart tab: at the max the limit dialog
+            // shows first, so nothing gets typed into a form that closing a patient would close.
+            // (The dialog is still open from above; its open and close animations make re-opening it here racy.)
+            $this->assertTrue(
+                $this->client->executeScript('return patientTabsStopNewPatientForm(webroot_url + "/interface/new/new.php");'),
+                'New/Search should be stopped at the max'
+            );
+            $this->client->executeScript('navigateTab(webroot_url + "/interface/new/new.php", "pat", function () {});');
+            sleep(2);
+            $this->assertStringEndsWith('/demographics.php', $this->toStringValue($this->client->executeScript('return activeChartFrame().location.pathname;')), 'The New Patient form should not open at the max');
+
             $this->client->executeScript('document.querySelector("#patient-tab-limit .patient-tab-limit-list button").click();');
             $this->client->wait(30)->until(fn(): bool => $this->openPids() === [$second]);
             $this->assertNotSame(
@@ -267,6 +278,11 @@ class PatientTabsTest extends PantherTestCase
             $this->client->wait(30)->until(fn(): bool => $this->sessionPid() === $first);
 
             $this->assertSame($encounter, $this->sessionValue('encounter'), "The first patient's encounter should be back, so their open encounter pages still save");
+            // The tab row and the patient bar follow the server to the first patient.
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const s = activePatientTab(); const p = app_view_model.application_data.patient(); return !!s && s.pid() === arguments[0] && !!p && p.pid() === arguments[0];',
+                [$first]
+            ) === true);
         } finally {
             $this->tearDownSession();
         }

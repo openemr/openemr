@@ -504,7 +504,10 @@ let patientTabsQueue = Promise.resolve();
 
 function oneAtATime(work)
 {
-    const run = patientTabsQueue.then(work, work);
+    // Nothing changes the patient until this window is the one in use
+    // (window-lock.js): until then requests name no window.
+    const claimed = () => window.oeWindowClaimed || undefined;
+    const run = patientTabsQueue.then(claimed, claimed).then(work, work);
     patientTabsQueue = run.catch(() => undefined);
     return run;
 }
@@ -543,6 +546,23 @@ async function openPatientTabNow(pid, encounter)
     if (!isNew && encounter > 0) {
         openPatientDashboard(pid, encounter);
     }
+}
+
+/**
+ * Called by navigateTab() before it loads a page: the New Patient form
+ * (New/Search) opens in the shown patient's chart tab, and closing that patient
+ * to make room would close the form and what was typed in it. So at the max the
+ * limit dialog shows first and the form doesn't open. Returns whether it stopped.
+ */
+function patientTabsStopNewPatientForm(url)
+{
+    let path;
+    try {
+        path = new URL(url, window.location.href).pathname;
+    } catch (e) {
+        return false;
+    }
+    return /\/interface\/new\/new(_comprehensive)?\.php$/.test(path) && showPatientLimitIfFull();
 }
 
 /**
@@ -672,15 +692,23 @@ async function closePatientTabNow(patientTab)
 /**
  * Called after left_nav.setPatient(): keep the patient tabs in step when a
  * page changed the patient some other way (a set_pid link in this tab).
+ * $reportedTab is the open patient whose report left_nav.setPatient() put on
+ * its tab, when that patient wasn't the one shown. Resolves whether the shown
+ * patient changed. Runs in turn with opening, switching and closing.
  */
-async function followPatientChange()
+function followPatientChange(reportedTab = null)
+{
+    return oneAtATime(() => followPatientChangeNow(reportedTab));
+}
+
+async function followPatientChangeNow(reportedTab)
 {
     const answer = await patientTabsRequest('list');
     const before = activePatientTab();
     syncPatientTabs(answer.body);
     const serverActive = findPatientTab(answer.body.active);
     if (!serverActive) {
-        return;
+        return false;
     }
     if (before === null) {
         // The first patient of this window: the chart tabs already open are theirs.
@@ -688,22 +716,28 @@ async function followPatientChange()
         adoptOrphanChartTabs(serverActive.id);
     }
     if (serverActive.id === app_view_model.application_data.activePatientTabId()) {
-        serverActive.patient = app_view_model.application_data.patient();
-        // The bar's last pieces (the line under the name) arrive just after.
-        releasePatientBarHeight(1500);
-        return;
+        if (reportedTab === null) {
+            serverActive.patient = app_view_model.application_data.patient();
+            // The bar's last pieces (the line under the name) arrive just after.
+            releasePatientBarHeight(1500);
+        }
+        // Otherwise a hidden patient's page reported late: it stays on that patient's tab.
+        return false;
     }
     // The page opened a patient that already had a tab: the server switched to
     // it. This tab's dashboard now shows that patient, so it is reloaded when
     // the user returns to its own patient.
     const stale = activePatientTab();
-    const shownPatient = app_view_model.application_data.patient();
+    // The patient as the page reported it: on its tab when it wasn't the one shown
+    // (left_nav.setPatient()), else in the bar.
+    const reportedPatient = reportedTab === serverActive && serverActive.patient ? serverActive.patient : app_view_model.application_data.patient();
     showPatientTab(serverActive);
-    serverActive.patient = shownPatient;
-    app_view_model.application_data.patient(shownPatient);
+    serverActive.patient = reportedPatient;
+    app_view_model.application_data.patient(reportedPatient);
     if (stale) {
         stale.patient = null;
     }
+    return true;
 }
 
 // Restore the patient tabs after the main screen reloads; their pages are gone, so

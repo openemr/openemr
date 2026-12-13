@@ -155,8 +155,16 @@ function start() {
     const id = window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : String(Date.now()) + Math.random();
     window.oeWindowId = id;
     window.oeWindowState = 'pending';
+    // Resolves once this window is the one in use; patient changes wait for it (patient-tabs.js).
+    let claimed;
+    window.oeWindowClaimed = new Promise((resolve) => {
+        claimed = resolve;
+    });
     const onState = (state) => {
         window.oeWindowState = state;
+        if (state === 'active') {
+            claimed();
+        }
     };
     // No way to find other windows: talk to nobody, and just take over.
     const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('openemr-main-window-' + window.site_id_js) : null;

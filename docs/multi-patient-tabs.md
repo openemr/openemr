@@ -356,10 +356,42 @@ CodeRabbit review (2026-12-13), fixed:
 - `oemr_session_id` is empty when `restore_sessions` is 0.
 - The E2E helper `sessionPid()` reads the session's pid, not the tab list.
 
-Answered, not changed: `clearPatient()` doesn't wait for the close (the
+CodeRabbit, second round (2026-12-13), fixed:
+- The first round's late-report fix also caught a link in the page shown to
+  another open patient (the server switches, the bar didn't). The pid alone
+  can't tell the two apart, and `setPatient()` isn't told which page called,
+  so a report about an open patient who isn't shown now goes on that
+  patient's tab and asks the server (`followPatientChange(reportedTab)`):
+  switched, so the tab row follows with that report; not switched, so it was
+  a late hidden page and nothing else happens. Pages the report asks to open
+  (`left_nav.loadFrame()`, the dashboard's linked encounter) are held and
+  opened only after a switch. `followPatientChange()` runs in turn with the
+  other changes. The E2E link-back test now also checks the tab row and bar
+  follow (it passed on the first round's code only because it checked the
+  session).
+- The patient check moved into `PatientTabService`, so every way a patient
+  gets a tab asks it: the endpoint's `open` and `setPid()` from any page
+  (refused: 403, nothing set).
+- Setting the same patient again keeps the session's encounter (a page may
+  have set it without telling the tabs); the tab takes it.
+- A form posted from a window no longer in use gets the "Not saved" page,
+  which also locks that window.
+- Patient changes wait until the window has claimed the login
+  (`window.oeWindowClaimed`), so none go out naming no window.
+- New/Search opens the New Patient form in the shown patient's chart tab
+  (`pat`), so closing that patient from the limit dialog would close the
+  form. At the max, `navigateTab()` now shows the limit dialog instead of
+  opening the form (`patientTabsStopNewPatientForm()`), before anything is
+  typed.
+
+Answered, not changed: a failed close isn't announced (the patient's tab and
+pages stay, which shows it; no popups by design); moving the one-line
+`oemr_session_id` choice out of `library/restoreSession.php` into `src/`.
+
+Answered, not changed (first round): `clearPatient()` doesn't wait for the close (the
 patient must leave the screen; a failed close comes back on the next sync);
-the limit dialog's Close does not discard the New Patient form (its tab is
-not a patient tab); tying an encounter change to its tab under the lock
+the limit dialog's Close and the New Patient form (wrong for New/Search,
+fixed in the second round below); tying an encounter change to its tab under the lock
 (tagged requests from other tabs are already refused; untagged page loads
 are the known limitation); the inline script in `new_comprehensive.php`
 (small edits to existing inline code in an old file).

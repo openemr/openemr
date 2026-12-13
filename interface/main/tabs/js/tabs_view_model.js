@@ -184,6 +184,10 @@ function tabCloseByName(name)
 
 function navigateTab(url,name,afterLoadFunction,loading_label='')
 {
+    // The New Patient form at the most patients that may be open (patient-tabs.js).
+    if (typeof patientTabsStopNewPatientForm === 'function' && patientTabsStopNewPatientForm(url)) {
+        return;
+    }
     top.restoreSession();
     if($("iframe[name='"+name+"']").length>0)
     {

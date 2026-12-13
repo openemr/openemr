@@ -4,9 +4,9 @@
  * "not saved" (not_saved). Each tells the main window, and its Go Back button
  * steps back.
  *
- * The page's body says which it is: data-patient-tab-refusal is "limit" or
- * "not-saved", and a not-saved page names its patient tab in
- * data-patient-tab.
+ * The page's body says which it is: data-patient-tab-refusal is "limit",
+ * "not-saved" (a not-saved page names its patient tab in data-patient-tab), or
+ * "window" (a form from a window no longer in use: that window locks).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -67,6 +67,11 @@ export function startRefusalPage(win) {
         }
         if (shouldStepBack({ referrer: win.document.referrer, origin: win.location.origin, historyLength: win.history.length })) {
             win.history.back();
+        }
+    } else if (body.dataset.patientTabRefusal === 'window') {
+        const lock = mainWindowFunction(win, 'oeWindowNotInUse');
+        if (lock) {
+            lock();
         }
     } else if (body.dataset.patientTabRefusal === 'not-saved') {
         const note = mainWindowFunction(win, 'notePatientTabRefusal');

@@ -34,6 +34,9 @@ var left_nav = {
 // The patient a hidden patient's page reports to while it finishes loading
 // (see left_nav.setPatient()); null for the patient shown.
 left_nav.hiddenPatient = null;
+// Pages that report asks to open (left_nav.loadFrame()), held until it is
+// known whether the patient was switched to; null when not holding.
+left_nav.heldFrames = null;
 
 // Where a page's encounter list and selected encounter go: a hidden patient's
 // own patient, or the bar of the patient shown.
@@ -44,16 +47,33 @@ left_nav.encounterTarget = function()
 
 left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
 {
-    // A hidden patient's page that finished loading after the user switched away
-    // (patient-tabs.js): its patient goes on its own tab, not in the bar shown. The
-    // page's encounter calls that follow in the same script go there too.
+    // An open patient who is not the one shown. Either a hidden patient's page that
+    // finished loading after the user switched away, or a link in the page shown that
+    // went to that patient (the server then switched to them). Which page reported isn't
+    // known here, so: the report goes on that patient's own tab (with the encounter calls
+    // that follow in the same script), and pages it asks to open wait; then the server
+    // says whether it switched (followPatientChange(), patient-tabs.js). Only then is the
+    // patient shown and are those pages opened.
     const hiddenTab = hiddenPatientTabOf(pid);
     if (hiddenTab) {
         hiddenTab.patient = new patient_data_view_model(pname, pid, pubpid, str_dob, hasPicture);
         left_nav.hiddenPatient = hiddenTab.patient;
+        const held = [];
+        left_nav.heldFrames = held;
         setTimeout(function () {
             left_nav.hiddenPatient = null;
+            left_nav.heldFrames = null;
         }, 0);
+        followPatientChange(hiddenTab).then(function (switched) {
+            // The report is over: stop holding before opening what it asked for.
+            if (left_nav.heldFrames === held) {
+                left_nav.hiddenPatient = null;
+                left_nav.heldFrames = null;
+            }
+            if (switched) {
+                held.forEach((frame) => left_nav.loadFrame(...frame));
+            }
+        });
         return;
     }
 
@@ -136,6 +156,11 @@ left_nav.setEncounter=function(edate, eid, frname)
 
 left_nav.loadFrame=function(id,name,url)
 {
+    if (left_nav.heldFrames) {
+        // Asked by a page reporting a patient who isn't shown: wait (see left_nav.setPatient()).
+        left_nav.heldFrames.push([id, name, url]);
+        return;
+    }
     if(name==="")
     {
         name='enc';

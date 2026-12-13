@@ -72,9 +72,14 @@ final readonly class PatientTabGuard
             && $window !== $windowInUse
             && !$request->headers->has(self::WINDOW_CLAIM_HEADER)
         ) {
-            $refusal = self::refuse($request, 'window_not_in_use', $otherWindowMessage);
-            $refusal->headers->set(self::REFUSED_WINDOW_HEADER, '1');
-            return $refusal;
+            $headers = [self::REFUSED_WINDOW_HEADER => '1'];
+            if (self::isScriptRequest($request)) {
+                return new JsonResponse(['error' => 'window_not_in_use', 'message' => $otherWindowMessage], Response::HTTP_CONFLICT, $headers);
+            }
+            // A form posted from a window no longer in use: the "not saved" page, which also
+            // locks the window.
+            $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => '', 'windowNotInUse' => true]);
+            return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
         }
         $tab = self::named($request, self::TAB_HEADER, self::TAB_FIELD);
         if ($tab === null || $tab === $tabs->activeId) {
@@ -84,7 +89,7 @@ final readonly class PatientTabGuard
         if (self::isScriptRequest($request)) {
             return new JsonResponse(['error' => 'patient_tab_inactive', 'message' => $otherTabMessage], Response::HTTP_CONFLICT, $headers);
         }
-        $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => $tab]);
+        $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => $tab, 'windowNotInUse' => false]);
         return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
@@ -109,13 +114,5 @@ final readonly class PatientTabGuard
     private static function isScriptRequest(Request $request): bool
     {
         return $request->headers->has(self::TAB_HEADER) || $request->headers->has(self::WINDOW_HEADER);
-    }
-
-    private static function refuse(Request $request, string $error, string $message): Response
-    {
-        if (self::isScriptRequest($request)) {
-            return new JsonResponse(['error' => $error, 'message' => $message], Response::HTTP_CONFLICT);
-        }
-        return new Response($message, Response::HTTP_CONFLICT, ['Content-Type' => 'text/plain; charset=utf-8']);
     }
 }

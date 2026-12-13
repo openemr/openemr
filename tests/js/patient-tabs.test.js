@@ -49,7 +49,7 @@ const PEOPLE = {
 const EXPORTS = [
     'activePatientTab', 'closePatientTab', 'findPatientTab', 'isPatientChartTabName', 'notePatientTabOfDialog',
     'notePatientTabRefusal', 'openPatientTab', 'patientTabClicked', 'patientTabIdForWindow', 'patientTabsFull',
-    'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav',
+    'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav', 'patientTabsStopNewPatientForm',
 ];
 let pt;
 
@@ -456,6 +456,8 @@ describe('a hidden patient\'s page that finishes loading after the switch', () =
         pt.left_nav.setPatient('Phil Belford', 10, 'P10', '', ' DOB: 1972-02-09', false);
         pt.left_nav.setPatientEncounter([5], ['2026-12-01'], ['Office Visit']);
         pt.left_nav.setEncounter('2026-12-01', 5, '');
+        pt.left_nav.loadFrame('enc2', 'enc', 'patient_file/encounter/encounter_top.php?set_encounter=5');
+        await flush();
 
         expect(window.app_view_model.application_data.patient()).toBe(shown);
         expect(shown.encounterArray()).toEqual([]);
@@ -463,6 +465,29 @@ describe('a hidden patient\'s page that finishes loading after the switch', () =
         expect(phil.pid()).toBe(10);
         expect(phil.encounterArray().map((encounter) => encounter.id)).toEqual([5]);
         expect(phil.selectedEncounterID()).toBe(5);
+        // The server still shows Wanda: Phil's encounter page is not opened over her chart.
+        expect(pt.activePatientTab().pid()).toBe(20);
+        expect(window.navigateTab).not.toHaveBeenCalledWith(expect.stringContaining('set_encounter=5'), 'enc', expect.any(Function));
+    });
+
+    test('a link in the page shown to another open patient switches to that patient, with its encounter', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        await pt.openPatientTab(20);
+        dashboardLoaded(20);
+        // Wanda's page linked to Phil's dashboard: the server switched to Phil (setPid()).
+        server.active = 'tab1';
+
+        pt.left_nav.setPatient('Phil Belford', 10, 'P10', '', ' DOB: 1972-02-09', false);
+        pt.left_nav.setPatientEncounter([5], ['2026-12-01'], ['Office Visit']);
+        pt.left_nav.loadFrame('enc2', 'enc', 'patient_file/encounter/encounter_top.php?set_encounter=5');
+        await flush();
+
+        expect(pt.activePatientTab().pid()).toBe(10);
+        const shown = window.app_view_model.application_data.patient();
+        expect(shown.pid()).toBe(10);
+        expect(shown.encounterArray().map((encounter) => encounter.id)).toEqual([5]);
+        expect(window.navigateTab).toHaveBeenLastCalledWith(expect.stringContaining('set_encounter=5'), 'enc', expect.any(Function));
     });
 
     test('the patient shown still updates its own bar', async () => {
@@ -520,5 +545,41 @@ describe('the keyboard', () => {
     test('other keys are left alone', async () => {
         await pt.openPatientTab(10);
         expect(pt.patientTabKeydown(pt.findPatientTab('tab1'), { key: 'a' })).toBe(true);
+    });
+});
+
+describe('before the window is the one in use', () => {
+    test('nothing changes the patient until the window has claimed the login', async () => {
+        let claim;
+        window.oeWindowClaimed = new Promise((resolve) => {
+            claim = resolve;
+        });
+        const opening = pt.openPatientTab(10);
+        await flush();
+        expect(window.$.ajax).not.toHaveBeenCalled();
+
+        claim();
+        await opening;
+        expect(patientTabs().map((tab) => tab.pid())).toEqual([10]);
+        delete window.oeWindowClaimed;
+    });
+});
+
+describe('the New Patient form at the max', () => {
+    test('shows the limit dialog instead of opening, so nothing typed is lost', async () => {
+        await pt.openPatientTab(10);
+        await pt.openPatientTab(20);
+
+        expect(pt.patientTabsStopNewPatientForm('/openemr/interface/new/new.php')).toBe(true);
+        expect(document.getElementById('patient-tab-limit')).not.toBeNull();
+        expect(pt.patientTabsStopNewPatientForm('/openemr/interface/new/new_comprehensive.php')).toBe(true);
+    });
+
+    test('opens when there is room, and other pages are never stopped', async () => {
+        await pt.openPatientTab(10);
+        expect(pt.patientTabsStopNewPatientForm('/openemr/interface/new/new.php')).toBe(false);
+
+        await pt.openPatientTab(20);
+        expect(pt.patientTabsStopNewPatientForm('/openemr/interface/main/calendar/index.php')).toBe(false);
     });
 });

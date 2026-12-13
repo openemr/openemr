@@ -33,6 +33,7 @@ describe('shouldStepBack', () => {
 
 describe('startRefusalPage', () => {
     afterEach(() => {
+        delete window.oeWindowNotInUse;
         delete window.showPatientLimit;
         delete window.notePatientTabRefusal;
         document.body.innerHTML = '';
@@ -46,6 +47,13 @@ describe('startRefusalPage', () => {
         document.body.dataset.patientTab = 'tab1';
         startRefusalPage(window);
         expect(window.notePatientTabRefusal).toHaveBeenCalledWith('tab1');
+    });
+
+    test('a page refused because the window is no longer in use locks the window', () => {
+        window.oeWindowNotInUse = jest.fn();
+        document.body.dataset.patientTabRefusal = 'window';
+        startRefusalPage(window);
+        expect(window.oeWindowNotInUse).toHaveBeenCalledTimes(1);
     });
 
     test('a limit page shows the limit dialog in the main window', () => {

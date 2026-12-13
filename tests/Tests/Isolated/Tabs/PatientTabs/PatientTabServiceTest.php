@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Tabs\PatientTabs;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Tabs\PatientTabs\PatientNotViewable;
 use OpenEMR\Tabs\PatientTabs\PatientTabLimitReached;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use OpenEMR\Tabs\PatientTabs\UnknownPatientTab;
@@ -30,6 +31,8 @@ class PatientTabServiceTest extends TestCase
     private ?SessionInterface $savedSession = null;
     private Session $session;
     private int $nextId = 0;
+    /** @var list<int> patients the user may not view */
+    private array $hidden = [];
 
     protected function setUp(): void
     {
@@ -53,7 +56,7 @@ class PatientTabServiceTest extends TestCase
                 return new \DateTimeImmutable('@1000');
             }
         };
-        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId);
+        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true));
     }
 
     public function testOpeningAPatientMakesItTheSessionPatientAndLeavesTheTherapyGroup(): void
@@ -170,6 +173,48 @@ class PatientTabServiceTest extends TestCase
 
         self::assertSame([], $set->tabs);
         self::assertSame(0, $this->session->get('pid'));
+    }
+
+    public function testAPatientTheUserMayNotViewGetsNoTabEitherWay(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $this->hidden = [20];
+        $before = $this->session->all();
+
+        foreach (['open' => $service->open(...), 'a page setting the pid' => $service->followMainPid(...)] as $way => $opening) {
+            try {
+                $opening(20);
+                self::fail('Opening a patient the user may not view should be refused: ' . $way);
+            } catch (PatientNotViewable) {
+                self::assertSame($before, $this->session->all(), $way);
+            }
+        }
+    }
+
+    public function testAPatientAlreadyOpenIsNotAskedAgain(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $service->open(20);
+        $this->hidden = [10];
+
+        $set = $service->followMainPid(10);
+
+        self::assertSame(10, $set->active()?->pid);
+    }
+
+    public function testSettingTheSamePatientAgainKeepsTheSessionEncounter(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        // A page set the encounter without telling the tabs.
+        $this->session->set('encounter', 700);
+
+        $set = $service->followMainPid(10);
+
+        self::assertSame(700, $this->session->get('encounter'));
+        self::assertSame(700, $set->active()?->encounter, 'The tab takes the session encounter');
     }
 
     public function testTheWindowInUseIsKept(): void

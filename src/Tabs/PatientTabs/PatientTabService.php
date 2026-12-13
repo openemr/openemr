@@ -22,6 +22,7 @@ namespace OpenEMR\Tabs\PatientTabs;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\PatientDemographics\ViewEvent;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -34,11 +35,14 @@ final readonly class PatientTabService
     /**
      * @param int $maxOpen the gbl_pt_max_open setting
      * @param \Closure(): string $newId makes an unguessable tab ID
+     * @param \Closure(int): bool $mayView whether the user may open this patient's chart; see
+     *        mayViewByEvent(). Asked before a patient gets a tab, whichever way it is opened.
      */
     public function __construct(
         private ClockInterface $clock,
         private int $maxOpen,
         private \Closure $newId,
+        private \Closure $mayView,
     ) {
     }
 
@@ -51,7 +55,18 @@ final readonly class PatientTabService
             ServiceContainer::getClock(),
             OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', self::DEFAULT_MAX_OPEN),
             self::newTabId(...),
+            self::mayViewByEvent(...),
         );
+    }
+
+    /**
+     * The dashboard's patient check (interface/patient_file/summary/demographics.php):
+     * listeners of ViewEvent, such as the PatientFilter module, may refuse a patient.
+     */
+    public static function mayViewByEvent(int $pid): bool
+    {
+        $event = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new ViewEvent($pid), ViewEvent::EVENT_HANDLE);
+        return $event->authorized();
     }
 
     public static function newTabId(): string
@@ -95,11 +110,12 @@ final readonly class PatientTabService
     }
 
     /**
+     * @throws PatientNotViewable
      * @throws PatientTabLimitReached
      */
     public function open(int $pid): PatientTabSet
     {
-        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->open($pid, ($this->newId)(), $this->now(), $this->maxOpen), true);
+        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->open($this->viewable($set, $pid), ($this->newId)(), $this->now(), $this->maxOpen), true);
     }
 
     /**
@@ -123,13 +139,49 @@ final readonly class PatientTabService
      * who already has a tab gets back the encounter it kept; a new one gets 0.
      * The therapy group is left to the caller, as setPid() decides that itself.
      *
+     * The same patient again keeps the session's encounter (the tab takes it), as a
+     * page may have set the encounter without telling the tabs.
+     *
+     * @throws PatientNotViewable when the patient is not open and the user may not view them
      * @throws PatientTabLimitReached when the patient is not open and the max
      *         is reached; nothing is changed, and the caller must leave the
      *         main pid as it is
      */
     public function followMainPid(int $pid): PatientTabSet
     {
-        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->followMainPid($pid, ($this->newId)(), $this->now(), $this->maxOpen), true, false);
+        $result = PatientTabSet::empty();
+        SessionUtil::updateSession(function (SessionInterface $session) use ($pid, &$result): array {
+            $before = $this->current($session);
+            $set = $before->followMainPid($pid > 0 ? $this->viewable($before, $pid) : $pid, ($this->newId)(), $this->now(), $this->maxOpen);
+            $sessionPid = $session->get('pid');
+            $samePatient = $pid > 0 && is_numeric($sessionPid) && (int) $sessionPid === $pid;
+            if ($samePatient) {
+                $encounter = $session->get('encounter');
+                $set = $set->followMainEncounter(is_numeric($encounter) ? (int) $encounter : 0);
+            }
+            $result = $set;
+            $active = $set->active();
+            $values = [self::SESSION_KEY => $set->toSession(), 'pid' => $active->pid ?? 0];
+            if (!$samePatient) {
+                $values['encounter'] = $active->encounter ?? 0;
+            }
+            // The therapy group is left to setPid(), which decides that itself.
+            return [$values, []];
+        });
+        return $result;
+    }
+
+    /**
+     * $pid, when it already has a tab or the user may view them.
+     *
+     * @throws PatientNotViewable
+     */
+    private function viewable(PatientTabSet $set, int $pid): int
+    {
+        if ($set->findByPid($pid) === null && !($this->mayView)($pid)) {
+            throw new PatientNotViewable();
+        }
+        return $pid;
     }
 
     /**
@@ -142,13 +194,13 @@ final readonly class PatientTabService
 
     /**
      * @param \Closure(PatientTabSet): PatientTabSet $change
-     * @param bool $setMain copy the active tab's pid and encounter into the session
-     * @param bool $endTherapyGroup with $setMain, close an open therapy group chart
+     * @param bool $setMain copy the active tab's pid and encounter into the session, and close
+     *        an open therapy group chart
      */
-    private function change(\Closure $change, bool $setMain, bool $endTherapyGroup = true): PatientTabSet
+    private function change(\Closure $change, bool $setMain): PatientTabSet
     {
         $result = PatientTabSet::empty();
-        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, $endTherapyGroup, &$result): array {
+        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, &$result): array {
             $result = $change($this->current($session));
             $set = [self::SESSION_KEY => $result->toSession()];
             if (!$setMain) {
@@ -158,7 +210,7 @@ final readonly class PatientTabService
             $set['pid'] = $active->pid ?? 0;
             $set['encounter'] = $active->encounter ?? 0;
             // A patient chart replaces a therapy group chart, as PatientSessionUtil::setPid() does.
-            return [$set, $endTherapyGroup ? ['therapy_group'] : []];
+            return [$set, ['therapy_group']];
         });
         return $result;
     }
