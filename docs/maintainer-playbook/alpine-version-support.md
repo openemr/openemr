@@ -252,12 +252,11 @@ docker run --rm alpine:edge apk add --simulate --no-cache \
 ```
 
 Exit 0 = the base + the pecls flex installs all resolve, flex-edge build
-will succeed. Non-zero = at least one still in testing. Covers only the
+should succeed. Non-zero = at least one still in testing. Covers only the
 packages most likely to lag the base promotion (pecls are maintained
 separately in Alpine aports); if the base + these three pecls resolve,
 lesser-risky subpackages like `-mysqli` or `-openssl` almost certainly
-do too. For an authoritative check, build flex-edge locally:
-`docker build --build-arg ALPINE_VERSION=edge --build-arg PHP_VERSION=<X.Y> docker/flex`.
+do too.
 
 **Single PR**, not two:
 
@@ -272,6 +271,22 @@ do too. For an authoritative check, build flex-edge locally:
   `docker/flex/Dockerfile`'s minimum-patch `case` block (default
   `.0`, reactive floor — same rule as elsewhere) and a
   `docker/flex/configs/php<X>/php.ini` file.
+- Authoritative local verification (after the above edits): build flex
+  end-to-end against edge + the new PHP, mirroring what
+  `docker-build-flex-core.yml` does on the publishing path:
+
+  ```bash
+  docker build --no-cache \
+    --build-arg ALPINE_VERSION=edge --build-arg PHP_VERSION=<X.Y> \
+    docker/flex
+  ```
+
+  Must happen *after* the case arm and `php.ini` exist in the tree —
+  the Dockerfile's `case` block exits 1 on unknown PHP, so running
+  this before the prerequisites would fail at the case step rather
+  than at `apk add` and give a false "still blocked" signal.
+  `--no-cache` matches the publishing workflow's `no-cache: true` so
+  a stale layer from an earlier attempt can't mask the current state.
 
 **After merge: manual dispatch.** Same reasoning as the between-PRs
 dispatch for stable Alpines — merging doesn't trigger a build, and the
