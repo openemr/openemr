@@ -26,11 +26,13 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTask;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
@@ -40,6 +42,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRUrl;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRTask\FHIRTaskInput;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRTask\FHIRTaskOutput;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRTask\FHIRTaskRestriction;
 use OpenEMR\Services\AddressBookOrganizationService;
 use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use OpenEMR\Services\FHIR\QuestionnaireResponse\FhirQuestionnaireResponseFormService;
@@ -80,11 +83,16 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
     /** The only owner whose tasks can be read or updated (restrictToOwner()), or null for any. */
     private ?string $ownerOnly = null;
 
+    /** Whether Task.note carries the task list's notes; staff write them for each other. */
+    private bool $staffNotes = true;
+
     /** How far up a parent chain the loop check walks; deeper chains aren't a workflow anyone builds. */
     private const MAX_PARENT_DEPTH = 100;
 
     /** The types a task's references are looked up as, in its patient's record. */
-    private const RECORD_TYPES = ['ServiceRequest', 'RelatedPerson', 'QuestionnaireResponse', 'Observation', 'Procedure', 'DocumentReference'];
+    private const RECORD_TYPES = [
+        'ServiceRequest', 'RelatedPerson', 'QuestionnaireResponse', 'Observation', 'Procedure', 'DocumentReference', 'Encounter', 'DiagnosticReport',
+    ];
 
     /** The types a task's references are looked up as on this server; they aren't any one patient's. */
     private const SERVER_TYPES = ['Questionnaire', 'Organization', 'Practitioner', 'PractitionerRole'];
@@ -125,6 +133,16 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
     public function restrictToOwner(string $ownerUuid): void
     {
         $this->ownerOnly = strtolower($ownerUuid);
+    }
+
+    /**
+     * Leaves the task list's notes out of Task.note, for a client that isn't the practice's own
+     * staff: a patient's app, or one limited to an address book entry. Staff write those notes
+     * for each other.
+     */
+    public function withoutStaffNotes(): void
+    {
+        $this->staffNotes = false;
     }
 
     /**
@@ -303,6 +321,33 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
             $task->setAuthoredOn(new FHIRDateTime(self::utc($authoredOn)));
         }
         $task->setLastModified(new FHIRDateTime($lastModified));
+
+        $due = self::text($dataRecord, 'due_date');
+        if ($due !== null) {
+            $period = new FHIRPeriod();
+            $period->setEnd(new FHIRDateTime(self::utc($due)));
+            $restriction = new FHIRTaskRestriction();
+            $restriction->setPeriod($period);
+            $task->setRestriction($restriction);
+        }
+        // Task.note: the task's notes, for staff only; the history of its changes stays OpenEMR's own.
+        $notes = $this->staffNotes ? ($dataRecord['notes'] ?? null) : null;
+        foreach (is_array($notes) ? $notes : [] as $note) {
+            if (!is_array($note) || ($note['kind'] ?? null) !== 'note' || !is_string($note['text'] ?? null)) {
+                continue;
+            }
+            $annotation = new FHIRAnnotation();
+            $annotation->setText(new FHIRMarkdown($note['text']));
+            $created = self::text($note, 'created');
+            if ($created !== null) {
+                $annotation->setTime(new FHIRDateTime(self::utc($created)));
+            }
+            $author = self::text($note, 'author_uuid');
+            if ($author !== null) {
+                $annotation->setAuthorReference(UtilsService::createRelativeReference('Practitioner', $author));
+            }
+            $task->addNote($annotation);
+        }
 
         foreach (['inputs' => new FHIRTaskInput(), 'outputs' => new FHIRTaskOutput()] as $key => $blank) {
             $rows = $dataRecord[$key] ?? null;
@@ -651,6 +696,8 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
                 'Observation' => new FhirObservationService(),
                 'Procedure' => new FhirProcedureService(),
                 'DocumentReference' => new FhirDocumentReferenceService(),
+                'Encounter' => new FhirEncounterService(),
+                'DiagnosticReport' => new FhirDiagnosticReportService(),
                 'Organization' => new FhirOrganizationService(),
                 'Practitioner' => new FhirPractitionerService(),
                 'PractitionerRole' => new FhirPractitionerRoleService(),
@@ -748,10 +795,11 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
         return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
-    /** A local date and time from the database, as FHIR's UTC form. */
+    /** A local date and time from the database, as a FHIR dateTime with the offset it had on that date. */
     private static function utc(string $localDateTime): string
     {
-        return UtilsService::getLocalDateAsUTC($localDateTime);
+        // In the server's named time zone, so a July date keeps July's offset in December.
+        return (new \DateTimeImmutable($localDateTime))->format(DATE_ATOM);
     }
 
     /**
