@@ -8,8 +8,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-const $ = require('jquery');
-require('../../interface/super/edit_globals.js');
+import $ from 'jquery';
+import '../../public/js/multi-sorted-list-widget.js';
+
+test('loading the display order widget leaves unrelated settings components uninitialized', () => {
+    expect(window.oeUI.api).toBeUndefined();
+    expect(window.oeUI.addressBookWidget).toBeUndefined();
+});
 
 test('editing display order notifies the Default handler on the submitted field', () => {
     document.body.innerHTML = `

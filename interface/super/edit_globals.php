@@ -367,7 +367,7 @@ function checkBackgroundServices(): void
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
     ?>
     <title><?php echo $title; ?></title>
-    <?php Header::setupHeader(['common', 'jscolor']); ?>
+    <?php Header::setupHeader(['common', 'jscolor', 'multi-sorted-list-widget']); ?>
 
     <style>
       #oe-nav-ul.tabNav {
