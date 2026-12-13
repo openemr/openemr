@@ -28,17 +28,18 @@ require_once(__DIR__ . "/../vendor/autoload.php");
 $globalsBag = OEGlobalsBag::getInstance();
 
 require_once("../interface/globals.php");
+
+// The patient list and search take demographics (the chart's portal card opens this page)
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('Portal templates: patients/demo required');
+}
+
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-
-// The patient list and search take demographics (the chart's portal card opens this page)
-if (!AclMain::aclCheckCore('patients', 'demo')) {
-    AccessDeniedHelper::deny('Portal templates: patients/demo required');
-}
 
 // Service
 $eventDispatcher = $globalsBag->getKernel()->getEventDispatcher();

@@ -30,10 +30,7 @@ use OpenEMR\Common\Session\TherapyGroupSessionUtil;
 $request = CurrentRequest::get();
 $method = $request->query->getString('method');
 
-// Group screens take the groups permission the views show them for; saving or deleting takes write
-if (!AclMain::aclCheckCore('groups', 'gadd')) {
-    AccessDeniedHelper::deny('Therapy groups: groups/gadd required');
-}
+// The views show group details only with the groups permission; saving or deleting takes write
 $changesGroups = $request->request->has('save')
     || $request->request->has('save_new')
     || $request->query->has('deleteGroup')

@@ -29,8 +29,8 @@ $postMode = CurrentRequest::get()->request->getString('mode');
 if ($postMode !== '') {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
-if ($postMode === 'save_profile_groups' && !AclMain::aclCheckCore('admin', 'forms')) {
-    AccessDeniedHelper::deny('Patient groups: admin/forms required to save profile groups');
+if ($postMode === 'save_profile_groups' && !AclMain::aclCheckCore('admin', 'forms', '', 'write')) {
+    AccessDeniedHelper::deny('Patient groups: admin/forms write required to save profile groups');
 }
 if ($postMode === 'save_groups' && !AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
     AccessDeniedHelper::deny('Patient groups: patients/demo write required to save patient groups');
@@ -250,7 +250,7 @@ if (!isset($_GET['render_group_assignments'])) {
         fetch('./patient_groups.php', {
             method: 'POST',
             body: data,
-        }).then(rtn => rtn.text()).then((rtn) => {
+        }).then(rtn => rtn.ok ? rtn.text() : Promise.reject(new Error(rtn.statusText))).then((rtn) => {
             document.getElementById('search_spinner').classList.toggle('d-none');
             (async (time) => {
                 await asyncAlertMsg(rtn, time, 'success', 'lg');
@@ -438,7 +438,7 @@ function submitPatientGroups() {
     fetch('./patient_groups.php', {
         method: 'POST',
         body: data,
-    }).then(rtn => rtn.text()).then((rtn) => {
+    }).then(rtn => rtn.ok ? rtn.text() : Promise.reject(new Error(rtn.statusText))).then((rtn) => {
         (async (time) => {
             await asyncAlertMsg(rtn, time, 'success', 'lg');
         })(1500).then(rtn => {

@@ -489,7 +489,9 @@ final class LegacyEndpointPermissionTest extends TestCase
             'coding cash receipt' => $http->get($this->baseUrl . '/interface/patient_file/encounter/cash_receipt.php', ['query' => ['csrf_token_form' => $token]]),
             'CAMOS prescription print' => $http->get($this->baseUrl . '/interface/forms/CAMOS/rx_print.php'),
             'clinical report run' => $http->post($this->baseUrl . '/library/ajax/execute_cdr_report.php', ['form_params' => ['csrf_token_form' => $token]]),
-            'therapy groups' => $http->get($this->baseUrl . '/interface/therapy_groups/index.php', ['query' => ['method' => 'listGroups']]),
+            'therapy group change' => $http->get($this->baseUrl . '/interface/therapy_groups/index.php', ['query' => [
+                'method' => 'listGroups', 'deleteGroup' => '1', 'group_id' => '0',
+            ]]),
             'portal template manager' => $http->get($this->baseUrl . '/portal/import_template_ui.php'),
             'portal template patient groups' => $http->get($this->baseUrl . '/portal/lib/patient_groups.php'),
         ];

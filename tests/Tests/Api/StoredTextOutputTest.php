@@ -38,14 +38,21 @@ class StoredTextOutputTest extends TestCase
 
     protected function setUp(): void
     {
+        if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
+            $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
+        }
         $this->baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
         $this->http = new Client(['verify' => false, 'http_errors' => false, 'cookies' => new CookieJar(), 'allow_redirects' => true, 'timeout' => 30]);
         if ($this->http->get($this->baseUrl . '/')->getHeaderLine('Server') === '') {
+            // @codeCoverageIgnoreStart
+            // Defensive — CI runs this suite behind Apache or nginx, and the built-in
+            // webserver lane skips above, so no CI run reaches this branch.
             $message = 'The stored text output test needs a real webserver (Apache/nginx)';
             if (getenv('CI') !== false) {
                 self::fail($message . ' — hard failure in CI');
             }
             $this->markTestSkipped($message);
+            // @codeCoverageIgnoreEnd
         }
 
         $this->removeFixtures();
