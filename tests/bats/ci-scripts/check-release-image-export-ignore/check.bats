@@ -1,9 +1,9 @@
 # BATS tests for .github/scripts/check-release-image-export-ignore.sh.
 #
-# The source repo is a real git repo (helpers.bash), so the export-ignore
-# list comes from real `git archive`. The image is a fixture directory the
-# docker mock serves as the web root, so the script's in-container probe
-# runs unchanged.
+# The source repo is a real git repo (helpers.bash), so the archived and
+# export-ignored lists come from real `git archive` at the commit the image
+# records. The image is a fixture directory the docker mock serves as the
+# web root, so the script's in-container probe runs unchanged.
 
 load 'helpers'
 
@@ -15,17 +15,23 @@ teardown() {
     teardown_test_dir
 }
 
+# Put a file into the image fixture.
+image_add() {
+    mkdir -p "$(dirname "${MOCK_IMAGE_ROOT}/$1")"
+    echo x > "${MOCK_IMAGE_ROOT}/$1"
+}
+
 # --- passing image ---
 
 @test "image with exactly the archived tree passes" {
     standard_fixture
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 0 ]]
-    [[ "${output}" == *"✓ openemr/openemr:check carries the shipped tree and none of the"* ]]
+    [[ "${output}" == *"✓ openemr/openemr:check carries all "*" archived files of ${MOCK_SOURCE_COMMIT} and none of its "*" export-ignored files or "*" export-ignored directories"* ]]
     [[ "${output}" != *"::error::"* ]]
 }
 
-@test "non-ASCII and symlinked shipped files are not reported as leaks" {
+@test "non-ASCII and symlinked shipped files are not reported" {
     standard_fixture
     [[ -e "${MOCK_IMAGE_ROOT}/docs/café.txt" ]]
     [[ -L "${MOCK_IMAGE_ROOT}/docs/version-link.php" ]]
@@ -33,36 +39,60 @@ teardown() {
     [[ ${status} -eq 0 ]]
 }
 
-@test "docker/production stays shipped while the rest of docker/ is stripped" {
+@test "docker/production stays shipped while docker/release is a stripped directory" {
     standard_fixture
     [[ -e "${MOCK_IMAGE_ROOT}/docker/production/docker-compose.yml" ]]
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 0 ]]
     mkdir -p "${MOCK_IMAGE_ROOT}/docker/release"
-    echo x > "${MOCK_IMAGE_ROOT}/docker/release/Dockerfile"
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"  docker/release/Dockerfile"* ]]
+    [[ "${output}" == *$'\n  docker/release\n'* || "${output}" == *$'\n  docker/release' ]]
 }
 
 # --- leaks ---
 
-@test "a shipped tests/ file fails and is listed" {
+@test "a shipped tests/ file fails and both it and tests/ are listed" {
     standard_fixture
-    mkdir -p "${MOCK_IMAGE_ROOT}/tests/Unit"
-    echo x > "${MOCK_IMAGE_ROOT}/tests/Unit/FooTest.php"
+    image_add tests/Unit/FooTest.php
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"::error::openemr/openemr:check ships 1 file(s) that .gitattributes marks export-ignore at master"* ]]
+    [[ "${output}" == *"::error::openemr/openemr:check ships 2 path(s) that .gitattributes marks export-ignore at ${MOCK_SOURCE_COMMIT}"* ]]
     [[ "${output}" == *"  tests/Unit/FooTest.php"* ]]
+    [[ "${output}" == *$'\n  tests\n'* ]]
     [[ "${output}" != *"✓"* ]]
+}
+
+@test "a generated file in a stripped directory is caught though git never tracked it" {
+    standard_fixture
+    image_add tests/ONLY_GENERATED.php
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"ships 1 path(s)"* ]]
+    [[ "${output}" == *"  tests"* ]]
+}
+
+@test "an empty stripped directory is caught" {
+    standard_fixture
+    mkdir -p "${MOCK_IMAGE_ROOT}/ci"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  ci"* ]]
+}
+
+@test "only the top-most stripped directory is probed" {
+    standard_fixture
+    mkdir -p "${MOCK_IMAGE_ROOT}/tests"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"ships 1 path(s)"* ]]
+    [[ "${output}" != *"  tests/Unit"* ]]
 }
 
 @test "each export-ignored path is caught when shipped" {
     for path in phpunit.xml tools/release/x.php ci/run.sh .github/workflows/a.yml .gitattributes tests/bootstrap.php; do
         standard_fixture
-        mkdir -p "$(dirname "${MOCK_IMAGE_ROOT}/${path}")"
-        echo x > "${MOCK_IMAGE_ROOT}/${path}"
+        image_add "${path}"
         run bash "${CHECK_SCRIPT}"
         [[ ${status} -eq 1 ]] || { echo "not caught: ${path}"; return 1; }
         [[ "${output}" == *"  ${path}"* ]]
@@ -78,17 +108,16 @@ teardown() {
     write_dockerfile 'FROM production AS test'
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 0 ]]
-    mkdir -p "${MOCK_IMAGE_ROOT}/newdev"
-    echo x > "${MOCK_IMAGE_ROOT}/newdev/tool.php"
+    image_add newdev/tool.php
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" == *"  newdev/tool.php"* ]]
+    [[ "${output}" == *"  newdev"* ]]
 }
 
 @test "a shipped symlink at an export-ignored path is caught" {
     standard_fixture
     ln -s version.php "${MOCK_IMAGE_ROOT}/phpunit.xml"
-    rm -f "${MOCK_IMAGE_ROOT}/version.php"
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" == *"  phpunit.xml"* ]]
@@ -99,23 +128,34 @@ teardown() {
     local i
     for i in $(seq 1 60); do add_source_file "tests/Gen/T${i}.php"; done
     make_image_root
-    mkdir -p "${MOCK_IMAGE_ROOT}/tests/Gen"
-    for i in $(seq 1 60); do echo x > "${MOCK_IMAGE_ROOT}/tests/Gen/T${i}.php"; done
+    for i in $(seq 1 60); do image_add "tests/Gen/T${i}.php"; done
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"ships 60 file(s)"* ]]
-    [[ "${output}" == *"... and 10 more"* ]]
+    [[ "${output}" == *"ships 61 path(s)"* ]]
+    [[ "${output}" == *"... and 11 more"* ]]
 }
 
-# --- shipped tree must be there ---
+# --- the shipped tree must be complete ---
 
-@test "a missing required path fails" {
-    for path in version.php interface library src sql vendor public; do
+@test "a missing archived file fails" {
+    for path in version.php src/Foo.php interface/main.php library/lib.php sql/database.sql docs/café.txt docker/production/docker-compose.yml; do
+        standard_fixture
+        rm -f "${MOCK_IMAGE_ROOT:?}/${path}"
+        run bash "${CHECK_SCRIPT}"
+        [[ ${status} -eq 1 ]] || { echo "not caught: ${path}"; return 1; }
+        [[ "${output}" == *"::error::openemr/openemr:check is missing 1 path(s) that the release tarball of ${MOCK_SOURCE_COMMIT} carries"* ]]
+        [[ "${output}" == *"  ${path}"* ]]
+        rm -rf "${CWD}/source"
+    done
+}
+
+@test "a missing build output fails" {
+    for path in vendor/autoload.php public; do
         standard_fixture
         rm -rf "${MOCK_IMAGE_ROOT:?}/${path}"
         run bash "${CHECK_SCRIPT}"
         [[ ${status} -eq 1 ]] || { echo "not caught: ${path}"; return 1; }
-        [[ "${output}" == *"::error::openemr/openemr:check is missing ${path}, which every shipped image carries"* ]]
+        [[ "${output}" == *"  ${path}"* ]]
         rm -rf "${CWD}/source"
     done
 }
@@ -125,12 +165,67 @@ teardown() {
     rm -rf "${MOCK_IMAGE_ROOT:?}"/* "${MOCK_IMAGE_ROOT:?}"/.[!.]*
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"is missing version.php"* ]]
+    [[ "${output}" == *"is missing"* ]]
+    [[ "${output}" == *"  version.php"* ]]
 }
 
 @test "a missing web root fails instead of passing vacuously" {
     standard_fixture
     export MOCK_IMAGE_ROOT="${CWD}/no-such-root"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -ne 0 ]]
+    [[ "${output}" != *"✓"* ]]
+}
+
+# --- the recorded source commit ---
+
+@test "the check uses the commit the image records, not the branch tip" {
+    standard_fixture
+    add_source_file later/dev.php
+    printf '%s\n' 'later/ export-ignore' >> "${SOURCE_REPO}/.gitattributes"
+    git -C "${SOURCE_REPO}" commit --quiet -am 'ignore later'
+    # The image was built before those commits; it has no later/ at all,
+    # and nothing at the recorded commit says later/ is export-ignored.
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"of ${MOCK_SOURCE_COMMIT}"* ]]
+}
+
+@test "an image built from an older commit is not failed by a newer ignore rule" {
+    standard_fixture
+    image_add README.md
+    add_source_file README.md
+    make_image_root
+    image_commit="${MOCK_SOURCE_COMMIT}"
+    printf '%s\n' 'README.md export-ignore' >> "${SOURCE_REPO}/.gitattributes"
+    git -C "${SOURCE_REPO}" commit --quiet -am 'ignore README'
+    export MOCK_SOURCE_COMMIT="${image_commit}"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+}
+
+@test "an image that records no source commit fails" {
+    standard_fixture
+    export MOCK_SOURCE_COMMIT=ABSENT
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"has no /root/openemr-source-commit"* ]]
+}
+
+@test "a recorded commit that is not a SHA fails" {
+    for bad in master v8_6_0 abc123 "$(printf '%040d' 0)x"; do
+        standard_fixture
+        export MOCK_SOURCE_COMMIT="${bad}"
+        run bash "${CHECK_SCRIPT}"
+        [[ ${status} -eq 1 ]] || { echo "accepted: ${bad}"; return 1; }
+        [[ "${output}" == *"not a commit SHA"* ]]
+        rm -rf "${CWD}/source"
+    done
+}
+
+@test "a recorded commit the repo does not have fails" {
+    standard_fixture
+    export MOCK_SOURCE_COMMIT=0123456789abcdef0123456789abcdef01234567
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -ne 0 ]]
     [[ "${output}" != *"✓"* ]]
@@ -188,7 +283,7 @@ teardown() {
 
 @test "a legacy branch with a test stage is checked, not skipped" {
     standard_fixture rel-860
-    echo x > "${MOCK_IMAGE_ROOT}/phpunit.xml"
+    image_add phpunit.xml
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" != *"::notice::"* ]]
@@ -202,7 +297,7 @@ teardown() {
     [[ ${status} -eq 0 ]]
 }
 
-# --- sanity guards on the computed list ---
+# --- sanity guards on the computed lists ---
 
 @test "a source whose tests are not export-ignored trips the sentinel guard" {
     export BRANCH=master IMAGE=openemr/openemr:check
@@ -214,78 +309,30 @@ teardown() {
     write_dockerfile 'FROM production AS test'
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"tests/bootstrap.php is not among the export-ignored files of master"* ]]
+    [[ "${output}" == *"tests/bootstrap.php is not among the export-ignored files of"* ]]
+}
+
+@test "a source that ships part of tests/ trips the directory sentinel" {
+    export BRANCH=master IMAGE=openemr/openemr:check
+    make_source_repo 'tests/bootstrap.php export-ignore'
+    sed -i.bak '/^tests\/ export-ignore$/d' "${SOURCE_REPO}/.gitattributes"
+    rm -f "${SOURCE_REPO}/.gitattributes.bak"
+    git -C "${SOURCE_REPO}" commit --quiet -am 'ship the rest of tests'
+    make_image_root
+    write_dockerfile 'FROM production AS test'
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"tests/ is not among the export-ignored directories of"* ]]
 }
 
 @test "a source without version.php trips the archive guard" {
     standard_fixture
     git -C "${SOURCE_REPO}" rm --quiet version.php docs/version-link.php
     git -C "${SOURCE_REPO}" commit --quiet -m 'drop version'
+    make_image_root
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" == *"has no version.php"* ]]
-}
-
-# --- source ref resolution ---
-
-@test "SOURCE_REF defaults to the Dockerfile's ARG OPENEMR_VERSION" {
-    standard_fixture
-    git -C "${SOURCE_REPO}" branch rel-x
-    write_dockerfile 'FROM production AS test' 'ARG OPENEMR_VERSION=rel-x'
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 0 ]]
-    [[ "${output}" == *"export-ignored files of rel-x"* ]]
-}
-
-@test "an explicit SOURCE_REF overrides the Dockerfile default" {
-    standard_fixture
-    git -C "${SOURCE_REPO}" tag v9_9_9
-    export SOURCE_REF=v9_9_9
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 0 ]]
-    [[ "${output}" == *"export-ignored files of v9_9_9"* ]]
-}
-
-@test "a SHA SOURCE_REF works" {
-    standard_fixture
-    SOURCE_REF=$(git -C "${SOURCE_REPO}" rev-parse HEAD)
-    export SOURCE_REF
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 0 ]]
-    [[ "${output}" == *"export-ignored files of ${SOURCE_REF}"* ]]
-}
-
-@test "the check uses the tree at SOURCE_REF, not the repo's latest" {
-    standard_fixture
-    git -C "${SOURCE_REPO}" tag v1
-    add_source_file later/dev.php
-    printf '%s\n' 'later/ export-ignore' >> "${SOURCE_REPO}/.gitattributes"
-    git -C "${SOURCE_REPO}" commit --quiet -am 'ignore later'
-    mkdir -p "${MOCK_IMAGE_ROOT}/later"
-    echo x > "${MOCK_IMAGE_ROOT}/later/dev.php"
-    export SOURCE_REF=v1
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 0 ]]
-    export SOURCE_REF=master
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"  later/dev.php"* ]]
-}
-
-@test "no SOURCE_REF and no ARG default fails" {
-    standard_fixture
-    write_dockerfile 'FROM production AS test' ''
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"SOURCE_REF is unset"* ]]
-}
-
-@test "an unclonable SOURCE_REF fails" {
-    standard_fixture
-    export SOURCE_REF=no-such-ref
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -ne 0 ]]
-    [[ "${output}" != *"✓"* ]]
 }
 
 # --- docker interactions ---

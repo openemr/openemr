@@ -418,7 +418,6 @@ jobs:
       env:
         BRANCH: ${{ github.ref_name }}
         IMAGE: openemr/openemr:${{ needs.prep.outputs.candidate_tag }}-${{ steps.arch.outputs.label }}
-        SOURCE_REF: ${{ needs.prep.outputs.openemr_version_ref }}
       run: .github/scripts/check-release-image-export-ignore.sh
 
     - name: Verify per-arch OCI labels — non-gated path
@@ -439,7 +438,6 @@ jobs:
       env:
         BRANCH: ${{ github.ref_name }}
         IMAGE: openemr/openemr:${{ env.ARCH_INTERMEDIATE_PREFIX }}-${{ steps.arch.outputs.label }}
-        SOURCE_REF: ${{ needs.prep.outputs.openemr_version_ref }}
       run: .github/scripts/check-release-image-export-ignore.sh
 
   # Phase 11 merge-manifest: unify the per-arch intermediate pushes

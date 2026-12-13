@@ -21,7 +21,7 @@ setup_test_dir() {
     cp "${__HELPERS_DIR}/docker-mock.sh" "${mock_dir}/docker"
     chmod +x "${mock_dir}/docker"
     export PATH="${mock_dir}:${PATH}"
-    unset MOCK_DOCKER_IMAGE_ABSENT MOCK_DOCKER_PULL_FAILS SOURCE_REF BUILD_CONTEXT
+    unset MOCK_DOCKER_IMAGE_ABSENT MOCK_DOCKER_PULL_FAILS MOCK_SOURCE_COMMIT BUILD_CONTEXT
     cd "${CWD}" || exit 1
     export GIT_CONFIG_NOSYSTEM=1 HOME="${CWD}"
     git config --global user.email bats@example.invalid
@@ -81,8 +81,11 @@ add_source_file() {
     git -C "${SOURCE_REPO}" commit --quiet -m "add ${path}"
 }
 
-# Image root = the source's git archive plus shipped build outputs.
+# Image root = the source's git archive at HEAD plus shipped build outputs,
+# and the image records HEAD as its source commit.
 make_image_root() {
+    MOCK_SOURCE_COMMIT=$(git -C "${SOURCE_REPO}" rev-parse HEAD)
+    export MOCK_SOURCE_COMMIT
     export MOCK_IMAGE_ROOT="${CWD}/image-root"
     rm -rf "${MOCK_IMAGE_ROOT}"
     mkdir -p "${MOCK_IMAGE_ROOT}"
@@ -95,11 +98,9 @@ make_image_root() {
 # Write the Dockerfile the script reads. $1 = the test-stage line ('' omits it).
 write_dockerfile() {
     local stage_line="$1"
-    local arg_line="${2-ARG OPENEMR_VERSION=master}"
     export DOCKERFILE="${CWD}/Dockerfile"
     {
         echo 'FROM alpine AS base'
-        [[ -n "${arg_line}" ]] && echo "${arg_line}"
         echo 'FROM base AS production'
         [[ -n "${stage_line}" ]] && echo "${stage_line}"
         echo 'FROM production AS final'

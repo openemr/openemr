@@ -7,6 +7,9 @@
 #   docker image inspect <ref>   exit 0 unless MOCK_DOCKER_IMAGE_ABSENT=1
 #   docker pull <ref>            exit 0 unless MOCK_DOCKER_PULL_FAILS=1
 #   docker build ...             exit 0 (recorded only)
+#   docker run --rm --entrypoint cat <ref> /root/openemr-source-commit
+#       Prints $MOCK_SOURCE_COMMIT, or exits 1 when it is ABSENT or unset
+#       (the image records no commit).
 #   docker run --rm -i --entrypoint sh <ref> -c <script> sh <root> <mode>
 #       Runs <script> with the host's sh, with <root> replaced by
 #       $MOCK_IMAGE_ROOT, so the fixture directory stands in for the
@@ -27,6 +30,11 @@ case "$1" in
         exit 0
         ;;
     run)
+        if [[ "$*" == *"--entrypoint cat "* ]]; then
+            [[ -n "${MOCK_SOURCE_COMMIT:-}" && "${MOCK_SOURCE_COMMIT}" != "ABSENT" ]] || exit 1
+            printf '%s\n' "${MOCK_SOURCE_COMMIT}"
+            exit 0
+        fi
         shift
         while [[ $# -gt 0 && "$1" != "-c" ]]; do shift; done
         [[ "$1" == "-c" ]] || { echo "mock docker: run without -c" >&2; exit 99; }

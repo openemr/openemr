@@ -172,6 +172,7 @@ ARG OPENEMR_GIT=https://github.com/openemr/openemr.git
 RUN git clone "${OPENEMR_GIT}" --branch "${OPENEMR_VERSION}" --depth 1 openemr-full \
     && mkdir openemr \
     && git -C openemr-full archive HEAD | tar -x -C openemr \
+    && git -C openemr-full rev-parse HEAD > /openemr-source-commit \
     && rm -rf openemr-full/.git
 
 # Stage 2: Install PHP dependencies (Composer)
@@ -228,6 +229,10 @@ COPY --from=openemr-composer /openemr/composer.lock /tmp/openemr/composer.lock
 COPY --from=openemr-composer /openemr/interface/modules/custom_modules /tmp/openemr/interface/modules/custom_modules
 # Copy built assets
 COPY --from=openemr-assets /openemr/public /tmp/openemr/public
+# The commit the source came from. OPENEMR_VERSION names a branch or tag,
+# which moves; .github/scripts/check-release-image-export-ignore.sh compares
+# the image against this exact commit.
+COPY --from=openemr-source /openemr-source-commit /root/openemr-source-commit
 
 RUN cd /tmp \
     # =========================================================================
