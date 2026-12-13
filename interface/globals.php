@@ -763,10 +763,11 @@ $globalsBag->set('pid', $pid);
 // A page of a patient tab that is not the active one would act on the wrong patient.
 if (!$ignoreAuth) {
     $patientTabService = PatientTabService::forCurrentSite();
-    $patientTabRefusal = (new PatientTabGuard(ServiceContainer::getTwig()))->check(
+    $patientTabRefusal = (new PatientTabGuard(ServiceContainer::getTwig(), ServiceContainer::getLogger()))->check(
         CurrentRequest::get(),
         $patientTabService->current($session),
         $patientTabService->currentWindow($session),
+        $session,
         xl('This page belongs to another open patient. Switch to that patient to continue.'),
         xl('OpenEMR is in use in another window. Use that window, or choose to use OpenEMR in this one.'),
     );

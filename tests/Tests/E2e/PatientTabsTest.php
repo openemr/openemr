@@ -290,6 +290,41 @@ class PatientTabsTest extends PantherTestCase
 
     #[Test]
     #[Depends('testLoginAuthorized')]
+    public function testAPageBuiltForAnotherPatientCannotSaveFromThisPatientsFrame(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+            $this->openPatient($first);
+            $firstTab = $this->toStringValue($this->client->executeScript('return activePatientTab().id;'));
+            $this->openPatient($second);
+            $secondTab = $this->toStringValue($this->client->executeScript('return activePatientTab().id;'));
+
+            // The first patient's hidden frame loads a page while the second patient is shown:
+            // the server builds it from the second patient's data, and stamps it so.
+            $frame = 'app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === "pat" && t.owner() === ' . json_encode($firstTab) . ').window';
+            $this->client->executeScript($frame . '.location.href = webroot_url + "/interface/patient_file/summary/demographics_full.php";');
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const w = ' . $frame . '; return w.location.pathname.endsWith("/demographics_full.php") && w.document.readyState === "complete";'
+            ) === true);
+            $stamp = $this->toStringValue($this->client->executeScript('const m = ' . $frame . '.document.querySelector("meta[name=oe-patient-page]"); return m ? m.content : "";'));
+            $this->assertStringStartsWith($secondTab . '.' . $second . '.', $stamp, 'The page is stamped with the patient it was built for');
+
+            // Back on the first patient, that frame's tag is the shown tab, but its page holds
+            // the second patient's data: a save from it is refused.
+            $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
+            $this->client->wait(30)->until(fn(): bool => $this->sessionPid() === $first);
+            $this->assertSame(409, $this->sessionKeyStatusFrom($frame), "A page built for the second patient must not save under the first");
+            $this->assertSame($first, $this->sessionPid());
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
     public function testTheMiscBillingFormSavesToItsOwnPatientAndEncounter(): void
     {
         try {

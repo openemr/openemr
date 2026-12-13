@@ -35,11 +35,20 @@
     }
 
     // {window, patientTab} to send, either possibly null.
+    // The patient this page was built for, signed by the server (PatientPageStamp). Unlike
+    // the patient tab worked out below, it stays true whichever frame or popup the page is in.
+    function pageStamp()
+    {
+        const meta = document.querySelector('meta[name="oe-patient-page"]');
+        return meta && meta.content ? meta.content : null;
+    }
+
     function tags()
     {
         const main = mainWindow();
+        const page = pageStamp();
         if (!main) {
-            return {window: null, patientTab: null};
+            return {window: null, patientTab: null, page: page};
         }
         let patientTab = null;
         if (main !== window && typeof main.patientTabIdForWindow === 'function') {
@@ -51,7 +60,7 @@
         }
         // While the window is still finding out whether it is the one in use, it
         // names no window, but its pages still name their patient tab.
-        return {window: main.oeWindowState === 'pending' ? null : (main.oeWindowId || null), patientTab: patientTab};
+        return {window: main.oeWindowState === 'pending' ? null : (main.oeWindowId || null), patientTab: patientTab, page: page};
     }
 
     // Requests resolve a relative URL against the document's base URL, and a
@@ -129,6 +138,9 @@
             if (t.patientTab) {
                 this.setRequestHeader('X-OpenEMR-Patient-Tab', t.patientTab);
             }
+            if (t.page) {
+                this.setRequestHeader('X-OpenEMR-Patient-Page', t.page);
+            }
             this.addEventListener('load', function () {
                 onConflict(this.status, (name) => this.getResponseHeader(name));
             });
@@ -141,7 +153,7 @@
         window.fetch = function (input, init) {
             const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
             const t = tags();
-            if (sameOrigin(url) && (t.window || t.patientTab)) {
+            if (sameOrigin(url) && (t.window || t.patientTab || t.page)) {
                 init = Object.assign({}, init);
                 const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
                 if (t.window) {
@@ -149,6 +161,9 @@
                 }
                 if (t.patientTab) {
                     headers.set('X-OpenEMR-Patient-Tab', t.patientTab);
+                }
+                if (t.page) {
+                    headers.set('X-OpenEMR-Patient-Page', t.page);
                 }
                 init.headers = headers;
             }
@@ -170,7 +185,7 @@
             return;
         }
         const t = tags();
-        for (const [name, value] of [['oe_window', t.window], ['oe_patient_tab', t.patientTab]]) {
+        for (const [name, value] of [['oe_window', t.window], ['oe_patient_tab', t.patientTab], ['oe_patient_page', t.page]]) {
             let field = form.querySelector('input[type="hidden"][name="' + name + '"]');
             if (!value) {
                 if (field) {

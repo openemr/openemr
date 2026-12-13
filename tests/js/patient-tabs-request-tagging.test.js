@@ -28,7 +28,8 @@ let frame;
 let frameFetch;
 
 // A frame of the main window with the tagging script loaded, its fetch answering with response.
-function loadFrame(response = { status: 200, headers: new Headers() }) {
+// With stamp, the page carries the server's page stamp (Header::setupHeader()).
+function loadFrame(response = { status: 200, headers: new Headers() }, stamp = null) {
     frame = document.createElement('iframe');
     document.body.appendChild(frame);
     frameFetch = jest.fn(() => Promise.resolve(response));
@@ -36,6 +37,12 @@ function loadFrame(response = { status: 200, headers: new Headers() }) {
     frame.contentWindow.fetch = frameFetch;
     frame.contentWindow.Headers = Headers;
     frame.contentWindow.Request = typeof Request === 'function' ? Request : class Request {};
+    if (stamp) {
+        const meta = frame.contentWindow.document.createElement('meta');
+        meta.name = 'oe-patient-page';
+        meta.content = stamp;
+        frame.contentWindow.document.head.appendChild(meta);
+    }
     const script = frame.contentWindow.document.createElement('script');
     script.textContent = SCRIPT;
     frame.contentWindow.document.head.appendChild(script);
@@ -74,6 +81,27 @@ describe('fetch', () => {
         const headers = frameFetch.mock.calls[0][1].headers;
         expect(headers.get('X-OpenEMR-Window')).toBeNull();
         expect(headers.get('X-OpenEMR-Patient-Tab')).toBe('tab1');
+    });
+
+    test("sends the page's stamp", async () => {
+        const win = loadFrame(undefined, 'tab1.10.abc');
+        await win.fetch('/library/ajax/x.php', { method: 'POST' });
+        expect(frameFetch.mock.calls[0][1].headers.get('X-OpenEMR-Patient-Page')).toBe('tab1.10.abc');
+    });
+
+    test('sends no stamp from a page built with no patient shown', async () => {
+        const win = loadFrame();
+        await win.fetch('/library/ajax/x.php', { method: 'POST' });
+        expect(frameFetch.mock.calls[0][1].headers.get('X-OpenEMR-Patient-Page')).toBeNull();
+    });
+
+    test("a page outside the main window (a popup) still sends its stamp", async () => {
+        delete window.oeWindowState;
+        const win = loadFrame(undefined, 'tab1.10.abc');
+        await win.fetch('/library/ajax/x.php', { method: 'POST' });
+        const headers = frameFetch.mock.calls[0][1].headers;
+        expect(headers.get('X-OpenEMR-Patient-Page')).toBe('tab1.10.abc');
+        expect(headers.get('X-OpenEMR-Patient-Tab')).toBeNull();
     });
 
     test('names nothing on a request to another site', async () => {
@@ -119,6 +147,16 @@ describe('XMLHttpRequest', () => {
         expect(setHeader).toHaveBeenCalledWith('X-OpenEMR-Patient-Tab', 'tab1');
         xhr.abort();
     });
+
+    test("sends the page's stamp", () => {
+        const win = loadFrame(undefined, 'tab1.10.abc');
+        const setHeader = jest.spyOn(win.XMLHttpRequest.prototype, 'setRequestHeader');
+        const xhr = new win.XMLHttpRequest();
+        xhr.open('POST', '/library/ajax/x.php');
+        xhr.send();
+        expect(setHeader).toHaveBeenCalledWith('X-OpenEMR-Patient-Page', 'tab1.10.abc');
+        xhr.abort();
+    });
 });
 
 describe('form posts', () => {
@@ -140,6 +178,11 @@ describe('form posts', () => {
         const form = postForm(loadFrame());
         expect(field(form, 'oe_window')).toBe('w1');
         expect(field(form, 'oe_patient_tab')).toBe('tab1');
+    });
+
+    test("carry the page's stamp as a field", () => {
+        const form = postForm(loadFrame(undefined, 'tab1.10.abc'));
+        expect(field(form, 'oe_patient_page')).toBe('tab1.10.abc');
     });
 
     test('a form posted to another site carries nothing', () => {

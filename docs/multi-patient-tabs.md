@@ -17,12 +17,34 @@ plan … lets start plugging away."
 - [x] Session pid/encounter fixes (plan 5, items 1-3): `setEncounter()`
       written together and checked, direct session writes routed through
       `setPid()`/`setEncounter()`, misc billing claim in the form's address.
-- [ ] **Step 1: page stamps** (plan 1). Server signs each page with the
-      patient it was built for; pages owned by default, short shared list;
-      tab ownership from the stamp; the stamp sent back on every request,
-      page loads included; the server checks it. Goes with the
-      `PatientContext` per request (plan 5.5) and the single-writer refactor
-      (plan 5.4). In progress.
+- [ ] **Step 1: page stamps** (plan 1). In progress:
+  - [x] Slice A (2026-12-13): `PatientPageStamp` (shown tab + pid, HMAC
+        with the session's CSRF key under its own subject) as a meta tag
+        from `Header::setupHeader()`; `request-tagging.js` sends it
+        (`X-OpenEMR-Patient-Page` header, `oe_patient_page` field), popups
+        included; `PatientTabGuard` requires every tab a request names (tag
+        and stamp) to be the shown one. A patient frame's request with a
+        stamp for another tab, or a stamp not signed for this session, is
+        refused (409, not-saved mark on the stamp's tab); a request that
+        names no tab (shared tabs, popups) with such a stamp is only logged
+        ("not refused yet"), to find the pages that belong to no patient.
+        Tests: `PatientPageStampTest`, `PatientTabGuardTest`, Jest
+        request-tagging, E2E
+        `testAPageBuiltForAnotherPatientCannotSaveFromThisPatientsFrame`.
+        Closes gaps 2 and 3 for patient frames.
+  - [ ] Slice B: the stamp on page loads (same-origin link clicks, GET
+        forms, `navigateTab()`/frame loads, script navigations where the
+        Navigation API allows), so a data-changing GET carries it too.
+  - [ ] Slice C: tab ownership from the stamp (drop
+        `PATIENT_CHART_TAB_NAMES`), and a "this page is for another
+        patient, reload" cover when a page's stamp is not its tab's.
+  - [ ] Slice D: the shared-page list from the log of slice A, then refuse
+        (not just log) stamped requests that name no tab.
+  - [ ] With it: `PatientContext` per request (plan 5.5) and the
+        single-writer refactor (plan 5.4).
+  - Decision: the stamp names the tab and pid, not the encounter. Picking
+    another encounter of the same patient is not a patient mix-up; whether
+    the encounter matches is step 2's check.
 - [ ] Step 2: consistency checks (plan 2): encounter belongs to patient,
       request pid matches the stamp.
 - [ ] Step 3: database write check, log-only (plan 3).
@@ -122,6 +144,14 @@ that opened them), and a second window that gets past the window lock. The
 refusal names the tab (`X-OpenEMR-Patient-Tab-Refused`) so the patient tab
 shows a "not saved" icon; a refused form post gets a "Not saved" page with Go
 Back.
+
+Page stamps (step 1, slice A): each page built while a patient is shown
+also carries a signed stamp of that patient tab (`PatientPageStamp`, a meta
+tag from `Header::setupHeader()`), sent back as `X-OpenEMR-Patient-Page` /
+`oe_patient_page`. Every tab a request names, tag and stamp, must be the
+shown one, so a page built for another patient is refused even in a frame
+whose tag is active. A stamped request that names no tab is only logged for
+now.
 
 Prototype limits: requests that are not tagged are let through (fail-closed
 would break untagged legacy code); programmatic `form.submit()` does not fire

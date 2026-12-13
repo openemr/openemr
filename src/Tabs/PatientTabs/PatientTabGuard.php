@@ -15,6 +15,13 @@
  * saved"; a refused page load (a form post in a hidden frame) gets a short
  * "not saved" page.
  *
+ * Pages also send their page stamp (PatientPageStamp): the patient tab the page was built
+ * for, signed by the server. Every patient tab a request names, the browser's tag and the
+ * stamp, must be the active one. A page built for one patient that ends up in another
+ * patient's frame is refused even though the frame's tag is active. A request whose stamp is
+ * not the active tab but that names no tab (a shared tab such as the Calendar, or a popup) is
+ * only logged for now, to find the pages that belong to no patient before refusing there.
+ *
  * A request that names nothing is let through. That keeps pages that do not
  * yet name their tab working; see docs/multi-patient-tabs.md.
  *
@@ -29,9 +36,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tabs\PatientTabs;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Twig\Environment;
 
 final readonly class PatientTabGuard
@@ -47,7 +56,7 @@ final readonly class PatientTabGuard
     /** On a refusal for a window that is not the one in use; that window then locks itself. */
     public const REFUSED_WINDOW_HEADER = 'X-OpenEMR-Window-Not-In-Use';
 
-    public function __construct(private Environment $twig)
+    public function __construct(private Environment $twig, private LoggerInterface $logger)
     {
     }
 
@@ -62,6 +71,7 @@ final readonly class PatientTabGuard
         Request $request,
         PatientTabSet $tabs,
         ?string $windowInUse,
+        SessionInterface $session,
         string $otherTabMessage,
         string $otherWindowMessage,
     ): ?Response {
@@ -82,10 +92,30 @@ final readonly class PatientTabGuard
             return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
         }
         $tab = self::requestTab($request);
-        if ($tab === null || $tab === $tabs->activeId) {
+        if ($tab !== null && $tab !== $tabs->activeId) {
+            return $this->refusedTab($request, $tab, $otherTabMessage);
+        }
+        $rawStamp = self::named($request, PatientPageStamp::HEADER, PatientPageStamp::FIELD);
+        if ($rawStamp === null) {
             return null;
         }
-        return $this->refusedTab($request, $tab, $otherTabMessage);
+        $stamp = PatientPageStamp::fromRequestValue($rawStamp, $session);
+        $active = $tabs->active();
+        if ($stamp !== null && $active !== null && $stamp->tabId === $active->id && $stamp->pid === $active->pid) {
+            return null;
+        }
+        if ($tab !== null) {
+            // A patient tab's page built for another patient (or with a stamp that is not
+            // this session's): the not-saved mark goes to the patient it was built for.
+            return $this->refusedTab($request, $stamp->tabId ?? $tab, $otherTabMessage);
+        }
+        $this->logger->info('Patient tabs: a page built for another patient tab sent a request that names no patient tab (not refused yet)', [
+            'script' => $request->getScriptName(),
+            'stampValid' => $stamp !== null,
+            'stampTab' => $stamp?->tabId,
+            'activeTab' => $active?->id,
+        ]);
+        return null;
     }
 
     /**
