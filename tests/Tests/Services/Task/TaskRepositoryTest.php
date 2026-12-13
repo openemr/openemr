@@ -401,6 +401,28 @@ final class TaskRepositoryTest extends TestCase
         }
     }
 
+    /**
+     * A queue in a task's history, stored under a spelling the database counts as the queue's (other
+     * case, or accents where the collation ignores them), shows the queue's title; a deleted one, its id.
+     */
+    #[Test]
+    public function historyShowsAQueueByTheDatabasesComparison(): void
+    {
+        $uuid = $this->task();
+        $id = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ?', 'id', [UuidRegistry::uuidToBytes($uuid)]);
+        self::assertIsNumeric($id);
+        $spelled = str_replace('E', 'É', mb_strtoupper(self::QUEUE));
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO task_note (task_id, kind, old_value, new_value) VALUES (?, 'queue', ?, ?)",
+            [$id, 'deleted_queue_x', $spelled]
+        );
+        $same = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", 'n', [$spelled]);
+        $entry = array_values(array_filter($this->repository->history($uuid), static fn($e): bool => $e->kind === 'queue'))[0] ?? null;
+        self::assertNotNull($entry);
+        self::assertSame('deleted_queue_x', $entry->oldValue, 'a deleted queue shows its id');
+        self::assertSame(in_array($same, [1, '1'], true) ? 'Test queue' : $spelled, $entry->newValue);
+    }
+
     /** The report counts a queue's open, waiting and overdue work, and its work done lately. */
     #[Test]
     public function theReportCountsEachQueuesWork(): void
@@ -768,8 +790,15 @@ final class TaskRepositoryTest extends TestCase
                 self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
             }
             // Deleted from Lists, not only turned off: its saved setting still closes the loop, even
-            // saved under another case than the one the queue last had (renamed Q_4 to q_4, then deleted).
-            QueryUtils::sqlStatementThrowException('UPDATE task_queue_setting SET queue = ? WHERE queue = ?', [mb_strtoupper($fourth), $fourth]);
+            // saved under another spelling the database counts as the same id (renamed Q_4 to q_4, or
+            // with an accent where the collation ignores accents, then deleted).
+            $spelled = str_replace('E', 'É', mb_strtoupper($fourth));
+            $same = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM task_queue_setting WHERE queue = ?', 'n', [$spelled]);
+            if (!in_array($same, [1, '1'], true)) {
+                // A collation that minds accents: the upper-case spelling still tests the rest.
+                $spelled = mb_strtoupper($fourth);
+            }
+            QueryUtils::sqlStatementThrowException('UPDATE task_queue_setting SET queue = ? WHERE queue = ?', [$spelled, $fourth]);
             QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$fourth]);
             try {
                 $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $third));

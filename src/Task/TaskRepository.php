@@ -497,15 +497,26 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         $ownerNames = self::ownerNames(array_values($owners));
         $queues = $this->queueTitles();
-        // A queue renamed only in case (Lab to lab) is the same queue to the database's comparison,
-        // which the list's join uses; the history finds it the same way. A deleted one shows its id.
-        $folded = [];
-        foreach ($queues as $id => $title) {
-            $folded[mb_strtolower((string)$id)] ??= $title;
+        // A queue renamed only in case or accents (Lab to lab, Café to Cafe) is the same queue to the
+        // database's comparison, which the list's join uses; the history matches by the same
+        // collation key. A deleted one shows its id.
+        $stored = [];
+        foreach ($notes as $note) {
+            if ($note['kind'] === 'queue') {
+                array_push($stored, ...array_filter([$note['old_value'], $note['new_value']], is_string(...)));
+            }
+        }
+        $byKey = [];
+        $keys = [];
+        if ($stored !== []) {
+            $keys = $this->queueKeys([...array_map(strval(...), array_keys($queues)), ...$stored]);
+            foreach ($queues as $id => $title) {
+                $byKey[$keys[(string)$id] ?? (string)$id] ??= $title;
+            }
         }
         $show = static fn(string $kind, ?string $value): ?string => $value === null ? null : match ($kind) {
             'owner' => $ownerNames[$value] ?? $value,
-            'queue' => $queues[$value] ?? $folded[mb_strtolower($value)] ?? $value,
+            'queue' => $queues[$value] ?? $byKey[$keys[$value] ?? $value] ?? $value,
             default => $value,
         };
         $entries = [];
@@ -806,9 +817,16 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             [self::QUEUE_LIST, self::QUEUE_LIST]
         );
         // A deleted queue's stored id has no Lists row for the database to match it through, so ids
-        // are compared folded to lower case, as the case-insensitive collation compares them: Lab
-        // saved before a rename to lab and a delete is still the queue lab would be if added back.
-        $key = static fn(string $queue): string => mb_strtolower($queue);
+        // are compared by the column's collation key: Café saved before a rename to Cafe and a
+        // delete is still the queue Cafe would be if added back, wherever the database says so.
+        $ids = [$from, $to];
+        foreach ($records as $record) {
+            if (is_string($record['queue'] ?? null) && is_string($record['escalate_to'] ?? null)) {
+                array_push($ids, $record['queue'], $record['escalate_to']);
+            }
+        }
+        $keys = $this->queueKeys($ids);
+        $key = static fn(string $queue): string => $keys[$queue] ?? $queue;
         $next = [];
         foreach ($records as $record) {
             if (is_string($record['queue'] ?? null) && is_string($record['escalate_to'] ?? null)) {
@@ -1293,6 +1311,47 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             }
         }
         return $names;
+    }
+
+    /**
+     * Each queue id's comparison key under task_queue_setting.queue's collation, from the database:
+     * two ids with the same key are the same queue to every join that compares them (Lab and lab,
+     * Café and Cafe, where the collation says so). Without the column's collation, the id itself.
+     *
+     * @param list<string> $ids
+     * @return array<string, string> id => key
+     */
+    private function queueKeys(array $ids): array
+    {
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return [];
+        }
+        $column = QueryUtils::querySingleRow(
+            <<<'SQL'
+                SELECT
+                    character_set_name AS charset,
+                    collation_name AS collation
+                FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'task_queue_setting' AND column_name = 'queue'
+                SQL
+        );
+        $charset = is_array($column) && is_string($column['charset'] ?? null) ? $column['charset'] : '';
+        $collation = is_array($column) && is_string($column['collation'] ?? null) ? $column['collation'] : '';
+        // Names, not values, so they can't be bound; the schema gives them, and only word characters pass.
+        if (preg_match('/^\w+$/', $charset) !== 1 || preg_match('/^\w+$/', $collation) !== 1) {
+            return array_combine($ids, $ids);
+        }
+        $keys = [];
+        foreach ($ids as $id) {
+            $key = QueryUtils::fetchSingleValue(
+                "SELECT HEX(WEIGHT_STRING(CONVERT(? USING $charset) COLLATE $collation)) AS k",
+                'k',
+                [$id]
+            );
+            $keys[$id] = is_string($key) && $key !== '' ? $key : $id;
+        }
+        return $keys;
     }
 
     /**
