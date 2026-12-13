@@ -391,6 +391,60 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
+     * A typo in a note's key is rejected rather than dropped.
+     */
+    public function testNotesRejectAnUnknownKey(): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('unknown key(s) dispatch');
+        CatalogNotes::fromArray(['A\B' => ['note' => 'Fine.', 'dispatch' => 'Twig']]);
+    }
+
+    /**
+     * A note, label, or problem for a class that isn't an event class in the catalog is reported.
+     */
+    public function testNotesForClassesNotInTheCatalog(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/Widget/save.php' => self::SOURCE]);
+        $notes = new CatalogNotes(
+            ['OpenEMR\Events\Widget\WidgetEvent' => 'Fine.', 'OpenEMR\Events\Widget\WidgetEvnt' => 'Typo.'],
+            ['OpenEMR\Events\Gone' => 'Twig'],
+            ['OpenEMR\Events\Widget\WidgetEvnt' => 'Typo again.'],
+        );
+
+        self::assertSame(['OpenEMR\Events\Gone', 'OpenEMR\Events\Widget\WidgetEvnt'], $notes->unmatched($catalog));
+    }
+
+    /**
+     * Property types in the listener API are shortened like method signatures.
+     */
+    public function testShortensPropertyTypes(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/Events/Widget/Typed.php' => <<<'PHP'
+            <?php
+            namespace OpenEMR\Events\Widget;
+
+            use OpenEMR\Services\WidgetService;
+            use Symfony\Contracts\EventDispatcher\Event;
+
+            class TypedEvent extends Event
+            {
+                public ?WidgetService $service = null;
+
+                public function service(): ?WidgetService
+                {
+                    return $this->service;
+                }
+            }
+            PHP]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('- property `?Services\WidgetService $service`', $markdown);
+        self::assertStringContainsString('- `service(): ?Services\WidgetService`', $markdown);
+    }
+
+    /**
      * docs/events/catalog-notes.yaml stays valid.
      */
     public function testTheCommittedNotesFileParses(): void

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What the catalog records about a class: where it is, what it extends, and its public surface
+ * What the catalog records about a class, interface, or trait: where it is, what it extends, and its public surface
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,6 +20,8 @@ final readonly class ClassInfo
      * @param array<string, string> $constants  name => string value, or the source text of a non-string value
      * @param list<EventMethod>     $methods    public methods
      * @param list<string>          $properties public properties, as `Type $name`
+     * @param list<string>          $interfaces interfaces it implements (for an interface, the ones it extends)
+     * @param list<string>          $traits     traits it uses
      */
     public function __construct(
         public string $fqcn,
@@ -31,6 +33,30 @@ final readonly class ClassInfo
         public array $constants,
         public array $methods,
         public array $properties,
+        public array $interfaces = [],
+        public array $traits = [],
     ) {
+    }
+
+    /**
+     * A copy with a different constant table.
+     *
+     * @param array<string, string> $constants name => string value, or the source text of a non-string value
+     */
+    public function withConstants(array $constants): self
+    {
+        return new self(
+            $this->fqcn,
+            $this->site,
+            $this->parent,
+            $this->abstract,
+            $this->final,
+            $this->summary,
+            $constants,
+            $this->methods,
+            $this->properties,
+            $this->interfaces,
+            $this->traits,
+        );
     }
 }

@@ -555,7 +555,7 @@ final readonly class MarkdownCatalogRenderer
         if ($event->methods !== [] || $event->properties !== []) {
             array_push($md, '<details><summary>Listener API</summary>', '');
             foreach ($event->properties as $property) {
-                $md[] = sprintf('- property `%s`', $property);
+                $md[] = sprintf('- property `%s`', $this->shortenNames($property));
             }
             foreach ($event->methods as $method) {
                 $signature = ($method->static ? 'static ' : '') . $this->shortenNames($method->signature);

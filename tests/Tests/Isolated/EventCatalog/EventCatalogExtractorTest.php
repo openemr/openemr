@@ -521,6 +521,129 @@ final class EventCatalogExtractorTest extends TestCase
     }
 
     /**
+     * A variable assigned in a branch that may not run, or in a loop, holds only what
+     * every path agrees on; inside the branch, its own assignment still counts.
+     */
+    public function testAssignmentsInBranchesAndLoops(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Fire.php' => <<<'PHP'
+                <?php
+                use Acme\Events\WidgetSavedEvent;
+                use Acme\Events\ChildEvent;
+
+                function fire($dispatcher, $x, array $items): void
+                {
+                    $e = new WidgetSavedEvent(1);
+                    if ($x) {
+                        $e = new ChildEvent(2);
+                        $dispatcher->dispatch($e, 'inside-if');
+                    } elseif ($x === 0) {
+                        $dispatcher->dispatch($e, 'elseif-sees-before-if');
+                    }
+                    $dispatcher->dispatch($e, 'after-if');
+
+                    $same = new WidgetSavedEvent(3);
+                    if ($x) {
+                        $same = new WidgetSavedEvent(4);
+                    } else {
+                        $same = new WidgetSavedEvent(5);
+                    }
+                    $dispatcher->dispatch($same, 'same-class-both-ways');
+
+                    $loop = new WidgetSavedEvent(6);
+                    foreach ($items as $item) {
+                        $dispatcher->dispatch($loop, 'top-of-loop');
+                        $loop = new ChildEvent(7);
+                    }
+
+                    $maybe = new WidgetSavedEvent(8);
+                    $maybe ??= new ChildEvent(9);
+                    $dispatcher->dispatch($maybe, 'after-coalesce-assign');
+                    $short = $x && ($made = new ChildEvent(10));
+                    $dispatcher->dispatch($made, 'after-short-circuit');
+                }
+                PHP,
+        ]);
+
+        $seen = [];
+        foreach ($catalog->dispatches as $dispatch) {
+            $seen[$dispatch->name->literal ?? '?'] = [$dispatch->eventClass, $dispatch->exactClass];
+        }
+        self::assertSame([
+            'inside-if' => ['Acme\Events\ChildEvent', true],
+            'elseif-sees-before-if' => ['Acme\Events\WidgetSavedEvent', true],
+            'after-if' => [null, false],
+            'same-class-both-ways' => ['Acme\Events\WidgetSavedEvent', true],
+            'top-of-loop' => [null, false],
+            'after-coalesce-assign' => [null, false],
+            'after-short-circuit' => [null, false],
+        ], $seen);
+    }
+
+    /**
+     * An event class gets the public constants of the interfaces it implements (and the
+     * ones those extend) and of the traits it uses; its own constant wins a clash.
+     */
+    public function testConstantsFromInterfacesAndTraits(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/Events/Named.php' => <<<'PHP'
+            <?php
+            namespace Acme\Events;
+
+            use Symfony\Contracts\EventDispatcher\Event;
+
+            interface BaseNames
+            {
+                const EVENT_BASE = 'acme.base';
+            }
+
+            interface Names extends BaseNames
+            {
+                public const EVENT_ONE = 'acme.one';
+                public const EVENT_OWN = 'from.interface';
+            }
+
+            trait MoreNames
+            {
+                public const EVENT_TWO = 'acme.two';
+                private const HIDDEN = 'acme.hidden';
+            }
+
+            class NamedEvent extends Event implements Names, \Vendor\Unparsed
+            {
+                use MoreNames;
+
+                public const EVENT_OWN = 'acme.own';
+            }
+            PHP]);
+
+        self::assertSame(
+            ['EVENT_OWN' => 'acme.own', 'EVENT_ONE' => 'acme.one', 'EVENT_BASE' => 'acme.base', 'EVENT_TWO' => 'acme.two'],
+            $catalog->events()['Acme\Events\NamedEvent']->constants,
+        );
+        self::assertArrayNotHasKey('Acme\Events\Names', $catalog->events(), 'an interface is not an event class');
+    }
+
+    /**
+     * A class declared in two files is reported; the file read last is kept.
+     */
+    public function testReportsAClassDeclaredTwice(): void
+    {
+        $extractor = new EventCatalogExtractor();
+        $catalog = $extractor->extract([
+            'a.php' => '<?php namespace Acme; class Twice {}',
+            'b.php' => '<?php namespace Acme; class Twice {} class Once {}',
+        ]);
+
+        self::assertSame([['fqcn' => 'Acme\Twice', 'kept' => 'b.php', 'dropped' => 'a.php']], $extractor->duplicates());
+        self::assertSame('b.php', $catalog->classes['Acme\Twice']->site->file);
+        $extractor->extract(['c.php' => '<?php class Fresh {}']);
+        self::assertSame([], $extractor->duplicates(), 'each extract() starts a new report');
+    }
+
+    /**
      * A file with a syntax error is skipped and reported, not fatal.
      */
     public function testSkipsFilesThatDoNotParse(): void
@@ -554,6 +677,8 @@ final class EventCatalogExtractorTest extends TestCase
             'not php' => ['src/Events/Foo.js', false],
             'vendor' => ['vendor/symfony/Foo.php', false],
             'tests' => ['tests/Tests/FooTest.php', false],
+            'module tests' => ['interface/modules/custom_modules/oe-module-acme/tests/Unit/FooTest.php', false],
+            'module source' => ['interface/modules/custom_modules/oe-module-acme/src/Bootstrap.php', true],
             'dev tools' => ['tools/event-catalog/src/Foo.php', false],
             'PHPStan baseline' => ['.phpstan/baseline/argument.type.php', false],
             'generated FHIR model' => ['src/FHIR/R4/FHIRResource/Foo.php', false],

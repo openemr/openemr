@@ -26,6 +26,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI only.');
+}
+
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 use OpenEMR\Common\LicenseHeaders\GitFileLister;
@@ -71,9 +76,16 @@ $sources = static function (GitFileLister $git, Filesystem $filesystem, string $
     ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Catalog file, relative to the project root', 'docs/events/catalog.md')
     ->addOption('notes', null, InputOption::VALUE_REQUIRED, 'Hand-written notes file, relative to the project root', 'docs/events/catalog-notes.yaml')
     ->addOption('check', null, InputOption::VALUE_NONE, 'Write nothing; exit 1 if the catalog is out of date')
-    ->addOption('project-dir', null, InputOption::VALUE_REQUIRED, 'Project root', dirname(__DIR__, 3))
+    ->addOption('project-dir', null, InputOption::VALUE_REQUIRED, 'Project root, absolute or relative to the working directory', dirname(__DIR__, 3))
     ->setCode(function (InputInterface $input, OutputInterface $output) use ($stringOption, $sources): int {
         $projectDir = $stringOption($input, 'project-dir');
+        if (!Path::isAbsolute($projectDir)) {
+            $workingDir = getcwd();
+            if ($workingDir === false) {
+                throw new \RuntimeException('A relative --project-dir needs a readable working directory.');
+            }
+            $projectDir = Path::makeAbsolute($projectDir, $workingDir);
+        }
         $outputFile = Path::makeAbsolute($stringOption($input, 'output'), $projectDir);
         $notesFile = Path::makeAbsolute($stringOption($input, 'notes'), $projectDir);
         $filesystem = new Filesystem();
@@ -83,7 +95,24 @@ $sources = static function (GitFileLister $git, Filesystem $filesystem, string $
         foreach ($extractor->skipped() as $path) {
             $output->writeln(sprintf('<comment>Skipped %s: it does not parse.</comment>', $path));
         }
+        foreach ($extractor->duplicates() as $duplicate) {
+            // Modules may each declare the same non-event helper (ModuleManagerListener); only
+            // a clash over an event class changes the catalog.
+            if (!$catalog->isEvent($duplicate['fqcn'])) {
+                continue;
+            }
+            $output->writeln(sprintf(
+                '<comment>%s is declared in both %s and %s; the catalog uses %s.</comment>',
+                $duplicate['fqcn'],
+                $duplicate['dropped'],
+                $duplicate['kept'],
+                $duplicate['kept'],
+            ));
+        }
         $notes = $filesystem->exists($notesFile) ? CatalogNotes::fromFile($notesFile) : new CatalogNotes();
+        foreach ($notes->unmatched($catalog) as $class) {
+            $output->writeln(sprintf('<comment>The notes file has an entry for %s, which is not an event class in the catalog.</comment>', $class));
+        }
         // Links are relative to wherever the catalog is written.
         $outputDir = Path::getDirectory($outputFile);
         $toRoot = Path::makeRelative($projectDir, $outputDir);

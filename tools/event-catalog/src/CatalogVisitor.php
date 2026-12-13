@@ -72,6 +72,17 @@ final class CatalogVisitor extends NodeVisitorAbstract
     /** @var array<int, Stmt\Foreach_> foreach loops by the object id of their iterable, until it has been visited */
     private array $pendingLoops = [];
 
+    /** @var list<array<string, array{string, bool}>> the variable map on entering each enclosing branch, innermost last */
+    private array $branchEntries = [];
+
+    /**
+     * For an `if` with an elseif or else: what the branches already left behind agree on,
+     * keyed by the `if`'s index in $branchEntries.
+     *
+     * @var array<int, array<string, array{string, bool}>>
+     */
+    private array $ifPaths = [];
+
     /**
      * @param string $file project-relative path of the file being walked
      */
@@ -87,10 +98,16 @@ final class CatalogVisitor extends NodeVisitorAbstract
      */
     public function enterNode(Node $node): null
     {
+        if (self::isBranch($node)) {
+            $this->enterBranch($node);
+        }
         if ($node instanceof Stmt\ClassLike) {
             $this->classStack[] = $node->namespacedName?->toString() ?? ($node->name?->toString() ?? '{anonymous}');
             $this->parentStack[] = $node instanceof Stmt\Class_ ? $node->extends?->toString() : null;
-            if ($node instanceof Stmt\Class_ && $node->name !== null) {
+            if (
+                ($node instanceof Stmt\Class_ || $node instanceof Stmt\Interface_ || $node instanceof Stmt\Trait_)
+                && $node->name !== null
+            ) {
                 $this->classes[] = $this->classInfo($node);
             }
         } elseif ($node instanceof Node\FunctionLike) {
@@ -129,7 +146,8 @@ final class CatalogVisitor extends NodeVisitorAbstract
         }
         if ($node instanceof Expr\Assign) {
             $this->trackAssignment($node);
-        } elseif ($node instanceof Expr\AssignRef) {
+        } elseif ($node instanceof Expr\AssignRef || $node instanceof Expr\AssignOp) {
+            // `$e ??= new Foo()` may or may not replace $e, and `$e .= 'x'` makes it a string.
             $this->forget($node->var);
         } elseif ($node instanceof Stmt\Unset_) {
             foreach ($node->vars as $var) {
@@ -142,7 +160,94 @@ final class CatalogVisitor extends NodeVisitorAbstract
             array_pop($this->functionStack);
             $this->variables = array_pop($this->outerVariables) ?? [];
         }
+        if (self::isBranch($node)) {
+            // Code after a branch can't tell whether it ran, so keep only what holds either way.
+            $index = array_key_last($this->branchEntries);
+            $this->variables = self::merge(array_pop($this->branchEntries) ?? [], $this->variables);
+            if ($index !== null && isset($this->ifPaths[$index])) {
+                $this->variables = self::merge($this->ifPaths[$index], $this->variables);
+                unset($this->ifPaths[$index]);
+            }
+        }
         return null;
+    }
+
+    /**
+     * Whether the node's body may run or not, or run more than once: an if/elseif/else
+     * branch, a loop, a switch case, a catch block, or a short-circuit or conditional expression.
+     */
+    private static function isBranch(Node $node): bool
+    {
+        return $node instanceof Stmt\If_
+            || $node instanceof Stmt\ElseIf_
+            || $node instanceof Stmt\Else_
+            || self::isLoop($node)
+            || $node instanceof Stmt\Case_
+            || $node instanceof Stmt\Catch_
+            || $node instanceof Expr\Ternary
+            || $node instanceof Expr\Match_
+            || $node instanceof Expr\BinaryOp\BooleanAnd
+            || $node instanceof Expr\BinaryOp\BooleanOr
+            || $node instanceof Expr\BinaryOp\LogicalAnd
+            || $node instanceof Expr\BinaryOp\LogicalOr
+            || $node instanceof Expr\BinaryOp\Coalesce;
+    }
+
+    /**
+     * Whether the node is a loop, whose body can see what its last pass assigned.
+     */
+    private static function isLoop(Node $node): bool
+    {
+        return $node instanceof Stmt\For_
+            || $node instanceof Stmt\Foreach_
+            || $node instanceof Stmt\While_
+            || $node instanceof Stmt\Do_;
+    }
+
+    /**
+     * Save the variable map on entering a branch. An elseif or else doesn't see what the
+     * branch before it assigned: that is set aside for the end of the `if`, and the branch
+     * starts from what held before the `if`. A loop body can see the assignments of its
+     * previous pass, so every variable assigned anywhere in the loop is forgotten on entry.
+     */
+    private function enterBranch(Node $node): void
+    {
+        $if = array_key_last($this->branchEntries);
+        if (($node instanceof Stmt\ElseIf_ || $node instanceof Stmt\Else_) && $if !== null) {
+            $this->ifPaths[$if] = isset($this->ifPaths[$if]) ? self::merge($this->ifPaths[$if], $this->variables) : $this->variables;
+            $this->variables = $this->branchEntries[$if];
+        }
+        $this->branchEntries[] = $this->variables;
+        if (!self::isLoop($node)) {
+            return;
+        }
+        $writes = $this->finder->find(
+            [$node],
+            static fn(Node $inner): bool => $inner instanceof Expr\Assign || $inner instanceof Expr\AssignRef || $inner instanceof Expr\AssignOp,
+        );
+        foreach ($writes as $write) {
+            if ($write instanceof Expr\Assign || $write instanceof Expr\AssignRef || $write instanceof Expr\AssignOp) {
+                $this->forget($write->var);
+            }
+        }
+    }
+
+    /**
+     * The variables two paths agree on: the same class in both, exact only if exact in both.
+     *
+     * @param array<string, array{string, bool}> $one
+     * @param array<string, array{string, bool}> $other
+     * @return array<string, array{string, bool}>
+     */
+    private static function merge(array $one, array $other): array
+    {
+        $merged = [];
+        foreach ($one as $name => [$class, $exact]) {
+            if (isset($other[$name]) && $other[$name][0] === $class) {
+                $merged[$name] = [$class, $exact && $other[$name][1]];
+            }
+        }
+        return $merged;
     }
 
     /**
@@ -590,9 +695,10 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Collect a class's constants, public methods, and public properties.
+     * Collect a class's, interface's, or trait's constants, public methods, and public
+     * properties, and the interfaces and traits it takes constants from.
      */
-    private function classInfo(Stmt\Class_ $node): ClassInfo
+    private function classInfo(Stmt\Class_|Stmt\Interface_|Stmt\Trait_ $node): ClassInfo
     {
         $constants = [];
         foreach ($node->getConstants() as $group) {
@@ -637,16 +743,30 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
         }
 
+        $interfaces = match (true) {
+            $node instanceof Stmt\Class_ => $node->implements,
+            $node instanceof Stmt\Interface_ => $node->extends,
+            default => [],
+        };
+        $traits = [];
+        foreach ($node->getTraitUses() as $use) {
+            foreach ($use->traits as $trait) {
+                $traits[] = $trait->toString();
+            }
+        }
+
         return new ClassInfo(
             $node->namespacedName?->toString() ?? ($node->name?->toString() ?? ''),
             new CodeSite($this->file, $node->getStartLine(), self::FILE_SCOPE),
-            $node->extends?->toString(),
-            $node->isAbstract(),
-            $node->isFinal(),
+            $node instanceof Stmt\Class_ ? $node->extends?->toString() : null,
+            $node instanceof Stmt\Class_ && $node->isAbstract(),
+            $node instanceof Stmt\Class_ && $node->isFinal(),
             self::docSummary($node->getDocComment()),
             $constants,
             $methods,
             $properties,
+            array_values(array_map(static fn(Node\Name $name): string => $name->toString(), $interfaces)),
+            $traits,
         );
     }
 

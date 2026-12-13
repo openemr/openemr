@@ -106,5 +106,7 @@
 
 'OpenEMR\Events\Core\ModuleLoadEvents':
   note: >-
-    Fired once, after every enabled custom module's `openemr.bootstrap.php` has run. Carries the
-    loaded and the failed module lists.
+    Fired once, after every enabled custom module's `openemr.bootstrap.php` has run. The loaded
+    list holds every module whose bootstrap file could be read, including one whose bootstrap threw
+    (the exception is only logged). The failed list holds only modules whose bootstrap file could not
+    be read, which core then disables, and its first entry is always an empty array.

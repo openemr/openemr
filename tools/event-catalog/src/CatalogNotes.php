@@ -27,6 +27,11 @@ use Symfony\Component\Yaml\Yaml;
 final readonly class CatalogNotes
 {
     /**
+     * The keys a note entry may have; any other key is a typo.
+     */
+    private const KEYS = ['note', 'dispatched', 'problem'];
+
+    /**
      * @param array<string, string> $notes      FQCN => note
      * @param array<string, string> $dispatched FQCN => label for events core fires by other means
      * @param array<string, string> $problems   FQCN => a problem the code can't show, listed under Problems found
@@ -39,7 +44,8 @@ final readonly class CatalogNotes
     }
 
     /**
-     * @throws \UnexpectedValueException when the file is not a map of FQCN => {note, dispatched?, problem?}
+     * @throws \UnexpectedValueException when the file is not a map of FQCN => {note, dispatched?, problem?},
+     *                                    or an entry has a key that isn't one of those
      */
     public static function fromFile(string $path): self
     {
@@ -47,7 +53,8 @@ final readonly class CatalogNotes
     }
 
     /**
-     * @throws \UnexpectedValueException when the data is not a map of FQCN => {note, dispatched?, problem?}
+     * @throws \UnexpectedValueException when the data is not a map of FQCN => {note, dispatched?, problem?},
+     *                                    or an entry has a key that isn't one of those
      */
     public static function fromArray(mixed $data): self
     {
@@ -64,6 +71,15 @@ final readonly class CatalogNotes
             if (!is_string($class) || !is_array($entry)) {
                 throw new \UnexpectedValueException('Each catalog note must be a class name mapped to {note, dispatched}.');
             }
+            $unknown = array_diff(array_map(strval(...), array_keys($entry)), self::KEYS);
+            if ($unknown !== []) {
+                throw new \UnexpectedValueException(sprintf(
+                    'Catalog note for %s has unknown key(s) %s; the keys are %s.',
+                    $class,
+                    implode(', ', $unknown),
+                    implode(', ', self::KEYS),
+                ));
+            }
             $note = $entry['note'] ?? null;
             if (is_string($note) && $note !== '') {
                 $notes[$class] = trim($note);
@@ -78,5 +94,20 @@ final readonly class CatalogNotes
             }
         }
         return new self($notes, $dispatched, $problems);
+    }
+
+    /**
+     * Classes with a note, label, or problem that aren't event classes in the catalog, so
+     * whatever was written for them never shows. Usually a typo or a renamed class.
+     *
+     * @return list<string>
+     */
+    public function unmatched(EventCatalog $catalog): array
+    {
+        $events = $catalog->events();
+        $classes = array_unique([...array_keys($this->notes), ...array_keys($this->dispatched), ...array_keys($this->problems)]);
+        $unmatched = array_values(array_filter($classes, static fn(string $class): bool => !isset($events[$class])));
+        sort($unmatched);
+        return $unmatched;
     }
 }

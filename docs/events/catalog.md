@@ -788,7 +788,7 @@ Core listeners: `EVENT_INSTALLED_POST` → [`src/Services/CodeTypes/Subscriber/C
 
 `OpenEMR\Events\Core\ModuleLoadEvents` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/Core/ModuleLoadEvents.php:17`](../../src/Events/Core/ModuleLoadEvents.php#L17)
 
-**Note:** Fired once, after every enabled custom module's `openemr.bootstrap.php` has run. Carries the loaded and the failed module lists.
+**Note:** Fired once, after every enabled custom module's `openemr.bootstrap.php` has run. The loaded list holds every module whose bootstrap file could be read, including one whose bootstrap threw (the exception is only logged). The failed list holds only modules whose bootstrap file could not be read, which core then disables, and its first entry is always an empty array.
 
 | Constant | Name | Dispatched in |
 |---|---|---|

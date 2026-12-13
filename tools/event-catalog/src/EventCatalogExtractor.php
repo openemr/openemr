@@ -25,13 +25,21 @@ use PhpParser\PrettyPrinter\Standard;
 final class EventCatalogExtractor
 {
     /**
-     * Paths never scanned: third-party, tests, built assets, and generated
-     * FHIR/QDM model classes (thousands of files with no events).
+     * Paths never scanned: third-party, tests (core's and each module's), built assets,
+     * and generated FHIR/QDM model classes (thousands of files with no events).
      */
-    public const EXCLUDED_PATHS = '#^(\.phpstan/|vendor/|tests/|tools/|node_modules/|public/assets/|src/FHIR/R4/|src/Cqm/Qdm/|gacl/|interface/modules/zend_modules/vendor/)#';
+    public const EXCLUDED_PATHS = '#^(\.phpstan/|vendor/|tests/|interface/modules/.+/tests/|tools/|node_modules/|public/assets/|src/FHIR/R4/|src/Cqm/Qdm/|gacl/|interface/modules/zend_modules/vendor/)#';
+
+    /**
+     * The longest chain of interfaces and traits followed for constants (guards against cycles).
+     */
+    private const MAX_CONSTANT_DEPTH = 20;
 
     /** @var list<string> files that could not be parsed */
     private array $skipped = [];
+
+    /** @var list<array{fqcn: string, kept: string, dropped: string}> classes declared in more than one file */
+    private array $duplicates = [];
 
     private readonly Parser $parser;
 
@@ -60,6 +68,7 @@ final class EventCatalogExtractor
     public function extract(iterable $files): EventCatalog
     {
         $this->skipped = [];
+        $this->duplicates = [];
         $classes = [];
         $dispatches = [];
         $listeners = [];
@@ -76,12 +85,71 @@ final class EventCatalogExtractor
             $visitor = new CatalogVisitor($path, $this->printer, $this->finder);
             (new NodeTraverser($visitor))->traverse($ast);
             foreach ($visitor->classes as $class) {
+                $earlier = $classes[$class->fqcn] ?? null;
+                if ($earlier !== null) {
+                    $this->duplicates[] = ['fqcn' => $class->fqcn, 'kept' => $class->site->file, 'dropped' => $earlier->site->file];
+                }
                 $classes[$class->fqcn] = $class;
             }
             array_push($dispatches, ...$visitor->dispatches);
             array_push($listeners, ...$visitor->listeners);
         }
-        return new EventCatalog($classes, $dispatches, $listeners);
+        return new EventCatalog(self::withAdoptedConstants($classes), $dispatches, $listeners);
+    }
+
+    /**
+     * Give each class the public constants it gets from the interfaces it implements and
+     * the traits it uses, so a listener can find them under the class. A constant the class
+     * declares itself wins. Constants from a parent class are not copied: the catalog
+     * follows the parent chain for those.
+     *
+     * @param array<string, ClassInfo> $classes
+     * @return array<string, ClassInfo>
+     */
+    private static function withAdoptedConstants(array $classes): array
+    {
+        $result = [];
+        foreach ($classes as $fqcn => $class) {
+            $adopted = self::adoptedConstants($classes, [...$class->interfaces, ...$class->traits], 0);
+            $result[$fqcn] = $adopted === [] ? $class : $class->withConstants($class->constants + $adopted);
+        }
+        return $result;
+    }
+
+    /**
+     * The constants the named interfaces and traits declare, and those they in turn
+     * extend or use. Names that weren't parsed, such as vendor interfaces, add nothing.
+     *
+     * @param array<string, ClassInfo> $classes
+     * @param list<string>             $names
+     * @return array<string, string>
+     */
+    private static function adoptedConstants(array $classes, array $names, int $depth): array
+    {
+        if ($depth >= self::MAX_CONSTANT_DEPTH) {
+            return [];
+        }
+        $constants = [];
+        foreach ($names as $name) {
+            $source = $classes[$name] ?? null;
+            if ($source === null) {
+                continue;
+            }
+            $constants += $source->constants;
+            $constants += self::adoptedConstants($classes, [...$source->interfaces, ...$source->traits], $depth + 1);
+        }
+        return $constants;
+    }
+
+    /**
+     * Classes the last extract() found declared in more than one file. The file read
+     * last is the one kept.
+     *
+     * @return list<array{fqcn: string, kept: string, dropped: string}>
+     */
+    public function duplicates(): array
+    {
+        return $this->duplicates;
     }
 
     /**
