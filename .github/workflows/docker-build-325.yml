@@ -3,9 +3,7 @@ name: Flex 3.25 Dockers Build
 # This workflow builds the OpenEMR Flex Docker images with Alpine 3.25 and PHP versions 8.4 and 8.5.
 # And in this configuration will create following dockers (and tags):
 #    PHP 8.4: openemr/openemr:flex-3.25-php-8.4
-#    PHP 8.5: openemr/openemr:flex-3.25-php-8.5, openemr/openemr:flex-3.25
-# (The bare openemr/openemr:flex tag is published by docker-build-324.yml, which is the
-#  default flex image; this 3.25 build sets is_default_flex: false in the workflow_call.)
+#    PHP 8.5: openemr/openemr:flex-3.25-php-8.5, openemr/openemr:flex-3.25, openemr/openemr:flex
 #
 # php_versions is a JSON array of PHP versions to build.
 # php_versions follows the release branches, not master's composer.json: release
@@ -18,6 +16,8 @@ name: Flex 3.25 Dockers Build
 #
 # The is_default_flex environment variable is used to determine if this is the default flex image.
 #
+# THIS ALPINE 3.25 VERSION IS TAGGED AS openemr/openemr:flex (THE DEFAULT FLEX IMAGE SINCE is_default_flex IS TRUE)
+# (ENSURE TO MAKE THIS (is_default_flex) FALSE WHEN A NEW ALPINE VERSION TAKES OVER AS THE DEFAULT!)
 
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
   build:
     uses: ./.github/workflows/docker-build-flex-core.yml
     with:
-      is_default_flex: false
+      is_default_flex: true
       alpine_version: "3.25"
       php_versions: '["8.4", "8.5"]'
       php_default: "8.5"
