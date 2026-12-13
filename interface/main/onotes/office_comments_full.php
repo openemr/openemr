@@ -153,7 +153,11 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
             </tr>
             </thead>
             <tbody>
-            <?php foreach ($oNoteService->getNotes($active, $offset, $N) as $note) { ?>
+            <?php foreach ($oNoteService->getNotes($active, $offset, $N) as $note) {
+                if (is_int($note['id'])) {
+                    $note['id'] = (string) $note['id'];
+                }
+                ?>
                 <tr>
                     <td>
                         <form id="toggleForm<?php echo attr($note['id']); ?>" method="post" action="office_comments_full.php">
@@ -166,9 +170,9 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                         </form>
                     </td>
                     <td class="text-left">
-                        <?php echo text(DateFormatterUtils::formatDbDateTime($note['date'])) . " (" . text($note['user']) . ")"; ?>
+                        <?php echo text(DateFormatterUtils::formatDbDateTime($note['date'])) . " (" . text($note['user'] ?? '') . ")"; ?>
                     </td>
-                    <td class="text-left"><?php echo nl2br(text($note['body'])); ?></td>
+                    <td class="text-left"><?php echo nl2br(text($note['body'] ?? '')); ?></td>
                     <td class="text-center">
                         <button type="button" class="btn btn-sm btn-outline-warning" data-toggle="modal" data-target="#editNoteModal<?php echo attr($note['id']); ?>">
                             <i class="fa fa-pencil"></i>
@@ -196,7 +200,7 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                                     <input type="hidden" name="active" value="<?php echo attr($active); ?>">
                                     <input type="hidden" name="note_id" value="<?php echo attr($note['id']); ?>">
                                     <div class="form-group">
-                                        <textarea name="note" class="form-control" rows="15" required="required"><?php echo text($note['body']); ?></textarea>
+                                        <textarea name="note" class="form-control" rows="15" required="required"><?php echo text($note['body'] ?? ''); ?></textarea>
                                     </div>
                                 </div>
                                 <div class="modal-footer">

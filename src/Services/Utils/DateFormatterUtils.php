@@ -69,9 +69,9 @@ class DateFormatterUtils
     /**
      * Format a MySQL DATETIME for display, leaving missing or invalid timestamps blank.
      */
-    public static function formatDbDateTime(mixed $value, ?ParameterBag $globals = null): string
+    public static function formatDbDateTime(?string $value, ?ParameterBag $globals = null): string
     {
-        if (!is_string($value) || strlen($value) !== 19 || self::dbDateToYmd($value) === null) {
+        if ($value === null || strlen($value) !== 19 || self::dbDateToYmd($value) === null) {
             return '';
         }
 

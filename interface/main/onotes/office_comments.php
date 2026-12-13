@@ -64,10 +64,10 @@ $oNoteService = new ONoteService();
                     $card = '';
                     $card .= '<div class="card panel-default">';
                     $card .= '    <div class="card-heading bg-dark text-light">';
-                    $card .= '        <h6 class="card-title m-0 mt-1 pb-1">' . text($date_string) . ' <strong>(' . text($note['user']) . ')</strong></h6>';
+                    $card .= '        <h6 class="card-title m-0 mt-1 pb-1">' . text($date_string) . ' <strong>(' . text($note['user'] ?? '') . ')</strong></h6>';
                     $card .= '    </div>';
                     $card .= '    <div class="card-body p-2">';
-                    $card .= nl2br(text($note['body']));
+                    $card .= nl2br(text($note['body'] ?? ''));
                     $card .= '    </div>';
                     $card .= '</div>';
 

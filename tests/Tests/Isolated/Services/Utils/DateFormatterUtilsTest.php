@@ -82,7 +82,7 @@ class DateFormatterUtilsTest extends TestCase
     }
 
     /**
-     * @return array<string, array{mixed}>
+     * @return array<string, array{?string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -100,7 +100,7 @@ class DateFormatterUtilsTest extends TestCase
     }
 
     #[DataProvider('invalidDbDateTimeProvider')]
-    public function testFormatDbDateTimeLeavesInvalidTimestampsBlank(mixed $value): void
+    public function testFormatDbDateTimeLeavesInvalidTimestampsBlank(?string $value): void
     {
         $this->assertSame('', DateFormatterUtils::formatDbDateTime($value, $this->createGlobals()));
     }
