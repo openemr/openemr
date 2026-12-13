@@ -157,6 +157,9 @@ class Hcfa1500
             $claim->patientMiddleName() . ' ' .
             $claim->patientLastName() . ' on ' .
             date('Y-m-d H:i', $today) . ".\n";
+        foreach ($claim->getPlaceOfServiceValidationMessages() as $message) {
+            $log .= $message . "\n";
+        }
 
         while ($this->hcfa_proc_index < $claim->procCount()) {
             if ($this->hcfa_proc_index) {

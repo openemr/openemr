@@ -281,6 +281,9 @@ function get_ub04_array($pid, $encounter, &$log = "")
     $log .= "*** Generating UB04 Claim.";
     $today = time();
     $claim = new Claim($pid, $encounter, false);
+    foreach ($claim->getPlaceOfServiceValidationMessages() as $message) {
+        $log .= $message . "\n";
+    }
 
     $ub04id = [];
     $ub04id[0] = [];
