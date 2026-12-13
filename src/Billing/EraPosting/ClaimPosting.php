@@ -519,7 +519,8 @@ final class ClaimPosting
         $encounter = 0;
         $notFound = true;
 
-        if ((bool) $foundPid && (bool) $foundEncounter) {
+        $hasResolvedPidAndEncounter = (bool) $foundPid && (bool) $foundEncounter;
+        if ($hasResolvedPidAndEncounter) {
             $row = QueryUtils::querySingleRow(
                 "SELECT e.*, p.fname, p.mname, p.lname FROM form_encounter AS e, patient_data AS p WHERE "
                     . "e.pid = ? AND e.encounter = ? AND p.pid = e.pid",
