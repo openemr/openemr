@@ -176,7 +176,8 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
-     * A string name that several constants spell counts as dispatched for each of them.
+     * A string name that several constants spell counts as dispatched for each of them,
+     * and a payload class that doesn't declare the name keeps its own row.
      */
     public function testAnAmbiguousNameCountsForEveryConstant(): void
     {
@@ -192,6 +193,7 @@ final class MarkdownCatalogRendererTest extends TestCase
                 }
                 PHP,
             'src/Widget/generic.php' => "<?php\n\$dispatcher->dispatch(new \\Symfony\\Component\\EventDispatcher\\GenericEvent(), 'widget.unused');\n",
+            'src/Widget/other.php' => "<?php\n\$dispatcher->dispatch(new \\OpenEMR\\Events\\Widget\\OtherEvent(), 'widget.saved');\n",
         ]);
 
         $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
@@ -199,6 +201,8 @@ final class MarkdownCatalogRendererTest extends TestCase
         self::assertStringContainsString('| `widget.unused` | [`Widget\OtherEvent::EVENT_ALSO`](#widgetotherevent) | 1 site |', $markdown);
         self::assertStringContainsString('| `widget.unused` | [`Widget\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent) | 1 site |', $markdown);
         self::assertStringNotContainsString('## Event names with no constant', $markdown);
+        self::assertStringContainsString('| `widget.saved` | [`Widget\WidgetEvent::EVENT_SAVED`](#widgetwidgetevent) | 2 sites |', $markdown);
+        self::assertStringContainsString("| — | `'widget.saved'` | [`src/Widget/other.php:2`]", $markdown, 'The payload class keeps its row.');
     }
 
     /**

@@ -140,17 +140,15 @@ final readonly class MarkdownCatalogRenderer
                 $byKey[$key][] = $dispatch;
                 continue;
             }
-            if ($literal !== null && isset($keysByValue[$literal])) {
-                foreach ($keysByValue[$literal] as $valueKey) {
-                    $byKey[$valueKey][] = $dispatch;
-                }
-                continue;
+            $valueKeys = $literal === null ? [] : ($keysByValue[$literal] ?? []);
+            foreach ($valueKeys as $valueKey) {
+                $byKey[$valueKey][] = $dispatch;
             }
             if ($class !== null && isset($events[$class])) {
-                // Keep the row in the class section, where the payload API is.
+                // Keep the row in the payload class's section, where its API is.
                 $byKey[$class . '::' . ($dispatch->name->expression ?? '(class name)')][] = $dispatch;
             }
-            if ($literal !== null) {
+            if ($literal !== null && $valueKeys === []) {
                 $unmatched[] = $dispatch;
             }
         }
