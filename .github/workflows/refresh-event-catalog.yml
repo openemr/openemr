@@ -19,9 +19,9 @@ on:
   - cron: '0 6 1 1,4,7,10 *' # 06:00 UTC on the first day of each quarter
   workflow_dispatch:
 
+# The commit and PR use the App token below, so GITHUB_TOKEN only reads.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   refresh:

@@ -44,13 +44,16 @@ final readonly class MarkdownCatalogRenderer
     {
         $events = $catalog->events();
         $keysByValue = $this->keysByValue($events);
-        $dispatchesByKey = $this->dispatchesByKey($catalog, $events);
+        [$dispatchesByKey, $unmatched] = $this->dispatchesByKey($catalog, $events, $keysByValue);
         $listenersByKey = [];
         foreach ($catalog->listeners as $listener) {
             $literal = $listener->name->literal;
-            $keys = $literal !== null && isset($keysByValue[$literal])
-                ? $keysByValue[$literal]
-                : [$listener->name->expression];
+            $className = $listener->name->className;
+            $keys = match (true) {
+                $literal !== null && isset($keysByValue[$literal]) => $keysByValue[$literal],
+                $className !== null && $listener->name->constant !== null => [$this->declaringKey($className, $listener->name->constant, $events)],
+                default => [$listener->name->expression],
+            };
             foreach ($keys as $key) {
                 $listenersByKey[$key][] = $listener;
             }
@@ -68,6 +71,7 @@ final readonly class MarkdownCatalogRenderer
             '',
         ];
         array_push($md, ...$this->index($events, $dispatchesByKey, $notes));
+        array_push($md, ...$this->unmatchedSection($unmatched));
 
         $groups = [];
         foreach ($events as $fqcn => $event) {
@@ -104,30 +108,119 @@ final readonly class MarkdownCatalogRenderer
 
     /**
      * Group event dispatches by `Fqcn::CONSTANT`, or by `Fqcn::<name text>` when the
-     * name isn't a constant of an event class. A literal name that matches a constant
-     * of the dispatched class counts as that constant.
+     * name isn't a constant of an event class. A constant is filed under the class
+     * that declares it, and a literal name that matches a constant of the dispatched
+     * class (or, failing that, of exactly one event class) counts as that constant.
      *
-     * @param array<string, ClassInfo> $events
-     * @return array<string, list<DispatchSite>>
+     * Dispatches under a literal name that matches nothing, such as a GenericEvent
+     * fired under a string, are returned separately so they still get listed.
+     *
+     * @param array<string, ClassInfo>     $events
+     * @param array<string, list<string>>  $keysByValue
+     * @return array{array<string, list<DispatchSite>>, list<DispatchSite>}
      */
-    private function dispatchesByKey(EventCatalog $catalog, array $events): array
+    private function dispatchesByKey(EventCatalog $catalog, array $events, array $keysByValue): array
     {
         $byKey = [];
+        $unmatched = [];
         foreach ($catalog->eventDispatches() as $dispatch) {
-            $key = $dispatch->name?->constantKey();
             $nameClass = $dispatch->name?->className;
-            if ($key === null || $nameClass === null || !isset($events[$nameClass])) {
-                $class = $dispatch->eventClass;
-                if ($class === null || !isset($events[$class])) {
-                    continue;
-                }
-                $literal = $dispatch->name?->literal;
-                $constant = $literal === null ? false : array_search($literal, $events[$class]->constants, true);
-                $key = $class . '::' . (is_string($constant) ? $constant : ($dispatch->name->expression ?? '(class name)'));
+            $constant = $dispatch->name?->constant;
+            if ($nameClass !== null && $constant !== null && isset($events[$nameClass])) {
+                $byKey[$this->declaringKey($nameClass, $constant, $events)][] = $dispatch;
+                continue;
             }
-            $byKey[$key][] = $dispatch;
+            $literal = $dispatch->name?->literal;
+            $class = $dispatch->eventClass;
+            if ($class !== null && isset($events[$class])) {
+                $key = $literal === null ? null : $this->keyForValue($class, $literal, $events);
+                $byKey[$key ?? $class . '::' . ($dispatch->name->expression ?? '(class name)')][] = $dispatch;
+            } elseif ($literal !== null && count($keysByValue[$literal] ?? []) === 1) {
+                $byKey[$keysByValue[$literal][0]][] = $dispatch;
+            } elseif ($literal !== null) {
+                $unmatched[] = $dispatch;
+            }
         }
-        return $byKey;
+        return [$byKey, $unmatched];
+    }
+
+    /**
+     * `Fqcn::CONSTANT` for the class in the parent chain that declares the constant,
+     * so `Child::INHERITED` and `Parent::INHERITED` are the same key.
+     *
+     * @param array<string, ClassInfo> $events
+     */
+    private function declaringKey(string $class, string $constant, array $events): string
+    {
+        foreach ($this->ancestry($class, $events) as $ancestor) {
+            if (isset($events[$ancestor]->constants[$constant])) {
+                return $ancestor . '::' . $constant;
+            }
+        }
+        return $class . '::' . $constant;
+    }
+
+    /**
+     * The key of the constant in the class's parent chain whose value is the given name.
+     *
+     * @param array<string, ClassInfo> $events
+     */
+    private function keyForValue(string $class, string $value, array $events): ?string
+    {
+        foreach ($this->ancestry($class, $events) as $ancestor) {
+            $constant = array_search($value, $events[$ancestor]->constants, true);
+            if (is_string($constant)) {
+                return $ancestor . '::' . $constant;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The class and the event classes it extends, nearest first.
+     *
+     * @param array<string, ClassInfo> $events
+     * @return list<string>
+     */
+    private function ancestry(string $class, array $events): array
+    {
+        $chain = [];
+        for ($current = $class; isset($events[$current]) && !in_array($current, $chain, true); $current = $events[$current]->parent ?? '') {
+            $chain[] = $current;
+        }
+        return $chain;
+    }
+
+    /**
+     * Event names dispatched as string literals that no event-class constant spells.
+     *
+     * @param list<DispatchSite> $unmatched
+     * @return list<string>
+     */
+    private function unmatchedSection(array $unmatched): array
+    {
+        if ($unmatched === []) {
+            return [];
+        }
+        usort($unmatched, static fn(DispatchSite $a, DispatchSite $b): int => strcmp($a->name->literal ?? '', $b->name->literal ?? ''));
+        $md = [
+            '## Event names with no constant',
+            '',
+            'Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`. Listen by the string.',
+            '',
+            '| Event name (string) | Event object | Dispatched in |',
+            '|---|---|---|',
+        ];
+        foreach ($unmatched as $dispatch) {
+            $md[] = sprintf(
+                '| `%s` | %s | %s |',
+                $dispatch->name->literal ?? '',
+                $dispatch->eventClass === null ? '—' : '`' . $this->short($dispatch->eventClass) . '`',
+                $this->siteList([$dispatch]),
+            );
+        }
+        $md[] = '';
+        return $md;
     }
 
     /**
@@ -143,11 +236,15 @@ final readonly class MarkdownCatalogRenderer
                 if (preg_match(self::NAME_CONSTANT, $constant) !== 1) {
                     continue;
                 }
-                $count = count($dispatchesByKey[$fqcn . '::' . $constant] ?? []);
+                $sites = $dispatchesByKey[$fqcn . '::' . $constant] ?? [];
+                $moduleCount = count(array_filter($sites, $this->inModule(...)));
+                $count = count($sites) - $moduleCount;
                 $label = match (true) {
                     $count > 1 => $count . ' sites',
                     $count === 1 => '1 site',
-                    default => $notes->dispatched[$fqcn] ?? '**not by core**',
+                    isset($notes->dispatched[$fqcn]) => $notes->dispatched[$fqcn],
+                    $moduleCount > 0 => '**not by core** (in-tree module only)',
+                    default => '**not by core**',
                 };
                 $rows[] = [$value, $this->short($fqcn) . '::' . $constant, $this->anchor($fqcn), $label];
             }
@@ -277,14 +374,26 @@ final readonly class MarkdownCatalogRenderer
     }
 
     /**
+     * The dispatch sites as links with their scope; a module site is marked, since
+     * it only fires when that module is installed.
+     *
      * @param list<DispatchSite> $sites
      */
     private function siteList(array $sites): string
     {
         return implode('<br>', array_map(
-            fn(DispatchSite $dispatch): string => $this->link($dispatch->site) . ' `' . $this->short($dispatch->site->scope) . '`',
+            fn(DispatchSite $dispatch): string => $this->link($dispatch->site) . ' `' . $this->short($dispatch->site->scope) . '`'
+                . ($this->inModule($dispatch) ? ' _(module)_' : ''),
             $sites,
         ));
+    }
+
+    /**
+     * Whether a dispatch site is in an in-tree module rather than core.
+     */
+    private function inModule(DispatchSite $dispatch): bool
+    {
+        return str_starts_with($dispatch->site->file, 'interface/modules/');
     }
 
     /**

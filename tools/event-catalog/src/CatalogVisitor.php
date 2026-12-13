@@ -75,6 +75,18 @@ final class CatalogVisitor extends NodeVisitorAbstract
             $this->enterFunction($node);
         } elseif ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) {
             $this->recordCall($node);
+        } elseif ($node instanceof Stmt\Foreach_) {
+            $this->forget($node->valueVar);
+            if ($node->keyVar !== null) {
+                $this->forget($node->keyVar);
+            }
+        } elseif ($node instanceof Stmt\Catch_ && $node->var !== null && is_string($node->var->name)) {
+            $types = array_map(static fn(Node\Name $type): string => $type->toString(), $node->types);
+            if (count($types) === 1) {
+                $this->variables[$node->var->name] = $types[0];
+            } else {
+                unset($this->variables[$node->var->name]);
+            }
         }
         return null;
     }
@@ -87,6 +99,12 @@ final class CatalogVisitor extends NodeVisitorAbstract
     {
         if ($node instanceof Expr\Assign) {
             $this->trackAssignment($node);
+        } elseif ($node instanceof Expr\AssignRef) {
+            $this->forget($node->var);
+        } elseif ($node instanceof Stmt\Unset_) {
+            foreach ($node->vars as $var) {
+                $this->forget($var);
+            }
         } elseif ($node instanceof Stmt\ClassLike) {
             array_pop($this->classStack);
         } elseif ($node instanceof Node\FunctionLike) {
@@ -98,7 +116,8 @@ final class CatalogVisitor extends NodeVisitorAbstract
 
     /**
      * Open a function scope; typed parameters seed the variable map, and a
-     * getSubscribedEvents() method is read for its event names.
+     * getSubscribedEvents() method is read for its event names. An arrow function
+     * sees its parent's variables, and a closure sees the ones it imports with `use`.
      */
     private function enterFunction(Node\FunctionLike $node): void
     {
@@ -108,6 +127,15 @@ final class CatalogVisitor extends NodeVisitorAbstract
         };
         $this->functionStack[] = $name;
         $variables = [];
+        if ($node instanceof Expr\ArrowFunction) {
+            $variables = $this->variables;
+        } elseif ($node instanceof Expr\Closure) {
+            foreach ($node->uses as $use) {
+                if (is_string($use->var->name) && !$use->byRef && isset($this->variables[$use->var->name])) {
+                    $variables[$use->var->name] = $this->variables[$use->var->name];
+                }
+            }
+        }
         foreach ($node->getParams() as $param) {
             if ($param->var instanceof Expr\Variable && is_string($param->var->name) && $param->type instanceof Node\Name) {
                 $variables[$param->var->name] = $param->type->toString();
@@ -122,19 +150,53 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * Remember `$var = new Foo(...)` so a later dispatch($var) resolves to Foo.
+     * Remember `$var = new Foo(...)` so a later dispatch($var) resolves to Foo, and
+     * `$var = $dispatcher->dispatch($event)`, which returns the event it was given.
      * Any other assignment forgets the variable: an unknown class is better than a stale one.
      */
     private function trackAssignment(Expr\Assign $node): void
     {
         if (!$node->var instanceof Expr\Variable || !is_string($node->var->name)) {
+            $this->forget($node->var);
             return;
         }
-        if ($node->expr instanceof Expr\New_ && $node->expr->class instanceof Node\Name) {
-            $this->variables[$node->var->name] = $node->expr->class->toString();
+        $class = null;
+        if ($node->expr instanceof Expr\New_) {
+            $class = $this->classOf($node->expr);
+        } elseif (
+            ($node->expr instanceof Expr\MethodCall || $node->expr instanceof Expr\NullsafeMethodCall)
+            && $node->expr->name instanceof Node\Identifier
+            && $node->expr->name->toString() === 'dispatch'
+        ) {
+            $event = $this->argument($node->expr, 0, 'event');
+            $class = $event === null ? null : $this->classOf($event);
+        }
+        if ($class === null) {
+            unset($this->variables[$node->var->name]);
+        } else {
+            $this->variables[$node->var->name] = $class;
+        }
+    }
+
+    /**
+     * Forget every plain variable a write target names: `$e`, `[$e, $f]`, `list(, $e)`.
+     * A target such as `$e->x` or `$e[0]` leaves `$e` holding the same object.
+     */
+    private function forget(Expr $target): void
+    {
+        if ($target instanceof Expr\Variable) {
+            if (is_string($target->name)) {
+                unset($this->variables[$target->name]);
+            }
             return;
         }
-        unset($this->variables[$node->var->name]);
+        if ($target instanceof Expr\List_ || $target instanceof Expr\Array_) {
+            foreach ($target->items as $item) {
+                if ($item !== null) {
+                    $this->forget($item->value);
+                }
+            }
+        }
     }
 
     /**
@@ -240,8 +302,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * The keys a map variable holds at one return: those given by `$map = [...]` or
-     * `$map[KEY] = ...` before the return, in source order. Keys set under a condition
+     * The keys a map variable holds at one return: those given by `$map = [...]`,
+     * `$map += [...]`, `$map = array_merge($map, [...])`, `$map[KEY] = ...`, or
+     * `$map[KEY][] = ...` before the return, in source order. Keys set under a condition
      * all count, since any of them may be registered; an unconditional `$map = [...]`
      * in the method body replaces the keys collected before it. Nothing is evaluated.
      *
@@ -256,27 +319,80 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
         }
 
-        /** @var list<Expr\Assign> $assignments */
-        $assignments = $this->finder->findInstanceOf($method->stmts ?? [], Expr\Assign::class);
+        /** @var list<Expr\Assign|Expr\AssignOp\Plus> $assignments */
+        $assignments = $this->finder->find(
+            $method->stmts ?? [],
+            static fn(Node $node): bool => $node instanceof Expr\Assign || $node instanceof Expr\AssignOp\Plus,
+        );
         $keys = [];
         foreach ($assignments as $assign) {
             if ($assign->getEndFilePos() >= $return->getStartFilePos()) {
                 continue;
             }
             $target = $assign->var;
-            if ($target instanceof Expr\Variable && $target->name === $variable && $assign->expr instanceof Expr\Array_) {
-                $added = $this->mapKeys($assign->expr);
-                $keys = isset($unconditional[spl_object_id($assign)]) ? $added : [...$keys, ...$added];
-            } elseif (
-                $target instanceof Expr\ArrayDimFetch
-                && $target->dim !== null
-                && $target->var instanceof Expr\Variable
-                && $target->var->name === $variable
-            ) {
-                $keys[] = [$target->dim, $assign];
+            if ($target instanceof Expr\Variable && $target->name === $variable) {
+                [$added, $replaces] = $this->assignedKeys($assign, $variable);
+                $keys = $replaces && isset($unconditional[spl_object_id($assign)]) ? $added : [...$keys, ...$added];
+            } elseif ($assign instanceof Expr\Assign && $target instanceof Expr\ArrayDimFetch) {
+                $key = $this->rootKey($target, $variable);
+                if ($key !== null) {
+                    $keys[] = [$key, $assign];
+                }
             }
         }
         return $keys;
+    }
+
+    /**
+     * The keys an assignment to the map variable itself puts in it, and whether it
+     * replaces the keys before it: `$map = [...]` replaces, while `$map += [...]` and
+     * `$map = array_merge($map, [...])` add.
+     *
+     * @return array{list<array{Expr, Node}>, bool}
+     */
+    private function assignedKeys(Expr\Assign|Expr\AssignOp\Plus $assign, string $variable): array
+    {
+        $value = $assign->expr;
+        if ($value instanceof Expr\Array_) {
+            return [$this->mapKeys($value), $assign instanceof Expr\Assign];
+        }
+        if (
+            $assign instanceof Expr\Assign
+            && $value instanceof Expr\FuncCall
+            && $value->name instanceof Node\Name
+            && in_array(strtolower($value->name->getLast()), ['array_merge', 'array_merge_recursive', 'array_replace'], true)
+        ) {
+            $keys = [];
+            $keepsOwn = false;
+            foreach ($value->args as $arg) {
+                if (!$arg instanceof Node\Arg) {
+                    continue;
+                }
+                if ($arg->value instanceof Expr\Array_) {
+                    array_push($keys, ...$this->mapKeys($arg->value));
+                } elseif ($arg->value instanceof Expr\Variable && $arg->value->name === $variable) {
+                    $keepsOwn = true;
+                }
+            }
+            return [$keys, !$keepsOwn];
+        }
+        // Anything else, such as a call, adds no key we can read and leaves the earlier ones.
+        return [[], false];
+    }
+
+    /**
+     * The outermost key of `$map[KEY] = ...` or `$map[KEY][] = ...`, when the chain
+     * starts at the map variable.
+     */
+    private function rootKey(Expr\ArrayDimFetch $target, string $variable): ?Expr
+    {
+        while ($target->var instanceof Expr\ArrayDimFetch) {
+            $target = $target->var;
+        }
+        if ($target->dim === null || !$target->var instanceof Expr\Variable || $target->var->name !== $variable) {
+            return null;
+        }
+        return $target->dim;
     }
 
     /**
@@ -296,7 +412,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
     private function classOf(Expr $expr): ?string
     {
         if ($expr instanceof Expr\New_ && $expr->class instanceof Node\Name) {
-            return $expr->class->toString();
+            return $this->className($expr->class);
         }
         if ($expr instanceof Expr\Variable && is_string($expr->name)) {
             return $this->variables[$expr->name] ?? null;
@@ -314,7 +430,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
             && $expr->class instanceof Node\Name
             && $expr->name instanceof Node\Identifier
         ) {
-            $class = $expr->class->toString();
+            $class = $this->className($expr->class);
             $constant = $expr->name->toString();
             return new EventNameRef($class . '::' . $constant, $class, $constant);
         }
@@ -322,6 +438,18 @@ final class CatalogVisitor extends NodeVisitorAbstract
             $this->printer->prettyPrintExpr($expr),
             literal: $expr instanceof Node\Scalar\String_ ? $expr->value : null,
         );
+    }
+
+    /**
+     * A class name, with `self` and `static` read as the enclosing class.
+     */
+    private function className(Node\Name $name): string
+    {
+        $text = $name->toString();
+        if (in_array(strtolower($text), ['self', 'static'], true) && $this->classStack !== []) {
+            return $this->classStack[array_key_last($this->classStack)];
+        }
+        return $text;
     }
 
     /**

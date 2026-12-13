@@ -109,13 +109,13 @@ For each event: the class, the event names it is dispatched under (constant → 
 | `sanitize.isWhiteFile.filterIsAccepted` | [`Core\Sanitize\IsAcceptedFileFilterEvent::EVENT_FILTER_IS_ACCEPTED_FILE`](#coresanitizeisacceptedfilefilterevent) | 1 site |
 | `sanitize.isWhiteFile.getAcceptedList` | [`Core\Sanitize\IsAcceptedFileFilterEvent::EVENT_GET_ACCEPTED_LIST`](#coresanitizeisacceptedfilefilterevent) | 1 site |
 | `section.render` | [`Patient\Summary\Card\SectionEvent::EVENT_HANDLE`](#patientsummarycardsectionevent) | 2 sites |
-| `sendNotification.actions.render.post` | [`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_POST`](#messagingsendnotificationevent) | 2 sites |
+| `sendNotification.actions.render.post` | [`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_POST`](#messagingsendnotificationevent) | 1 site |
 | `sendNotification.actions.render.universal` | [`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_UNIVERSAL`](#messagingsendnotificationevent) | **not by core** |
-| `sendNotification.javascript.load.post` | [`Messaging\SendNotificationEvent::JAVASCRIPT_READY_NOTIFICATION_POST`](#messagingsendnotificationevent) | 2 sites |
+| `sendNotification.javascript.load.post` | [`Messaging\SendNotificationEvent::JAVASCRIPT_READY_NOTIFICATION_POST`](#messagingsendnotificationevent) | 1 site |
 | `sendNotification.javascript.load.universal` | [`Messaging\SendNotificationEvent::JAVASCRIPT_LOAD_NOTIFICATION_UNIVERSAL`](#messagingsendnotificationevent) | **not by core** |
 | `sendNotification.send` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_BY_SERVICE`](#messagingsendnotificationevent) | **not by core** |
 | `sendNotification.service.onetime` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_ONETIME`](#messagingsendnotificationevent) | 1 site |
-| `sendNotification.service.universal.onetime` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME`](#messagingsendnotificationevent) | 1 site |
+| `sendNotification.service.universal.onetime` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME`](#messagingsendnotificationevent) | **not by core** (in-tree module only) |
 | `sendSMS.actions.render.post` | [`Messaging\SendSmsEvent::ACTIONS_RENDER_SMS_POST`](#messagingsendsmsevent) | 1 site |
 | `sendSMS.javascript.load.post` | [`Messaging\SendSmsEvent::JAVASCRIPT_READY_SMS_POST`](#messagingsendsmsevent) | 1 site |
 | `service.delete.post` | [`Services\ServiceDeleteEvent::EVENT_POST_DELETE`](#servicesservicedeleteevent) | 1 site |
@@ -126,6 +126,15 @@ For each event: the class, the event names it is dispatched under (constant → 
 | `user.edit.render.after` | [`User\UserEditRenderEvent::EVENT_USER_EDIT_RENDER_AFTER`](#userusereditrenderevent) | 2 sites |
 | `user.edit.render.before` | [`User\UserEditRenderEvent::EVENT_USER_EDIT_RENDER_BEFORE`](#userusereditrenderevent) | 2 sites |
 | `user.updated` | [`User\UserUpdatedEvent::EVENT_HANDLE`](#useruserupdatedevent) | 1 site |
+
+## Event names with no constant
+
+Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`. Listen by the string.
+
+| Event name (string) | Event object | Dispatched in |
+|---|---|---|
+| `fhir.questionnaire_response.pre_insert` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Services/FHIR/FhirQuestionnaireResponseService.php:131`](../../src/Services/FHIR/FhirQuestionnaireResponseService.php#L131) `Services\FHIR\FhirQuestionnaireResponseService::insert` |
+| `fhir.questionnaire_response.search` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Services/FHIR/FhirQuestionnaireResponseService.php:141`](../../src/Services/FHIR/FhirQuestionnaireResponseService.php#L141) `Services\FHIR\FhirQuestionnaireResponseService::getAll` |
 
 ## Appointments
 
@@ -837,13 +846,13 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `ACTIONS_RENDER_NOTIFICATION_POST` | `sendNotification.actions.render.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:192`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L192) `(file scope)`<br>[`portal/import_template_ui.php:1024`](../../portal/import_template_ui.php#L1024) `(file scope)` |
-| `JAVASCRIPT_READY_NOTIFICATION_POST` | `sendNotification.javascript.load.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:107`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L107) `(file scope)`<br>[`portal/import_template_ui.php:109`](../../portal/import_template_ui.php#L109) `(file scope)` |
+| `ACTIONS_RENDER_NOTIFICATION_POST` | `sendNotification.actions.render.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:192`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L192) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:1024`](../../portal/import_template_ui.php#L1024) `(file scope)` |
+| `JAVASCRIPT_READY_NOTIFICATION_POST` | `sendNotification.javascript.load.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:107`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L107) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:109`](../../portal/import_template_ui.php#L109) `(file scope)` |
 | `SEND_NOTIFICATION_BY_SERVICE` | `sendNotification.send` | _not dispatched by core_ |
 | `SEND_NOTIFICATION_SERVICE_ONETIME` | `sendNotification.service.onetime` | [`src/Services/PatientPortalService.php:101`](../../src/Services/PatientPortalService.php#L101) `Services\PatientPortalService::dispatchPortalOneTimeDocumentRequest` |
 | `ACTIONS_RENDER_NOTIFICATION_UNIVERSAL` | `sendNotification.actions.render.universal` | _not dispatched by core_ |
 | `JAVASCRIPT_LOAD_NOTIFICATION_UNIVERSAL` | `sendNotification.javascript.load.universal` | _not dispatched by core_ |
-| `SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME` | `sendNotification.service.universal.onetime` | [`interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php:75`](../../interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php#L75) `doOnetimeInvoiceRequest()` |
+| `SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME` | `sendNotification.service.universal.onetime` | [`interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php:75`](../../interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php#L75) `doOnetimeInvoiceRequest()` _(module)_ |
 
 <details><summary>Listener API</summary>
 

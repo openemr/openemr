@@ -246,6 +246,99 @@ final class EventCatalogExtractorTest extends TestCase
     }
 
     /**
+     * dispatch() returns its event, closures see what they import, and every other
+     * kind of write to a variable forgets its class.
+     */
+    public function testVariableTrackingThroughReturnsClosuresAndOtherWrites(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Service/Tracking.php' => <<<'PHP'
+                <?php
+                use Acme\Events\WidgetSavedEvent;
+
+                function run($dispatcher, array $list, $other): void
+                {
+                    $e = new WidgetSavedEvent(1);
+                    $e = $dispatcher->dispatch($e, 'foo.pre');
+                    $dispatcher->dispatch($e, 'foo.post');
+                    $arrow = fn() => $dispatcher->dispatch($e, 'arrow');
+                    $closure = function () use ($e, $dispatcher) {
+                        $dispatcher->dispatch($e, 'closure');
+                    };
+                    $bare = function () use ($dispatcher) {
+                        $dispatcher->dispatch($e, 'not.imported');
+                    };
+                    $a = new WidgetSavedEvent(2);
+                    foreach ($list as $a) {
+                        $dispatcher->dispatch($a, 'foreach');
+                    }
+                    $b = new WidgetSavedEvent(3);
+                    [$b] = $list;
+                    $dispatcher->dispatch($b, 'destructured');
+                    $c = new WidgetSavedEvent(4);
+                    $c = &$other;
+                    $dispatcher->dispatch($c, 'by.reference');
+                    $d = new WidgetSavedEvent(5);
+                    try {
+                        thing();
+                    } catch (\RuntimeException $d) {
+                        $dispatcher->dispatch($d, 'caught');
+                    }
+                    $f = new WidgetSavedEvent(6);
+                    unset($f);
+                    $dispatcher->dispatch($f, 'unset');
+                }
+                PHP,
+        ]);
+
+        $classes = [];
+        foreach ($catalog->dispatches as $dispatch) {
+            $classes[$dispatch->name->literal ?? ''] = $dispatch->eventClass;
+        }
+        self::assertSame([
+            'foo.pre' => 'Acme\Events\WidgetSavedEvent',
+            'foo.post' => 'Acme\Events\WidgetSavedEvent',
+            'arrow' => 'Acme\Events\WidgetSavedEvent',
+            'closure' => 'Acme\Events\WidgetSavedEvent',
+            'not.imported' => null,
+            'foreach' => null,
+            'destructured' => null,
+            'by.reference' => null,
+            'caught' => 'RuntimeException',
+            'unset' => null,
+        ], $classes);
+    }
+
+    /**
+     * Nested keys, `+=`, and array_merge() add subscriber keys; array_merge() without
+     * the map itself replaces them.
+     */
+    public function testOtherWaysToBuildASubscriberMap(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract(['src/MergeSubscriber.php' => <<<'PHP'
+            <?php
+            class MergeSubscriber
+            {
+                public static function getSubscribedEvents(): array
+                {
+                    $events = ['dropped.event' => 'x'];
+                    $events = array_merge(['base.event' => 'a'], ['merged.event' => 'b']);
+                    $events[self::NESTED][] = ['onNested', 10];
+                    $events += ['plus.event' => 'c'];
+                    $events = array_merge($events, ['kept.event' => 'd']);
+                    return $events;
+                }
+            }
+            PHP]);
+
+        self::assertSame(
+            ["'base.event'", "'merged.event'", 'MergeSubscriber::NESTED', "'plus.event'", "'kept.event'"],
+            array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
+        );
+    }
+
+    /**
      * Keys an early return hands back still count when the map is replaced after it.
      */
     public function testSubscriberMapWithAnEarlyReturn(): void

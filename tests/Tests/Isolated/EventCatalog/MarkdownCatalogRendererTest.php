@@ -131,6 +131,73 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
+     * A name dispatched only from a module is not counted as core, and its site is marked.
+     */
+    public function testModuleOnlyDispatchesAreNotCountedAsCore(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'interface/modules/custom_modules/acme/fire.php' => <<<'PHP'
+                <?php
+                use OpenEMR\Events\Widget\WidgetEvent;
+
+                $dispatcher->dispatch(new WidgetEvent(), WidgetEvent::EVENT_UNUSED);
+                PHP,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('| `widget.unused` | [`Widget\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent) | **not by core** (in-tree module only) |', $markdown);
+        self::assertStringContainsString('`(file scope)` _(module)_ |', $markdown);
+    }
+
+    /**
+     * A string name that no constant spells, such as a GenericEvent's, gets its own table.
+     */
+    public function testListsNamesWithNoConstant(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/generic.php' => <<<'PHP'
+                <?php
+                use Symfony\Component\EventDispatcher\GenericEvent;
+
+                $dispatcher->dispatch(new GenericEvent(), 'widget.generic');
+                PHP,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString("## Event names with no constant\n", $markdown);
+        self::assertStringContainsString('| `widget.generic` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Widget/generic.php:4`]', $markdown);
+    }
+
+    /**
+     * A constant used through a child class is filed under the class that declares it.
+     */
+    public function testInheritedConstantsResolveToTheDeclaringClass(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/ChildEvent.php' => <<<'PHP'
+                <?php
+                namespace OpenEMR\Events\Widget;
+
+                class ChildEvent extends WidgetEvent {}
+
+                $dispatcher->dispatch(new ChildEvent(), ChildEvent::EVENT_UNUSED);
+                $dispatcher->addListener(ChildEvent::EVENT_UNUSED, fn() => null);
+                PHP,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('| `widget.unused` | [`Widget\WidgetEvent::EVENT_UNUSED`](#widgetwidgetevent) | 1 site |', $markdown);
+        self::assertStringContainsString('Core listeners: `EVENT_UNUSED` → [`src/Widget/ChildEvent.php:7`]', $markdown);
+        self::assertStringNotContainsString('| — | `EVENT_UNUSED` |', $markdown);
+    }
+
+    /**
      * The link prefix and guide link given to the renderer are used for every link.
      */
     public function testUsesTheGivenLinkPrefixAndGuideLink(): void
