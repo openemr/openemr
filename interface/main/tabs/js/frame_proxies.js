@@ -99,7 +99,12 @@ left_nav.setEncounter=function(edate, eid, frname)
     app_view_model.application_data[attendant_type]().selectedEncounterID(eid);
 };
 
-left_nav.loadFrame=function(id,name,url)
+left_nav.setEncounterAfterLoad=function(eid, frame)
+{
+    return setEncounterAfterLoad(eid, frame);
+};
+
+left_nav.loadFrame=function(id,name,url,onFrameLoadFunction)
 {
     if(name==="")
     {
@@ -108,7 +113,7 @@ left_nav.loadFrame=function(id,name,url)
     navigateTab(webroot_url+"/interface/"+url,name, function () {
         activateTabByName(name,true);
         closeVisitHistoryTabFor(name);
-    });
+    }, '', onFrameLoadFunction);
 };
 
 // Promise-based loadFrame function

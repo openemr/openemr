@@ -18,6 +18,10 @@ ko.bindingHandlers.location={
         element.addEventListener("load",
             function()
             {
+                if (typeof tabData.onFrameLoadFunction === 'function'
+                    && tabData.onFrameLoadFunction(element) !== false) {
+                    tabData.onFrameLoadFunction = null;
+                }
 
                 var cwDocument;
                 try {

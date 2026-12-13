@@ -230,12 +230,13 @@ function editInvoice(e, id) {
 function toencounter(rawdata) {
     var parts = rawdata.split("~");
     var enc = parts[0];
-    var datestr = parts[1];
 
     top.restoreSession();
-    parent.left_nav.setEncounter(datestr, enc, parent.encounterTabFromList(window.name));
+    const target = parent.encounterTabFromList(window.name);
     const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
-    parent.left_nav.loadFrame('enc2', parent.encounterTabFromList(window.name), 'patient_file/encounter/encounter_top.php?' + params);
+    parent.left_nav.loadFrame('enc2', target, 'patient_file/encounter/encounter_top.php?' + params, function (frame) {
+        return parent.left_nav.setEncounterAfterLoad(enc, frame);
+    });
 }
 
 function todocument(docid) {

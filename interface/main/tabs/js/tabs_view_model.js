@@ -173,24 +173,31 @@ function tabCloseByName(name)
     }
 }
 
-function navigateTab(url,name,afterLoadFunction,loading_label='')
+function navigateTab(url,name,afterLoadFunction,loading_label='',onFrameLoadFunction)
 {
     top.restoreSession();
     if($("iframe[name='"+name+"']").length>0)
     {
-        if(typeof afterLoadFunction !== 'function'){
-            $( "body" ).off( "load", "iframe[name='"+name+"']");
-        } else {
-            $("iframe[name='"+name+"']").one('load', function () {
-                afterLoadFunction();
+        const iframe = $("iframe[name='"+name+"']");
+        if (typeof afterLoadFunction === 'function' || typeof onFrameLoadFunction === 'function') {
+            iframe.one('load', function () {
+                if (typeof afterLoadFunction === 'function') {
+                    afterLoadFunction();
+                }
+                if (typeof onFrameLoadFunction === 'function') {
+                    onFrameLoadFunction(this);
+                }
             });
+        } else {
+            $( "body" ).off( "load", "iframe[name='"+name+"']");
         }
         openExistingTab(url,name);
-        $("iframe[name='"+name+"']").get(0).contentWindow.location=url;
+        iframe.get(0).contentWindow.location=url;
     }
     else
     {
         let curTab=new tabStatus(xl("Loading") + "...",url,name,loading_label,true,false,false);
+        curTab.onFrameLoadFunction = onFrameLoadFunction;
         app_view_model.application_data.tabs.tabsList.push(curTab);
         if(typeof afterLoadFunction === 'function'){
             afterLoadFunction();
@@ -234,7 +241,6 @@ function setEncounter(id)
 function chooseEncounterEvent(data,evt)
 {
     top.restoreSession();
-    setEncounter(data.id());
     goToEncounter(data.id());
 }
 
@@ -245,8 +251,30 @@ function goToEncounter(encId)
 
     navigateTab(url,"enc", function () {
         activateTabByName("enc",true);
+    }, '', function (frame) {
+        return setEncounterAfterLoad(encId, frame);
     });
 
+}
+
+function setEncounterAfterLoad(encId, frame)
+{
+    if (!frame) {
+        return false;
+    }
+
+    try {
+        const loadedUrl = new URL(frame.contentWindow.location.href);
+        if (!loadedUrl.pathname.endsWith('/patient_file/encounter/encounter_top.php')
+            || loadedUrl.searchParams.get('set_encounter') !== String(encId)) {
+            return false;
+        }
+    } catch {
+        return false;
+    }
+
+    setEncounter(encId);
+    return true;
 }
 
 function reviewEncounter(encId)
