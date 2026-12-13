@@ -13,6 +13,7 @@
 $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -477,8 +478,11 @@ $vendors = $boot->getVendorGlobals();
                         if ($showFlag) { ?>
                             <div class="form-group">
                                 <button type="submit" class="btn btn-primary" name="action" value="create"><?php echo xlt('Create and Run'); ?></button>
-                                <?php echo xlt('Every'); ?> <input type="text" name="period" id="period_input" class="" style="display:inline-block; max-width: 125px;" maxlength="4"
-                                    placeholder="<?php echo xla('Execute Interval'); ?>" /> <?php echo xlt('Hours'); ?>
+                                <?php
+                                ServiceContainer::getTwig()->display('interface/faxsms/service_interval.html.twig', [
+                                    'period' => is_string($period ?? null) ? $period : '',
+                                ]);
+                                ?>
                                 <span class="button-group">
                                 <button type="submit" class="btn btn-success" name="action" value="enable"><?php echo xlt('Enable'); ?></button>
                                 <button type="submit" class="btn btn-warning" name="action" value="disable"><?php echo xlt('Disable'); ?></button>
