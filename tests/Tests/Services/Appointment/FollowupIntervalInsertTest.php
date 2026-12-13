@@ -2,7 +2,7 @@
 
 /**
  * Database test: InsertEvent() stores the follow-up interval posted by the appointment editor,
- * or the one a repeating appointment being split keeps.
+ * or the one a repeating appointment being split keeps (also on a payment check-in).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -73,6 +73,22 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertNull($this->storedInterval($split));
     }
 
+    public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+
+        update_event($series, new \DateTimeImmutable('2026-12-21'));
+
+        $this->assertSame(
+            [['pc_hometext' => 'Bring the list', 'pc_followup_interval' => '4 wks']],
+            QueryUtils::fetchRecords(
+                'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
+                [self::TITLE, $series]
+            )
+        );
+    }
+
     private function storedInterval(int $eventId): ?string
     {
         $rows = QueryUtils::fetchRecords(
@@ -87,11 +103,11 @@ class FollowupIntervalInsertTest extends TestCase
     }
 
     /**
-     * @param array<string, string|null> $extra
+     * @param array<string, string|array<string, string>|null> $extra
      */
     private static function insert(array $extra): int
     {
-        $eventId = InsertEvent([...$extra,
+        $eventId = InsertEvent([
             'form_category' => 5,
             'form_provider' => 1,
             'form_title' => self::TITLE,
@@ -108,6 +124,7 @@ class FollowupIntervalInsertTest extends TestCase
             'locationspec' => '',
             'facility' => 0,
             'billing_facility' => 0,
+            ...$extra,
         ]);
         self::assertIsInt($eventId);
         return $eventId;
@@ -124,7 +141,7 @@ class FollowupIntervalInsertTest extends TestCase
             'typed' => [['form_action' => 'save', 'form_followup_interval' => '4 wks'], '4 wks'],
             'blank' => [['form_action' => 'save', 'form_followup_interval' => ''], null],
             'no field' => [['form_action' => 'save'], null],
-            'duplicated' => [['form_action' => 'duplicate', 'form_followup_interval' => '4 wks'], null],
+            'duplicated' => [['form_action' => 'duplicate', 'form_followup_interval' => '4 wks'], '4 wks'],
         ];
     }
 }

@@ -943,6 +943,9 @@ function pcSetUpHoverCards(root, config) {
         if (reason === 'seen' && shown && shown.kind === 'block' && failed.seen_block) {
             return failed.seen_block;
         }
+        if (reason === 'too_long' && panel && panel.field === 'followup' && failed.too_long_followup) {
+            return failed.too_long_followup;
+        }
         return failed[reason] || (moving ? text.failedOther : text.failedChange)
             || (moving ? 'The appointment was not moved.' : 'The appointment was not changed.');
     };

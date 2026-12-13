@@ -26,15 +26,15 @@ final class FollowupInterval
     public const MAX_LENGTH = 64;
 
     /**
-     * The interval to save: '' when the field is blank, or null when there is none to save.
-     * That is when the form has no such field, so an update keeps what is stored, and when the
-     * appointment is duplicated, since the interval is about the original appointment.
+     * The interval to save: '' when the field is blank, or null when the form has no such field
+     * (the Provider tab), so an update keeps what is stored. A duplicate saves what the field
+     * shows, as it does the comment.
      *
      * @param ParameterBag $post the editor's posted form
      */
     public static function posted(ParameterBag $post): ?string
     {
-        if (!$post->has('form_followup_interval') || $post->getString('form_action') === 'duplicate') {
+        if (!$post->has('form_followup_interval')) {
             return null;
         }
         return mb_substr(trim($post->getString('form_followup_interval')), 0, self::MAX_LENGTH);

@@ -44,7 +44,7 @@ class FollowupIntervalTest extends TestCase
             'zero is text too' => [['form_action' => 'save', 'form_followup_interval' => '0'], '0'],
             'cleared' => [['form_action' => 'save', 'form_followup_interval' => '  '], ''],
             'no such field, so it is left alone' => [['form_action' => 'save'], null],
-            'a duplicate starts without one' => [['form_action' => 'duplicate', 'form_followup_interval' => '4 wks'], null],
+            'a duplicate saves what the field shows' => [['form_action' => 'duplicate', 'form_followup_interval' => '4 wks'], '4 wks'],
             'no longer than the column, in characters' => [
                 ['form_action' => 'save', 'form_followup_interval' => str_repeat('é', 70)],
                 str_repeat('é', 64),

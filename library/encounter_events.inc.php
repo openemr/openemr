@@ -230,6 +230,9 @@ function update_event($eid, \DateTimeImmutable $day): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
+    if ($origEvent === false) {
+        return;
+    }
     $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
     $duration = $origEvent['pc_duration'];
     $starttime = $origEvent['pc_startTime'];
@@ -280,6 +283,8 @@ function update_event($eid, \DateTimeImmutable $day): void
         $args['form_prefcat'] = $origEvent['pc_prefcatid'];
         $args['facility'] = $origEvent['pc_facility'];
         $args['billing_facility'] = $origEvent['pc_billing_location'];
+        $args['form_comments'] = $origEvent['pc_hometext'];
+        $args['followup_interval'] = $origEvent['pc_followup_interval'];
         InsertEvent($args, 'payment');
 }
 //===============================================================================
@@ -364,15 +369,17 @@ function InsertEvent($args, $from = 'general')
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location " .
-            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_hometext,pc_followup_interval " .
+            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$args['form_category'],$args['new_multiple_value'],$args['form_provider'],$form_pid,$args['form_title'],
                 $args['event_date'],fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
                 $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'], $args['locationspec'],
             1,
             1,
             (int)$args['facility'],
-            (int)$args['billing_facility']]
+            (int)$args['billing_facility'],
+            $args['form_comments'],
+            $args['followup_interval']]
         );
     }
 }

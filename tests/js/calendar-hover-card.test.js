@@ -436,7 +436,7 @@ const EDIT_TEXT = Object.assign({}, TEXT, {
     moveTo: 'Move to %s?', move: 'Move', moving: 'Moving...', back: 'Back', undo: 'Undo last change',
     changeLine: 'Change %s', changeTitle: 'Change %s', loading: 'Loading...', saving: 'Saving...',
     search: 'Search', noMatch: 'No matches', save: 'Save', cancel: 'Cancel',
-    failed: { changed: 'Someone else changed it.', too_long: 'Too long.', provider_unavailable: 'Not available.' }, failedOther: 'Not moved.', failedChange: 'Not changed.'
+    failed: { changed: 'Someone else changed it.', too_long: 'Too long.', too_long_followup: 'Interval too long.', provider_unavailable: 'Not available.' }, failedOther: 'Not moved.', failedChange: 'Not changed.'
 });
 
 const PROVIDERS = {
@@ -859,6 +859,21 @@ describe('Editing the follow-up interval in place', () => {
         button(card, 'inline-save').click();
         await settle();
         expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
+    });
+
+    test('a refused one says the interval is too long', async () => {
+        const { api, card } = setUpEditing({ change: { saved: false, reason: 'too_long' } });
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '4 wks';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+        line(card, 'followup').click();
+        card.querySelector('.pc-hover-inline-input').value = '9 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(card.querySelector('.pc-hover-error').textContent).toBe('Interval too long.');
     });
 });
 
