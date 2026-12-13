@@ -93,17 +93,16 @@ doesn't depend on the publishing path.
 
 - Flex PHP prerequisites — if `php_versions` includes a PHP minor flex
   hasn't previously built, add both a new arm in `docker/flex/Dockerfile`'s
-  minimum-patch `case` block (e.g. `8.6) php_min_version=8.6.<patch> ;;` —
-  the `*)` branch exits 1) and a `docker/flex/configs/php<X>/php.ini` file
+  minimum-patch `case` block (e.g. `8.6) php_min_version=8.6.0 ;;` — the
+  `*)` branch exits 1) and a `docker/flex/configs/php<X>/php.ini` file
   (the Dockerfile has a per-PHP `COPY` for it; the build fails if the
-  directory is missing). Pick `<patch>` as the lowest patch containing
-  all known security fixes — which may be `.0` if the GA release has no
-  known unfixed CVEs, but usually isn't. The existing arms in that `case`
-  block pin specific patches (`8.4.27`, `8.5.12`, …) because the floor
-  exists to prevent shipping a PHP missing a fix Alpine hasn't packaged
-  yet; a higher-than-necessary floor also fails the build when Alpine
-  hasn't caught up, so don't overshoot either. Nightly flex builds stay
-  red until both are in place. These flex-specific prerequisites live
+  directory is missing). Default `<patch>` to `0` when adding the arm;
+  the floor is reactive, not a proactive audit. The existing specific-patch
+  arms (`8.4.27`, `8.5.12`, …) are there because a specific bad PHP report
+  later required that patch to be present — a maintainer bumped the arm
+  then, after confirming Alpine had packaged the patch. Leave those alone
+  when adding a new arm. Nightly flex builds stay red until both the arm
+  and the `php.ini` are in place. These flex-specific prerequisites live
   here, not in the sidecar track that
   [php-version-support.md](php-version-support.md) covers.
 
