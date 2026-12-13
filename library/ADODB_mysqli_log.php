@@ -53,6 +53,42 @@ class ADODB_mysqli_log extends ADODB_mysqli
     }
 
     /**
+     * Commits the transaction like the mysqli driver's CommitTrans(), but
+     * returns false when the COMMIT statement fails. The driver ignores
+     * that failure and always returns true.
+     *
+     * Either way the transaction count goes down and autocommit is turned
+     * back on, as the driver does. Inside a smart transaction (StartTrans())
+     * this does nothing and returns true, and $ok = false rolls back
+     * instead; both are left to the driver.
+     *
+     * @param bool $ok false rolls the transaction back instead of committing it
+     * @return bool whether the transaction was committed
+     */
+    public function CommitTrans($ok = true)
+    {
+        if ($this->transOff || !$ok) {
+            return parent::CommitTrans($ok);
+        }
+
+        if (is_int($this->transCnt) && $this->transCnt > 0) {
+            $this->transCnt -= 1;
+        }
+        $committed = $this->Execute('COMMIT') !== false;
+        $this->restoreAutocommit();
+
+        return $committed;
+    }
+
+    /**
+     * Turns autocommit back on when a transaction ends, as the driver does.
+     */
+    protected function restoreAutocommit(): void
+    {
+        mysqli_autocommit($this->_connectionID, true);
+    }
+
+    /**
      * ADODB Execute function wrapper to skip auditing in OpenEMR.
      *
      * Bypasses the OpenEMR auditing engine.

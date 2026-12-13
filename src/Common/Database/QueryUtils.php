@@ -475,9 +475,22 @@ class QueryUtils
         self::getADODB()->BeginTrans();
     }
 
+    /**
+     * Commits the transaction that startTransaction() began.
+     *
+     * The connection is out of the transaction afterwards even when this
+     * throws. A failed COMMIT means the server did not commit the writes,
+     * except when the connection drops while the COMMIT is in flight: then
+     * nobody knows whether it did.
+     *
+     * @throws SqlQueryException if the COMMIT statement failed, for example
+     *     because the connection was lost
+     */
     public static function commitTransaction(): void
     {
-        self::getADODB()->CommitTrans();
+        if (self::getADODB()->CommitTrans() !== true) {
+            throw new SqlQueryException('COMMIT', 'The transaction could not be committed', sqlError: self::getLastError());
+        }
     }
 
     public static function rollbackTransaction(): void
@@ -492,6 +505,7 @@ class QueryUtils
      * @phpstan-template T
      * @param callable(): T $action
      * @return T
+     * @throws SqlQueryException if $action returned but the commit failed
      */
     public static function inTransaction(callable $action): mixed
     {
@@ -522,6 +536,9 @@ class QueryUtils
      * block ends, and then only if the exception reaches it. A callee that
      * catches its own failure and carries on has its writes committed with
      * the rest.
+     *
+     * A failed COMMIT at the end throws, like a database error inside the
+     * block does.
      *
      * @phpstan-template T
      * @param callable(): T $action
