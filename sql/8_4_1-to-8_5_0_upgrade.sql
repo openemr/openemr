@@ -327,7 +327,7 @@ CREATE TABLE `oauth_auth_code_revocations` (
 
 #IfTable modules
 DELETE FROM `modules`
-WHERE `mod_type` = '1'
+WHERE (`mod_type` = '1' OR `type` = 1)
   AND (`mod_name` IN ('CodeTypes', 'MultipleDB') OR `mod_directory` IN ('CodeTypes', 'MultipleDB'));
 #EndIf
 
