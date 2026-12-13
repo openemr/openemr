@@ -29,7 +29,8 @@ final class GeneratePhpstanTypesCommandTest extends TestCase
         self::assertNotFalse($file);
         $tester = new CommandTester(new GeneratePhpstanTypesCommand());
         try {
-            file_put_contents($file, <<<'SQL'
+            // sqruff cannot parse the parenthesized DEFAULT expression in this MySQL fixture.
+            file_put_contents($file, <<<'MYSQL'
                 CREATE TABLE sample (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     deleted TINYINT(4) DEFAULT '0' NOT NULL COMMENT 'flag',
@@ -41,7 +42,7 @@ final class GeneratePhpstanTypesCommandTest extends TestCase
                     note VARCHAR(20) DEFAULT 'NOT NULL',
                     checked INT CHECK (activity IS NOT NULL)
                 );
-                SQL);
+                MYSQL);
             $exit = $tester->execute(['sql-file' => $file, 'tables' => ['sample']]);
         } finally {
             unlink($file);
