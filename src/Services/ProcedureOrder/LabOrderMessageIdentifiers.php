@@ -53,16 +53,14 @@ final readonly class LabOrderMessageIdentifiers
     }
 
     /**
-     * The first non-empty PV1-19 wins, so a later PV1 cannot replace it.
+     * Each PV1 introduces a patient group with its own visit number, so the
+     * last non-empty value is the current one. Retaining the first would make
+     * a later group's order fail the encounter check.
      *
      * @param non-empty-string $componentSeparator
      */
     public function withPv119(string $pv119Field, string $componentSeparator): self
     {
-        if ($this->pv119VisitNumber !== null) {
-            return $this;
-        }
-
         $visitNumber = Hl7Field::firstComponent($pv119Field, $componentSeparator);
         if ($visitNumber === '') {
             return $this;

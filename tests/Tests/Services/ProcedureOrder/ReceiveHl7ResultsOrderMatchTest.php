@@ -485,6 +485,50 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function repeatedPatientGroupsUseTheirOwnVisitNumber(): void
+    {
+        $firstEncounter = 234567;
+        $secondEncounter = 234568;
+        $firstOrderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $firstEncounter);
+        $secondOrderId = $this->insertOrder(self::SECOND_PUBPID, '', encounterId: $secondEncounter);
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                visitNumber: (string) $firstEncounter,
+                placer: (string) $firstOrderId,
+                filler: 'FILL-GROUP-1',
+                orderId: $firstOrderId,
+            )
+            . $this->patientGroup(
+                'Secondaccession',
+                '19800202',
+                'F',
+                '120',
+                visitNumber: (string) $secondEncounter,
+                placer: (string) $secondOrderId,
+                filler: 'FILL-GROUP-2',
+                orderId: $secondOrderId,
+            );
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame(
+            'FILL-GROUP-1',
+            $this->orderRow($firstOrderId)['filler_order_number'],
+            'The first group keeps its own encounter'
+        );
+        $this->assertSame(
+            'FILL-GROUP-2',
+            $this->orderRow($secondOrderId)['filler_order_number'],
+            'The second group must not be checked against the first group visit number'
+        );
+    }
+
+    #[Test]
     public function patientAccountDoesNotCarryToTheNextMessageInABatch(): void
     {
         $firstMessage = $this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-BATCH-1', 'ACCOUNT-A');
@@ -540,7 +584,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $matchRequests = [];
         $response = receive_hl7_results($hl7, $matchRequests, $this->labId, $direction, $dryRun);
         $this->assertFalse($response['needmatch'], 'The patient in PID should match exactly one test patient');
-        $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail');
+        $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail: ' . (string) json_encode($response));
         $messages = $response['mssgs'];
         $this->assertIsList($messages);
         $this->assertContainsOnlyString($messages);
@@ -583,13 +627,46 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         ?int $orderId = null,
         bool $pv1BeforePid = false,
     ): string {
-        $msh = self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1);
+        return self::messageHeader() . $this->patientGroup(
+            $firstName,
+            $dob,
+            $sex,
+            $glucose,
+            $placer,
+            $filler,
+            $patientAccount,
+            $visitNumber,
+            $orderId,
+            $pv1BeforePid
+        );
+    }
+
+    private static function messageHeader(): string
+    {
+        return self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1) . chr(13);
+    }
+
+    /**
+     * One PID/PV1/ORC/OBR/OBX group. A message can repeat it for each patient.
+     */
+    private function patientGroup(
+        string $firstName,
+        string $dob,
+        string $sex,
+        string $glucose,
+        string $placer = self::ACCESSION,
+        string $filler = self::FIRST_FILLER,
+        ?string $patientAccount = null,
+        ?string $visitNumber = null,
+        ?int $orderId = null,
+        bool $pv1BeforePid = false,
+    ): string {
         $pid = self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex, 18 => $patientAccount ?? ''], 20);
         $pv1 = $visitNumber !== null && $visitNumber !== ''
             ? self::segment('PV1', [1 => '1', 19 => $visitNumber], 19)
             : null;
 
-        $segments = [$msh];
+        $segments = [];
         if ($pv1BeforePid && $pv1 !== null) {
             $segments[] = $pv1;
         }

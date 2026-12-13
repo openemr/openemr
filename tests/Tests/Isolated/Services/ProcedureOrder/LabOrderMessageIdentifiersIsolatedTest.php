@@ -81,13 +81,13 @@ class LabOrderMessageIdentifiersIsolatedTest extends TestCase
     }
 
     #[Test]
-    public function theFirstVisitNumberWins(): void
+    public function theLastNonEmptyVisitNumberWins(): void
     {
         $identifiers = LabOrderMessageIdentifiers::forMessage(true)
             ->withPv119('VISIT-1', '^')
             ->withPv119('VISIT-2', '^');
 
-        $this->assertSame('VISIT-1', $identifiers->visitNumber());
+        $this->assertSame('VISIT-2', $identifiers->visitNumber());
     }
 
     #[Test]
