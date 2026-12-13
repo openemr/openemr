@@ -246,11 +246,18 @@ to edge/community once it passes Alpine's own validation.
 `FROM alpine:edge` + `apk add php<XY>-*`. Check end-to-end:
 
 ```bash
-docker run --rm alpine:edge apk --no-cache info php<XY>
+docker run --rm alpine:edge apk add --simulate --no-cache \
+  php<XY> php<XY>-apache2 \
+  php<XY>-pecl-apcu php<XY>-pecl-imagick php<XY>-pecl-redis
 ```
 
-Non-empty output (description lines) = reachable; empty = still in
-testing, wait. This tests exactly what the flex-edge build does.
+Exit 0 = the base + the pecls flex installs all resolve, flex-edge build
+will succeed. Non-zero = at least one still in testing. Covers only the
+packages most likely to lag the base promotion (pecls are maintained
+separately in Alpine aports); if the base + these three pecls resolve,
+lesser-risky subpackages like `-mysqli` or `-openssl` almost certainly
+do too. For an authoritative check, build flex-edge locally:
+`docker build --build-arg ALPINE_VERSION=edge --build-arg PHP_VERSION=<X.Y> docker/flex`.
 
 **Single PR**, not two:
 
