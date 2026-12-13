@@ -394,7 +394,7 @@ INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) V
 #EndIf
 
 #IfMissingColumn task snoozed_until
-ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.start: the task stays out of inboxes until then (snoozed); NULL: not snoozed';
+ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'the task stays out of inboxes until then (snoozed); NULL: not snoozed. The task list's own: not in the FHIR Task';
 #EndIf
 
 #IfNotTable task_seen

@@ -287,10 +287,11 @@ Tasks are FHIR R4 Tasks at `/fhir/Task` (search, read, create and update), behin
 | Requester | `Task.requester` |
 | Priority | `Task.priority` |
 | Due date | `Task.restriction.period.end` |
-| Snoozed until | `Task.restriction.period.start` |
 | Notes | `Task.note`, for staff clients only |
 
-The queue a task waits in is the task list's own: FHIR has no element for it, so it isn't in the resource.
+The queue a task waits in, and a snooze, are the task list's own and aren't in the resource. A
+client reads and writes only the due date in `Task.restriction`. A PUT whose `restriction` has no
+`period.end` clears the due date, so a client must not send a snooze as `period.start`.
 
 - **Office tasks**, which have no patient, aren't served by the API. They are left out of search
   and read, and an update of one answers 404. They stay in the task list, behind
@@ -304,11 +305,15 @@ The queue a task waits in is the task list's own: FHIR has no element for it, so
 
 ## Known limits
 
-These are tracked as follow-ups. None loses data, and each needs two writes landing within moments
-of each other, or the database connection dropping mid-save.
+These are tracked as follow-ups. Each needs two writes landing within moments of each other, or a
+database commit that fails.
 
-- A save that loses its database connection at the moment of commit can report success
-  ([#16257](https://github.com/openemr/openemr/issues/16257)).
+- A save whose database commit fails without an error can report success, though nothing was
+  saved. That save is lost. The cause is the transaction helper every OpenEMR save uses, so the
+  fix is in core ([#16257](https://github.com/openemr/openemr/issues/16257)).
+
+The rest don't lose data:
+
 - A module listener with a bug, failing after a save, shows an error although the change was saved
   ([#16258](https://github.com/openemr/openemr/issues/16258)).
 - Settings changed while a sweep is running can apply to that sweep one step late
