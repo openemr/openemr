@@ -74,12 +74,9 @@ class PatientFlagsCardControllerTest extends TestCase
         $result = $this->controller->apply(self::post(['pid' => '43', 'option_id' => '11']));
 
         $this->assertSame(
-            [
-                PatientFlagsCardController::QUERY_SET_PID => self::PID,
-                PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_PATIENT_CHANGED,
-            ],
+            [PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_PATIENT_CHANGED],
             $result,
-            'set_pid reloads the open patient, so the patient header follows the chart'
+            'no set_pid: the dashboard shows whichever patient is open when the redirect lands'
         );
         $this->assertSame([], $this->service->changes);
     }

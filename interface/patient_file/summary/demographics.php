@@ -120,6 +120,10 @@ if ($request->query->has('set_pid')) {
         SessionUtil::setSession('encounter', $encounter);
     }
 }
+// A flag change refused because another patient was opened reloads the dashboard without
+// set_pid; the patient header still names the form's patient, so bring it up to date too.
+$syncPatientHeader = $request->query->has('set_pid')
+    || $request->query->getString(PatientFlagsViewCard::QUERY_ERROR) === PatientFlagsViewCard::ERROR_PATIENT_CHANGED;
 
 // Note: it would eventually be a good idea to move this into
 // it's own module that people can remove / add if they don't
@@ -956,7 +960,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         //
         function setMyPatient() {
             <?php
-            if (isset($_GET['set_pid'])) {
+            if ($syncPatientHeader) {
                 $date_of_death = is_patient_deceased($pid);
                 if (!empty($date_of_death)) {
                     $date_of_death = $date_of_death['date_deceased'];
