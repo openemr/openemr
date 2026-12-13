@@ -59,6 +59,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             ou.organization AS owner_organization,
             q.option_id AS queue_option_id,
             q.title AS queue_title,
+            q.activity AS queue_activity,
             cu.fname AS creator_fname,
             cu.lname AS creator_lname,
             fr.procedure_order_id AS focus_order_id,
@@ -141,6 +142,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             -- A referral's own task keeps its recipient: the referral names who does the work.
             AND NOT (
                 t.owner_type IS NOT NULL
+                AND t.part_of_uuid IS NULL
                 AND COALESCE(t.code, '') = 'fulfill'
                 AND t.focus_type = 'ServiceRequest'
                 AND COALESCE(t.priority, '') = 'stat'
@@ -361,9 +363,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             array_merge([$nowValue], $open)
         );
         // Done: the change to completed in its history, within the window; how long from made to then.
+        // A task an API client recorded as already completed has that on its created entry instead.
         $doneRecords = QueryUtils::fetchRecords(
             "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(TIMESTAMPDIFF(MINUTE, $madeAt, n.created)) AS minutes"
-            . " FROM task AS t INNER JOIN task_note AS n ON n.task_id = t.id AND n.kind = 'status' AND n.new_value = 'completed'"
+            . " FROM task AS t INNER JOIN task_note AS n ON n.task_id = t.id AND n.kind IN ('status', 'created') AND n.new_value = 'completed'"
             // Still completed: one an API client later marked entered-in-error was not work done.
             . $join . " WHERE n.created >= ? AND t.status = 'completed'" . $scopeSql . " GROUP BY $queueOf",
             [$now->modify('-' . TaskSettings::REPORT_DAYS . ' days')->format(self::DB_FORMAT)]
@@ -505,6 +508,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 $show($note['kind'], $note['new_value']),
                 $note['text'],
                 $note['author_name'],
+                $note['author_id'] !== null,
             );
         }
         return $entries;
@@ -694,7 +698,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         // Each stored id is matched to its queue by the database, as the sweep's joins match it, so a
         // queue renamed from Lab to lab keeps its members and wait here too. Read together, in one
         // transaction's snapshot, so another administrator's save can't show its new wait beside the
-        // old members.
+        // old members. The snapshot needs REPEATABLE READ, asked for as TaskService::search() does,
+        // since a site can set the server's default to READ COMMITTED.
+        QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ', [], true);
         [$memberRows, $settingRows] = QueryUtils::inTransaction(static fn(): array => [
             QueryUtils::fetchRecords(
                 <<<'SQL'
@@ -1219,6 +1225,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             requesterUserId: $text('requester_username') !== null && $int('requester_active') === 1 ? $int('requester_user_id') : null,
             requesterName: self::name($record['requester_fname'] ?? null, $record['requester_lname'] ?? null),
             updatedBy: $int('updated_by'),
+            // No row is a queue since deleted: retired too.
+            queueActive: $int('queue_activity') === 1,
         );
     }
 

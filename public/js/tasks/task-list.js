@@ -117,7 +117,11 @@ export async function openDetail(root, body, uuid, win) {
                 .then((ok) => (ok ? seen : null))
                 .finally(() => seenLoads.delete(body)));
         }
-        const seen = await seenLoads.get(body);
+        let seen = await seenLoads.get(body);
+        // Shown but not recorded seen: the panel stays peeked, so the next open tries again.
+        if (seen?.dataset.unseen === '1') {
+            seen = null;
+        }
         // A change sent meanwhile redraws the list itself: swapping now could put the note it sent
         // back as unsent typing, so the panel is left to that redraw.
         if (!seen || !isCurrent(root, body, uuid) || root.getAttribute('aria-busy') === 'true') {
@@ -134,9 +138,35 @@ export async function openDetail(root, body, uuid, win) {
     if (!loaded || !isCurrent(root, body, uuid)) {
         return false;
     }
+    takeHeldDrafts(body, uuid);
     enhanceSelects(body, win);
+    if (body.dataset.unseen === '1') {
+        delete body.dataset.unseen;
+        body.dataset.peeked = '1';
+        return false;
+    }
     clearNew(root, uuid);
     return true;
+}
+
+/**
+ * Typing in the forms of panels a redraw closed, by task, until the panel next loads. The form
+ * whose change was sent is never among them (draftsOf leaves it out).
+ */
+const heldDrafts = new Map();
+
+/**
+ * Puts back into a panel just loaded the typing a redraw held for it, once.
+ *
+ * @param {HTMLElement} body the panel's element
+ * @param {string} uuid the task's uuid
+ */
+function takeHeldDrafts(body, uuid) {
+    const fields = heldDrafts.get(uuid);
+    if (fields) {
+        heldDrafts.delete(uuid);
+        applyDrafts(body, { fields, checked: [] });
+    }
 }
 
 /**
@@ -351,7 +381,9 @@ async function fetchFragment(body, url, win, fallback) {
     restoreSession(win);
     try {
         const response = await win.fetch(url, { credentials: 'same-origin' });
-        if (!response.ok) {
+        // Only the task fragment carries the marker: a session that ended sends the login page
+        // instead, which mustn't count as the panel loaded (nor clear New).
+        if (!response.ok || response.headers?.get('X-Task-Fragment') !== '1') {
             throw new Error('fragment ' + response.status);
         }
         // The fragment is rendered and escaped by the server (task_history.html.twig,
@@ -360,6 +392,10 @@ async function fetchFragment(body, url, win, fallback) {
         const parsed = new win.DOMParser().parseFromString(await response.text(), 'text/html');
         body.replaceChildren(...parsed.body.childNodes);
         body.dataset.loaded = '1';
+        // The server couldn't record it seen: the task stays New until a later open records it.
+        if (response.headers.get('X-Task-Seen') === '0') {
+            body.dataset.unseen = '1';
+        }
         return true;
     } catch {
         body.textContent = body.dataset.error || fallback;
@@ -397,6 +433,18 @@ export function dayAfter(from, days) {
     const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days);
     const pad = (n) => String(n).padStart(2, '0');
     return day.getFullYear() + '-' + pad(day.getMonth() + 1) + '-' + pad(day.getDate());
+}
+
+/**
+ * Today on the practice's calendar, as the server's page gave it (data-today), so a shortcut
+ * fills a date the form's minimum accepts; the device's day without one.
+ *
+ * @param {HTMLElement|null} root #task-list
+ * @returns {Date}
+ */
+export function practiceToday(root) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(root?.dataset.today || '');
+    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date();
 }
 
 /** Where the last view of the list is kept in this browser, as its query string. */
@@ -518,16 +566,39 @@ export function swapIn(root, html, win, closing = [], options = {}) {
     const open = [...root.querySelectorAll('[data-task-detail].show')]
         .map((row) => row.dataset.taskDetail)
         .filter((uuid) => !closing.includes(uuid));
+    // The page's own forms that were open (New task, Queues I work, Out of office) stay open, but
+    // for the one whose change went through, which the server's page closes and resets.
+    const sentIn = options.sent ? options.sent.closest('.collapse[id]') : null;
+    const openForms = [...root.querySelectorAll('.collapse.show[id]')]
+        .filter((form) => form !== sentIn && !form.hasAttribute('data-task-detail'))
+        .map((form) => form.id);
     // Typing in other forms, including any done while the change was being sent, survives the redraw.
     const drafts = draftsOf(root, options.sent || null);
     const scroll = win.scrollY || 0;
     root.dataset.csrf = fresh.dataset.csrf || root.dataset.csrf;
+    destroySelects(root, win);
     root.replaceChildren(...fresh.childNodes);
     applyDrafts(root, drafts);
+    // A closed panel's typing waits for the panel to load again.
+    drafts.fields.forEach((draft) => {
+        const uuid = draft.form.split('|')[1] || '';
+        if (uuid !== '' && !open.includes(uuid)) {
+            const kept = heldDrafts.get(uuid) || [];
+            heldDrafts.set(uuid, [...kept.filter((k) => k.form !== draft.form || k.name !== draft.name), draft]);
+        }
+    });
+    openForms.forEach((id) => {
+        const form = root.ownerDocument.getElementById(id);
+        if (form && root.contains(form)) {
+            form.classList.add('show');
+            root.querySelectorAll('[data-target="#' + id + '"]').forEach((button) => button.setAttribute('aria-expanded', 'true'));
+        }
+    });
     open.forEach((uuid) => {
         const detail = root.querySelector('[data-task-detail="' + uuid + '"]');
         if (detail) {
             detail.classList.add('show');
+            root.querySelectorAll('[data-task-open="' + uuid + '"]').forEach((button) => button.setAttribute('aria-expanded', 'true'));
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
                 // Put back by the redraw, not opened again: a peek, so a change someone else made to
@@ -563,12 +634,25 @@ export function updateBulk(root) {
     if (counter) {
         counter.textContent = String(count);
     }
+    // More than the server takes at once would leave the rest skipped, the same ones each time.
+    const max = Number(form.dataset.taskBulkMax || 0);
+    const over = form.querySelector('[data-task-bulk-over]');
+    if (over) {
+        over.hidden = !(max > 0 && count > max);
+    }
+    form.querySelectorAll('button[type="submit"]').forEach((button) => {
+        button.disabled = max > 0 && count > max;
+    });
     const op = form.querySelector('select[name="op"]')?.value || '';
     form.querySelectorAll('[data-task-bulk-for]').forEach((field) => {
         const shown = field.dataset.taskBulkFor.split(' ').includes(op);
         field.hidden = !shown;
         // Disabled too: a hidden field left with a stale value would still be validated and sent.
         field.disabled = !shown;
+        // Snooze needs its date: without one the server would skip every task checked.
+        if (field.name === 'until') {
+            field.required = shown;
+        }
         // A select2-enhanced list hides its select and shows its own box next to it.
         const box = field.nextElementSibling;
         if (box && box.classList && box.classList.contains('select2')) {
@@ -600,7 +684,7 @@ export function applyTemplate(picker, doc) {
     chooseOption(doc.getElementById('task-queue'), chosen.dataset.queue || '');
     set('task-recurrence', chosen.dataset.recurrence || '');
     const days = chosen.dataset.dueDays;
-    set('task-due', days === undefined || days === '' ? '' : dayAfter(new Date(), Number(days)));
+    set('task-due', days === undefined || days === '' ? '' : dayAfter(practiceToday(doc.getElementById('task-list')), Number(days)));
 }
 
 /**
@@ -677,6 +761,24 @@ function chooseOption(queue, wanted) {
     if (typeof $ === 'function') {
         $(queue).one('change', settle);
     }
+}
+
+/**
+ * Takes select2 off the lists a redraw is about to replace, so its cached instances go with them.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {Window} win the page's window
+ */
+function destroySelects(root, win) {
+    const $ = win.jQuery;
+    if (typeof $ !== 'function' || !$.fn || typeof $.fn.select2 !== 'function') {
+        return;
+    }
+    $(root).find('select.task-select').each(function () {
+        if ($(this).data('select2')) {
+            $(this).select2('destroy');
+        }
+    });
 }
 
 /**
@@ -838,7 +940,10 @@ export function initTaskList(doc, win) {
         if (opener) {
             const uuid = opener.dataset.taskOpen;
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
-            if (body) {
+            // Closing it isn't opening it: a panel shown, or on its way, is left to collapse.
+            const row = root.querySelector('[data-task-detail="' + uuid + '"]');
+            const closing = row ? row.classList.contains('show') || row.classList.contains('collapsing') : false;
+            if (body && !closing) {
                 // Opened is seen: the server marks it read as it sends the panel.
                 openDetail(root, body, uuid, win);
             }
@@ -855,7 +960,7 @@ export function initTaskList(doc, win) {
             // Snooze shortcuts fill the date for the person to confirm.
             const input = snooze.closest('form')?.querySelector('input[name="until"]');
             if (input) {
-                input.value = dayAfter(new Date(), Number(snooze.dataset.taskSnoozeDays));
+                input.value = dayAfter(practiceToday(root), Number(snooze.dataset.taskSnoozeDays));
             }
             return;
         }
@@ -880,8 +985,10 @@ export function initTaskList(doc, win) {
             return;
         }
         if (target.matches('[data-task-check-all]')) {
-            root.querySelectorAll('[data-task-check]').forEach((box) => {
-                box.checked = target.checked;
+            // No more than the server takes at once: the first that many, in the list's order.
+            const max = Number(root.querySelector('[data-task-bulk]')?.dataset.taskBulkMax || 0);
+            root.querySelectorAll('[data-task-check]').forEach((box, index) => {
+                box.checked = target.checked && (max <= 0 || index < max);
             });
         }
         if (target.matches('[data-task-check], [data-task-check-all], [data-task-bulk] select[name="op"]')) {
@@ -914,13 +1021,19 @@ export function initTaskList(doc, win) {
 
     // Left alone, the list keeps itself current; nothing is fetched while someone is mid-change.
     if (typeof win.setInterval === 'function' && typeof win.fetch === 'function') {
+        // One background refresh at a time: a slow one finishing after a later one would put an
+        // older list back.
+        let refreshing = false;
         win.setInterval(() => {
-            if (doc.visibilityState === 'visible' && sending === 0 && !isBusy(root, doc)) {
+            if (!refreshing && doc.visibilityState === 'visible' && sending === 0 && !isBusy(root, doc)) {
                 // Quiet: a list left open on the screen doesn't keep its session from timing out.
                 const url = new URL(win.location.href);
                 url.searchParams.set(QUIET, '1');
+                refreshing = true;
                 refreshFrom(root, win, url.href, {}, { unlessBusy: doc, stale: since() }).catch(() => {
                     // Tried again at the next interval.
+                }).finally(() => {
+                    refreshing = false;
                 });
             }
         }, REFRESH_MS);

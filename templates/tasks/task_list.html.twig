@@ -22,7 +22,7 @@
 {% endblock %}
 
 {% block content %}
-<div id="task-list" data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|attr }}">
+<div id="task-list" data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|attr }}" data-today="{{ today|attr }}">
 
 <div class="d-flex align-items-center flex-wrap mt-3 mb-2">
     <h2 class="mb-0 mr-3">{{ 'Tasks'|xlt }}</h2>
@@ -39,7 +39,8 @@
     {% endif %}
     <a class="btn btn-outline-secondary btn-sm ml-auto mr-2" href="tasks.php?view=report">{{ 'Report'|xlt }}</a>
     {% if canPatientTasks or canOfficeTasks %}
-        <button type="button" class="btn btn-primary btn-sm" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
+        <button type="button" class="btn btn-primary btn-sm" data-toggle="collapse" data-target="#task-new" aria-controls="task-new"
+            aria-expanded="{{ (openNew or (rows is empty and filter.patientId is not null)) ? 'true' : 'false' }}">
             <i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}
         </button>
     {% endif %}
@@ -197,9 +198,15 @@
 <form method="get" action="tasks.php" class="form-inline mb-2" data-task-filters>
     <input type="hidden" name="scope" value="{{ filter.scope.value|attr }}" />
     {% if filter.sort.value != 'priority' %}<input type="hidden" name="sort" value="{{ filter.sort.value|attr }}" />{% endif %}
+    {# Searching within Updates stays within Updates; the link beside the search leaves it. #}
+    {% if filter.onlyUpdates %}<input type="hidden" name="updates" value="1" />{% endif %}
     <label class="sr-only" for="filter-q">{{ 'Search'|xlt }}</label>
     <input type="search" class="form-control form-control-sm mr-2" id="filter-q" name="q" maxlength="100" value="{{ filter.search|attr }}"
         placeholder="{{ 'Find a task or patient'|xla }}" />
+    {% if filter.onlyUpdates %}
+        <a class="badge badge-info mr-2" data-task-nav href="tasks.php?{{ filter.toQuery|filter((v, k) => k != 'updates')|url_encode|attr }}"
+            title="{{ 'Show every task here, not only the updates'|xla }}">{{ 'Updates only'|xlt }} &times;</a>
+    {% endif %}
     {% if filter.patientId is not null %}
         <input type="hidden" name="pid" value="{{ filter.patientId|attr }}" />
     {% endif %}
@@ -305,7 +312,8 @@
     <p class="text-muted mt-3">{{ 'No tasks here.'|xlt }}</p>
 {% else %}
 {# Changes to the checked tasks; each checkbox names this form, so the rows' own forms stay apart. #}
-<form method="post" action="tasks.php?{{ selfQuery|attr }}" id="task-bulk" class="form-inline card card-body py-2 mb-2" data-task-bulk>
+<form method="post" action="tasks.php?{{ selfQuery|attr }}" id="task-bulk" class="form-inline card card-body py-2 mb-2" data-task-bulk
+    data-task-bulk-max="{{ constant('OpenEMR\\Controllers\\Interface\\Task\\TaskListController::BULK_MAX')|attr }}">
     <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
     <input type="hidden" name="action" value="bulk" />
     <span class="mr-2 small"><span data-task-bulk-count>0</span> {{ 'checked'|xlt }}</span>
@@ -331,6 +339,7 @@
     </select>
     <input type="text" class="form-control form-control-sm mr-1 mb-1" name="reason" maxlength="255" placeholder="{{ 'Note for each, if any'|xla }}" aria-label="{{ 'Note'|xla }}" data-task-bulk-for="snooze assign" />
     <button type="submit" class="btn btn-sm btn-primary mb-1">{{ 'Apply'|xlt }}</button>
+    <span class="small text-danger ml-2" data-task-bulk-over hidden>{{ 'Check no more than %s at a time'|xlt|format(constant('OpenEMR\\Controllers\\Interface\\Task\\TaskListController::BULK_MAX')) }}</span>
 </form>
 <div class="table-responsive">
 <table class="table table-sm table-hover">

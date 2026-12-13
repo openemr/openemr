@@ -103,6 +103,7 @@ final class TaskManagerTest extends TestCase
         ?\DateTimeImmutable $snoozedUntil = null,
         ?int $requesterUserId = null,
         ?int $updatedBy = null,
+        bool $queueActive = true,
     ): TaskSummary {
         $due = $recurrence === null ? null : new \DateTimeImmutable('2026-12-01 23:59:59');
         return new TaskSummary(
@@ -111,6 +112,7 @@ final class TaskManagerTest extends TestCase
             snoozedUntil: $snoozedUntil,
             requesterUserId: $requesterUserId,
             updatedBy: $updatedBy,
+            queueActive: $queueActive,
         );
     }
 
@@ -227,6 +229,17 @@ final class TaskManagerTest extends TestCase
             ->willReturn(true);
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+    }
+
+    /** A task can't be put back into a queue that was retired after it was taken; nothing is written. */
+    #[Test]
+    public function aTaskIsNotPutBackIntoARetiredQueue(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, queueActive: false));
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertFalse($this->stored(TaskStatus::Accepted, 'Practitioner', 1, queueActive: false)->canPutBack());
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
     }
 
     /** A requested task its owner snoozed wakes when put back, though its status stays requested. */

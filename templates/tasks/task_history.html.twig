@@ -17,8 +17,8 @@
         <li class="mb-1">
             <span class="text-muted">{{ entry.at|date('Y-m-d H:i:s')|oeFormatDateTime|text }}</span>
             {# A change OpenEMR made on its own (no author) keeps why as an OpenEMR\Task\TaskAutoReason code;
-               a person's reason is shown as they wrote it, whatever it starts with. #}
-            {% set auto = entry.author is null and entry.text is not null and entry.text starts with 'openemr:' %}
+               a person's reason is shown as they wrote it, whatever it starts with, even when they have no name. #}
+            {% set auto = not entry.byStaff and entry.text is not null and entry.text starts with 'openemr:' %}
             {% if entry.author is not null %}<strong>{{ entry.author|text }}</strong>{% elseif auto %}<strong>{{ 'OpenEMR'|xlt }}</strong>{% endif %}
             {% if entry.kind == 'note' %}
                 {{ 'wrote'|xlt }}: {{ entry.text|nl2br }}

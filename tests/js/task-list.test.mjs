@@ -20,9 +20,21 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyDrafts, applyTemplate, chartPath, dayAfter, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
+
+/**
+ * A task panel as the server sends it: marked as the fragment, and seen unless told otherwise.
+ *
+ * @param {string} html the panel
+ * @param {boolean} [seen] whether the server recorded it seen
+ * @returns {object} a fetch response
+ */
+function fragment(html, seen = true) {
+    const headers = { 'X-Task-Fragment': '1', 'X-Task-Seen': seen ? null : '0' };
+    return { ok: true, headers: { get: (name) => headers[name] ?? null }, text: () => Promise.resolve(html) };
+}
 
 const UUID = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
 
@@ -64,7 +76,7 @@ describe('task list', () => {
         page();
         const body = document.querySelector('[data-task-history-body]');
         const win = fakeWindow();
-        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<ul><li>created</li></ul>') });
+        win.fetch.mockResolvedValue(fragment('<ul><li>created</li></ul>'));
 
         await loadHistory(body, UUID, win);
         await loadHistory(body, UUID, win);
@@ -122,13 +134,93 @@ describe('task list', () => {
         expect(form.submit).toHaveBeenCalled();
     });
 
+    test('a login page instead of the panel, or a seen mark the server could not record, leaves the task New; closing a panel fetches nothing', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '?scope=all';
+        win.fetch
+            .mockResolvedValueOnce({ ok: true, headers: { get: () => null }, text: () => Promise.resolve('<form>Log in</form>') })
+            .mockResolvedValueOnce(fragment('<p>Panel</p>', false));
+        initTaskList(document, win);
+        const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+        const row = () => document.querySelector('[data-task-row]');
+        const body = document.querySelector('[data-task-detail-body]');
+
+        document.querySelector('[data-task-open]').click();
+        await flush();
+        expect(body.dataset.loaded).toBeUndefined();
+        expect(row().hasAttribute('data-task-new')).toBe(true);
+
+        document.querySelector('[data-task-open]').click();
+        await flush();
+        expect(body.innerHTML).toBe('<p>Panel</p>');
+        expect(row().hasAttribute('data-task-new')).toBe(true);
+        expect(body.dataset.peeked).toBe('1');
+
+        // Its row now shown: the click closes it, and nothing is fetched or marked.
+        const detail = document.createElement('tr');
+        detail.className = 'collapse show';
+        detail.dataset.taskDetail = UUID;
+        document.querySelector('tbody').append(detail);
+        document.querySelector('[data-task-open]').click();
+        await flush();
+        expect(win.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    test('Check them all checks no more than the server takes at once, and more than that holds the Apply button', () => {
+        const boxes = Array.from({ length: 3 }, (_, i) => `<input type="checkbox" data-task-check value="${i}" form="task-bulk" />`).join('');
+        document.body.innerHTML = `<div id="task-list"><form data-task-bulk data-task-bulk-max="2"><span data-task-bulk-count></span>
+            <select name="op"><option value="snooze" selected>Snooze</option></select><input type="date" name="until" data-task-bulk-for="snooze" />
+            <button type="submit">Apply</button><span data-task-bulk-over hidden></span></form>
+            <input type="checkbox" data-task-check-all />${boxes}</div>`;
+        initTaskList(document, fakeWindow());
+        const all = document.querySelector('[data-task-check-all]');
+        all.checked = true;
+        all.dispatchEvent(new Event('change', { bubbles: true }));
+        const checked = () => [...document.querySelectorAll('[data-task-check]')].map((box) => box.checked);
+        expect(checked()).toEqual([true, true, false]);
+        expect(document.querySelector('[name="until"]').required).toBe(true);
+        expect(document.querySelector('button[type="submit"]').disabled).toBe(false);
+
+        document.querySelectorAll('[data-task-check]')[2].checked = true;
+        updateBulk(document.getElementById('task-list'));
+        expect(document.querySelector('button[type="submit"]').disabled).toBe(true);
+        expect(document.querySelector('[data-task-bulk-over]').hidden).toBe(false);
+    });
+
+    test("relative dates count from the practice's today the page gave, not the device's", () => {
+        document.body.innerHTML = '<div id="task-list" data-today="2026-12-13"></div>';
+        expect(dayAfter(practiceToday(document.getElementById('task-list')), 1)).toBe('2026-12-14');
+        expect(practiceToday(null)).toBeInstanceOf(Date);
+    });
+
+    test('a redraw keeps open the page forms that were open, and holds a closed panel\'s typing until it loads again', async () => {
+        const note = (text) => `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">${text}</textarea></form>`;
+        const list = (body) => `<div id="task-list"><button data-target="#task-my-queues" aria-expanded="false"></button>
+            <div class="collapse" id="task-my-queues"></div><table><tbody><tr data-task-row="${UUID}"></tr>
+            <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}">${body}</div></td></tr></tbody></table></div>`;
+        document.body.innerHTML = list(note(''));
+        const root = document.getElementById('task-list');
+        root.querySelector('#task-my-queues').classList.add('show');
+        root.querySelector('textarea').value = 'Half a note';
+        const win = fakeWindow();
+
+        swapIn(root, list(''), win);
+        expect(root.querySelector('#task-my-queues').classList.contains('show')).toBe(true);
+        expect(root.querySelector('[data-target]').getAttribute('aria-expanded')).toBe('true');
+
+        win.fetch.mockResolvedValue(fragment(note('')));
+        await openDetail(root, root.querySelector('[data-task-detail-body]'), UUID, win);
+        expect(root.querySelector('textarea').value).toBe('Half a note');
+    });
+
     test("opening a task loads its panel and clears New only once it loads; a failure leaves New and can be retried", async () => {
         page();
         const win = fakeWindow();
         win.location.search = '?scope=all';
         win.fetch
             .mockResolvedValueOnce({ ok: false, status: 500, text: () => Promise.resolve('') })
-            .mockResolvedValueOnce({ ok: true, text: () => Promise.resolve('<p>Panel</p>') });
+            .mockResolvedValueOnce(fragment('<p>Panel</p>'));
         initTaskList(document, win);
         const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
         const row = () => document.querySelector('[data-task-row]');
@@ -161,7 +253,7 @@ describe('task list', () => {
         expect(win.fetch).toHaveBeenCalledTimes(1);
         expect(document.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(true);
 
-        answer({ ok: true, text: () => Promise.resolve('<p>Panel</p>') });
+        answer(fragment('<p>Panel</p>'));
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(document.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(false);
     });
@@ -306,7 +398,7 @@ describe('task list', () => {
         const win = fakeWindow();
         win.scrollY = 0;
         win.scrollTo = jest.fn();
-        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<ul></ul>') });
+        win.fetch.mockResolvedValue(fragment('<ul></ul>'));
         const fresh = `<html><body><div id="task-list" data-csrf="new"><table><tbody>
             <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}"></div></td></tr>
             <tr class="collapse" data-task-detail="other"></tr></tbody></table></div></body></html>`;
@@ -502,7 +594,7 @@ describe('task list', () => {
         const root = document.getElementById('task-list');
         const win = fakeWindow();
         win.scrollTo = jest.fn();
-        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<p>History</p>') });
+        win.fetch.mockResolvedValue(fragment('<p>History</p>'));
         const fresh = `<html><body><div id="task-list"><table><tbody>
             <tr class="font-weight-bold" data-task-row="${UUID}" data-task-new><td><span data-task-new-badge>New</span></td></tr>
             <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}"></div></td></tr></tbody></table></div></body></html>`;
@@ -530,7 +622,7 @@ describe('task list', () => {
         expect(body.querySelector('textarea').value).toBe('Called, no answer');
         expect(body.dataset.peeked).toBe('1');
 
-        win.fetch.mockResolvedValueOnce({ ok: true, text: () => Promise.resolve('<p>Seen history</p>' + note('')) });
+        win.fetch.mockResolvedValueOnce(fragment('<p>Seen history</p>' + note('')));
         expect(await openDetail(root, body, UUID, win)).toBe(true);
         expect(body.querySelector('p').textContent).toBe('Seen history');
         expect(body.querySelector('textarea').value).toBe('Called, no answer');
@@ -546,7 +638,7 @@ describe('task list', () => {
         let root = document.getElementById('task-list');
         let body = root.querySelector('[data-task-detail-body]');
         const win = fakeWindow();
-        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<p>Seen</p>' + note('')) });
+        win.fetch.mockResolvedValue(fragment('<p>Seen</p>' + note('')));
 
         const [first, second] = await Promise.all([openDetail(root, body, UUID, win), openDetail(root, body, UUID, win)]);
         expect([first, second]).toEqual([true, true]);
@@ -568,7 +660,7 @@ describe('task list', () => {
         const root = document.getElementById('task-list');
         const win = fakeWindow();
         win.scrollTo = jest.fn();
-        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<p>History</p>') });
+        win.fetch.mockResolvedValue(fragment('<p>History</p>'));
         const fresh = `<html><body><div id="task-list"><table><tbody>
             <tr class="font-weight-bold" data-task-row="${UUID}" data-task-new><td><span data-task-new-badge>New</span></td></tr>
             <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}"></div></td></tr></tbody></table></div></body></html>`;
@@ -598,7 +690,7 @@ describe('task list', () => {
         const opening = openDetail(root, document.getElementById('old'), UUID, win);
         root.innerHTML = `<table><tbody><tr data-task-row="${UUID}" data-task-new><td></td></tr>
             <tr><td><div data-task-detail-body="${UUID}"></div></td></tr></tbody></table>`;
-        answer({ ok: true, text: () => Promise.resolve('<p>History</p>') });
+        answer(fragment('<p>History</p>'));
 
         expect(await opening).toBe(false);
         expect(root.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(true);

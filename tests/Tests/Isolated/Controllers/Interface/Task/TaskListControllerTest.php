@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Controllers\Interface\Task;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
@@ -385,6 +386,24 @@ final class TaskListControllerTest extends TestCase
 
         self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => '', 'tasks' => [self::TASK . ':2']]), $this->me));
         self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => 'friday', 'tasks' => [self::TASK . ':2']]), $this->me));
+        // A NUL byte makes PHP's date parsing throw a ValueError; it is refused like any other non-date.
+        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => "2027-01\0-30", 'tasks' => [self::TASK . ':2']]), $this->me));
+    }
+
+    /** A read mark that fails to save (a lock wait) skips that task, and the batch goes on to the rest. */
+    #[Test]
+    public function aFailedReadMarkSkipsItsTaskAndTheBatchGoesOn(): void
+    {
+        $other = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+        $this->list->method('task')->willReturn(self::task(3, 2));
+        $this->list->expects(self::exactly(2))->method('markSeen')
+            ->willReturnCallback(static function (string $uuid): void {
+                if ($uuid === self::TASK) {
+                    throw new SqlQueryException(sqlStatement: 'INSERT', message: 'Lock wait timeout exceeded');
+                }
+            });
+
+        self::assertSame(['done' => 1, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
     }
 
     /** A task's panel posts back to the list it was opened from, and opening it sees the task; a hidden task has none. */

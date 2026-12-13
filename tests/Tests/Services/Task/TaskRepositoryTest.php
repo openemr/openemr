@@ -164,7 +164,9 @@ final class TaskRepositoryTest extends TestCase
      */
     private function shown(TaskFilter $filter, ?TaskAccess $access = null): array
     {
-        $page = $this->repository->tasks($filter, $this->admin, $access ?? TaskAccess::everything(), $this->now, 100);
+        // No page limit to speak of: a test database with many tasks of its own must not push the
+        // fixtures off the page before they are picked out.
+        $page = $this->repository->tasks($filter, $this->admin, $access ?? TaskAccess::everything(), $this->now, 1_000_000);
         return array_values(array_filter(
             array_map(static fn($row): string => $row->uuid, $page->rows),
             fn(string $uuid): bool => in_array($uuid, $this->tasks, true)
@@ -287,8 +289,12 @@ final class TaskRepositoryTest extends TestCase
     #[Test]
     public function aSearchFindsTasksAndASortOrdersThem(): void
     {
-        $mri = $this->task(['description' => 'Fax the MRI report to 100% of payers', 'due_date' => $this->now->modify('+3 days')->format('Y-m-d H:i:s')]);
-        $call = $this->task(['description' => 'Call about refill', 'priority' => 'stat', 'due_date' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
+        // Each sort gives its own order: priority call, supplies, mri; due mri, supplies, call;
+        // created (newest first) supplies, mri, call.
+        $at = fn(string $modify): string => $this->now->modify($modify)->format('Y-m-d H:i:s');
+        $mri = $this->task(['description' => 'Fax the MRI report to 100% of payers', 'due_date' => $at('+1 day'), 'authored_on' => $at('-2 days')]);
+        $call = $this->task(['description' => 'Call about refill', 'priority' => 'stat', 'due_date' => $at('+5 days'), 'authored_on' => $at('-3 days')]);
+        $supplies = $this->task(['description' => 'Order supplies', 'priority' => 'urgent', 'due_date' => $at('+3 days'), 'authored_on' => $at('-1 day')]);
         $patient = QueryUtils::fetchSingleValue('SELECT lname FROM patient_data WHERE pid = ?', 'lname', [$this->pid]);
         self::assertIsString($patient);
         $all = static fn(?string $q, TaskSort $sort = TaskSort::Priority): TaskFilter => new TaskFilter(TaskScope::All, queue: self::QUEUE, search: $q, sort: $sort);
@@ -296,10 +302,10 @@ final class TaskRepositoryTest extends TestCase
         self::assertSame([$mri], $this->shown($all('mri report')));
         self::assertSame([$mri], $this->shown($all('100%')));
         self::assertSame([], $this->shown($all('1_0')), 'an underscore is not a wildcard');
-        self::assertEqualsCanonicalizing([$mri, $call], $this->shown($all($patient)), "the patient's name");
-        self::assertSame([$call, $mri], $this->shown($all(null)), 'stat first');
-        self::assertSame([$call, $mri], $this->shown($all(null, TaskSort::Due)));
-        self::assertSame([$call, $mri], $this->shown($all(null, TaskSort::Created)), 'newest first');
+        self::assertEqualsCanonicalizing([$mri, $call, $supplies], $this->shown($all($patient)), "the patient's name");
+        self::assertSame([$call, $supplies, $mri], $this->shown($all(null)), 'stat first');
+        self::assertSame([$mri, $supplies, $call], $this->shown($all(null, TaskSort::Due)), 'soonest due first');
+        self::assertSame([$supplies, $mri, $call], $this->shown($all(null, TaskSort::Created)), 'newest first');
     }
 
     /** A queue's count is its open tasks no one has taken that are awake, with the overdue ones counted apart. */
@@ -393,13 +399,15 @@ final class TaskRepositoryTest extends TestCase
         $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
         $done = $this->task();
         self::assertTrue($this->service->update($done, ['status' => 'completed'], $this->admin->userId));
+        // Recorded as already completed (an API client can): done, by its created entry.
+        $this->task(['status' => 'completed']);
 
         $after = $figure();
         self::assertNotNull($after);
         self::assertSame(($before->open ?? 0) + 2, $after->open);
         self::assertSame(($before->waiting ?? 0) + 1, $after->waiting);
         self::assertSame(($before->overdue ?? 0) + 1, $after->overdue);
-        self::assertSame(($before->done ?? 0) + 1, $after->done);
+        self::assertSame(($before->done ?? 0) + 2, $after->done);
         self::assertNotNull($after->hoursToDone);
         self::assertSame('Test queue', $after->title);
     }

@@ -36,6 +36,7 @@ final readonly class TaskSummary
      * @param ?int    $requesterUserId users.id of who asked for it, when that is a user here who signs in
      * @param ?string $requesterName  that user's name
      * @param ?int    $updatedBy    users.id of who last changed it (task.updated_by); null for an API client or OpenEMR
+     * @param bool    $queueActive  whether its queue is still in use (not turned off or deleted in Lists)
      */
     public function __construct(
         public string $uuid,
@@ -67,6 +68,7 @@ final readonly class TaskSummary
         public ?int $requesterUserId = null,
         public ?string $requesterName = null,
         public ?int $updatedBy = null,
+        public bool $queueActive = true,
     ) {
     }
 
@@ -86,10 +88,14 @@ final readonly class TaskSummary
             && $this->requesterUserId !== null && $this->ownerUserId !== $this->requesterUserId;
     }
 
-    /** Whether a task someone has taken can be put back in its queue for another member to take. */
+    /**
+     * Whether a task someone has taken can be put back in its queue for another member to take: not
+     * into a retired queue, which assign() refuses (reassigning to an active one is still offered).
+     */
     public function canPutBack(): bool
     {
-        return $this->status->isOpen() && $this->ownerUserId !== null && $this->queue !== null && $this->mayReassign();
+        return $this->status->isOpen() && $this->ownerUserId !== null && $this->queue !== null && $this->queueActive
+            && $this->mayReassign();
     }
 
     /** Whether the task is still open and its due time has passed. */

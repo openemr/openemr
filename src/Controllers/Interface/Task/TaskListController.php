@@ -335,8 +335,7 @@ final readonly class TaskListController
         }
         $html = $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]);
         // Seen once it is ready to show, not before: a history that failed to load wasn't seen.
-        $this->acknowledge($uuid, $actor->userId, $task->version);
-        return new Response($html, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
+        return self::fragment($html, $this->acknowledge($uuid, $actor->userId, $task->version));
     }
 
     /**
@@ -365,10 +364,22 @@ final readonly class TaskListController
         ]);
         // Seen once it is ready to show, not before. A panel the list reloads on its own (peek=1)
         // isn't seen at all: the person hasn't looked; opening it marks it.
-        if (self::queryText($request, 'peek') !== '1') {
-            $this->acknowledge($uuid, $actor->userId, $task->version);
+        $seen = self::queryText($request, 'peek') === '1' || $this->acknowledge($uuid, $actor->userId, $task->version);
+        return self::fragment($html, $seen);
+    }
+
+    /**
+     * A panel the list loads under a task. X-Task-Fragment tells it apart from the login page an
+     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, so the
+     * list keeps the task New.
+     */
+    private static function fragment(string $html, bool $seen): Response
+    {
+        $headers = ['Content-Type' => 'text/html; charset=utf-8', 'X-Task-Fragment' => '1'];
+        if (!$seen) {
+            $headers['X-Task-Seen'] = '0';
         }
-        return new Response($html, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
+        return new Response($html, Response::HTTP_OK, $headers);
     }
 
     /**
@@ -444,28 +455,38 @@ final readonly class TaskListController
     /**
      * Notes that the user has seen a task, after a change they made or a panel they opened. A
      * failure here is logged, not passed on: the change is saved and the panel shown, so neither
-     * is reported as failed, and a bulk change goes on to its other tasks.
+     * is reported as failed, and a bulk change goes on to its other tasks. Returns whether it was recorded.
      */
-    private function acknowledge(string $uuid, int $userId, int $version): void
+    private function acknowledge(string $uuid, int $userId, int $version): bool
     {
         try {
             $this->list->markSeen($uuid, $userId, $version);
+            return true;
         } catch (SqlQueryException $e) {
             $this->logger->warning('Tasks: a task could not be marked as seen', ['task' => $uuid, 'exception' => $e]);
+            return false;
         }
     }
 
-    /** Marks a task the user may see as read at the version they saw, or as new again. */
+    /**
+     * Marks a task the user may see as read at the version they saw, or as new again. A write that
+     * fails (a lock wait, say) is a conflict to try again, so a batch goes on to the next task.
+     */
     private function markSeen(string $uuid, TaskActor $actor, bool $seen, ?int $version = null): TaskWriteOutcome
     {
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return TaskWriteOutcome::NotFound;
         }
-        if ($seen) {
-            $this->list->markSeen($uuid, $actor->userId, $version);
-        } else {
-            $this->list->markUnseen($uuid, $actor->userId);
+        try {
+            if ($seen) {
+                $this->list->markSeen($uuid, $actor->userId, $version);
+            } else {
+                $this->list->markUnseen($uuid, $actor->userId);
+            }
+        } catch (SqlQueryException $e) {
+            $this->logger->warning('Tasks: a task could not be marked as read or new', ['task' => $uuid, 'exception' => $e]);
+            return TaskWriteOutcome::Conflict;
         }
         return TaskWriteOutcome::Done;
     }
@@ -597,6 +618,10 @@ final readonly class TaskListController
     {
         if (trim($value) === '') {
             return null;
+        }
+        // PHP's date parsing throws a ValueError on a NUL byte rather than failing.
+        if (str_contains($value, "\0")) {
+            throw new \DomainException('A date is a date, as YYYY-MM-DD');
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($value), $this->clock->now()->getTimezone());
         if ($date === false || $date->format('Y-m-d') !== trim($value)) {
