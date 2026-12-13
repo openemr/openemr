@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -213,7 +214,7 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                             <div class="form-group clearfix">
                                 <div class="col-sm-12 text-left position-override">
                                     <?php if (!$doesExist) { ?>
-                                        <button type="button" class="btn btn-secondary btn-save" value="<?php echo xla('Register'); ?>" onclick="doregister('reg3')"><?php echo xlt('Register'); ?></button>
+                                        <input type="text" name="totp_code" class="form-control d-inline-block w-auto" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="<?php echo xla('Code from your app'); ?>" /> <button type="button" class="btn btn-secondary btn-save" value="<?php echo xla('Register'); ?>" onclick="doregister('reg3')"><?php echo xlt('Register'); ?></button>
                                         <button type="button" class="btn btn-link btn-cancel" value="<?php echo xla('Cancel'); ?>" onclick="docancel()" ><?php echo xlt('Cancel'); ?></button>
                                     <?php } else { // $doesExist ?>
                                         <button type="button" class="btn btn-link btn-back" value="<?php echo xla('Back'); ?>" onclick="docancel()" ><?php echo xlt('Back'); ?></button>
@@ -236,7 +237,15 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                             $alertMessage = null;
                             $nextLocation = "window.location.href = 'mfa_registrations.php';";
                             $totpSecret = $session->get('totpSecret');
-                            if (empty($row['count']) && $totpSecret) {
+                            // Save the key only once the app shows it was set up: a key saved
+                            // unscanned locks the user out at the next login.
+                            $codeMatches = is_string($totpSecret) && $totpSecret !== ''
+                                && (new Totp($totpSecret))->validateCode(CurrentRequest::get()->request->getString('totp_code'));
+                            $canSave = empty($row['count']) && $totpSecret;
+                            if ($canSave && !$codeMatches) {
+                                $alertMessage = xl('That code does not match. Scan the new QR code and enter the code your app shows.');
+                                $nextLocation = "window.location.href = 'mfa_totp.php?action=reg1';";
+                            } elseif ($canSave) {
                                 $cryptoGen = ServiceContainer::getCrypto();
                                 privStatement(
                                     "INSERT INTO login_mfa_registrations " .
@@ -248,6 +257,7 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                                 if ($heldForEnrollment) {
                                     // Enrolled: sign in again, this time with the new factor.
                                     MfaEnrollmentGate::release($session);
+                                    authCloseSession();
                                     $alertMessage = xl('Multi-factor authentication is set up. Sign in again with your authenticator code.');
                                     $nextLocation = 'top.location.href = ' . js_escape($logoutUrl) . ';';
                                 }

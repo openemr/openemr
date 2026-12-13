@@ -79,9 +79,17 @@ class WebLoginTotpFlowTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->forceMfaAdmin instanceof Client) {
-            $this->setForceMfa($this->forceMfaAdmin, false);
+        try {
+            if ($this->forceMfaAdmin instanceof Client) {
+                $this->setForceMfa($this->forceMfaAdmin, false);
+            }
+        } finally {
+            $this->cleanUpAdmin();
         }
+    }
+
+    private function cleanUpAdmin(): void
+    {
         $admin = $this->adminHttp;
         if ($admin instanceof Client) {
             try {
@@ -194,40 +202,79 @@ class WebLoginTotpFlowTest extends TestCase
             );
         }
 
+        // A code that does not come from the new key saves nothing: a key the
+        // user never scanned would lock them out at the next login.
+        [$secret, $reg2Body] = $this->openTotpRegistration($http);
+        $wrong = $this->postRegistration($http, $reg2Body, $this->currentCode($secret) === '000000' ? '111111' : '000000');
+        $this->assertStringContainsString(
+            'mfa_totp.php?action=reg1',
+            (string) $wrong->getBody(),
+            'A wrong code should send the user back to start registration again'
+        );
+        $stillHeld = $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php');
+        $this->assertStringContainsString(
+            '/interface/usergroup/mfa_totp.php?action=reg1',
+            $stillHeld->getHeaderLine('Location'),
+            'A wrong code should leave the user held at enrollment'
+        );
+
+        [$secret, $reg2Body] = $this->openTotpRegistration($http);
+        // From here admin may have a factor: tearDown removes it.
+        $this->adminHttp = $settings;
+        $reg3 = $this->postRegistration($http, $reg2Body, $this->currentCode($secret));
+        // js_escape() writes the URL with escaped slashes.
+        $this->assertStringContainsString(
+            'logout.php',
+            (string) $reg3->getBody(),
+            'Registering while held should send the user to sign in again with the new factor'
+        );
+
+        // The session is closed on the server too, not only by the page's script.
+        $after = $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default');
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $after->getBody(),
+            'Registering while held should end the session'
+        );
+    }
+
+    /**
+     * Open TOTP registration (reg1, then reg2 with the password) and return
+     * the new key's secret and the reg2 page.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function openTotpRegistration(Client $http): array
+    {
         $reg1 = $http->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
-        $this->assertSame(200, $reg1->getStatusCode(), 'The enrollment page should open for a held user');
+        $this->assertSame(200, $reg1->getStatusCode(), 'The enrollment page should open');
         $reg2 = $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
             'form_params' => [
-                'csrf_token_form' => $this->extractCsrfToken((string) $reg1->getBody(), 'held reg1'),
+                'csrf_token_form' => $this->extractCsrfToken((string) $reg1->getBody(), 'reg1'),
                 'action' => 'reg2',
                 'clearPass' => 'pass',
                 'error' => '',
             ],
         ]);
-        $reg2Body = (string) $reg2->getBody();
-        $this->extractPlainSecret($reg2Body);
-        // From here admin has a factor: tearDown removes it.
-        $this->adminHttp = $settings;
-        $reg3 = $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+        $body = (string) $reg2->getBody();
+        return [$this->extractPlainSecret($body), $body];
+    }
+
+    private function postRegistration(Client $http, string $reg2Body, string $code): \Psr\Http\Message\ResponseInterface
+    {
+        return $http->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
             'form_params' => [
-                'csrf_token_form' => $this->extractCsrfToken($reg2Body, 'held reg2'),
+                'csrf_token_form' => $this->extractCsrfToken($reg2Body, 'reg2'),
                 'action' => 'reg3',
                 'error' => '',
+                'totp_code' => $code,
             ],
         ]);
-        // js_escape() writes the URL with escaped slashes.
-        $this->assertStringContainsString(
-            'logout.php',
-            (string) $reg3->getBody(),
-            'Registering while held should sign the user out to sign in again with the new factor'
-        );
+    }
 
-        $after = $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php');
-        $this->assertStringNotContainsString(
-            'mfa_totp.php',
-            $after->getHeaderLine('Location'),
-            'Registering a factor should release the user from enrollment'
-        );
+    private function currentCode(string $secret): string
+    {
+        return (new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg')))->getCode($secret);
     }
 
     /**
@@ -685,15 +732,16 @@ class WebLoginTotpFlowTest extends TestCase
         $reg2Body = (string) $reg2->getBody();
         $secret = $this->extractPlainSecret($reg2Body);
 
-        // Step reg3: POST action=reg3 → server pulls totpSecret from the
-        // session (stashed during reg2) and INSERTs into
-        // login_mfa_registrations server-side.
+        // Step reg3: POST action=reg3 with a code from the new key → server
+        // pulls totpSecret from the session (stashed during reg2), checks the
+        // code against it and INSERTs into login_mfa_registrations.
         $reg2Csrf = $this->extractCsrfToken($reg2Body, 'mfa_totp.php reg2');
         $admin->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
             'form_params' => [
                 'csrf_token_form' => $reg2Csrf,
                 'action' => 'reg3',
                 'error' => '',
+                'totp_code' => $this->currentCode($secret),
             ],
         ]);
 
