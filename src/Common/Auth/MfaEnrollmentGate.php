@@ -29,9 +29,13 @@ final class MfaEnrollmentGate
     /** The page a held user is sent to, relative to the web root. */
     public const ENROLLMENT_PATH = '/interface/usergroup/mfa_totp.php?action=reg1';
 
-    public static function hold(SessionInterface $session): void
+    /**
+     * The first factor is kept because a user who signed in with Google may
+     * have no local password for enrollment to confirm.
+     */
+    public static function hold(SessionInterface $session, FirstFactor $firstFactor): void
     {
-        $session->set(self::SESSION_KEY, true);
+        $session->set(self::SESSION_KEY, $firstFactor->value);
     }
 
     public static function release(SessionInterface $session): void
@@ -45,6 +49,13 @@ final class MfaEnrollmentGate
      */
     public static function isHeld(SessionInterface $session, bool $forceMfa): bool
     {
-        return $forceMfa && $session->get(self::SESSION_KEY) === true;
+        return self::heldAfter($session, $forceMfa) instanceof FirstFactor;
+    }
+
+    /** How the held user signed in, or null when the user is not held. */
+    public static function heldAfter(SessionInterface $session, bool $forceMfa): ?FirstFactor
+    {
+        $value = $session->get(self::SESSION_KEY);
+        return $forceMfa && is_string($value) ? FirstFactor::tryFrom($value) : null;
     }
 }

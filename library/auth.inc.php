@@ -33,9 +33,11 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $incoming_site_id = '';
 $firstFactor = FirstFactor::ofLoginPost(CurrentRequest::get()->request, OEGlobalsBag::getInstance());
-// Only the page that checks the second factor (main_screen.php) may resume a
-// login held for it; every other page treats a held login as signed out.
-$pendingMfaLogin = ($resumesPendingMfaLogin ?? false) === true
+// Only the page that checks the second factor (main_screen.php) may take a first
+// factor or resume a login held for it; every other page treats a login post or
+// a held login as signed out, so no page runs without the second-factor checks.
+$checksSecondFactor = ($resumesPendingMfaLogin ?? false) === true;
+$pendingMfaLogin = $checksSecondFactor
     ? PendingMfaLogin::resumeForChallengeAnswer(CurrentRequest::get(), $session, ServiceContainer::getClock())
     : null;
 if (
@@ -54,7 +56,8 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $skipSessionExpirationCheck = true;
 } elseif (
     // This is the conditional that ensures that the submission has the required parameters to attempt a login
-    isset($_GET['auth'])
+    $checksSecondFactor
+    && isset($_GET['auth'])
     && ($_GET['auth'] == "login")
     && isset($_POST['new_login_session_management'])
     // Either normal login or google sign-in

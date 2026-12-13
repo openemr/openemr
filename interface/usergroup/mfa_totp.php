@@ -23,6 +23,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -38,7 +39,11 @@ $user_name = getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 // A held user has the page on its own, with no tab shell to return to (so no
 // top.restoreSession() either): Cancel and a finished registration sign them out.
-$heldForEnrollment = MfaEnrollmentGate::isHeld($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'));
+$heldAfter = MfaEnrollmentGate::heldAfter($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'));
+$heldForEnrollment = $heldAfter instanceof FirstFactor;
+// A user held after a Google sign-in may have no local password, so enrollment
+// does not ask for one; the session itself is minutes old.
+$confirmsPassword = $heldAfter !== FirstFactor::GoogleSignIn;
 $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
 
 ?>
@@ -118,7 +123,7 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                             ?>
                             <div>
                                 <fieldset>
-                                    <legend><?php echo xlt('Provide Password for') . " " . text($user_full_name); ?></legend>
+                                    <legend><?php echo ($confirmsPassword ? xlt('Provide Password for') : xlt('Set Up Multi-Factor Authentication for')) . " " . text($user_full_name); ?></legend>
                                     <div class="row">
                                         <div class="col-sm-12">
                                             <?php if ($error == "auth") { ?>
@@ -126,9 +131,9 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                                                     <?php echo xlt('Invalid password'); ?>
                                                 </div>
                                             <?php } ?>
-                                            <p><?php echo xlt('In order to register your device, please provide your OpenEMR login password'); ?></p>
+                                            <p><?php echo $confirmsPassword ? xlt('In order to register your device, please provide your OpenEMR login password') : xlt('Your organization requires multi-factor authentication. Select Submit to register an authenticator app.'); ?></p>
                                             <div class="col-sm-4 offset-sm-4">
-                                                <input type="password" class="form-control" id="clearPass" name="clearPass" placeholder="<?php echo xla('Password'); ?>:" >
+                                                <input type="<?php echo $confirmsPassword ? 'password' : 'hidden'; ?>" class="form-control" id="clearPass" name="clearPass" placeholder="<?php echo xla('Password'); ?>:" >
                                             </div>
                                         </div>
                                     </div>
@@ -146,7 +151,7 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
                             // Redirect back to step 1 if user password is incorrect
-                            if (!(new AuthUtils())->confirmPassword($session->get('authUser'), $_POST['clearPass'])) {
+                            if ($confirmsPassword && !(new AuthUtils())->confirmPassword($session->get('authUser'), $_POST['clearPass'])) {
                                 header("Location: mfa_totp.php?action=reg1&error=auth");
                                 exit();
                             }
@@ -271,8 +276,7 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
                         }
                         ?>
 
-                        <input type='hidden' name='action' value='' />
-                        <input type='hidden' name='error' value='' />
+                        <input type='hidden' name='action' value='' /><input type='hidden' name='error' value='' />
                     </form>
                 </div>
             </div>

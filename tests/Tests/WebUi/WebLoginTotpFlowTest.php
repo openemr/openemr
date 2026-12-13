@@ -501,6 +501,30 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     /**
+     * Only main_screen.php takes a first factor. A password posted to any
+     * other page with auth=login must not sign that request in, or the page
+     * would run without the second-factor challenge (and without the
+     * force_mfa enrollment hold).
+     */
+    #[Test]
+    public function testLoginPostToAnotherPageIsNotSignedIn(): void
+    {
+        $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $resp = $http->post($this->baseUrl . '/interface/main/about_page.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $body = (string) $resp->getBody();
+        $this->assertStringContainsString('login_screen', $body, 'A login posted to another page should get the login screen');
+        $this->assertStringNotContainsString('About OpenEMR', $body, 'A login posted to another page must not render it');
+    }
+
+    /**
      * A new first factor replaces the held login, so an answer from the
      * earlier challenge page must not be checked against the new one.
      */

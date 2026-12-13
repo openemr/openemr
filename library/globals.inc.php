@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * This program sets the global variables.
  *
  * @package   OpenEMR
