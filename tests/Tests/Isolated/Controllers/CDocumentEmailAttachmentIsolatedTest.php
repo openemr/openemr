@@ -66,6 +66,14 @@ final class CDocumentEmailAttachmentIsolatedTest extends TestCase
         self::assertNull($this->resolveMethod->invoke($this->controller, $document));
     }
 
+    public function testResolveEmailAttachmentReturnsNullForNonStringData(): void
+    {
+        $document = $this->createMock(Document::class);
+        $document->method('get_data')->willReturn(null);
+
+        self::assertNull($this->resolveMethod->invoke($this->controller, $document));
+    }
+
     public function testResolveEmailAttachmentFallsBackFilenameAndMime(): void
     {
         $document = $this->createMock(Document::class);

@@ -1429,7 +1429,8 @@ class C_Document extends Controller
         // get_data() may throw (expired/deleted/decrypt failure); let that
         // propagate — emailing an unreadable document is not fail-open.
         $data = $document->get_data();
-        if ($data === false || $data === '') {
+        // Require nonempty plaintext string so document_send() never sees null.
+        if (!is_string($data) || $data === '') {
             return null;
         }
 

@@ -174,13 +174,61 @@ final class DocumentEmailAttachmentTest extends TestCase
     private function configureCouchdbFromComposeEnv(): void
     {
         $globals = OEGlobalsBag::getInstance();
-        $globals->set('couchdb_host', getenv('OPENEMR_SETTING_couchdb_host') ?: 'couchdb');
-        $globals->set('couchdb_port', getenv('OPENEMR_SETTING_couchdb_port') ?: '6984');
-        $globals->set('couchdb_user', getenv('OPENEMR_SETTING_couchdb_user') ?: 'admin');
-        $globals->set('couchdb_pass', getenv('OPENEMR_SETTING_couchdb_pass') ?: 'password');
-        $globals->set('couchdb_dbase', getenv('OPENEMR_SETTING_couchdb_dbase') ?: 'example');
-        $globals->set('couchdb_connection_ssl', true);
-        $globals->set('couchdb_ssl_allow_selfsigned', true);
+        $globals->set(
+            'couchdb_host',
+            $this->couchSetting('OPENEMR_SETTING_couchdb_host', 'couchdb_host', 'couchdb')
+        );
+        $globals->set(
+            'couchdb_port',
+            $this->couchSetting('OPENEMR_SETTING_couchdb_port', 'couchdb_port', '6984')
+        );
+        $globals->set(
+            'couchdb_user',
+            $this->couchSetting('OPENEMR_SETTING_couchdb_user', 'couchdb_user', 'admin')
+        );
+        $globals->set(
+            'couchdb_pass',
+            $this->couchSetting('OPENEMR_SETTING_couchdb_pass', 'couchdb_pass', 'password')
+        );
+        $globals->set(
+            'couchdb_dbase',
+            $this->couchSetting('OPENEMR_SETTING_couchdb_dbase', 'couchdb_dbase', 'example')
+        );
+
+        // Honor env override; otherwise preserve an existing site setting; else
+        // default to HTTPS for the easy compose stack.
+        $sslEnv = getenv('OPENEMR_SETTING_couchdb_connection_ssl');
+        if ($sslEnv !== false && $sslEnv !== '') {
+            $globals->set('couchdb_connection_ssl', filter_var($sslEnv, FILTER_VALIDATE_BOOLEAN));
+        } elseif (!$globals->has('couchdb_connection_ssl')) {
+            $globals->set('couchdb_connection_ssl', true);
+        }
+
+        $selfSignedEnv = getenv('OPENEMR_SETTING_couchdb_ssl_allow_selfsigned');
+        if ($selfSignedEnv !== false && $selfSignedEnv !== '') {
+            $globals->set('couchdb_ssl_allow_selfsigned', filter_var($selfSignedEnv, FILTER_VALIDATE_BOOLEAN));
+        } elseif (!$globals->has('couchdb_ssl_allow_selfsigned')) {
+            $globals->set('couchdb_ssl_allow_selfsigned', true);
+        }
+    }
+
+    /**
+     * Env override, else existing global, else easy-stack default.
+     */
+    private function couchSetting(string $envKey, string $globalKey, string $default): string
+    {
+        $env = getenv($envKey);
+        if ($env !== false && $env !== '') {
+            return $env;
+        }
+        $globals = OEGlobalsBag::getInstance();
+        if ($globals->has($globalKey)) {
+            $current = $globals->getString($globalKey);
+            if ($current !== '') {
+                return $current;
+            }
+        }
+        return $default;
     }
 
     /**
@@ -205,8 +253,15 @@ final class DocumentEmailAttachmentTest extends TestCase
             );
         }
         try {
-            // createDB() is idempotent enough for tests: success or "already exists".
+            // createDB() always returns true and discards the response; probe a
+            // write so a rejected/missing database skips instead of failing later.
             $couch->createDB();
+            $probeId = 'phpunit-couch-probe-' . uniqid('', true);
+            $probe = $couch->save_doc(['_id' => $probeId, 'data' => 'probe']);
+            if (!is_object($probe) || empty($probe->id) || empty($probe->rev)) {
+                self::markTestSkipped('CouchDB database is not usable for writes');
+            }
+            $couch->DeleteDoc((string) $probe->id, (string) $probe->rev);
         } catch (\Throwable $e) {
             self::markTestSkipped(
                 'CouchDB database could not be prepared: ' . $e->getMessage()

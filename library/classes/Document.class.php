@@ -1184,7 +1184,12 @@ class Document extends ORDataObject
             $couch_revid = $this->get_couch_revid();
             $couch = new CouchDB();
             $resp = $couch->retrieve_doc($couch_docid);
-            $data = $resp->data;
+            $data = $resp->data ?? null;
+            // retrieve_doc() returns decoded JSON; malformed docs can put an
+            // array/object in data. Reject before decryptFromFilesystem().
+            if (is_array($data) || is_object($data)) {
+                throw new RuntimeException('CouchDB document data is not a string');
+            }
         } else {
             $data = $this->get_content_from_filesystem();
         }
