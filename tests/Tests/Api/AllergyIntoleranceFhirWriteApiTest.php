@@ -166,4 +166,42 @@ final class AllergyIntoleranceFhirWriteApiTest extends TestCase
             'POST without patient should return 400. Body: ' . $response->getBody()->getContents()
         );
     }
+
+    public function testPostWithTextOnlyReactionCanBeReadBack(): void
+    {
+        $fixture = $this->fhirFixture;
+        $fixture['reaction'] = [
+            [
+                'manifestation' => [
+                    ['text' => 'Itchy rash'],
+                ],
+            ],
+        ];
+        $response = $this->testClient->post(self::RESOURCE_URL, $fixture);
+        $body = (string) $response->getBody()->getContents();
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode(), $body);
+        $created = json_decode($body, true);
+        $this->assertIsArray($created);
+        $uuid = $created['uuid'] ?? null;
+        $this->assertIsString($uuid);
+
+        $readResponse = $this->testClient->get(self::RESOURCE_URL . '/' . $uuid);
+        $this->assertSame(Response::HTTP_OK, $readResponse->getStatusCode());
+        $resource = json_decode((string) $readResponse->getBody()->getContents(), true);
+        $this->assertIsArray($resource);
+        $manifestation = $resource['reaction'][0]['manifestation'][0] ?? null;
+        $this->assertIsArray($manifestation);
+        $this->assertSame('Itchy rash', $manifestation['text'] ?? null);
+    }
+
+    public function testPostWithUnsupportedReactionSeverityReturnsError(): void
+    {
+        $fixture = $this->fhirFixture;
+        $fixture['reaction'][0]['severity'] = 'severe';
+
+        $response = $this->testClient->post(self::RESOURCE_URL, $fixture);
+        $body = (string) $response->getBody()->getContents();
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), $body);
+        $this->assertStringContainsString('reaction.severity', $body);
+    }
 }
