@@ -432,6 +432,6 @@ CREATE TABLE `task_template` (
 #EndIf
 
 -- Registered after every task table and column it reads, so a background run can't start the sweep before them.
-#IfNotRow background_services name Task_Sweep
+#IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
 #EndIf
