@@ -607,6 +607,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                     if ($res === true) {
                         printf('<p class="text-success">Table %s migrated to InnoDB.</p>', $t);
                     } else {
+                        $this->failureCount++;
                         printf('<p class="text-danger">Error migrating table %s to InnoDB</p>', $t);
                         error_log(sprintf('Error migrating table %s to InnoDB', errorLogEscape($t)));
                     }
@@ -698,6 +699,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         $this->echo("<p class='text-success'>Completed linking encounters to misc billing options forms.</p>\n");
                     } catch (\Throwable) {
                         QueryUtils::rollbackTransaction();
+                        $this->failureCount++;
                         $this->echo("<p class='text-danger'>Failed linking encounters to misc billing options forms.</p>\n");
                     }
                     $this->flush_echo();
@@ -1501,6 +1503,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             QueryUtils::commitTransaction();
             $committed = true;
         } catch (\Throwable $exception) {
+            $this->failureCount++;
             $this->echo("<p class='text-danger'>Care Teams v1 to v2 migration failed: " .
                 text($exception->getMessage()) . "<br />Upgrading will continue.<br /></p>\n");
             $this->flush_echo();
