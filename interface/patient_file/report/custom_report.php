@@ -239,7 +239,6 @@ function getContent()
                             $form_id_arr = [];
                             $form_dir_arr = [];
                             $last_key = '';
-                            //ksort($ar);
                             foreach ($ar as $key_search => $val_search) {
                                 if ($key_search == 'pdf' || $key_search == '') {
                                     continue;
@@ -252,13 +251,14 @@ function getContent()
                                 }
                             }
 
-                            //echo json_encode(json_encode($array_key_id));
                             if (count($form_id_arr) > 0) {
                                 $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
                                 $arr = sqlStatement($query);
                                 echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
                                 while ($res_forms_ids = sqlFetchArray($arr)) {
-                                    echo "<option value='" . attr($res_forms_ids['formdir']) . "' selected>" . text($formTitles->title($res_forms_ids['formdir'], $res_forms_ids['form_name'])) . "</option>";
+                                    $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
+                                    $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                    echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
                                 }
                                 echo "</select>";
                             }
@@ -737,7 +737,8 @@ function getContent()
                             echo $res[1] == 'newpatient'
                                 ? "<div class='text encounter'>\n"
                                 : "<div class='text encounter_form'>";
-                            echo "<h4>" . text($formTitles->title($res[1], $formres["form_name"] ?? null)) . "</h4>";
+                            $storedName = $formres['form_name'] ?? null;
+                            echo "<h4>" . text($formTitles->title($res[1], is_string($storedName) ? $storedName : null)) . "</h4>";
                             if (!empty($dateres['date'])) {
                             // show the encounter's date
                                 echo "(" . text(oeFormatSDFT(strtotime((string) $dateres["date"]))) . ") ";
