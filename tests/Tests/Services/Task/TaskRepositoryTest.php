@@ -338,10 +338,15 @@ final class TaskRepositoryTest extends TestCase
         self::assertNotNull($nora);
         $norasOwn = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $nora->uuid]);
         $other = self::QUEUE . '_away';
-        // The cleanup covers the fixture's own inserts, so one that fails partway leaves nothing behind.
+        // The cleanup removes only what this test made, so an insert that fails partway, or a row
+        // that was there before, is neither left behind nor taken away.
+        $madeQueue = false;
+        $madeMember = false;
         try {
             QueryUtils::sqlStatementThrowException("INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Away queue', 99, 1)", [$other]);
+            $madeQueue = true;
             QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$other, $this->otherUserId]);
+            $madeMember = true;
             $norasQueue = $this->task(['queue' => $other]);
             $inbox = fn(): array => array_values(array_intersect(
                 array_map(static fn($row): string => $row->uuid, $this->repository->tasks(new TaskFilter(), $this->admin, TaskAccess::everything(), $this->now, 500)->rows),
@@ -363,8 +368,12 @@ final class TaskRepositoryTest extends TestCase
             self::assertNull($this->repository->coverageOf($this->otherUserId));
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM task_coverage WHERE user_id = ?', [$this->otherUserId]);
-            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$other]);
-            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+            if ($madeMember) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ? AND user_id = ?', [$other, $this->otherUserId]);
+            }
+            if ($madeQueue) {
+                QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+            }
         }
     }
 
@@ -780,13 +789,16 @@ final class TaskRepositoryTest extends TestCase
     {
         $third = self::QUEUE . '_3';
         $fourth = self::QUEUE . '_4';
-        // The cleanup covers the fixture's own inserts, so one that fails partway leaves nothing behind.
+        // The cleanup removes only the queues this test made, and their settings, so an insert that
+        // fails partway, or a queue that was there before, is neither left behind nor taken away.
+        $made = [];
         try {
             foreach ([$third, $fourth] as $queue) {
                 QueryUtils::sqlStatementThrowException(
                     "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue', 99, 1)",
                     [$queue]
                 );
+                $made[] = $queue;
             }
             $this->repository->saveQueueSetup(new TaskQueueSetup($fourth, '', [], 4, self::QUEUE));
             $this->repository->saveQueueSetup(new TaskQueueSetup($third, '', [], 4, $fourth));
@@ -815,7 +827,7 @@ final class TaskRepositoryTest extends TestCase
                 self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
             }
         } finally {
-            foreach ([$third, $fourth] as $queue) {
+            foreach ($made as $queue) {
                 QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [$queue]);
                 QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$queue]);
             }
