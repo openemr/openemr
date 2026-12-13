@@ -528,17 +528,11 @@ final class ClaimPosting
             if (!is_array($row) || $row === []) {
                 $invoiceNumber = $claim->ourClaimId;
             } else {
-                $rowPid = self::positiveDatabaseId($row['pid'] ?? null);
-                $rowEncounter = self::positiveDatabaseId($row['encounter'] ?? null);
-                if ($rowPid === null || $rowEncounter === null) {
-                    $invoiceNumber = $claim->ourClaimId;
-                } else {
-                    $notFound = false;
-                    $encounterRow = $row;
-                    $pid = $rowPid;
-                    $encounter = $rowEncounter;
-                    $codes = InvoiceSummary::arGetInvoiceSummary($pid, $encounter, true);
-                }
+                $notFound = false;
+                $encounterRow = $row;
+                $pid = is_numeric($row['pid'] ?? null) ? (int) $row['pid'] : 0;
+                $encounter = is_numeric($row['encounter'] ?? null) ? (int) $row['encounter'] : 0;
+                $codes = InvoiceSummary::arGetInvoiceSummary($pid, $encounter, true);
             }
         }
 
@@ -564,23 +558,6 @@ final class ClaimPosting
             $ambiguous === true,
             $lineControlMismatch
         );
-    }
-
-    private static function positiveDatabaseId(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value > 0 ? $value : null;
-        }
-        if (!is_string($value) || $value === '' || !ctype_digit($value)) {
-            return null;
-        }
-
-        $digits = ltrim($value, '0');
-        if ($digits === '') {
-            return null;
-        }
-        $id = filter_var($digits, FILTER_VALIDATE_INT);
-        return is_int($id) && $id > 0 ? $id : null;
     }
 
     /**

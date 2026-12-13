@@ -57,6 +57,30 @@ class LineControlNumbersTest extends TestCase
         $this->assertTrue(LineControlNumbers::nameAnotherClaim([$own, $otherEncounter], self::PID, self::ENC));
     }
 
+    public function testANumberFromOneTo999IsTakenForTheLineCounterAndDecidesNothing(): void
+    {
+        // Another patient's charge with a three-digit id: the one this site has, or one made for the test.
+        $low = QueryUtils::fetchSingleValue(
+            'SELECT id FROM billing WHERE id BETWEEN 1 AND 999 AND pid != ? ORDER BY id LIMIT 1',
+            'id',
+            [self::PID]
+        );
+        if (!is_numeric($low)) {
+            $low = $this->addCharge(self::OTHER_PID, self::ENC, true, 999);
+        }
+
+        $lowCandidates = LineControlNumbers::fromEra([
+            'line_control_numbers' => [(string) $low, '1', '2', '0999'],
+        ]);
+        $this->assertFalse(LineControlNumbers::nameAnotherClaim($lowCandidates, self::PID, self::ENC));
+
+        $high = $this->addCharge(self::OTHER_PID, self::ENC, true, 1000 + self::FIRST_CHARGE);
+        $highCandidates = LineControlNumbers::fromEra([
+            'line_control_numbers' => [(string) $low, (string) $high],
+        ]);
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim($highCandidates, self::PID, self::ENC));
+    }
+
     public function testCandidateListDropsLineCountersAndKeepsIdsAbove999(): void
     {
         $high = $this->addCharge(self::OTHER_PID, self::ENC, true, 1000 + self::FIRST_CHARGE);
@@ -82,8 +106,8 @@ class LineControlNumbersTest extends TestCase
         $id ??= self::FIRST_CHARGE + $this->charges++;
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
-            . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, ?, 100.00, 1, '')",
+                . "encounter, code_text, billed, activity, fee, units, modifier) "
+                . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, ?, 100.00, 1, '')",
             [$id, $pid, $encounter, $active ? 1 : 0]
         );
         return $id;

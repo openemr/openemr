@@ -23,21 +23,7 @@ final class LineControlNumbers
     /** LX01, the 837's line counter, is at most three digits. */
     private const HIGHEST_LINE_COUNTER = 999;
 
-    /**
-     * Normalize an ERA REF*6R candidate that can name a billing row, excluding LX01 counters.
-     */
-    public static function normalize(mixed $number): ?int
-    {
-        if (!is_string($number) || $number === '' || !ctype_digit($number)) {
-            return null;
-        }
-        $number = ltrim($number, '0');
-        if ($number === '') {
-            return null;
-        }
-        $integer = filter_var($number, FILTER_VALIDATE_INT);
-        return is_int($integer) && $integer > self::HIGHEST_LINE_COUNTER ? $integer : null;
-    }
+
 
     /**
      * The normalized billing-id candidates above 999 from parsed ERA data or a caller's list.
@@ -70,7 +56,27 @@ final class LineControlNumbers
     }
 
     /**
-     * Whether any candidate is a charge of another patient or encounter than the one the claim id named.
+     * Normalize an ERA REF*6R candidate that can name a billing row, excluding LX01 counters.
+     */
+    public static function normalize(mixed $number): ?int
+    {
+        if (!is_string($number) || $number === '' || !ctype_digit($number)) {
+            return null;
+        }
+        $number = ltrim($number, '0');
+        if ($number === '') {
+            return null;
+        }
+        $integer = filter_var($number, FILTER_VALIDATE_INT);
+        return is_int($integer) && $integer > self::HIGHEST_LINE_COUNTER ? $integer : null;
+    }
+
+    /**
+     * Whether any of the numbers is a charge of another patient or encounter than the one
+     * the claim id named. Numbers that are not charges here decide nothing: a payer may
+     * return its own. Neither do the numbers 1 to 999: for a claim sent without line control
+     * numbers (before OpenEMR sent them, or on paper) a payer may return the claim's line
+     * counter, LX01, which runs from 1 and is some early patient's billing.id.
      *
      * @param list<int> $lineControlNumbers normalized billing-id candidates above 999
      */
