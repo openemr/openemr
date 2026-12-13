@@ -19,8 +19,8 @@ declare(strict_types=1);
 require_once("../../globals.php");
 
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -37,8 +37,16 @@ if ($requestPid > 0) {
     // Switching to another patient or encounter needs a CSRF token in the link.
     // A missing or zero encounter stops below before anything is written.
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $request->query->getInt('encounter') ?: null);
+    // Through setPid() and setEncounter(), so the open patient tabs follow and the session
+    // never holds this patient with another patient's encounter. setPid() resets the
+    // encounter when the patient changes, so the link's is kept first.
+    $linkEncounter = isset($encounter) && is_numeric($encounter) ? (int) $encounter : 0;
+    PatientSessionUtil::setPid($requestPid);
     $pid = $requestPid;
-    SessionUtil::setSession('pid', $pid);
+    if ($linkEncounter > 0) {
+        EncounterSessionUtil::setEncounter((string) $linkEncounter);
+        $encounter = $linkEncounter;
+    }
 } else {
     $pid = $session->get('pid');
 }
@@ -101,7 +109,8 @@ if (!empty($erow['form_id']) && ($erow['form_id'] > '0')) {
     // forms table.  view.php reads $encounter from the session (via
     // globals.php) and compares it to the stored encounter; a mismatch
     // returns 404 "Form not found".
-    SessionUtil::setSession('encounter', $encounter);
+    // $encounter was checked to be a positive number above.
+    EncounterSessionUtil::setEncounter(is_numeric($encounter) ? (string) (int) $encounter : '');
 }
 
     formHeader("Redirecting....");

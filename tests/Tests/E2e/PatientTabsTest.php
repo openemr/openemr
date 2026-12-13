@@ -288,6 +288,119 @@ class PatientTabsTest extends PantherTestCase
         }
     }
 
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testTheMiscBillingFormSavesToItsOwnPatientAndEncounter(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+            $firstEncounter = $this->insertEncounter($first);
+            $secondEncounter = $this->insertEncounter($second);
+            $this->openPatient($first);
+            $this->fetchStatus('/interface/patient_file/summary/demographics.php', ['set_pid' => $first, 'set_encounterid' => $firstEncounter]);
+
+            // The billing report opens the form for the second patient's claim, and it is
+            // left without saving; the user goes back to the first patient's encounter.
+            $form = $this->fetchText('/interface/forms/misc_billing_options/new.php', ['isBilling' => 1, 'pid' => $second, 'enc' => $secondEncounter]);
+            $this->assertStringContainsString('save.php?id=0&amp;bill_pid=' . $second . '&amp;bill_encounter=' . $secondEncounter . "'", $form, "The form carries its claim's patient and encounter");
+            $this->assertSame($second, $this->sessionPid());
+            $this->fetchStatus('/interface/patient_file/summary/demographics.php', ['set_pid' => $first, 'set_encounterid' => $firstEncounter]);
+            $this->assertSame($first, $this->sessionPid());
+            $this->assertSame($firstEncounter, $this->sessionValue('encounter'));
+
+            // The first patient's own form saves to the first patient's encounter.
+            $this->assertSame(200, $this->postStatus('/interface/forms/misc_billing_options/save.php', ['comments' => 'e2e first']));
+            $this->assertSame([[$first, $firstEncounter]], $this->miscBillingRows('e2e first'), "A form left open from the billing report must not take the first patient's save");
+
+            // The billing report's form saves to its claim, whichever patient is shown.
+            $this->assertSame(200, $this->postStatus('/interface/forms/misc_billing_options/save.php?' . http_build_query(['bill_pid' => $second, 'bill_encounter' => $secondEncounter]), ['comments' => 'e2e second']));
+            $this->assertSame([[$second, $secondEncounter]], $this->miscBillingRows('e2e second'));
+            $this->assertSame($first, $this->sessionPid(), 'Saving the claim does not change the shown patient');
+
+            // A claim pair that does not belong together is refused.
+            $this->assertSame(403, $this->postStatus('/interface/forms/misc_billing_options/save.php?' . http_build_query(['bill_pid' => $first, 'bill_encounter' => $secondEncounter]), ['comments' => 'e2e mixed']));
+            $this->assertSame([], $this->miscBillingRows('e2e mixed'));
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    private function insertEncounter(int $pid): int
+    {
+        $encounter = $this->toInt(QueryUtils::fetchSingleValue('SELECT COALESCE(MAX(encounter), 0) + 1 AS encounter FROM form_encounter', 'encounter'));
+        QueryUtils::sqlInsert('INSERT INTO form_encounter (pid, encounter, date) VALUES (?, ?, NOW())', [$pid, $encounter]);
+        return $encounter;
+    }
+
+    /**
+     * The status of a GET from the main window (no patient tab), with the CSRF token a link carries.
+     *
+     * @param array<string, int|string> $query
+     */
+    private function fetchStatus(string $path, array $query): int
+    {
+        $status = $this->client->executeAsyncScript(
+            <<<'JS_WRAP'
+            const done = arguments[arguments.length - 1];
+            const query = new URLSearchParams(arguments[1]);
+            query.set('csrf_token_form', csrf_token_js);
+            fetch(webroot_url + arguments[0] + '?' + query).then((r) => done(r.status), (e) => done(String(e)));
+            JS_WRAP,
+            [$path, $query]
+        );
+        return $this->toInt($status);
+    }
+
+    /**
+     * The page a GET from the main window (no patient tab) returns, with the CSRF token a link carries.
+     *
+     * @param array<string, int|string> $query
+     */
+    private function fetchText(string $path, array $query): string
+    {
+        $text = $this->client->executeAsyncScript(
+            <<<'JS_WRAP'
+            const done = arguments[arguments.length - 1];
+            const query = new URLSearchParams(arguments[1]);
+            query.set('csrf_token_form', csrf_token_js);
+            fetch(webroot_url + arguments[0] + '?' + query).then((r) => r.text()).then(done, (e) => done(String(e)));
+            JS_WRAP,
+            [$path, $query]
+        );
+        return $this->toStringValue($text);
+    }
+
+    /**
+     * The status of a form post from the main window (no patient tab).
+     *
+     * @param array<string, int|string> $fields
+     */
+    private function postStatus(string $path, array $fields): int
+    {
+        $status = $this->client->executeAsyncScript(
+            <<<'JS_WRAP'
+            const done = arguments[arguments.length - 1];
+            const body = new URLSearchParams(arguments[1]);
+            body.set('csrf_token_form', csrf_token_js);
+            fetch(webroot_url + arguments[0], {method: 'POST', body: body}).then((r) => done(r.status), (e) => done(String(e)));
+            JS_WRAP,
+            [$path, $fields]
+        );
+        return $this->toInt($status);
+    }
+
+    /**
+     * @return list<array{int, int}> pid and encounter of each misc billing form with $comments
+     */
+    private function miscBillingRows(string $comments): array
+    {
+        $rows = QueryUtils::fetchRecords('SELECT pid, encounter FROM form_misc_billing_options WHERE comments = ? ORDER BY id', [$comments]);
+        return array_map(fn(array $row): array => [$this->toInt($row['pid'] ?? null), $this->toInt($row['encounter'] ?? null)], $rows);
+    }
+
     /**
      * A session value the rest of OpenEMR acts on: 'pid' or 'encounter' (0 when none).
      */
@@ -461,6 +574,8 @@ class PatientTabsTest extends PantherTestCase
             }
             $this->maxOpenSaved = false;
         }
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pubpid = ?', [self::FIXTURE_MARKER]);
     }

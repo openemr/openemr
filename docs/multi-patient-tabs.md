@@ -74,7 +74,10 @@ patient_tabs = {
   existing `set_pid` / `set_encounterid` flows keep working. A new pid makes
   that patient's tab active, or opens a new tab for it; at the max the change
   is refused (limit modal) and nothing changes. A tab is never repointed to
-  another patient. A new encounter goes to the active tab.
+  another patient. A new encounter goes to the active tab, in the same
+  session write as the session's encounter, and only while the session's
+  patient is still the request's (`PatientTabService::setMainEncounter()`);
+  another patient's encounter is refused too.
 - Read-modify-write of the registry happens inside the reopened (locked)
   session, so two requests can't drop each other's change.
 
@@ -320,7 +323,9 @@ Run with `openemr-cmd worktree exec feat-multi-patient-tabs <cmd>`.
   patient's page; a hidden page's request is refused and marked; the limit
   from the tab bar and from a link inside a page (which steps back); a dialog
   left open across a switch is refused; a hidden page's form post shows
-  "Not saved". The rest of the E2E suite passes with the patient row (after
+  "Not saved"; a link back to an open patient restores their encounter; the
+  misc billing form saves to its own patient and encounter, never to a claim
+  left open from the billing report. The rest of the E2E suite passes with the patient row (after
   the `ACTIVE_TAB` XPath fix).
 - **Not automated** (checked by hand with Selenium scripts in the worktree's
   `tmp/`): the window lock between two windows, the reload keys (Chrome under
@@ -870,6 +875,76 @@ What can still go wrong afterwards is a handler that takes its patient from
 somewhere other than the request's patient; the checks in 2 and the
 detection in 3 are aimed at that.
 
+### 5. The session's pid/encounter plumbing
+
+"The current patient" is kept in several copies: the patient tab list, the
+session's `pid`/`encounter`, the globals `$pid`/`$encounter`, and
+`OEGlobalsBag`'s `pid`/`encounter`. Brady, 2026-12-13: fix the places that
+let these drift apart now, and refactor the rest with the page stamps.
+
+Fixed (2026-12-13, with tests):
+
+1. **`setEncounter()` could give one patient's encounter to another.** It
+   wrote the session's encounter, then in a second session write gave it to
+   whichever tab was active by then, without checking the patient. A switch
+   landing in between left Phil's tab and the session with Wanda's
+   encounter. Now `PatientTabService::setMainEncounter()` does both in one
+   write, only while the session's patient is still the request's (else
+   `PatientChangedDuringRequest`: the request gets the "belongs to another
+   open patient" refusal, `PatientTabGuard::refusedTab()`), and refuses an
+   encounter that `form_encounter` gives to another patient
+   (`EncounterNotForPatient`, 403). A number that is no encounter (0, or the
+   date `setEncounter(0)` falls back to) is kept as before. Isolated tests in
+   `PatientTabServiceTest`. The link paths (`demographics.php`,
+   `encounter_top.php`) already refused a mismatched pair through
+   `EncounterSensitivityGuard::mayOpen()`; this covers the callers that do
+   not check first (eye_mag, gad7, telehealth, new encounter save) and the
+   mid-request switch.
+2. **Direct writes of the session's pid/encounter went around the tabs.**
+   `interface/forms/eye_mag/new.php` and the fax/SMS module's
+   `AppDispatch::openRequestedPatient()` set the session's `pid` directly
+   (the session's patient then differed from the active tab, so a request
+   tagged with the active tab acted on another patient); now `setPid()`.
+   `demographics.php` (link encounter), `gad7/save.php` and eye_mag set the
+   encounter directly (the tab kept an old one and brought it back on the
+   next switch); now `setEncounter()`.
+3. **The misc billing form kept its claim in session keys** (`billpid`,
+   `billencounter`), set when the billing report opened the form and
+   cleared only by a save. A form left unsaved made a later save of another
+   patient's misc billing form go to the claim's patient and encounter
+   (older than this PR; several open patients made it likelier). Now the
+   claim's patient and encounter go with the form, in its address
+   (`bill_pid`, `bill_encounter`), and the save checks them as opening it did: the
+   encounter is the patient's, the patient check (`ViewEvent`), and the
+   encounter's sensitivity. An existing form must also be that patient's
+   and encounter's. E2E test in `PatientTabsTest` (fails with the old code:
+   the first patient's save went to the stale claim).
+
+Planned with the page stamps:
+
+4. **The tab list as the single source.** Only `PatientTabService` writes
+   the session's `pid`/`encounter`, in the same write as the tab list. A
+   custom PHPStan rule refuses direct session writes of `pid`/`encounter`
+   elsewhere, and `globals.php` checks at the start of each request that
+   the session's pid/encounter equal the active tab's; a mismatch is logged
+   and refused.
+5. **One patient for the whole request.** A read-only `PatientContext`
+   (pid, encounter, patient tab), built once in `globals.php` after the
+   guard; `$pid`, `$encounter`, `OEGlobalsBag` and
+   `PatientSessionUtil::getPid()` read it. Today `getPid()` reads the session
+   object, which sees fresh data after any session write in the request, so
+   a handler can start on one patient and finish on another. Also where
+   hidden-tab autosave sets its patient, and where the database write check
+   reads the request's patient.
+6. **Per-patient state belongs to the tab**, the form, or a key by pid, not
+   to a plain session key every open patient shares (`billpid` above;
+   `therapy_group`, `alert_notify_pid`). Cleaned up as the database write
+   check's log turns them up.
+
+The session write itself is locked against two requests at once (file
+sessions, and `LockingRedisSessionHandler`); the other Redis session path
+still needs checking for the same.
+
 ### Order
 
 1. Page stamps, checked by the server (replaces the browser's tab IDs);
@@ -878,6 +953,9 @@ detection in 3 are aimed at that.
 3. The database write check, log-only.
 4. Hidden-tab autosave for the first marked endpoints.
 5. The database write check enforced, once the log from 3 is empty.
+
+The plumbing refactors (4 and 5 of "The session's pid/encounter plumbing")
+go with step 1; 6 goes with step 3's log.
 
 1, 2 and 4 are the hidden-tab saving phase planned for this PR. 5 depends
 on how many legacy pages the log turns up.

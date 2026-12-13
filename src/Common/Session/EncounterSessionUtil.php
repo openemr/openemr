@@ -14,8 +14,14 @@
 
 namespace OpenEMR\Common\Session;
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\FormService;
+use OpenEMR\Tabs\PatientTabs\EncounterNotForPatient;
+use OpenEMR\Tabs\PatientTabs\PatientChangedDuringRequest;
+use OpenEMR\Tabs\PatientTabs\PatientTabGuard;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 class EncounterSessionUtil
@@ -53,10 +59,28 @@ class EncounterSessionUtil
                 : 0;
         }
 
-        SessionUtil::setSession('encounter', $enc);
+        // The session's encounter and the active patient tab's are written together, and only
+        // while the session's patient is still this request's: a patient switch made while the
+        // request ran, or another patient's encounter, is refused instead of mixing patients.
+        $requestPid = is_numeric($pid) ? (int) $pid : 0;
+        $patientChanged = false;
+        try {
+            PatientTabService::forCurrentSite()->setMainEncounter($requestPid, $enc);
+        } catch (EncounterNotForPatient) {
+            AccessDeniedHelper::deny('setEncounter: the encounter belongs to another patient');
+        } catch (PatientChangedDuringRequest) {
+            $patientChanged = true;
+        }
+        if ($patientChanged) {
+            $request = CurrentRequest::get();
+            (new PatientTabGuard(ServiceContainer::getTwig()))->refusedTab(
+                $request,
+                PatientTabGuard::requestTab($request) ?? '',
+                xl('This page belongs to another open patient. Switch to that patient to continue.'),
+            )->send();
+            exit;
+        }
         $encounter = $enc;
-        // Keep the open patient tabs in step with the main encounter.
-        PatientTabService::forCurrentSite()->followMainEncounter((int) $enc);
 
         // returns 1 on successful global set, or 0 if there was no
         // current encounter, signifying that the interface should load

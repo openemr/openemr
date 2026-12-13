@@ -81,10 +81,28 @@ final readonly class PatientTabGuard
             $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => '', 'windowNotInUse' => true]);
             return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
         }
-        $tab = self::named($request, self::TAB_HEADER, self::TAB_FIELD);
+        $tab = self::requestTab($request);
         if ($tab === null || $tab === $tabs->activeId) {
             return null;
         }
+        return $this->refusedTab($request, $tab, $otherTabMessage);
+    }
+
+    /**
+     * The patient tab a request names, or null when it names none.
+     */
+    public static function requestTab(Request $request): ?string
+    {
+        return self::named($request, self::TAB_HEADER, self::TAB_FIELD);
+    }
+
+    /**
+     * The refusal of a request that belongs to another patient than the one shown: JSON for a
+     * script request, the "Not saved" page for a page load. $tab ('' when the request named
+     * none) gets the "not saved" mark.
+     */
+    public function refusedTab(Request $request, string $tab, string $otherTabMessage): Response
+    {
         $headers = [self::REFUSED_TAB_HEADER => $tab];
         if (self::isScriptRequest($request)) {
             return new JsonResponse(['error' => 'patient_tab_inactive', 'message' => $otherTabMessage], Response::HTTP_CONFLICT, $headers);

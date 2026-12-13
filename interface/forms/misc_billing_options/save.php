@@ -19,13 +19,16 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -38,10 +41,23 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-// From billing manager so do stuff
-if ($session->has('billencounter')) {
-    $pid = $session->get('billpid');
-    $encounter = $session->get('billencounter');
+// Opened from the billing report: the claim's patient and encounter come with the form's
+// address (new.php), so a form left open for one patient never saves to another. They get the
+// checks new.php made when it opened them.
+$request = CurrentRequest::get();
+$billPid = $request->query->getInt('bill_pid');
+$billEncounter = $request->query->getInt('bill_encounter');
+$fromBilling = $billPid > 0 && $billEncounter > 0;
+if ($fromBilling) {
+    if (PatientTabService::encounterPatientFromDatabase($billEncounter) !== $billPid) {
+        AccessDeniedHelper::deny('misc_billing_options save: the encounter is not the patient\'s');
+    }
+    if (!PatientTabService::mayViewByEvent($billPid)) {
+        AccessDeniedHelper::deny('misc_billing_options save: the patient check refused this patient');
+    }
+    (new EncounterSensitivityGuard())->requireMayOpen($billPid, $billEncounter);
+    $pid = $billPid;
+    $encounter = $billEncounter;
     echo "<script src='" . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . "'></script>";
 }
 if (!$encounter) { // comes from globals.php
@@ -63,7 +79,8 @@ if (Utilities::isDateEmpty($_POST["hospitalization_date_from"])) {
 }
 
 $id = (int)($_GET['id'] ?? '');
-EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'misc_billing_options');
+// An existing form must be this patient's and this encounter's: the save writes both.
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'misc_billing_options', $pid, $encounter);
 
 $sets = "pid = ?,
     groupname = ?,
@@ -178,8 +195,7 @@ if (empty($id)) {
     );
 }
 
-if ($session->has('billencounter')) {
-    SessionUtil::unsetSession(['billpid', 'billencounter']);
+if ($fromBilling) {
     echo "<script>dlgclose('SubmitTheScreen')</script>";
 } else {
     formHeader("Redirecting....");

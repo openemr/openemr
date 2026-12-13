@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tabs\PatientTabs;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\ViewEvent;
@@ -37,12 +38,15 @@ final readonly class PatientTabService
      * @param \Closure(): string $newId makes an unguessable tab ID
      * @param \Closure(int): bool $mayView whether the user may open this patient's chart; see
      *        mayViewByEvent(). Asked before a patient gets a tab, whichever way it is opened.
+     * @param \Closure(int): ?int $encounterPatient the patient an encounter belongs to, or null
+     *        when there is no such encounter; see encounterPatientFromDatabase()
      */
     public function __construct(
         private ClockInterface $clock,
         private int $maxOpen,
         private \Closure $newId,
         private \Closure $mayView,
+        private \Closure $encounterPatient,
     ) {
     }
 
@@ -56,7 +60,14 @@ final readonly class PatientTabService
             OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', self::DEFAULT_MAX_OPEN),
             self::newTabId(...),
             self::mayViewByEvent(...),
+            self::encounterPatientFromDatabase(...),
         );
+    }
+
+    public static function encounterPatientFromDatabase(int $encounter): ?int
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT pid FROM form_encounter WHERE encounter = ?', 'pid', [$encounter]);
+        return is_numeric($pid) ? (int) $pid : null;
     }
 
     /**
@@ -191,11 +202,39 @@ final readonly class PatientTabService
     }
 
     /**
-     * Called after the main encounter was set some other way (EncounterSessionUtil::setEncounter()).
+     * Make $encounter the session's encounter (EncounterSessionUtil::setEncounter()), for
+     * the request's patient $pid. The session's encounter and the active tab's are written in
+     * one session write, and only while the session's patient is still $pid: a patient switch
+     * that lands while the request runs makes this refuse, instead of giving one patient's
+     * encounter to another.
+     *
+     * $encounter is stored in the session as given (legacy pages pass a string); a number
+     * that is no encounter (0, or the date setEncounter() falls back to) is not checked.
+     *
+     * @throws EncounterNotForPatient the encounter is another patient's
+     * @throws PatientChangedDuringRequest the session's patient is no longer $pid
      */
-    public function followMainEncounter(int $encounter): void
+    public function setMainEncounter(int $pid, string $encounter): void
     {
-        $this->change(static fn(PatientTabSet $set): PatientTabSet => $set->followMainEncounter($encounter), false);
+        $number = is_numeric($encounter) ? (int) $encounter : 0;
+        if ($pid > 0 && $number > 0) {
+            $owner = ($this->encounterPatient)($number);
+            if ($owner !== null && $owner !== $pid) {
+                throw new EncounterNotForPatient();
+            }
+        }
+        SessionUtil::updateSession(function (SessionInterface $session) use ($pid, $encounter, $number): array {
+            $sessionPid = $session->get('pid');
+            if ((is_numeric($sessionPid) ? (int) $sessionPid : 0) !== $pid) {
+                throw new PatientChangedDuringRequest();
+            }
+            $values = ['encounter' => $encounter];
+            $set = $this->current($session);
+            if ($pid > 0 && $set->active()?->pid === $pid) {
+                $values[self::SESSION_KEY] = $set->followMainEncounter($number)->toSession();
+            }
+            return [$values, []];
+        });
     }
 
     /**

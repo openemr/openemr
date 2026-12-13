@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Tabs\PatientTabs;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Tabs\PatientTabs\EncounterNotForPatient;
+use OpenEMR\Tabs\PatientTabs\PatientChangedDuringRequest;
 use OpenEMR\Tabs\PatientTabs\PatientNotViewable;
 use OpenEMR\Tabs\PatientTabs\PatientTabLimitReached;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
@@ -34,6 +36,8 @@ class PatientTabServiceTest extends TestCase
     private int $nextId = 0;
     /** @var list<int> patients the user may not view */
     private array $hidden = [];
+    /** @var array<int, int> encounter => the patient it belongs to */
+    private array $encounters = [500 => 10, 600 => 20];
 
     protected function setUp(): void
     {
@@ -57,7 +61,7 @@ class PatientTabServiceTest extends TestCase
                 return new \DateTimeImmutable('@1000');
             }
         };
-        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true));
+        return new PatientTabService($clock, $max, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true), fn(int $encounter): ?int => $this->encounters[$encounter] ?? null);
     }
 
     public function testOpeningAPatientMakesItTheSessionPatientAndLeavesTheTherapyGroup(): void
@@ -77,7 +81,7 @@ class PatientTabServiceTest extends TestCase
     {
         $service = $this->service();
         $service->open(10);
-        $service->followMainEncounter(500);
+        $service->setMainEncounter(10, '500');
         $service->open(20);
         self::assertSame(20, $this->session->get('pid'));
 
@@ -140,7 +144,7 @@ class PatientTabServiceTest extends TestCase
     {
         $service = $this->service();
         $service->open(10);
-        $service->followMainEncounter(500);
+        $service->setMainEncounter(10, '500');
         $service->open(20);
         self::assertSame(0, $this->session->get('encounter'));
 
@@ -223,6 +227,76 @@ class PatientTabServiceTest extends TestCase
 
         self::assertSame(700, $this->session->get('encounter'));
         self::assertSame(700, $set->active()?->encounter, 'The tab takes the session encounter');
+    }
+
+    public function testSettingTheEncounterWritesTheSessionAndTheShownPatientsTab(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $service->open(20);
+        $service->activate('tab1');
+
+        $service->setMainEncounter(10, '500');
+
+        self::assertSame('500', $this->session->get('encounter'));
+        $tabs = $service->current($this->session);
+        self::assertSame(500, $tabs->find('tab1')?->encounter);
+        self::assertSame(0, $tabs->find('tab2')?->encounter);
+    }
+
+    public function testAPatientSwitchDuringTheRequestRefusesItsEncounter(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        // The request started for patient 10; the user switched to 20 while it ran.
+        $service->open(20);
+        $before = $this->session->all();
+
+        try {
+            $service->setMainEncounter(10, '500');
+            self::fail("A request for patient 10 must not set an encounter once 20 is shown");
+        } catch (PatientChangedDuringRequest) {
+        }
+        self::assertSame($before, $this->session->all(), 'Neither patient gets the encounter');
+    }
+
+    public function testAnotherPatientsEncounterIsRefused(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $before = $this->session->all();
+
+        try {
+            $service->setMainEncounter(10, '600');
+            self::fail("Patient 20's encounter must not become patient 10's");
+        } catch (EncounterNotForPatient) {
+        }
+        self::assertSame($before, $this->session->all());
+    }
+
+    public function testANumberThatIsNoEncounterIsKeptAsGiven(): void
+    {
+        // setEncounter(0) falls back to today's date, which is no encounter.
+        $service = $this->service();
+        $service->open(10);
+
+        $service->setMainEncounter(10, '20261213');
+
+        self::assertSame('20261213', $this->session->get('encounter'));
+        self::assertSame(20261213, $service->current($this->session)->find('tab1')?->encounter);
+    }
+
+    public function testATherapyGroupEncounterLeavesThePatientTabsAlone(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $service->close('tab1');
+        $tabsBefore = $this->session->get(PatientTabService::SESSION_KEY);
+
+        $service->setMainEncounter(0, '600');
+
+        self::assertSame('600', $this->session->get('encounter'));
+        self::assertSame($tabsBefore, $this->session->get(PatientTabService::SESSION_KEY));
     }
 
     public function testTheWindowInUseIsKept(): void

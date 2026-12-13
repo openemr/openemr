@@ -17,7 +17,6 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -81,7 +80,8 @@ if ($_GET["mode"] == "new") {
     );
 }
 
-SessionUtil::setSession('encounter', $encounter);
+// Through setEncounter(), so the patient tab keeps it.
+EncounterSessionUtil::setEncounter((string) $encounter);
 formHeader("Redirecting....");
 formJump();
 formFooter();

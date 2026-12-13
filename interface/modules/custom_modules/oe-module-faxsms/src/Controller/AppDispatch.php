@@ -824,7 +824,8 @@ abstract class AppDispatch
             return;
         }
         PatientSessionUtil::requireCsrfForLinkSwitch($this->request, $requestPid);
-        $this->setSession('pid', $requestPid);
+        // Through setPid(), so the patient gets a patient tab like any other way of opening one.
+        PatientSessionUtil::setPid($requestPid);
     }
 
     /**

@@ -133,4 +133,21 @@ class PatientTabGuardTest extends TestCase
             json_decode((string) $refusal->getContent(), true),
         );
     }
+
+    public function testTheRequestsPatientTabIsReadFromTheHeaderOrTheForm(): void
+    {
+        self::assertSame('a', PatientTabGuard::requestTab(Request::create('/x', 'POST', server: ['HTTP_X_OPENEMR_PATIENT_TAB' => 'a'])));
+        self::assertSame('b', PatientTabGuard::requestTab(Request::create('/x', 'POST', ['oe_patient_tab' => 'b'])));
+        self::assertNull(PatientTabGuard::requestTab(Request::create('/x', 'POST')));
+    }
+
+    public function testARefusalForARequestNamingNoTabMarksNone(): void
+    {
+        // setEncounter() refusing a page load after a patient switch, from a page with no tag.
+        $refusal = self::guard()->refusedTab(Request::create('/x', 'GET'), '', 'other tab');
+
+        self::assertSame(409, $refusal->getStatusCode());
+        self::assertSame('not saved ', $refusal->getContent());
+        self::assertSame('', $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER));
+    }
 }

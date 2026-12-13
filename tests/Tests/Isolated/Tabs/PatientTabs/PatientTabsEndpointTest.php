@@ -66,7 +66,7 @@ class PatientTabsEndpointTest extends TestCase
                 return new \DateTimeImmutable('@1000');
             }
         };
-        $service = new PatientTabService($clock, self::MAX, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true));
+        $service = new PatientTabService($clock, self::MAX, fn(): string => 'tab' . ++$this->nextId, fn(int $pid): bool => !in_array($pid, $this->hidden, true), static fn(int $encounter): ?int => null);
         $response = (new PatientTabsEndpoint($service, self::MAX, $this->lookUp(...)))->respond(Request::create('/x', 'POST', $fields), $this->session);
         $body = json_decode((string) $response->getContent(), true);
         self::assertIsArray($body);
@@ -222,7 +222,7 @@ class PatientTabsEndpointTest extends TestCase
                 return new \DateTimeImmutable('@1000');
             }
         };
-        $endpoint = new PatientTabsEndpoint(new PatientTabService($clock, self::MAX, fn(): string => 'x', static fn(int $pid): bool => true), self::MAX, static fn(array $pids): array => []);
+        $endpoint = new PatientTabsEndpoint(new PatientTabService($clock, self::MAX, fn(): string => 'x', static fn(int $pid): bool => true, static fn(int $encounter): ?int => null), self::MAX, static fn(array $pids): array => []);
 
         $body = json_decode((string) $endpoint->respond(Request::create('/x', 'POST', ['action' => 'list']), $this->session)->getContent(), true);
 
