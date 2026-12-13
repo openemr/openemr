@@ -80,6 +80,71 @@ class FhirAllergyIntoleranceServiceCrudTest extends TestCase
         $dataResult = $this->firstDataRow($processingResult);
         $this->assertArrayHasKey('uuid', $dataResult);
         $this->assertIsString($dataResult['uuid']);
+
+        $readBackResult = $this->fhirAllergyIntoleranceService->getOne($dataResult['uuid']);
+        $this->assertTrue($readBackResult->isValid(), 'Read-back should succeed');
+        $readBackData = $readBackResult->getData();
+        $this->assertIsArray($readBackData);
+        $this->assertArrayHasKey(0, $readBackData);
+        $serialized = json_decode((string) json_encode($readBackData[0]), true);
+        $this->assertIsArray($serialized);
+        $this->assertSame(
+            'test-fixture allergy intolerance for penicillin',
+            $serialized['note'][0]['text'] ?? null
+        );
+        $this->assertSame(
+            '247472004',
+            $serialized['reaction'][0]['manifestation'][0]['coding'][0]['code'] ?? null
+        );
+        $this->assertSame(
+            'http://snomed.info/sct',
+            $serialized['reaction'][0]['manifestation'][0]['coding'][0]['system'] ?? null
+        );
+    }
+
+    #[Test]
+    public function testInsertRejectsUnsupportedReactionSeverity(): void
+    {
+        $fixture = (array) $this->fixtureManager->getSingleFhirAllergyIntoleranceFixture();
+        $fixture['patient'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['reaction'][0]['severity'] = 'severe';
+
+        $result = $this->fhirAllergyIntoleranceService->insert(new FHIRAllergyIntolerance($fixture));
+
+        $this->assertFalse($result->isValid());
+        $this->assertArrayHasKey('reaction.severity', $result->getValidationMessages());
+        $this->assertSame([], $result->getData());
+    }
+
+    #[Test]
+    public function testInsertWithTextOnlyReactionCanBeReadBack(): void
+    {
+        $fixture = (array) $this->fixtureManager->getSingleFhirAllergyIntoleranceFixture();
+        $fixture['patient'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['reaction'] = [
+            [
+                'manifestation' => [
+                    ['text' => 'Itchy rash'],
+                ],
+            ],
+        ];
+        $insertResult = $this->fhirAllergyIntoleranceService->insert(new FHIRAllergyIntolerance($fixture));
+        $this->assertTrue($insertResult->isValid(), 'Insert should succeed');
+        $insertedRow = $this->firstDataRow($insertResult);
+        $uuid = $insertedRow['uuid'] ?? null;
+        $this->assertIsString($uuid);
+
+        $readBackResult = $this->fhirAllergyIntoleranceService->getOne($uuid);
+        $this->assertTrue($readBackResult->isValid(), 'Read-back should succeed');
+        $readBackData = $readBackResult->getData();
+        $this->assertIsArray($readBackData);
+        $this->assertArrayHasKey(0, $readBackData);
+        $serialized = json_decode((string) json_encode($readBackData[0]), true);
+        $this->assertIsArray($serialized);
+        $this->assertSame(
+            'Itchy rash',
+            $serialized['reaction'][0]['manifestation'][0]['text'] ?? null
+        );
     }
 
     #[Test]
