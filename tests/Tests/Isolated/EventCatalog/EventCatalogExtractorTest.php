@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\EventCatalog;
 
+use OpenEMR\EventCatalog\DispatchSite;
 use OpenEMR\EventCatalog\EventCatalog;
 use OpenEMR\EventCatalog\EventCatalogExtractor;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -249,6 +250,36 @@ final class EventCatalogExtractorTest extends TestCase
         self::assertSame('src/Service/Notifier.php', $catalog->dispatches[0]->site->file);
         self::assertSame('Acme\Events\WidgetSavedEvent', $catalog->dispatches[0]->eventClass);
         self::assertSame('Acme\Events\WidgetSavedEvent::EVENT_HANDLE', $catalog->dispatches[0]->name?->constantKey());
+    }
+
+    /**
+     * `new Foo()` and `new self()` give the exact class; `new static()` and a parameter type
+     * give only a bound, since a subclass can be what arrives.
+     */
+    public function testRecordsWhetherTheDispatchedClassIsExact(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Events/Fire.php' => <<<'PHP'
+                <?php
+                namespace Acme\Events;
+
+                class FireEvent extends WidgetSavedEvent
+                {
+                    public function fire($dispatcher, WidgetSavedEvent $given): void
+                    {
+                        $dispatcher->dispatch(new WidgetSavedEvent(1), 'a');
+                        $dispatcher->dispatch(new self(2), 'b');
+                        $made = new static(3);
+                        $dispatcher->dispatch($made, 'c');
+                        $dispatcher->dispatch($given, 'd');
+                    }
+                }
+                PHP,
+        ]);
+
+        $exact = array_map(static fn(DispatchSite $dispatch): bool => $dispatch->exactClass, $catalog->dispatches);
+        self::assertSame([true, true, false, false], $exact);
     }
 
     /**

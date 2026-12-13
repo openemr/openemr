@@ -201,7 +201,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
         $exact = false;
         if ($node->expr instanceof Expr\New_) {
             $class = $this->classOf($node->expr);
-            $exact = true;
+            $exact = $this->isExact($node->expr);
         } elseif (
             ($node->expr instanceof Expr\MethodCall || $node->expr instanceof Expr\NullsafeMethodCall)
             && $node->expr->name instanceof Node\Identifier
@@ -503,7 +503,8 @@ final class CatalogVisitor extends NodeVisitorAbstract
     private function isExact(Expr $expr): bool
     {
         if ($expr instanceof Expr\New_) {
-            return $expr->class instanceof Node\Name;
+            // `new static()` builds whichever subclass the method was called on.
+            return $expr->class instanceof Node\Name && $expr->class->toLowerString() !== 'static';
         }
         if ($expr instanceof Expr\Variable && is_string($expr->name)) {
             return $this->variables[$expr->name][1] ?? false;
