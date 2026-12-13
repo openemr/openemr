@@ -19,23 +19,13 @@
     <title>{{ 'Not saved'|xlt }}</title>
     {{ setupHeader() }}
 </head>
-<body class="body_top">
+<body class="body_top" data-patient-tab-refusal="not-saved" data-patient-tab="{{ patientTab|attr }}">
     <div class="container mt-4">
         <p class="h5">{{ 'Not saved'|xlt }}</p>
         <p>{{ 'This was sent while another patient was shown, so it was stopped and nothing was saved. Go back and save it again.'|xlt }}</p>
-        <button type="button" class="btn btn-secondary" id="patient-tab-not-saved-back">{{ 'Go Back'|xlt }}</button>
+        <button type="button" class="btn btn-secondary" data-patient-tab-back>{{ 'Go Back'|xlt }}</button>
     </div>
-    <script>
-        document.getElementById('patient-tab-not-saved-back').addEventListener('click', function () {
-            window.history.back();
-        });
-        try {
-            if (typeof top.notePatientTabRefusal === 'function') {
-                top.notePatientTabRefusal({{ patientTab|js_escape }});
-            }
-        } catch (e) {
-            // A main window from another origin is not ours.
-        }
-    </script>
+    {# Marks the patient tab "not saved" in the main window; Go Back steps back. #}
+    <script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/refusal-page.js?v={{ assetVersion|attr_url }}"></script>
 </body>
 </html>

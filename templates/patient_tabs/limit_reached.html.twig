@@ -15,37 +15,16 @@
     <title>{{ 'Too many patients open'|xlt }}</title>
     {{ setupHeader() }}
 </head>
-<body class="body_top">
+<body class="body_top" data-patient-tab-refusal="limit">
     <div class="container mt-4">
         <p class="h5">{{ 'You already have the most patients open that you can'|xlt }} ({{ max|text }}).</p>
         <p>{{ 'Close a patient to open another.'|xlt }}</p>
-        <button type="button" class="btn btn-secondary" id="patient-limit-back">{{ 'Go Back'|xlt }}</button>
+        <button type="button" class="btn btn-secondary" data-patient-tab-back>{{ 'Go Back'|xlt }}</button>
     </div>
-    <script>
-        document.getElementById('patient-limit-back').addEventListener('click', function () {
-            window.history.back();
-        });
-        try {
-            if (typeof top.showPatientLimit === 'function') {
-                top.showPatientLimit();
-            }
-        } catch (e) {
-            // A main window from another origin is not ours.
-        }
-        // When a page in this same frame linked here, step back to it so the
-        // frame (and its tab) is as it was. A frame opened from the main
-        // window has no page of its own to go back to, so it keeps this one.
-        (function () {
-            let from;
-            try {
-                from = new URL(document.referrer);
-            } catch (e) {
-                return;
-            }
-            if (from.origin === window.location.origin && !from.pathname.endsWith('/interface/main/tabs/main.php') && window.history.length > 1) {
-                window.history.back();
-            }
-        })();
-    </script>
+    {#
+     # Shows the limit dialog in the main window, and steps back on its own when a page in this same frame
+     # linked here, so the frame (and its tab) is as it was. Go Back steps back.
+     #}
+    <script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/refusal-page.js?v={{ assetVersion|attr_url }}"></script>
 </body>
 </html>

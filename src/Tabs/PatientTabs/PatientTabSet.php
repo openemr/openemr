@@ -132,7 +132,7 @@ final readonly class PatientTabSet
 
     /**
      * Follow a change of the session's main pid asked for outside the tabs (a
-     * page that sets the pid itself rather than through patient_tabs.js).
+     * page that sets the pid itself rather than through patient-tabs.js).
      *
      * An already-open patient becomes active. Otherwise the patient opens in a
      * new tab, as every other way of opening a patient does. When $max

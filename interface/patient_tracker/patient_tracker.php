@@ -767,7 +767,7 @@ function myLocalJS(SessionInterface $session): void
         }
 
         // Opens the patient, and the encounter, in a patient tab of its own, or switches to
-        // the patient's tab when already open (patient_tabs.js).
+        // the patient's tab when already open (patient-tabs.js).
         function topatient(newpid, enc) {
             top.openPatientTab(newpid, enc);
         }

@@ -1,5 +1,5 @@
 /**
- * patient_tabs.js — several patients open at once, one shown at a time.
+ * patient-tabs.js — several patients open at once, one shown at a time.
  *
  * Each open patient has a patient tab. The tabs of a patient's chart (see
  * PATIENT_CHART_TAB_NAMES) belong to the patient that was active when they
@@ -10,9 +10,16 @@
  *
  * The server keeps the list (library/ajax/patient_tabs.php) and sets the
  * session's main pid and encounter to the active patient's. Pages in a parked
- * tab name their tab on every request (library/js/patient-tab-tagging.js), and
- * the server refuses those requests, so a hidden tab can never write to the
- * patient that is shown. See docs/multi-patient-tabs.md.
+ * tab name their tab on every request (request-tagging.js), and the server
+ * refuses those requests, so a hidden tab can never write to the patient that
+ * is shown. See docs/multi-patient-tabs.md.
+ *
+ * A classic script, not a module: the tabs page (tabs_template.html.twig)
+ * loads it in its head, and it adds what the page's Knockout bindings use to
+ * app_view_model before main.php applies them, which a module (run after the
+ * page is parsed) would be too late for. Its functions are globals because
+ * the bindings, other scripts of the tabs page, and pages in its frames call
+ * them. The parts that need no page (look-alike.js) are modules with tests.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -114,7 +121,7 @@ const dialogPatientTabs = new Map();
 /**
  * The patient tab whose chart holds this window (a tab's iframe, a frame
  * inside one, or a dialog opened from one), or null.
- * library/js/patient-tab-tagging.js asks this so each request can name its
+ * request-tagging.js asks this so each request can name its
  * patient tab.
  */
 function patientTabIdForWindow(win)
@@ -213,84 +220,32 @@ function syncPatientTabs(body)
     markSimilarNames();
 }
 
-// A name part folded for comparison: trimmed, lower case, accents removed.
-function foldName(name)
-{
-    return (name || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
+// look-alike.js, from beside this script and with its cache-busting version,
+// loaded when first needed.
+const PATIENT_TABS_SCRIPT_URL = document.currentScript ? document.currentScript.src : '';
+let lookAlikeModule = null;
 
-// American Soundex of a folded name ('' when it has no letters a-z), so names
-// that sound alike (Smith, Smyth) compare equal.
-function soundex(name)
+function loadLookAlike()
 {
-    const letters = name.replace(/[^a-z]/g, '');
-    if (letters === '') {
-        return '';
+    if (lookAlikeModule === null) {
+        const url = new URL('look-alike.js', PATIENT_TABS_SCRIPT_URL);
+        url.search = new URL(PATIENT_TABS_SCRIPT_URL).search;
+        lookAlikeModule = import(url.href);
     }
-    const codes = {b: 1, f: 1, p: 1, v: 1, c: 2, g: 2, j: 2, k: 2, q: 2, s: 2, x: 2, z: 2, d: 3, t: 3, l: 4, m: 5, n: 5, r: 6};
-    let result = letters[0].toUpperCase();
-    let last = codes[letters[0]] || 0;
-    for (const letter of letters.slice(1)) {
-        if (letter === 'h' || letter === 'w') {
-            // Letters with the same code either side of h or w count once.
-            continue;
-        }
-        const code = codes[letter] || 0;
-        if (code !== 0 && code !== last) {
-            result += code;
-            if (result.length === 4) {
-                break;
-            }
-        }
-        last = code;
-    }
-    return result.padEnd(4, '0');
-}
-
-// A usable YYYY-MM-DD birth date, or ''.
-function birthDate(dob)
-{
-    return /^\d{4}-\d{2}-\d{2}$/.test(dob || '') && !dob.startsWith('0000') ? dob : '';
-}
-
-/**
- * Whether two open patients could be mistaken for each other: the same or a
- * sound-alike last name, the same birth date, or the same first and last
- * initials and birth year (twins, spouses, Smith and Smyth).
- */
-function patientsLookAlike(a, b)
-{
-    const lastA = foldName(a.lname());
-    const lastB = foldName(b.lname());
-    if (lastA !== '' && lastA === lastB) {
-        return true;
-    }
-    const soundA = soundex(lastA);
-    if (soundA !== '' && soundA === soundex(lastB)) {
-        return true;
-    }
-    const dobA = birthDate(a.dob());
-    const dobB = birthDate(b.dob());
-    if (dobA !== '' && dobA === dobB) {
-        return true;
-    }
-    const firstA = foldName(a.fname());
-    const firstB = foldName(b.fname());
-    return dobA !== '' && dobB !== '' && dobA.slice(0, 4) === dobB.slice(0, 4)
-        && firstA !== '' && firstA[0] === firstB[0]
-        && lastA !== '' && lastA[0] === lastB[0];
+    return lookAlikeModule;
 }
 
 /**
  * Mark each open patient that could be mistaken for another open patient
- * (patientsLookAlike()). The patient tab shows a small icon; nothing pops up.
+ * (look-alike.js). The patient tab shows a small icon; nothing pops up.
  */
 function markSimilarNames()
 {
-    const tabs = app_view_model.application_data.patientTabs();
-    for (const tab of tabs) {
-        tab.similarName(tabs.some((other) => other !== tab && patientsLookAlike(tab, other)));
-    }
+    loadLookAlike().then(function ({markLookAlikes}) {
+        const tabs = app_view_model.application_data.patientTabs();
+        const marks = markLookAlikes(tabs.map((tab) => ({fname: tab.fname(), lname: tab.lname(), dob: tab.dob()})));
+        tabs.forEach((tab, index) => tab.similarName(marks[index]));
+    });
 }
 
 function chartTabsOf(patientTabId)
@@ -354,7 +309,7 @@ function unparkChartTabsOf(patientTab)
  * A request from patientTabId's pages was refused because another patient was
  * shown (PatientTabGuard, X-OpenEMR-Patient-Tab-Refused). Mark that patient
  * tab "not saved" until the user switches back to it. Called by
- * library/js/patient-tab-tagging.js and the guard's "not saved" page.
+ * request-tagging.js and the guard's "not saved" page.
  */
 function notePatientTabRefusal(patientTabId)
 {
@@ -516,7 +471,7 @@ function patientTabsFull()
  * The one dialog of the patient tabs: the most patients that may be open
  * already are. It lists them, each with a Close button, so the user can make
  * room; nothing is closed unless they choose it. Shown for every way of
- * opening a patient (patient_tabs.js, a page that sets the pid itself, a new
+ * opening a patient (patient-tabs.js, a page that sets the pid itself, a new
  * patient), so it is safe to call again while it is open.
  */
 /**

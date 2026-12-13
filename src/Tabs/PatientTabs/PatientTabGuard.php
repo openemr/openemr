@@ -5,7 +5,7 @@
  * or by an OpenEMR window that is not the one in use.
  *
  * Pages name their window and patient tab on each request
- * (library/js/patient-tab-tagging.js: the X-OpenEMR-Window and
+ * (public/js/patient-tabs/request-tagging.js: the X-OpenEMR-Window and
  * X-OpenEMR-Patient-Tab headers, or oe_window / oe_patient_tab fields). The
  * session's main pid is the active tab's patient, so a request from any other
  * tab — a hidden tab's autosave, a save still under way when the user switched

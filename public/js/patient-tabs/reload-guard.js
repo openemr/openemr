@@ -15,33 +15,47 @@
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-(function () {
-    'use strict';
 
-    // Only inside the main window: its top document defines oeWindowId.
-    // Other pages (login, portal, a page opened on its own) keep normal reload.
-    function inMainWindow()
-    {
-        try {
-            return typeof window.top.oeWindowId === 'string';
-        } catch (e) {
-            // A top window from another origin: not ours.
-            return false;
-        }
+/**
+ * @param {KeyboardEvent} event
+ * @returns {boolean}
+ */
+export function isReloadShortcut(event) {
+    if (event.key === 'F5') {
+        return true;
     }
+    return Boolean(event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 'r' || event.key === 'R');
+}
 
-    function isReloadShortcut(event)
-    {
-        if (event.key === 'F5') {
-            return true;
-        }
-        return (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 'r' || event.key === 'R');
+/**
+ * Whether win is inside the main window: its top document names the window
+ * (window-lock.js). Other pages (login, portal, a page opened on its own)
+ * keep normal reload.
+ *
+ * @param {Window} win
+ * @returns {boolean}
+ */
+export function inMainWindow(win) {
+    try {
+        return typeof win.top.oeWindowId === 'string';
+    } catch (e) {
+        // A top window from another origin: not ours.
+        return false;
     }
+}
 
-    window.addEventListener('keydown', function (event) {
-        if (isReloadShortcut(event) && inMainWindow()) {
+/**
+ * @param {Window} win
+ */
+export function guardReloads(win) {
+    win.addEventListener('keydown', function (event) {
+        if (isReloadShortcut(event) && inMainWindow(win)) {
             event.preventDefault();
             event.stopPropagation();
         }
     }, true);
-})();
+}
+
+if (typeof window !== 'undefined') {
+    guardReloads(window);
+}

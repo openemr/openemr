@@ -6,7 +6,7 @@
  * Script requests (XMLHttpRequest, fetch) get a JSON 409. A page loaded in a
  * frame gets a short page that asks the main window to show the limit
  * dialog. Both carry the X-OpenEMR-Patient-Limit header, which
- * library/js/patient-tab-tagging.js watches for so any script request that
+ * public/js/patient-tabs/request-tagging.js watches for so any script request that
  * hits the limit shows the dialog too.
  *
  * @package   OpenEMR

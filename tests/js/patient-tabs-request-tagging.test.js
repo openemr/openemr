@@ -1,0 +1,147 @@
+/**
+ * @jest-environment jsdom
+ */
+
+/**
+ * Request tagging (public/js/patient-tabs/request-tagging.js): a page in a
+ * frame of the main window names its window and patient tab on every request,
+ * and a refused request is passed on to the main window.
+ *
+ * The script is loaded into an iframe of this test page, as it is loaded into
+ * the frames of the main window. This page plays the main window.
+ *
+ * Run with: npm run test:js -- tests/js/patient-tabs-request-tagging.test.js
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const SCRIPT = fs.readFileSync(path.join(__dirname, '../../public/js/patient-tabs/request-tagging.js'), 'utf8');
+
+let frame;
+let frameFetch;
+
+// A frame of the main window with the tagging script loaded, its fetch answering with response.
+function loadFrame(response = { status: 200, headers: new Headers() }) {
+    frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    frameFetch = jest.fn(() => Promise.resolve(response));
+    // jsdom has no fetch API in frames: give this one a stand-in fetch and the test page's Headers.
+    frame.contentWindow.fetch = frameFetch;
+    frame.contentWindow.Headers = Headers;
+    frame.contentWindow.Request = typeof Request === 'function' ? Request : class Request {};
+    const script = frame.contentWindow.document.createElement('script');
+    script.textContent = SCRIPT;
+    frame.contentWindow.document.head.appendChild(script);
+    return frame.contentWindow;
+}
+
+beforeEach(() => {
+    window.oeWindowId = 'w1';
+    window.oeWindowState = 'active';
+    window.patientTabIdForWindow = jest.fn(() => 'tab1');
+    window.showPatientLimit = jest.fn();
+    window.notePatientTabRefusal = jest.fn();
+});
+
+afterEach(() => {
+    document.body.innerHTML = '';
+    for (const name of ['oeWindowId', 'oeWindowState', 'patientTabIdForWindow', 'showPatientLimit', 'notePatientTabRefusal']) {
+        delete window[name];
+    }
+});
+
+describe('fetch', () => {
+    test('names the window and the patient tab', async () => {
+        const win = loadFrame();
+        await win.fetch('/library/ajax/x.php', { method: 'POST' });
+        const headers = frameFetch.mock.calls[0][1].headers;
+        expect(headers.get('X-OpenEMR-Window')).toBe('w1');
+        expect(headers.get('X-OpenEMR-Patient-Tab')).toBe('tab1');
+        expect(window.patientTabIdForWindow).toHaveBeenCalledWith(win);
+    });
+
+    test('names nothing while the window is still finding out whether it is the one in use', async () => {
+        window.oeWindowState = 'pending';
+        const win = loadFrame();
+        await win.fetch('/library/ajax/x.php');
+        expect(frameFetch.mock.calls[0][1]).toBeUndefined();
+    });
+
+    test('names nothing on a request to another site', async () => {
+        const win = loadFrame();
+        await win.fetch('https://example.org/x');
+        expect(frameFetch.mock.calls[0][1]).toBeUndefined();
+    });
+
+    test('a refusal for a patient tab is passed to the main window', async () => {
+        const win = loadFrame({ status: 409, headers: new Headers({ 'X-OpenEMR-Patient-Tab-Refused': 'tab1' }) });
+        await win.fetch('/library/ajax/x.php');
+        await Promise.resolve();
+        expect(window.notePatientTabRefusal).toHaveBeenCalledWith('tab1');
+        expect(window.showPatientLimit).not.toHaveBeenCalled();
+    });
+
+    test('a refusal at the max shows the limit dialog', async () => {
+        const win = loadFrame({ status: 409, headers: new Headers({ 'X-OpenEMR-Patient-Limit': '4' }) });
+        await win.fetch('/library/ajax/x.php');
+        await Promise.resolve();
+        expect(window.showPatientLimit).toHaveBeenCalled();
+        expect(window.notePatientTabRefusal).not.toHaveBeenCalled();
+    });
+});
+
+describe('XMLHttpRequest', () => {
+    test('names the window and the patient tab', () => {
+        const win = loadFrame();
+        const setHeader = jest.spyOn(win.XMLHttpRequest.prototype, 'setRequestHeader');
+        const xhr = new win.XMLHttpRequest();
+        xhr.open('POST', '/library/ajax/x.php');
+        xhr.send();
+        expect(setHeader).toHaveBeenCalledWith('X-OpenEMR-Window', 'w1');
+        expect(setHeader).toHaveBeenCalledWith('X-OpenEMR-Patient-Tab', 'tab1');
+        xhr.abort();
+    });
+});
+
+describe('form posts', () => {
+    function postForm(win, action = '/interface/x.php') {
+        const form = win.document.createElement('form');
+        form.method = 'post';
+        form.action = action;
+        win.document.body.appendChild(form);
+        form.dispatchEvent(new win.Event('submit', { cancelable: true }));
+        return form;
+    }
+
+    function field(form, name) {
+        const input = form.querySelector('input[name="' + name + '"]');
+        return input ? input.value : null;
+    }
+
+    test('carry the window and the patient tab as fields', () => {
+        const form = postForm(loadFrame());
+        expect(field(form, 'oe_window')).toBe('w1');
+        expect(field(form, 'oe_patient_tab')).toBe('tab1');
+    });
+
+    test('a form posted to another site carries nothing', () => {
+        const form = postForm(loadFrame(), 'https://example.org/x');
+        expect(field(form, 'oe_window')).toBeNull();
+    });
+
+    test('a form posted again after its page changed patient tab carries the new one', () => {
+        const win = loadFrame();
+        const form = postForm(win);
+        window.patientTabIdForWindow.mockReturnValue(null);
+        form.dispatchEvent(new win.Event('submit', { cancelable: true }));
+        expect(field(form, 'oe_patient_tab')).toBeNull();
+        expect(field(form, 'oe_window')).toBe('w1');
+    });
+});

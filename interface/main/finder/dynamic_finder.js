@@ -235,7 +235,7 @@
             });
     }
 
-    // A patient always opens in a patient tab of its own, or switches to it when open (patient_tabs.js).
+    // A patient always opens in a patient tab of its own, or switches to it when open (patient-tabs.js).
     function openPatient(pid) {
         top.openPatientTab(pid);
     }

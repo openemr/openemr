@@ -31,7 +31,7 @@ function tabStatus(title,url,name,loading_label,closable,visible,locked)
         self.spinner("");
     });
     self.window=null;
-    // The name the tab opened with; a parked tab's name() differs (see patient_tabs.js).
+    // The name the tab opened with; a parked tab's name() differs (see patient-tabs.js).
     self.homeName=name;
     // The patient tab whose chart this tab is part of, or null for a tab shared by all patients.
     self.owner=ko.observable(null);

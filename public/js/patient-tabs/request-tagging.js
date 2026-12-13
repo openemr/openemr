@@ -9,6 +9,11 @@
  * from a patient tab that is not the active one, or from a window not in use,
  * so it cannot act on the wrong patient. See docs/multi-patient-tabs.md.
  *
+ * A classic script, not a module: it has to wrap XMLHttpRequest, fetch and
+ * form posts before the page's own scripts run, and modules run only after
+ * the page has been parsed. It has no imports or exports, so tests load it
+ * like the browser does (tests/js/patient-tabs-request-tagging.test.js).
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -47,10 +52,13 @@
         return {window: main.oeWindowId || null, patientTab: patientTab};
     }
 
+    // Requests resolve a relative URL against the document's base URL, and a
+    // frame's origin can be its parent's (about:blank), so both come from the
+    // document rather than location.
     function sameOrigin(url)
     {
         try {
-            return new URL(url, window.location.href).origin === window.location.origin;
+            return new URL(url, document.baseURI).origin === window.origin;
         } catch (e) {
             return false;
         }
@@ -142,7 +150,7 @@
 
     function tagForm(form)
     {
-        if (!(form instanceof HTMLFormElement) || (form.method || '').toLowerCase() !== 'post' || !sameOrigin(form.action || window.location.href)) {
+        if (!(form instanceof HTMLFormElement) || (form.method || '').toLowerCase() !== 'post' || !sameOrigin(form.action || document.baseURI)) {
             return;
         }
         const t = tags();

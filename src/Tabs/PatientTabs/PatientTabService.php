@@ -78,7 +78,7 @@ final readonly class PatientTabService
     }
 
     /**
-     * The main window in use (window_lock.js), or null before any window claimed it.
+     * The main window in use (window-lock.js), or null before any window claimed it.
      */
     public function currentWindow(SessionInterface $session): ?string
     {

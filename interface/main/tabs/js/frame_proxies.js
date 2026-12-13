@@ -11,7 +11,7 @@
 var RTop = {
     set location(url)
     {
-        // A link to a patient's dashboard opens the patient in a patient tab (patient_tabs.js).
+        // A link to a patient's dashboard opens the patient in a patient tab (patient-tabs.js).
         const parsed = new URL(url, window.location.href);
         const setPid = parseInt(parsed.searchParams.get('set_pid'), 10);
         if (parsed.pathname.endsWith('/patient_file/summary/demographics.php') && setPid > 0) {
@@ -33,7 +33,7 @@ var left_nav = {
 
 left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
 {
-    // A placeholder (patient_tabs.js) shows the patient until here; replace it as a new patient.
+    // A placeholder (patient-tabs.js) shows the patient until here; replace it as a new patient.
     if((app_view_model.application_data.patient()!==null) && !app_view_model.application_data.patient().placeholder && (pid===app_view_model.application_data.patient().pid()))
     {
         app_view_model.application_data.patient().pname(pname);

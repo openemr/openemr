@@ -141,7 +141,7 @@ pages (the patient tabs come back from the session, each on its dashboard),
 so:
 
 - The reload shortcuts (F5, Ctrl+F5, Ctrl+R / Cmd+R, Ctrl+Shift+R) are
-  swallowed in every frame of the main window (`library/js/reload-guard.js`,
+  swallowed in every frame of the main window (`public/js/patient-tabs/reload-guard.js`,
   autoloaded).
 - The browser's leave-page prompt is always on (`main.php`). Browsers show
   their own generic text there; the reload button and menu cannot be blocked.
@@ -169,8 +169,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Patient tabs endpoint `library/ajax/patient_tabs.php`
       (open / activate / close / list / claim_window)
 - [x] Wrong-patient guard (`PatientTabGuard`, run from `interface/globals.php`)
-      + client tagging (`library/js/patient-tab-tagging.js`, autoloaded)
-- [x] Tabs UI (`interface/main/tabs/js/patient_tabs.js`): patient tabs on
+      + client tagging (`public/js/patient-tabs/request-tagging.js`, autoloaded)
+- [x] Tabs UI (`public/js/patient-tabs/patient-tabs.js`): patient tabs on
       their own row above the tab row, per-patient chart tabs
       parked/unparked, colour + shape markers, edge bar, switch highlight,
       unsaved indicator, look-alike icon, not-saved icon, limit dialog
@@ -180,7 +180,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
       messages, ...). Open-in options and their globals removed.
 - [x] Server fallback: a page that sets the pid itself (not through
       `openPatientTab()`) also gets a new tab when under the max
-- [x] Single-window lock (`interface/main/tabs/js/window_lock.js`) + server
+- [x] Single-window lock (`public/js/patient-tabs/window-lock.js`) + server
       window check
 - [x] `restore_sessions` = 0, core cookie `httponly`
 - [x] Isolated tests for `PatientTabSet` and `PatientTabGuard`
@@ -222,32 +222,35 @@ session (the login page can no longer expire the old cookie from JavaScript;
       Master's #16101 appended `jwt_grant_history` blocks where this branch
       appended its cleanup blocks; kept both, master's first (merge
       98e9f7e5aa; `#If`/`#EndIf` balanced, 15 each).
-- [ ] JS placement (`CONTRIBUTING.md`, from #15724): new JavaScript goes under
-      `public/js/` as modules loaded with `<script src>` (an asset in
-      `config/config.yaml`, `type: module`, like `public/js/tabs/`), page data
-      through `data-` attributes, Jest tests in `tests/js/`, and no inline
-      `<script>` or `onclick` in pages or templates. This branch breaks it:
-      - new files in the old places: `interface/main/tabs/js/patient_tabs.js`,
-        `interface/main/tabs/js/window_lock.js`,
-        `library/js/patient-tab-tagging.js`, `library/js/reload-guard.js`
-      - inline `<script>` in the new templates
-        `templates/patient_tabs/limit_reached.html.twig` and
-        `templates/patient_tabs/not_saved.html.twig`
-      - no Jest tests for any of them.
-      Plan: move them to `public/js/patient-tabs/`, split the pure parts
-      (look-alike check and Soundex, reload-key check, request tagging,
-      limit-page step-back) into modules with Jest tests, keep a small entry
-      that puts on `window` only what Knockout bindings and other frames call
-      (`openPatientTab`, `patientTabClicked`, `closePatientTab`,
-      `showPatientLimit`, `notePatientTabRefusal`, `notePatientTabOfDialog`,
-      `patientTabIdForWindow`, ...), and give the two templates a script file
-      with their data in `data-` attributes. Edits to inline script that
-      already existed (`main.php`'s leave-page prompt,
-      `new_comprehensive.php`'s Create check) stay as small edits to legacy
-      code. Only files this branch adds move (Brady, 2026-12-13): existing
-      files it edits (`library/dialog.js`, `library/js/flowBoard.js`,
-      `tabs_view_model.js`, `frame_proxies.js`, `dynamic_finder.js`) stay
-      where they are, so their diffs stay readable.
+- [x] JS placement (`CONTRIBUTING.md`, from #15724), done 2026-12-13. The
+      files this branch added moved to `public/js/patient-tabs/`; existing
+      files it edits stay where they are (Brady: the diff matters more):
+      - `look-alike.js` (module): the look-alike check and Soundex.
+        `patient-tabs.js` loads it with a dynamic `import()`.
+      - `reload-guard.js` (module, autoloaded as `type: module`).
+      - `window-lock.js` (module): the window handshake is
+        `createWindowLock()`; the lock screen's markup and text are a
+        `<template>` in `tabs_template.html.twig`, translated by Twig, which
+        also ends the "texts blank before i18next loads" workaround.
+      - `refusal-page.js` (module): the limit and not-saved pages, which now
+        have no inline script; their data is in `data-` attributes.
+      - `request-tagging.js` and `patient-tabs.js` stay classic scripts loaded
+        with `<script src>`, on purpose: tagging must wrap XHR, fetch and form
+        posts before any page script runs, and `patient-tabs.js` must add to
+        `app_view_model` before `main.php` applies the Knockout bindings in an
+        inline script at the end of its body. Modules run after the page is
+        parsed, too late for both. Neither has imports or exports.
+      - Request tagging now resolves URLs against `document.baseURI` and
+        compares with `window.origin`, as the browser does for requests (a
+        frame can be `about:blank` with its parent's origin).
+      Jest tests in `tests/js/patient-tabs-*.test.*`: look-alike (24),
+      reload guard (11), request tagging (9, loaded into a frame of the test
+      page as in the main window), window lock (6), refusal pages (9).
+      The earlier Selenium checks (look-alike, dialogs, not saved, limit at
+      max 2, reload keys, window lock) and the E2E test pass on the moved
+      code. Edits to inline script that already existed (`main.php`'s
+      leave-page prompt, `new_comprehensive.php`'s Create check) stay as
+      small edits to legacy code.
 - [x] Compact tab layout checked (2026-12-13). The row's fixed 47px height
       (measured from the full layout) stretched the patient tabs taller than
       the compact chart tabs. Now there is no fixed height: with no patient
@@ -262,7 +265,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [ ] New screenshots for the PR (patient row, bar name, not-saved icon)
 - [ ] Separate PR, later: one shared OpenEMR modal for the unsaved-work
       prompt and the last `alert()`. The browser's `confirm()` is used in
-      three places: closing a patient tab (`patient_tabs.js`), and closing an
+      three places: closing a patient tab (`patient-tabs.js`), and closing an
       ordinary tab (`tabs_view_model.js`, two places). Replacing only the
       patient-tab one would make them differ, so all three move together.
       Same for `alert('Could not open the patient.')` in `openPatientTab()`.
@@ -349,7 +352,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
   row is there whenever the max is above 1, even with no patient open ("No
   patient open", a placeholder shaped like a tab), and is one tab high in
   either tab layout, so nothing below it moves as patients open and close. The max reaches the page with the template
-  (`data-patient-tabs-max` on the `patient_tabs.js` script tag) so the row is
+  (`data-patient-tabs-max` on the `patient-tabs.js` script tag) so the row is
   there from the first paint. With a max of 1 there is no row; the patient
   bar's close button closes the patient, as before.
 - **Identity cues.** Each open patient gets a colour and a shape (shapes so
@@ -378,7 +381,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
   changing anything (`PatientTabLimitResponse`): a JSON 409 for script
   requests, a short page for frame loads that opens the limit dialog in the
   main window and steps the frame back to the page that linked there. Both
-  carry `X-OpenEMR-Patient-Limit`, which `patient-tab-tagging.js` watches so
+  carry `X-OpenEMR-Patient-Limit`, which `request-tagging.js` watches so
   any script request that hits the limit shows the dialog. A tab is never
   repointed to another patient (that let the tab's other open pages save to
   the new patient). The client follows changes (`followPatientChange()`).
@@ -396,7 +399,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
   opener. A dialog opened from a page with no patient stays untagged.
 - **A refused save is shown, not hidden.** The guard's 409 for a patient tab
   that is not active names the tab in `X-OpenEMR-Patient-Tab-Refused`.
-  `patient-tab-tagging.js` passes that to `notePatientTabRefusal()`, which
+  `request-tagging.js` passes that to `notePatientTabRefusal()`, which
   puts a red "not saved" icon on the patient tab until the user switches
   back. A form post (a page load in the hidden frame, tagged by the
   `oe_patient_tab` field) gets `templates/patient_tabs/not_saved.html.twig`:
