@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -30,7 +28,7 @@ final readonly class RecallCardRenderer
     }
 
     /**
-     * @param Closure(string): array{title: string, initiallyCollapsed: bool, recalls: list<array{date: mixed, reason: mixed}>} $loadCardData
+     * @param Closure(string): array{title: string, initiallyCollapsed: bool, recalls: list<array{date: string, reason: string}>} $loadCardData
      */
     public function render(bool $appointmentsAvailable, int $appointmentCount, Closure $loadCardData): string
     {

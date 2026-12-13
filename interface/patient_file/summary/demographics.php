@@ -1952,8 +1952,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $recalls = [];
                             while ($row = sqlFetchArray($query)) {
                                 $recalls[] = [
-                                    'date' => $row['r_eventDate'],
-                                    'reason' => $row['r_reason'],
+                                    'date' => is_string($row['r_eventDate']) ? $row['r_eventDate'] : '',
+                                    'reason' => is_string($row['r_reason']) ? $row['r_reason'] : '',
                                 ];
                             }
                             return [
