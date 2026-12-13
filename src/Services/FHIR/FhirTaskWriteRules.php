@@ -212,10 +212,12 @@ final class FhirTaskWriteRules
         // When the work is due: Task.restriction.period.end. A date alone means by the end of that day.
         // A body without Task.restriction leaves the due date as it is, so a client that doesn't know
         // the element doesn't erase the date staff set; a restriction without an end clears it.
-        // A restriction or period that isn't an object is refused, not read as no due date.
+        // A restriction or period that isn't an object is refused, not read as no due date. A JSON
+        // list decodes to an array too, so a nonempty one is refused; [] is how an empty object decodes.
+        $isObject = static fn(mixed $value): bool => is_array($value) && ($value === [] || !array_is_list($value));
         $restriction = $json['restriction'] ?? null;
         $period = is_array($restriction) ? ($restriction['period'] ?? null) : null;
-        if ($restriction !== null && (!is_array($restriction) || ($period !== null && !is_array($period)))) {
+        if ($restriction !== null && (!$isObject($restriction) || ($period !== null && !$isObject($period)))) {
             $errors['restriction'] = 'Task.restriction must be an object, and its period an object with an end';
             $restriction = null;
             $period = null;

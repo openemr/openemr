@@ -97,11 +97,16 @@ class FhirTaskWriteRulesTest extends TestCase
     /** A restriction or period that isn't an object is refused, and leaves the due date as it is. */
     public function testAMalformedRestrictionIsRefusedNotReadAsNoDueDate(): void
     {
-        foreach (['oops', ['period' => 'oops']] as $restriction) {
+        $lists = [[['period' => ['end' => '2026-12-10']]], ['period' => [['end' => '2026-12-10']]]];
+        foreach (['oops', ['period' => 'oops'], ...$lists] as $restriction) {
             $read = FhirTaskWriteRules::read(self::task(['restriction' => $restriction]));
             $this->assertArrayHasKey('restriction', $read['errors']);
             $this->assertArrayNotHasKey('due_date', $read['fields']);
         }
+        // [] is how an empty object decodes: an empty restriction still clears the date.
+        $empty = FhirTaskWriteRules::read(self::task(['restriction' => []]));
+        $this->assertArrayNotHasKey('restriction', $empty['errors']);
+        $this->assertNull($empty['fields']['due_date']);
     }
 
     /**
