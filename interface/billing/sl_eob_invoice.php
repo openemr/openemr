@@ -22,6 +22,7 @@
 require_once("../globals.php");
 require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -404,6 +405,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         $form_done = 0 + $_POST['form_done'];
         $form_stmt_count = 0 + (int) $_POST['form_stmt_count'];
         sqlStatement("UPDATE form_encounter SET last_level_closed = ?, stmt_count = ? WHERE pid = ? AND encounter = ?", [$form_done, $form_stmt_count, $patient_id, $encounter_id]);
+        BillingUtilities::clearDenialFlagForEncounter((int) $patient_id, (int) $encounter_id);
 
         if (!empty($_POST['form_secondary'])) {
             SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
@@ -430,6 +432,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
             $form_done = 0 + $_POST['form_done'];
             $form_stmt_count = 0 + $_POST['form_stmt_count'];
             sqlStatement("UPDATE form_encounter SET last_level_closed = ?, stmt_count = ? WHERE pid = ? AND encounter = ?", [$form_done, $form_stmt_count, $patient_id, $encounter_id]);
+            BillingUtilities::clearDenialFlagForEncounter((int) $patient_id, (int) $encounter_id);
             // also update billing for aging
             sqlStatement("UPDATE billing SET bill_date = ? WHERE pid = ? AND encounter = ?", [$form_deposit_date, $patient_id, $encounter_id]);
             if (!empty($_POST['form_secondary'])) {

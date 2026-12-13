@@ -1728,6 +1728,14 @@ class BillingUtilities
         return 1;
     }
 
+    public static function clearDenialFlagForEncounter(int $patientId, int $encounterId): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE billing SET bill_process = 0 WHERE pid = ? AND encounter = ? AND bill_process = 7',
+            [$patientId, $encounterId]
+        );
+    }
+
     // Determine if the encounter is billed.  It is considered billed if it
     // has at least one chargeable item, and all of them are billed.
     //

@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing\EraPosting;
 
+use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\Tasks\TaskMarkAsClear;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\Adjustment;
@@ -197,6 +199,44 @@ class ClaimPostingTest extends TestCase
 
         $again = $this->post($this->claim([$line], status: '4'));
         $this->assertContains('Error: Denial already recorded for this claim; not recorded again', $this->report($again));
+    }
+
+    public function testAPaidClaimClearsTheDeniedFlagAndKeepsTheDenialHistory(): void
+    {
+        $deniedLine = new ServiceLine('99213', '', 100.00, 0.0, null, null, [new Adjustment('CO', '204', 100.00)]);
+        $this->post($this->claim([$deniedLine], status: '4'));
+        $this->assertSame('7', $this->billingProcess());
+
+        QueryUtils::sqlStatementThrowException(
+            "DELETE FROM insurance_data WHERE pid = ? AND type = 'secondary'",
+            [self::PID]
+        );
+        $result = $this->post($this->claim([$this->paidLine()]));
+
+        $this->assertTrue($result->levelClosed);
+        $this->assertSame('0', $this->billingProcess());
+        $this->assertSame(
+            '7',
+            $this->row('SELECT status FROM claims WHERE patient_id = ? AND encounter_id = ? ORDER BY version ASC LIMIT 1')[0],
+            'Resolving the claim must not erase the denial history'
+        );
+    }
+
+    public function testMarkingAClaimAsClearedResetsTheDeniedFlag(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE billing SET bill_process = 7 WHERE pid = ? AND encounter = ?',
+            [self::PID, self::ENC]
+        );
+        $claim = new BillingClaim(
+            self::PID . '-' . self::ENC,
+            ['partner' => 0, 'payer' => 'P' . self::PRIMARY],
+            'clear'
+        );
+
+        (new TaskMarkAsClear(null))->clearClaim($claim);
+
+        $this->assertSame('0', $this->billingProcess());
     }
 
     public function testAReversalReopensTheLevelItTookBack(): void
@@ -510,6 +550,15 @@ class ClaimPostingTest extends TestCase
             [self::PID, self::ENC]
         );
         return is_numeric($closed) ? (int) $closed : -1;
+    }
+
+    private function billingProcess(): string
+    {
+        return self::text(QueryUtils::fetchSingleValue(
+            'SELECT bill_process FROM billing WHERE pid = ? AND encounter = ? LIMIT 1',
+            'bill_process',
+            [self::PID, self::ENC]
+        ));
     }
 
     private function cleanUp(): void
