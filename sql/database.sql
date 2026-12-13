@@ -15004,10 +15004,11 @@ CREATE TABLE `task_source` (
   `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
   `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
+  `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
   PRIMARY KEY (`source`)
 ) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
-INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('result', 0, 'providers', 0);
-INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('patient-request', 0, 'records', 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
 
 -- --------------------------------------------------------
 

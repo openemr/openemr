@@ -136,6 +136,7 @@ final readonly class TaskAutomation
     {
         $opened = 0;
         $lastId = null;
+        $waits = false;
         foreach ($this->sources->newSourceRecords($setup->kind, self::BATCH) as $record) {
             $before = $lastId;
             $lastId = $record->id;
@@ -159,14 +160,17 @@ final readonly class TaskAutomation
                     // until an administrator picks another queue, as they do when the run finds it retired.
                     $this->logger->warning('Tasks: an automatic task source waits for a queue', ['source' => $setup->kind->value, 'queue' => $setup->queue]);
                     $lastId = $before;
+                    $waits = true;
                     break;
                 }
                 // Its patient is gone since: it is skipped, not retried forever.
                 $this->logger->warning('Tasks: no task could be opened for a source', ['source' => $record->key, 'exception' => $e]);
             }
         }
-        if ($lastId !== null) {
-            $this->sources->advanceSource($setup->kind, $lastId);
+        // Every sweep moves the cursor, even past nothing, so the rows read again are only those
+        // since the sweep before. One that waits for a queue keeps its place instead.
+        if (!$waits || $lastId !== null) {
+            $this->sources->advanceSource($setup->kind, $lastId ?? 0);
         }
         return $opened;
     }

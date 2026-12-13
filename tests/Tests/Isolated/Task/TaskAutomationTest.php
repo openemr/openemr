@@ -358,6 +358,22 @@ final class TaskAutomationTest extends TestCase
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 
+    /**
+     * A sweep that finds nothing new still moves the cursor on, so the rows it reads again next time
+     * are only those since this sweep.
+     */
+    #[Test]
+    public function aSweepWithNothingNewStillMovesTheCursor(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::Result, true, 'providers')]);
+        $this->sources->method('activeQueue')->willReturn('providers');
+        $this->sources->method('newSourceRecords')->willReturn([]);
+        $this->sources->expects(self::once())->method('advanceSource')->with(TaskSourceKind::Result, 0);
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
+    }
+
     /** A source whose queue was retired opens nothing and leaves its cursor, so what arrived waits for a new queue. */
     #[Test]
     public function aSourceWhoseQueueWasRetiredWaits(): void

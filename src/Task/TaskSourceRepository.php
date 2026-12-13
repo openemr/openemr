@@ -56,7 +56,13 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 AND pu.active = 1
                 AND pu.username IS NOT NULL
                 AND pu.username <> ''
-        WHERE pr.procedure_report_id > ? AND pr.review_status = 'received'
+        WHERE
+            pr.procedure_report_id > ?
+            AND pr.review_status = 'received'
+            AND NOT EXISTS (
+                SELECT 1 FROM task AS t
+                WHERE t.source = CONCAT('result:', pr.procedure_report_id)
+            )
         ORDER BY pr.procedure_report_id
         SQL;
 
@@ -67,9 +73,18 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             pid,
             type,
             summary
-        FROM patient_review_request
-        WHERE id > ? AND status = 'pending'
-        ORDER BY id
+        FROM patient_review_request AS r
+        WHERE
+            r.id > ?
+            AND r.status = 'pending'
+            AND NOT EXISTS (
+                SELECT 1 FROM task AS t
+                WHERE
+                    t.source = CONCAT(
+                        IF(r.type = 'fhir-write', 'app-request:', 'portal-request:'), r.id
+                    )
+            )
+        ORDER BY r.id
         SQL;
 
     /** Open result tasks whose result has been marked reviewed. */
@@ -212,18 +227,22 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             if ($setup->enabled && !$wasOn) {
                 $last = QueryUtils::fetchSingleValue($newest, 'n');
                 QueryUtils::sqlStatementThrowException(
-                    'UPDATE task_source SET last_id = ? WHERE source = ?',
-                    [is_numeric($last) ? (int)$last : 0, $setup->kind->value]
+                    'UPDATE task_source SET last_id = ?, prev_id = ? WHERE source = ?',
+                    [is_numeric($last) ? (int)$last : 0, is_numeric($last) ? (int)$last : 0, $setup->kind->value]
                 );
             }
         });
     }
 
-    /** What arrived for a source after its cursor that still needs someone, oldest first. */
+    /**
+     * What arrived for a source after its cursor that still needs someone and has no task, oldest
+     * first. The rows since the sweep before last are read again: one that committed after a
+     * higher one was read (two overlapping saves) is found on the next sweep, not passed over.
+     */
     public function newSourceRecords(TaskSourceKind $kind, int $limit): array
     {
-        $last = QueryUtils::fetchSingleValue('SELECT last_id FROM task_source WHERE source = ?', 'last_id', [$kind->value]);
-        $after = is_numeric($last) ? (int)$last : 0;
+        $prev = QueryUtils::fetchSingleValue('SELECT LEAST(prev_id, last_id) AS n FROM task_source WHERE source = ?', 'n', [$kind->value]);
+        $after = is_numeric($prev) ? (int)$prev : 0;
         $sql = match ($kind) {
             TaskSourceKind::Result => self::NEW_RESULTS,
             TaskSourceKind::PatientRequest => self::NEW_PATIENT_REQUESTS,
@@ -241,10 +260,14 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         return $records;
     }
 
-    /** Moves a source's cursor on, never back. */
+    /** Moves a source's cursor on, never back, keeping where it was for one more look. */
     public function advanceSource(TaskSourceKind $kind, int $lastId): void
     {
-        QueryUtils::sqlStatementThrowException('UPDATE task_source SET last_id = GREATEST(last_id, ?) WHERE source = ?', [$lastId, $kind->value]);
+        // MySQL applies SET left to right: prev_id takes last_id before last_id moves on.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE task_source SET prev_id = last_id, last_id = GREATEST(last_id, ?) WHERE source = ?',
+            [$lastId, $kind->value]
+        );
     }
 
     /** The task a source key already has, or null. */

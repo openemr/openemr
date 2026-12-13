@@ -60,7 +60,7 @@ final class TaskSourceRepositoryTest extends TestCase
         $pid = QueryUtils::fetchSingleValue('SELECT pid FROM patient_data WHERE pubpid = ?', 'pid', [$fixture['pubpid']]);
         self::assertIsNumeric($pid);
         $this->pid = (int)$pid;
-        $this->saved = QueryUtils::fetchRecords('SELECT source, enabled, queue, last_id FROM task_source');
+        $this->saved = QueryUtils::fetchRecords('SELECT source, enabled, queue, last_id, prev_id FROM task_source');
         $this->sources = new TaskSourceRepository(new TaskRepository());
     }
 
@@ -86,8 +86,8 @@ final class TaskSourceRepositoryTest extends TestCase
         }
         foreach ($this->saved as $row) {
             QueryUtils::sqlStatementThrowException(
-                'UPDATE task_source SET enabled = ?, queue = ?, last_id = ? WHERE source = ?',
-                [$row['enabled'], $row['queue'], $row['last_id'], $row['source']]
+                'UPDATE task_source SET enabled = ?, queue = ?, last_id = ?, prev_id = ? WHERE source = ?',
+                [$row['enabled'], $row['queue'], $row['last_id'], $row['prev_id'], $row['source']]
             );
         }
         $this->fixtures->removePatientFixtures();
@@ -156,9 +156,38 @@ final class TaskSourceRepositoryTest extends TestCase
         self::assertNotNull($found[0]->focusUuid, 'a report without a uuid is given one');
 
         $this->sources->advanceSource(TaskSourceKind::Result, $after);
-        self::assertSame([], $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $after));
+        self::assertCount(1, $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $after), 'read once more on the next sweep');
+        $this->taskFor("result:$after");
+        self::assertSame([], $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $after), 'not once it has its task');
+        $this->sources->advanceSource(TaskSourceKind::Result, 0);
+        $this->sources->advanceSource(TaskSourceKind::Result, 0);
+        QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE source = ?', ["result:$after"]);
+        self::assertSame([], $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $after), 'nor two sweeps on');
         $setup = array_values(array_filter($this->sources->sourceSetups(), static fn(TaskSourceSetup $s): bool => $s->kind === TaskSourceKind::Result))[0];
         self::assertEquals(new TaskSourceSetup(TaskSourceKind::Result, true, 'providers'), $setup);
+    }
+
+    /**
+     * A result committed after a higher one was read (two overlapping saves) is found by the next
+     * sweep, though the cursor is already past it; the one read before isn't offered again.
+     */
+    #[Test]
+    public function aResultCommittedLateIsFoundByTheNextSweep(): void
+    {
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::Result, false, null));
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::Result, true, 'providers'));
+        $late = $this->newResult('');
+        // Not yet committed when the sweep read: it is held back from the result after it.
+        QueryUtils::sqlStatementThrowException("UPDATE procedure_report SET review_status = 'pending' WHERE procedure_report_id = ?", [$late]);
+        $read = $this->newResult('');
+
+        self::assertCount(1, $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $late, $read));
+        $this->taskFor("result:$read");
+        $this->sources->advanceSource(TaskSourceKind::Result, $read);
+
+        QueryUtils::sqlStatementThrowException("UPDATE procedure_report SET review_status = 'received' WHERE procedure_report_id = ?", [$late]);
+        $found = $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $late, $read);
+        self::assertSame(["result:$late"], array_map(static fn(TaskSourceRecord $r): string => $r->key, $found));
     }
 
     /** A result's task is found once the result is marked reviewed. */
@@ -182,7 +211,7 @@ final class TaskSourceRepositoryTest extends TestCase
     #[Test]
     public function patientRequestsAreKeyedByWhereTheyAreReviewed(): void
     {
-        QueryUtils::sqlStatementThrowException("UPDATE task_source SET last_id = 0 WHERE source = 'patient-request'");
+        QueryUtils::sqlStatementThrowException("UPDATE task_source SET last_id = 0, prev_id = 0 WHERE source = 'patient-request'");
         $app = $this->request('fhir-write', 'Blood pressure reading');
         $portal = $this->request('profile', '');
 

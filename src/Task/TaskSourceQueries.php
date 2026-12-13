@@ -35,13 +35,14 @@ interface TaskSourceQueries
 
     /**
      * What has arrived for a source after the row it last looked at, oldest first, that still
-     * needs someone: a result waiting for review, a request still pending.
+     * needs someone (a result waiting for review, a request still pending) and has no task yet.
+     * The rows since the sweep before last are included again, for one that committed late.
      *
      * @return list<TaskSourceRecord>
      */
     public function newSourceRecords(TaskSourceKind $kind, int $limit): array;
 
-    /** Moves a source's cursor on to the last row looked at. */
+    /** Moves a source's cursor on to the last row looked at; each sweep calls it, even with none. */
     public function advanceSource(TaskSourceKind $kind, int $lastId): void;
 
     /** The uuid of the task a source key already has, open or not, or null. */
