@@ -36,6 +36,7 @@ namespace OpenEMR\Services\PatientFinder;
 
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\BoundFilter;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 final class PatientFinderQueryBuilder
 {
@@ -65,6 +66,9 @@ final class PatientFinderQueryBuilder
     /** @var callable(string): string */
     private $dateSearch;
 
+    /** @var callable(string): ?string */
+    private $exactDateSearch;
+
     /**
      * @param callable(string, array<int, string>): string|null $columnEscaper
      *        Validates/quotes a DB identifier against a table whitelist
@@ -72,11 +76,17 @@ final class PatientFinderQueryBuilder
      * @param callable(string): string|null $dateSearch
      *        Turns a user date fragment into a MySQL LIKE pattern (defaults to
      *        the legacy finder behaviour).
+     * @param (callable(string): ?string)|null $exactDateSearch
+     *        Parses a complete date in the configured display format.
      */
-    public function __construct(?callable $columnEscaper = null, ?callable $dateSearch = null)
-    {
+    public function __construct(
+        ?callable $columnEscaper = null,
+        ?callable $dateSearch = null,
+        ?callable $exactDateSearch = null
+    ) {
         $this->columnEscaper = $columnEscaper ?? escape_sql_column_name(...);
         $this->dateSearch = $dateSearch ?? self::legacyDateSearch(...);
+        $this->exactDateSearch = $exactDateSearch ?? DateFormatterUtils::parseDisplayDate(...);
     }
 
     /**
@@ -301,8 +311,18 @@ final class PatientFinderQueryBuilder
                 continue;
             }
             if ($column->key === self::DOB_KEY) {
-                $parts[] = ($this->columnEscaper)($column->key, [$column->table]) . self::LIKE;
-                $binds[] = ($this->dateSearch)($term);
+                if ($request->exactSearch) {
+                    $exactDob = ($this->exactDateSearch)($term);
+                    if ($exactDob === null) {
+                        $parts[] = '1 = 0';
+                    } else {
+                        $parts[] = ($this->columnEscaper)($column->key, [$column->table]) . ' = ?';
+                        $binds[] = $exactDob;
+                    }
+                } else {
+                    $parts[] = ($this->columnEscaper)($column->key, [$column->table]) . self::LIKE;
+                    $binds[] = ($this->dateSearch)($term);
+                }
                 continue;
             }
             $parts[] = $this->searchTarget($column) . self::LIKE;

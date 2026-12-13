@@ -30,11 +30,12 @@ use PHPUnit\Framework\TestCase;
 
 class PatientFinderQueryBuilderTest extends TestCase
 {
-    private function builder(): PatientFinderQueryBuilder
+    private function builder(?callable $exactDateSearch = null): PatientFinderQueryBuilder
     {
         return new PatientFinderQueryBuilder(
             static fn(string $col, array $tables): string => '`' . $col . '`',
-            static fn(string $term): string => 'DATE(' . $term . ')'
+            static fn(string $term): string => 'DATE(' . $term . ')',
+            $exactDateSearch
         );
     }
 
@@ -136,6 +137,30 @@ class PatientFinderQueryBuilderTest extends TestCase
             $plan->dataSql
         );
         $this->assertSame(['DATE(1990)'], $plan->dataBinds);
+    }
+
+    public function testExactPerColumnDobRequiresACompleteDate(): void
+    {
+        $columns = [PatientFinderColumn::fromTable('DOB', 'DOB')];
+        $builder = $this->builder(
+            static fn(string $term): ?string => $term === '2024-06-15' ? $term : null
+        );
+
+        $validPlan = $builder->build(
+            $columns,
+            $this->request(columnKeys: ['DOB'], columnSearches: [0 => '2024-06-15'], exact: true),
+            new BoundFilter()
+        );
+        $this->assertStringContainsString('`DOB` = ?', $validPlan->dataSql);
+        $this->assertSame(['2024-06-15'], $validPlan->filteredCountBinds);
+
+        $invalidPlan = $builder->build(
+            $columns,
+            $this->request(columnKeys: ['DOB'], columnSearches: [0 => '1'], exact: true),
+            new BoundFilter()
+        );
+        $this->assertStringContainsString('( 1 = 0 )', $invalidPlan->dataSql);
+        $this->assertSame([], $invalidPlan->filteredCountBinds);
     }
 
     public function testSortExpandsNameAndQuotesColumns(): void

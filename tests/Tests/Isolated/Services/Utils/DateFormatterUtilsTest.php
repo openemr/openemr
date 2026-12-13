@@ -81,6 +81,36 @@ class DateFormatterUtilsTest extends TestCase
         $this->assertNull(DateFormatterUtils::dbDateToYmd('2026-05-13 14:30'));
     }
 
+    public function testParseDisplayDateWithIsoFormat(): void
+    {
+        $globals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_ISO);
+
+        $this->assertSame('2024-06-15', DateFormatterUtils::parseDisplayDate('2024-06-15', $globals));
+    }
+
+    public function testParseDisplayDateWithUsFormat(): void
+    {
+        $globals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_US);
+
+        $this->assertSame('2024-06-15', DateFormatterUtils::parseDisplayDate('06/15/2024', $globals));
+    }
+
+    public function testParseDisplayDateWithIntlFormat(): void
+    {
+        $globals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_INTL);
+
+        $this->assertSame('2024-06-15', DateFormatterUtils::parseDisplayDate('15/06/2024', $globals));
+    }
+
+    public function testParseDisplayDateRejectsPartialAndInvalidDates(): void
+    {
+        $globals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_ISO);
+
+        $this->assertNull(DateFormatterUtils::parseDisplayDate('1', $globals));
+        $this->assertNull(DateFormatterUtils::parseDisplayDate('2024-02-30', $globals));
+        $this->assertNull(DateFormatterUtils::parseDisplayDate('not-a-date', $globals));
+    }
+
     // ==========================================================================
     // isNotEmptyDateTimeString tests
     // ==========================================================================
