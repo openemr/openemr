@@ -850,8 +850,19 @@ HTML;
             'body' => new MultipartStream($multipart_form, $boundary), // here is all the magic
         ];
 
-        // send the request
-        $response = (new Client())->request('POST', $url, $params);
+        // Send the request. A partner or network failure should be reported in
+        // the eligibility panel rather than aborting the demographics page.
+        try {
+            $response = (new Client())->request('POST', $url, $params);
+        } catch (\Throwable $e) {
+            ServiceContainer::getLogger()->error(
+                'Real-time X12 eligibility request failed',
+                ['exception' => $e]
+            );
+            return "Error:" . xlt(
+                "Unable to contact the eligibility service. Check the X12 partner configuration and try again."
+            );
+        }
 
         $formBody = $response->getBody();
         $contentType = $response->getHeader('Content-Type')[0];
