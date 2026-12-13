@@ -563,6 +563,18 @@ final class EventCatalogExtractorTest extends TestCase
                     $dispatcher->dispatch($maybe, 'after-coalesce-assign');
                     $short = $x && ($made = new ChildEvent(10));
                     $dispatcher->dispatch($made, 'after-short-circuit');
+
+                    $c = new WidgetSavedEvent(11);
+                    if (accept($c = new ChildEvent(12))) {
+                        $c = new WidgetSavedEvent(13);
+                    } elseif ($x && ($d = 1) || ($c = new WidgetSavedEvent(14)) === null) {
+                        $dispatcher->dispatch($c, 'elseif-after-if-condition');
+                    } elseif ($c = new WidgetSavedEvent(15)) {
+                        $dispatcher->dispatch($c, 'elseif-own-condition');
+                    } else {
+                        $dispatcher->dispatch($c, 'else-after-every-condition');
+                    }
+                    $dispatcher->dispatch($c, 'after-if-with-conditions');
                 }
                 PHP,
         ]);
@@ -579,6 +591,11 @@ final class EventCatalogExtractorTest extends TestCase
             'top-of-loop' => [null, false],
             'after-coalesce-assign' => [null, false],
             'after-short-circuit' => [null, false],
+            'elseif-after-if-condition' => [null, false],
+            'elseif-own-condition' => ['Acme\\Events\\WidgetSavedEvent', true],
+            'else-after-every-condition' => ['Acme\\Events\\WidgetSavedEvent', true],
+            // The first elseif's body leaves either class behind.
+            'after-if-with-conditions' => [null, false],
         ], $seen);
     }
 

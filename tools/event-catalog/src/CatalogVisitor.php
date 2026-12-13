@@ -84,6 +84,15 @@ final class CatalogVisitor extends NodeVisitorAbstract
     private array $ifPaths = [];
 
     /**
+     * The condition of each `if` and `elseif` not yet visited, by object id, with the
+     * $branchEntries indexes whose saved map becomes the state after the condition: it
+     * always runs before the branches that follow it.
+     *
+     * @var array<int, array{Expr, list<int>}>
+     */
+    private array $pendingConditions = [];
+
+    /**
      * @param string $file project-relative path of the file being walked
      */
     public function __construct(
@@ -169,6 +178,14 @@ final class CatalogVisitor extends NodeVisitorAbstract
                 unset($this->ifPaths[$index]);
             }
         }
+        $condition = $this->pendingConditions[spl_object_id($node)] ?? null;
+        if ($condition !== null && $condition[0] === $node) {
+            // Last, so an assignment that is the whole condition has already been tracked.
+            unset($this->pendingConditions[spl_object_id($node)]);
+            foreach ($condition[1] as $index) {
+                $this->branchEntries[$index] = $this->variables;
+            }
+        }
         return null;
     }
 
@@ -207,8 +224,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
     /**
      * Save the variable map on entering a branch. An elseif or else doesn't see what the
      * branch before it assigned: that is set aside for the end of the `if`, and the branch
-     * starts from what held before the `if`. A loop body can see the assignments of its
-     * previous pass, so every variable assigned anywhere in the loop is forgotten on entry.
+     * starts from what held after the conditions before it. A loop body can see the
+     * assignments of its previous pass, so every variable assigned anywhere in the loop
+     * is forgotten on entry.
      */
     private function enterBranch(Node $node): void
     {
@@ -218,6 +236,14 @@ final class CatalogVisitor extends NodeVisitorAbstract
             $this->variables = $this->branchEntries[$if];
         }
         $this->branchEntries[] = $this->variables;
+        $own = array_key_last($this->branchEntries);
+        if ($node instanceof Stmt\If_) {
+            // Every later branch, and the path that takes none, runs after this condition.
+            $this->pendingConditions[spl_object_id($node->cond)] = [$node->cond, [$own]];
+        } elseif ($node instanceof Stmt\ElseIf_ && $if !== null) {
+            // Its own body, the branches after it, and the path that takes none run after it.
+            $this->pendingConditions[spl_object_id($node->cond)] = [$node->cond, [$if, $own]];
+        }
         if (!self::isLoop($node)) {
             return;
         }
