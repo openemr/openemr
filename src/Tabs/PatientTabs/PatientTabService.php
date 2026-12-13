@@ -4,9 +4,12 @@
  * Keeps the open patient tabs in the session, and the session's main pid and
  * encounter equal to the active tab's.
  *
- * Every change reads the tabs under the session lock (see
- * SessionUtil::updateSession()), so two requests cannot save over each
- * other's change.
+ * Every change reads and writes the tabs in one reopened session write
+ * (SessionUtil::updateSession()). With a session handler that locks (file
+ * sessions, LockingRedisSessionHandler) two requests cannot save over each
+ * other's change; without one they can. So which patient a write goes to
+ * must not rest on this (docs/multi-patient-tabs.md, "No reliance on the
+ * session lock"), and the tabs are to move to the database.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -151,7 +154,8 @@ final readonly class PatientTabService
      * Called when the main pid is set some other way (PatientSessionUtil::setPid()).
      *
      * The tab list, the session's pid and that patient's encounter are written
-     * in one session write, so a tab switch can't land between them. A patient
+     * in one session write; with a session handler that locks, a tab switch
+     * can't land between them. A patient
      * who already has a tab gets back the encounter it kept; a new one gets 0.
      * The therapy group is left to the caller, as setPid() decides that itself.
      *
@@ -206,7 +210,10 @@ final readonly class PatientTabService
      * the request's patient $pid. The session's encounter and the active tab's are written in
      * one session write, and only while the session's patient is still $pid: a patient switch
      * that lands while the request runs makes this refuse, instead of giving one patient's
-     * encounter to another.
+     * encounter to another. That check holds only with a session handler that locks; it is
+     * removed when the tabs move to the database and requests carry their patient (see
+     * docs/multi-patient-tabs.md, "No reliance on the session lock"). The check that the
+     * encounter is the patient's does not depend on the lock and stays.
      *
      * $encounter is stored in the session as given (legacy pages pass a string); a number
      * that is no encounter (0, or the date setEncounter() falls back to) is not checked.

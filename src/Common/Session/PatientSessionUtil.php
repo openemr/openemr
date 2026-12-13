@@ -108,8 +108,8 @@ class PatientSessionUtil
         $sessionPid = $session->get('pid', null);
 
         // The open patient tabs follow the main pid. The tab list, the session's pid and
-        // that patient's encounter are written together, so a tab switch can't land between
-        // them. At the max the change is refused and nothing changes.
+        // that patient's encounter are written together; with a session handler that locks, a
+        // tab switch can't land between them. At the max the change is refused and nothing changes.
         // A patient the user may not view (the dashboard's patient check) gets no tab and is
         // not set, whichever page asked.
         try {

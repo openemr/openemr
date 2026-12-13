@@ -62,6 +62,8 @@ class EncounterSessionUtil
         // The session's encounter and the active patient tab's are written together, and only
         // while the session's patient is still this request's: a patient switch made while the
         // request ran, or another patient's encounter, is refused instead of mixing patients.
+        // (The patient-switch check holds only with a session handler that locks; see
+        // PatientTabService::setMainEncounter().)
         $requestPid = is_numeric($pid) ? (int) $pid : 0;
         $patientChanged = false;
         try {

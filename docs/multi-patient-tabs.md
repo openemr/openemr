@@ -78,8 +78,10 @@ patient_tabs = {
   session write as the session's encounter, and only while the session's
   patient is still the request's (`PatientTabService::setMainEncounter()`);
   another patient's encounter is refused too.
-- Read-modify-write of the registry happens inside the reopened (locked)
-  session, so two requests can't drop each other's change.
+- Read-modify-write of the registry happens inside the reopened session.
+  With a session handler that locks, two requests can't drop each other's
+  change; without one they can. Correctness must not rest on this: see "No
+  reliance on the session lock" (the registry moves to the database).
 
 ### Server: wrong-patient guard
 
@@ -356,7 +358,8 @@ CodeRabbit review (2026-12-13), fixed:
   (`hiddenPatientTabOf()`).
 - `setPid()` writes the tab list, the session's pid and that patient's
   encounter in one session write (`PatientTabService::followMainPid()`), so
-  a tab switch can't land between them, and a link back to an open patient
+  with a session handler that locks a tab switch can't land between them,
+  and a link back to an open patient
   restores the encounter that patient's tab kept (its open encounter pages
   still save). E2E: `testALinkBackToAnOpenPatientRestoresTheirEncounter`,
   which fails on the old code.
@@ -1002,6 +1005,27 @@ The design, so the lock does not decide correctness:
    (`src/Health/Check/SessionCheck.php`) flags a session handler that does
    not lock when more than one patient may be open (`gbl_pt_max_open` > 1).
    A warning only; 1 to 4 are what keep writes right.
+
+**Removed when the tab list moves to the database** (Brady, 2026-12-13):
+what was added only because the session lock made it work, so no setup
+behaves differently depending on its session handler. Not the rest of the
+session code, and not the checks that do not depend on the lock.
+
+- `PatientTabService`'s read-modify-write of the tab list through
+  `SessionUtil::updateSession()` (open, activate, close, `followMainPid()`,
+  `setMainEncounter()`): the transitions become database transactions, and
+  the session's `pid`/`encounter` a copy written from them.
+- The "session's patient is still the request's" check in
+  `setMainEncounter()`, with `PatientChangedDuringRequest` and its refusal in
+  `EncounterSessionUtil::setEncounter()`: the request's patient comes from
+  its stamp, and the database transaction compares against the active tab.
+- The "written together, so a switch can't land between them" claims in
+  comments and here.
+
+Stays: the check that an encounter is its patient's
+(`EncounterNotForPatient`), routing direct session writes through
+`setPid()`/`setEncounter()`, the misc billing form's claim in its address,
+and `PatientTabGuard::refusedTab()` (the drift check uses it).
 
 Order: page stamps first (they make writes correct with or without the
 lock), then the tab list in the database, then the drift check, then the
