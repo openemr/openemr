@@ -6,6 +6,9 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Vishnu Yarmaneni
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2020-2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
