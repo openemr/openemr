@@ -17,12 +17,21 @@ $pid = $session->get('pid', 0);
 $userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
+// Coding for any encounter, or for the user's own encounter with the narrower permission
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
 
 $mode              = $_REQUEST['mode'];
 $type              = $_REQUEST['type'];
@@ -210,23 +219,6 @@ function validate(f) {
 </head>
 
 <body class="body_bottom">
-
-<?php
- $thisauth = AclMain::aclCheckCore('encounters', 'coding_a');
-if (!$thisauth) {
-    $erow = sqlQuery("SELECT user FROM forms WHERE " .
-    "encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
-    if ($erow['user'] == $session->get('authUser')) {
-        $thisauth = AclMain::aclCheckCore('encounters', 'coding');
-    }
-}
-
-if (!$thisauth) {
-    echo "<p>(" . xlt('Coding not authorized') . ")</p>\n";
-    echo "</body>\n</html>\n";
-    exit();
-}
-?>
 
 <form name="diagnosis" method="post" action="diagnosis.php?mode=justify&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
  onsubmit="return validate(this)">

@@ -64,6 +64,7 @@ final class LegacyEndpointPermissionOrderIsolatedTest extends TestCase
             'birthday alert' => ['library/ajax/turnoff_birthday_alert.php'],
             'eligibility 270 batch' => ['interface/billing/edi_270.php'],
             'eligibility 271 upload' => ['interface/billing/edi_271.php'],
+            'encounter coding' => ['interface/patient_file/encounter/diagnosis.php'],
             'encounter superbill codes' => ['interface/patient_file/encounter/superbill_codes.php'],
             'encounter cash receipt' => ['interface/patient_file/encounter/cash_receipt.php'],
             'encounter copay list' => ['interface/patient_file/encounter/copay.php'],
