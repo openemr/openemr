@@ -24,9 +24,11 @@ class RsPatient
     private function get_DOB($patient_id): string
     {
         $dob = getPatientData($patient_id, "DOB as TS_DOB");
-        $dob = $dob['TS_DOB'];
-        $date = ($dob . ' 00:00:00'); // MYSQL Date Format
-        return $date;
+        if (!is_array($dob) || !isset($dob['TS_DOB']) || !is_string($dob['TS_DOB']) || $dob['TS_DOB'] === '') {
+            throw new UnexpectedValueException("Unable to retrieve a valid date of birth for the requested patient");
+        }
+
+        return $dob['TS_DOB'] . ' 00:00:00';
     }
 
     public function calculateAgeOnDate($date)
