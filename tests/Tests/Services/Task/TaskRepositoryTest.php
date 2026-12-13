@@ -416,11 +416,19 @@ final class TaskRepositoryTest extends TestCase
             "INSERT INTO task_note (task_id, kind, old_value, new_value) VALUES (?, 'queue', ?, ?)",
             [$id, 'deleted_queue_x', $spelled]
         );
+        // With a trailing space too, which a PAD SPACE collation's = ignores (as the list's join does).
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO task_note (task_id, kind, old_value, new_value) VALUES (?, 'queue', NULL, ?)",
+            [$id, self::QUEUE . ' ']
+        );
+        $padded = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", 'n', [self::QUEUE . ' ']);
         $same = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", 'n', [$spelled]);
         $entry = array_values(array_filter($this->repository->history($uuid), static fn($e): bool => $e->kind === 'queue'))[0] ?? null;
         self::assertNotNull($entry);
         self::assertSame('deleted_queue_x', $entry->oldValue, 'a deleted queue shows its id');
         self::assertSame(in_array($same, [1, '1'], true) ? 'Test queue' : $spelled, $entry->newValue);
+        $entries = array_values(array_filter($this->repository->history($uuid), static fn($e): bool => $e->kind === 'queue'));
+        self::assertSame(in_array($padded, [1, '1'], true) ? 'Test queue' : self::QUEUE . ' ', $entries[1]->newValue ?? null, 'as the database compares it');
     }
 
     /** The report counts a queue's open, waiting and overdue work, and its work done lately. */

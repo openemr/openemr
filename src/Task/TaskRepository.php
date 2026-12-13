@@ -1315,8 +1315,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
 
     /**
      * Each queue id's comparison key under task_queue_setting.queue's collation, from the database:
-     * two ids with the same key are the same queue to every join that compares them (Lab and lab,
-     * Café and Cafe, where the collation says so). Without the column's collation, the id itself.
+     * two ids get the same key exactly when the database's = calls them equal under that collation
+     * (Lab and lab, Café and Cafe, Lab and "Lab " where it pads), as every join that compares them
+     * does. Without the column's collation, the id itself.
      *
      * @param list<string> $ids
      * @return array<string, string> id => key
@@ -1345,14 +1346,23 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         if (preg_match('/^\w+$/', $charset) !== 1 || preg_match('/^\w+$/', $collation) !== 1) {
             return array_combine($ids, $ids);
         }
-        $keys = [];
-        foreach ($ids as $id) {
-            $key = QueryUtils::fetchSingleValue(
-                "SELECT HEX(WEIGHT_STRING(CONVERT(? USING $charset) COLLATE $collation)) AS k",
-                'k',
-                [$id]
-            );
-            $keys[$id] = is_string($key) && $key !== '' ? $key : $id;
+        // Each id paired with every id the database's = matches under the collation; its key is the
+        // first of those. The positions are PHP's own integers; the ids are bound.
+        $rows = implode(' UNION ALL ', array_map(
+            static fn(int $i): string => "SELECT $i AS i, CONVERT(? USING $charset) COLLATE $collation AS v",
+            array_keys($ids)
+        ));
+        $records = QueryUtils::fetchRecords(
+            "SELECT x.i, MIN(y.i) AS k FROM ($rows) AS x INNER JOIN ($rows) AS y ON x.v = y.v GROUP BY x.i",
+            [...$ids, ...$ids]
+        );
+        $keys = array_combine($ids, $ids);
+        foreach ($records as $record) {
+            $i = $record['i'] ?? null;
+            $k = $record['k'] ?? null;
+            if (is_numeric($i) && is_numeric($k) && isset($ids[(int)$i], $ids[(int)$k])) {
+                $keys[$ids[(int)$i]] = $ids[(int)$k];
+            }
         }
         return $keys;
     }
