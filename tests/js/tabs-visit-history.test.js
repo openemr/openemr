@@ -56,6 +56,9 @@ function fakeTab(name, pathname) {
         name: () => name,
         visible: observable(true),
         locked: observable(false),
+        // Patient tabs (public/js/patient-tabs/patient-tabs.js): no patient open here.
+        owner: observable(null),
+        parked: observable(false),
         window: { location: { pathname }, frames: [] },
     };
 }
@@ -82,6 +85,9 @@ beforeEach(() => {
     window.webroot_url = '/openemr';
     window.restoreSession = jest.fn();
     window.ko = { observable };
+    // From patient-tabs.js, which the tabs page loads beside this script: no patient tab is shown.
+    window.isPatientChartTabName = (name) => ['pat', 'enc', 'ens', 'rev', 'pop'].includes(name);
+    window.app_view_model.application_data.activePatientTabId = () => null;
     // No iframe carries the name yet: navigateTab() opens a new tab.
     window.$ = () => ({ length: 0 });
 });
