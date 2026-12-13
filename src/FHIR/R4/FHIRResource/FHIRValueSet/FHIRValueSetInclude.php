@@ -73,13 +73,13 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * An absolute URI which is the code system from which the selected codes come from.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $system = null;
+    public $system;
 
     /**
      * The version of the code system that the codes are selected from, or the special version '*' for all versions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * Specifies a concept to be included or excluded.

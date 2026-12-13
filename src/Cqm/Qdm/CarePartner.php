@@ -17,7 +17,7 @@ class CarePartner extends Entity
     /**
      * @property BaseTypes\Code $relationship
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * @property string $hqmfOid

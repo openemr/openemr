@@ -20,7 +20,6 @@ use Ramsey\Uuid\Uuid;
 
 class TrustedUserServiceTest extends TestCase
 {
-    private $clientId;
     const TRUSTED_CLIENT_TAG = '-trusted-user-test';
 
     /** @var list<string> uuid strings of users this test created */

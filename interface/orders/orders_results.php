@@ -107,7 +107,8 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     QueryUtils::sqlStatementThrowException(
                         <<<'SQL'
                         UPDATE `procedure_report`
-                        SET `procedure_order_id` = ?,
+                        SET
+                            `procedure_order_id` = ?,
                             `procedure_order_seq` = ?,
                             `date_report` = ?,
                             `date_collected` = ?,
@@ -122,7 +123,8 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     QueryUtils::sqlStatementThrowException(
                         <<<'SQL'
                         UPDATE `procedure_report`
-                        SET `procedure_order_id` = ?,
+                        SET
+                            `procedure_order_id` = ?,
                             `procedure_order_seq` = ?,
                             `date_report` = ?,
                             `date_collected` = ?,
@@ -199,7 +201,8 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                 QueryUtils::sqlStatementThrowException(
                     <<<'SQL'
                     UPDATE `procedure_result`
-                    SET `procedure_report_id` = ?,
+                    SET
+                        `procedure_report_id` = ?,
                         `result_code` = ?,
                         `result_text` = ?,
                         `date` = ?,

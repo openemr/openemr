@@ -73,17 +73,17 @@ class FHIRInvoiceLineItem extends FHIRBackboneElement implements \JsonSerializab
      * Sequence in which the items appear on the invoice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $chargeItemReference = null;
+    public $chargeItemReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $chargeItemCodeableConcept = null;
+    public $chargeItemCodeableConcept;
 
     /**
      * The price for a ChargeItem may be calculated as a base price with surcharges/deductions that apply in certain conditions. A ChargeItemDefinition resource that defines the prices, factors and conditions that apply to a billing code is currently under development. The priceComponent element can be used to offer transparency to the recipient of the Invoice as to how the prices have been calculated.

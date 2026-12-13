@@ -80,65 +80,65 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
      * A reference to the request that is fulfilled by this risk assessment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $basedOn = null;
+    public $basedOn;
 
     /**
      * A reference to a resource that this risk assessment is part of, such as a Procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $parent = null;
+    public $parent;
 
     /**
      * The status of the RiskAssessment, using the same statuses as an Observation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The algorithm, process or mechanism used to evaluate the risk.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * The type of the risk assessment performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The patient or group the risk assessment applies to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter where the assessment was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * For assessments or prognosis specific to a particular condition, indicates the condition being assessed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * The provider or software application that performed the assessment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * The reason the risk assessment was performed.
@@ -168,7 +168,7 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
      * A description of the steps that might be taken to reduce the identified risk(s).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $mitigation = null;
+    public $mitigation;
 
     /**
      * Additional comments about the risk assessment.

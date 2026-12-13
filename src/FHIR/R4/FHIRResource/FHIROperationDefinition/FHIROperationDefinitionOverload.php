@@ -79,7 +79,7 @@ class FHIROperationDefinitionOverload extends FHIRBackboneElement implements \Js
      * Comments to go on overload.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string

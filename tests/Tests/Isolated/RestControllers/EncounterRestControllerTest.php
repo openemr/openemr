@@ -26,7 +26,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 class EncounterRestControllerTest extends TestCase
 {
     private EncounterService&MockObject $encounterService;
-    private SessionInterface&MockObject $session;
     private EncounterRestController $controller;
 
     protected function setUp(): void
@@ -38,8 +37,7 @@ class EncounterRestControllerTest extends TestCase
         }
 
         $this->encounterService = $this->createMock(EncounterService::class);
-        $this->session = $this->createMock(SessionInterface::class);
-        $this->controller = new EncounterRestController($this->session, $this->encounterService);
+        $this->controller = new EncounterRestController($this->encounterService);
     }
 
     // ---------------------------------------------------------------

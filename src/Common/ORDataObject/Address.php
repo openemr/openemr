@@ -209,9 +209,6 @@ class Address extends ORDataObject implements \JsonSerializable
         return $this->jsonSerialize();
     }
 
-    /**
-     * @return string
-     */
     public function get_district(): string
     {
         return $this->district;
@@ -219,7 +216,6 @@ class Address extends ORDataObject implements \JsonSerializable
 
     /**
      * @param string $district
-     * @return Address
      */
     public function set_district(string $district): Address
     {

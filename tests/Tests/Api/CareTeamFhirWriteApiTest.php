@@ -37,8 +37,6 @@ class CareTeamFhirWriteApiTest extends TestCase
     private PractitionerFixtureManager $practitionerFixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
-    private string $practitionerUuid;
 
     protected function setUp(): void
     {
@@ -58,7 +56,7 @@ class CareTeamFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $this->practitionerFixtureManager->installPractitionerFixtures();
         $practitionerRow = QueryUtils::querySingleRow(
@@ -66,7 +64,7 @@ class CareTeamFhirWriteApiTest extends TestCase
             []
         );
         $this->assertIsArray($practitionerRow);
-        $this->practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
+        $practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/care-team.json'),
@@ -75,14 +73,14 @@ class CareTeamFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $participants = $fixture['participant'];
         $this->assertIsArray($participants);
         $participant = $participants[0];
         $this->assertIsArray($participant);
         $member = $participant['member'];
         $this->assertIsArray($member);
-        $member['reference'] = 'Practitioner/' . $this->practitionerUuid;
+        $member['reference'] = 'Practitioner/' . $practitionerUuid;
         $participant['member'] = $member;
         $participants[0] = $participant;
         $fixture['participant'] = $participants;

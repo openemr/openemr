@@ -73,25 +73,25 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * An absolute URI that identifies the source system where the concepts to be mapped are defined.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $source = null;
+    public $source;
 
     /**
      * The specific version of the code system, as determined by the code system authority.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sourceVersion = null;
+    public $sourceVersion;
 
     /**
      * An absolute URI that identifies the target system that the concepts will be mapped to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $target = null;
+    public $target;
 
     /**
      * The specific version of the code system, as determined by the code system authority.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $targetVersion = null;
+    public $targetVersion;
 
     /**
      * Mappings for an individual concept in the source to one or more concepts in the target.
@@ -103,7 +103,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * What to do when there is no mapping for the source concept. "Unmapped" does not include codes that are unmatched, and the unmapped element is ignored in a code is specified to have equivalence = unmatched.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRConceptMap\FHIRConceptMapUnmapped
      */
-    public $unmapped = null;
+    public $unmapped;
 
     /**
      * @var string

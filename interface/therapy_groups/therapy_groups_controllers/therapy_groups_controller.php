@@ -199,7 +199,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * check if exist group with the same name and same start date
-     * @param $groupData
      * @param $isEdit type of testing
      * @return bool
      */
@@ -257,8 +256,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * Prepares the therapy group list that will be sent to view.
-     * @param $therapy_groups
-     * @param $counselors
      */
     private function prepareGroups($therapy_groups, $counselors): array
     {
@@ -300,7 +297,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * Returns a list of counselors without duplicates.
-     * @param $counselors
      */
     private function prepareCounselorsList($counselors): array
     {
@@ -319,7 +315,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * Change group status to 'deleted'. Can be done only if group has no encounters.
-     * @param $group_id
      */
     private function deleteGroup($group_id): array
     {
@@ -343,7 +338,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * Checks if group has upcoming  appointments or encounters
-     * @param $group_id
      * @return bool
      */
     private function checkIfHasApptOrEncounter($group_id): bool
@@ -363,7 +357,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * insert a new group to therapy_group table and connect between user-counselor to group at therapy_Groups_Counselors table
-     * @param $groupData
      * @return int $groupId
      */
     private function saveNewGroup($groupData)
@@ -383,7 +376,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * update group in therapy_group table and the connection between user-counselor to group at therapy_Groups_Counselors table
-     * @param $groupData
      * @return int $groupId
      */
     private function updateGroup($groupData)

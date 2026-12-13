@@ -146,6 +146,12 @@ assets:
   opener:
     basePath: '%webroot%/interface/main/tabs/js/'
     script: include_opener.js
+  tab-scroll:
+    # Keeps each tab's scroll position while another tab is shown (the tabbed shell only).
+    basePath: '%webroot%/public/js/tabs/'
+    script:
+    - src: tab-scroll-init.js
+      type: module
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js
@@ -246,6 +252,9 @@ assets:
   erx:
     basePath: '%webroot%/library/js/'
     script: erx_javascript.js
+  fax-attachment-viewer:
+    basePath: '%webroot%/library/js/'
+    script: fax_attachment_viewer.js
   checkpwd_validation:
     basePath: '%webroot%/interface/usergroup/'
     script: checkpwd_validation.js

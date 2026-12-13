@@ -50,7 +50,6 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
@@ -99,7 +98,6 @@ class Module
     }
 
     /**
-     * @param AppointmentsFilterEvent $appointmentsFilterEvent
      * @return AppointmentsFilterEvent
      *
      * Handler for the appointment fetching filter, which is used in patient tracker and other
@@ -130,7 +128,6 @@ class Module
     }
 
     /**
-     * @param PatientFinderFilterEvent $event
      * @return PatientFinderFilterEvent
      *
      * Handler for the patient finder filter. This function looks at the blacklist

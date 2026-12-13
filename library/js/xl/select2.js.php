@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the select2 asset.
  *
  * Example code in script:

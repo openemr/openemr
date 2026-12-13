@@ -79,13 +79,13 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      * If there is a pause in the flow.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $pause = null;
+    public $pause;
 
     /**
      * Each interaction or action.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioOperation
      */
-    public $operation = null;
+    public $operation;
 
     /**
      * Indicates an alternative step that can be taken instead of the operations on the base step in exceptional/atypical circumstances.

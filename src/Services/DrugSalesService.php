@@ -38,7 +38,6 @@ class DrugSalesService extends BaseService
     /**
      * @param $search
      * @param $isAndCondition
-     * @return ProcessingResult
      */
     public function search($search, $isAndCondition = true): ProcessingResult
     {

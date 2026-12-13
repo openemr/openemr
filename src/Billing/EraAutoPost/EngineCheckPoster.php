@@ -16,6 +16,7 @@ namespace OpenEMR\Billing\EraAutoPost;
 
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\PostingLock;
 use OpenEMR\Billing\EraReversal;
 use OpenEMR\Billing\SLEOB;
@@ -45,9 +46,14 @@ final readonly class EngineCheckPoster implements CheckPoster
                 'our_claim_id' => $claim->ourClaimId,
                 'patient_lname' => $claim->patientLastName,
                 'patient_fname' => $claim->patientFirstName,
+                'line_control_numbers' => $claim->lineControlNumbers(),
             ];
             [$pid, $encounter] = SLEOB::slInvoiceNumber($key);
             if (!is_numeric($pid) || (int) $pid <= 0 || !is_numeric($encounter) || (int) $encounter <= 0) {
+                continue;
+            }
+            // A claim whose lines are another patient's says nothing about this check's payer.
+            if (LineControlNumbers::nameAnotherClaim($claim->lineControlNumbers(), (int) $pid, (int) $encounter)) {
                 continue;
             }
             $serviceDate = ClaimPosting::parseDate($claim->serviceDate);

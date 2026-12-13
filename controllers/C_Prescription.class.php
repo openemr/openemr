@@ -1222,7 +1222,6 @@ class C_Prescription extends Controller
     }
 
     /**
-     * @param mixed $id
      * @return array
      */
     private function generatePdfObjectForPrescriptionIds(mixed $id): array

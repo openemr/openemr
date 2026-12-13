@@ -73,8 +73,6 @@ require_once("modules/$pcDir/common.api.php");
 unset($pcModInfo, $pcDir);
 
 /**
- *  postcalendar_userapi_buildView
- *
  *  Builds the calendar display
  *  @param string $Date mm/dd/yyyy format (we should use timestamps)
  *  @return string generated html output
@@ -783,6 +781,10 @@ function postcalendar_userapi_buildView($args): string
         }
         $renderData['PRINT_VIEW'] = $print ? 1 : 0;
         $renderData['viewtype'] = $viewtype;
+        // Whether a drag asks before it saves, and whether its times are 9:15am or 09:15
+        // (library/js/calendarDragDrop.js).
+        $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
+        $renderData['twelveHourTimes'] = $isTwelveHourFormat;
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the

@@ -80,19 +80,19 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * A code specifying the current state of the order.  Generally, this will be active or completed state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationrequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the MedicationRequest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Whether the request is a proposal, plan, or an original order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationRequestIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Indicates the type of medication request (for example, where the medication is expected to be consumed or administered (i.e. inpatient or outpatient)).
@@ -104,45 +104,45 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * Indicates how quickly the Medication Request should be addressed with respect to other requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * If true indicates that the provider is asking for the medication request not to occur.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $reportedBoolean = null;
+    public $reportedBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reportedReference = null;
+    public $reportedReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * A link to a resource representing the person or set of individuals to whom the medication will be given.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this [x] was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Include additional information (for example, patient height and weight) that supports the ordering of the medication.
@@ -154,31 +154,31 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * The date (and perhaps time) when the prescription was initially written or authored on.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The individual, organization, or device that initiated the request and has responsibility for its activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * The specified desired performer of the medication treatment (e.g. the performer of the medication administration).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * Indicates the type of performer of the administration of the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $performerType = null;
+    public $performerType;
 
     /**
      * The person who entered the order on behalf of another individual for example in the case of a verbal or a telephone order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * The reason or the indication for ordering or not ordering the medication.
@@ -214,13 +214,13 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * A shared identifier common to all requests that were authorized more or less simultaneously by a single author, representing the identifier of the requisition or prescription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $groupIdentifier = null;
+    public $groupIdentifier;
 
     /**
      * The description of the overall patte3rn of the administration of the medication to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $courseOfTherapyType = null;
+    public $courseOfTherapyType;
 
     /**
      * Insurance plans, coverage extensions, pre-authorizations and/or pre-determinations that may be required for delivering the requested service.
@@ -244,19 +244,19 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * Indicates the specific details for the dispense or medication supply part of a medication request (also known as a Medication Prescription or Medication Order).  Note that this information is not always sent with the order.  There may be in some settings (e.g. hospitals) institutional or system support for completing the dispense details in the pharmacy department.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestDispenseRequest
      */
-    public $dispenseRequest = null;
+    public $dispenseRequest;
 
     /**
      * Indicates whether or not substitution can or should be part of the dispense. In some cases, substitution must happen, in other cases substitution must not happen. This block explains the prescriber's intent. If nothing is specified substitution may be done.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestSubstitution
      */
-    public $substitution = null;
+    public $substitution;
 
     /**
      * A link to a resource representing an earlier order related order or prescription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $priorPrescription = null;
+    public $priorPrescription;
 
     /**
      * Indicates an actual or potential clinical issue with or between one or more active or proposed clinical actions for a patient; e.g. Drug-drug interaction, duplicate therapy, dosage alert etc.

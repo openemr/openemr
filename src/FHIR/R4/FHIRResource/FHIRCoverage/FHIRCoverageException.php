@@ -73,13 +73,13 @@ class FHIRCoverageException extends FHIRBackboneElement implements \JsonSerializ
      * The code for the specific exception.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The timeframe during when the exception is in force.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string

@@ -33,9 +33,6 @@ class CommandContext
      */
     private $scriptName;
 
-    /**
-     * @return string
-     */
     public function getRootPath(): string
     {
         return $this->rootPath;
@@ -49,9 +46,6 @@ class CommandContext
         $this->rootPath = $rootPath;
     }
 
-    /**
-     * @return string
-     */
     public function getScriptName(): string
     {
         return $this->scriptName;

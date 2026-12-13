@@ -31,24 +31,60 @@ final class PolicyReopenService
      * product charges less every payment and adjustment.
      */
     private const BILLED_ELSEWHERE_QUERY = <<<'SQL'
-        SELECT f.encounter, f.date, f.last_level_closed,
-            ( COALESCE(( SELECT SUM(b.fee) FROM billing AS b WHERE b.pid = f.pid AND b.encounter = f.encounter
-                    AND b.activity = 1 AND b.code_type != 'COPAY' ), 0)
-                + COALESCE(( SELECT SUM(s.fee) FROM drug_sales AS s WHERE s.pid = f.pid
-                    AND s.encounter = f.encounter ), 0)
-                - COALESCE(( SELECT SUM(a.pay_amount + a.adj_amount) FROM ar_activity AS a WHERE a.pid = f.pid
-                    AND a.encounter = f.encounter AND a.deleted IS NULL ), 0) ) AS balance,
-            ( SELECT ic.name FROM claims AS c
-                LEFT JOIN insurance_companies AS ic ON ic.id = c.payer_id AND c.payer_id > 0
-                WHERE c.patient_id = f.pid AND c.encounter_id = f.encounter AND c.status > 1
-                ORDER BY c.version DESC LIMIT 1 ) AS last_billed_to
+        SELECT
+            f.encounter,
+            f.date,
+            f.last_level_closed,
+            (COALESCE((
+                SELECT SUM(b.fee)
+                FROM billing AS b
+                WHERE
+                    b.pid = f.pid AND b.encounter = f.encounter
+                    AND b.activity = 1 AND b.code_type != 'COPAY'
+            ), 0)
+            + COALESCE((
+                SELECT SUM(s.fee)
+                FROM drug_sales AS s
+                WHERE
+                    s.pid = f.pid
+                    AND s.encounter = f.encounter
+            ), 0)
+            - COALESCE((
+                SELECT SUM(a.pay_amount + a.adj_amount)
+                FROM ar_activity AS a
+                WHERE
+                    a.pid = f.pid
+                    AND a.encounter = f.encounter AND a.deleted IS NULL
+            ), 0)) AS balance,
+            (
+                SELECT ic.name FROM claims AS c
+                LEFT JOIN
+                    insurance_companies AS ic
+                    ON ic.id = c.payer_id AND c.payer_id > 0
+                WHERE
+                    c.patient_id = f.pid
+                    AND c.encounter_id = f.encounter
+                    AND c.status > 1
+                ORDER BY c.version DESC LIMIT 1
+            ) AS last_billed_to
         FROM form_encounter AS f
-        WHERE f.pid = ?
-            AND EXISTS ( SELECT 1 FROM billing AS b WHERE b.pid = f.pid AND b.encounter = f.encounter
-                AND b.activity = 1 AND b.billed = 1 AND b.code_type != 'COPAY' )
-            AND NOT EXISTS ( SELECT 1 FROM claims AS c WHERE c.patient_id = f.pid AND c.encounter_id = f.encounter
-                AND c.payer_id = ? AND c.status > 1 )
-            AND ( ? IS NULL OR f.encounter = ? )
+        WHERE
+            f.pid = ?
+            AND EXISTS (
+                SELECT 1
+                FROM billing AS b
+                WHERE
+                    b.pid = f.pid AND b.encounter = f.encounter
+                    AND b.activity = 1 AND b.billed = 1 AND b.code_type != 'COPAY'
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM claims AS c
+                WHERE
+                    c.patient_id = f.pid AND c.encounter_id = f.encounter
+                    AND c.payer_id = ? AND c.status > 1
+            )
+            AND (? IS NULL OR f.encounter = ?)
         ORDER BY f.date DESC, f.encounter DESC
         SQL;
 

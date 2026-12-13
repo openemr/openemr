@@ -18,12 +18,16 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services\Questionnaire;
 
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Questionnaire\AssignmentRecord;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 class QuestionnaireAvailabilityIsolatedTest extends TestCase
@@ -35,7 +39,7 @@ class QuestionnaireAvailabilityIsolatedTest extends TestCase
     {
         $method = new ReflectionMethod(QuestionnaireAvailabilityService::class, 'buildScopeClause');
         /** @var array{string, list<scalar>} $result */
-        $result = $method->invoke(new QuestionnaireAvailabilityService(), $context);
+        $result = $method->invoke($this->service(), $context);
         return $result;
     }
 
@@ -288,7 +292,7 @@ class QuestionnaireAvailabilityIsolatedTest extends TestCase
             ['directory' => 'procedure_order', 'name' => 'Procedure Order'],
         ];
 
-        $filtered = (new QuestionnaireAvailabilityService())->filterEncounterFormRows(
+        $filtered = ($this->service())->filterEncounterFormRows(
             $rows,
             new AvailabilityContext(QuestionnaireSurface::Encounter)
         );
@@ -314,7 +318,7 @@ class QuestionnaireAvailabilityIsolatedTest extends TestCase
             ['directory' => 'newpatient', 'name' => 'New Encounter'],
         ];
 
-        $filtered = (new QuestionnaireAvailabilityService())->filterEncounterFormRows(
+        $filtered = ($this->service())->filterEncounterFormRows(
             $rows,
             new AvailabilityContext(QuestionnaireSurface::Encounter)
         );
@@ -330,7 +334,14 @@ class QuestionnaireAvailabilityIsolatedTest extends TestCase
      */
     public function testAFailedLookupWithholdsOnlyQuestionnaireRows(): void
     {
-        $service = new class extends QuestionnaireAvailabilityService {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')
+            ->with($this->stringContains('questionnaire forms withheld from the encounter form menu'));
+        $service = new class (
+            $this->createStub(SessionWrapperFactory::class),
+            $this->createStub(EventAuditLogger::class),
+            $logger,
+        ) extends QuestionnaireAvailabilityService {
             public function getAvailableIds(AvailabilityContext $context): array
             {
                 throw new SqlQueryException('SELECT', 'content_assignments unreadable');
@@ -355,7 +366,7 @@ class QuestionnaireAvailabilityIsolatedTest extends TestCase
 
     public function testMalformedFormRowsAreDropped(): void
     {
-        $filtered = (new QuestionnaireAvailabilityService())->filterEncounterFormRows(
+        $filtered = ($this->service())->filterEncounterFormRows(
             ['not an array', ['directory' => 'vitals']],
             new AvailabilityContext(QuestionnaireSurface::Encounter)
         );
@@ -480,5 +491,14 @@ class QuestionnaireAvailabilityIsolatedTest extends TestCase
         self::assertNotEmpty($columns, "{$schemaFile} defines no columns for content_assignments");
 
         return $columns;
+    }
+
+    private function service(): QuestionnaireAvailabilityService
+    {
+        return new QuestionnaireAvailabilityService(
+            $this->createStub(SessionWrapperFactory::class),
+            $this->createStub(EventAuditLogger::class),
+            new NullLogger(),
+        );
     }
 }

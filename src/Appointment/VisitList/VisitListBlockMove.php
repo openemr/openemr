@@ -16,7 +16,9 @@
  *
  * Patients whose date maps to nothing, or to a date the block is excluded from, stay where
  * they are, no longer on a list. Patients on dates before today stay where they are too: those
- * appointments are history (decided 2026-11-22). When only a block's length changes, its
+ * appointments are history (decided 2026-11-22), unless only the block's times changed on that
+ * date (same date and provider): then they follow it, as on any other date, so they stay on
+ * its list (decided 2026-12-06). When only a block's length changes, its
  * patients stay where they are, except those past a shortened block's new end, which go to its
  * start unless another block now has them.
  *
@@ -38,7 +40,8 @@ final class VisitListBlockMove
      * @param list<VisitListBlock>   $after       the block's occurrences after the save
      * @param array<int, int>        $providerMap each provider before the save → the provider after it
      * @param array<string, string>  $dateMap     each date before the save (Y-m-d) → the date after it
-     * @param string                 $today       today (Y-m-d): patients on earlier dates are not moved
+     * @param string                 $today       today (Y-m-d): patients on earlier dates are not moved to
+     *                                            another date or provider
      */
     public static function plan(array $before, array $after, array $providerMap, array $dateMap, string $today): VisitListMovePlan
     {
@@ -52,11 +55,14 @@ final class VisitListBlockMove
         $past = [];
         $from = [];
         foreach ($before as $list) {
-            if ($list->block->date() < $today) {
+            $to = $afterByProvider[$providerMap[$list->block->providerId] ?? 0][$dateMap[$list->block->date()] ?? ''] ?? null;
+            // A past occurrence keeps its patients where they are unless it stays on its date
+            // with its provider: then only its times changed, and they follow it.
+            $staysPut = $to !== null && $to->date() === $list->block->date() && $to->providerId === $list->block->providerId;
+            if ($list->block->date() < $today && !$staysPut) {
                 array_push($past, ...$list->entries);
                 continue;
             }
-            $to = $afterByProvider[$providerMap[$list->block->providerId] ?? 0][$dateMap[$list->block->date()] ?? ''] ?? null;
             if ($to === null) {
                 array_push($stranded, ...$list->entries);
                 continue;

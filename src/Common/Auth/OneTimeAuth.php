@@ -66,7 +66,6 @@ class OneTimeAuth
 
     /**
      * @param array $p
-     * @return array|bool
      * @throws \Exception
      *
      *   $p[
@@ -144,7 +143,6 @@ class OneTimeAuth
 
     /**
      * @param $onetime_token
-     * @return array
      * @throws OneTimeAuthExpiredException
      * @throws OneTimeAuthException
      */
@@ -215,7 +213,6 @@ class OneTimeAuth
     /**
      * @param $site_addr
      * @param $token_encrypt
-     * @return string
      */
     private function encodeLink($site_addr, $token_encrypt): string
     {
@@ -263,7 +260,6 @@ class OneTimeAuth
      * @param $onetime_token
      * @param $redirect_url
      * @param $expires
-     * @return int
      */
     public function insertOnetime($pid, $onetime_pin, $onetime_token, $redirect_url, $expires, $scope = '', $profile = '', $actions = []): int
     {
@@ -278,7 +274,6 @@ class OneTimeAuth
      * @param $pid
      * @param $token
      * @param $ip
-     * @return bool|array|null
      */
     public function updateOnetime($pid, $token, $ip = null): bool|array|null
     {
@@ -291,7 +286,6 @@ class OneTimeAuth
     /**
      * @param $token
      * @param $pid
-     * @return bool|array|null
      */
     public function getOnetime($token, $pid = null): bool|array|null
     {
@@ -373,7 +367,6 @@ class OneTimeAuth
 
     /**
      * @param $token
-     * @return array
      */
     public function processOnetime($token): array
     {

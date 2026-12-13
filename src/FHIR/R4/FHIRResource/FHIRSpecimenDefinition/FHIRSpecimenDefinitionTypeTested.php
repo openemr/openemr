@@ -73,37 +73,37 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * Primary of secondary specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isDerived = null;
+    public $isDerived;
 
     /**
      * The kind of specimen conditioned for testing expected by lab.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The preference for this type of conditioned specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSpecimenContainedPreference
      */
-    public $preference = null;
+    public $preference;
 
     /**
      * The specimen's container.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimenDefinition\FHIRSpecimenDefinitionContainer
      */
-    public $container = null;
+    public $container;
 
     /**
      * Requirements for delivery and special handling of this kind of conditioned specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $requirement = null;
+    public $requirement;
 
     /**
      * The usual time that a specimen of this kind is retained after the ordered tests are completed, for the purpose of additional testing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $retentionTime = null;
+    public $retentionTime;
 
     /**
      * Criterion for rejection of the specimen in its container by the laboratory.

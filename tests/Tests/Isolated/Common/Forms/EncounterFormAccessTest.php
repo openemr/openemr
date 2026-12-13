@@ -11,6 +11,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -164,6 +166,63 @@ final class EncounterFormAccessTest extends TestCase
             // No other form switches to the link's patient, so isBilling must not move its check off the session patient.
             'isBilling on another form'            => [$link, 'soap', null],
             'isBilling on a layout based form'     => [$link, 'LBFmisc_billing_options', null],
+        ];
+    }
+
+    /**
+     * @param array<string, string|list<string>> $query
+     */
+    #[DataProvider('requestIdCasesProvider')]
+    public function testRequestId(array $query, ?int $expected): void
+    {
+        $this->assertSame($expected, EncounterFormAccess::requestId((new Request($query))->query, 'id'));
+    }
+
+    /**
+     * @return array<string, array{array<string, string|list<string>>, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function requestIdCasesProvider(): array
+    {
+        return [
+            'absent'             => [[], 0],
+            'empty'              => [['id' => ''], 0],
+            'canonical'          => [['id' => '42'], 42],
+            'zero'               => [['id' => '0'], 0],
+            'leading zeros'      => [['id' => '00042'], null],
+            'trailing letters'   => [['id' => '42abc'], null],
+            'negative'           => [['id' => '-1'], null],
+            'array'              => [['id' => ['42']], null],
+            'another key only'   => [['pid' => '42'], 0],
+        ];
+    }
+
+    #[DataProvider('canonicalIdCasesProvider')]
+    public function testCanonicalId(mixed $raw, ?int $expected): void
+    {
+        $this->assertSame($expected, EncounterFormAccess::canonicalId($raw));
+    }
+
+    /**
+     * @return array<string, array{mixed, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function canonicalIdCasesProvider(): array
+    {
+        return [
+            'int'                => [42, 42],
+            'zero int'           => [0, 0],
+            'negative int'       => [-1, null],
+            'decimal string'     => ['42', 42],
+            'leading zeros'      => ['042', null],
+            'fraction'           => ['4.2', null],
+            'exponent'           => ['1e3', null],
+            'empty string'       => ['', null],
+            'null'               => [null, null],
+            'float'              => [42.0, null],
+            'beyond int range'   => ['99999999999999999999', null],
         ];
     }
 }

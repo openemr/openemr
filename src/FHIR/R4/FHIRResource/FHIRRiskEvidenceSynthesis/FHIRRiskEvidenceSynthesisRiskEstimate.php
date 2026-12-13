@@ -73,37 +73,37 @@ class FHIRRiskEvidenceSynthesisRiskEstimate extends FHIRBackboneElement implemen
      * Human-readable summary of risk estimate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Examples include proportion and mean.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The point estimate of the risk estimate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $value = null;
+    public $value;
 
     /**
      * Specifies the UCUM unit for the outcome.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unitOfMeasure = null;
+    public $unitOfMeasure;
 
     /**
      * The sample size for the group that was measured for this risk estimate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $denominatorCount = null;
+    public $denominatorCount;
 
     /**
      * The number of group members with the outcome of interest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numeratorCount = null;
+    public $numeratorCount;
 
     /**
      * A description of the precision of the estimate for the effect.

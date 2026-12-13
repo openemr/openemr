@@ -74,13 +74,13 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * A business identifier associated with the kind of specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * The kind of material to be collected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $typeCollected = null;
+    public $typeCollected;
 
     /**
      * Preparation of the patient for specimen collection.
@@ -92,7 +92,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * Time aspect of specimen collection (duration or offset).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $timeAspect = null;
+    public $timeAspect;
 
     /**
      * The action to be performed for collecting the specimen.

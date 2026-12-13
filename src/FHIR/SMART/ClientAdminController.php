@@ -133,7 +133,6 @@ class ClientAdminController
     {
         $this->externalCDRController ??= new RouteController(
             $this->session,
-            $this->clientRepo,
             $this->logger ?? ServiceContainer::getLogger(),
             $this->getTwig(),
             $this->actionUrlBuilder,

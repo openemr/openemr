@@ -73,7 +73,7 @@ class FHIRMedicinalProductIngredientSubstance extends FHIRBackboneElement implem
      * The ingredient substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Quantity of the substance or specified substance present in the manufactured item or pharmaceutical product.

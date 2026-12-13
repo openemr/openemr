@@ -124,7 +124,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used in case of portal auth when a email address is required
@@ -140,7 +139,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used when a email address is required
@@ -292,7 +290,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @return bool returns true if the password for the given user is correct, false otherwise.
@@ -957,8 +954,6 @@ class AuthUtils
      * this will not allow the same user in another session continue to use OpenEMR)
      *
      * This function is static since requires no class specific defines
-     *
-     * @return bool
      */
     public static function authCheckSession(): bool
     {
@@ -992,7 +987,6 @@ class AuthUtils
      * This function is static since requires no class specific defines
      *
      * @param $user
-     * @return bool
      */
     public static function useActiveDirectory($user = ''): bool
     {
@@ -1019,7 +1013,6 @@ class AuthUtils
      *
      * @param $user
      * @param $pass
-     * @return bool
      */
     private function activeDirectoryValidation($user, &$pass): bool
     {
@@ -1207,7 +1200,6 @@ class AuthUtils
 
     /**
      * @param $user
-     * @return bool
      */
     private function checkPasswordNotExpired($user): bool
     {
@@ -1370,7 +1362,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return void
      */
     private function setupIpLoginFailedCounter(string $ipString): void
     {
@@ -1386,7 +1377,6 @@ class AuthUtils
 
     /**
      * @param string $user
-     * @return array
      */
     private function checkLoginFailedCounter(string $user): array
     {
@@ -1417,7 +1407,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return array
      */
     private function checkIpLoginFailedCounter(string $ipString): array
     {
@@ -1469,7 +1458,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return void
      */
     private function resetIpLoginFailedCounter(string $ipString): void
     {
@@ -1876,7 +1864,6 @@ class AuthUtils
 
     /**
      * @param $user
-     * @return void
      */
     private function incrementLoginFailedCounter($user): void
     {
@@ -1901,7 +1888,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return void
      */
     private function incrementIpLoginFailedCounter(string $ipString): void
     {
@@ -1931,7 +1917,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function resetIpCounter(int $ipId): void
     {
@@ -1940,7 +1925,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function disableIp(int $ipId): void
     {
@@ -1949,7 +1933,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function enableIp(int $ipId): void
     {
@@ -1958,7 +1941,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function skipTimingIp(int $ipId): void
     {
@@ -1967,7 +1949,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function noSkipTimingIp(int $ipId): void
     {
@@ -2002,7 +1983,6 @@ class AuthUtils
 
     /**
      * @param string $username
-     * @return bool
      */
     private function notifyUserBlock(string $username): bool
     {
@@ -2064,7 +2044,6 @@ class AuthUtils
      * fails, return false.
      *
      * @param $token
-     * @return bool
      */
     public static function verifyGoogleSignIn($token): bool
     {

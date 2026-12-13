@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 589
+-- v_database: 596
 --
 
 --
@@ -62,7 +62,7 @@ CREATE TABLE `amendments` (
   `modified_by` int(11) NULL COMMENT 'references users.id for session owner',
   `created_time` timestamp NULL COMMENT 'created time',
   `modified_time` timestamp NULL COMMENT 'modified time',
-  PRIMARY KEY amendments_id(`amendment_id`),
+  PRIMARY KEY (`amendment_id`),
   KEY amendment_pid(`pid`)
 ) ENGINE = InnoDB;
 
@@ -219,6 +219,8 @@ INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_r
 ('UUID_Service', 'Automated UUID Creation Service', 1, 0, '2021-01-18 11:25:10', 240, 'autoPopulateAllMissingUuids', '/library/uuid.php', 100);
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
 ('Email_Service', 'Email Service', 1, 0, '2021-01-18 11:25:10', 2, 'emailServiceRun', '/library/email_service_run.php', 100);
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('JWT_Grant_History_Purge', 'Purge Expired JWT Grant History', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
 
 -- --------------------------------------------------------
 
@@ -276,6 +278,8 @@ CREATE TABLE `billing` (
   `pricelevel` varchar(31) default '',
   `revenue_code` varchar(6) NOT NULL default '' COMMENT 'Item revenue code',
   `chargecat` varchar(31) default '' COMMENT 'Charge category or customer',
+  `referring_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who referred this charge; empty means the referring provider of the encounter',
+  `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter',
   PRIMARY KEY  (`id`),
   KEY `pid` (`pid`),
   KEY `date` (`date`)
@@ -2465,6 +2469,20 @@ CREATE TABLE `form_vitals` (
   KEY `questionnaire_response` (`questionnaire_response_id`),
   UNIQUE KEY `uuid` (`uuid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `questionnaire_vitals_recorded`
+--
+
+DROP TABLE IF EXISTS `questionnaire_vitals_recorded`;
+CREATE TABLE `questionnaire_vitals_recorded` (
+  `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
+  `vital_column` varchar(31) NOT NULL COMMENT 'a form_vitals column the response wrote',
+  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it, and NULL that someone has',
+  PRIMARY KEY (`form_vitals_id`, `vital_column`)
+) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
 
 -- --------------------------------------------------------
 
@@ -8548,6 +8566,112 @@ CREATE TABLE `patient_data` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `patient_flag_definition`
+--
+
+-- The flag tables reference each other: drop the referencing ones first.
+DROP TABLE IF EXISTS `patient_flag_history`;
+DROP TABLE IF EXISTS `patient_flag`;
+DROP TABLE IF EXISTS `patient_flag_option`;
+DROP TABLE IF EXISTS `patient_flag_definition`;
+CREATE TABLE `patient_flag_definition` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the definition outside OpenEMR; issued through uuid_registry',
+  `title` varchar(255) NOT NULL COMMENT 'Name staff see, e.g. Controlled substance; translated for display like list labels',
+  `description` text COMMENT 'What the flag means and when to set it, for staff and administrators',
+  `abbreviation` varchar(10) NOT NULL DEFAULT '' COMMENT 'Short badge label, 3 to 5 letters, e.g. CS',
+  `code_system` varchar(64) DEFAULT NULL COMMENT 'Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code naming the flag within code_system; NULL when not coded',
+  `aco_spec` varchar(63) NOT NULL DEFAULT '' COMMENT 'section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags',
+  `requires_reason` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when a note must be entered whenever the flag is set',
+  `valid_for_days` int(11) DEFAULT NULL COMMENT 'Days an answer lasts before it lapses to unanswered; NULL never lapses',
+  `show_in_header` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge near the patient name on patient screens',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Display order and badge priority, lowest first',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the flag: kept for history, no longer offered or shown',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `code_system_code` (`code_system`,`code`),
+  KEY `active_seq` (`active`,`seq`)
+) ENGINE=InnoDB COMMENT='Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag_option`
+--
+
+CREATE TABLE `patient_flag_option` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id of the flag this answer belongs to',
+  `title` varchar(255) NOT NULL COMMENT 'Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Order of the answers within the flag, lowest first',
+  `is_default` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 for the answer preselected when staff set the flag; at most one per flag',
+  `shows_badge` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when this answer calls for a badge; the definition decides where it shows',
+  `badge_style` varchar(16) NOT NULL DEFAULT '' COMMENT 'Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge',
+  `action_text` varchar(255) NOT NULL DEFAULT '' COMMENT 'What staff should do, shown when hovering over the badge',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the answer: kept for patients and history that use it, no longer offered',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `flag_definition_code` (`flag_definition_id`,`code`),
+  KEY `flag_definition_seq` (`flag_definition_id`,`seq`),
+  CONSTRAINT `fk_flag_option_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Possible answers for each patient flag, e.g. Yes, No and Unknown';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag`
+--
+
+CREATE TABLE `patient_flag` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag this is',
+  `flag_option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id: the current answer, one of the definition''s options',
+  `note` text COMMENT 'Why the answer was set; required when the definition has requires_reason',
+  `updated_by` bigint(20) NOT NULL COMMENT 'users.id of the user who set the current answer',
+  `updated_at` datetime NOT NULL COMMENT 'When the current answer was set',
+  `expires_at` datetime DEFAULT NULL COMMENT 'When the answer lapses and the flag counts as unanswered again; NULL never lapses',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `pid_flag_definition` (`pid`,`flag_definition_id`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `flag_option_id` (`flag_option_id`),
+  CONSTRAINT `fk_flag_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_option` FOREIGN KEY (`flag_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Each patient''s current answer to a patient flag; no row (or an expired one) means not answered';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_flag_history`
+--
+
+CREATE TABLE `patient_flag_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
+  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer',
+  `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
+  `note` text COMMENT 'Reason given with the change',
+  `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',
+  `changed_at` datetime NOT NULL COMMENT 'When the change was made',
+  `source` varchar(16) NOT NULL DEFAULT 'staff' COMMENT 'What started the change: staff, rule or questionnaire',
+  `source_id` bigint(20) DEFAULT NULL COMMENT 'questionnaire_response.id when source is questionnaire; NULL otherwise',
+  PRIMARY KEY (`id`),
+  KEY `pid_flag_definition` (`pid`,`flag_definition_id`,`changed_at`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `old_option_id` (`old_option_id`),
+  KEY `new_option_id` (`new_option_id`),
+  CONSTRAINT `fk_flag_history_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_old_option` FOREIGN KEY (`old_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_new_option` FOREIGN KEY (`new_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Append-only record of every change to a patient flag: who, when, from what answer to what, and why';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `patient_history` that is a dependent table on `patient_data`
 DROP TABLE IF EXISTS `patient_history`;
 CREATE TABLE `patient_history` (
@@ -8695,6 +8819,28 @@ CREATE TABLE `patient_review_secret` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `request_kind` (`request_id`,`kind`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 COMMENT='Sensitive data held only while a patient_review_request is open';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `patient_statements`
+--
+
+DROP TABLE IF EXISTS `patient_statements`;
+CREATE TABLE `patient_statements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the statement went to',
+  `encounter` bigint(20) DEFAULT NULL COMMENT 'form_encounter.encounter of the visit (invoice) on the statement',
+  `statement_date` date NOT NULL COMMENT 'day the statement was sent; the visit''s form_encounter.last_stmt_date',
+  `method` enum('mail','email','portal','other') NOT NULL DEFAULT 'mail' COMMENT 'how it went out: mail (printed, downloaded or PDF), email or portal',
+  `amount` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'balance of the visit shown on the statement',
+  `document_id` bigint(20) unsigned DEFAULT NULL COMMENT 'documents.id of the statement saved to the patient''s documents, shared by the statement''s visits; NULL for the portal',
+  `created_by` bigint(20) NOT NULL COMMENT 'users.id of who ran the statements',
+  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the row was written',
+  PRIMARY KEY (`id`),
+  KEY `idx_pid_date` (`pid`, `statement_date`),
+  KEY `idx_pid_encounter` (`pid`, `encounter`)
+) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 
 -- --------------------------------------------------------
 
@@ -13764,7 +13910,7 @@ CREATE TABLE `form_eye_base` (
   `groupname`  varchar(255) DEFAULT NULL,
   `authorized` tinyint(4)   DEFAULT NULL,
   `activity`   tinyint(4)   DEFAULT NULL,
-  PRIMARY KEY `form_link` (`id`)
+  PRIMARY KEY (`id`)
 ) ENGINE = InnoDB;
 
 -- --------------------------------------------------------
@@ -13810,7 +13956,7 @@ CREATE TABLE `form_eye_hpi` (
   `MODIFY3`     text,
   `ASSOCIATED3` text,
   `LOCATION3`   text,
-  PRIMARY KEY `hpi_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )  ENGINE = InnoDB;
 
@@ -13837,7 +13983,7 @@ CREATE TABLE `form_eye_ros` (
   `ROSIMMUNO`    text,
   `ROSENDOCRINE` text,
   `ROSCOMMENTS`  text,
-  PRIMARY KEY `ros_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13877,7 +14023,7 @@ CREATE TABLE `form_eye_vitals` (
   `OSVF2`       tinyint(1)  DEFAULT NULL,
   `OSVF3`       tinyint(1)  DEFAULT NULL,
   `OSVF4`       tinyint(1)  DEFAULT NULL,
-  PRIMARY KEY `vitals_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13920,7 +14066,7 @@ CREATE TABLE `form_eye_acuity` (
   `WODVANEAR`     varchar(25)  DEFAULT NULL,
   `OSVANEARCC`    varchar(25)  DEFAULT NULL,
   `BINOCVA`       varchar(25)  DEFAULT NULL,
-  PRIMARY KEY `acuity_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13997,7 +14143,7 @@ CREATE TABLE `form_eye_refraction` (
   `CTLOSADD`          varchar(25)  DEFAULT NULL,
   `NVOCHECKED`        varchar(25)  DEFAULT NULL,
   `ADDCHECKED`        varchar(25)  DEFAULT NULL,
-  PRIMARY KEY `refraction_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14028,7 +14174,7 @@ CREATE TABLE `form_eye_biometrics` (
   `OSW2W`         varchar (20) DEFAULT NULL,
   `ODLT`          varchar (20) DEFAULT NULL,
   `OSLT`          varchar (20) DEFAULT NULL,
-  PRIMARY KEY `biometrics_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -14071,7 +14217,7 @@ CREATE TABLE `form_eye_external` (
   `RCNVII`       text,
   `LCNVII`       text,
   `EXT_COMMENTS` text,
-  PRIMARY KEY `external_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -14123,7 +14269,7 @@ CREATE TABLE `form_eye_antseg` (
   `ODGONIO`              varchar(25) DEFAULT NULL,
   `OSGONIO`              varchar(25) DEFAULT NULL,
   `ANTSEG_COMMENTS`      text,
-  PRIMARY KEY `antseg_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14162,7 +14308,7 @@ CREATE TABLE `form_eye_postseg` (
   `TROPICAMIDE`     varchar(25) NOT NULL,
   `CYCLOGYL`        varchar(25) NOT NULL,
   `NEO25`           varchar(25) NOT NULL,
-  PRIMARY KEY `postseg_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14257,7 +14403,7 @@ CREATE TABLE `form_eye_neuro` (
   `OSCOINS` text,
   `ODREDDESAT` varchar (20) DEFAULT NULL,
   `OSREDDESAT` varchar (20) DEFAULT NULL,
-  PRIMARY KEY `neuro_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14281,7 +14427,7 @@ CREATE TABLE `form_eye_locking` (
   `LOCKEDDATE` timestamp  NOT NULL DEFAULT CURRENT_TIMESTAMP
   ON UPDATE CURRENT_TIMESTAMP,
   `LOCKEDBY`   varchar(50)         DEFAULT NULL,
-  PRIMARY KEY `locking_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14541,13 +14687,15 @@ CREATE TABLE `form_vitals_calculation_form_vitals` (
 
 DROP TABLE IF EXISTS `jwt_grant_history`;
 CREATE TABLE `jwt_grant_history` (
-`id` INT NOT NULL AUTO_INCREMENT
- , `jti` VARCHAR(100) NOT NULL COMMENT 'Unique JWT id'
- , `client_id` VARCHAR(80) NOT NULL COMMENT 'FK oauth2_clients.client_id'
- , `jti_exp` TIMESTAMP NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires'
- , `creation_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested'
- , PRIMARY KEY (`id`)
- , KEY `jti` (`jti`)
+  `id` int NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the grant history row',
+  `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
+  `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
+  `client_id` varchar(80) NOT NULL COMMENT 'FK oauth2_clients.client_id',
+  `jti_exp` timestamp NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires',
+  `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`),
+  KEY `jti_exp` (`jti_exp`)
 ) ENGINE = InnoDB COMMENT = 'Holds JWT authorization grant ids to prevent replay attacks';
 
 DROP TABLE IF EXISTS `document_templates`;
@@ -14634,6 +14782,7 @@ CREATE TABLE `questionnaire_repository` (
     `questionnaire` longtext,
     `lform` longtext,
     `category` VARCHAR(64) DEFAULT NULL COMMENT 'Used for grouping and organizing ',
+    `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uuid` (`uuid`),
     KEY `search` (`name`,`questionnaire_id`)

@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestControllers\Authorization;
 
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -82,7 +81,7 @@ class CheckUserHasAccessToPatientIsolatedTest extends TestCase
                  */
                 private ?array &$aclCallCaptureRef,
             ) {
-                parent::__construct(new OEGlobalsBag(), $auditLogger);
+                parent::__construct($auditLogger);
             }
 
             protected function findPatientByUuid(string $patientUuid): ?array

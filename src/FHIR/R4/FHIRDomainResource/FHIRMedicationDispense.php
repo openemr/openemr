@@ -86,45 +86,45 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * A code specifying the state of the set of dispense events.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $status = null;
+    public $status;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReasonCodeableConcept = null;
+    public $statusReasonCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $statusReasonReference = null;
+    public $statusReasonReference;
 
     /**
      * Indicates the type of medication dispense (for example, where the medication is expected to be consumed or administered (i.e. inpatient or outpatient)).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * A link to a resource representing the person or the group to whom the medication will be given.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter or episode of care that establishes the context for this event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * Additional information that supports the medication being dispensed.
@@ -142,7 +142,7 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * The principal physical location where the dispense was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Indicates the medication order that is being dispensed against.
@@ -154,37 +154,37 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * Indicates the type of dispensing event that is performed. For example, Trial Fill, Completion of Trial, Partial Fill, Emergency Fill, Samples, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The amount of medication that has been dispensed. Includes unit of measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The amount of medication expressed as a timing amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $daysSupply = null;
+    public $daysSupply;
 
     /**
      * The time when the dispensed product was packaged and reviewed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $whenPrepared = null;
+    public $whenPrepared;
 
     /**
      * The time the dispensed product was provided to the patient or their representative.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $whenHandedOver = null;
+    public $whenHandedOver;
 
     /**
      * Identification of the facility/location where the medication was shipped to, as part of the dispense event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Identifies the person who picked up the medication.  This will usually be a patient or their caregiver, but some cases exist where it can be a healthcare professional.
@@ -208,7 +208,7 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * Indicates whether or not substitution was made as part of the dispense.  In some cases, substitution will be expected but does not happen, in other cases substitution is not expected but does happen.  This block explains what substitution did or did not happen and why.  If nothing is specified, substitution was not done.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationDispense\FHIRMedicationDispenseSubstitution
      */
-    public $substitution = null;
+    public $substitution;
 
     /**
      * Indicates an actual or potential clinical issue with or between one or more active or proposed clinical actions for a patient; e.g. drug-drug interaction, duplicate therapy, dosage alert etc.

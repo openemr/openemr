@@ -132,7 +132,6 @@ class CdaTemplateParse
      * parsePatientDataSection
      *
      * @param $entryComponents //An array of QRDA entry templates
-     * @return array
      */
     public function parseQRDAPatientDataSection($entryComponents): array
     {

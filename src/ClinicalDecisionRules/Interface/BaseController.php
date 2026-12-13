@@ -83,7 +83,6 @@ abstract class BaseController
     }
 
     /**
-     *
      * @return RuleManager
      */
     public function getRuleManager()

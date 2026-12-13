@@ -252,7 +252,9 @@ class CdaValidateDocumentsTest extends TestCase {
     {
         $id = self::FIRST_DOCUMENT_ID + count($this->documentIds);
         $insert = <<<'SQL'
-            INSERT INTO `documents` (`id`, `revision`, `audit_master_id`, `document_data`) VALUES (?, NOW(), ?, ?)
+            INSERT INTO `documents` (
+                `id`, `revision`, `audit_master_id`, `document_data`
+            ) VALUES (?, NOW(), ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($insert, [$id, $id, $documentData]);
         $this->documentIds[] = $id;

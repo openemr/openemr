@@ -74,7 +74,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * An absolute URI that is used to identify this charge item definition when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this charge item definition is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the charge item definition is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this charge item definition when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,13 +86,13 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * The identifier that is used to identify this version of the charge item definition when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the charge item definition author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence. To provide a version consistent with the Decision Support Service specification, use the format Major.Minor.Revision (e.g. 1.0.0). For more information on versioning knowledge assets, refer to the Decision Support Service specification. Note that a version is required for non-experimental active assets.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A short, descriptive, user-friendly title for the charge item definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The URL pointing to an externally-defined charge item definition that is adhered to in whole or in part by this definition.
@@ -116,25 +116,25 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * The current state of the ChargeItemDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this charge item definition is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * The date  (and optionally time) when the charge item definition was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the charge item definition changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the charge item definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -146,7 +146,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * A free text natural language description of the charge item definition from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate charge item definition instances.
@@ -164,31 +164,31 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * A copyright statement relating to the charge item definition and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the charge item definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The date on which the resource content was approved by the publisher. Approval happens once when the content is officially approved for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $approvalDate = null;
+    public $approvalDate;
 
     /**
      * The date on which the resource content was last reviewed. Review happens periodically after approval but does not change the original approval date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lastReviewDate = null;
+    public $lastReviewDate;
 
     /**
      * The period during which the charge item definition content was or is planned to be in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * The defined billing details in this resource pertain to the given billing code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The defined billing details in this resource pertain to the given product instance(s).

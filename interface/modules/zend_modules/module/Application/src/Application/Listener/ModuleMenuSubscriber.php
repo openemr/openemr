@@ -49,7 +49,6 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
      * In this case we add any modules that have registered as 'hook's to the Modules sub menu
      * and the reports sub menu.
      *
-     * @param MenuEvent $menu
      * @return MenuEvent
      */
     public function onMenuUpdate(MenuEvent $menu)
@@ -80,7 +79,6 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
     /**
      * Load modules created by modules system  This was originally in the core codebase but has been moved into the
      * module system as it really deals with module code.
-     * @param $menu_list
      */
     private function updateModulesModulesMenu(&$menu_list)
     {

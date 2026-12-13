@@ -112,7 +112,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     }
 
     /**
-     *
      * Do validation, mark claim as billed and tell the billing table
      * that the claim will be written to the given batch file name
      *

@@ -12,6 +12,8 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -19,6 +21,11 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+// The dashboard shows the vitals card only to users with patients/med.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/med: Vitals fragment');
+}
 
 ?>
 <div id='vitals''><!--outer div-->

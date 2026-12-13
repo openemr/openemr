@@ -25,17 +25,11 @@ class SearchQueryConfig
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;
     }
 
-    /**
-     * @return array
-     */
     public function getSearchFieldOrders(): array
     {
         return $this->searchFieldOrders;

@@ -11,7 +11,6 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
-use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -84,21 +83,6 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
     public function getResourcePathForCode($code): string
     {
         return "category=" . self::CATEGORY . "&code=" . $code;
-    }
-
-    /**
-     * @return void
-     * @deprecated Handled automatically by the UuidMappingEventsSubscriber
-     * @throws \Exception
-     */
-    public function populateResourceMappingUuidsForAll()
-    {
-        $resourcePathList = [];
-        foreach (self::COLUMN_MAPPINGS as $mapping) {
-            // TODO: @adunsulag make this a single function call so we can be more efficient
-            $resourcePath = $this->getResourcePathForCode($mapping['code']);
-            UuidMapping::createMissingResourceUuids('Observation', 'history_data', $resourcePath);
-        }
     }
 
     public function supportsCategory($category): bool

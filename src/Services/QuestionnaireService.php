@@ -13,6 +13,8 @@
 namespace OpenEMR\Services;
 
 use Exception;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -31,9 +33,13 @@ class QuestionnaireService extends BaseService
     public const TABLE_NAME = 'questionnaire_repository';
 
     /**
-     * Default constructor.
+     * @param ?QuestionnaireAvailabilityService $availability assigns a newly imported
+     *     questionnaire to the dashboard. Entry points that save questionnaires pass it in.
+     *     When it isn't given (the FHIR write path, whose services are built without
+     *     injection, and callers that only read), it is built with the default collaborators,
+     *     only when a new questionnaire is saved.
      */
-    public function __construct($base_table = null)
+    public function __construct($base_table = null, private ?QuestionnaireAvailabilityService $availability = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
     }
@@ -47,7 +53,6 @@ class QuestionnaireService extends BaseService
      * @param      $name
      * @param ?string $q_id
      * @param ?string $uuid
-     * @return array
      */
     public function getQuestionnaireIdAndVersion($name, $q_id = null, $uuid = null): array
     {
@@ -220,8 +225,7 @@ class QuestionnaireService extends BaseService
             // happened before assignments existed. Only new records get this: re-saving an
             // existing questionnaire must not resurrect an assignment an admin removed.
             if ($id > 0) {
-                (new QuestionnaireAvailabilityService())
-                    ->assignDefault($id, QuestionnaireSurface::Dashboard);
+                $this->availability()->assignDefault($id, QuestionnaireSurface::Dashboard);
             }
         }
 
@@ -230,7 +234,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $name
-     * @return array
      */
     public function fetchEncounterQuestionnaireForm($name): array
     {
@@ -265,7 +268,6 @@ class QuestionnaireService extends BaseService
     /**
      * @param $id
      * @param $uuid
-     * @return array
      */
     public function fetchQuestionnaireById($id, $uuid = null): array
     {
@@ -284,7 +286,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $questionnaire
-     * @return array
      * @throws Exception
      */
     public function createQuestionnaireFormDictionary($questionnaire): array
@@ -367,7 +368,6 @@ class QuestionnaireService extends BaseService
     /**
      * @param $parents
      * @param $fieldAction
-     * @return void
      * @throws Exception
      */
     private function walkQuestionnaireForms($parents, $fieldAction): void
@@ -397,7 +397,6 @@ class QuestionnaireService extends BaseService
     /**
      * @param $parents
      * @param $formName
-     * @return string
      */
     private function getQuestionnairePath($parents, $formName): string
     {
@@ -412,7 +411,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $groups
-     * @return int
      */
     private function checkForNestedRepeatingGroups($groups): int
     {
@@ -428,7 +426,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $item
-     * @return string|null
      */
     private function getAnswerChoices($item): ?string
     {
@@ -445,7 +442,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $item
-     * @return array
      */
     private function getQuestionnaireAnswers($item): array
     {
@@ -472,5 +468,10 @@ class QuestionnaireService extends BaseService
         }
 
         return $answers;
+    }
+
+    private function availability(): QuestionnaireAvailabilityService
+    {
+        return $this->availability ??= new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
     }
 }

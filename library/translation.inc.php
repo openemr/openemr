@@ -131,12 +131,13 @@ if (!(function_exists('xl'))) {
             // Cache not warmed, query database
             $sql = <<<'SQL'
                 SELECT lang_definitions.definition
-                  FROM lang_definitions
-                  JOIN lang_constants
-                 USING (cons_id)
-                 WHERE lang_definitions.lang_id = ?
-                   AND lang_constants.constant_name = ?
-                 LIMIT 1
+                FROM lang_definitions
+                JOIN lang_constants
+                    USING (cons_id)
+                WHERE
+                    lang_definitions.lang_id = ?
+                    AND lang_constants.constant_name = ?
+                LIMIT 1
                 SQL;
             $res = sqlStatementNoLog($sql, [$lang_id, $constant]);
             $row = sqlFetchArray($res);

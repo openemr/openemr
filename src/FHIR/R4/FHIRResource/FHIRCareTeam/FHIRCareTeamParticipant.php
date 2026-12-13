@@ -79,19 +79,19 @@ class FHIRCareTeamParticipant extends FHIRBackboneElement implements \JsonSerial
      * The specific person or organization who is participating/expected to participate in the care team.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $member = null;
+    public $member;
 
     /**
      * The organization of the practitioner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $onBehalfOf = null;
+    public $onBehalfOf;
 
     /**
      * Indicates when the specific member or organization did (or is intended to) come into effect and end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string

@@ -28,6 +28,7 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 
 use OpenEMR\Billing\CollectionsReportCsvColumn as CsvColumn;
 use OpenEMR\Billing\CollectionsReportCsvColumns;
+use OpenEMR\Billing\CollectionsReportPayers;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -820,33 +821,33 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             }
         }
 
-        // If we have not yet billed the patient, then compute $duncount as a
-        // negative count of the number of insurance plans for which we have not
-        // yet closed out insurance.  Here we also compute $insname as the name of
-        // the insurance plan from which we are awaiting payment, and its sequence
-        // number $insposition (1-3).
-        $last_level_closed = $erow['last_level_closed'];
-        $duncount = $erow['stmt_count'];
+        // The invoice is due from insurance while a plan on file for the date
+        // of service is still open, whatever its statement count (the statement
+        // list's rule). $duncount is then minus the number of open plans,
+        // $insname the plan payment is awaited from and $insposition its
+        // level (1-3). Otherwise $duncount is the statements sent.
+        $last_level_closed = is_numeric($erow['last_level_closed']) ? (int) $erow['last_level_closed'] : 0;
         $payerids = [];
-        $insposition = 0;
-        $insname = '';
-        if (!$duncount) {
-            for ($i = 1; $i <= 3; ++$i) {
-                $tmp = SLEOB::arGetPayerID($patient_id, $svcdate, $i);
-                if (empty($tmp)) {
-                    break;
-                }
-                $payerids[] = $tmp;
+        for ($i = 1; $i <= 3; ++$i) {
+            $tmp = SLEOB::arGetPayerID($patient_id, $svcdate, $i);
+            if (!is_numeric($tmp) || (int) $tmp === 0) {
+                break;
             }
 
-            $duncount = $last_level_closed - count($payerids);
-            if ($duncount < 0) {
-                if (!empty($payerids[$last_level_closed])) {
-                    $ins_id = $payerids[$last_level_closed];
-                    $insname = getInsName($ins_id);
-                    $insposition = $last_level_closed + 1;
-                }
-            }
+            $payerids[] = (int) $tmp;
+        }
+
+        $payers = new CollectionsReportPayers(
+            $payerids,
+            $last_level_closed,
+            is_numeric($erow['stmt_count']) ? (int) $erow['stmt_count'] : 0,
+        );
+        $duncount = $payers->dunningCount();
+        $insposition = $payers->duePosition();
+        $insname = '';
+        if ($insposition > 0) {
+            $ins_id = $payers->duePayerId();
+            $insname = getInsName($ins_id);
         }
 
         // Skip invoices not in the desired "Due..." category.
@@ -887,21 +888,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         $row['in_collection'] = $erow['in_collection'];
 
         // Also get the primary insurance company name whenever there is one.
-        $row['ins1'] = '';
-        if ($insposition == 1) {
-            $row['ins1'] = $insname;
-        } else {
-            if (empty($payerids)) {
-                $tmp = SLEOB::arGetPayerID($patient_id, $svcdate, 1);
-                if (!empty($tmp)) {
-                    $payerids[] = $tmp;
-                }
-            }
-
-            if (!empty($payerids)) {
-                $row['ins1'] = getInsName($payerids[0]);
-            }
-        }
+        $row['ins1'] = $payers->primaryPayerId() > 0 ? getInsName($payers->primaryPayerId()) : '';
 
         // This computes the invoice's total original charges and adjustments,
         // date of last activity, and determines if insurance has responded to
@@ -1294,7 +1281,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             } // end $form_cb_idays
             ?>
   <td class="detail" align="center">
-            <?php echo $row['duncount'] ? text($row['duncount']) : "&nbsp;" ?>
+            <?php echo $row['duncount'] ? text((string) $row['duncount']) : "&nbsp;" ?>
   </td>
   <td class="detail" align="center">
             <?php
@@ -1321,7 +1308,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             if ($balance > 0 && $_POST['form_clear_ins_debt']) {
                 foreach ($invlines as $key => $value) {
                     $ar_session_id = SLEOB::arGetSession($ins_id, 'Adj from collt report', date('YmdHis'), '', $balance);
-                    SLEOB::arPostAdjustment($pid, $encounter, $ar_session_id, $value['bal'], $key, $insposition, 'Adj from collt report', $value['code_type']);
+                    SLEOB::arPostAdjustment($pid, $encounter, $ar_session_id, $value['bal'], $key, (string) $insposition, 'Adj from collt report', $value['code_type']);
                     sqlStatement("UPDATE form_encounter SET last_level_closed = ? WHERE pid = ? AND encounter = ?", [$insposition, $pid, $encounter]);
                 }
             }

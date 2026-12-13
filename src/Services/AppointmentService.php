@@ -624,7 +624,6 @@ class AppointmentService extends BaseService
     /**
      * check to see if a status code exist as a check in
      * @param $option
-     * @return bool
      */
     public static function isCheckInStatus($option): bool
     {
@@ -640,7 +639,6 @@ class AppointmentService extends BaseService
     /**
      * check to see if a status code exist as a check out
      * @param $option
-     * @return bool
      */
     public static function isCheckOutStatus($option): bool
     {

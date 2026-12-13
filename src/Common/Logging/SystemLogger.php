@@ -115,7 +115,6 @@ class SystemLogger implements LoggerInterface
     /**
      * Safely escape a single value that can be written out to a log file.
      * @param $var
-     * @return string
      */
     private function escapeValue($var): string
     {

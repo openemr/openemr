@@ -27,7 +27,6 @@ class MfaUtils
     private $types = []; //type of MFA
     private $regs;
     private $registrations;
-    private $var1U2F;
     /**
      * List of TOTP registrations for this user. Each entry is
      * ['name' => string, 'var1' => string]. The schema PK
@@ -56,7 +55,6 @@ class MfaUtils
         while ($row = sqlFetchArray($res)) {
             if ($row['method'] == 'U2F') {
                 $this->types[] = 'U2F';
-                $this->var1U2F = $row['var1'];
                 $regobj = json_decode((string) $row['var1']);
                 $this->regs[json_encode($regobj->keyHandle)] = $row['name'];
                 $this->registrations[] = $regobj;
@@ -100,7 +98,6 @@ class MfaUtils
 
     /**
      * Check if user registered to MFA
-     * @return bool
      */
     public function isMfaRequired(): bool
     {
@@ -161,7 +158,6 @@ class MfaUtils
     /**
      * @param $token - token that sent in the request
      * Check code from TOTP application or device
-     * @return bool
      */
     private function checkTOTP($token): bool
     {
@@ -300,7 +296,6 @@ class MfaUtils
     /**
      * @param $token
      * Check code from U2F Key
-     * @return bool
      */
     private function checkU2F($token): bool
     {

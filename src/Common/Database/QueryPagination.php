@@ -75,17 +75,11 @@ class QueryPagination implements \JsonSerializable
         $this->totalCount = $totalCount;
     }
 
-    /**
-     * @return int|null
-     */
     public function getTotalCount(): ?int
     {
         return $this->totalCount;
     }
 
-    /**
-     * @return int|string|null
-     */
     public function getNextOffsetId(): int|string|null
     {
         return $this->nextOffsetId;

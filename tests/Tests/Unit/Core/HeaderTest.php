@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Core;
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +48,7 @@ class HeaderTest extends TestCase
 
     protected function tearDown(): void
     {
+        CurrentRequest::reset();
         if ($this->compileDir !== '' && is_dir($this->compileDir)) {
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($this->compileDir, \FilesystemIterator::SKIP_DOTS),
@@ -137,5 +140,52 @@ class HeaderTest extends TestCase
                 "Asset '$marker' must be included exactly once (duplicate header = the regression)."
             );
         }
+    }
+
+    /**
+     * The tabbed shell asks for tab-scroll by name; it is a module and no other page gets it.
+     */
+    public function testTabScrollIsAModuleLoadedOnlyWhenAskedFor(): void
+    {
+        $selected = Header::setupHeader(['tab-scroll'], false);
+        $this->assertMatchesRegularExpression('#<script[^>]*tab-scroll-init\.js[^>]*type="module"#', $selected);
+
+        $this->assertStringNotContainsString('tab-scroll-init.js', Header::setupHeader([], false));
+    }
+
+    /**
+     * A loadInFile asset is matched to the page by its path under the web root, without the query string.
+     */
+    public function testCurrentFileIsTheRequestPathUnderTheWebRoot(): void
+    {
+        $webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
+        CurrentRequest::set(HttpRestRequest::create($webRoot . '/interface/main/tabs/main.php?token_main=x'));
+
+        $this->assertSame('interface/main/tabs/main.php', $this->currentFile());
+    }
+
+    /**
+     * With no web request (CLI, console commands) there is no page, and no
+     * warning about a missing REQUEST_URI.
+     */
+    public function testCurrentFileIsEmptyWithNoRequestUri(): void
+    {
+        $saved = $_SERVER['REQUEST_URI'] ?? null;
+        unset($_SERVER['REQUEST_URI']);
+        CurrentRequest::reset();
+        try {
+            $this->assertSame('', $this->currentFile());
+        } finally {
+            if ($saved !== null) {
+                $_SERVER['REQUEST_URI'] = $saved;
+            }
+        }
+    }
+
+    private function currentFile(): string
+    {
+        $current = (new \ReflectionMethod(Header::class, 'getCurrentFile'))->invoke(null);
+        $this->assertIsString($current);
+        return $current;
     }
 }

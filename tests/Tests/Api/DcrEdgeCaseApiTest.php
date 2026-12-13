@@ -33,7 +33,6 @@ use PHPUnit\Framework\TestCase;
 
 class DcrEdgeCaseApiTest extends TestCase
 {
-    private string $baseUrl;
     private Client $http;
 
     /** @var list<string> client_ids captured for tearDown cleanup */
@@ -41,9 +40,9 @@ class DcrEdgeCaseApiTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
+        $baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
         $this->http = new Client([
-            'base_uri' => $this->baseUrl,
+            'base_uri' => $baseUrl,
             'verify' => false,
             'allow_redirects' => false,
             'http_errors' => false,

@@ -27,8 +27,6 @@ class ModuleService
     }
 
     /**
-     * @param      $flag
-     * @param bool $reset
      * @return array|bool|null
      */
     public static function setTaskState($flag, bool $reset = false): array|bool|null
@@ -128,7 +126,6 @@ class ModuleService
     }
 
     /**
-     * @param $items
      * @return void
      */
     public function saveVendorGlobals($items, $which = null): void
@@ -179,8 +176,6 @@ class ModuleService
     /**
      * Grab all Laminas Module setup or columns values.
      *
-     * @param        $modId
-     * @param string $col
      * @return array
      */
     public function getModuleRegistry($modId, string $col = '*'): array

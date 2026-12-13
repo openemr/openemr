@@ -36,7 +36,6 @@ class ObservationFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
     private string $encounterUuid;
 
     protected function setUp(): void
@@ -55,7 +54,7 @@ class ObservationFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Vitals are stored as an encounter form, so the write needs a real encounter.
         $encounterRaw = json_decode(
@@ -65,7 +64,7 @@ class ObservationFhirWriteApiTest extends TestCase
         $this->assertIsArray($encounterRaw);
         $encounterPayload = $encounterRaw[0];
         $this->assertIsArray($encounterPayload);
-        $encounterPayload['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $encounterPayload['subject'] = ['reference' => 'Patient/' . $patientUuid];
 
         $encounterService = new FhirEncounterService();
         $encounterInsert = $encounterService->insert(new FHIREncounter($encounterPayload));
@@ -88,7 +87,7 @@ class ObservationFhirWriteApiTest extends TestCase
         // The heart rate fixture: one value, one column, no component handling in the way.
         $fixture = $fixtureData[1];
         $this->assertIsArray($fixture);
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $fixture['encounter'] = ['reference' => 'Encounter/' . $this->encounterUuid];
         unset($fixture['id']);
 

@@ -24,6 +24,7 @@ require_once "../globals.php";
 require_once "../../custom/code_types.inc.php";
 
 use OpenEMR\Billing\BillingReport;
+use OpenEMR\Billing\PaidOriginalClaim;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -1127,8 +1128,24 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         "CalendarCategoryArray[" . attr_js($iter['enc_pid']) . "]" .
                                     ");" . " '>" . xlt('Insurance') . "</a>";
                                 $is_edited = $iter['mboid'] ? 'btn-success' : 'btn-secondary';
-                                $title = $iter['mboid'] ? xlt("This claim has HCFA 1500 miscellaneous billing options") : xlt("Click to add HCFA 1500 miscellaneous billing options");
-                                $lhtml .= "<a class='btn btn-sm $is_edited' role='button' title='" . attr($title) . "' onclick='popMBO(" . attr_js($iter['enc_pid']) . "," . attr_js($iter['enc_encounter']) . "," . attr_js($iter['mboid']) . "); return false;'>" . xlt('MBO ') . "</a>";
+                                $title = $iter['mboid'] ? xl("This claim has HCFA 1500 miscellaneous billing options") : xl("Click to add HCFA 1500 miscellaneous billing options");
+
+                                // The payer the visit is about to be billed to may have paid on it already. With no replacement
+                                // or void in MBO it would get the visit as a new claim, so the MBO button says so.
+                                $billingRow = is_array($iter) ? $iter : [];
+                                $last_level_closed = QueryUtils::fetchSingleValue("SELECT `last_level_closed` FROM `form_encounter` WHERE `encounter` = ?", 'last_level_closed', [$billingRow['enc_encounter'] ?? 0]);
+                                $effective_insurances = getEffectiveInsurances($billingRow['pid'] ?? 0, $billingRow['enc_date'] ?? '');
+                                $insuranceCount = count($effective_insurances);
+                                $paidOriginal = PaidOriginalClaim::forBillingManagerRow(
+                                    $billingRow,
+                                    $effective_insurances,
+                                    is_numeric($last_level_closed) ? (int) $last_level_closed : 0
+                                );
+                                if ($paidOriginal !== null) {
+                                    $is_edited = 'btn-warning';
+                                    $title = $paidOriginal->rowWarning();
+                                }
+                                $lhtml .= "<a class='btn btn-sm " . attr($is_edited) . "' role='button' title='" . attr($title) . "' onclick='popMBO(" . attr_js($iter['enc_pid']) . "," . attr_js($iter['enc_encounter']) . "," . attr_js($iter['mboid']) . "); return false;'>" . xlt('MBO ') . "</a>";
                                 if ($ub04_support && isset($iter['billed'])) {
                                     $c = sqlQuery(
                                         "SELECT submitted_claim AS status FROM claims WHERE " .
@@ -1156,10 +1173,6 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                     $lhtml .= "<br />\n";
                                     $lhtml .= "&nbsp;<span class='form-group'>" . xlt('Bill') . ": ";
                                     $lhtml .= "<select name='claims[" . attr($this_encounter_id) . "][payer]' onchange='onNewPayer(event)' class='form-control'>";
-
-                                    $last_level_closed = sqlQuery("SELECT `last_level_closed` FROM `form_encounter` WHERE `encounter` = ?", [$iter['enc_encounter']])['last_level_closed'];
-                                    $effective_insurances = getEffectiveInsurances($iter['pid'], $iter['enc_date']);
-                                    $insuranceCount = count($effective_insurances ?? []);
 
                                     foreach ($effective_insurances as $key => $row) {
                                         $insuranceName = sqlQuery("SELECT `name` FROM `insurance_companies` WHERE `id` = ?", [$row['provider']])['name'];
@@ -1192,6 +1205,9 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         $lhtml .= '>' . text($xname) . '</option>';
                                     }
                                     $lhtml .= "</select></span>";
+                                    if ($paidOriginal !== null) {
+                                        $lhtml .= "<div class='alert alert-warning small py-1 px-2 mt-1 mb-0' role='alert'>" . text($paidOriginal->rowWarning()) . "</div>";
+                                    }
                                     $divPut = true;
 
                                     if (OEGlobalsBag::getInstance()->get('notes_to_display_in_Billing') == 1 || OEGlobalsBag::getInstance()->get('notes_to_display_in_Billing') == 3) {

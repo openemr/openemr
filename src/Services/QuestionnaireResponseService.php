@@ -56,7 +56,6 @@ class QuestionnaireResponseService extends BaseService
 
     /**
      * @param $questionnaire
-     * @return void
      * @throws Exception
      */
     public function setQuestionnaireForms($questionnaire): void
@@ -101,7 +100,6 @@ class QuestionnaireResponseService extends BaseService
     /**
      * @param $source
      * @param $delimiter
-     * @return string
      */
     public function buildQuestionnaireResponseFlex($source, $delimiter = '|'): string
     {
@@ -156,7 +154,6 @@ class QuestionnaireResponseService extends BaseService
 
     /**
      * @param $response
-     * @return array
      */
     public function parseQuestionnaireResponseForms($response): array
     {
@@ -567,7 +564,6 @@ class QuestionnaireResponseService extends BaseService
      * @param        $items
      * @param string $delimiter
      * @param string $prepend
-     * @return array
      */
     public function flattenQuestionnaireResponsePairs($items, string $delimiter = '.', string $prepend = ''): array
     {
@@ -604,7 +600,6 @@ class QuestionnaireResponseService extends BaseService
      * @param        $items
      * @param string $delimiter
      * @param string $prepend
-     * @return array
      */
     public function flattenQuestionnaireResponse($items, string $delimiter = '.', string $prepend = ''): array
     {
@@ -636,7 +631,6 @@ class QuestionnaireResponseService extends BaseService
 
     /**
      * @param array $flattenedArray
-     * @return array
      */
     public function groupByItemsRecursively(array $flattenedArray): array
     {
@@ -669,7 +663,6 @@ class QuestionnaireResponseService extends BaseService
 
     /**
      * @param $response
-     * @return string
      */
     public function buildQuestionnaireResponseHtml($response): string
     {
@@ -693,7 +686,6 @@ class QuestionnaireResponseService extends BaseService
      * @param $item
      * @param $indentLevel
      * @param $flag
-     * @return string
      */
     public function renderItem($item, $indentLevel = 0, $flag = 0): string
     {
@@ -755,7 +747,6 @@ class QuestionnaireResponseService extends BaseService
      * @param      $name
      * @param ?string $q_id
      * @param ?string $uuid
-     * @return array
      */
     public function getQuestionnaireResourceIdAndVersion($name, $q_id = null, $uuid = null): array
     {
@@ -775,7 +766,6 @@ class QuestionnaireResponseService extends BaseService
     /**
      * @param $id
      * @param $uuid
-     * @return array
      */
     public function fetchQuestionnaireResponseById($id, $qr_id, $uuid = null): array
     {
@@ -800,7 +790,6 @@ class QuestionnaireResponseService extends BaseService
      * @param $id
      * @param $name
      * @param $q_id
-     * @return array
      */
     public function fetchQuestionnaireResponse($record_id = null, $qr_id = null): array
     {

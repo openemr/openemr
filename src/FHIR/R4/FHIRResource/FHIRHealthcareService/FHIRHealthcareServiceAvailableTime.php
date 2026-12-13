@@ -79,19 +79,19 @@ class FHIRHealthcareServiceAvailableTime extends FHIRBackboneElement implements 
      * Is this always available? (hence times are irrelevant) e.g. 24 hour service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allDay = null;
+    public $allDay;
 
     /**
      * The opening time of day. Note: If the AllDay flag is set, then this time is ignored.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $availableStartTime = null;
+    public $availableStartTime;
 
     /**
      * The closing time of day. Note: If the AllDay flag is set, then this time is ignored.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $availableEndTime = null;
+    public $availableEndTime;
 
     /**
      * @var string

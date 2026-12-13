@@ -74,13 +74,13 @@ class FHIRContributor extends FHIRElement implements \JsonSerializable
      * The type of contributor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContributorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The name of the individual or organization responsible for the contribution.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Contact details to assist a user in finding and communicating with the contributor.

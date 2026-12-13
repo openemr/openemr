@@ -272,9 +272,6 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
         }
     }
 
-    /**
-     * Test error handling with invalid data
-     */
     public function testErrorHandlingWithInvalidData(): void
     {
         // Test with non-existent UUID - AI Generated error testing

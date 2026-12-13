@@ -37,8 +37,6 @@ class Bootstrap
 {
     const MODULE_MENU_NAME = "Weno";
 
-    private $moduleDirectoryName;
-
     /**
      * The OpenEMR Twig Environment
      *
@@ -76,7 +74,6 @@ class Bootstrap
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/custom_modules/oe-module-weno";
         $this->globalsConfig = new WenoGlobalConfig();
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
         $this->modulePath = dirname(__DIR__);
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->selectedPatientPharmacy = new SelectedPatientPharmacy();
@@ -121,7 +118,6 @@ class Bootstrap
     }
 
     /**
-     * @param GlobalsInitializedEvent $event
      * @return void
      */
     public function addGlobalWenoSettings(GlobalsInitializedEvent $event): void
@@ -178,7 +174,6 @@ class Bootstrap
     }
 
     /**
-     * @param pRenderEvent $event
      * @return void
      */
     public function renderWenoSection(pRenderEvent $event): void
@@ -241,7 +236,6 @@ class Bootstrap
     }
 
     /**
-     * @param MenuEvent $event
      * @return MenuEvent
      */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent
@@ -376,7 +370,6 @@ class Bootstrap
     }
 
     /**
-     * @param PatientBeforeCreatedAuxEvent $event
      * @return void
      */
     public function persistPatientWenoPharmacies(PatientBeforeCreatedAuxEvent $event): void
@@ -394,7 +387,6 @@ class Bootstrap
     }
 
     /**
-     * @param PatientUpdatedEventAux $event
      * @return void
      */
     public function updatePatientWenoPharmacies(PatientUpdatedEventAux $event): void
@@ -417,19 +409,19 @@ class Bootstrap
         return $provider['weno_prov_id'] ?? '';
     }
 
-    public function moduleSqlUpgrade($installScript): string
+    public function moduleSqlUpgrade(string $installScript): bool
     {
         try {
-            $fileName = basename((string) $installScript);
-            $dir = dirname((string) $installScript);
+            $fileName = basename($installScript);
+            $dir = dirname($installScript);
             $sqlUpgradeService = new SQLUpgradeService();
             $sqlUpgradeService->setThrowExceptionOnError(true);
             $sqlUpgradeService->setRenderOutputToScreen(false);
             $sqlUpgradeService->upgradeFromSqlFile($fileName, $dir);
             return true;
         } catch (SqlQueryException $exception) {
-            ServiceContainer::getLogger()->error(
-                "Error: " . $exception->getMessage(),
+            $this->logger->error(
+                'Weno module SQL upgrade failed',
                 ['exception' => $exception, 'statement' => $exception->getSqlStatement()]
             );
             return false;

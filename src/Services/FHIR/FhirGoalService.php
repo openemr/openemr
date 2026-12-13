@@ -270,7 +270,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * Map OpenEMR plan_status to FHIR Goal lifecycleStatus
      *
      * @param string|null $planStatus
-     * @return string
      */
     private function mapPlanStatusToLifecycleStatus(?string $planStatus): string
     {
@@ -297,7 +296,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * US Core 8.0 new requirement
      *
      * @param string $planStatus
-     * @return FHIRCodeableConcept|null
      */
     private function mapPlanStatusToAchievementStatus(string $planStatus): ?FHIRCodeableConcept
     {
@@ -330,7 +328,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * USCDI v5 requirement for SDOH Goals
      *
      * @param array $dataRecord
-     * @return bool
      */
     private function isSDOHGoal(array $dataRecord): bool
     {
@@ -362,7 +359,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

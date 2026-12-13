@@ -73,7 +73,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * The name of a resource supported by the server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The name of a search parameter that represents the link to the compartment. More than one may be listed because a resource may be linked to a compartment in more than one way,.
@@ -85,7 +85,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * Additional documentation about the resource and compartment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string

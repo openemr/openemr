@@ -73,9 +73,6 @@ $totalPages = ceil($totalNotes / $N);
 /**
  * Pagination controls
  *
- * @param $currentPage
- * @param $totalPages
- * @param $active
  * @return string
  */
 function renderPaginationControls($currentPage, $totalPages, $active): string

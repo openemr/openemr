@@ -21,7 +21,6 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirPersonService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
-use OpenEMR\Services\FHIR\FhirValidationService;
 
 /**
  * Supports REST interactions with the FHIR practitioner resource
@@ -34,7 +33,6 @@ class FhirPersonRestController
     private $fhirPersonService;
 
     private $fhirService;
-    private $fhirValidate;
     private $logger;
 
     public function __construct()
@@ -42,7 +40,6 @@ class FhirPersonRestController
         $this->logger = ServiceContainer::getLogger();
         $this->fhirService = new FhirResourcesService();
         $this->fhirPersonService = new FhirPersonService();
-        $this->fhirValidate = new FhirValidationService();
     }
 
     /**

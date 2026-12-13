@@ -108,8 +108,6 @@ function downloadWenoPrescriptionLog(): void
 
 /**
  * Handle download errors.
- *
- * @param string $errorMessage
  */
 function handleDownloadError(string $errorMessage): void
 {

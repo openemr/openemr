@@ -73,37 +73,37 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * A short, natural language description of the characteristic that could be used to communicate the criteria to an end-user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $definitionReference = null;
+    public $definitionReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definitionCanonical = null;
+    public $definitionCanonical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $definitionCodeableConcept = null;
+    public $definitionCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $definitionExpression = null;
+    public $definitionExpression;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement
      */
-    public $definitionDataRequirement = null;
+    public $definitionDataRequirement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition
      */
-    public $definitionTriggerDefinition = null;
+    public $definitionTriggerDefinition;
 
     /**
      * Use UsageContext to define the members of the population, such as Age Ranges, Genders, Settings.
@@ -115,39 +115,39 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * When true, members with this characteristic are excluded from the element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exclude = null;
+    public $exclude;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $participantEffectiveDateTime = null;
+    public $participantEffectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $participantEffectivePeriod = null;
+    public $participantEffectivePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $participantEffectiveDuration = null;
+    public $participantEffectiveDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $participantEffectiveTiming = null;
+    public $participantEffectiveTiming;
 
     /**
      * Indicates duration from the participant's study entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $timeFromStart = null;
+    public $timeFromStart;
 
     /**
      * Indicates how elements are aggregated within the study effective period.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupMeasure
      */
-    public $groupMeasure = null;
+    public $groupMeasure;
 
     /**
      * @var string

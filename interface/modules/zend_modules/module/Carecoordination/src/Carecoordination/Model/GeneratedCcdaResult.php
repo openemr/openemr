@@ -37,7 +37,6 @@ class GeneratedCcdaResult
     }
 
     /**
-     * @param int $id
      * @return GeneratedCcdaResult
      */
     public function setId(int $id): GeneratedCcdaResult
@@ -55,7 +54,6 @@ class GeneratedCcdaResult
     }
 
     /**
-     * @param string $uuid
      * @return GeneratedCcdaResult
      */
     public function setUuid(string $uuid): GeneratedCcdaResult
@@ -73,7 +71,6 @@ class GeneratedCcdaResult
     }
 
     /**
-     * @param string $content
      * @return GeneratedCcdaResult
      */
     public function setContent(string $content): GeneratedCcdaResult
@@ -91,7 +88,6 @@ class GeneratedCcdaResult
     }
 
     /**
-     * @param string $filename
      * @return GeneratedCcdaResult
      */
     public function setFilename(string $filename): GeneratedCcdaResult

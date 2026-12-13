@@ -131,8 +131,14 @@ class ProcedureOrderFixtureManagerTest extends TestCase
         $orderId = $this->firstInstalledOrderId();
         $order = $this->fetchRow(
             <<<'SQL'
-            SELECT patient_id, encounter_id, provider_id, lab_id, date_ordered
-            FROM procedure_order WHERE procedure_order_id = ?
+            SELECT
+                patient_id,
+                encounter_id,
+                provider_id,
+                lab_id,
+                date_ordered
+            FROM procedure_order
+            WHERE procedure_order_id = ?
             SQL,
             [$orderId]
         );
@@ -169,7 +175,8 @@ class ProcedureOrderFixtureManagerTest extends TestCase
         // NULL for fixture encounters and cannot supply one.
         $formDate = QueryUtils::fetchSingleValue(
             <<<'SQL'
-            SELECT date FROM forms WHERE formdir = ? AND form_id = ?
+            SELECT date FROM forms
+            WHERE formdir = ? AND form_id = ?
             SQL,
             'date',
             ['procedure_order', $orderId]
@@ -189,7 +196,10 @@ class ProcedureOrderFixtureManagerTest extends TestCase
 
         $provider = $this->fetchRow(
             <<<'SQL'
-            SELECT u.id, u.fname, u.npi
+            SELECT
+                u.id,
+                u.fname,
+                u.npi
             FROM procedure_order po
             JOIN users u ON u.id = po.provider_id
             WHERE po.procedure_order_id = ?

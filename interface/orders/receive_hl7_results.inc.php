@@ -3,6 +3,8 @@
 /**
  * Functions to support parsing and saving hl7 results.
  *
+ * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ *
  * Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
  * Copyright (C) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
  * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -22,7 +24,7 @@
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
- * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -702,9 +704,9 @@ function create_skeleton_patient($patient_data): int
  * Parse and save.
  *
  * @param string &$hl7        The input HL7 text
- * @param string &$matchreq   Array of shared patient matching requests
+ * @param array<string, bool> &$matchreq Shared patient matching requests
  * @param int     $lab_id     Lab ID
- * @param char    $direction  B=Bidirectional, R=Results-only
+ * @param string  $direction  B=Bidirectional, R=Results-only
  * @param bool    $dryrun     True = do not update anything, just report errors
  * @param array   $matchresp  Array of responses to match requests; key is relative segment number,
  *                            value is an existing pid or 0 to specify creating a patient
@@ -1052,16 +1054,85 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 // We have report date/time in OBR.22.
                 // We do not have an order date.
 
-                $external_order_id = empty((int)$a[2]) ? $a[3] : $a[2];
+                // Key the order on the placer order number (OBR-2) when the lab
+                // sends one. The filler ID (OBR-3) changes with each report. An
+                // OBR-2 whose ID component is empty or all zeros is a placeholder.
+                $placer_order_id = trim($a[2] ?? '');
+                $filler_order_id = $a[3] ?? '';
+                $placer_id = trim($d2 === '' ? $placer_order_id : explode($d2, $placer_order_id)[0]);
+                $has_placer = $placer_id !== '' && trim($placer_id, '0') !== '';
+                $external_order_id = $has_placer ? $placer_order_id : $filler_order_id;
                 $porow = false;
 
-                if (!$in_orderid && $external_order_id) {
-                    $porow = sqlQuery(
-                        "SELECT * FROM procedure_order " .
-                        "WHERE lab_id = ? AND control_id = ? " .
-                        "ORDER BY procedure_order_id DESC LIMIT 1",
-                        [$lab_id, $external_order_id]
-                    );
+                if (!$in_orderid && $external_order_id !== '') {
+                    // Earlier releases used OBR-2 only when it cast to a nonzero
+                    // integer. Otherwise they keyed the order on OBR-3 and stored
+                    // OBR-3 in external_id too, cut to its 20 characters. Find such
+                    // an order first, even if already rekeyed, so a correction
+                    // reaches it, and rekey it to OBR-2 so later reports match it.
+                    // An order still keyed on this full OBR-3 wins over one that
+                    // only shares its first 20 characters.
+                    if ($has_placer && (int) $placer_order_id === 0 && $filler_order_id !== '') {
+                        $porow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT * FROM procedure_order
+                            WHERE
+                                lab_id = ? AND patient_id = ?
+                                AND control_id IN (?, ?)
+                                AND external_id = LEFT(?, 20)
+                            ORDER BY control_id = ? DESC, procedure_order_id DESC LIMIT 1
+                            SQL,
+                            [
+                                $lab_id,
+                                $patient_id,
+                                $filler_order_id,
+                                $external_order_id,
+                                rhl7Text($filler_order_id),
+                                $filler_order_id,
+                            ]
+                        );
+                        if ($porow !== false && $porow['control_id'] !== $external_order_id && !$dryrun) {
+                            QueryUtils::sqlStatementThrowException(
+                                'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
+                                [$external_order_id, $porow['procedure_order_id']]
+                            );
+                            rhl7LogMsg(
+                                xl('Lab order ID changed') . ': ' . $filler_order_id . ' -> ' . $external_order_id,
+                                false
+                            );
+                        }
+                    }
+
+                    // Labs recycle accession numbers, so an order with this lab and
+                    // control ID may belong to someone else. Only reuse it when it is
+                    // for the patient matched from PID; otherwise create a new order.
+                    if ($porow === false) {
+                        $porow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT * FROM procedure_order
+                            WHERE lab_id = ? AND control_id = ? AND patient_id = ?
+                            ORDER BY procedure_order_id DESC LIMIT 1
+                            SQL,
+                            [$lab_id, $external_order_id, $patient_id]
+                        );
+                    }
+
+                    // A report that leaves OBR-2 out can belong to an order keyed on
+                    // its placer number, which still holds this OBR-3 in external_id.
+                    // An order still keyed on a filler ID was already checked above,
+                    // so skip those: a different filler can share their 20 characters.
+                    if ($porow === false && !$has_placer) {
+                        $porow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT * FROM procedure_order
+                            WHERE
+                                lab_id = ? AND external_id = LEFT(?, 20) AND patient_id = ?
+                                AND LEFT(control_id, 20) <> external_id
+                            ORDER BY procedure_order_id DESC LIMIT 1
+                            SQL,
+                            [$lab_id, rhl7Text($filler_order_id), $patient_id]
+                        );
+                    }
                 }
 
                 if (!empty($porow)) {
@@ -1093,6 +1164,26 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         if (!empty($oprow)) {
                             $provider_id = (int)$oprow['id'];
                             $provider_username = $oprow['username'];
+                        }
+                    }
+
+                    // An order for another patient with this lab order ID may be this
+                    // order, filed on a chart that was since merged or corrected, or
+                    // matched differently. Keep them apart, but say so for staff.
+                    $other_patient_notice = '';
+                    if ($external_order_id !== '') {
+                        $other_patient_order = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT procedure_order_id FROM procedure_order
+                            WHERE lab_id = ? AND control_id = ? AND patient_id <> ?
+                            LIMIT 1
+                            SQL,
+                            [$lab_id, $external_order_id, $patient_id]
+                        );
+                        if ($other_patient_order !== false) {
+                            $other_patient_notice = xl('An order for another patient has the same lab order ID') .
+                                ': ' . $external_order_id;
+                            rhl7LogMsg($other_patient_notice, false);
                         }
                     }
 
@@ -1141,6 +1232,9 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                             " with lab result file " .
                             "creation date on $datetime_report and specimen collections on $txdate has been created. " .
                             "Please review these items to ensure proper resolution of order results.";
+                        if ($other_patient_notice !== '') {
+                            $ptext .= ' ' . $other_patient_notice . '.';
+                        }
                         $dumb = labNotice($patient_id, $ptext, ($provider_username ?? ''), '', $in_message_lab_name);
                     }
                 } // end no $porow

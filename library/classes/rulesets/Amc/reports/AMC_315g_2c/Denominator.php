@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_2c_Denominator handles the denominator population calculation for §170.315 (g)(2) Required Test 2c which is
  * all of the patients seen by a Eligible Clinician (EC) or Eligible Clinician Group (ECG) during the
  * report period.  Note to be seen means that the provider/billing facility had to have had some kind of encounter with the patient.

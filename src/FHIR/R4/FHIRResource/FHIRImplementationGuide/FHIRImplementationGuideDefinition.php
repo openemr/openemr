@@ -85,7 +85,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * A page / section in the implementation guide. The root page is the implementation guide home page.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuidePage
      */
-    public $page = null;
+    public $page;
 
     /**
      * Defines how IG is built by tools.

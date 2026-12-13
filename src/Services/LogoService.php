@@ -81,7 +81,6 @@ class LogoService
      * all logos.
      *
      * @param string $type
-     * @return string
      */
     public function getLogo(string $type, string $filename = "logo.*"): string
     {
@@ -135,7 +134,6 @@ class LogoService
      * Convert a path between absolute and web-friendly paths for sites and images paths
      *
      * @param string $path
-     * @return string
      */
     private function convertToWebPath(string $path): string
     {

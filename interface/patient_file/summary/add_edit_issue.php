@@ -24,6 +24,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -40,14 +41,6 @@ $v_js_includes = OEGlobalsBag::getInstance()->getString('v_js_includes');
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 $ISSUE_CLASSIFICATIONS = IssueTypeRegistry::issueClassifications();
 
-// TBD - Resolve functional issues if opener is included in Header
-?>
-<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
-<script>
-    <?php require $srcdir . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
-</script>
-<?php
-
 if (!empty($_POST['form_save'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -56,7 +49,9 @@ if (!empty($_POST['form_save'])) {
     $issue = $_POST['issue'];
     $thispid = $_POST['thispid'];
     $thisenc = $_POST['thisenc'];
+    $isSave = true;
 } else {
+    $isSave = false;
     $issue = $_REQUEST['issue'] ?? null;
     $thispid = (int) (empty($_REQUEST['thispid']) ? $pid : $_REQUEST['thispid']);
     // A nonempty thisenc means we are to link the issue to the encounter.
@@ -74,9 +69,65 @@ $info_msg = "";
 // A nonempty thistype is an issue type to be forced for a new issue.
 $thistype = empty($_REQUEST['thistype']) ? '' : $_REQUEST['thistype'];
 
-if ($thistype && !$issue && !AclMain::aclCheckIssue($thistype, '', ['write', 'addonly'])) {
-    AccessDeniedHelper::deny('Not authorized to add issue of this type');
+// Access checks. They all run before any output.
+
+// The form works on the session patient only.
+$sessionPid = PatientSessionUtil::getPid();
+$isSessionPatient = static fn(mixed $value): bool => (is_int($value) || is_string($value)) && (string) $value === (string) $sessionPid;
+if (!$isSessionPatient($thispid)) {
+    AccessDeniedHelper::deny('Issue form requested for a patient other than the session patient');
 }
+
+$irow = [];
+$text_type = "unknown";
+if ($issue) {
+    // An existing issue must belong to that patient, and editing needs write access to its type.
+    $irow = (new PatientIssuesService())->getOneById($issue);
+    if (!is_array($irow) || !$isSessionPatient($irow['pid'] ?? null)) {
+        AccessDeniedHelper::deny('Issue not found for the session patient');
+    }
+    $issueType = $irow['type'] ?? null;
+    if (!is_string($issueType) || !isset($ISSUE_TYPES[$issueType]) || !AclMain::aclCheckIssue($issueType, '', 'write')) {
+        AccessDeniedHelper::deny('Not authorized to edit issue of this type');
+    }
+}
+
+if ($isSave) {
+    // The type being saved comes from the posted index into the issue types.
+    $i = 0;
+    foreach ($ISSUE_TYPES as $key => $value) {
+        if ($i++ == $_POST['form_type']) {
+            $text_type = $key;
+        }
+    }
+    if (!isset($ISSUE_TYPES[$text_type]) || !AclMain::aclCheckIssue($text_type, '', $issue ? 'write' : ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Not authorized to save issue of this type');
+    }
+} elseif ($thistype && !$issue) {
+    if (!is_string($thistype) || !isset($ISSUE_TYPES[$thistype]) || !AclMain::aclCheckIssue($thistype, '', ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Not authorized to add issue of this type');
+    }
+} elseif (!$issue) {
+    // No type chosen yet: the user must be able to add at least one type of issue.
+    $canAddIssue = false;
+    foreach ($ISSUE_TYPES as $key => $value) {
+        if (AclMain::aclCheckIssue($key, '', ['write', 'addonly'])) {
+            $canAddIssue = true;
+            break;
+        }
+    }
+    if (!$canAddIssue) {
+        AccessDeniedHelper::deny('Not authorized to add issues');
+    }
+}
+
+// TBD - Resolve functional issues if opener is included in Header
+?>
+<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
+<script>
+    <?php require $srcdir . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
+</script>
+<?php
 
 function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
 {
@@ -199,14 +250,6 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
 if (!empty($_POST['form_save'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    $i = 0;
-    $text_type = "unknown";
-    foreach ($ISSUE_TYPES as $key => $value) {
-        if ($i++ == $_POST['form_type']) {
-            $text_type = $key;
-        }
-    }
-
     $form_begin = !empty($_POST['form_begin']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_begin']) : null;
     $form_end   = !empty($_POST['form_end']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_end']) : null;
     $form_return = !empty($_POST['form_return']) ? DateToYYYYMMDD($_POST['form_return']) : null;
@@ -304,14 +347,7 @@ if (!empty($_POST['form_save'])) {
     exit();
 }
 
-$irow = [];
-if ($issue) {
-    $patientIssuesService = new PatientIssuesService();
-    $irow = $patientIssuesService->getOneById($issue);
-    if (!AclMain::aclCheckIssue($irow['type'], '', 'write')) {
-        die(xlt("Edit is not authorized!"));
-    }
-} elseif ($thistype) {
+if (!$issue && $thistype) {
     $irow['type'] = $thistype;
 }
 

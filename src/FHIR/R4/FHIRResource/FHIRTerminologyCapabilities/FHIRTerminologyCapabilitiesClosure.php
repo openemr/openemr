@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesClosure extends FHIRBackboneElement implements 
      * If cross-system closure is supported.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $translation = null;
+    public $translation;
 
     /**
      * @var string

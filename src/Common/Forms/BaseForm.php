@@ -45,9 +45,6 @@ abstract class BaseForm
         $this->groupname = $session->get('authProvider');
     }
 
-    /**
-     * @return int|null
-     */
     public function getId(): ?int
     {
         return $this->id;
@@ -55,7 +52,6 @@ abstract class BaseForm
 
     /**
      * @param int|null $id
-     * @return BaseForm
      */
     public function setId(?int $id): BaseForm
     {
@@ -63,9 +59,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getDate(): \DateTime
     {
         return $this->date;
@@ -73,7 +66,6 @@ abstract class BaseForm
 
     /**
      * @param \DateTime $date
-     * @return BaseForm
      */
     public function setDate(\DateTime $date): BaseForm
     {
@@ -81,9 +73,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getEncounter(): int
     {
         return $this->encounter;
@@ -91,7 +80,6 @@ abstract class BaseForm
 
     /**
      * @param int $encounter
-     * @return BaseForm
      */
     public function setEncounter(int $encounter): BaseForm
     {
@@ -99,9 +87,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getFormName(): string
     {
         return $this->form_name;
@@ -109,7 +94,6 @@ abstract class BaseForm
 
     /**
      * @param string $form_name
-     * @return BaseForm
      */
     public function setFormName(string $form_name): BaseForm
     {
@@ -117,9 +101,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getFormId(): string
     {
         return $this->form_id;
@@ -127,7 +108,6 @@ abstract class BaseForm
 
     /**
      * @param string $form_id
-     * @return BaseForm
      */
     public function setFormId(string $form_id): BaseForm
     {
@@ -135,9 +115,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getPid(): int
     {
         return $this->pid;
@@ -145,7 +122,6 @@ abstract class BaseForm
 
     /**
      * @param int $pid
-     * @return BaseForm
      */
     public function setPid(int $pid): BaseForm
     {
@@ -153,9 +129,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return string|null
-     */
     public function getUser(): ?string
     {
         return $this->user;
@@ -163,7 +136,6 @@ abstract class BaseForm
 
     /**
      * @param string|null $user
-     * @return BaseForm
      */
     public function setUser(?string $user): BaseForm
     {
@@ -171,9 +143,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return string|null
-     */
     public function getGroupname(): ?string
     {
         return $this->groupname;
@@ -181,7 +150,6 @@ abstract class BaseForm
 
     /**
      * @param string|null $groupname
-     * @return BaseForm
      */
     public function setGroupname(?string $groupname): BaseForm
     {
@@ -189,9 +157,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getAuthorized(): int
     {
         return $this->authorized;
@@ -199,7 +164,6 @@ abstract class BaseForm
 
     /**
      * @param int $authorized
-     * @return BaseForm
      */
     public function setAuthorized(int $authorized): BaseForm
     {
@@ -207,9 +171,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getFormdir(): string
     {
         return $this->formdir;
@@ -217,7 +178,6 @@ abstract class BaseForm
 
     /**
      * @param string $formdir
-     * @return BaseForm
      */
     public function setFormdir(string $formdir): BaseForm
     {
@@ -225,9 +185,6 @@ abstract class BaseForm
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
     public function getTherapyGroupId(): ?int
     {
         return $this->therapy_group_id;
@@ -235,7 +192,6 @@ abstract class BaseForm
 
     /**
      * @param int|null $therapy_group_id
-     * @return BaseForm
      */
     public function setTherapyGroupId(?int $therapy_group_id): BaseForm
     {

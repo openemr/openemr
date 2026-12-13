@@ -34,11 +34,6 @@ class FhirLocationServiceIntegrationTest extends TestCase
     private $fhirLocationService;
 
     /**
-     * @var LocationService
-     */
-    private $locationService;
-
-    /**
      * @var array Test data UUIDs for cleanup
      */
     private $testDataUuids = [];
@@ -54,7 +49,6 @@ class FhirLocationServiceIntegrationTest extends TestCase
 
         $this->fhirLocationService = new FhirLocationService();
         $this->fhirLocationService->setSystemLogger($this->createMock(LoggerInterface::class));
-        $this->locationService = new LocationService();
     }
 
     protected function tearDown(): void

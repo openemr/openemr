@@ -73,7 +73,7 @@ class FHIRInsurancePlanCoverage extends FHIRBackboneElement implements \JsonSeri
      * Type of coverage  (Medical; Dental; Mental Health; Substance Abuse; Vision; Drug; Short Term; Long Term Care; Hospice; Home Health).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Reference to the network that providing the type of coverage.

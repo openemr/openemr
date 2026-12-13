@@ -74,7 +74,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
 
     /**
      * @param $code
-     * @return bool
      */
     public function supportsCode($code): bool
     {
@@ -132,7 +131,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
     /**
      * @param array $dataRecord
      * @param bool $encode
-     * @return FHIRQuestionnaire
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRQuestionnaire
     {
@@ -384,9 +382,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
         return $name;
     }
 
-    /**
-     * @return array
-     */
     protected function loadSearchParameters(): array
     {
         return  [
@@ -410,7 +405,6 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

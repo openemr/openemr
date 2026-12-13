@@ -44,7 +44,6 @@ class ObservationControllerTest extends TestCase
     private MockObject $mockObservationService;
     private MockObject $mockFormService;
     private MockObject $mockTwig;
-    private MockObject $mockPatientService;
 
     /** The encounter of the patient's form the mocked service finds; null when it finds none */
     private ?int $formEncounter = 456;
@@ -93,7 +92,7 @@ class ObservationControllerTest extends TestCase
         $this->mockObservationService = $this->createMock(ObservationService::class);
         $this->mockFormService = $this->createMock(FormService::class);
         $this->mockTwig = $this->createMock(Environment::class);
-        $this->mockPatientService = $this->createMock(PatientService::class);
+        $mockPatientService = $this->createMock(PatientService::class);
         $this->mockObservationService->method('observationFormEncounter')
             ->willReturnCallback(fn(int $formId, int $pid): ?int => $pid === 123 ? $this->formEncounter : null);
 
@@ -102,7 +101,7 @@ class ObservationControllerTest extends TestCase
             $this->mockObservationService,
             $this->mockFormService,
             $this->mockTwig,
-            $this->mockPatientService
+            $mockPatientService
         );
     }
 

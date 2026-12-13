@@ -187,7 +187,6 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

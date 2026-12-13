@@ -73,23 +73,23 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * Identifier for this procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Type of procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $datePeriod = null;
+    public $datePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateDateTime = null;
+    public $dateDateTime;
 
     /**
      * Applications submitted to obtain a marketing authorization.

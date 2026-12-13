@@ -30,9 +30,6 @@ class SearchFieldException extends \InvalidArgumentException
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @return string
-     */
     public function getField(): string
     {
         return $this->field;

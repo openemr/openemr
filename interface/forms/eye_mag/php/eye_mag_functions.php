@@ -6339,8 +6339,6 @@ function display_refractive_data($encounter_data): void
  * Function to search recursively through a multi-dimensional array for an item
  * Would be nice if it returned the location in the array too but it it doesn't.
  * Only returns true or false.
- * @param $needle
- * @param $haystack
  * @param bool $strict
  * @return bool
  */

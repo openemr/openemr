@@ -73,25 +73,25 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      * ID or acronym of actor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $actorId = null;
+    public $actorId;
 
     /**
      * The type of actor - person or system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExampleScenarioActorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The name of the actor as shown in the page.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The description of the actor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string

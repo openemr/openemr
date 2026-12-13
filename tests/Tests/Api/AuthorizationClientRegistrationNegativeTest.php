@@ -6,6 +6,7 @@
  * Covers the validation branches added by the JWKS-optional change:
  *   1. system-scoped confidential client with neither jwks nor jwks_uri  -> rejected
  *   2. jwks present but not a JSON object with a keys array              -> rejected
+ *      (or with an empty keys array)
  *   3. system/user scopes requested by a public client                  -> rejected
  *   4. non-JSON content type on the registration request                -> rejected
  *
@@ -15,9 +16,16 @@
  *
  * Modeled on AuthorizationGrantFlowTest (same namespace, kernel/session setup).
  *
- * @package OpenEMR
- * @author  Jerry Padgett <sjpadgett@gmail.com>
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Api;
 
@@ -143,6 +151,24 @@ class AuthorizationClientRegistrationNegativeTest extends TestCase
             "jwks" => ["not", "a", "keys", "object"],
         ]);
         $this->assertRejected($status, $body, "malformed jwks structure");
+    }
+
+    /**
+     * 2b. Registration rejects a jwks key set with no keys: such a set can
+     *     never verify a client assertion, so it must not pass the system-scope gate.
+     */
+    public function testEmptyJwksKeySetIsRejected(): void
+    {
+        [$status, $body] = $this->registerWith([
+            'application_type' => 'private',
+            'redirect_uris' => ['http://localhost:8080/oauth2/callback'],
+            'client_name' => 'Empty JWKS Client',
+            'token_endpoint_auth_method' => 'client_secret_post',
+            'contacts' => ['test@open-emr.org'],
+            'scope' => 'system/Patient.read',
+            'jwks' => ['keys' => []],
+        ]);
+        $this->assertRejected($status, $body, 'empty jwks key set');
     }
 
     /**

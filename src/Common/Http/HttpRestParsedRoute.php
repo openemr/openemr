@@ -101,9 +101,6 @@ class HttpRestParsedRoute
         return $this->resource;
     }
 
-    /**
-     * @return array
-     */
     public function getRouteParams(): array
     {
         return $this->routeParams;
@@ -136,7 +133,6 @@ class HttpRestParsedRoute
 
     /**
      * Returns true if the parsed route is an operation, false otherwise
-     * @return bool
      */
     public function isOperation(): bool
     {
@@ -146,7 +142,6 @@ class HttpRestParsedRoute
     /**
      * Returns the regex for a given path we use to match against a route.
      * @param $path
-     * @return string
      */
     private function getRouteMatchExpression($path): string
     {
@@ -156,7 +151,6 @@ class HttpRestParsedRoute
 
     /**
      * Returns the resource instance identifier if it exists.  This is the last part of the route that is not a resource or operation.
-     * @return string|null
      */
     public function getInstanceIdentifier(): ?string
     {

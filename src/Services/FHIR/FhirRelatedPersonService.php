@@ -154,7 +154,6 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
 
     /**
      * @param  ISearchField[] $openEMRSearchParameters
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

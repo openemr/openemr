@@ -21,6 +21,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\SmsChannelInterface;
 use OpenEMR\Modules\FaxSMS\RestClient\Twilio\Rest\Client;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
 use Throwable;
 
 class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
@@ -36,13 +37,9 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     /**
      * @var mixed|string
      */
-    private mixed $accountSID;
-    /**
-     * @var mixed|string
-     */
     private mixed $authToken;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null)) {
             throw new RuntimeException(xlt("Access denied! Module not enabled"));
@@ -51,12 +48,10 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
         $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
-     * @param $dateFrom
-     * @param $dateTo
      * @return void
      */
     public function fetchSMSFilteredList(string $dateFrom, string $dateTo): void
@@ -64,7 +59,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $uiDateRangeFlag
      * @return false|string|null
      */
     public function fetchSMSList(bool $uiDateRangeFlag = true): false|string|null
@@ -78,7 +72,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     public function getCredentials(): mixed
     {
         $credentials = AppDispatch::getSetup();
-        $this->accountSID = $credentials['username'] ?? '';
         $this->authToken = $credentials['password'] ?? '';
         $this->sid = $credentials['username'] ?? '';
         $this->appKey = $credentials['appKey'] ?? '';
@@ -89,14 +82,24 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         return $credentials;
     }
 
-    public function sendSMS($toPhone = '', string $subject = '', string $message = '', string $from = ''): mixed
+    public function sendSMS(?string $toPhone = '', string $subject = '', string $message = '', string $from = ''): mixed
     {
-        $toPhone = $toPhone ?: $this->getRequest('phone');
-        $from = $from ?: $this->getRequest('from');
-        $message = $message ?: $this->getRequest('comments');
+        // The SMS route calls this with no arguments and sends the posted fields.
+        // Internal callers pass their own values, so a blank one never picks up request input.
+        if (func_num_args() === 0) {
+            $toPhone = $this->request->request->getString('phone');
+            $from = $this->request->request->getString('from');
+            $message = $this->request->request->getString('comments');
+        }
+        if ($toPhone === null || $toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
 
-        $from = empty($from) ? $this->formatPhone($this->credentials['smsNumber']) : $this->formatPhone($from);
         $toPhone = $this->formatPhone($toPhone);
+        if ($toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
+        $from = empty($from) ? $this->formatPhone($this->credentials['smsNumber']) : $this->formatPhone($from);
         try {
             $twilio = new Client($this->appKey, $this->appSecret, $this->sid);
             $message = $twilio->messages->create(
@@ -114,7 +117,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param array $acl
      * @return int
      */
     public function authenticate(array $acl = ['patients', 'appt']): int

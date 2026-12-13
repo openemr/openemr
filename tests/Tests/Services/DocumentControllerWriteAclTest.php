@@ -57,7 +57,7 @@ class DocumentControllerWriteAclTest extends TestCase
             $owner
         );
         $rawDocumentId = $document->get_id();
-        self::assertTrue(is_numeric($rawDocumentId), 'fixture document should expose a numeric id');
+        self::assertIsNumeric($rawDocumentId, 'fixture document should expose a numeric id');
         $this->documentId = (int) $rawDocumentId;
         self::assertNotSame(0, $this->documentId, 'fixture document should have been created');
     }
@@ -87,7 +87,7 @@ class DocumentControllerWriteAclTest extends TestCase
     {
         $document = $this->authorizeWrite((string) self::DOC_PATIENT_ID);
         $documentId = $document->get_id();
-        self::assertTrue(is_numeric($documentId));
+        self::assertIsNumeric($documentId);
         self::assertSame($this->documentId, (int) $documentId);
     }
 

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Modified from main codebase for the patient portal.
  *
  * @package   OpenEMR

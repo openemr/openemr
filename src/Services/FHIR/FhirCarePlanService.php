@@ -81,8 +81,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * Get the last modified search field definition
-     *
-     * @return FhirSearchParameterDefinition|null
      */
     public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
     {
@@ -92,8 +90,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * Get the patient context search field definition
-     *
-     * @return FhirSearchParameterDefinition
      */
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
@@ -678,7 +674,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -927,7 +922,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * encounter, returns a 422-style ProcessingResult.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
     protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
@@ -961,7 +955,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      *
      * @param string $fhirResourceId The surrogate key (encounter-uuid + "-SK-" + form_id).
      * @param array<array-key, mixed> $updatedOpenEMRRecord
-     * @return ProcessingResult
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
@@ -1036,7 +1029,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * @param array<array-key, mixed> $record
-     * @return int|ProcessingResult
      */
     private function resolveEncounterId(array $record): int|ProcessingResult
     {

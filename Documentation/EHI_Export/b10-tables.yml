@@ -65,6 +65,9 @@ groups:
     - era_auto_post_claim
     - era_auto_post_check
     - x12_remote_received
+    # Statements sent to the patient: one row per visit on each statement. Reached from the patient
+    # through patient_statements.pid.
+    - patient_statements
     - insurance_data
     - eligibility_verification
     - benefit_eligibility
@@ -158,6 +161,14 @@ groups:
     - task
     - task_input
     - task_output
+
+  # Flags staff set on a patient (Controlled substance, Flu Vaccine, ...), their history, and
+  # the practice's flag definitions and answers they point at.
+  patient_flags:
+    - patient_flag
+    - patient_flag_history
+    - patient_flag_definition
+    - patient_flag_option
 
   therapy_patient:
     - therapy_groups_participant_attendance

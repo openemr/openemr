@@ -80,37 +80,37 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * When the digital signature was signed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $when = null;
+    public $when;
 
     /**
      * A reference to an application-usable description of the identity that signed  (e.g. the signature used their private key).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $who = null;
+    public $who;
 
     /**
      * A reference to an application-usable description of the identity that is represented by the signature.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $onBehalfOf = null;
+    public $onBehalfOf;
 
     /**
      * A mime type that indicates the technical format of the target resources signed by the signature.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $targetFormat = null;
+    public $targetFormat;
 
     /**
      * A mime type that indicates the technical format of the signature. Important mime types are application/signature+xml for X ML DigSig, application/jose for JWS, and image/* for a graphical image of a signature, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $sigFormat = null;
+    public $sigFormat;
 
     /**
      * The base64 encoding of the Signature content. When signature is not recorded electronically this element would be empty.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $data = null;
+    public $data;
 
     /**
      * @var string

@@ -401,7 +401,6 @@ class AuthorizationGrantFlowTest extends TestCase
 
     /**
      * @param string $scopesString
-     * @param mixed $clientIdentifier
      * @param OEHttpKernel $kernel
      * @return string
      */

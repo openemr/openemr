@@ -41,7 +41,6 @@ class RestApiScopeEvent extends Event
     }
 
     /**
-     * @param array $scopes
      * @return RestApiScopeEvent
      */
     public function setScopes(array $scopes): RestApiScopeEvent
@@ -64,7 +63,6 @@ class RestApiScopeEvent extends Event
     }
 
     /**
-     * @param string $apiType
      * @return RestApiScopeEvent
      */
     public function setApiType(string $apiType): RestApiScopeEvent

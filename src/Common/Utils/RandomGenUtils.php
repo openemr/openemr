@@ -15,13 +15,6 @@ namespace OpenEMR\Common\Utils;
 class RandomGenUtils
 {
     public const DEFAULT_TOKEN_LENGTH = 32;
-    /**
-     * @deprecated Use random_bytes() directly
-     */
-    public static function produceRandomBytes(int $length): string
-    {
-        return random_bytes($length);
-    }
 
     /**
      * Produce random string using random_int

@@ -101,8 +101,8 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         $liveRow = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT 1 AS live
-              FROM `background_services`
-             WHERE `name` = ? AND `lock_expires_at` > NOW()
+            FROM `background_services`
+            WHERE `name` = ? AND `lock_expires_at` > NOW()
             SQL,
             [self::TEST_SERVICE],
             false,
@@ -157,7 +157,16 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO `background_services`
-                (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `sort_order`)
+            (
+                `name`,
+                `title`,
+                `active`,
+                `running`,
+                `next_run`,
+                `execute_interval`,
+                `function`,
+                `sort_order`
+            )
             VALUES (?, ?, 1, 0, NOW() + INTERVAL ? MINUTE, 5, ?, 100)
             SQL,
             [self::TEST_SERVICE, 'Runner Lease Test', $nextRunMinutesFromNow, 'phpinfo'],
@@ -175,9 +184,10 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             UPDATE `background_services`
-               SET `running` = 1,
-                   `lock_expires_at` = NOW() + INTERVAL ? MINUTE
-             WHERE `name` = ?
+            SET
+                `running` = 1,
+                `lock_expires_at` = NOW() + INTERVAL ? MINUTE
+            WHERE `name` = ?
             SQL,
             [$minutesFromNow, self::TEST_SERVICE],
             true,

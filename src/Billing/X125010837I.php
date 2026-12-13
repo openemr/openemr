@@ -123,9 +123,9 @@ class X125010837I
             "*" . $claim->x12gsisa03() .
             "*" . $claim->x12gsisa04() .
             "*" . $claim->x12gsisa05() .
-            "*" . $claim->x12_sender_id() .
+            "*" . str_pad($claim->x12_sender_id(), 15) .
             "*" . $claim->x12gsisa07() .
-            "*" . $claim->x12gsreceiverid() .
+            "*" . str_pad($claim->x12gsreceiverid(), 15) .
             // date of transmission "*030911" .
             "*" . date('Ymd', $today) .
             //Time of transmission "*1630" .

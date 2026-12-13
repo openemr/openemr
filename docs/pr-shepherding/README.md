@@ -154,6 +154,7 @@ Three short phrases the maintainer uses to drive the loop between passes:
 | Scan the queue + classify every open PR | [stocktake.md](stocktake.md) |
 | Deep-review one merge-ready PR | [per-pr-review.md](per-pr-review.md) |
 | Review a single PR outside a batch | [standing-rules.md](standing-rules.md), then [per-pr-review.md](per-pr-review.md) |
+| Review a feature PR's behaviour, or suggest a fix in a review | [standing-rules.md §11](standing-rules.md#11-reviewing-a-feature-pr) |
 | Review a batch of 3+ independent PRs via parallel subagents | [per-pr-review.md §13](per-pr-review.md#13-parallel-subagents-for-batch-reviews) |
 | Verify two PRs touching the same files really merge cleanly (overlapping-touch) | [per-pr-review.md §6.6](per-pr-review.md#66-probe-an-unknown-mergeable-state) |
 | Just merged a PR — re-probe surviving ✅ queue for landing-cascade base-advance effects | [per-pr-review.md §12](per-pr-review.md#12-handoff-to-phase-3) |

@@ -25,7 +25,6 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
@@ -112,13 +111,13 @@ final class PopulateTokenContextPatientBindingTest extends TestCase
      */
     private function strategyWithContext(array $context): BearerTokenAuthorizationStrategy
     {
-        return new class ($context, new OEGlobalsBag(), $this->createMock(EventAuditLogger::class)) extends BearerTokenAuthorizationStrategy {
+        return new class ($context, $this->createMock(EventAuditLogger::class)) extends BearerTokenAuthorizationStrategy {
             /**
              * @param array<string, string> $context
              */
-            public function __construct(private readonly array $context, OEGlobalsBag $globalsBag, EventAuditLogger $auditLogger)
+            public function __construct(private readonly array $context, EventAuditLogger $auditLogger)
             {
-                parent::__construct($globalsBag, $auditLogger);
+                parent::__construct($auditLogger);
             }
 
             /**

@@ -28,8 +28,6 @@ class FhirAllergyIntoleranceServiceQueryTest extends TestCase
      * @var FixtureManager
      */
     private $fixtureManager;
-    private $patientFixture;
-    private $fhirPatientFixture;
 
     /**
      * @var FhirAllergyIntoleranceService

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Script to find open appointment slots
  *
  * @package   OpenEMR

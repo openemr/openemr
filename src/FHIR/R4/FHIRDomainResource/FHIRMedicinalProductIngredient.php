@@ -74,19 +74,19 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * The identifier(s) of this Ingredient that are assigned by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Ingredient role e.g. Active ingredient, excipient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * If the ingredient is a known or suspected allergen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allergenicIndicator = null;
+    public $allergenicIndicator;
 
     /**
      * Manufacturer of this Ingredient.
@@ -104,7 +104,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * The ingredient substance.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientSubstance
      */
-    public $substance = null;
+    public $substance;
 
     /**
      * @var string

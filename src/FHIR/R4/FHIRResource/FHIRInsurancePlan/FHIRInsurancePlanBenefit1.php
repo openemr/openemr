@@ -73,7 +73,7 @@ class FHIRInsurancePlanBenefit1 extends FHIRBackboneElement implements \JsonSeri
      * Type of specific benefit (preventative; primary care office visit; speciality office visit; hospitalization; emergency room; urgent care).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * List of the costs associated with a specific benefit.

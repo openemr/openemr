@@ -56,8 +56,20 @@ observable (`tabs_view_model.js`). Two behaviors worth knowing:
   `isEncounterLocked()` (`tabs_view_model.js`) blocks adding a form to a locked encounter,
   except Fees > Fee Sheet; the encounter page's own form menu applies
   `LockedEncounterBillingForms` (see [Encounters as the clinical focus](#encounters-as-the-clinical-focus)).
+- **Scroll positions.** An inactive tab is hidden with `display: none`, which drops its
+  frame's scroll position. `public/js/tabs/tab-scroll.js` (the `tab-scroll` asset in
+  `main.php`'s `setupHeader()` list) saves the position as a tab is hidden and restores it when the tab
+  is shown, unless the frame loaded a new page meanwhile; a page doesn't need its own code
+  to keep its place.
 - **Side-by-side.** The shell can show two frames at once; inter-frame coordination goes
   through `interface/main/tabs/js/frame_proxies.js` rather than direct cross-frame calls.
+- **Visit History beside an open encounter.** Tabs are reused by name, and the visit history
+  list (`interface/patient_file/history/encounters.php`) names the encounter tab (`enc`) as
+  its target. While that tab shows an encounter, the menu entry and the patient header's
+  button open the list in a tab of its own (`ens`, `visitHistoryTabName()`), and a row
+  clicked there opens its encounter in `enc` (`encounterTabFromList()`). The list still
+  takes `enc` when no encounter is open there, and when a page puts it there in place of an
+  encounter (another patient selected, a new visit canceled, an encounter deleted).
 
 ## Cookie / session management — the `read_and_close` mechanism
 

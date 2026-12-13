@@ -134,9 +134,9 @@ class X125010837P
             "*" . $claim->x12gsisa03() .
             "*" . $claim->x12gsisa04() .
             "*" . $claim->x12gsisa05() .
-            "*" . $claim->x12_sender_id() .
+            "*" . str_pad($claim->x12_sender_id(), 15) .
             "*" . $claim->x12gsisa07() .
-            "*" . $claim->x12gsreceiverid() .
+            "*" . str_pad($claim->x12gsreceiverid(), 15) .
             "*" . "030911" .  // dummy data replace by billing_process.php
             "*" . "1630" . // ditto
             "*" . "^" .
@@ -816,7 +816,7 @@ class X125010837P
         if (strcmp($claim->facilityPOS(), '21') == 0 && $claim->hospitalizedToDateValid()) {
             ++$edicount;
             $out .= "DTP" .     // Date of Discharge
-                "*" . "96" .
+                "*" . "096" .
                 "*" . "D8" .
                 "*" . $claim->hospitalizedTo() .
                 "~\n";
@@ -876,6 +876,12 @@ class X125010837P
                 "*" . "G1" .
                 "*" . $claim->priorAuth() .
                 "~\n";
+        }
+
+        // An original claim to a payer that has already paid on the encounter is processed as a new one.
+        $paidOriginal = $claim->paidOriginal();
+        if ($paidOriginal !== null) {
+            $log .= $paidOriginal->logLine() . "\n";
         }
 
         // Segment REF*F8 Payer Claim Control Number for claim re-submission,
@@ -1605,8 +1611,29 @@ class X125010837P
             // Segment NM1 (Loop 2420D Supervising Provider Name) omitted.
             // Segment REF (Loop 2420D Supervising Provider Secondary Identification) omitted.
 
-            // Loop 2420E, Ordering Provider
-            if ($claim->orderer ?? null) {
+            // Loop 2420E, Ordering Provider: the charge's own (billing.ordering_provider_id)
+            // when it has one, else the encounter's.
+            $lineOrderer = $claim->lineOrderingProvider($prockey);
+            if ($lineOrderer === null && $claim->lineOrderingProviderIsMissing($prockey)) {
+                $log .= "*** The ordering provider chosen for procedure '" . $claim->cptKey($prockey)
+                    . "' no longer exists, so the claim does not name it.\n";
+            }
+            if ($lineOrderer !== null) {
+                ++$edicount;
+                $out .= self::lineProviderName('DK', $lineOrderer);
+                if ($lineOrderer->lastName === '') {
+                    $log .= "*** Ordering provider of procedure '" . $claim->cptKey($prockey) . "' has no last name.\n";
+                }
+                if ($lineOrderer->npi === '') {
+                    $log .= "*** Ordering provider of procedure '" . $claim->cptKey($prockey) . "' has no NPI.\n";
+                }
+                if ($lineOrderer->hasAddress()) {
+                    ++$edicount;
+                    $out .= "N3" . "*" . $lineOrderer->street . "~\n";
+                    ++$edicount;
+                    $out .= "N4" . "*" . $lineOrderer->city . "*" . $lineOrderer->state . "*" . $lineOrderer->zip . "~\n";
+                }
+            } elseif ($claim->orderer ?? null) {
                 ++$edicount;
                 $out .= "NM1" .
                     "*" . "DK" .
@@ -1628,7 +1655,24 @@ class X125010837P
                 }
             }
 
-            // Segment NM1 (Referring Provider Name) omitted.
+            // Loop 2420F, Referring Provider: a charge referred by another provider than the
+            // claim's (loop 2310A) names its own (billing.referring_provider_id).
+            $lineReferrer = $claim->lineReferringProvider($prockey);
+            if ($lineReferrer === null && $claim->lineReferringProviderIsMissing($prockey)) {
+                $log .= "*** The referring provider chosen for procedure '" . $claim->cptKey($prockey)
+                    . "' no longer exists, so the claim does not name it.\n";
+            }
+            if ($lineReferrer !== null) {
+                ++$edicount;
+                $out .= self::lineProviderName('DN', $lineReferrer);
+                if ($lineReferrer->lastName === '') {
+                    $log .= "*** Referring provider of procedure '" . $claim->cptKey($prockey) . "' has no last name.\n";
+                }
+                if ($lineReferrer->npi === '') {
+                    $log .= "*** Referring provider of procedure '" . $claim->cptKey($prockey) . "' has no NPI.\n";
+                }
+            }
+
             // Segment REF (Referring Provider Secondary Identification) omitted.
             // Segments NM1*PW, N3, N4 (Ambulance Pick-Up Location) omitted.
             // Segments NM1*45, N3, N4 (Ambulance Drop-Off Location) omitted.
@@ -1784,5 +1828,23 @@ class X125010837P
     private static function isUnitedStates(string $letters): bool
     {
         return in_array($letters, self::UNITED_STATES_POSTAL, true);
+    }
+
+    /**
+     * NM1 of a provider one service line names: DK ordering (loop 2420E), DN referring
+     * (loop 2420F). NM108 and NM109 go together, so both are left out without an NPI.
+     */
+    private static function lineProviderName(string $qualifier, ClaimLineProvider $provider): string
+    {
+        return "NM1" .
+            "*" . $qualifier .
+            "*" . "1" .
+            "*" . $provider->lastName .
+            "*" . $provider->firstName .
+            "*" . $provider->middleName .
+            "*" .
+            "*" .
+            ($provider->npi === '' ? '' : "*" . "XX" . "*" . $provider->npi) .
+            "~\n";
     }
 }

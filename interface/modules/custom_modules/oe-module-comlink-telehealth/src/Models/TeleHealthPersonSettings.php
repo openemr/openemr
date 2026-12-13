@@ -110,7 +110,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param \DateTime $dateCreated
      * @return TeleHealthPersonSettings
      */
     public function setDateCreated(\DateTime $dateCreated): TeleHealthPersonSettings
@@ -128,7 +127,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param \DateTime $dateRegistered
      * @return TeleHealthPersonSettings
      */
     public function setDateRegistered(\DateTime $dateRegistered): TeleHealthPersonSettings
@@ -146,7 +144,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param \DateTime $dateUpdated
      * @return TeleHealthPersonSettings
      */
     public function setDateUpdated(\DateTime $dateUpdated): TeleHealthPersonSettings
@@ -182,7 +179,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param string $appRegistrationCode
      * @return TeleHealthPersonSettings
      */
     public function setAppRegistrationCode(string $appRegistrationCode): TeleHealthPersonSettings

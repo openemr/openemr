@@ -73,7 +73,7 @@ class FHIRMeasureReportGroup extends FHIRBackboneElement implements \JsonSeriali
      * The meaning of the population group as defined in the measure definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The populations that make up the population group, one for each type of population appropriate for the measure.
@@ -85,7 +85,7 @@ class FHIRMeasureReportGroup extends FHIRBackboneElement implements \JsonSeriali
      * The measure score for this population group, calculated as appropriate for the measure type and scoring method, and based on the contents of the populations defined in the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $measureScore = null;
+    public $measureScore;
 
     /**
      * When a measure includes multiple stratifiers, there will be a stratifier group for each stratifier defined by the measure.

@@ -73,7 +73,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * Identification of the specific substance (or pharmaceutical product) considered to be responsible for the Adverse Reaction event. Note: the substance for a specific reaction may be different from the substance identified as the cause of the risk, but it must be consistent with it. For instance, it may be a more specific substance (e.g. a brand medication) or a composite product that includes the identified substance. It must be clinically safe to only process the 'code' and ignore the 'reaction.substance'.  If a receiving system is unable to confirm that AllergyIntolerance.reaction.substance falls within the semantic scope of AllergyIntolerance.code, then the receiving system should ignore AllergyIntolerance.reaction.substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substance = null;
+    public $substance;
 
     /**
      * Clinical symptoms and/or signs that are observed or associated with the adverse reaction event.
@@ -85,25 +85,25 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * Text description about the reaction as a whole, including details of the manifestation if required.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Record of the date and/or time of the onset of the Reaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $onset = null;
+    public $onset;
 
     /**
      * Clinical assessment of the severity of the reaction event as a whole, potentially considering multiple different manifestations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceSeverity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Identification of the route by which the subject was exposed to the substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $exposureRoute = null;
+    public $exposureRoute;
 
     /**
      * Additional text about the adverse reaction event not captured in other fields.

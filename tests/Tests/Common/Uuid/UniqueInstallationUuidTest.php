@@ -22,11 +22,13 @@ use PHPUnit\Framework\TestCase;
 final class UniqueInstallationUuidTest extends TestCase
 {
     private const SELECT = <<<'SQL'
-        SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'unique_installation_id'
+        SELECT `gl_value` FROM `globals`
+        WHERE `gl_name` = 'unique_installation_id'
         SQL;
     private const UUID4 = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
     private const UPDATE = <<<'SQL'
-        UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'unique_installation_id'
+        UPDATE `globals` SET `gl_value` = ?
+        WHERE `gl_name` = 'unique_installation_id'
         SQL;
 
     private string $loadedBefore = '';

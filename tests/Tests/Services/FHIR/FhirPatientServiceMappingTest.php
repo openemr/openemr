@@ -69,11 +69,11 @@ class FhirPatientServiceMappingTest extends TestCase
 
         $this->assertNotEmpty($fhirPatientResource->getId());
 
-        $this->assertEquals(1, count($fhirPatientResource->getName()));
+        $this->assertCount(1, $fhirPatientResource->getName());
         $actualName = $fhirPatientResource->getName()[0];
         $this->assertEquals('official', $actualName->getUse());
 
-        $this->assertEquals(1, count($actualName->getPrefix()));
+        $this->assertCount(1, $actualName->getPrefix());
         $this->assertEquals($sourcePatientRecord['title'], $actualName->getPrefix()[0]);
 
         $this->assertEquals($sourcePatientRecord['lname'], $actualName->getFamily());
@@ -81,9 +81,9 @@ class FhirPatientServiceMappingTest extends TestCase
             $sourcePatientRecord['fname'],
             $sourcePatientRecord['mname']], $actualName->getGiven());
 
-        $this->assertEquals(1, count($fhirPatientResource->getAddress()));
+        $this->assertCount(1, $fhirPatientResource->getAddress());
         $actualAddress = $fhirPatientResource->getAddress()[0];
-        $this->assertEquals(1, count($actualAddress->getLine()));
+        $this->assertCount(1, $actualAddress->getLine());
         $patientAddress = $sourcePatientRecord['addresses'][0];
         // TODO: we should add period validation here...
         $this->assertEquals($patientAddress['use'], $actualAddress->getUse());
@@ -263,19 +263,19 @@ class FhirPatientServiceMappingTest extends TestCase
         $this->assertEquals($postalCode, $actualResult['postal_code']);
 
         $phoneCell = $this->findTelecomEntry($this->fhirPatientFixture, 'phone', 'mobile');
-        $this->assertEquals(1, count($phoneCell));
+        $this->assertCount(1, $phoneCell);
         $this->assertEquals($phoneCell[0]->getValue(), $actualResult['phone_cell']);
 
         $phoneHome = $this->findTelecomEntry($this->fhirPatientFixture, 'phone', 'home');
-        $this->assertEquals(1, count($phoneHome));
+        $this->assertCount(1, $phoneHome);
         $this->assertEquals($phoneHome[0]->getValue(), $actualResult['phone_home']);
 
         $phoneBiz = $this->findTelecomEntry($this->fhirPatientFixture, 'phone', 'work');
-        $this->assertEquals(1, count($phoneBiz));
+        $this->assertCount(1, $phoneBiz);
         $this->assertEquals($phoneBiz[0]->getValue(), $actualResult['phone_biz']);
 
         $email = $this->findTelecomEntry($this->fhirPatientFixture, 'email', 'home');
-        $this->assertEquals(1, count($email));
+        $this->assertCount(1, $email);
         $this->assertEquals($email[0]->getValue(), $actualResult['email']);
     }
 }

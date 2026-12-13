@@ -26,7 +26,6 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
@@ -150,7 +149,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         // TODO: @adunsulag do we want to assert any of the audit logger events?
         $auditLogger = $this->createMock(EventAuditLogger::class);
         $mockLogger = $this->createMock(LoggerInterface::class);
-        $strategy = new BearerTokenAuthorizationStrategy(new OEGlobalsBag(), $auditLogger, $mockLogger);
+        $strategy = new BearerTokenAuthorizationStrategy($auditLogger, $mockLogger);
         $strategy->setClientRepository($this->clientRepositoryReturning($this->enabledClient(true)));
         return $strategy;
     }

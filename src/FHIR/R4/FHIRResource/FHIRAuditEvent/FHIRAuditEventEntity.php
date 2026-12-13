@@ -73,25 +73,25 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * Identifies a specific instance of the entity. The reference should be version specific.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $what = null;
+    public $what;
 
     /**
      * The type of the object that was involved in this audit event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * Code representing the role the entity played in the event being audited.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $role = null;
+    public $role;
 
     /**
      * Identifier for the data life-cycle stage for the entity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $lifecycle = null;
+    public $lifecycle;
 
     /**
      * Security labels for the identified entity.
@@ -103,19 +103,19 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * A name of the entity in the audit event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Text that describes the entity in more detail.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The query parameters for a query-type entities.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $query = null;
+    public $query;
 
     /**
      * Tagged value pairs for conveying additional information about the entity.

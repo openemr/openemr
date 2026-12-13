@@ -4,7 +4,8 @@
  * Isolated VisitListBlockMove Test
  *
  * Where a saved block's patients go: a new start time, a new provider, each list to its
- * mapped date, dates with no counterpart, dates before today (left alone), and pairing
+ * mapped date, dates with no counterpart, dates before today (left alone unless only the
+ * block's times changed), and pairing
  * repeat-pattern dates in order (so "repeat on" series keep their pattern).
  *
  * @package   OpenEMR
@@ -225,9 +226,39 @@ class VisitListBlockMoveTest extends TestCase
         $this->assertSame(['10 → 7 2026-03-09 11:00', '20 → 8 2026-03-09 11:00'], self::moves($plan));
     }
 
-    public function testPatientsOnDatesBeforeTodayAreLeftWhereTheyAre(): void
+    public function testPatientsOnDatesBeforeTodayAreLeftWhereTheyAreWhenTheDateMoves(): void
     {
-        // Saved for every date at a new time on March 10: March 9 is history, March 16 moves.
+        // Moved a day later for every date on March 10: March 9 is history, March 16 moves.
+        $plan = VisitListBlockMove::plan(
+            [self::list(7, '2026-03-09 09:00', [10, 11]), self::list(7, '2026-03-16 09:00', [12])],
+            [self::block(7, '2026-03-10 09:00'), self::block(7, '2026-03-17 09:00')],
+            [7 => 7],
+            ['2026-03-09' => '2026-03-10', '2026-03-16' => '2026-03-17'],
+            '2026-03-10'
+        );
+
+        $this->assertSame(['12 → 7 2026-03-17 09:00'], self::moves($plan));
+        $this->assertSame([10, 11], self::eids($plan->past));
+        $this->assertSame([], $plan->stranded);
+    }
+
+    public function testPatientsOnDatesBeforeTodayAreLeftWhereTheyAreWhenTheProviderChanges(): void
+    {
+        $plan = VisitListBlockMove::plan(
+            [self::list(7, '2026-03-09 09:00', [10])],
+            [self::block(8, '2026-03-09 09:00')],
+            [7 => 8],
+            ['2026-03-09' => '2026-03-09'],
+            '2026-03-10'
+        );
+
+        $this->assertSame([], self::moves($plan));
+        $this->assertSame([10], self::eids($plan->past));
+    }
+
+    public function testPatientsOnDatesBeforeTodayFollowANewTimeOnTheirDate(): void
+    {
+        // Saved for every date at a new time on March 10: March 9's patients stay on its list.
         $plan = VisitListBlockMove::plan(
             [self::list(7, '2026-03-09 09:00', [10, 11]), self::list(7, '2026-03-16 09:00', [12])],
             [self::block(7, '2026-03-09 13:00'), self::block(7, '2026-03-16 13:00')],
@@ -236,9 +267,8 @@ class VisitListBlockMoveTest extends TestCase
             '2026-03-10'
         );
 
-        $this->assertSame(['12 → 7 2026-03-16 13:00'], self::moves($plan));
-        $this->assertSame([10, 11], self::eids($plan->past));
-        $this->assertSame([], $plan->stranded);
+        $this->assertSame(['10 → 7 2026-03-09 13:00', '11 → 7 2026-03-09 13:00', '12 → 7 2026-03-16 13:00'], self::moves($plan));
+        $this->assertSame([], $plan->past);
     }
 
     public function testTodaysPatientsMove(): void

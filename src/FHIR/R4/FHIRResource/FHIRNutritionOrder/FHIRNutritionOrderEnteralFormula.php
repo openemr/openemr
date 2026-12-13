@@ -73,37 +73,37 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * The type of enteral or infant formula such as an adult standard formula with fiber or a soy-based infant formula.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $baseFormulaType = null;
+    public $baseFormulaType;
 
     /**
      * The product or brand name of the enteral or infant formula product such as "ACME Adult Standard Formula".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $baseFormulaProductName = null;
+    public $baseFormulaProductName;
 
     /**
      * Indicates the type of modular component such as protein, carbohydrate, fat or fiber to be provided in addition to or mixed with the base formula.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $additiveType = null;
+    public $additiveType;
 
     /**
      * The product or brand name of the type of modular component to be added to the formula.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $additiveProductName = null;
+    public $additiveProductName;
 
     /**
      * The amount of energy (calories) that the formula should provide per specified volume, typically per mL or fluid oz.  For example, an infant may require a formula that provides 24 calories per fluid ounce or an adult may require an enteral formula that provides 1.5 calorie/mL.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $caloricDensity = null;
+    public $caloricDensity;
 
     /**
      * The route or physiological path of administration into the patient's gastrointestinal  tract for purposes of providing the formula feeding, e.g. nasogastric tube.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $routeofAdministration = null;
+    public $routeofAdministration;
 
     /**
      * Formula administration instructions as structured data.  This repeating structure allows for changing the administration rate or volume over time for both bolus and continuous feeding.  An example of this would be an instruction to increase the rate of continuous feeding every 2 hours.
@@ -115,13 +115,13 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * The maximum total quantity of formula that may be administered to a subject over the period of time, e.g. 1440 mL over 24 hours.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $maxVolumeToDeliver = null;
+    public $maxVolumeToDeliver;
 
     /**
      * Free text formula administration, feeding instructions or additional instructions or information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $administrationInstruction = null;
+    public $administrationInstruction;
 
     /**
      * @var string

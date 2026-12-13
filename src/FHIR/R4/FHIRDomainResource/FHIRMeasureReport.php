@@ -80,49 +80,49 @@ class FHIRMeasureReport extends FHIRDomainResource implements \JsonSerializable
      * The MeasureReport status. No data will be available until the MeasureReport status is complete.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMeasureReportStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The type of measure report. This may be an individual report, which provides the score for the measure for an individual member of the population; a subject-listing, which returns the list of members that meet the various criteria in the measure; a summary report, which returns a population count for each of the criteria in the measure; or a data-collection, which enables the MeasureReport to be used to exchange the data-of-interest for a quality measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMeasureReportType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A reference to the Measure that was calculated to produce this report.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $measure = null;
+    public $measure;
 
     /**
      * Optional subject identifying the individual or individuals the report is for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The date this measure report was generated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The individual, location, or organization that is reporting the data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reporter = null;
+    public $reporter;
 
     /**
      * The reporting period for which the report was calculated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Whether improvement in the measure is noted by an increase or decrease in the measure score.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $improvementNotation = null;
+    public $improvementNotation;
 
     /**
      * The results of the calculation, one for each population group in the measure.

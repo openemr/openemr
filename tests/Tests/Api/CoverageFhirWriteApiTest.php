@@ -35,8 +35,6 @@ class CoverageFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
-    private string $insurerUuid;
 
     protected function setUp(): void
     {
@@ -54,9 +52,9 @@ class CoverageFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
-        $this->insurerUuid = $this->fixtureManager->installInsuranceCompanyFixture();
+        $insurerUuid = $this->fixtureManager->installInsuranceCompanyFixture();
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/coverage.json'),
@@ -65,8 +63,8 @@ class CoverageFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['beneficiary'] = ['reference' => 'Patient/' . $this->patientUuid];
-        $fixture['payor'] = [['reference' => 'Organization/' . $this->insurerUuid]];
+        $fixture['beneficiary'] = ['reference' => 'Patient/' . $patientUuid];
+        $fixture['payor'] = [['reference' => 'Organization/' . $insurerUuid]];
         unset($fixture['id']);
         $stringKeyedFixture = [];
         foreach ($fixture as $key => $value) {

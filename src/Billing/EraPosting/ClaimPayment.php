@@ -79,6 +79,7 @@ final readonly class ClaimPayment
                 is_numeric($allowed) ? (float) $allowed : null,
                 is_scalar($remark) ? (string) $remark : null,
                 $adjustments,
+                self::string($svc, 'line_ctrl'),
             );
         }
 
@@ -100,6 +101,22 @@ final readonly class ClaimPayment
             serviceLines: $serviceLines,
             paymentAmount: self::float($out, 'amount_approved'),
         );
+    }
+
+    /**
+     * The line item control numbers (REF*6R) the payer returned on the claim's lines.
+     *
+     * @return list<string>
+     */
+    public function lineControlNumbers(): array
+    {
+        $numbers = [];
+        foreach ($this->serviceLines as $line) {
+            if ($line->lineControlNumber !== '') {
+                $numbers[] = $line->lineControlNumber;
+            }
+        }
+        return $numbers;
     }
 
     /**

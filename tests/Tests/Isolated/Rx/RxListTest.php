@@ -56,9 +56,6 @@ class RxListTest extends TestCase
         $this->assertEquals('</rxcui>', $result[5]);
     }
 
-    /**
-     * Test parseToTokens with empty string
-     */
     public function testParseToTokensWithEmptyString(): void
     {
         $rxList = new RxList();
@@ -81,9 +78,6 @@ class RxListTest extends TestCase
         $this->assertEquals('plain text', $result[0]);
     }
 
-    /**
-     * Test parseToTokens with multiple tags
-     */
     public function testParseToTokensWithMultipleTags(): void
     {
         $rxList = new RxList();

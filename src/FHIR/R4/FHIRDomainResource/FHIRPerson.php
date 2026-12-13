@@ -92,13 +92,13 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
      * Administrative Gender.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The birth date for the person.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $birthDate = null;
+    public $birthDate;
 
     /**
      * One or more addresses for the person.
@@ -110,19 +110,19 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
      * An image that can be displayed as a thumbnail of the person to enhance the identification of the individual.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $photo = null;
+    public $photo;
 
     /**
      * The organization that is the custodian of the person record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Whether this person's record is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * Link to a resource that concerns the same actual person.

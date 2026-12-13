@@ -81,7 +81,6 @@ class DocumentTemplateRender
      * @param $template_id
      * @param $template_content
      * @param $json_data
-     * @return string
      */
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
@@ -556,7 +555,6 @@ class DocumentTemplateRender
      *
      * @param $s
      * @param $key
-     * @return bool
      */
     private function keySearch($s, $key): bool
     {
@@ -574,7 +572,6 @@ class DocumentTemplateRender
      *
      * @param $s
      * @param $data
-     * @return string
      */
     private function keyReplace($s, $data): string
     {
@@ -616,7 +613,6 @@ class DocumentTemplateRender
      * Return a string naming all issues for the specified patient and issue type.
      *
      * @param $type
-     * @return string
      */
     private function getIssues($type): string
     {
@@ -648,7 +644,6 @@ class DocumentTemplateRender
      * @param mixed  $template_id record id or by name of template
      * @param string $source      'exists' = 'onsite_documents' or 'new' = 'document_templates'
      * @param bool   $render      false returns raw template with directives in place;
-     * @return array
      */
     public function fetchTemplateDocument(mixed $template_id, string $source = 'new', bool $render = false): array
     {

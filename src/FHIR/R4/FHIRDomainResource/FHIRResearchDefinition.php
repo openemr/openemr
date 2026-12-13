@@ -74,7 +74,7 @@ class FHIRResearchDefinition extends FHIRDomainResource implements \JsonSerializ
      * An absolute URI that is used to identify this research definition when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this research definition is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the research definition is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this research definition when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,65 +86,65 @@ class FHIRResearchDefinition extends FHIRDomainResource implements \JsonSerializ
      * The identifier that is used to identify this version of the research definition when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the research definition author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence. To provide a version consistent with the Decision Support Service specification, use the format Major.Minor.Revision (e.g. 1.0.0). For more information on versioning knowledge assets, refer to the Decision Support Service specification. Note that a version is required for non-experimental active artifacts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the research definition. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the research definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The short title provides an alternate title for use in informal descriptive contexts where the full, formal title is not necessary.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $shortTitle = null;
+    public $shortTitle;
 
     /**
      * An explanatory or alternate title for the ResearchDefinition giving additional information about its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $subtitle = null;
+    public $subtitle;
 
     /**
      * The status of this research definition. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this research definition is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subjectCodeableConcept = null;
+    public $subjectCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectReference = null;
+    public $subjectReference;
 
     /**
      * The date  (and optionally time) when the research definition was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the research definition changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the research definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -156,7 +156,7 @@ class FHIRResearchDefinition extends FHIRDomainResource implements \JsonSerializ
      * A free text natural language description of the research definition from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * A human-readable string to clarify or explain concepts about the resource.
@@ -180,37 +180,37 @@ class FHIRResearchDefinition extends FHIRDomainResource implements \JsonSerializ
      * Explanation of why this research definition is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A detailed description, from a clinical perspective, of how the ResearchDefinition is used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $usage = null;
+    public $usage;
 
     /**
      * A copyright statement relating to the research definition and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the research definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The date on which the resource content was approved by the publisher. Approval happens once when the content is officially approved for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $approvalDate = null;
+    public $approvalDate;
 
     /**
      * The date on which the resource content was last reviewed. Review happens periodically after approval but does not change the original approval date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lastReviewDate = null;
+    public $lastReviewDate;
 
     /**
      * The period during which the research definition content was or is planned to be in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Descriptive topics related to the content of the ResearchDefinition. Topics provide a high-level categorization grouping types of ResearchDefinitions that can be useful for filtering and searching.
@@ -258,25 +258,25 @@ class FHIRResearchDefinition extends FHIRDomainResource implements \JsonSerializ
      * A reference to a ResearchElementDefinition resource that defines the population for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $population = null;
+    public $population;
 
     /**
      * A reference to a ResearchElementDefinition resource that defines the exposure for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $exposure = null;
+    public $exposure;
 
     /**
      * A reference to a ResearchElementDefinition resource that defines the exposureAlternative for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $exposureAlternative = null;
+    public $exposureAlternative;
 
     /**
      * A reference to a ResearchElementDefinition resomece that defines the outcome for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * @var string

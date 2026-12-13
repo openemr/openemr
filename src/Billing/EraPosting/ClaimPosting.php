@@ -86,8 +86,9 @@ final class ClaimPosting
             'our_claim_id' => $claim->ourClaimId,
             'patient_lname' => $claim->patientLastName,
             'patient_fname' => $claim->patientFirstName,
+            'line_control_numbers' => $claim->lineControlNumbers(),
         ];
-        [$foundPid, $foundEncounter, $foundInvoice] = SLEOB::slInvoiceNumber($invoiceKey);
+        [$foundPid, $foundEncounter, $foundInvoice, $ambiguousClaimId] = SLEOB::slInvoiceNumber($invoiceKey);
         $invnumber = is_scalar($foundInvoice) ? (string) $foundInvoice : '';
 
         // Get details, if we have them, for the invoice.
@@ -114,6 +115,22 @@ final class ClaimPosting
         }
         if ($inverror) {
             $this->issue(ClaimIssue::ClaimNotFound);
+            if ($ambiguousClaimId === true) {
+                $this->issue(ClaimIssue::ClaimIdAmbiguous);
+            }
+        }
+        // The claim id names one patient and encounter; the line control numbers the payer
+        // returned (the billing.id of each line) must not name another.
+        $lineControlMismatch = !$inverror
+            && LineControlNumbers::nameAnotherClaim($claim->lineControlNumbers(), $pid, $encounter);
+        if ($lineControlMismatch) {
+            $inverror = true;
+            $this->issue(ClaimIssue::LineControlMismatch);
+            $invnumber = $claim->ourClaimId;
+            $pid = 0;
+            $encounter = 0;
+            $codes = [];
+            $encounterRow = [];
         }
 
         // The level the payer processed the claim at.
@@ -138,7 +155,11 @@ final class ClaimPosting
 
         $this->message(ReportStyle::Info, "Claim status $csc: " . (BillingUtilities::CLAIM_STATUS_CODES_CLP02[$csc] ?? ''));
 
-        if ($inverror) {
+        if ($lineControlMismatch) {
+            $this->message(ReportStyle::Error, "The following claim's line control numbers belong to another patient or visit; it was not posted");
+        } elseif ($inverror && $ambiguousClaimId === true) {
+            $this->message(ReportStyle::Error, "The following claim's ID has no separator and fits more than one patient; it was not posted");
+        } elseif ($inverror) {
             $this->message(ReportStyle::Error, "The following claim is not in our database");
         }
 

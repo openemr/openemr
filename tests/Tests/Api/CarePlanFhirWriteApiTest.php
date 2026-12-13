@@ -38,7 +38,6 @@ class CarePlanFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
     private string $encounterUuid;
 
     protected function setUp(): void
@@ -57,7 +56,7 @@ class CarePlanFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Create an encounter to host the care plan.
         $encounterFixtureData = json_decode(
@@ -67,7 +66,7 @@ class CarePlanFhirWriteApiTest extends TestCase
         $this->assertIsArray($encounterFixtureData);
         $encounterFixture = $encounterFixtureData[0];
         $this->assertIsArray($encounterFixture);
-        $encounterFixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $encounterFixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $encounterResource = new FHIREncounter($encounterFixture);
 
         $encounterService = new FhirEncounterService();
@@ -90,7 +89,7 @@ class CarePlanFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $fixture['encounter'] = ['reference' => 'Encounter/' . $this->encounterUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];

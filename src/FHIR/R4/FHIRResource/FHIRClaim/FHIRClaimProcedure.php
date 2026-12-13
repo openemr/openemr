@@ -73,7 +73,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * A number to uniquely identify procedure entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * When the condition was observed or the relative ranking.
@@ -85,17 +85,17 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * Date and optionally time the procedure was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $procedureCodeableConcept = null;
+    public $procedureCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $procedureReference = null;
+    public $procedureReference;
 
     /**
      * Unique Device Identifiers associated with this line item.

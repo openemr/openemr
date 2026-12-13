@@ -74,7 +74,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * A single identifier that uniquely identifies this manifest. Principally used to refer to the manifest in non-FHIR contexts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $masterIdentifier = null;
+    public $masterIdentifier;
 
     /**
      * Other identifiers associated with the document manifest, including version independent  identifiers.
@@ -86,25 +86,25 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * The status of this document manifest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentReferenceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The code specifying the type of clinical activity that resulted in placing the associated content into the DocumentManifest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Who or what the set of documents is about. The documents can be about a person, (patient or healthcare practitioner), a device (i.e. machine) or even a group of subjects (such as a document about a herd of farm animals, or a set of patients that share a common exposure). If the documents cross more than one subject, then more than one subject is allowed here (unusual use case).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * When the document manifest was created for submission to the server (not necessarily the same thing as the actual resource last modified time, since it may be modified, replicated, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * Identifies who is the author of the manifest. Manifest author is not necessarily the author of the references included.
@@ -122,13 +122,13 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * Identifies the source system, application, or software that produced the document manifest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $source = null;
+    public $source;
 
     /**
      * Human-readable description of the source document. This is sometimes known as the "title".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The list of Resources that consist of the parts of this manifest.

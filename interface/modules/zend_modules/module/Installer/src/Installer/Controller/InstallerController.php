@@ -278,7 +278,6 @@ class InstallerController extends AbstractActionController
      * @param $modId
      * @param $dirModule
      * @param $currentStatus
-     * @return mixed
      */
     private function notifyModuleListener($action, $modId, $dirModule, $currentStatus): mixed
     {

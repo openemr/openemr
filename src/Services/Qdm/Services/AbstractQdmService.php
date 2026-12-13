@@ -133,9 +133,6 @@ abstract class AbstractQdmService
         return $form->alwaysFiled() ? $kept : "(NOT EXISTS ($filings AND `forms`.`deleted` = 1) OR $kept)";
     }
 
-    /**
-     * @return QdmRequestInterface
-     */
     public function getRequest(): QdmRequestInterface
     {
         return $this->request;

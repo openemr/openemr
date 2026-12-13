@@ -54,7 +54,7 @@ These doc rules already fail CI. No new work — cited so the docs and the check
 | No `global` keyword; no `$GLOBALS` | `ForbiddenGlobalKeywordRule`, `ForbiddenGlobalsAccessRule` |
 | No new functions defined in the global namespace | `ForbiddenGlobalNamespaceRule` |
 | Use `OEGlobalsBag` typed getters, not `get()` + cast | `OEGlobalsBagTypedGetterRule` |
-| Catch `\Throwable`, not `\Exception`; no exit in catch/finally | `ForbiddenCatchTypeRule`, `ForbiddenExitInCatchFinallyRule` |
+| A catch that could catch an `\Error` or `\ErrorException` ends with a `throw`; no exit in catch/finally | `ForbiddenCatchTypeRule`, `ForbiddenExitInCatchFinallyRule` |
 | No raw `sqlStatement()`/`sqlQuery()` in `src/` (use `QueryUtils`) | scoped forbidden-functions rule (`.phpstan/extension.neon`) |
 | laminas-db only inside `zend_modules` (a boundary rule) | `ForbiddenClassesRule` |
 | No `error_log`/`mail`/`call_user_func`/`eval`/raw `curl_*`/shell exec | `ForbiddenFunctionsRule`, `ForbiddenCurlFunctionsRule`, `ForbiddenEvalRule`, `ForbiddenShellExecutionRule`, `ForbiddenStaticMethodsRule` |

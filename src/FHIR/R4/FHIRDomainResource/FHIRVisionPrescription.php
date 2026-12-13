@@ -80,37 +80,37 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * The date this resource was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * A resource reference to the person to whom the vision prescription applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * A reference to a resource that identifies the particular occurrence of contact between patient and health care provider during which the prescription was issued.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The date (and perhaps time) when the prescription was written.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateWritten = null;
+    public $dateWritten;
 
     /**
      * The healthcare professional responsible for authorizing the prescription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $prescriber = null;
+    public $prescriber;
 
     /**
      * Contain the details of  the individual lens specifications and serves as the authorization for the fullfillment by certified professionals.
