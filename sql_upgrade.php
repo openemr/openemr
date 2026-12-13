@@ -75,6 +75,7 @@ $skipAuditLog = true; // disable audit logging during upgrades
 require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\DuplicateAclMerger;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -83,6 +84,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\Utils\SqlUpgradeStartVersion;
@@ -170,7 +172,11 @@ try {
 $pendingUpgrades = $installedVersion === null
     ? new PendingUpgrades(database: true, acl: true, patch: true)
     : PendingUpgrades::compare($versionService->getSoftwareVersion(), $installedVersion);
-if (!$isCli && !$pendingUpgrades->any()) {
+// 8.4.x records the current access-control version without merging its
+// duplicate Clinicians 'write' ACLs, so those duplicates are pending work too.
+$aclMerger = new DuplicateAclMerger(new GaclApi());
+$aclRepairPending = $aclMerger->pending('Clinicians', 'write') !== [];
+if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
     (new Response(ServiceContainer::getTwig()->render(
         'core/upgrade-not-needed.html.twig',
         ['siteId' => $session->get('site_id')],
@@ -575,7 +581,7 @@ header('Content-type: text/html; charset=utf-8');
                         }
                     }
 
-                    if ($pendingUpgrades->acl) {
+                    if ($pendingUpgrades->acl || $aclRepairPending) {
                         echo '<p class="text-success">' . xlt('Updating Access Controls') . '...</p><br />' . PHP_EOL;
                         require('acl_upgrade.php');
                         echo '<br />' . PHP_EOL;
@@ -584,8 +590,10 @@ header('Content-type: text/html; charset=utf-8');
                     $failureCount = $sqlUpgradeService->getFailureCount();
                     $recordedVersion = $versionService->fetch();
                     // acl_upgrade.php leaves the access-control version behind when
-                    // its work is unfinished.
-                    $aclStillBehind = PendingUpgrades::compare($versionService->getSoftwareVersion(), $recordedVersion)->acl;
+                    // its work is unfinished, but it can't when 8.4.x already
+                    // recorded the current version, so check the duplicates too.
+                    $aclStillBehind = PendingUpgrades::compare($versionService->getSoftwareVersion(), $recordedVersion)->acl
+                        || $aclMerger->pending('Clinicians', 'write') !== [];
                     if ($failureCount > 0) {
                         // Leave the version behind so the upgrade can run again
                         // once the failed statements are fixed.

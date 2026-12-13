@@ -71,10 +71,14 @@ use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\VersionService;
 use Symfony\Component\HttpFoundation\Response;
 
-// sql_upgrade.php includes this file only when the access controls are behind.
+// Installs from 8.2.0 through 8.4.x hold two Clinicians 'write' ACLs, and
+// 8.4.x records the current access-control version without merging them.
+// sql_upgrade.php includes this file only when the access controls are behind
+// or those duplicates remain.
 $aclVersionService = new VersionService();
 $aclPendingUpgrades = PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclVersionService->fetch());
-if (!$aclPendingUpgrades->acl) {
+$duplicateAclMerger = new DuplicateAclMerger(new GaclApi());
+if (!$aclPendingUpgrades->acl && $duplicateAclMerger->pending('Clinicians', 'write') === []) {
     (new Response(ServiceContainer::getTwig()->render(
         'core/upgrade-not-needed.html.twig',
         [
@@ -90,9 +94,8 @@ if (empty($acl_version)) {
     $acl_version = 0;
 }
 
-// Installs from 8.2.0 through 8.4.x hold two Clinicians 'write' ACLs. Merge
-// them before any block below looks that ACL up.
-$duplicateAclMerger = new DuplicateAclMerger(new GaclApi());
+// Merge the duplicate Clinicians 'write' ACLs before any block below looks
+// that ACL up.
 $merged_acl_ids = $duplicateAclMerger->merge('Clinicians', 'write');
 if ($merged_acl_ids !== []) {
     echo 'Merged ' . count($merged_acl_ids) . ' duplicate Clinicians group write ACL(s).</BR>';
