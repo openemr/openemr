@@ -124,6 +124,12 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->client->switchTo()->defaultContent();
             $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(XpathsConstants::ENCOUNTER_IFRAME)));
             $this->client->waitFor('//iframe[contains(@src, "formname=fee_sheet")]', 30);
+            // Wait for the fee sheet itself, not just its iframe. Ending the
+            // test while the iframe's request is still in flight lets the
+            // cleanup below delete the patient and encounters under it, and
+            // that request then dies on the missing rows.
+            $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath('//iframe[contains(@src, "formname=fee_sheet")]')));
+            $this->client->waitFor('//form[@id="fee_sheet_form"]', 30);
         } finally {
             try {
                 if (isset($this->client)) {
