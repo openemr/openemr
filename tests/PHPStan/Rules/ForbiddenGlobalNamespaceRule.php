@@ -56,8 +56,8 @@ class ForbiddenGlobalNamespaceRule implements Rule
         if ($appRoot === false) {
             return [];
         }
-        $definingFileAbs = $scope->getFile();
-        $definingFile = substr($definingFileAbs, strlen($appRoot) + 1);
+        $definingFileAbs = str_replace('\\', '/', $scope->getFile());
+        $definingFile = substr($definingFileAbs, strlen(str_replace('\\', '/', $appRoot)) + 1);
 
         if (in_array($definingFile, $allowed, true)) {
             return [];
