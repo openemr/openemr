@@ -97,11 +97,14 @@ doesn't depend on the publishing path.
   the `*)` branch exits 1) and a `docker/flex/configs/php<X>/php.ini` file
   (the Dockerfile has a per-PHP `COPY` for it; the build fails if the
   directory is missing). Pick `<patch>` as the lowest patch containing
-  known security fixes, not `.0` — the existing arms in that `case` block
-  pin specific patches (`8.4.27`, `8.5.12`, …) because the floor exists to
-  prevent shipping a PHP missing a fix Alpine hasn't packaged yet. Nightly
-  flex builds stay red until both are in place. These flex-specific
-  prerequisites live here, not in the sidecar track that
+  all known security fixes — which may be `.0` if the GA release has no
+  known unfixed CVEs, but usually isn't. The existing arms in that `case`
+  block pin specific patches (`8.4.27`, `8.5.12`, …) because the floor
+  exists to prevent shipping a PHP missing a fix Alpine hasn't packaged
+  yet; a higher-than-necessary floor also fails the build when Alpine
+  hasn't caught up, so don't overshoot either. Nightly flex builds stay
+  red until both are in place. These flex-specific prerequisites live
+  here, not in the sidecar track that
   [php-version-support.md](php-version-support.md) covers.
 
 #### Between PRs — manual dispatch
@@ -159,7 +162,16 @@ PRs accumulate test runs against the new Alpine first.
 
   The easy-dev stacks (`docker/development-easy*`) pin the bare `flex` tag
   digest-pinned; dependabot's `openemr-images` group + cooldown exemption
-  rotates those automatically on the next scan — no manual action.
+  rotates those automatically on the next scan — provided the bare `flex`
+  tag has actually moved to the new Alpine's digest first. The between-PRs
+  dispatch published everything *except* `flex` (that tag only publishes
+  when `IS_DEFAULT_FLEX=true`, and the flip happens in PR 2 itself).
+  Merging PR 2 doesn't trigger a build either. So after PR 2 merges,
+  manually `workflow_dispatch` the new `docker-build-3<XX>.yml` again —
+  now its on-disk state has `is_default_flex: true`, so this run
+  publishes the bare `flex` tag with the new Alpine's digest. Without
+  that second dispatch, the easy-dev rotation waits for the next
+  scheduled nightly cron.
 - Update `CONTRIBUTING.md` PHP-swap examples to reference the appropriate
   newest Alpine per PHP version: the new Alpine for PHP versions it
   packages, the most-recent prior Alpine for ones it doesn't. Add the new
