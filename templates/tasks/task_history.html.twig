@@ -41,7 +41,7 @@
                     {{ 'snoozed it until'|xlt }} {{ entry.newValue|date('Y-m-d')|shortDate|text }}
                 {% endif %}
             {% elseif entry.kind == 'description' %}
-                {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.text is null ? 'none'|xlt : entry.text|text|nl2br }}
+                {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.text is null ? 'none'|xlt : entry.text|nl2br }}
             {% elseif entry.kind == 'recurrence' %}
                 {{ 'changed how often it repeats'|xlt }}:
                 {{ entry.oldValue is null ? 'does not repeat'|xlt : task.recurrenceLabel(entry.oldValue) }} &rarr;

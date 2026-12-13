@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Task;
 
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Events\Task\TaskRequestedEvent;
 use OpenEMR\Events\Task\TaskResolvedEvent;
 use OpenEMR\Task\NewTask;
@@ -256,14 +257,35 @@ final class TaskAutomationTest extends TestCase
         self::assertSame('9999-12-31', (new NewTask('Call back', 7, due: new \DateTimeImmutable('9999-12-31')))->due?->format('Y-m-d'));
     }
 
-    /** A failure after the module's task was stored (a listener told of it, say) gives the module its task, not a refusal. */
+    /**
+     * A listener that fails after the module's task was stored gives the module that task, not a
+     * refusal, and nothing is stored twice.
+     */
     #[Test]
     public function aFailureAfterTheTaskIsStoredStillGivesTheModuleItsTask(): void
     {
-        $this->tasks->method('insert')->willThrowException(new \DomainException('A listener refused'));
-        $this->sources->method('taskForSource')->with('weno:refill:8812')->willReturn(self::TASK);
+        $stored = null;
+        $this->tasks->expects(self::once())->method('insert')->willReturnCallback(static function () use (&$stored): string {
+            $stored = self::TASK;
+            return self::TASK;
+        });
+        $this->sources->method('taskForSource')->with('weno:refill:8812')->willReturnCallback(static function () use (&$stored): ?string {
+            return $stored;
+        });
+        $dispatcher = new EventDispatcher();
+        // Told of the task once it is stored, a listener refuses it.
+        $dispatcher->addListener(TaskCreatedEvent::EVENT_NAME, static function (): never {
+            throw new \DomainException('A listener refused');
+        });
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        $automation = new TaskAutomation(new TaskManager($this->tasks, $this->list, $dispatcher, $clock, new NullLogger()), $this->sources, new NullLogger());
 
-        self::assertSame(self::TASK, $this->automation->request('weno:refill:8812', new NewTask('Refill request', 7, queue: 'records')));
+        self::assertSame(self::TASK, $automation->request('weno:refill:8812', new NewTask('Refill request', 7, queue: 'records')));
     }
 
     /** With tasks turned off, a module's repeating task still closes, but its next occurrence waits for the sweep. */
@@ -346,6 +368,43 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('resolvedSourceTasks')->willReturn([]);
 
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
+    }
+
+    /**
+     * A queue retired while a run opens tasks stops the run at the first record it can't open,
+     * keeping the cursor before that record, so it and what follows wait for a new queue.
+     */
+    #[Test]
+    public function aQueueRetiredMidRunKeepsTheRestForLater(): void
+    {
+        $list = $this->createMock(TaskList::class);
+        // Retired by the time the task is made: the manager finds no such queue.
+        $list->method('activeQueueId')->willReturn(null);
+        $list->method('patientName')->willReturn('Lovelace, Ada');
+        $sources = $this->createMock(TaskSourceQueries::class);
+        $calls = 0;
+        // Active when the run starts, retired from then on.
+        $sources->method('activeQueue')->willReturnCallback(static function () use (&$calls): ?string {
+            return $calls++ === 0 ? 'records' : null;
+        });
+        $sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'records')]);
+        $sources->method('newSourceRecords')->willReturn([
+            new TaskSourceRecord(20, 'patient-request:20', 7, null, 'Review a document'),
+            new TaskSourceRecord(21, 'patient-request:21', 7, null, 'Review a questionnaire'),
+        ]);
+        $sources->method('taskForSource')->willReturn(null);
+        $sources->method('resolvedSourceTasks')->willReturn([]);
+        $sources->expects(self::never())->method('advanceSource');
+        $this->tasks->expects(self::never())->method('insert');
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        $automation = new TaskAutomation(new TaskManager($this->tasks, $list, new EventDispatcher(), $clock, new NullLogger()), $sources, new NullLogger());
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $automation->run());
     }
 
     /** A queue Lists renamed only in case (Providers to providers) keeps its source opening tasks. */

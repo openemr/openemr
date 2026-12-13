@@ -182,10 +182,13 @@ export function draftsOf(root, sent) {
                 fields.push({ form: key, name: field.name, value: field.value });
             }
         });
-        // A template's retired queue left unchosen stays unchosen: a redraw must not make it None.
-        if (form.querySelector('#task-queue')?.classList.contains('is-invalid')) {
-            fields.push({ form: key, name: '#task-queue', value: '', unresolved: true });
-        }
+        // A retired queue or a person who left, left unchosen, stays unchosen through every redraw:
+        // none may make it None or "Me, or the queue".
+        ['#task-queue', '#task-owner'].forEach((id) => {
+            if (form.querySelector(id)?.classList.contains('is-invalid')) {
+                fields.push({ form: key, name: id, value: '', unresolved: true });
+            }
+        });
         const pid = form.querySelector('#task-pid');
         const name = form.querySelector('#task-patient-name');
         // A hidden field's value is its attribute, so the id the page gave is kept in data-start:
@@ -579,21 +582,40 @@ export function applyTemplate(picker, doc) {
 }
 
 /**
- * Turns off the list's submit buttons while a change is on its way, and marks the list busy.
+ * Turns off the list's submit buttons while a change is on its way, and marks the list busy. The
+ * form being sent is held too, read-only: what it sent is already taken, and typing added now
+ * would be lost when the redraw starts the form over.
  *
  * @param {HTMLElement} root #task-list
- * @returns {function(): void} turns back on the buttons it turned off, and clears the mark
+ * @param {HTMLFormElement|null} [sent] the form being sent
+ * @returns {function(): void} turns back on what it turned off, and clears the mark
  */
-export function holdButtons(root) {
+export function holdButtons(root, sent = null) {
     const held = [...root.querySelectorAll('button:not([type]), button[type="submit"], input[type="submit"]')]
         .filter((button) => !button.disabled);
     held.forEach((button) => {
         button.disabled = true;
     });
+    // Read-only rather than disabled, for typed fields: a disabled field's focus is lost.
+    const frozen = sent ? [...sent.querySelectorAll('input:not([type="hidden"]), textarea')]
+        .filter((field) => !field.readOnly && !field.disabled) : [];
+    const locked = sent ? [...sent.querySelectorAll('select')].filter((field) => !field.disabled) : [];
+    frozen.forEach((field) => {
+        field.readOnly = true;
+    });
+    locked.forEach((field) => {
+        field.disabled = true;
+    });
     root.setAttribute('aria-busy', 'true');
     return () => {
         held.forEach((button) => {
             button.disabled = false;
+        });
+        frozen.forEach((field) => {
+            field.readOnly = false;
+        });
+        locked.forEach((field) => {
+            field.disabled = false;
         });
         root.removeAttribute('aria-busy');
     };
@@ -764,7 +786,7 @@ export function initTaskList(doc, win) {
         const target = new URL(form.getAttribute('action') || '', win.location.href).href;
         latest++;
         sending++;
-        const paused = holdButtons(root);
+        const paused = holdButtons(root, form);
         refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form })
             .finally(() => {
                 sending--;

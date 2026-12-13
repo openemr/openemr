@@ -21,6 +21,7 @@ namespace OpenEMR\Controllers\Interface\Task;
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAction;
@@ -40,6 +41,7 @@ use OpenEMR\Task\TaskSourceSetup;
 use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Task\TaskWriteOutcome;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -78,6 +80,7 @@ final readonly class TaskListController
         private SessionInterface $session,
         private ClockInterface $clock,
         private TaskAccess $access,
+        private LoggerInterface $logger,
         // Administration > Config > Features > Disable Tasks (TaskFeature): off, every view says so.
         private bool $enabled = true,
     ) {
@@ -199,7 +202,7 @@ final readonly class TaskListController
         // makes straight after stays new. A change sent without a version (a note) only clears a
         // mark as new.
         if ($outcome === TaskWriteOutcome::Done && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
-            $this->list->markSeen($uuid, $actor->userId, self::positiveInt($post->getString('version')) ?? 0);
+            $this->acknowledge($uuid, $actor->userId, self::positiveInt($post->getString('version')) ?? 0);
         }
         return match ($outcome) {
             TaskWriteOutcome::Done => 'saved',
@@ -261,7 +264,7 @@ final readonly class TaskListController
                 // A change the user made is one they've seen (the version the list showed); marking
                 // read or new already wrote it.
                 if (!in_array($post->getString('op'), ['seen', 'unseen'], true)) {
-                    $this->list->markSeen($uuid, $actor->userId, $version);
+                    $this->acknowledge($uuid, $actor->userId, $version);
                 }
             }
         }
@@ -330,7 +333,7 @@ final readonly class TaskListController
         }
         $html = $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]);
         // Seen once it is ready to show, not before: a history that failed to load wasn't seen.
-        $this->list->markSeen($uuid, $actor->userId, $task->version);
+        $this->acknowledge($uuid, $actor->userId, $task->version);
         return new Response($html, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
@@ -361,7 +364,7 @@ final readonly class TaskListController
         // Seen once it is ready to show, not before. A panel the list reloads on its own (peek=1)
         // isn't seen at all: the person hasn't looked; opening it marks it.
         if (self::queryText($request, 'peek') !== '1') {
-            $this->list->markSeen($uuid, $actor->userId, $task->version);
+            $this->acknowledge($uuid, $actor->userId, $task->version);
         }
         return new Response($html, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
     }
@@ -434,6 +437,20 @@ final readonly class TaskListController
             recurrence: TaskRecurrence::tryFrom($post->getString('recurrence')),
         ), $actor);
         return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Notes that the user has seen a task, after a change they made or a panel they opened. A
+     * failure here is logged, not passed on: the change is saved and the panel shown, so neither
+     * is reported as failed, and a bulk change goes on to its other tasks.
+     */
+    private function acknowledge(string $uuid, int $userId, int $version): void
+    {
+        try {
+            $this->list->markSeen($uuid, $userId, $version);
+        } catch (SqlQueryException $e) {
+            $this->logger->warning('Tasks: a task could not be marked as seen', ['task' => $uuid, 'exception' => $e]);
+        }
     }
 
     /** Marks a task the user may see as read at the version they saw, or as new again. */

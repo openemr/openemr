@@ -48,6 +48,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -120,7 +121,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, $enabled);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $enabled);
     }
 
     private static function task(?int $patientId = 3, int $version = 1): TaskSummary

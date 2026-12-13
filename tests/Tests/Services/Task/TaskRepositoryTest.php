@@ -257,8 +257,30 @@ final class TaskRepositoryTest extends TestCase
         self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates'], 'still open');
         self::assertTrue($this->service->update($asked, ['status' => 'completed'], $this->otherUserId));
         self::assertSame($before + 1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+        self::assertContains($asked, $this->shown(TaskRepository::updatesFilter()), 'the link lists what the count counts');
         $this->repository->markSeen($asked, $this->admin->userId);
         self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+    }
+
+    /**
+     * An update is timed by the task's closing, not its last change: a task closed three weeks ago
+     * and changed since is neither counted nor listed as one.
+     */
+    #[Test]
+    public function aTaskClosedLongAgoIsNoUpdateThoughChangedSince(): void
+    {
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        $before = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates'];
+        $asked = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $other->uuid, 'requester_type' => 'Practitioner', 'requester_uuid' => $this->admin->uuid]);
+        self::assertTrue($this->service->update($asked, ['status' => 'completed'], $this->otherUserId));
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE task_note SET created = ? WHERE kind = 'status' AND task_id = (SELECT id FROM task WHERE uuid = ?)",
+            [$this->now->modify('-21 days')->format('Y-m-d H:i:s'), UuidRegistry::uuidToBytes($asked)]
+        );
+
+        self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+        self::assertNotContains($asked, $this->shown(TaskRepository::updatesFilter()));
     }
 
     /** Search finds words in what a task asks for or in its patient's name, taking % and _ literally; sorts order the list. */

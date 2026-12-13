@@ -40,6 +40,7 @@ $controller = new TaskListController(
     SessionWrapperFactory::getInstance()->getActiveSession(),
     ServiceContainer::getClock(),
     TaskAccess::forCurrentUser(),
+    ServiceContainer::getLogger(),
     TaskFeature::isOn(OEGlobalsBag::getInstance()),
 );
 

@@ -63,7 +63,7 @@ final readonly class TaskManager implements TaskCommands
             || !$task->isStaffTask()
             // A referral's own task moves with the referral: its reply completes it. A task made part
             // of it through the API isn't one the reply completes, so it is worked here.
-            || (!$task->isSubtask && $this->isReferralsOwn($task))
+            || (!$task->isSubtask && $this->isReferralsOwn($task, $action->claims()))
             || !$action->allowedFrom($task->status)
             || ($action->needsReason() && $reason === null)
             || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM)
@@ -90,7 +90,7 @@ final readonly class TaskManager implements TaskCommands
         // background sweep makes the copy (repeatClosed()).
         if ($outcome === TaskWriteOutcome::Done && self::repeatsWhen($action->target())) {
             try {
-                $this->repeat($task, $version + 1, $actor);
+                $this->repeat($task, $version + 1, $actor, $actor->userId);
             } catch (\DomainException | SqlQueryException) {
                 // The close is saved; the copy is left for the sweep, which logs why if it still can't.
             }
@@ -127,7 +127,7 @@ final readonly class TaskManager implements TaskCommands
         $this->changed($task, $status->value, null);
         if ($repeat && self::repeatsWhen($status)) {
             try {
-                $this->repeat($task, $task->version + 1, null);
+                $this->repeat($task, $task->version + 1, null, null);
             } catch (\DomainException | SqlQueryException) {
                 // Left for the sweep, as in act().
             }
@@ -174,14 +174,16 @@ final readonly class TaskManager implements TaskCommands
             return false;
         }
         try {
-            return $this->repeat($task, $task->version, null);
+            // Taken off as whoever closed it (its last change), as when the copy is made straight away:
+            // the bookkeeping doesn't make the requester's own close look like someone else's change.
+            return $this->repeat($task, $task->version, null, $task->updatedBy);
         } catch (\DomainException $e) {
             // Only a lasting refusal ends the series: nothing to copy, no patient to copy it for, a
             // task now owned outside the practice, or one now part of another task.
             // A queue or owner gone since it was read is left for the next run, which routes around it.
             $patientGone = $task->patientId !== null && $this->list->patientName($task->patientId) === null;
             if ($task->description === null || $task->isSubtask || $patientGone || !$task->isStaffTask() || $this->nextDueOf($task) === null) {
-                $this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version);
+                $this->tasks->update($task->uuid, ['recurrence' => null], $task->updatedBy, $task->version);
             }
             throw $e;
         }
@@ -202,8 +204,10 @@ final readonly class TaskManager implements TaskCommands
         if (
             !$access->mayChange($task->patientId)
             || !$task->isStaffTask()
-            || $this->isReferralsOwn($task)
+            || $this->isReferralsOwn($task, true)
             || !$task->status->isOpen()
+            // Kept in task_note.text, whose TEXT column holds 65,535 bytes.
+            || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_TEXT)
             || ($ownerUserId === null && $queue === null)
             || ($ownerUserId !== null && $owner === null)
             || ($queue !== null && !array_key_exists($queue, $this->list->queues()))
@@ -222,10 +226,11 @@ final readonly class TaskManager implements TaskCommands
         if ($owner === null && in_array($task->status, [TaskStatus::Accepted, TaskStatus::InProgress, TaskStatus::OnHold], true)) {
             $fields['status'] = TaskStatus::Requested->value;
             $fields['status_reason'] = null;
-            // Awake, too: snoozed, the queue's members wouldn't see it in their inbox to take it.
-            if ($task->snoozedUntil !== null) {
-                $fields['snoozed_until'] = null;
-            }
+        }
+        // Awake, too, whatever its status, when it leaves the person who had it for the queue: their
+        // snooze kept it out of their own inbox, and would keep it from the members who now take it.
+        if ($owner === null && $task->ownerUserId !== null && $task->snoozedUntil !== null) {
+            $fields['snoozed_until'] = null;
         }
         return $this->update($task, $fields, $actor, $version, self::text($reason));
     }
@@ -260,7 +265,8 @@ final readonly class TaskManager implements TaskCommands
         if (
             !$access->mayChange($task->patientId)
             || !$task->canReturnToRequester()
-            || $this->isReferralsOwn($task)
+            // Back with the requester, it has an owner.
+            || $this->isReferralsOwn($task, true)
             || $requester === null
             || $reason === null
             || mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM
@@ -442,11 +448,13 @@ final readonly class TaskManager implements TaskCommands
 
     /**
      * Whether this is the task a referral keeps for its recipient: who has it changes only from the
-     * referral's Refer To, so the task list doesn't hand it on.
+     * referral's Refer To, so the task list doesn't hand it on. An unowned task shaped like one
+     * becomes one once it has an owner, so a change that would give it one ($takesOwner) is judged
+     * by what it would make, and can't leave a task no one may work.
      */
-    private function isReferralsOwn(TaskSummary $task): bool
+    private function isReferralsOwn(TaskSummary $task, bool $takesOwner = false): bool
     {
-        return $task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid);
+        return ($task->ownerType !== null || $takesOwner) && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid);
     }
 
     /** The task, when this user may see it. */
@@ -489,17 +497,18 @@ final readonly class TaskManager implements TaskCommands
      * it has after closing. The copy is keyed to it (task.source repeat:{uuid}), so a second try
      * after a failure finds the copy rather than making another. False when it changed meanwhile.
      *
+     * The repeat is taken off as $closedBy, whoever closed it, so the close stays theirs and not OpenEMR's.
+     *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
      * @throws SqlQueryException when the database refuses the copy for another reason
      */
-    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor): bool
+    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor, ?int $closedBy): bool
     {
         if ($closed->recurrence === null) {
             return false;
         }
         $this->next($closed, $actor);
-        // Written as whoever closed it, so the close stays theirs and not OpenEMR's.
-        return $this->tasks->update($closed->uuid, ['recurrence' => null], $actor?->userId, $version);
+        return $this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version);
     }
 
     /**

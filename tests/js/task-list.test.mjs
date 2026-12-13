@@ -20,7 +20,7 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyDrafts, applyTemplate, chartPath, dayAfter, detailUrl, draftsOf, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, dayAfter, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 
@@ -419,6 +419,43 @@ describe('task list', () => {
         const owner = root.querySelector('#task-owner');
         expect(owner.selectedIndex).toBe(-1);
         expect(owner.validationMessage).toBe('Choose again');
+    });
+
+    test('a person left unchosen stays unchosen through a second redraw', () => {
+        const form = (people) => `<form><input type="hidden" name="action" value="create" />
+            <select id="task-owner" name="owner" data-retired="Choose again"><option value="">Me</option>${people}</select></form>`;
+        document.body.innerHTML = `<div id="task-list">${form('<option value="8">Nora</option>')}</div>`;
+        const root = document.getElementById('task-list');
+        root.querySelector('#task-owner').value = '8';
+
+        for (let redraw = 0; redraw < 2; redraw++) {
+            const drafts = draftsOf(root, null);
+            root.innerHTML = form('');
+            applyDrafts(root, drafts);
+        }
+
+        const owner = root.querySelector('#task-owner');
+        expect(owner.selectedIndex).toBe(-1);
+        expect(owner.validationMessage).toBe('Choose again');
+    });
+
+    test('the form being sent is read-only until its answer comes, and other forms stay open', () => {
+        document.body.innerHTML = `<div id="task-list">
+            <form id="sent"><textarea name="note">Called</textarea><select name="owner"><option value="">Me</option></select><button>Save</button></form>
+            <form id="other"><textarea name="note"></textarea></form></div>`;
+        const root = document.getElementById('task-list');
+        const sent = document.getElementById('sent');
+
+        const release = holdButtons(root, sent);
+        expect(sent.querySelector('textarea').readOnly).toBe(true);
+        expect(sent.querySelector('select').disabled).toBe(true);
+        expect(sent.querySelector('button').disabled).toBe(true);
+        expect(document.querySelector('#other textarea').readOnly).toBe(false);
+
+        release();
+        expect(sent.querySelector('textarea').readOnly).toBe(false);
+        expect(sent.querySelector('select').disabled).toBe(false);
+        expect(root.hasAttribute('aria-busy')).toBe(false);
     });
 
     test('a Select2 list clears its choose-again state on its jQuery change event', () => {

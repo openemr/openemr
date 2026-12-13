@@ -71,18 +71,16 @@ enum TaskRecurrence: string
     /** The date this many repeats after $from. */
     private function after(\DateTimeImmutable $from, int $steps): \DateTimeImmutable
     {
-        $months = match ($this) {
-            self::Daily, self::Weekly, self::EveryTwoWeeks => 0,
-            self::Monthly => 1,
-            self::Quarterly => 3,
-            self::Yearly => 12,
+        // Each repeat is a number of days or of calendar months, never both.
+        [$days, $months] = match ($this) {
+            self::Daily => [1, 0],
+            self::Weekly => [7, 0],
+            self::EveryTwoWeeks => [14, 0],
+            self::Monthly => [0, 1],
+            self::Quarterly => [0, 3],
+            self::Yearly => [0, 12],
         };
         if ($months === 0) {
-            $days = match ($this) {
-                self::Daily => 1,
-                self::Weekly => 7,
-                default => 14,
-            };
             return $from->modify('+' . ($days * $steps) . ' days');
         }
         $index = (int)$from->format('Y') * 12 + (int)$from->format('n') - 1 + $months * $steps;

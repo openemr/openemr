@@ -35,6 +35,7 @@ final readonly class TaskSummary
      * @param ?\DateTimeImmutable $snoozedUntil when a snoozed task comes back to inboxes (Task.restriction.period.start)
      * @param ?int    $requesterUserId users.id of who asked for it, when that is a user here who signs in
      * @param ?string $requesterName  that user's name
+     * @param ?int    $updatedBy    users.id of who last changed it (task.updated_by); null for an API client or OpenEMR
      */
     public function __construct(
         public string $uuid,
@@ -65,6 +66,7 @@ final readonly class TaskSummary
         public ?\DateTimeImmutable $snoozedUntil = null,
         public ?int $requesterUserId = null,
         public ?string $requesterName = null,
+        public ?int $updatedBy = null,
     ) {
     }
 

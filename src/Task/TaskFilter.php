@@ -35,6 +35,8 @@ final readonly class TaskFilter
         // Words to find in what a task asks for, or in its patient's name or ID.
         public ?string $search = null,
         public TaskSort $sort = TaskSort::Priority,
+        // Only tasks closed by someone else in the last two weeks: the updates on tasks the user asked for.
+        public bool $onlyUpdates = false,
     ) {
     }
 
@@ -62,6 +64,7 @@ final readonly class TaskFilter
             $text('unread') === '1',
             $search !== '' && mb_strlen($search) <= self::SEARCH_MAX ? $search : null,
             TaskSort::tryFrom($text('sort')) ?? TaskSort::Priority,
+            $text('updates') === '1',
         );
     }
 
@@ -82,6 +85,7 @@ final readonly class TaskFilter
             'unread' => $this->onlyNew ? '1' : '',
             'q' => $this->search ?? '',
             'sort' => $this->sort === TaskSort::Priority ? '' : $this->sort->value,
+            'updates' => $this->onlyUpdates ? '1' : '',
         ], static fn(string $value): bool => $value !== '');
     }
 

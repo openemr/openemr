@@ -29,9 +29,15 @@ final readonly class TaskAccess
 
     /**
      * @param bool $manageQueues may set up the task queues: who works them and when they escalate (admin/users)
+     * @param bool $findsPatients whether the user may search patients (patients/demo), as the
+     *   patient finder the new task form opens requires
      */
-    public function __construct(public TaskAccessLevel $patient, public TaskAccessLevel $office, public bool $manageQueues = false)
-    {
+    public function __construct(
+        public TaskAccessLevel $patient,
+        public TaskAccessLevel $office,
+        public bool $manageQueues = false,
+        public bool $findsPatients = true,
+    ) {
         $this->patientTasks = $patient->sees();
         $this->officeTasks = $office->sees();
     }
@@ -45,7 +51,7 @@ final readonly class TaskAccess
     /** The signed-in user's access, from their ACL. */
     public static function forCurrentUser(): self
     {
-        return new self(self::level('med'), self::level('notes'), AclMain::aclCheckCore('admin', 'users'));
+        return new self(self::level('med'), self::level('notes'), AclMain::aclCheckCore('admin', 'users'), AclMain::aclCheckCore('patients', 'demo'));
     }
 
     /** Whether the user may see any task at all. */

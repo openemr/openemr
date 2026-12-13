@@ -48,6 +48,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             t.status_reason,
             t.version,
             t.snoozed_until,
+            t.updated_by,
             p.fname AS patient_fname,
             p.lname AS patient_lname,
             p.pubpid AS patient_pubpid,
@@ -162,6 +163,12 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
 
     /** How far back a closed task the user asked for still counts as an update to them. */
     private const UPDATE_DAYS = 14;
+
+    /** The updates on tasks the user asked for: closed by someone else lately, and unread. */
+    public static function updatesFilter(): TaskFilter
+    {
+        return new TaskFilter(TaskScope::Requested, TaskStatusFilter::Closed, onlyNew: true, onlyUpdates: true);
+    }
 
     /** The tasks the filter matches for this user, most pressing first, with how many matched in all. */
     public function tasks(TaskFilter $filter, TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now, int $limit): TaskPage
@@ -302,7 +309,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /** Inserts or updates a template, its queue checked against the active ones. */
     public function saveTemplate(TaskTemplate $template): void
     {
-        $queue = $template->queue === null ? null : ($this->activeQueueIds()[mb_strtolower($template->queue)] ?? null);
+        $queue = $template->queue === null ? null : $this->activeQueueId($template->queue);
         if ($template->queue !== null && $queue === null) {
             throw new \DomainException('There is no task queue ' . $template->queue);
         }
@@ -513,12 +520,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             array_merge([$now->format(self::DB_FORMAT), $actor->userId, $actor->userId, $actor->userId], $binds),
             false
         );
-        [$updatesWhere, $updatesBinds] = self::where(new TaskFilter(TaskScope::Requested, TaskStatusFilter::Closed, onlyNew: true), $actor, $access, $now);
-        $updates = QueryUtils::fetchSingleValue(
-            'SELECT COUNT(*) AS n FROM task AS t WHERE ' . $updatesWhere . ' AND t.last_modified >= ?',
-            'n',
-            array_merge($updatesBinds, [$now->modify('-' . self::UPDATE_DAYS . ' days')->format(self::DB_FORMAT)])
-        );
+        // The same filter as the link to them, so the count and the list it opens agree.
+        [$updatesWhere, $updatesBinds] = self::where(self::updatesFilter(), $actor, $access, $now);
+        $updates = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM task AS t WHERE ' . $updatesWhere, 'n', $updatesBinds);
         $count = static fn(mixed $value): int => is_numeric($value) ? (int)$value : 0;
         return [
             'open' => is_array($record) ? $count($record['open_count'] ?? null) : 0,
@@ -560,22 +564,6 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return $counts;
     }
 
-    /**
-     * The active queues' ids as Lists has them, keyed by the id in lower case, as the database's
-     * joins match a stored id to its queue.
-     *
-     * @return array<string, string>
-     */
-    private function activeQueueIds(): array
-    {
-        $active = [];
-        // Ids come back from array_keys() as integers when they look like one, such as 123.
-        foreach (array_keys($this->queues()) as $id) {
-            $active[mb_strtolower((string)$id)] = (string)$id;
-        }
-        return $active;
-    }
-
     /** The active Task Queues list options, by option_id. */
     public function activeQueueId(string $queue): ?string
     {
@@ -613,17 +601,29 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     }
 
     /**
-     * The active queues a user has said they work, by their ids in Lists. A membership is matched
-     * without case, as the inbox's join matches it, so after Lab is renamed lab the form still shows
-     * it ticked and saving the form keeps it.
+     * The active queues a user has said they work, by their ids in Lists. Each membership is matched
+     * to its queue by the database, as the inbox matches it, so after Lab is renamed lab (or Café
+     * Cafe, where the collation ignores accents) the form still shows it ticked and saving keeps it.
      */
     public function queuesOf(int $userId): array
     {
-        $active = $this->activeQueueIds();
+        $records = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT lo.option_id
+                FROM task_queue_member AS m
+                INNER JOIN
+                    list_options AS lo
+                    ON lo.list_id = ? AND lo.activity = 1 AND m.queue = lo.option_id
+                WHERE m.user_id = ?
+                ORDER BY lo.seq, lo.title
+                SQL,
+            [self::QUEUE_LIST, $userId]
+        );
+        $offered = $this->queues();
         $queues = [];
-        foreach (QueryUtils::fetchRecords('SELECT queue FROM task_queue_member WHERE user_id = ? ORDER BY queue', [$userId]) as $record) {
-            $queue = is_string($record['queue'] ?? null) ? ($active[mb_strtolower($record['queue'])] ?? null) : null;
-            if ($queue !== null && !in_array($queue, $queues, true)) {
+        foreach ($records as $record) {
+            $queue = $record['option_id'] ?? null;
+            if (is_string($queue) && array_key_exists($queue, $offered) && !in_array($queue, $queues, true)) {
                 $queues[] = $queue;
             }
         }
@@ -631,20 +631,26 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     }
 
     /**
-     * Replaces the queues a user works, keeping only active queues, in one transaction. Each is
-     * matched without case, so a form opened before Lab was renamed lab still keeps it.
+     * Replaces the active queues a user works, in one transaction. Each is matched to its queue by
+     * the database, so a form opened before Lab was renamed lab still keeps it. A membership of a
+     * retired queue isn't on the form and is kept: its waiting tasks stay in the user's inbox.
      */
     public function setQueuesOf(int $userId, array $queues): void
     {
-        $active = $this->activeQueueIds();
-        $queues = array_values(array_unique(array_filter(array_map(
-            static fn(string $queue): ?string => $active[mb_strtolower($queue)] ?? null,
-            $queues
-        ), is_string(...))));
+        $queues = array_values(array_unique(array_filter(array_map($this->activeQueueId(...), $queues), is_string(...))));
         QueryUtils::inTransaction(static function () use ($userId, $queues): void {
-            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$userId]);
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                    DELETE m FROM task_queue_member AS m
+                    INNER JOIN
+                        list_options AS lo
+                        ON lo.list_id = ? AND lo.activity = 1 AND m.queue = lo.option_id
+                    WHERE m.user_id = ?
+                    SQL,
+                [self::QUEUE_LIST, $userId]
+            );
             foreach ($queues as $queue) {
-                QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $userId]);
+                QueryUtils::sqlStatementThrowException('INSERT IGNORE INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $userId]);
             }
         });
     }
@@ -652,51 +658,74 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /** Every active queue, in list order, with its members and escalation. */
     public function queueSetups(): array
     {
-        // Ids are matched without case, as the sweep's joins match them on the installer's
-        // collation, so a queue renamed from Lab to lab keeps its members and wait here too.
-        $key = static fn(string $queue): string => mb_strtolower($queue);
-        // Read together, in one transaction's snapshot, so another administrator's save can't show
-        // its new wait beside the old members.
+        // Each stored id is matched to its queue by the database, as the sweep's joins match it, so a
+        // queue renamed from Lab to lab keeps its members and wait here too. Read together, in one
+        // transaction's snapshot, so another administrator's save can't show its new wait beside the
+        // old members.
         [$memberRows, $settingRows] = QueryUtils::inTransaction(static fn(): array => [
-            QueryUtils::fetchRecords('SELECT queue, user_id FROM task_queue_member ORDER BY queue, user_id'),
-            QueryUtils::fetchRecords('SELECT queue, escalate_after_hours, escalate_to FROM task_queue_setting'),
+            QueryUtils::fetchRecords(
+                <<<'SQL'
+                    SELECT
+                        lo.option_id AS queue,
+                        m.user_id
+                    FROM task_queue_member AS m
+                    INNER JOIN
+                        list_options AS lo
+                        ON lo.list_id = ? AND lo.activity = 1 AND m.queue = lo.option_id
+                    ORDER BY lo.option_id, m.user_id
+                    SQL,
+                [self::QUEUE_LIST]
+            ),
+            QueryUtils::fetchRecords(
+                <<<'SQL'
+                    SELECT
+                        lo.option_id AS queue,
+                        s.escalate_after_hours,
+                        COALESCE(eq.option_id, s.escalate_to) AS escalate_to
+                    FROM task_queue_setting AS s
+                    INNER JOIN
+                        list_options AS lo
+                        ON lo.list_id = ? AND lo.activity = 1 AND s.queue = lo.option_id
+                    -- The destination as the list spells it now, so the form selects it after a rename;
+                    -- a retired one keeps its stored id, which the form shows as no longer in use.
+                    LEFT JOIN
+                        list_options AS eq
+                        ON eq.list_id = ? AND eq.activity = 1 AND s.escalate_to = eq.option_id
+                    SQL,
+                [self::QUEUE_LIST, self::QUEUE_LIST]
+            ),
         ]);
         $members = [];
         foreach ($memberRows as $record) {
             if (is_string($record['queue'] ?? null) && is_numeric($record['user_id'] ?? null)) {
-                $members[$key($record['queue'])][] = (int)$record['user_id'];
+                $members[$record['queue']][] = (int)$record['user_id'];
             }
         }
         $settings = [];
         foreach ($settingRows as $record) {
             if (is_string($record['queue'] ?? null)) {
-                $settings[$key($record['queue'])] = $record;
+                $settings[$record['queue']] = $record;
             }
         }
         $queues = $this->queues();
-        $active = [];
-        foreach (array_keys($queues) as $queue) {
-            $active[$key((string)$queue)] = (string)$queue;
-        }
         $setups = [];
         foreach ($queues as $queue => $title) {
             // PHP keeps an id such as '123' as an integer key.
             $queue = (string)$queue;
-            $hours = $settings[$key($queue)]['escalate_after_hours'] ?? null;
-            $to = $settings[$key($queue)]['escalate_to'] ?? null;
-            // The destination as the list spells it now, so the form selects it after a rename.
-            $to = is_string($to) && $to !== '' ? ($active[$key($to)] ?? $to) : null;
+            $hours = $settings[$queue]['escalate_after_hours'] ?? null;
+            $to = $settings[$queue]['escalate_to'] ?? null;
+            $to = is_string($to) && $to !== '' ? $to : null;
             try {
                 $setups[] = new TaskQueueSetup(
                     $queue,
                     $title,
-                    $members[$key($queue)] ?? [],
+                    $members[$queue] ?? [],
                     is_numeric($hours) ? (int)$hours : null,
                     $to,
                 );
             } catch (\DomainException) {
                 // A setting edited by hand into one the page can't save shows as no escalation.
-                $setups[] = new TaskQueueSetup($queue, $title, $members[$key($queue)] ?? []);
+                $setups[] = new TaskQueueSetup($queue, $title, $members[$queue] ?? []);
             }
         }
         return $setups;
@@ -708,18 +737,32 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
      */
     private function escalatesTo(string $from, string $to): bool
     {
-        // Compared without case, as the sweep's join does on the installer's collation, so a queue
-        // renamed from Lab to lab is still the same queue here.
-        $key = static fn(string $queue): string => mb_strtolower($queue);
+        // Each stored id is matched to its queue by the database, as the sweep's joins match it, so a
+        // queue renamed from Café to Cafe (where the collation ignores accents) is still the same
+        // queue here. As in the sweep, a retired destination is no queue to move to.
+        $records = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT
+                    lo.option_id AS queue,
+                    eq.option_id AS escalate_to
+                FROM task_queue_setting AS s
+                INNER JOIN list_options AS lo ON lo.list_id = ? AND s.queue = lo.option_id
+                INNER JOIN
+                    list_options AS eq
+                    ON eq.list_id = ? AND eq.activity = 1 AND s.escalate_to = eq.option_id
+                WHERE s.escalate_after_hours IS NOT NULL
+                SQL,
+            [self::QUEUE_LIST, self::QUEUE_LIST]
+        );
         $next = [];
-        foreach (QueryUtils::fetchRecords('SELECT queue, escalate_to FROM task_queue_setting WHERE escalate_after_hours IS NOT NULL AND escalate_to IS NOT NULL') as $record) {
+        foreach ($records as $record) {
             if (is_string($record['queue'] ?? null) && is_string($record['escalate_to'] ?? null)) {
-                $next[$key($record['queue'])] = $key($record['escalate_to']);
+                $next[$record['queue']] = $record['escalate_to'];
             }
         }
         $seen = [];
-        for ($queue = $key($from); $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
-            if ($queue === $key($to)) {
+        for ($queue = $from; $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
+            if ($queue === $to) {
                 return true;
             }
             $seen[$queue] = true;
@@ -1070,6 +1113,17 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             $clauses[] = self::UNREAD;
             array_push($binds, $actor->userId, $actor->userId, $actor->userId);
         }
+        if ($filter->onlyUpdates) {
+            // Timed by its closing, not its last change: a note added to a task closed weeks ago
+            // isn't a new update. Closed by someone other than the user, OpenEMR included.
+            $finished = TaskStatus::finishedValues();
+            $clauses[] = "EXISTS (SELECT 1 FROM task_note AS tc WHERE tc.task_id = t.id AND tc.kind = 'status'"
+                . ' AND tc.new_value IN (' . implode(', ', array_fill(0, count($finished), '?')) . ')'
+                . ' AND tc.created >= ? AND COALESCE(tc.author_id, 0) <> ?)';
+            array_push($binds, ...$finished);
+            $binds[] = $now->modify('-' . self::UPDATE_DAYS . ' days')->format(self::DB_FORMAT);
+            $binds[] = $actor->userId;
+        }
         return [$clauses === [] ? '1 = 1' : implode(' AND ', $clauses), $binds];
     }
 
@@ -1132,6 +1186,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             // active; one who left keeps their name on the task, but nothing can go back to them.
             requesterUserId: $text('requester_username') !== null && $int('requester_active') === 1 ? $int('requester_user_id') : null,
             requesterName: self::name($record['requester_fname'] ?? null, $record['requester_lname'] ?? null),
+            updatedBy: $int('updated_by'),
         );
     }
 

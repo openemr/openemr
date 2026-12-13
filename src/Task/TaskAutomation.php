@@ -137,6 +137,7 @@ final readonly class TaskAutomation
         $opened = 0;
         $lastId = null;
         foreach ($this->sources->newSourceRecords($setup->kind, self::BATCH) as $record) {
+            $before = $lastId;
             $lastId = $record->id;
             if ($this->sources->taskForSource($record->key) !== null) {
                 continue;
@@ -153,7 +154,14 @@ final readonly class TaskAutomation
                 }
                 $opened++;
             } catch (\DomainException $e) {
-                // Its patient is gone or its queue retired since: it is skipped, not retried forever.
+                if ($setup->queue !== null && $this->sources->activeQueue($setup->queue) === null) {
+                    // Its queue was retired since the run began: this and what follows wait, unread,
+                    // until an administrator picks another queue, as they do when the run finds it retired.
+                    $this->logger->warning('Tasks: an automatic task source waits for a queue', ['source' => $setup->kind->value, 'queue' => $setup->queue]);
+                    $lastId = $before;
+                    break;
+                }
+                // Its patient is gone since: it is skipped, not retried forever.
                 $this->logger->warning('Tasks: no task could be opened for a source', ['source' => $record->key, 'exception' => $e]);
             }
         }

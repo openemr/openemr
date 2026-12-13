@@ -102,6 +102,7 @@ final class TaskManagerTest extends TestCase
         string $queue = 'nursing',
         ?\DateTimeImmutable $snoozedUntil = null,
         ?int $requesterUserId = null,
+        ?int $updatedBy = null,
     ): TaskSummary {
         $due = $recurrence === null ? null : new \DateTimeImmutable('2026-12-01 23:59:59');
         return new TaskSummary(
@@ -109,6 +110,7 @@ final class TaskManagerTest extends TestCase
             $ownerType, $ownerUserId, null, $queue, 'Nursing', null, null, 'Admin', null, null, 3, $recurrence,
             snoozedUntil: $snoozedUntil,
             requesterUserId: $requesterUserId,
+            updatedBy: $updatedBy,
         );
     }
 
@@ -222,6 +224,19 @@ final class TaskManagerTest extends TestCase
         $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, self::callback(static fn(array $fields): bool => array_key_exists('snoozed_until', $fields)
                 && $fields['snoozed_until'] === null && $fields['owner_uuid'] === null && $fields['queue'] === 'nursing'))
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+    }
+
+    /** A requested task its owner snoozed wakes when put back, though its status stays requested. */
+    #[Test]
+    public function aSnoozedRequestedTaskPutBackWakes(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Requested, 'Practitioner', 1, snoozedUntil: new \DateTimeImmutable('2026-12-20 00:00:00')));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, self::callback(static fn(array $fields): bool => array_key_exists('snoozed_until', $fields)
+                && $fields['snoozed_until'] === null && !array_key_exists('status', $fields) && $fields['owner_uuid'] === null))
             ->willReturn(true);
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
@@ -603,6 +618,22 @@ final class TaskManagerTest extends TestCase
                 null
             )
             ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /**
+     * The sweep takes a repeat off as whoever closed the task, as a close made straight away does,
+     * so the requester's own close doesn't turn new to them.
+     */
+    #[Test]
+    public function theSweepTakesARepeatOffAsWhoeverClosedIt(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily, updatedBy: 6));
+        $this->tasks->method('insert')->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['recurrence' => null], 6, 3)
+            ->willReturn(true);
 
         self::assertTrue($this->manager->repeatClosed(self::TASK));
     }

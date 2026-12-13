@@ -34,7 +34,7 @@
         <a class="mr-2" data-task-nav href="tasks.php?{{ {'unread': '1'}|url_encode|attr }}">{{ 'New'|xlt }}: <span class="badge badge-info">{{ counts.new|text }}</span></a>
     {% endif %}
     {% if counts.updates > 0 %}
-        <a class="mr-3" data-task-nav href="tasks.php?{{ {'scope': 'requested', 'status': 'closed', 'unread': '1'}|url_encode|attr }}"
+        <a class="mr-3" data-task-nav href="tasks.php?{{ {'scope': 'requested', 'status': 'closed', 'unread': '1', 'updates': '1'}|url_encode|attr }}"
             title="{{ 'Tasks you asked for that someone has done or cancelled since you last looked'|xla }}">{{ 'Updates on tasks you asked for'|xlt }}: <span class="badge badge-info">{{ counts.updates|text }}</span></a>
     {% endif %}
     <a class="btn btn-outline-secondary btn-sm ml-auto mr-2" href="tasks.php?view=report">{{ 'Report'|xlt }}</a>
