@@ -325,6 +325,30 @@ code:
    when more than one patient is open, behind a global, off by default. Fits
    the later phase.
 
+### Brady's decisions on the review (2026-12-13)
+
+- **Do now:** the "Agreed, cheap" items and the confirmed bugs.
+- **Future phase:** saving from hidden patient tabs, done without popups or
+  messages that slow the workflow. This will likely need a robust way to
+  carry more than one pid/encounter.
+- **Future phase:** dual-monitor support (patient-free secondary windows).
+- **Not planned:** re-confirming the patient before high-risk writes. The
+  goal is a design robust enough not to need it (enterprise EMRs don't
+  prompt), with no unneeded popups, modals or messages. Revisit in the future
+  phase if it turns out to be needed.
+- **Screen space:** Brady's idea is to put the patient tabs on their own row
+  above the main tab row. Refinement under discussion: all open patients in
+  that row in a fixed order, active highlighted, so tabs never move between
+  rows; the row is always shown when the max is above 1 so the page doesn't
+  jump when the second patient opens. Alternative with no extra height:
+  compact patient chips in the patient bar.
+- **At-the-max repoint:** clarifying the fix. Preferred: route the pages that
+  set the pid themselves through `openPatientTab()` so the max applies
+  normally; the server fallback opens one tab over the max (no message)
+  instead of repointing a tab.
+- **Similar-name icon:** passive icon only (no popup). Widening it (same DOB,
+  sound-alike last name) is proposed; awaiting Brady's call.
+
 ### Suggested order
 
 1. Wrong-patient repoint fix.
