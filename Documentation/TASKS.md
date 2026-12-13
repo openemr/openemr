@@ -290,36 +290,40 @@ Tasks are FHIR R4 Tasks at `/fhir/Task` (search, read, create and update), behin
 | Notes | `Task.note`, for staff clients only |
 
 The queue a task waits in, and a snooze, are the task list's own and aren't in the resource. A
-client reads and writes only the due date in `Task.restriction`. A PUT whose `restriction` has no
-`period.end` clears the due date, so a client must not send a snooze as `period.start`.
+client reads and writes only the due date in `Task.restriction`. A PUT whose `restriction` is an
+object with no `period.end` clears the due date, so a client must not send a snooze as
+`period.start`.
 
 - **Office tasks**, which have no patient, aren't served by the API. They are left out of search
   and read, and an update of one answers 404. They stay in the task list, behind
   **patients/notes**.
 - **Notes** are left out of `Task.note` for a patient's app, and for a client limited to an address
   book entry. Staff write them for each other.
-- **A PUT without `Task.restriction`** keeps the due date, so a client written before that element
-  was kept doesn't erase what staff set. Sending `restriction` without `period.end` clears it.
+- **A PUT without `Task.restriction`**, or with `"restriction": null`, keeps the due date, so a
+  client written before that element was kept doesn't erase what staff set. A `restriction` object
+  without `period.end` clears it.
 - **Updates are version-checked.** Send `If-Match` with the version you read, and a stale version
   answers 412.
 
 ## Known limits
 
-These are tracked as follow-ups. Each needs two writes landing within moments of each other, or a
-database commit that fails.
+These are tracked as follow-ups. What sets off each one is given with it.
 
 - A save whose database commit fails without an error can report success, though nothing was
-  saved. That save is lost. The cause is the transaction helper every OpenEMR save uses, so the
+  saved. That save is lost. It needs the commit itself to fail, for example the connection dropping
+  at that moment. The cause is the transaction helper every OpenEMR save uses, so the
   fix is in core ([#16257](https://github.com/openemr/openemr/issues/16257)).
 
 The rest don't lose data:
 
-- A module listener with a bug, failing after a save, shows an error although the change was saved
-  ([#16258](https://github.com/openemr/openemr/issues/16258)).
-- Settings changed while a sweep is running can apply to that sweep one step late
-  ([#16259](https://github.com/openemr/openemr/issues/16259)).
+- A module listener with a bug, failing after a save, shows an error although the change was saved.
+  It needs a listener that throws a logic error ([#16258](https://github.com/openemr/openemr/issues/16258)).
+- Settings changed while a sweep is running can apply to that sweep one step late. It needs an
+  administrator to change them while a sweep is running ([#16259](https://github.com/openemr/openemr/issues/16259)).
 - A repeating task's next copy is made from the closed task as read, so an API correction landing
-  at the same moment isn't in the copy. A monthly series due on the 30th stays on the 28th after
-  February ([#16260](https://github.com/openemr/openemr/issues/16260)).
+  at the same moment isn't in the copy. Separately, and with no timing involved, a monthly series
+  due on the 29th or 30th lands on February's last day, and from then on is treated as a month-end
+  series, so it falls on the 31st of long months instead of its own day. A copy stores only its due
+  date, not the day the series started on ([#16260](https://github.com/openemr/openemr/issues/16260)).
 - A note added after a closure or change can move that closure or change in or out of Updates and
-  New ([#16261](https://github.com/openemr/openemr/issues/16261)).
+  New. This happens whenever such a note is added, with no timing involved ([#16261](https://github.com/openemr/openemr/issues/16261)).
