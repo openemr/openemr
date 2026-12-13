@@ -1,6 +1,6 @@
 # Multi-patient tabs (prototype) — running plan
 
-Status: **prototype, in progress.** This is a working document kept with the
+Status: **prototype, in progress** (last updated 2026-12-13). This is a working document kept with the
 draft PR so design context is not lost between sessions. It will be trimmed or
 moved under `docs/architecture/` before anything is merged.
 
@@ -70,9 +70,11 @@ patient_tabs = {
   reading the main `pid`/`encounter` unchanged.
 - **Close** (`tabId`).
 - **Legacy sync**: `PatientSessionUtil::setPid()` and
-  `EncounterSessionUtil::setEncounter()` also update the active tab, so
-  existing `set_pid` / `set_encounterid` flows keep working (opening a patient
-  "in this tab" repoints the active patient tab, as today).
+  `EncounterSessionUtil::setEncounter()` also update the registry, so
+  existing `set_pid` / `set_encounterid` flows keep working. A new pid makes
+  that patient's tab active, or opens a new tab for it; at the max the change
+  is refused (limit modal) and nothing changes. A tab is never repointed to
+  another patient. A new encounter goes to the active tab.
 - Read-modify-write of the registry happens inside the reopened (locked)
   session, so two requests can't drop each other's change.
 
@@ -81,10 +83,13 @@ patient_tabs = {
 Pages inside a patient tab tag their requests with that tab's ID
 (`X-OpenEMR-Patient-Tab` header for ajax/fetch, `oe_patient_tab` field for
 form posts). After the session is read, `interface/globals.php` rejects a
-tagged request whose tab is not the active one (HTTP 409, "this page belongs
-to another open patient — switch to that patient"). This covers a hidden
-tab's autosave or poll, a save still in flight when the user switches, and a
-second window that gets past the window lock.
+tagged request whose tab is not the active one (HTTP 409). This covers a
+hidden tab's autosave or poll, a save still in flight when the user switches,
+a dialog left open across a switch (dialogs carry the patient tab of the page
+that opened them), and a second window that gets past the window lock. The
+refusal names the tab (`X-OpenEMR-Patient-Tab-Refused`) so the patient tab
+shows a "not saved" icon; a refused form post gets a "Not saved" page with Go
+Back.
 
 Prototype limits: requests that are not tagged are let through (fail-closed
 would break untagged legacy code); programmatic `form.submit()` does not fire
@@ -94,25 +99,32 @@ fail-closed for patient-scoped writes.
 ### Client: UI
 
 ```
-[● SMITH, Phil ✎] [◆ BELFORD, Wanda] [▲ JONES, Ann] │ Calendar  Finder  Flow Board  Messages
-▌● SMITH, Phil   DOB 1972-03-14 (54y M)   MRN 1001                 ← patient bar, Phil's colour
-▌ Dashboard │ Encounter 2026-12-12 │ Visit History                 ← Phil's tabs only
+▌[photo] ● Phil Belford  ×   PID 1 • Male • DOB 1972-02-09        ← patient bar: shape + name in Phil's colour
+  [● Belford, Phil] [◆ Moore, Wanda ✎] [▲ Underwood, Susan]      ← patient row: Phil filled + bold, others plain grey
+▲ Dashboard │ Visit History ┆ Calendar │ Message Center           ← Phil's chart tabs, then shared tabs
+▌ (content, edge in Phil's colour)
 ```
 
-- Tab row order: patient tabs, divider, the shown patient's chart tabs
-  (Dashboard, Encounter, Visit History, ...), divider, then the tabs shared
-  by all patients (Calendar, Messages, Finder, ...). Decided 2026-12-12.
+- Patient row (decided and done 2026-12-13): open patients on their own row
+  above the tab row, in the order opened; there whenever the max is above 1.
+- Tab row order: the shown patient's chart tabs (Dashboard, Encounter, Visit
+  History, ...), divider, then the tabs shared by all patients (Calendar,
+  Messages, Finder, ...). Decided 2026-12-12.
 - Each open patient gets a colour **and** a shape (not colour alone), shown on
-  its patient tab, the patient bar, and an edge bar on the content area.
+  its patient tab, the name in the patient bar, and an edge bar on the patient
+  bar and content area. No reds or greens.
 - Switching is click-only; the patient bar briefly highlights after a switch.
 - The page must not jump when opening or switching patients: the patient bar
   shows a placeholder for the new patient until its dashboard loads, and is
   held at its height until it is complete (measured: content top stays put).
   Decided 2026-12-12.
-- Similar-name warning when two open patients share a last name.
+- Look-alike icon on patient tabs (same or sound-alike last name, same birth
+  date, same initials and birth year). Passive, no popup.
 - Unsaved-work indicator on patient tabs; closing one with unsaved work asks
-  first (reuses the #9538 prompt).
-- At the max, a message says to close a patient to open another.
+  first (reuses the #9538 prompt, the browser's `confirm()` for now).
+- "Not saved" icon on a patient tab whose save was refused while hidden.
+- At the max, the limit modal (the one modal): lists the open patients, each
+  with a Close button.
 - Tab ownership: a tab opened while a patient is active belongs to that
   patient, except a known list of global tabs.
 
@@ -159,9 +171,9 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Wrong-patient guard (`PatientTabGuard`, run from `interface/globals.php`)
       + client tagging (`library/js/patient-tab-tagging.js`, autoloaded)
 - [x] Tabs UI (`interface/main/tabs/js/patient_tabs.js`): patient tabs on
-      their own row above the tab row, per-patient chart tabs parked/unparked, colour + shape
-      markers, edge bar, switch highlight, unsaved indicator, similar-name
-      warning, limit dialog
+      their own row above the tab row, per-patient chart tabs
+      parked/unparked, colour + shape markers, edge bar, switch highlight,
+      unsaved indicator, look-alike icon, not-saved icon, limit dialog
 - [x] Every way of opening a patient goes through `openPatientTab()`: Patient
       Finder row click, Flow Board, duplicate patients page, and any page that
       sets `RTop.location` to a dashboard (`set_pid`) link (calendar, reports,
@@ -184,7 +196,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] A refused save from a hidden patient tab shows: the patient tab gets a
       red "not saved" icon until the user switches back, and a refused form
       post leaves a "Not saved" page with Go Back in its frame
-- [x] Screen space: open patients on their own row above the tab row
+- [x] Screen space: open patients on their own row above the tab row;
+      patients not shown in plain grey, the shown one bold and filled
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
@@ -192,7 +205,12 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [ ] Flow Board `setting_new_tab` / `setting_new_window` user settings
       are now unused, and `library/js/flowBoard.js` still has the (now inert)
       Settings box code and its jest tests
-- [ ] Move CSS into theme SCSS; move limit dialog markup into Twig
+- [ ] Move CSS into theme SCSS (with dark-theme colours); move limit dialog
+      markup into Twig
+- [ ] Memory check with 4+ patients open (encounter forms are heavy) on a
+      low-end PC before recommending a higher max
+- [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
+- [ ] New screenshots for the PR (patient row, bar name, not-saved icon)
 - [ ] Separate PR, later: one shared OpenEMR modal for the unsaved-work
       prompt and the last `alert()`. The browser's `confirm()` is used in
       three places: closing a patient tab (`patient_tabs.js`), and closing an
@@ -200,7 +218,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
       patient-tab one would make them differ, so all three move together.
       Same for `alert('Could not open the patient.')` in `openPatientTab()`.
 
-### Verified by hand (Selenium, 2026-12-12)
+### Verified by hand (Selenium, 2026-12-12 and 2026-12-13)
 
 - Opening Phil then Wanda: two patient tabs; Phil's `pat`/`enc` tabs parked
   as `pat~<id>`/`enc~<id>`, Wanda's shown; session pid = 3.
@@ -261,7 +279,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
   before). With Phil, Wanda and Paula open the order stayed as opened while
   switching, the shown one highlighted; Calendar and Message Center fit on
   the tab row at 1500px and 1100px wide. With max 1 there was no row and a
-  patient still opened.
+  patient still opened. Patients not shown in plain grey checked in a
+  screenshot (Phil, Wanda, Susan; Wanda shown).
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
@@ -288,7 +307,6 @@ session (the login page can no longer expire the old cookie from JavaScript;
   same or a sound-alike (Soundex) last name, the same birth date, or the same
   first and last initials and birth year both get a small warning icon on
   their patient tab. Passive: no popup.
-
 - **Chart tabs are an explicit list** (`pat`, `enc`, `ens`, `rev`, `pop`, and
   Flow Board `flb_pat_*`); every other tab is shared. The plan's "patient-owned
   by default" rule needs every tab and menu target classified first.
@@ -365,9 +383,11 @@ code:
   open, one current, switching away is not closing). Worth noting in the PR
   description.
 
-### Bugs confirmed
+### Bugs confirmed (all fixed 2026-12-13)
 
-- **At-the-max repoint can write to the wrong patient.** When a page sets the
+- **At-the-max repoint can write to the wrong patient.** Fixed in b179e6d07c
+  differently from the fix proposed below: the server refuses the change
+  (see "Brady's decisions"). When a page sets the
   pid itself at the max, the server repoints the active patient tab to the
   new patient. The active tab's other open chart tabs (e.g. an encounter
   form with unsaved work) keep its tab ID, so the guard lets their saves
@@ -376,15 +396,15 @@ code:
   repoint a tab to another patient; in this fallback open a new tab even one
   over the max and tell the user to close a patient. User-initiated opens
   still enforce the max.
-- **Similar-name check is narrower than its comment.** `markSimilarNames()`
+- **Similar-name check is narrower than its comment.** Fixed in e7744e15fa. `markSimilarNames()`
   compares last names only; the comment also claims first and last initial
   plus birth year. Widen: same DOB, initials plus birth year, a sound-alike
   last name (Smith/Smyth).
 - **Red and green markers** (`#c2185b`, `#2e7d32` in
   `css_patient_tabs.css`) are close to the alert and OK colours used in the
-  chart. Swap for blues, purples, teals and ambers.
+  chart. Swap for blues, purples, teals and ambers. Fixed in e7744e15fa.
 
-### Agreed, cheap
+### Agreed, cheap (status 2026-12-13 in "Order" below)
 
 - Carry the patient's colour and shape into the name in the patient bar, not
   only the edge bar.
@@ -403,7 +423,7 @@ code:
 - Check memory with 4+ parked patients (encounter forms are heavy) on a
   low-end PC before recommending a higher max.
 
-### Needs Brady's decision
+### Needed Brady's decision (all decided 2026-12-13, see below)
 
 1. **Dual monitors.** Clinics often keep Calendar or Flow Board on a second
    monitor as a second window of the same login; the single-window lock
@@ -414,17 +434,18 @@ code:
    main window may send patient-tagged requests or change the pid". Still
    one visible patient. Our view: sound and doable; the main work is the
    server refusing a pid change from a secondary window (pages that set the
-   pid themselves).
+   pid themselves). **Decided: future phase.**
 2. **Screen space.** With 3 patients at 1500px the tab row already cuts off
    Message Center (screenshot 4). Options: shrink inactive patient tabs as
    the row fills (full name → last name → marker and initials, "+N"
    overflow); move the patient tabs into the patient bar as compact chips;
    collapse shared tabs into a dropdown; an optional vertical rail; keep
    "recent patients" separate from "open patients". Our suggestion: try
-   shrinking first, chips if not enough.
+   shrinking first, chips if not enough. **Decided: own row above the tab
+   row (done, 535d3ec277).**
 3. **Re-confirm the patient before high-risk writes** (orders, eRx, signing)
    when more than one patient is open, behind a global, off by default. Fits
-   the later phase.
+   the later phase. **Decided: not planned; revisit if needed.**
 
 ### Brady's decisions on the review (2026-12-13)
 
@@ -461,14 +482,30 @@ code:
   `confirm()` guards closing an ordinary tab, so a shared modal for all
   three places (and the last `alert()`) is a later, separate PR.
 
-### Order (updated 2026-12-13)
+### Order (updated 2026-12-13): all done
 
 1. ~~Wrong-patient repoint fix.~~ Done (b179e6d07c).
-2. ~~Tag dialogs.~~ Done.
+2. ~~Tag dialogs.~~ Done (5c0b06dac9).
 3. ~~Quick visual fixes: palette, the patient's colour and shape on the name
-   in the bar, similar-name check.~~ Done.
-4. ~~Visible 409 on the patient tab.~~ Done.
-5. ~~Patient tabs on their own row above the main tabs.~~ Done.
+   in the bar, similar-name check.~~ Done (e7744e15fa).
+4. ~~Visible 409 on the patient tab.~~ Done (ddf20de39e).
+5. ~~Patient tabs on their own row above the main tabs.~~ Done (535d3ec277);
+   patients not shown de-emphasized (4e95cfd8bf, Brady's follow-up).
+
+Photo: already there, no work. Unsaved-work prompt: deferred to a separate
+PR (shared modal). Memory check: still to do (see Phases).
+
+## Later phases and separate PRs
+
+- **Saving from hidden patient tabs** (next phase, below).
+- **Dual monitors**: patient-free secondary windows (Calendar, Flow Board,
+  Messages, Reports, Finder) that hand patient opens to the main window over
+  `BroadcastChannel`; the server lets only the main window change the pid or
+  send patient-tagged requests.
+- **Shared modal** (separate PR): one OpenEMR modal for the unsaved-work
+  prompt in all three places and the last `alert()`.
+- **Re-confirmation before high-risk writes**: not planned; revisit only if
+  the later phases show a need.
 
 ## Next phase (after the tabs prototype): saving from hidden patient tabs
 
@@ -493,4 +530,4 @@ patient, and a decision on whether reads are allowed the same way.
   (CSRF token bound to the tab is one option).
 - Coordinate with David Eschelbacher, author of the current patient bar /
   new-window UI.
-- Dual monitors and screen space (see "Review feedback").
+- Whether to post an update comment on the PR with new screenshots.
