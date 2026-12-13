@@ -600,6 +600,81 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function repeatedPatientGroupWithNoPv1DoesNotShareThePreviousVisit(): void
+    {
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                placer: '0',
+                filler: 'FILL-NOVISIT-1',
+                visitNumber: 'VISIT-A',
+            )
+            . $this->patientGroup(
+                'Secondaccession',
+                '19800202',
+                'F',
+                '120',
+                placer: '0',
+                filler: 'FILL-NOVISIT-2',
+                visitNumber: null,
+            );
+
+        $this->receive($hl7);
+
+        $this->assertSame(
+            'VISIT-A',
+            $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-NOVISIT-1'))['patient_account_number']
+        );
+        $this->assertNull(
+            $this->orderRow($this->orderIdForFiller(self::SECOND_PUBPID, 'FILL-NOVISIT-2'))['patient_account_number'],
+            'A group that omits PV1 must not inherit the previous group visit'
+        );
+    }
+
+    #[Test]
+    public function bidirectionalRepeatedPatientGroupWithNoPv1DoesNotReuseThePreviousEncounter(): void
+    {
+        $firstEncounter = 345678;
+        $secondEncounter = 345679;
+        $firstOrderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $firstEncounter);
+        $secondOrderId = $this->insertOrder(self::SECOND_PUBPID, '', encounterId: $secondEncounter);
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                placer: (string) $firstOrderId,
+                filler: 'FILL-NOVISIT-B1',
+                visitNumber: (string) $firstEncounter,
+                orderId: $firstOrderId,
+            )
+            . $this->patientGroup(
+                'Secondaccession',
+                '19800202',
+                'F',
+                '120',
+                placer: (string) $secondOrderId,
+                filler: 'FILL-NOVISIT-B2',
+                visitNumber: null,
+                orderId: $secondOrderId,
+            );
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame('FILL-NOVISIT-B1', $this->orderRow($firstOrderId)['filler_order_number']);
+        $this->assertSame(
+            'FILL-NOVISIT-B2',
+            $this->orderRow($secondOrderId)['filler_order_number'],
+            'The second group must not be checked against the first group encounter'
+        );
+    }
+
+    #[Test]
     public function patientAccountDoesNotCarryToTheNextMessageInABatch(): void
     {
         $firstMessage = $this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-BATCH-1', 'ACCOUNT-A');

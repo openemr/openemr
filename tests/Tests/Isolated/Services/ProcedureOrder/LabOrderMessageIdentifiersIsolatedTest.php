@@ -92,6 +92,18 @@ class LabOrderMessageIdentifiersIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function aNewPatientGroupWithoutPv119DoesNotKeepThePreviousVisit(): void
+    {
+        $identifiers = LabOrderMessageIdentifiers::forMessage(true)
+            ->withPid18('', '^')
+            ->withPv119('VISIT-A', '^')
+            ->withPid18('', '^');
+
+        $this->assertNull($identifiers->visitNumber());
+        $this->assertNull($identifiers->patientAccountNumber());
+    }
+
+    #[Test]
     public function theLastNonEmptyPid18Wins(): void
     {
         $identifiers = LabOrderMessageIdentifiers::forMessage(true)
@@ -119,5 +131,6 @@ class LabOrderMessageIdentifiersIsolatedTest extends TestCase
 
         $this->assertSame('ACCOUNT-1', $first->patientAccountNumber());
         $this->assertNull($second->patientAccountNumber());
+        $this->assertNull($second->visitNumber());
     }
 }

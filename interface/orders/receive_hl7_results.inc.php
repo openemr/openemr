@@ -988,15 +988,11 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
         } elseif ('PV1' == $a[0]) {
             if ('ORU' == $msgtype) {
                 $messageIdentifiers = $messageIdentifiers->withPv119($a[19] ?? '', $d2);
-                $visit_number = $messageIdentifiers->visitNumber() ?? '';
-                // Save placer encounter number if present.
-                if ($direction != 'R' && $visit_number !== '') {
-                    $in_encounter = intval($visit_number);
-                }
                 // Results-only feeds sometimes carry the hospital visit number
                 // in PV1-19. For bidirectional feeds this field is our own
                 // encounter number, not an account, and the value object keeps
-                // it out of the account.
+                // it out of the account. The OBR reads the current group's
+                // value when it validates the encounter.
             } elseif ('MDM' == $msgtype) {
                 // For documents we want the ordering provider.
                 // Try Referring Provider first.
@@ -1047,6 +1043,11 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // OBR-2 and OBR-3. The other components name the assigning authority.
             $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
             $patientAccountNumber = $messageIdentifiers->patientAccountNumber();
+            // PV1-19 is per patient group. Read it here so a group that omitted
+            // PV1 cannot validate its order against the previous group's encounter.
+            $in_encounter = $direction !== 'R'
+                ? intval($messageIdentifiers->visitNumber() ?? 0)
+                : 0;
             // Child results will have these pointers to their parent.
             $in_parent_obrkey = '';
             $in_parent_obxkey = '';
