@@ -515,6 +515,28 @@ describe('task list', () => {
         expect(root.querySelector('[data-task-row="' + UUID + '"]').hasAttribute('data-task-new')).toBe(true);
     });
 
+    test('opening a peeked panel keeps a note typed into it, and a failed reload leaves the panel as it was', async () => {
+        const note = (text) => `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">${text}</textarea></form>`;
+        document.body.innerHTML = `<div id="task-list"><table><tbody>
+            <tr data-task-row="${UUID}"></tr><tr class="collapse show" data-task-detail="${UUID}"><td>
+            <div data-task-detail-body="${UUID}" data-loaded="1" data-peeked="1">${note('')}</div></td></tr></tbody></table></div>`;
+        const root = document.getElementById('task-list');
+        const body = root.querySelector('[data-task-detail-body]');
+        body.querySelector('textarea').value = 'Called, no answer';
+        const win = fakeWindow();
+
+        win.fetch.mockResolvedValueOnce({ ok: false, status: 500 });
+        expect(await openDetail(root, body, UUID, win)).toBe(false);
+        expect(body.querySelector('textarea').value).toBe('Called, no answer');
+        expect(body.dataset.peeked).toBe('1');
+
+        win.fetch.mockResolvedValueOnce({ ok: true, text: () => Promise.resolve('<p>Seen history</p>' + note('')) });
+        expect(await openDetail(root, body, UUID, win)).toBe(true);
+        expect(body.querySelector('p').textContent).toBe('Seen history');
+        expect(body.querySelector('textarea').value).toBe('Called, no answer');
+        expect(body.dataset.peeked).toBeUndefined();
+    });
+
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');

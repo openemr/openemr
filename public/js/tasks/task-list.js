@@ -106,11 +106,18 @@ export async function loadDetail(body, uuid, win, quiet = false, peek = quiet) {
  * @returns {Promise<boolean>} whether the panel is in place and seen
  */
 export async function openDetail(root, body, uuid, win) {
-    let loaded = await loadDetail(body, uuid, win);
+    const loaded = await loadDetail(body, uuid, win);
     if (loaded && body.dataset.peeked === '1') {
+        // Loaded again off the page and swapped in only once it is in, keeping anything typed into
+        // the peeked panel meanwhile; if it fails, the peeked panel stays as it was, typing and all.
+        const seen = body.ownerDocument.createElement('div');
+        if (!await loadDetail(seen, uuid, win) || !isCurrent(root, body, uuid)) {
+            return false;
+        }
+        const drafts = draftsOf(body, null);
+        body.replaceChildren(...seen.childNodes);
         delete body.dataset.peeked;
-        delete body.dataset.loaded;
-        loaded = await loadDetail(body, uuid, win);
+        applyDrafts(body, drafts);
     }
     if (!loaded || !isCurrent(root, body, uuid)) {
         return false;
