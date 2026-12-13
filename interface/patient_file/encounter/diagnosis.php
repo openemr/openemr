@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -125,25 +126,32 @@ if (isset($mode)) {
             );
         }
     } elseif ($mode == "justify") {
+        // A form left open in another tab must not save to the encounter open now
+        $formRequest = CurrentRequest::get()->request;
+        $openEncounter = is_numeric($encounter) ? (string) $encounter : '';
+        $openPatient = is_numeric($pid) ? (string) $pid : '';
+        if ($formRequest->getString('encounter_id') !== $openEncounter || $formRequest->getString('patient_id') !== $openPatient) {
+            AccessDeniedHelper::deny('Coding: the form is for another encounter');
+        }
         $diags = $_POST['code']['diag'];
         $procs = $_POST['code']['proc'];
-        $sql = [];
+        $justifyUpdates = [];
         if (!empty($procs) && !empty($diags)) {
-            $sql = [];
             foreach ($procs as $proc) {
                 $justify_string = "";
                 foreach ($diags as $diag) {
                     $justify_string .= $diag . ":";
                 }
 
-                $sql[] = "UPDATE billing set justify = concat(justify,'" . add_escape_custom($justify_string)  . "') where encounter = '" . add_escape_custom($encounter) . "' and pid = '" . add_escape_custom($pid) . "' and code = '" . add_escape_custom($proc) . "'";
+                $justifyUpdates[] = [$justify_string, $proc];
             }
         }
 
-        if (!empty($sql)) {
-            foreach ($sql as $q) {
-                QueryUtils::sqlStatementThrowException($q);
-            }
+        foreach ($justifyUpdates as [$justifyCodes, $procCode]) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE billing SET justify = CONCAT(justify, ?) WHERE encounter = ? AND pid = ? AND code = ?',
+                [$justifyCodes, $encounter, $pid, $procCode]
+            );
         }
 
     // Save NDC fields, if present.
