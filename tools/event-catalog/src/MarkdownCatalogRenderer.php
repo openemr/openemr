@@ -217,6 +217,22 @@ final readonly class MarkdownCatalogRenderer
     }
 
     /**
+     * Every class the given class extends, nearest first, including the first parent
+     * outside the parsed event classes (such as Symfony's `Event`).
+     *
+     * @param array<string, ClassInfo> $events
+     * @return list<string>
+     */
+    private function supertypes(string $class, array $events): array
+    {
+        $chain = [];
+        for ($parent = $events[$class]->parent ?? null; $parent !== null && !in_array($parent, $chain, true); $parent = $events[$parent]->parent ?? null) {
+            $chain[] = $parent;
+        }
+        return $chain;
+    }
+
+    /**
      * Dispatches that no class section or index row covers: string names that no
      * event-class constant spells, and names worked out at run time for an object
      * that is not a parsed event class.
@@ -315,7 +331,7 @@ final readonly class MarkdownCatalogRenderer
             '… dispatched only by an in-tree module' => $byStatus(DispatchStatus::ModuleOnly),
             '… fired another way (see the class note)' => $byStatus(DispatchStatus::Noted),
             '… not dispatched anywhere in the tree' => $byStatus(DispatchStatus::Nowhere),
-            'Event names with no constant' => count($unmatched),
+            'Dispatch sites under a name with no constant' => count($unmatched),
             'Dispatch sites in core' => count($dispatches) - $moduleSites,
             'Dispatch sites in in-tree modules' => $moduleSites,
             'Listeners in core' => count($catalog->listeners) - $moduleListeners,
@@ -368,7 +384,8 @@ final readonly class MarkdownCatalogRenderer
             $payloads = [];
             foreach ($row->sites as $dispatch) {
                 $class = $dispatch->eventClass;
-                if ($class !== null && !in_array($row->fqcn, $this->ancestry($class, $events), true)) {
+                // A parameter type is only an upper bound, so a supertype of the declaring class may hold it.
+                if ($class !== null && !in_array($row->fqcn, $this->ancestry($class, $events), true) && !in_array($class, $this->supertypes($row->fqcn, $events), true)) {
                     $payloads[$class][] = $dispatch;
                 }
             }
@@ -388,7 +405,7 @@ final readonly class MarkdownCatalogRenderer
         $sections = [
             'Event names nothing in the tree dispatches' => $nowhere,
             'Event names only an in-tree module dispatches' => $moduleOnly,
-            'Dispatched with another object than the class that declares the name. A listener type-hinted to that class gets a `TypeError`.' => $wrongClass,
+            'Dispatched with another object than the class that declares the name. A listener type-hinted to that class can get a `TypeError`.' => $wrongClass,
             'Recorded in catalog-notes.yaml' => $noted,
         ];
         foreach ($sections as $heading => $items) {

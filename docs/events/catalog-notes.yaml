@@ -58,14 +58,17 @@
 
 'OpenEMR\Events\Patient\PatientCreatedEvent':
   note: >-
-    Each new patient fires it once, from whichever path created them. `PatientService::databaseInsert()`
-    (the API and services) passes the fields it inserted plus `id`. The chart's New Patient form
-    inserts through `newPatientData()`, which fires nothing, so `new_patient_save.php` then calls
-    `PatientCreatedEventNotifier::notify()` with the whole `patient_data` row. Read only keys that
-    both carry, such as `pid`.
+    `PatientService::databaseInsert()` (the API and services) fires it with the fields it inserted
+    plus `id`. The chart's New Patient form inserts through `newPatientData()`, which fires nothing,
+    so `new_patient_save.php` then calls `PatientCreatedEventNotifier::notify()` with the whole
+    `patient_data` row. Read only keys that both carry, such as `pid`. Two other callers of
+    `newPatientData()` fire no event at all: the fax/SMS module's patient form
+    (`oe-module-faxsms/library/utility.php`) and `custom/import_xml.php`.
   problem: >-
-    `getPatientData()` returns a different array depending on how the patient was created: the
-    inserted fields from `PatientService`, or the whole `patient_data` row from the New Patient form.
+    Not every new patient fires it: the fax/SMS module's patient form and `custom/import_xml.php`
+    insert through `newPatientData()` without the notifier. When it does fire, `getPatientData()`
+    returns the inserted fields from `PatientService` but the whole `patient_data` row from the New
+    Patient form.
 
 'OpenEMR\Events\Encounter\EncounterButtonEvent':
   note: Nothing in the tree dispatches it. Don't build on it; use `EncounterMenuEvent` instead.

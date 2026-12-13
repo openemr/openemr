@@ -111,6 +111,36 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
+     * A parameter typed to a parent class may hold the subclass that declares the name,
+     * so it is not reported as dispatched with the wrong class.
+     */
+    public function testAParentParameterTypeIsNotAWrongClass(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Widget/WidgetEvent.php' => self::SOURCE,
+            'src/Widget/ChildEvent.php' => <<<'PHP'
+                <?php
+                namespace OpenEMR\Events\Widget;
+
+                class ChildEvent extends WidgetEvent
+                {
+                    public const EVENT_CHILD = 'widget.child';
+                }
+
+                function fire($dispatcher, WidgetEvent $event): void
+                {
+                    $dispatcher->dispatch($event, ChildEvent::EVENT_CHILD);
+                }
+                PHP,
+        ]);
+
+        $markdown = (new MarkdownCatalogRenderer())->render($catalog, new CatalogNotes());
+
+        self::assertStringContainsString('| `widget.child` | [`Widget\ChildEvent::EVENT_CHILD`](#widgetchildevent) | 1 site |', $markdown);
+        self::assertStringNotContainsString('is dispatched as', $markdown);
+    }
+
+    /**
      * The index, the class section, its note, dispatch table, API, and module listeners all render.
      */
     public function testRendersIndexSectionApiAndListeners(): void

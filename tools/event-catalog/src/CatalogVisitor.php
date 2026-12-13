@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\EventCatalog;
 
+use OpenEMR\Events\FailOpenEventDispatch;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -29,6 +30,15 @@ use PhpParser\PrettyPrinter\Standard;
 final class CatalogVisitor extends NodeVisitorAbstract
 {
     private const FILE_SCOPE = '(file scope)';
+
+    /**
+     * Static helpers that dispatch for their caller: class => [method, event argument
+     * position, event-name argument position]. A call to one counts as a dispatch at
+     * the call, and the helper's own dispatch() call, which only forwards, is skipped.
+     */
+    private const DISPATCH_WRAPPERS = [
+        FailOpenEventDispatch::class => ['dispatch', 2, 3],
+    ];
 
     /** @var list<ClassInfo> */
     public array $classes = [];
@@ -82,6 +92,8 @@ final class CatalogVisitor extends NodeVisitorAbstract
             $this->enterFunction($node);
         } elseif ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) {
             $this->recordCall($node);
+        } elseif ($node instanceof Expr\StaticCall) {
+            $this->recordWrapperCall($node);
         } elseif ($node instanceof Stmt\Foreach_) {
             // The loop variables are bound after the iterable is evaluated; see leaveNode().
             $this->pendingLoops[spl_object_id($node->expr)] = $node;
@@ -234,6 +246,10 @@ final class CatalogVisitor extends NodeVisitorAbstract
             return;
         }
         if ($method === 'dispatch') {
+            if ($this->classStack !== [] && isset(self::DISPATCH_WRAPPERS[$this->classStack[array_key_last($this->classStack)]])) {
+                // A wrapper forwards its caller's event; the call to the wrapper is the dispatch.
+                return;
+            }
             $event = $this->argument($node, 0, 'event');
             if ($event === null) {
                 return;
@@ -254,9 +270,34 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
+     * Record a call to a dispatch wrapper as a dispatch of the event it is handed.
+     */
+    private function recordWrapperCall(Expr\StaticCall $node): void
+    {
+        if (!$node->class instanceof Node\Name || !$node->name instanceof Node\Identifier) {
+            return;
+        }
+        $wrapper = self::DISPATCH_WRAPPERS[$this->className($node->class)] ?? null;
+        if ($wrapper === null || $node->name->toLowerString() !== strtolower($wrapper[0])) {
+            return;
+        }
+        $event = $this->argument($node, $wrapper[1], 'event');
+        if ($event === null) {
+            return;
+        }
+        $name = $this->argument($node, $wrapper[2], 'eventName');
+        $this->dispatches[] = new DispatchSite(
+            $this->site($node),
+            $this->classOf($event),
+            $name === null ? null : $this->nameRef($name),
+            $node->class->getLast() . '::' . $wrapper[0],
+        );
+    }
+
+    /**
      * A call's argument by its parameter name, or by position when it is passed positionally.
      */
-    private function argument(Expr\MethodCall|Expr\NullsafeMethodCall $node, int $position, string $name): ?Expr
+    private function argument(Expr\MethodCall|Expr\NullsafeMethodCall|Expr\StaticCall $node, int $position, string $name): ?Expr
     {
         $index = 0;
         foreach ($node->args as $arg) {

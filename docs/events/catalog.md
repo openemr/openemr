@@ -11,15 +11,15 @@ For each event: the class, the event names it is dispatched under (constant → 
 
 | | Count |
 |---|---:|
-| Event classes | 81 |
+| Event classes | 82 |
 | Areas | 25 |
-| Event names (constants) | 115 |
-| … dispatched by core | 103 |
+| Event names (constants) | 116 |
+| … dispatched by core | 104 |
 | … dispatched only by an in-tree module | 1 |
 | … fired another way (see the class note) | 5 |
 | … not dispatched anywhere in the tree | 6 |
-| Event names with no constant | 4 |
-| Dispatch sites in core | 171 |
+| Dispatch sites under a name with no constant | 4 |
+| Dispatch sites in core | 172 |
 | Dispatch sites in in-tree modules | 4 |
 | Listeners in core | 32 |
 | Listeners in in-tree modules | 65 |
@@ -41,7 +41,7 @@ Found in the source when the catalog was generated. Fix them in core, not here; 
 
 - `sendNotification.service.universal.onetime` ([`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME`](#messagingsendnotificationevent)), though 2 in-tree listeners wait for it
 
-**Dispatched with another object than the class that declares the name. A listener type-hinted to that class gets a `TypeError`.** (4)
+**Dispatched with another object than the class that declares the name. A listener type-hinted to that class can get a `TypeError`.** (4)
 
 - `documents.actions.render.fax.anchor` ([`PatientDocuments\PatientDocumentEvent::ACTIONS_RENDER_FAX_ANCHOR`](#patientdocumentspatientdocumentevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:51`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L51) `smarty_function_dispatchPatientDocumentEvent()`
 - `documents.javascript.fax.dialog` ([`PatientDocuments\PatientDocumentEvent::JAVASCRIPT_READY_FAX_DIALOG`](#patientdocumentspatientdocumentevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:49`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L49) `smarty_function_dispatchPatientDocumentEvent()`
@@ -52,7 +52,7 @@ Found in the source when the catalog was generated. Fix them in core, not here; 
 
 - [`Services\ServiceSaveEvent`](#servicesservicesaveevent): `service.save.pre` and `service.save.post` are shared by every service that saves through it, so each listener has to check `getService()`.
 - [`PatientPortal\RenderEvent`](#patientportalrenderevent): Twig fires these names with a plain `GenericEvent`, not this class, so a listener type-hinted to `RenderEvent` gets a `TypeError`.
-- [`Patient\PatientCreatedEvent`](#patientpatientcreatedevent): `getPatientData()` returns a different array depending on how the patient was created: the inserted fields from `PatientService`, or the whole `patient_data` row from the New Patient form.
+- [`Patient\PatientCreatedEvent`](#patientpatientcreatedevent): Not every new patient fires it: the fax/SMS module's patient form and `custom/import_xml.php` insert through `newPatientData()` without the notifier. When it does fire, `getPatientData()` returns the inserted fields from `PatientService` but the whole `patient_data` row from the New Patient form.
 
 ## Index by area
 
@@ -62,12 +62,12 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `openemr.appointment.add_edit_event.close.before` | [`Appointments\AppointmentDialogCloseEvent::EVENT_NAME`](#appointmentsappointmentdialogcloseevent) | [`interface/main/calendar/add_edit_event.php:849`](../../interface/main/calendar/add_edit_event.php#L849) `(file scope)` |
+| `openemr.appointment.add_edit_event.close.before` | [`Appointments\AppointmentDialogCloseEvent::EVENT_NAME`](#appointmentsappointmentdialogcloseevent) | [`interface/main/calendar/add_edit_event.php:852`](../../interface/main/calendar/add_edit_event.php#L852) `(file scope)` |
 | `openemr:appointment:patient:set` | [`Appointments\AppointmentJavascriptEventNames::APPOINTMENT_PATIENT_SET_EVENT`](#appointmentsappointmentjavascripteventnames) | browser event |
-| `appointment.render.javascript` | [`Appointments\AppointmentRenderEvent::RENDER_JAVASCRIPT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1144`](../../interface/main/calendar/add_edit_event.php#L1144) `(file scope)` |
-| `appointment.render.below.patient` | [`Appointments\AppointmentRenderEvent::RENDER_BELOW_PATIENT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1306`](../../interface/main/calendar/add_edit_event.php#L1306) `(file scope)` |
-| `appointment.render.action-bar.before` | [`Appointments\AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1621`](../../interface/main/calendar/add_edit_event.php#L1621) `(file scope)` |
-| `appointment.set` | [`Appointments\AppointmentSetEvent::EVENT_HANDLE`](#appointmentsappointmentsetevent) | [`interface/main/calendar/add_edit_event.php:815`](../../interface/main/calendar/add_edit_event.php#L815) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:825`](../../interface/main/calendar/add_edit_event.php#L825) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:101`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L101) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:56`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L56) `Appointment\Reschedule\AppointmentSetNotice::announce` |
+| `appointment.render.javascript` | [`Appointments\AppointmentRenderEvent::RENDER_JAVASCRIPT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1148`](../../interface/main/calendar/add_edit_event.php#L1148) `(file scope)` |
+| `appointment.render.below.patient` | [`Appointments\AppointmentRenderEvent::RENDER_BELOW_PATIENT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1310`](../../interface/main/calendar/add_edit_event.php#L1310) `(file scope)` |
+| `appointment.render.action-bar.before` | [`Appointments\AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1625`](../../interface/main/calendar/add_edit_event.php#L1625) `(file scope)` |
+| `appointment.set` | [`Appointments\AppointmentSetEvent::EVENT_HANDLE`](#appointmentsappointmentsetevent) | [`interface/main/calendar/add_edit_event.php:818`](../../interface/main/calendar/add_edit_event.php#L818) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:828`](../../interface/main/calendar/add_edit_event.php#L828) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:101`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L101) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:56`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L56) `Appointment\Reschedule\AppointmentSetNotice::announce` |
 | `appointments.customFilter` | [`Appointments\AppointmentsFilterEvent::EVENT_HANDLE`](#appointmentsappointmentsfilterevent) | [`library/appointments.inc.php:145`](../../library/appointments.inc.php#L145) `fetchEvents()` |
 | `calendar.customFilter` | [`Appointments\CalendarFilterEvent::EVENT_HANDLE`](#appointmentscalendarfilterevent) | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1148`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1148) `postcalendar_userapi_pcQueryEvents()` |
 | `postcalendar_userapi_pcGetEvents.filter` | [`Appointments\CalendarUserGetEventsFilter::EVENT_NAME`](#appointmentscalendarusergeteventsfilter) | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1603`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1603) `postcalendar_userapi_pcGetEvents()` |
@@ -231,14 +231,15 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 </details>
 
-<details><summary><b>PatientDocuments</b> (7)</summary>
+<details><summary><b>PatientDocuments</b> (8)</summary>
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
 | `patient.ccda.create` | [`PatientDocuments\PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE`](#patientdocumentspatientdocumentcreateccdaevent) | [`src/Services/FHIR/FhirDocRefService.php:206`](../../src/Services/FHIR/FhirDocRefService.php#L206) `Services\FHIR\FhirDocRefService::getDocumentReferenceForCCDAEvent` |
+| `patient.document.created` | [`PatientDocuments\PatientDocumentCreatedEvent::EVENT_NAME`](#patientdocumentspatientdocumentcreatedevent) | [`src/Events/PatientDocuments/PatientDocumentCreatedEventNotifier.php:67`](../../src/Events/PatientDocuments/PatientDocumentCreatedEventNotifier.php#L67) `PatientDocuments\PatientDocumentCreatedEventNotifier::notify` |
 | `documents.actions.render.fax.anchor` | [`PatientDocuments\PatientDocumentEvent::ACTIONS_RENDER_FAX_ANCHOR`](#patientdocumentspatientdocumentevent) | [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:51`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L51) `smarty_function_dispatchPatientDocumentEvent()` |
 | `documents.javascript.fax.dialog` | [`PatientDocuments\PatientDocumentEvent::JAVASCRIPT_READY_FAX_DIALOG`](#patientdocumentspatientdocumentevent) | [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:49`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L49) `smarty_function_dispatchPatientDocumentEvent()` |
-| `documents.remote.storage.location` | [`PatientDocuments\PatientDocumentStoreOffsite::REMOTE_STORAGE_LOCATION`](#patientdocumentspatientdocumentstoreoffsite) | [`library/classes/Document.class.php:1068`](../../library/classes/Document.class.php#L1068) `Document::createDocument` |
+| `documents.remote.storage.location` | [`PatientDocuments\PatientDocumentStoreOffsite::REMOTE_STORAGE_LOCATION`](#patientdocumentspatientdocumentstoreoffsite) | [`library/classes/Document.class.php:1055`](../../library/classes/Document.class.php#L1055) `Document::createDocument` |
 | `patient.document.tree.view.filter` | [`PatientDocuments\PatientDocumentTreeViewFilterEvent::EVENT_NAME`](#patientdocumentspatientdocumenttreeviewfilterevent) | [`controllers/C_Document.class.php:1392`](../../controllers/C_Document.class.php#L1392) `C_Document::array_recurse` |
 | `patient.ccda.view` | [`PatientDocuments\PatientDocumentViewCCDAEvent::EVENT_NAME`](#patientdocumentspatientdocumentviewccdaevent) | [`ccr/display.php:84`](../../ccr/display.php#L84) `(file scope)` |
 | `remote.document.retrieve.location` | [`PatientDocuments\PatientRetrieveOffsiteDocument::REMOTE_DOCUMENT_LOCATION`](#patientdocumentspatientretrieveoffsitedocument) | [`controllers/C_Document.class.php:854`](../../controllers/C_Document.class.php#L854) `C_Document::retrieve_action` |
@@ -410,6 +411,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | `patient.ccda.create` | [`PatientDocuments\PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE`](#patientdocumentspatientdocumentcreateccdaevent) | 1 site |
 | `patient.ccda.view` | [`PatientDocuments\PatientDocumentViewCCDAEvent::EVENT_NAME`](#patientdocumentspatientdocumentviewccdaevent) | 1 site |
 | `patient.created` | [`Patient\PatientCreatedEvent::EVENT_HANDLE`](#patientpatientcreatedevent) | 2 sites |
+| `patient.document.created` | [`PatientDocuments\PatientDocumentCreatedEvent::EVENT_NAME`](#patientdocumentspatientdocumentcreatedevent) | 1 site |
 | `patient.document.tree.view.filter` | [`PatientDocuments\PatientDocumentTreeViewFilterEvent::EVENT_NAME`](#patientdocumentspatientdocumenttreeviewfilterevent) | 1 site |
 | `patient.menu.restrict` | [`Menu\PatientMenuEvent::MENU_RESTRICT`](#menupatientmenuevent) | 1 site |
 | `patient.menu.update` | [`Menu\PatientMenuEvent::MENU_UPDATE`](#menupatientmenuevent) | 1 site |
@@ -480,7 +482,7 @@ Dispatched under a string that no event class declares as a constant, often with
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `openemr.appointment.add_edit_event.close.before` | [`interface/main/calendar/add_edit_event.php:849`](../../interface/main/calendar/add_edit_event.php#L849) `(file scope)` |
+| `EVENT_NAME` | `openemr.appointment.add_edit_event.close.before` | [`interface/main/calendar/add_edit_event.php:852`](../../interface/main/calendar/add_edit_event.php#L852) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -510,9 +512,9 @@ Dispatched under a string that no event class declares as a constant, often with
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `RENDER_JAVASCRIPT` | `appointment.render.javascript` | [`interface/main/calendar/add_edit_event.php:1144`](../../interface/main/calendar/add_edit_event.php#L1144) `(file scope)` |
-| `RENDER_BELOW_PATIENT` | `appointment.render.below.patient` | [`interface/main/calendar/add_edit_event.php:1306`](../../interface/main/calendar/add_edit_event.php#L1306) `(file scope)` |
-| `RENDER_BEFORE_ACTION_BAR` | `appointment.render.action-bar.before` | [`interface/main/calendar/add_edit_event.php:1621`](../../interface/main/calendar/add_edit_event.php#L1621) `(file scope)` |
+| `RENDER_JAVASCRIPT` | `appointment.render.javascript` | [`interface/main/calendar/add_edit_event.php:1148`](../../interface/main/calendar/add_edit_event.php#L1148) `(file scope)` |
+| `RENDER_BELOW_PATIENT` | `appointment.render.below.patient` | [`interface/main/calendar/add_edit_event.php:1310`](../../interface/main/calendar/add_edit_event.php#L1310) `(file scope)` |
+| `RENDER_BEFORE_ACTION_BAR` | `appointment.render.action-bar.before` | [`interface/main/calendar/add_edit_event.php:1625`](../../interface/main/calendar/add_edit_event.php#L1625) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -531,7 +533,7 @@ In-tree module examples: `RENDER_JAVASCRIPT` → [`interface/modules/custom_modu
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `appointment.set` | [`interface/main/calendar/add_edit_event.php:815`](../../interface/main/calendar/add_edit_event.php#L815) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:825`](../../interface/main/calendar/add_edit_event.php#L825) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:101`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L101) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:56`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L56) `Appointment\Reschedule\AppointmentSetNotice::announce` |
+| `EVENT_HANDLE` | `appointment.set` | [`interface/main/calendar/add_edit_event.php:818`](../../interface/main/calendar/add_edit_event.php#L818) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:828`](../../interface/main/calendar/add_edit_event.php#L828) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:101`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L101) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:56`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L56) `Appointment\Reschedule\AppointmentSetNotice::announce` |
 
 <details><summary>Listener API</summary>
 
@@ -896,7 +898,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 | Constant | Name | Dispatched in |
 |---|---|---|
 | `RENDER_EVENT` | `events.core.page` | [`interface/forms/clinical_notes/new.php:142`](../../interface/forms/clinical_notes/new.php#L142) `(file scope)`<br>[`interface/forms/newpatient/C_EncounterVisitForm.class.php:748`](../../interface/forms/newpatient/C_EncounterVisitForm.class.php#L748) `Forms\NewPatient\C_EncounterVisitForm::render`<br>[`interface/login/login.php:272`](../../interface/login/login.php#L272) `(file scope)`<br>[`interface/main/about_page.php:60`](../../interface/main/about_page.php#L60) `(file scope)` |
-| — | `(class name)` | [`src/FHIR/SMART/ClientAdminController.php:281`](../../src/FHIR/SMART/ClientAdminController.php#L281) `FHIR\SMART\ClientAdminController::renderTwigPage`<br>[`src/RestControllers/AuthorizationController.php:1260`](../../src/RestControllers/AuthorizationController.php#L1260) `RestControllers\AuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:331`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L331) `RestControllers\SMART\SMARTAuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:356`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L356) `RestControllers\SMART\SMARTAuthorizationController::renderTwigJson` |
+| — | `(class name)` | [`src/FHIR/SMART/ClientAdminController.php:281`](../../src/FHIR/SMART/ClientAdminController.php#L281) `FHIR\SMART\ClientAdminController::renderTwigPage`<br>[`src/RestControllers/AuthorizationController.php:1261`](../../src/RestControllers/AuthorizationController.php#L1261) `RestControllers\AuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:331`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L331) `RestControllers\SMART\SMARTAuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:356`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L356) `RestControllers\SMART\SMARTAuthorizationController::renderTwigJson` |
 
 Other constants: `CONTEXT_ARGUMENT_SCRIPT_NAME` = `script_name`
 
@@ -1328,7 +1330,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 `OpenEMR\Events\Patient\PatientCreatedEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/Patient/PatientCreatedEvent.php:21`](../../src/Events/Patient/PatientCreatedEvent.php#L21)
 
-**Note:** Each new patient fires it once, from whichever path created them. `PatientService::databaseInsert()` (the API and services) passes the fields it inserted plus `id`. The chart's New Patient form inserts through `newPatientData()`, which fires nothing, so `new_patient_save.php` then calls `PatientCreatedEventNotifier::notify()` with the whole `patient_data` row. Read only keys that both carry, such as `pid`.
+**Note:** `PatientService::databaseInsert()` (the API and services) fires it with the fields it inserted plus `id`. The chart's New Patient form inserts through `newPatientData()`, which fires nothing, so `new_patient_save.php` then calls `PatientCreatedEventNotifier::notify()` with the whole `patient_data` row. Read only keys that both carry, such as `pid`. Two other callers of `newPatientData()` fire no event at all: the fax/SMS module's patient form (`oe-module-faxsms/library/utility.php`) and `custom/import_xml.php`.
 
 | Constant | Name | Dispatched in |
 |---|---|---|
@@ -1599,6 +1601,26 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 In-tree module examples: `EVENT_NAME_CCDA_CREATE` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:44`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L44)
 
+### PatientDocuments\\PatientDocumentCreatedEvent
+
+`OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEvent` (final) — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/PatientDocuments/PatientDocumentCreatedEvent.php:27`](../../src/Events/PatientDocuments/PatientDocumentCreatedEvent.php#L27)
+
+| Constant | Name | Dispatched in |
+|---|---|---|
+| `EVENT_NAME` | `patient.document.created` | [`src/Events/PatientDocuments/PatientDocumentCreatedEventNotifier.php:67`](../../src/Events/PatientDocuments/PatientDocumentCreatedEventNotifier.php#L67) `PatientDocuments\PatientDocumentCreatedEventNotifier::notify` |
+
+<details><summary>Listener API</summary>
+
+- `__construct(int $documentId, string $uuid, int $pid, string $mimetype, string $hash, callable $plaintextProvider)`
+- `getDocumentId(): int`
+- `getUuid(): string` — UUID in canonical string form (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).
+- `getPid(): int`
+- `getMimetype(): string`
+- `getHash(): string`
+- `getPlaintext(): string` — Plaintext document bytes (the same data that was hashed).
+
+</details>
+
 ### PatientDocuments\\PatientDocumentEvent
 
 `OpenEMR\Events\PatientDocuments\PatientDocumentEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/PatientDocuments/PatientDocumentEvent.php:17`](../../src/Events/PatientDocuments/PatientDocumentEvent.php#L17)
@@ -1618,7 +1640,7 @@ In-tree module examples: `ACTIONS_RENDER_FAX_ANCHOR` → [`interface/modules/cus
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `REMOTE_STORAGE_LOCATION` | `documents.remote.storage.location` | [`library/classes/Document.class.php:1068`](../../library/classes/Document.class.php#L1068) `Document::createDocument` |
+| `REMOTE_STORAGE_LOCATION` | `documents.remote.storage.location` | [`library/classes/Document.class.php:1055`](../../library/classes/Document.class.php#L1055) `Document::createDocument` |
 
 <details><summary>Listener API</summary>
 

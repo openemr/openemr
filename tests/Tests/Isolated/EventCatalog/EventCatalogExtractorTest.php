@@ -212,6 +212,46 @@ final class EventCatalogExtractorTest extends TestCase
     }
 
     /**
+     * A call to FailOpenEventDispatch::dispatch() counts as a dispatch where it is called,
+     * and the helper's own forwarding dispatch() call is not listed.
+     */
+    public function testADispatchWrapperCallIsTheDispatch(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Events/FailOpenEventDispatch.php' => <<<'PHP'
+                <?php
+                namespace OpenEMR\Events;
+
+                final class FailOpenEventDispatch
+                {
+                    public static function dispatch($dispatcher, $logger, object $event, string $eventName): bool
+                    {
+                        $dispatcher->dispatch($event, $eventName);
+                        return true;
+                    }
+                }
+                PHP,
+            'src/Service/Notifier.php' => <<<'PHP'
+                <?php
+                use Acme\Events\WidgetSavedEvent;
+                use OpenEMR\Events\FailOpenEventDispatch;
+
+                function notify($dispatcher, $logger): void
+                {
+                    $event = new WidgetSavedEvent(1);
+                    FailOpenEventDispatch::dispatch($dispatcher, $logger, $event, WidgetSavedEvent::EVENT_HANDLE);
+                }
+                PHP,
+        ]);
+
+        self::assertCount(1, $catalog->dispatches);
+        self::assertSame('src/Service/Notifier.php', $catalog->dispatches[0]->site->file);
+        self::assertSame('Acme\Events\WidgetSavedEvent', $catalog->dispatches[0]->eventClass);
+        self::assertSame('Acme\Events\WidgetSavedEvent::EVENT_HANDLE', $catalog->dispatches[0]->name?->constantKey());
+    }
+
+    /**
      * Keys added to a returned map variable, including under a condition, are subscriber keys;
      * an unconditional replacement drops the keys before it.
      */
