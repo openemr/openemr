@@ -29,21 +29,34 @@ class MfaEnrollmentGateTest extends TestCase
         $this->assertNull(MfaEnrollmentGate::heldAfter($session, true));
     }
 
-    public function testHoldKeepsTheFirstFactor(): void
+    public function testHoldKeepsTheFirstFactorTheLoginRecorded(): void
     {
         $session = new Session(new MockArraySessionStorage());
-        MfaEnrollmentGate::hold($session, FirstFactor::GoogleSignIn);
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn);
+        MfaEnrollmentGate::hold($session);
         $this->assertTrue(MfaEnrollmentGate::isHeld($session, true));
         $this->assertSame(FirstFactor::GoogleSignIn, MfaEnrollmentGate::heldAfter($session, true));
 
-        MfaEnrollmentGate::hold($session, FirstFactor::Password);
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
+        MfaEnrollmentGate::hold($session);
+        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session, true));
+    }
+
+    public function testASessionWithNoRecordedSignInIsHeldAsAPasswordSignIn(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        MfaEnrollmentGate::hold($session);
+        $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session, true));
+
+        $session->set(MfaEnrollmentGate::SIGNED_IN_WITH_KEY, 'something-else');
+        MfaEnrollmentGate::hold($session);
         $this->assertSame(FirstFactor::Password, MfaEnrollmentGate::heldAfter($session, true));
     }
 
     public function testTurningForceMfaOffReleasesTheHold(): void
     {
         $session = new Session(new MockArraySessionStorage());
-        MfaEnrollmentGate::hold($session, FirstFactor::Password);
+        MfaEnrollmentGate::hold($session);
         $this->assertFalse(MfaEnrollmentGate::isHeld($session, false));
         $this->assertNull(MfaEnrollmentGate::heldAfter($session, false));
     }
@@ -51,7 +64,7 @@ class MfaEnrollmentGateTest extends TestCase
     public function testReleaseEndsTheHold(): void
     {
         $session = new Session(new MockArraySessionStorage());
-        MfaEnrollmentGate::hold($session, FirstFactor::Password);
+        MfaEnrollmentGate::hold($session);
         MfaEnrollmentGate::release($session);
         $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
     }

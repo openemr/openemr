@@ -484,12 +484,7 @@ if (
     OEGlobalsBag::getInstance()->getBoolean('force_mfa')
     && (new MfaUtils($session->get('authUserID')))->mustEnrollMfa(true)
 ) {
-    MfaEnrollmentGate::hold(
-        $session,
-        FirstFactor::ofLoginPost(CurrentRequest::get()->request, OEGlobalsBag::getInstance())
-            ?? MfaEnrollmentGate::heldAfter($session, true)
-            ?? FirstFactor::Password
-    );
+    MfaEnrollmentGate::hold($session);
     header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
     exit();
 }

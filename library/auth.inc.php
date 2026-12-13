@@ -96,6 +96,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     // login attempt success
     $session->remove('loginfailure');
+    MfaEnrollmentGate::recordSignIn($session, $firstFactor);
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;

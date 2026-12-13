@@ -239,6 +239,37 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     /**
+     * A held session whose user registers a factor from another session is
+     * done: it is signed out at enrollment instead of being shown the key.
+     */
+    #[Test]
+    public function testForceMfaSignsOutAHeldSessionOnceAFactorExists(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->forceMfaAdmin = $settings;
+        $this->setForceMfa($settings, true);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $this->signInWithoutMfa($held);
+
+        // The settings session signed in before force_mfa was on, so it is not
+        // held and registers normally.
+        [$secret, $reg2Body] = $this->openTotpRegistration($settings);
+        $this->adminHttp = $settings;
+        $this->postRegistration($settings, $reg2Body, $this->currentCode($secret));
+
+        $resp = $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1');
+        $this->assertSame(302, $resp->getStatusCode(), 'A held session should be sent away once the user has a factor');
+        $this->assertStringContainsString('/interface/logout.php', $resp->getHeaderLine('Location'));
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
+            'The held session should be closed'
+        );
+    }
+
+    /**
      * Open TOTP registration (reg1, then reg2 with the password) and return
      * the new key's secret and the reg2 page.
      *

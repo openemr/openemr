@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
+use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -45,6 +46,15 @@ $heldForEnrollment = $heldAfter instanceof FirstFactor;
 // does not ask for one; the session itself is minutes old.
 $confirmsPassword = $heldAfter !== FirstFactor::GoogleSignIn;
 $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
+// A held user who has a factor by now (registered from another session) is
+// done: sign them out to sign in with it, and never show a held session,
+// which may have skipped the password step, a key that already exists.
+if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
+    MfaEnrollmentGate::release($session);
+    authCloseSession();
+    header('Location: ' . $logoutUrl);
+    exit();
+}
 
 ?>
 <html>
@@ -110,7 +120,7 @@ $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php'
         <?php
     } ?>    <div class="row">
                 <div class="col-sm-12">
-                    <form method='post' class="form-horizontal" action='mfa_totp.php' onsubmit="doregister('reg2')">
+                    <form method='post' class="form-horizontal" action='mfa_totp.php' onsubmit="doregister(this.totp_code ? 'reg3' : 'reg2')">
                         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 

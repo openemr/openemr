@@ -26,16 +26,31 @@ final class MfaEnrollmentGate
 {
     public const SESSION_KEY = 'mfa_enrollment_required';
 
+    /** The first factor the login verified, recorded by auth.inc.php. */
+    public const SIGNED_IN_WITH_KEY = 'mfa_signed_in_with';
+
     /** The page a held user is sent to, relative to the web root. */
     public const ENROLLMENT_PATH = '/interface/usergroup/mfa_totp.php?action=reg1';
 
     /**
-     * The first factor is kept because a user who signed in with Google may
-     * have no local password for enrollment to confirm.
+     * Record the first factor a login verified. Only the login itself may
+     * call this: the hold trusts it, not anything a later request posts.
      */
-    public static function hold(SessionInterface $session, FirstFactor $firstFactor): void
+    public static function recordSignIn(SessionInterface $session, FirstFactor $firstFactor): void
     {
-        $session->set(self::SESSION_KEY, $firstFactor->value);
+        $session->set(self::SIGNED_IN_WITH_KEY, $firstFactor->value);
+    }
+
+    /**
+     * Hold the user, keeping how they signed in: a user who signed in with
+     * Google may have no local password for enrollment to confirm. A session
+     * with no recorded sign-in is held as a password sign-in.
+     */
+    public static function hold(SessionInterface $session): void
+    {
+        $recorded = $session->get(self::SIGNED_IN_WITH_KEY);
+        $firstFactor = is_string($recorded) ? FirstFactor::tryFrom($recorded) : null;
+        $session->set(self::SESSION_KEY, ($firstFactor ?? FirstFactor::Password)->value);
     }
 
     public static function release(SessionInterface $session): void
