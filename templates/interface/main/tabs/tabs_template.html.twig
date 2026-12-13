@@ -8,9 +8,36 @@
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
 {# Several patients open as patient tabs, one window per login: see docs/multi-patient-tabs.md. #}
-<link rel="stylesheet" href="css_patient_tabs.css?v={{ assetVersion|attr_url }}">
 <script src="js/patient_tabs.js?v={{ assetVersion|attr_url }}" data-patient-tabs-max="{{ patientTabsMax|attr }}"></script>
 <script src="js/window_lock.js?v={{ assetVersion|attr_url }}"></script>
+{# The limit dialog (patient_tabs.js showPatientLimit()): cloned into the page the first time the max is hit. #}
+<template id="patient-tab-limit-template">
+    <div class="modal fade" id="patient-tab-limit" tabindex="-1" role="dialog" aria-labelledby="patient-tab-limit-title">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="patient-tab-limit-title">{{ 'Too many patients open'|xlt }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="{{ 'Close'|xla }}">&times;</button>
+                </div>
+                <div class="modal-body">
+                    {# The message when full ("... (N). Close ..."), and once a patient has been closed. #}
+                    <p class="patient-tab-limit-message" data-full="{{ 'You already have the most patients open that you can'|xla }}" data-full-after="{{ 'Close a patient to open another.'|xla }}" data-room="{{ 'You can open another patient now.'|xla }}"></p>
+                    <ul class="list-group patient-tab-limit-list"></ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-dismiss="modal">{{ 'OK'|xlt }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+{# One open patient in the limit dialog: shape and name, date of birth, and a Close button. #}
+<template id="patient-tab-limit-row-template">
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span class="patient-tab-limit-patient"><span class="patient-tab-marker mr-2" aria-hidden="true"></span><span class="patient-tab-limit-name"></span></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary">{{ 'Close'|xlt }}</button>
+    </li>
+</template>
 <script type="text/html" id="tabs-controls">
     {#
      # Open patients, one shown at a time (patient_tabs.js), on their own row above the tabs, in the order

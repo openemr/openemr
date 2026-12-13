@@ -206,8 +206,11 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Flow Board: the inert Settings box code removed (`flowBoard.js`, its
       config, styles and jest tests); upgrade deletes the stored
       `setting_new_tab` / `setting_new_window` user settings
-- [ ] Move CSS into theme SCSS (with dark-theme colours); move limit dialog
-      markup into Twig
+- [x] CSS moved into the themes (`interface/themes/core/patient_tabs.scss`,
+      imported by `core.scss` so every theme has it); dark themes
+      (`style_dark`, `style_solar`) set `$patient-tab-dark-theme: true` and get
+      a lighter palette with dark text on the shown patient's tab. The limit
+      dialog's markup and text are `<template>`s in `tabs_template.html.twig`
 - [ ] Memory check with 4+ patients open (encounter forms are heavy) on a
       low-end PC before recommending a higher max
 - [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
@@ -282,6 +285,12 @@ session (the login page can no longer expire the old cookie from JavaScript;
   the tab row at 1500px and 1100px wide. With max 1 there was no row and a
   patient still opened. Patients not shown in plain grey checked in a
   screenshot (Phil, Wanda, Susan; Wanda shown).
+- Theme move (2026-12-13): every theme stylesheet (34 built, light, dark,
+  solar, manila, colour, compact and RTL variants) has the patient tab rules;
+  `style_dark` and `compact_style_solar` compiled the light shades, the rest
+  the dark ones. Screenshots in `style_light` (unchanged from before the move)
+  and `style_dark` (colours readable, dark text on the shown tab). The limit
+  run (max 2) passed again with the dialog built from the Twig templates.
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
@@ -302,8 +311,10 @@ session (the login page can no longer expire the old cookie from JavaScript;
   the chart uses for alerts and OK states: blue, dark amber, purple, teal,
   slate, indigo. The shown patient's shape and colour mark the patient tab,
   the name in the patient bar, and the edge of the bar and content area.
-  The colours are dark, picked for the light themes; the dark themes need
-  their own when the CSS moves into the theme SCSS.
+  Styles live in `interface/themes/core/patient_tabs.scss`. Light and colour
+  themes get the dark shades; a theme that sets `$patient-tab-dark-theme:
+  true` before its imports (`style_dark`, `style_solar`) gets lighter shades
+  and dark text on the shown patient's tab.
 - **Look-alike icon** (`patientsLookAlike()`): two open patients with the
   same or a sound-alike (Soundex) last name, the same birth date, or the same
   first and last initials and birth year both get a small warning icon on

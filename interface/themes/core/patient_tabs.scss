@@ -1,0 +1,143 @@
+/**
+ * Patient tabs: one colour and shape per open patient, carried by the patient
+ * tab, the name in the patient bar, and the edge of the patient bar and
+ * content area (interface/main/tabs/js/patient_tabs.js). Also the window lock.
+ * See docs/multi-patient-tabs.md.
+ *
+ * Dark themes set $patient-tab-dark-theme: true before importing core, and
+ * get a lighter palette, so the colours read on a dark page; the shown
+ * patient's tab then takes dark text.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+@use 'sass:map';
+@use 'sass:meta';
+
+$patient-tab-dark: if(meta.variable-exists(patient-tab-dark-theme), $patient-tab-dark-theme, false);
+
+// No reds or greens: the chart uses those for alerts and OK states.
+// Blue, dark amber, purple, teal, slate, indigo; index = the marker number.
+$patient-tab-colors: if(
+  $patient-tab-dark,
+  (0: #6ab0ff, 1: #e0b450, 2: #c48ae6, 3: #4dd0e1, 4: #a7b8c2, 5: #9fa8ff),
+  (0: #0b6bcb, 1: #8a6100, 2: #6a1b9a, 3: #00838f, 4: #455a64, 5: #283593)
+);
+$patient-tab-active-text: if($patient-tab-dark, #000, #fff);
+$patient-tab-similar-color: if($patient-tab-dark, #ffd54f, #b38600);
+$patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
+
+@each $marker, $color in $patient-tab-colors {
+  .patient-tab-marker-#{$marker} {
+    --patient-tab-color: #{$color};
+  }
+}
+
+.patient-tab {
+  border-top: 3px solid var(--patient-tab-color);
+}
+
+// Patients not shown read like the other tabs not shown: plain and grey.
+.patient-tab:not(.patient-tab-active) .tabTitle {
+  color: var(--gray);
+}
+
+.patient-tab .patient-tab-marker {
+  color: var(--patient-tab-color);
+}
+
+.patient-tab.patient-tab-active {
+  background-color: var(--patient-tab-color);
+  color: $patient-tab-active-text;
+  font-weight: 600;
+}
+
+// .tabSpan .fa (the tab styles) greys tab icons; these keep their colour.
+.tabSpan.patient-tab .patient-tab-similar {
+  color: $patient-tab-similar-color;
+}
+
+.tabSpan.patient-tab .patient-tab-not-saved {
+  color: $patient-tab-not-saved-color;
+}
+
+.patient-tab.patient-tab-active .patient-tab-marker,
+.tabSpan.patient-tab.patient-tab-active .patient-tab-similar {
+  color: $patient-tab-active-text;
+}
+
+// The limit dialog's list of open patients (patient_tabs.js).
+#patient-tab-limit .patient-tab-marker {
+  color: var(--patient-tab-color);
+}
+
+// The row of open patients, above the tab row (tabs_template.html.twig).
+.patient-tabs {
+  border-bottom: 1px solid var(--primary);
+  min-height: 2.9375rem; // a patient tab's height, so the row keeps its height when empty
+  overflow-x: auto;
+  padding-left: 1.5rem;
+  padding-top: 4px;
+}
+
+.patient-tabs-empty {
+  align-self: center;
+  color: var(--gray);
+  font-style: italic;
+  padding: 0 0.5rem;
+}
+
+.patient-tabs-divider {
+  border-left: 2px solid currentcolor;
+  margin: 0.25rem 0.5rem;
+  opacity: 0.4;
+}
+
+.patient-bar-marker {
+  margin-right: 0.25rem;
+}
+
+// The patient shown: its shape and colour on the name in the patient bar.
+#attendantData.patient-tab-edge .ptName,
+#attendantData.patient-tab-edge .patient-bar-marker {
+  color: var(--patient-tab-color);
+}
+
+// The patient shown: an edge in its colour on the patient bar and the content area.
+#attendantData.patient-tab-edge,
+#mainFrames_div.patient-tab-edge {
+  border-left: 6px solid var(--patient-tab-color);
+}
+
+#attendantData.patient-tab-switched {
+  animation: patient-tab-switched 1.2s ease-out;
+}
+
+@keyframes patient-tab-switched {
+  from {
+    box-shadow: inset 0 0 0 3px var(--patient-tab-color, #{map.get($patient-tab-colors, 0)});
+  }
+
+  to {
+    box-shadow: inset 0 0 0 3px transparent;
+  }
+}
+
+// Another window of this login took over: this one is locked (window_lock.js).
+#oe-window-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+}
