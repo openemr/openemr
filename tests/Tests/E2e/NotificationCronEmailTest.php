@@ -30,7 +30,7 @@ class NotificationCronEmailTest extends TestCase
     private const NOTIFICATION_HOURS = 24;
 
     private bool $hadTestRun = false;
-    private mixed $previousTestRun = null;
+    private bool|int|null $previousTestRun = null;
     private int $testPatientPid = 0;
     private int $testEventEid = 0;
 
@@ -48,8 +48,11 @@ class NotificationCronEmailTest extends TestCase
     {
         // The update function reads global $bTestRun — ensure it's off
         $globals = OEGlobalsBag::getInstance();
+        // The helper's global declaration can leave a null entry. Restore it separately from an absent key.
         $this->hadTestRun = $globals->has('bTestRun');
-        $this->previousTestRun = $globals->get('bTestRun');
+        $previous = $globals->get('bTestRun');
+        self::assertTrue($previous === null || is_bool($previous) || is_int($previous));
+        $this->previousTestRun = $previous;
         $globals->set('bTestRun', 0);
 
         $this->insertTestPatient();
