@@ -336,18 +336,24 @@ code:
   goal is a design robust enough not to need it (enterprise EMRs don't
   prompt), with no unneeded popups, modals or messages. Revisit in the future
   phase if it turns out to be needed.
-- **Screen space:** Brady's idea is to put the patient tabs on their own row
-  above the main tab row. Refinement under discussion: all open patients in
-  that row in a fixed order, active highlighted, so tabs never move between
-  rows; the row is always shown when the max is above 1 so the page doesn't
-  jump when the second patient opens. Alternative with no extra height:
-  compact patient chips in the patient bar.
-- **At-the-max repoint:** clarifying the fix. Preferred: route the pages that
-  set the pid themselves through `openPatientTab()` so the max applies
-  normally; the server fallback opens one tab over the max (no message)
-  instead of repointing a tab.
-- **Similar-name icon:** passive icon only (no popup). Widening it (same DOB,
-  sound-alike last name) is proposed; awaiting Brady's call.
+- **At-the-max repoint fix (decided):** the server refuses the patient change
+  itself. When a page asks `setPid()` for a patient who is not open and the
+  max is reached, nothing changes (no repoint, no tab over the max) and the
+  user sees the limit modal. Covers every caller, including module pages
+  (about 20 core pages set the pid from a `set_pid` link, so routing them all
+  through `openPatientTab()` is not the fix). New patient: check the limit
+  before saving, so a patient is never created and then refused.
+- **Limit modal (decided):** the one place a modal is wanted. Shown for every
+  way of hitting the max: "You already have the most patients open that you
+  can (N). Close a patient to open another." It lists the open patients, each
+  with a Close button (unsaved-work check as for the tab's close), so the user
+  can make room there. Nothing is closed unless the user chooses it. Replaces
+  the `alert()`.
+- **Similar-name icon (decided):** widen it (same DOB, initials plus birth
+  year, sound-alike last name); stays a passive icon, no popup.
+- **Screen space (decided):** all open patients on their own row above the
+  main tab row, fixed order, active highlighted; the row is always shown when
+  the max is above 1, so the page doesn't jump.
 
 ### Suggested order
 
