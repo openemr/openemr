@@ -229,6 +229,57 @@ same window — `docker/release` also carries `ARG PHP_VERSION` and
 `ARG PHP_MIN_VERSION`, which need to flip in lockstep with the flex matrix
 and the default PHP, not drift across a bot PR and a human PR.
 
+### Edge PHP tracking (flex-edge)
+
+`flex-edge` builds `FROM alpine:edge` on a separate nightly cron
+(`docker-build-edge.yml`). It's the one `flex-*` image that gets a new PHP
+minor on the Alpine side without waiting for a stable Alpine release —
+but its `php_versions` matrix still has to be bumped by hand, and only
+when the PHP minor is actually reachable from an `alpine:edge` build.
+
+**Trigger: a PHP minor migrates from Alpine edge/testing to edge/community.**
+Upstream Alpine typically publishes a new PHP minor to edge/testing first
+(the staging area, not enabled on `alpine:edge` by default) and promotes
+to edge/community once it passes Alpine's own validation.
+`alpine:edge`'s default `/etc/apk/repositories` lists only `main` and
+`community`, so a PHP minor living only in `testing` is unreachable from
+`FROM alpine:edge` + `apk add php<XY>-*`. Check end-to-end:
+
+```bash
+docker run --rm alpine:edge apk --no-cache info php<XY>
+```
+
+Non-empty output (description lines) = reachable; empty = still in
+testing, wait. This tests exactly what the flex-edge build does.
+
+**Single PR**, not two:
+
+- Add the PHP minor to `.github/workflows/docker-build-edge.yml`'s
+  `php_versions` and to `.github/workflows/docker-test-flex-edge.yml`'s
+  `php_versions` — keep the two matched. Consider bumping
+  `docker-build-edge.yml`'s `php_default` to the new PHP: `flex-edge`
+  tracks the freshest supported stack, so the newest PHP minor is a
+  natural default.
+- Flex PHP prerequisites (same as the stable Alpine-add flow): if the
+  new PHP minor isn't already built by flex, add a new arm in
+  `docker/flex/Dockerfile`'s minimum-patch `case` block (default
+  `.0`, reactive floor — same rule as elsewhere) and a
+  `docker/flex/configs/php<X>/php.ini` file.
+
+**After merge: manual dispatch.** Same reasoning as the between-PRs
+dispatch for stable Alpines — merging doesn't trigger a build, and the
+next scheduled nightly cron may be hours away. Dispatch
+`docker-build-edge.yml` to publish `openemr/openemr:flex-edge-php-<X.Y>`
+and refresh the bare `flex-edge` tag's digest.
+
+**Consumer scope: one file.** `docker/development-insane/docker-compose.yml`
+is the only `image:` pin of `openemr/openemr:flex-edge@sha256:*` (two
+services: `openemr-edge` + `openemr-edge-redis`). Dependabot's
+`openemr-images` group + cooldown exemption rotates those pins on its
+next scan after the new digest lands on Docker Hub — no manual rotation.
+Everything else matching `flex-edge` in the tree is docs, dockerhub
+templates, or the workflows themselves.
+
 ## Keeping older Alpines alive
 
 The "Not touched" principle from PHP drops applies symmetrically here: don't
