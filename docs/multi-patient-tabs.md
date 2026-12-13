@@ -174,6 +174,9 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Isolated tests for `PatientTabSet` and `PatientTabGuard`
 - [ ] E2E test (switch without losing work; parked-tab request refused)
 - [x] Window lock exercised in a browser (2026-12-12)
+- [x] At-the-max fix: `setPid()` refuses instead of repointing; limit dialog
+      (lists open patients with Close buttons) for every way of hitting the
+      max; new patient checked before saving
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
@@ -211,6 +214,14 @@ session (the login page can no longer expire the old cookie from JavaScript;
   session out, and the first window's session stays alive. Chrome under
   WebDriver ignores reload keys even on unguarded pages, so a real F5 being
   blocked still needs a check by hand.
+- Limit (2026-12-13, max 2, Phil and Wanda open): a `set_pid` link to a
+  third patient clicked inside Wanda's dashboard showed the limit dialog,
+  the frame stepped back to her dashboard, session pid and tabs unchanged;
+  `set_pt.php` from a frame → 409 with the limit header and the dialog; the
+  New Patient form's Create showed the dialog without submitting; a direct
+  post to `new_comprehensive_save.php` → 409 and no patient created; the
+  dialog's Close closed Phil and the message changed to "You can open
+  another patient now."
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
@@ -222,13 +233,21 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - **Parking renames tabs** (`name~<patientTabId>`) instead of removing them,
   because `navigateTab()`/`tabCloseByName()` find tabs by name and removing a
   tab from the Knockout list destroys its iframe (and the user's work).
-- **Pages that set the pid themselves** (not via `RTop` or
-  `openPatientTab()`, e.g. the billing report, Messages document attach) are
-  followed by the server: an open patient's tab becomes active, otherwise a
-  new tab opens when under the max; at the max the active tab is repointed
-  (the pid is already set, so the server can't refuse). The client follows
-  (`followPatientChange()`). **The repoint is a wrong-patient bug**, see
-  "Review feedback" below.
+- **Pages that set the pid themselves** (about 20 core pages take a
+  `set_pid` link, plus `set_pt.php` and module pages) are followed by the
+  server: an open patient's tab becomes active, otherwise a new tab opens when
+  under the max. At the max, `PatientSessionUtil::setPid()` refuses before
+  changing anything (`PatientTabLimitResponse`): a JSON 409 for script
+  requests, a short page for frame loads that opens the limit dialog in the
+  main window and steps the frame back to the page that linked there. Both
+  carry `X-OpenEMR-Patient-Limit`, which `patient-tab-tagging.js` watches so
+  any script request that hits the limit shows the dialog. A tab is never
+  repointed to another patient (that let the tab's other open pages save to
+  the new patient). The client follows changes (`followPatientChange()`).
+- **New patient at the max**: the form's Create button shows the limit
+  dialog (`showPatientLimitIfFull()`) instead of submitting (typed data
+  stays), and `new_comprehensive_save.php` refuses before inserting, so a
+  patient is never created and then refused.
 - **Untagged requests pass the guard.** Dialog iframes (`dlgopen`) sit in the
   main window, not in a tab, so they are untagged; so are popups.
 - **`clearPatient()` / `unset_pid` race**: a page that clears the patient and

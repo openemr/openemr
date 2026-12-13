@@ -30,12 +30,6 @@ final readonly class PatientTab
         return new self($this->id, $this->pid, $encounter, $this->lastUsed);
     }
 
-    public function withPid(int $pid): self
-    {
-        // A different patient starts with no encounter chosen.
-        return new self($this->id, $pid, $pid === $this->pid ? $this->encounter : 0, $this->lastUsed);
-    }
-
     public function usedAt(int $now): self
     {
         return new self($this->id, $this->pid, $this->encounter, $now);

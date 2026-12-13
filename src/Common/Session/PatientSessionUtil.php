@@ -18,9 +18,13 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Session;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Tabs\PatientTabs\PatientTabLimitReached;
+use OpenEMR\Tabs\PatientTabs\PatientTabLimitResponse;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -99,6 +103,19 @@ class PatientSessionUtil
             error_log("Returned pid " . errorLogEscape($new_pid_int), 0);
         }
 
+        // The open patient tabs follow the main pid. Do this first: at the max
+        // the change is refused and the pid must stay as it is.
+        $limitReached = null;
+        try {
+            PatientTabService::forCurrentSite()->followMainPid($new_pid_int);
+        } catch (PatientTabLimitReached $limit) {
+            $limitReached = $limit->max;
+        }
+        if ($limitReached !== null) {
+            PatientTabLimitResponse::create(CurrentRequest::get(), $limitReached, ServiceContainer::getTwig())->send();
+            exit;
+        }
+
         // these will be used in below SessionUtil::setUnsetSession to modify applicable session variables
         $sessionSetArray = [];
         $sessionUnsetArray = [];
@@ -120,8 +137,6 @@ class PatientSessionUtil
         SessionUtil::setUnsetSession($sessionSetArray, $sessionUnsetArray);
 
         $pid = $new_pid_int;
-        // Keep the open patient tabs in step with the main pid.
-        PatientTabService::forCurrentSite()->followMainPid($new_pid_int);
         EventAuditLogger::getInstance()->newEvent("view", $session->get("authUser"), $session->get("authProvider"), 1, '', $pid);
     }
 }

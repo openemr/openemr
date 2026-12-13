@@ -32,6 +32,10 @@
   font-weight: 600;
 }
 
+#patient-tab-limit .patient-tab-marker {
+  color: var(--patient-tab-color);
+}
+
 .patient-tab .patient-tab-marker {
   color: var(--patient-tab-color);
 }

@@ -828,7 +828,7 @@ $(function () {
     $('#create').click(function(e) { check(e); });
 
     var check = function(e) {
-        var f = document.forms[0];
+        var f = document.forms[0]; if (typeof top.showPatientLimitIfFull === 'function' && top.showPatientLimitIfFull()) { e.preventDefault(); return; }
         <?php if (OEGlobalsBag::getInstance()->getBoolean('new_validate')) {?>
             var valid = submitme(<?php echo OEGlobalsBag::getInstance()->getBoolean('new_validate') ? 1 : 0;?>, e, "DEM", constraints);
         <?php } else {?>
@@ -982,7 +982,7 @@ while ($lrow = sqlFetchArray($lres)) {
 // callback for new patient save confirm from new_search_popup.php
 // note that dlgclose() callbacks mostly need to init outside dom.
 function srcConfirmSave() {
-    document.forms[0].submit();
+    if (typeof top.showPatientLimitIfFull !== 'function' || !top.showPatientLimitIfFull()) { document.forms[0].submit(); }
 }
 
 </script>

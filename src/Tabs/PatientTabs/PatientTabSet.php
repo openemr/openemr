@@ -131,28 +131,23 @@ final readonly class PatientTabSet
     }
 
     /**
-     * Follow a change of the session's main pid made outside the tabs (a page
-     * that sets the pid itself rather than through patient_tabs.js).
+     * Follow a change of the session's main pid asked for outside the tabs (a
+     * page that sets the pid itself rather than through patient_tabs.js).
      *
      * An already-open patient becomes active. Otherwise the patient opens in a
      * new tab, as every other way of opening a patient does. When $max
-     * patients are already open, the active tab shows the new patient instead:
-     * the page has already set the pid, so it cannot be refused here. Pages
-     * that open patients through patient_tabs.js are told to close one first.
+     * patients are already open the change is refused: a tab is never
+     * repointed to another patient, because the pages already open under it
+     * would then act on the new patient.
+     *
+     * @throws PatientTabLimitReached when $max patients are already open
      */
     public function followMainPid(int $pid, string $newId, int $now, int $max): self
     {
         if ($pid <= 0) {
             return $this->activeId === null ? $this : $this->close($this->activeId);
         }
-        $existing = $this->findByPid($pid);
-        if ($existing !== null) {
-            return $this->activate($existing->id, $now);
-        }
-        if ($this->activeId === null || count($this->tabs) < max(1, $max)) {
-            return new self([...$this->tabs, new PatientTab($newId, $pid, 0, $now)], $newId);
-        }
-        return $this->replacing($this->activeId, static fn(PatientTab $tab): PatientTab => $tab->withPid($pid)->usedAt($now), $this->activeId);
+        return $this->open($pid, $newId, $now, $max);
     }
 
     /**

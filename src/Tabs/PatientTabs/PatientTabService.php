@@ -59,6 +59,19 @@ final readonly class PatientTabService
         return bin2hex(random_bytes(8));
     }
 
+    public function maxOpen(): int
+    {
+        return max(1, $this->maxOpen);
+    }
+
+    /**
+     * Whether opening a patient who is not open yet would pass the max.
+     */
+    public function isFull(SessionInterface $session): bool
+    {
+        return count($this->current($session)->tabs) >= $this->maxOpen();
+    }
+
     public function current(SessionInterface $session): PatientTabSet
     {
         return PatientTabSet::fromSession($session->get(self::SESSION_KEY));
@@ -103,7 +116,10 @@ final readonly class PatientTabService
     }
 
     /**
-     * Called after the main pid was set some other way (PatientSessionUtil::setPid()).
+     * Called before the main pid is set some other way (PatientSessionUtil::setPid()).
+     *
+     * @throws PatientTabLimitReached when the patient is not open and the max
+     *         is reached; the caller must then leave the main pid unchanged
      */
     public function followMainPid(int $pid): void
     {

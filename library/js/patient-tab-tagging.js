@@ -56,6 +56,17 @@
         }
     }
 
+    // A request refused because the most patients that may be open already
+    // are (PatientTabLimitResponse): the main window shows the limit dialog.
+    const LIMIT_HEADER = 'X-OpenEMR-Patient-Limit';
+    function showPatientLimit()
+    {
+        const main = mainWindow();
+        if (main && typeof main.showPatientLimit === 'function') {
+            main.showPatientLimit();
+        }
+    }
+
     const open = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (method, url) {
         this.oeTagRequest = sameOrigin(url);
@@ -71,6 +82,11 @@
             if (t.patientTab) {
                 this.setRequestHeader('X-OpenEMR-Patient-Tab', t.patientTab);
             }
+            this.addEventListener('load', function () {
+                if (this.status === 409 && this.getResponseHeader(LIMIT_HEADER)) {
+                    showPatientLimit();
+                }
+            });
         }
         return send.apply(this, arguments);
     };
@@ -91,7 +107,17 @@
                 }
                 init.headers = headers;
             }
-            return fetch.call(this, input, init);
+            const request = fetch.call(this, input, init);
+            if (sameOrigin(url)) {
+                request.then(function (response) {
+                    if (response.status === 409 && response.headers.get(LIMIT_HEADER)) {
+                        showPatientLimit();
+                    }
+                }, function () {
+                    // The caller handles a failed request.
+                });
+            }
+            return request;
         };
     }
 

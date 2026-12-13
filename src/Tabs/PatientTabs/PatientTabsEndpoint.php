@@ -43,7 +43,9 @@ final readonly class PatientTabsEndpoint
                 default => $this->service->current($session),
             };
         } catch (PatientTabLimitReached) {
-            return $this->answer($this->service->current($session), JsonResponse::HTTP_CONFLICT, 'limit');
+            $answer = $this->answer($this->service->current($session), JsonResponse::HTTP_CONFLICT, 'limit');
+            $answer->headers->set(PatientTabLimitResponse::HEADER, (string) max(1, $this->maxOpen));
+            return $answer;
         } catch (UnknownPatientTab) {
             return $this->answer($this->service->current($session), JsonResponse::HTTP_NOT_FOUND, 'unknown_tab');
         } catch (\InvalidArgumentException) {

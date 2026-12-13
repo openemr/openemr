@@ -80,16 +80,34 @@ class PatientTabSetTest extends TestCase
         self::assertSame([10, 30], array_map(static fn($tab) => $tab->pid, $set->tabs));
     }
 
-    public function testFollowingTheMainPidAtTheLimitRepointsTheActiveTab(): void
+    public function testFollowingTheMainPidAtTheLimitIsRefusedAndNeverRepointsATab(): void
     {
-        $set = PatientTabSet::empty()->open(10, 'a', 100, 1)->followMainEncounter(5)->followMainPid(30, 'x', 200, 1);
+        $set = PatientTabSet::empty()->open(10, 'a', 100, 1)->followMainEncounter(5);
+
+        try {
+            $set->followMainPid(30, 'x', 200, 1);
+            self::fail('Expected the limit to be reached');
+        } catch (PatientTabLimitReached) {
+        }
 
         $active = $set->active();
         self::assertNotNull($active);
-        self::assertSame('a', $active->id);
-        self::assertSame(30, $active->pid);
-        // A different patient starts with no encounter.
-        self::assertSame(0, $active->encounter);
+        self::assertSame(10, $active->pid);
+        self::assertSame(5, $active->encounter);
+    }
+
+    public function testFollowingTheMainPidAtTheLimitWithNoActiveTabIsRefused(): void
+    {
+        $set = PatientTabSet::fromSession([
+            'active' => null,
+            'tabs' => [
+                ['id' => 'a', 'pid' => 10, 'encounter' => 0, 'lastUsed' => 100],
+                ['id' => 'b', 'pid' => 20, 'encounter' => 0, 'lastUsed' => 200],
+            ],
+        ]);
+
+        $this->expectException(PatientTabLimitReached::class);
+        $set->followMainPid(30, 'x', 300, 2);
     }
 
     public function testFollowingTheMainPidToAnOpenPatientSwitchesToIt(): void

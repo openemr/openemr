@@ -358,8 +358,7 @@ async function openPatientTab(pid, encounter = 0)
     const answer = await patientTabsRequest('open', {pid: pid});
     if (answer.status === 409 && answer.body.error === 'limit') {
         syncPatientTabs(answer.body);
-        alert(xl('You already have the most patients open that you can') + ' (' + app_view_model.application_data.patientTabsMax() + '). '
-            + xl('Close a patient to open another.'));
+        showPatientLimit();
         return;
     }
     if (answer.status !== 200) {
@@ -380,6 +379,121 @@ async function openPatientTab(pid, encounter = 0)
     showPatientTab(patientTab);
     if (!isNew && encounter > 0) {
         openPatientDashboard(pid, encounter);
+    }
+}
+
+/**
+ * Whether opening a patient who is not open yet would pass the max.
+ */
+function patientTabsFull()
+{
+    const data = app_view_model.application_data;
+    return data.patientTabs().length >= data.patientTabsMax();
+}
+
+/**
+ * The one dialog of the patient tabs: the most patients that may be open
+ * already are. It lists them, each with a Close button, so the user can make
+ * room; nothing is closed unless they choose it. Shown for every way of
+ * opening a patient (patient_tabs.js, a page that sets the pid itself, a new
+ * patient), so it is safe to call again while it is open.
+ */
+/**
+ * For pages about to open a patient who is not open yet (New Patient): show
+ * the limit dialog and return true when the max is already reached.
+ */
+function showPatientLimitIfFull()
+{
+    if (!patientTabsFull()) {
+        return false;
+    }
+    showPatientLimit();
+    return true;
+}
+
+function showPatientLimit()
+{
+    let modal = document.getElementById('patient-tab-limit');
+    if (!modal) {
+        modal = buildPatientLimitModal();
+        document.body.appendChild(modal);
+    }
+    fillPatientLimitModal(modal);
+    if (!modal.classList.contains('show')) {
+        $(modal).modal('show');
+    }
+}
+
+function buildPatientLimitModal()
+{
+    const element = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) {
+            node.className = className;
+        }
+        if (text !== undefined) {
+            node.textContent = text;
+        }
+        return node;
+    };
+    const modal = element('div', 'modal fade');
+    modal.id = 'patient-tab-limit';
+    modal.tabIndex = -1;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-labelledby', 'patient-tab-limit-title');
+    const dialog = element('div', 'modal-dialog');
+    dialog.setAttribute('role', 'document');
+    const content = element('div', 'modal-content');
+    const header = element('div', 'modal-header');
+    const title = element('h5', 'modal-title', xl('Too many patients open'));
+    title.id = 'patient-tab-limit-title';
+    const dismiss = element('button', 'close', '×');
+    dismiss.type = 'button';
+    dismiss.setAttribute('data-dismiss', 'modal');
+    dismiss.setAttribute('aria-label', xl('Close'));
+    header.append(title, dismiss);
+    const body = element('div', 'modal-body');
+    body.append(element('p', 'patient-tab-limit-message'), element('ul', 'list-group patient-tab-limit-list'));
+    const footer = element('div', 'modal-footer');
+    const ok = element('button', 'btn btn-primary', xl('OK'));
+    ok.type = 'button';
+    ok.setAttribute('data-dismiss', 'modal');
+    footer.append(ok);
+    content.append(header, body, footer);
+    dialog.append(content);
+    modal.append(dialog);
+    return modal;
+}
+
+function fillPatientLimitModal(modal)
+{
+    const data = app_view_model.application_data;
+    modal.querySelector('.patient-tab-limit-message').textContent = patientTabsFull()
+        ? xl('You already have the most patients open that you can') + ' (' + data.patientTabsMax() + '). ' + xl('Close a patient to open another.')
+        : xl('You can open another patient now.');
+    const list = modal.querySelector('.patient-tab-limit-list');
+    list.replaceChildren();
+    for (const patientTab of data.patientTabs()) {
+        const row = document.createElement('li');
+        row.className = 'list-group-item d-flex justify-content-between align-items-center';
+        const name = document.createElement('span');
+        name.className = patientTab.markerClass;
+        const marker = document.createElement('span');
+        marker.className = 'patient-tab-marker mr-2';
+        marker.setAttribute('aria-hidden', 'true');
+        marker.textContent = patientTab.marker;
+        name.append(marker, document.createTextNode(patientTab.label() + (patientTab.dob() ? '  ' + patientTab.dob() : '')));
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'btn btn-sm btn-outline-secondary';
+        close.textContent = xl('Close');
+        close.addEventListener('click', async function () {
+            close.disabled = true;
+            await closePatientTab(patientTab);
+            fillPatientLimitModal(modal);
+        });
+        row.append(name, close);
+        list.append(row);
     }
 }
 
