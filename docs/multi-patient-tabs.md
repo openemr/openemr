@@ -273,7 +273,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
       `tmp/memory.php`.
 - [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
 - [ ] New screenshots for the PR (patient row, bar name, not-saved icon)
-- [ ] Separate PR, later: one shared OpenEMR modal for the unsaved-work
+- [ ] Likely this PR, if needed (was planned as a separate PR): one shared OpenEMR modal for the unsaved-work
       prompt and the last `alert()`. The browser's `confirm()` is used in
       three places: closing a patient tab (`patient-tabs.js`), and closing an
       ordinary tab (`tabs_view_model.js`, two places). Replacing only the
@@ -327,6 +327,42 @@ CI fixes (2026-12-13):
   now waits until every frame has been settled for 1.5 s before cleaning up.
   It also waits for the dialog's real page rather than the empty frame
   `dlgopen` creates first.
+
+CodeRabbit review (2026-12-13), fixed:
+- A hidden patient's dashboard that finished loading after the switch sent
+  its patient and encounters to the patient bar of the patient shown
+  (`left_nav.setPatient()`); they now go to that patient's own tab
+  (`hiddenPatientTabOf()`).
+- `setPid()` writes the tab list, the session's pid and that patient's
+  encounter in one session write (`PatientTabService::followMainPid()`), so
+  a tab switch can't land between them, and a link back to an open patient
+  restores the encounter that patient's tab kept (its open encounter pages
+  still save). E2E: `testALinkBackToAnOpenPatientRestoresTheirEncounter`,
+  which fails on the old code.
+- Opening a patient tab runs the dashboard's patient check (`ViewEvent`, used
+  by the PatientFilter module) before changing anything: 403, and nothing
+  about the patient is returned.
+- A new patient tab opened on an encounter (Flow Board) opens on it.
+- Open, switch and close run one at a time (`oneAtATime()`).
+- A close the server did not do keeps the patient's pages.
+- Windows: a refused request because another window is in use
+  (`X-OpenEMR-Window-Not-In-Use`) locks the window, which also settles two
+  windows claiming at the same moment; a failed claim locks with a retry; a
+  window still starting up names its patient tab on requests; the lock
+  screen takes focus and makes the page behind it inert.
+- Patient tabs work from the keyboard (Tab to the shown one, arrow keys,
+  Home, End, Enter or Space), and Close is a named button.
+- `$v_js_includes` 103, so browsers load the changed scripts.
+- `oemr_session_id` is empty when `restore_sessions` is 0.
+- The E2E helper `sessionPid()` reads the session's pid, not the tab list.
+
+Answered, not changed: `clearPatient()` doesn't wait for the close (the
+patient must leave the screen; a failed close comes back on the next sync);
+the limit dialog's Close does not discard the New Patient form (its tab is
+not a patient tab); tying an encounter change to its tab under the lock
+(tagged requests from other tabs are already refused; untagged page loads
+are the known limitation); the inline script in `new_comprehensive.php`
+(small edits to existing inline code in an old file).
 
 ### Verified by hand (Selenium, 2026-12-12 and 2026-12-13)
 
@@ -599,7 +635,9 @@ code:
 - **Photo (clarified 2026-12-13):** already in the patient bar; no work.
 - **Unsaved-work prompt (decided 2026-12-13):** not in this PR. The same
   `confirm()` guards closing an ordinary tab, so a shared modal for all
-  three places (and the last `alert()`) is a later, separate PR.
+  three places (and the last `alert()`) is a later, separate PR. (Updated
+  later on 2026-12-13: likely in this PR after all, if needed; see "Later
+  phases and separate PRs".)
 
 ### Order (updated 2026-12-13): all done
 
@@ -616,12 +654,17 @@ PR (shared modal). Memory check: still to do (see Phases).
 
 ## Later phases and separate PRs
 
+Brady, 2026-12-13: the first three below (saving from hidden tabs, dual
+monitors, the shared modal) will likely be taken on in this PR, if needed.
+Moving the endpoint to a front-controller route is truly a later PR, once
+that router exists.
+
 - **Saving from hidden patient tabs** (next phase, below).
 - **Dual monitors**: patient-free secondary windows (Calendar, Flow Board,
   Messages, Reports, Finder) that hand patient opens to the main window over
   `BroadcastChannel`; the server lets only the main window change the pid or
   send patient-tagged requests.
-- **Shared modal** (separate PR): one OpenEMR modal for the unsaved-work
+- **Shared modal** (likely this PR, if needed): one OpenEMR modal for the unsaved-work
   prompt in all three places and the last `alert()`.
 - **Re-confirmation before high-risk writes**: not planned; revisit only if
   the later phases show a need.
@@ -642,6 +685,23 @@ refusal if it tries, e.g. a `setPid()`), audit logging of the tab's
 patient, and a decision on whether reads are allowed the same way.
 
 ## Open questions
+
+- **Where the patient tabs endpoint should live (follow-up).** It is served
+  today as mode `patient_tabs` of `library/ajax/set_pt.php`, a workaround:
+  the legacy-directory policy (#14764) refuses a new
+  `library/ajax/patient_tabs.php` (a repository admin can override that by
+  approving the PR), and there is no router yet. The intended home is a
+  route on the `public/index.php` front controller
+  (`docs/architecture/front-controller.md`), e.g. `POST /patient-tabs/{action}`
+  to `PatientTabsEndpoint`, with no entry-point file. That router is still a
+  commented "future scope" in `public/index.php`, and web servers do not yet
+  send every request through the front controller, so it cannot be used
+  today. `apis/dispatch.php` is not the place either: it is the REST/FHIR
+  doorway, and the patient tabs are the browser session's own state. The
+  endpoint is already a class taking the request and session, so moving it to
+  a route needs no change to it; a good first route for the PR that builds
+  the router. Brady, 2026-12-13: keep the `set_pt.php` mode for this PR and
+  track the move here.
 
 - Which existing tabs are global vs patient-owned (needs a full list of menu
   entries and `navigateTab` callers).

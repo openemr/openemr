@@ -67,11 +67,13 @@ describe('fetch', () => {
         expect(window.patientTabIdForWindow).toHaveBeenCalledWith(win);
     });
 
-    test('names nothing while the window is still finding out whether it is the one in use', async () => {
+    test('names its patient tab but no window while the window is still finding out whether it is the one in use', async () => {
         window.oeWindowState = 'pending';
         const win = loadFrame();
         await win.fetch('/library/ajax/x.php');
-        expect(frameFetch.mock.calls[0][1]).toBeUndefined();
+        const headers = frameFetch.mock.calls[0][1].headers;
+        expect(headers.get('X-OpenEMR-Window')).toBeNull();
+        expect(headers.get('X-OpenEMR-Patient-Tab')).toBe('tab1');
     });
 
     test('names nothing on a request to another site', async () => {
@@ -86,6 +88,15 @@ describe('fetch', () => {
         await Promise.resolve();
         expect(window.notePatientTabRefusal).toHaveBeenCalledWith('tab1');
         expect(window.showPatientLimit).not.toHaveBeenCalled();
+    });
+
+    test('a refusal because another window is in use locks this window', async () => {
+        window.oeWindowNotInUse = jest.fn();
+        const win = loadFrame({ status: 409, headers: new Headers({ 'X-OpenEMR-Window-Not-In-Use': '1' }) });
+        await win.fetch('/library/ajax/x.php');
+        await Promise.resolve();
+        expect(window.oeWindowNotInUse).toHaveBeenCalledTimes(1);
+        delete window.oeWindowNotInUse;
     });
 
     test('a refusal at the max shows the limit dialog', async () => {

@@ -116,14 +116,20 @@ final readonly class PatientTabService
     }
 
     /**
-     * Called before the main pid is set some other way (PatientSessionUtil::setPid()).
+     * Called when the main pid is set some other way (PatientSessionUtil::setPid()).
+     *
+     * The tab list, the session's pid and that patient's encounter are written
+     * in one session write, so a tab switch can't land between them. A patient
+     * who already has a tab gets back the encounter it kept; a new one gets 0.
+     * The therapy group is left to the caller, as setPid() decides that itself.
      *
      * @throws PatientTabLimitReached when the patient is not open and the max
-     *         is reached; the caller must then leave the main pid unchanged
+     *         is reached; nothing is changed, and the caller must leave the
+     *         main pid as it is
      */
-    public function followMainPid(int $pid): void
+    public function followMainPid(int $pid): PatientTabSet
     {
-        $this->change(fn(PatientTabSet $set): PatientTabSet => $set->followMainPid($pid, ($this->newId)(), $this->now(), $this->maxOpen), false);
+        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->followMainPid($pid, ($this->newId)(), $this->now(), $this->maxOpen), true, false);
     }
 
     /**
@@ -137,11 +143,12 @@ final readonly class PatientTabService
     /**
      * @param \Closure(PatientTabSet): PatientTabSet $change
      * @param bool $setMain copy the active tab's pid and encounter into the session
+     * @param bool $endTherapyGroup with $setMain, close an open therapy group chart
      */
-    private function change(\Closure $change, bool $setMain): PatientTabSet
+    private function change(\Closure $change, bool $setMain, bool $endTherapyGroup = true): PatientTabSet
     {
         $result = PatientTabSet::empty();
-        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, &$result): array {
+        SessionUtil::updateSession(function (SessionInterface $session) use ($change, $setMain, $endTherapyGroup, &$result): array {
             $result = $change($this->current($session));
             $set = [self::SESSION_KEY => $result->toSession()];
             if (!$setMain) {
@@ -151,7 +158,7 @@ final readonly class PatientTabService
             $set['pid'] = $active->pid ?? 0;
             $set['encounter'] = $active->encounter ?? 0;
             // A patient chart replaces a therapy group chart, as PatientSessionUtil::setPid() does.
-            return [$set, ['therapy_group']];
+            return [$set, $endTherapyGroup ? ['therapy_group'] : []];
         });
         return $result;
     }

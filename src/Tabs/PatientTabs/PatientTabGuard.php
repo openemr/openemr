@@ -44,6 +44,8 @@ final readonly class PatientTabGuard
     public const WINDOW_CLAIM_HEADER = 'X-OpenEMR-Window-Claim';
     /** On a refusal for a patient tab that is not active: that tab's ID. */
     public const REFUSED_TAB_HEADER = 'X-OpenEMR-Patient-Tab-Refused';
+    /** On a refusal for a window that is not the one in use; that window then locks itself. */
+    public const REFUSED_WINDOW_HEADER = 'X-OpenEMR-Window-Not-In-Use';
 
     public function __construct(private Environment $twig)
     {
@@ -70,7 +72,9 @@ final readonly class PatientTabGuard
             && $window !== $windowInUse
             && !$request->headers->has(self::WINDOW_CLAIM_HEADER)
         ) {
-            return self::refuse($request, 'window_not_in_use', $otherWindowMessage);
+            $refusal = self::refuse($request, 'window_not_in_use', $otherWindowMessage);
+            $refusal->headers->set(self::REFUSED_WINDOW_HEADER, '1');
+            return $refusal;
         }
         $tab = self::named($request, self::TAB_HEADER, self::TAB_FIELD);
         if ($tab === null || $tab === $tabs->activeId) {

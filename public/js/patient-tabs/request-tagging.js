@@ -38,7 +38,7 @@
     function tags()
     {
         const main = mainWindow();
-        if (!main || main.oeWindowState === 'pending') {
+        if (!main) {
             return {window: null, patientTab: null};
         }
         let patientTab = null;
@@ -49,7 +49,9 @@
                 patientTab = null;
             }
         }
-        return {window: main.oeWindowId || null, patientTab: patientTab};
+        // While the window is still finding out whether it is the one in use, it
+        // names no window, but its pages still name their patient tab.
+        return {window: main.oeWindowState === 'pending' ? null : (main.oeWindowId || null), patientTab: patientTab};
     }
 
     // Requests resolve a relative URL against the document's base URL, and a
@@ -86,6 +88,17 @@
         }
     }
 
+    // A request refused because this window is not the one in use (another window
+    // took over, or claimed the login at the same moment): lock this window.
+    const WINDOW_REFUSED_HEADER = 'X-OpenEMR-Window-Not-In-Use';
+    function lockWindow()
+    {
+        const main = mainWindow();
+        if (main && typeof main.oeWindowNotInUse === 'function') {
+            main.oeWindowNotInUse();
+        }
+    }
+
     // Act on a 409 the server explains in a header.
     function onConflict(status, header)
     {
@@ -94,6 +107,9 @@
         }
         if (header(LIMIT_HEADER)) {
             showPatientLimit();
+        }
+        if (header(WINDOW_REFUSED_HEADER)) {
+            lockWindow();
         }
         noteRefusal(header(REFUSED_HEADER));
     }

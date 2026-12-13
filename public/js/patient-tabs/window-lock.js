@@ -34,8 +34,10 @@ export const ANSWER_WAIT_MS = 400;
  * @param {object} options
  * @param {string} options.id this window's ID
  * @param {function(object): void} options.post send a message to the other windows
- * @param {function(): Promise} options.claim tell the server this window is the one in use
- * @param {function(string): void} options.lock show the lock screen: 'already-open' or 'taken-over'
+ * @param {function(): Promise<boolean>} options.claim tell the server this window is the one in use;
+ *        resolves false when the server could not be told
+ * @param {function(string): void} options.lock show the lock screen: 'already-open', 'taken-over' or
+ *        'claim-failed'
  * @param {function(string): void} options.onState called with each new state
  */
 export function createWindowLock({ id, post, claim, lock, onState }) {
@@ -78,19 +80,47 @@ export function createWindowLock({ id, post, claim, lock, onState }) {
             });
         },
 
-        /** Make this window the one in use. */
+        /**
+         * Make this window the one in use. When the server could not be told, the window
+         * locks with a retry rather than carrying on unclaimed. Resolves whether it worked.
+         */
         claimHere() {
-            return claim().then(() => setState('active'));
+            return claim().then((claimed) => {
+                if (claimed) {
+                    setState('active');
+                } else {
+                    setState('locked');
+                    lock('claim-failed');
+                }
+                return claimed;
+            });
         },
 
-        /** The user moved OpenEMR to this locked window: claim it and lock the other. */
+        /** The user moved OpenEMR to this locked window: claim it and lock the other. Resolves whether it worked. */
         takeOver() {
-            return handshake.claimHere().then(() => post({ type: 'took_over', from: id }));
+            return handshake.claimHere().then((claimed) => {
+                if (claimed) {
+                    post({ type: 'took_over', from: id });
+                }
+                return claimed;
+            });
+        },
+
+        /**
+         * The server refused a request because another window is the one in use (one
+         * that took over, or claimed the login at the same moment as this one).
+         */
+        notInUse() {
+            if (state !== 'locked') {
+                setState('locked');
+                lock('taken-over');
+            }
         },
     };
     return handshake;
 }
 
+// Resolves true once the server knows this window is the one in use, false when it could not be told.
 function claimOnServer(windowId) {
     return new Promise(function (resolve) {
         window.$.ajax({
@@ -98,19 +128,27 @@ function claimOnServer(windowId) {
             url: window.webroot_url + '/library/ajax/set_pt.php?csrf_token_form=' + encodeURIComponent(window.csrf_token_js),
             headers: { 'X-OpenEMR-Window-Claim': '1' },
             data: { mode: 'patient_tabs', action: 'claim_window', window: windowId },
-        }).always(resolve);
+        }).done(() => resolve(true)).fail(() => resolve(false));
     });
 }
 
-function showLockScreen(reason, takeOver) {
-    let screen = document.getElementById('oe-window-lock');
+/**
+ * Show the lock screen over the page. The page behind it is made inert, so neither the
+ * pointer nor the keyboard reaches it, and the screen's button takes focus.
+ */
+export function showLockScreen(reason, takeOver, doc = document) {
+    let screen = doc.getElementById('oe-window-lock');
     if (!screen) {
-        screen = document.getElementById('oe-window-lock-template').content.firstElementChild.cloneNode(true);
+        screen = doc.getElementById('oe-window-lock-template').content.firstElementChild.cloneNode(true);
         screen.querySelector('button').addEventListener('click', takeOver);
-        document.body.appendChild(screen);
+        doc.body.appendChild(screen);
+    }
+    for (const element of doc.body.children) {
+        element.inert = element !== screen;
     }
     const message = screen.querySelector('.oe-window-lock-message');
-    message.textContent = reason === 'taken-over' ? message.dataset.takenOver : message.dataset.alreadyOpen;
+    message.textContent = message.dataset[{ 'taken-over': 'takenOver', 'claim-failed': 'claimFailed' }[reason] || 'alreadyOpen'];
+    screen.querySelector('button').focus();
 }
 
 function start() {
@@ -120,24 +158,28 @@ function start() {
     const onState = (state) => {
         window.oeWindowState = state;
     };
-    if (typeof BroadcastChannel !== 'function') {
-        // No way to find other windows: just take over.
-        claimOnServer(id).then(() => onState('active'));
-        return;
-    }
-    const channel = new BroadcastChannel('openemr-main-window-' + window.site_id_js);
+    // No way to find other windows: talk to nobody, and just take over.
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('openemr-main-window-' + window.site_id_js) : null;
     const handshake = createWindowLock({
         id,
-        post: (message) => channel.postMessage(message),
+        post: (message) => channel && channel.postMessage(message),
         claim: () => claimOnServer(id),
         lock: (reason) => showLockScreen(reason, function () {
             // Pages of this window are out of date: reload it as the window in use.
-            handshake.takeOver().then(() => window.location.reload());
+            handshake.takeOver().then((claimed) => {
+                if (claimed) {
+                    window.location.reload();
+                }
+            });
         }),
         onState,
     });
-    channel.onmessage = (event) => handshake.receive(event.data);
-    handshake.start((then) => setTimeout(then, ANSWER_WAIT_MS));
+    // request-tagging.js calls this when the server says another window is the one in use.
+    window.oeWindowNotInUse = () => handshake.notInUse();
+    if (channel) {
+        channel.onmessage = (event) => handshake.receive(event.data);
+    }
+    handshake.start((then) => setTimeout(then, channel ? ANSWER_WAIT_MS : 0));
 }
 
 // The tabs page (main.php) defines site_id_js; anywhere else (tests) this only exports.

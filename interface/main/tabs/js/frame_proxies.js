@@ -31,8 +31,32 @@ var left_nav = {
 
 };
 
+// The patient a hidden patient's page reports to while it finishes loading
+// (see left_nav.setPatient()); null for the patient shown.
+left_nav.hiddenPatient = null;
+
+// Where a page's encounter list and selected encounter go: a hidden patient's
+// own patient, or the bar of the patient shown.
+left_nav.encounterTarget = function()
+{
+    return left_nav.hiddenPatient || app_view_model.application_data[attendant_type]();
+};
+
 left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
 {
+    // A hidden patient's page that finished loading after the user switched away
+    // (patient-tabs.js): its patient goes on its own tab, not in the bar shown. The
+    // page's encounter calls that follow in the same script go there too.
+    const hiddenTab = hiddenPatientTabOf(pid);
+    if (hiddenTab) {
+        hiddenTab.patient = new patient_data_view_model(pname, pid, pubpid, str_dob, hasPicture);
+        left_nav.hiddenPatient = hiddenTab.patient;
+        setTimeout(function () {
+            left_nav.hiddenPatient = null;
+        }, 0);
+        return;
+    }
+
     // A placeholder (patient-tabs.js) shows the patient until here; replace it as a new patient.
     if((app_view_model.application_data.patient()!==null) && !app_view_model.application_data.patient().placeholder && (pid===app_view_model.application_data.patient().pid()))
     {
@@ -96,17 +120,18 @@ left_nav.setTherapyGroup = function(group_id, group_name){
 left_nav.setPatientEncounter = function(EncounterIdArray,EncounterDateArray,CalendarCategoryArray)
 {
 
-    app_view_model.application_data[attendant_type]().encounterArray.removeAll();
+    const target = left_nav.encounterTarget();
+    target.encounterArray.removeAll();
     for(var encIdx=0;encIdx<EncounterIdArray.length;encIdx++)
     {
-        app_view_model.application_data[attendant_type]().encounterArray.push(
+        target.encounterArray.push(
             new encounter_data(EncounterIdArray[encIdx], EncounterDateArray[encIdx], CalendarCategoryArray[encIdx]));
     }
 };
 
 left_nav.setEncounter=function(edate, eid, frname)
 {
-    app_view_model.application_data[attendant_type]().selectedEncounterID(eid);
+    left_nav.encounterTarget().selectedEncounterID(eid);
 };
 
 left_nav.loadFrame=function(id,name,url)

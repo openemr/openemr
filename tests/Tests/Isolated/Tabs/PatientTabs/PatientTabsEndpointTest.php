@@ -37,6 +37,8 @@ class PatientTabsEndpointTest extends TestCase
     private int $nextId = 0;
     /** @var list<list<int>> */
     private array $lookups = [];
+    /** @var list<int> patients the user may not view */
+    private array $hidden = [];
 
     protected function setUp(): void
     {
@@ -65,7 +67,7 @@ class PatientTabsEndpointTest extends TestCase
             }
         };
         $service = new PatientTabService($clock, self::MAX, fn(): string => 'tab' . ++$this->nextId);
-        $response = (new PatientTabsEndpoint($service, self::MAX, $this->lookUp(...)))->respond(Request::create('/x', 'POST', $fields), $this->session);
+        $response = (new PatientTabsEndpoint($service, self::MAX, $this->lookUp(...), fn(int $pid): bool => !in_array($pid, $this->hidden, true)))->respond(Request::create('/x', 'POST', $fields), $this->session);
         $body = json_decode((string) $response->getContent(), true);
         self::assertIsArray($body);
         /** @var array<string, mixed> $body */
@@ -99,6 +101,21 @@ class PatientTabsEndpointTest extends TestCase
             [['id' => 'tab1', 'pid' => 10, 'encounter' => 0, 'lastUsed' => 1000, 'fname' => 'First10', 'lname' => 'Last10', 'dob' => '1970-01-01', 'sex' => 'Female', 'pubpid' => 'P10']],
             $body['tabs'],
         );
+    }
+
+    public function testAPatientTheUserMayNotViewIsNotOpenedOrDescribed(): void
+    {
+        $this->post(['action' => 'open', 'pid' => '10']);
+        $this->hidden = [20];
+        $before = $this->session->all();
+        $this->lookups = [];
+
+        [$status, $body] = $this->post(['action' => 'open', 'pid' => '20']);
+
+        self::assertSame(403, $status);
+        self::assertSame(['error' => 'forbidden'], $body);
+        self::assertSame($before, $this->session->all());
+        self::assertSame([], $this->lookups, 'Nothing about any patient should be looked up');
     }
 
     public function testOneOverTheMaxIsAConflictThatNamesTheMax(): void
@@ -192,7 +209,7 @@ class PatientTabsEndpointTest extends TestCase
                 return new \DateTimeImmutable('@1000');
             }
         };
-        $endpoint = new PatientTabsEndpoint(new PatientTabService($clock, self::MAX, fn(): string => 'x'), self::MAX, static fn(array $pids): array => []);
+        $endpoint = new PatientTabsEndpoint(new PatientTabService($clock, self::MAX, fn(): string => 'x'), self::MAX, static fn(array $pids): array => [], static fn(int $pid): bool => true);
 
         $body = json_decode((string) $endpoint->respond(Request::create('/x', 'POST', ['action' => 'list']), $this->session)->getContent(), true);
 

@@ -118,15 +118,58 @@ class PatientTabServiceTest extends TestCase
         $this->service()->activate('gone');
     }
 
-    public function testFollowingTheMainPidKeepsTheRegistryButNotTheMainPid(): void
+    public function testFollowingTheMainPidWritesThePatientWithTheTabList(): void
     {
-        // setPid() sets the main pid itself once the registry has followed.
-        $this->session->set('pid', 99);
+        $this->session->set('therapy_group', 7);
 
-        $this->service()->followMainPid(10);
+        $set = $this->service()->followMainPid(10);
 
-        self::assertSame(99, $this->session->get('pid'));
-        self::assertSame('tab1', $this->service()->current($this->session)->activeId);
+        self::assertSame('tab1', $set->activeId);
+        self::assertSame(10, $this->session->get('pid'));
+        self::assertSame(0, $this->session->get('encounter'));
+        self::assertSame($set->toSession(), $this->session->get(PatientTabService::SESSION_KEY));
+        // setPid() decides about the therapy group itself.
+        self::assertSame(7, $this->session->get('therapy_group'));
+    }
+
+    public function testFollowingTheMainPidBackToAnOpenPatientRestoresItsEncounter(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $service->followMainEncounter(500);
+        $service->open(20);
+        self::assertSame(0, $this->session->get('encounter'));
+
+        $set = $service->followMainPid(10);
+
+        self::assertSame('tab1', $set->activeId);
+        self::assertSame(10, $this->session->get('pid'));
+        self::assertSame(500, $this->session->get('encounter'));
+    }
+
+    public function testFollowingTheMainPidOverTheMaxChangesNothing(): void
+    {
+        $service = $this->service(1);
+        $service->open(10);
+        $before = $this->session->all();
+
+        try {
+            $service->followMainPid(20);
+            self::fail('A second patient with a max of 1 should be refused');
+        } catch (PatientTabLimitReached) {
+            self::assertSame($before, $this->session->all());
+        }
+    }
+
+    public function testClearingTheMainPidClosesTheShownPatient(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+
+        $set = $service->followMainPid(0);
+
+        self::assertSame([], $set->tabs);
+        self::assertSame(0, $this->session->get('pid'));
     }
 
     public function testTheWindowInUseIsKept(): void

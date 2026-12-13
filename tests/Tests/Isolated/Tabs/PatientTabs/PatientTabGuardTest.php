@@ -104,6 +104,7 @@ class PatientTabGuardTest extends TestCase
 
         self::assertNotNull($refusal);
         self::assertFalse($refusal->headers->has(PatientTabGuard::REFUSED_TAB_HEADER));
+        self::assertSame('1', $refusal->headers->get(PatientTabGuard::REFUSED_WINDOW_HEADER), 'The window should learn it is not the one in use');
     }
 
     public function testAjaxRefusalIsJson(): void

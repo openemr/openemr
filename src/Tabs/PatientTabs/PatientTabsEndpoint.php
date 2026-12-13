@@ -19,6 +19,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tabs\PatientTabs;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\PatientDemographics\ViewEvent;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -28,17 +30,30 @@ final readonly class PatientTabsEndpoint
     /**
      * @param \Closure(list<int>): array<int, array<string, string>> $people the patients' names
      *        and birth dates by pid (fname, lname, DOB, sex, pubpid); see peopleFromDatabase()
+     * @param \Closure(int): bool $mayView whether the user may open this patient's chart; see
+     *        mayViewByEvent()
      */
     public function __construct(
         private PatientTabService $service,
         private int $maxOpen,
         private \Closure $people,
+        private \Closure $mayView,
     ) {
     }
 
     public static function forCurrentSite(PatientTabService $service, int $maxOpen): self
     {
-        return new self($service, $maxOpen, self::peopleFromDatabase(...));
+        return new self($service, $maxOpen, self::peopleFromDatabase(...), self::mayViewByEvent(...));
+    }
+
+    /**
+     * The dashboard's patient check (interface/patient_file/summary/demographics.php):
+     * listeners of ViewEvent, such as the PatientFilter module, may refuse a patient.
+     */
+    public static function mayViewByEvent(int $pid): bool
+    {
+        $event = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new ViewEvent($pid), ViewEvent::EVENT_HANDLE);
+        return $event->authorized();
     }
 
     public function respond(Request $request, SessionInterface $session): JsonResponse
@@ -46,7 +61,7 @@ final readonly class PatientTabsEndpoint
         $action = $request->request->getString('action');
         try {
             $set = match ($action) {
-                'open' => $this->service->open($this->pid($request)),
+                'open' => $this->open($this->pid($request)),
                 'activate' => $this->service->activate($request->request->getString('tab')),
                 'close' => $this->service->close($request->request->getString('tab')),
                 'claim_window' => $this->claimWindow($request, $session),
@@ -56,12 +71,28 @@ final readonly class PatientTabsEndpoint
             $answer = $this->answer($this->service->current($session), JsonResponse::HTTP_CONFLICT, 'limit');
             $answer->headers->set(PatientTabLimitResponse::HEADER, (string) max(1, $this->maxOpen));
             return $answer;
+        } catch (PatientNotViewable) {
+            return new JsonResponse(['error' => 'forbidden'], JsonResponse::HTTP_FORBIDDEN);
         } catch (UnknownPatientTab) {
             return $this->answer($this->service->current($session), JsonResponse::HTTP_NOT_FOUND, 'unknown_tab');
         } catch (\InvalidArgumentException) {
             return new JsonResponse(['error' => 'bad_request'], JsonResponse::HTTP_BAD_REQUEST);
         }
         return $this->answer($set, JsonResponse::HTTP_OK, null);
+    }
+
+    /**
+     * Open a patient the user may view; the session and the answer are left alone otherwise.
+     *
+     * @throws PatientNotViewable
+     * @throws PatientTabLimitReached
+     */
+    private function open(int $pid): PatientTabSet
+    {
+        if (!($this->mayView)($pid)) {
+            throw new PatientNotViewable();
+        }
+        return $this->service->open($pid);
     }
 
     private function claimWindow(Request $request, SessionInterface $session): PatientTabSet

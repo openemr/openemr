@@ -236,6 +236,60 @@ class PatientTabsTest extends PantherTestCase
         }
     }
 
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testALinkBackToAnOpenPatientRestoresTheirEncounter(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+            $encounter = $this->toInt(QueryUtils::fetchSingleValue('SELECT COALESCE(MAX(encounter), 0) + 1 AS encounter FROM form_encounter', 'encounter'));
+            QueryUtils::sqlInsert('INSERT INTO form_encounter (pid, encounter, date) VALUES (?, ?, NOW())', [$first, $encounter]);
+
+            // The first patient, on their encounter.
+            $this->openPatient($first);
+            $this->client->executeScript(
+                'activeChartFrame().location.href = webroot_url + "/interface/patient_file/summary/demographics.php?" + new URLSearchParams({set_pid: arguments[0], set_encounterid: arguments[1], csrf_token_form: csrf_token_js});',
+                [$first, $encounter]
+            );
+            $this->client->wait(30)->until(fn(): bool => $this->sessionValue('encounter') === $encounter);
+
+            $this->openPatient($second);
+            $this->assertSame(0, $this->sessionValue('encounter'), 'The second patient starts with no encounter');
+
+            // A page of the second patient links back to the first (about 20 core pages do).
+            $this->client->executeScript(
+                'activeChartFrame().location.href = webroot_url + "/interface/patient_file/summary/demographics.php?" + new URLSearchParams({set_pid: arguments[0], csrf_token_form: csrf_token_js});',
+                [$first]
+            );
+            $this->client->wait(30)->until(fn(): bool => $this->sessionPid() === $first);
+
+            $this->assertSame($encounter, $this->sessionValue('encounter'), "The first patient's encounter should be back, so their open encounter pages still save");
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    /**
+     * A session value the rest of OpenEMR acts on: 'pid' or 'encounter' (0 when none).
+     */
+    private function sessionValue(string $key): int
+    {
+        $value = $this->client->executeAsyncScript(
+            <<<'JS_WRAP'
+            const done = arguments[arguments.length - 1];
+            const body = new URLSearchParams({mode: 'session_key', key: arguments[0]});
+            fetch(webroot_url + '/library/ajax/set_pt.php?csrf_token_form=' + encodeURIComponent(csrf_token_js), {method: 'POST', body: body})
+                .then((r) => r.text())
+                .then((text) => done(text === '' ? 0 : JSON.parse(text)), (e) => done(String(e)));
+            JS_WRAP,
+            [$key]
+        );
+        return $this->toInt($value);
+    }
+
     /**
      * The status of a request that reads the session's pid, sent from the window $frameExpression names.
      */
@@ -299,20 +353,12 @@ class PatientTabsTest extends PantherTestCase
     }
 
     /**
-     * The shown patient as the server has it.
+     * The session's pid: what the rest of OpenEMR acts on, not the tab list.
      */
     private function sessionPid(): ?int
     {
-        $pid = $this->client->executeAsyncScript(
-            <<<'JS'
-            const done = arguments[arguments.length - 1];
-            const body = new URLSearchParams({mode: 'patient_tabs', action: 'list'});
-            fetch(webroot_url + '/library/ajax/set_pt.php?csrf_token_form=' + encodeURIComponent(csrf_token_js), {method: 'POST', body: body})
-                .then((r) => r.json())
-                .then((b) => done((b.tabs.find((t) => t.id === b.active) || {pid: null}).pid), (e) => done(String(e)));
-            JS
-        );
-        return $pid === null ? null : $this->toInt($pid);
+        $pid = $this->sessionValue('pid');
+        return $pid === 0 ? null : $pid;
     }
 
     private function insertFixtureData(): void
@@ -399,6 +445,7 @@ class PatientTabsTest extends PantherTestCase
             }
             $this->maxOpenSaved = false;
         }
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pubpid = ?', [self::FIXTURE_MARKER]);
     }
 

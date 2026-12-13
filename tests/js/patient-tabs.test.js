@@ -23,7 +23,9 @@ const fs = require('fs');
 const path = require('path');
 const ko = require('knockout');
 
-const SCRIPT = fs.readFileSync(path.join(__dirname, '../../public/js/patient-tabs/patient-tabs.js'), 'utf8');
+// patient-tabs.js, and frame_proxies.js (left_nav, where a patient's pages report to the patient bar).
+const SCRIPT = fs.readFileSync(path.join(__dirname, '../../public/js/patient-tabs/patient-tabs.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(__dirname, '../../interface/main/tabs/js/frame_proxies.js'), 'utf8');
 
 // The limit dialog's templates, as in templates/interface/main/tabs/tabs_template.html.twig.
 const LIMIT_TEMPLATES = `
@@ -47,7 +49,7 @@ const PEOPLE = {
 const EXPORTS = [
     'activePatientTab', 'closePatientTab', 'findPatientTab', 'isPatientChartTabName', 'notePatientTabOfDialog',
     'notePatientTabRefusal', 'openPatientTab', 'patientTabClicked', 'patientTabIdForWindow', 'patientTabsFull',
-    'showPatientLimitIfFull',
+    'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav',
 ];
 let pt;
 
@@ -64,6 +66,9 @@ function answer() {
 
 function respond(data) {
     const pid = Number(data.pid);
+    if (server.fail === data.action) {
+        return [500, {}];
+    }
     switch (data.action) {
         case 'open': {
             const open = server.tabs.find((tab) => tab.pid === pid);
@@ -119,7 +124,7 @@ function patientTabs() {
 // The patient's dashboard has loaded: it replaced the patient bar's placeholder
 // (left_nav.setPatient() in the tabs page).
 function dashboardLoaded(pid) {
-    window.app_view_model.application_data.patient({ pid: () => pid, placeholder: false });
+    window.app_view_model.application_data.patient(new window.patient_data_view_model('Patient ' + pid, pid));
 }
 
 function flush() {
@@ -128,7 +133,7 @@ function flush() {
 
 beforeEach(() => {
     jest.useRealTimers();
-    server = { tabs: [], active: null, max: 2, nextId: 0 };
+    server = { tabs: [], active: null, max: 2, nextId: 0, fail: null, slow: false, inFlight: 0, mostInFlight: 0 };
     document.body.innerHTML = '<div id="attendantData"></div>';
     document.head.innerHTML = LIMIT_TEMPLATES;
     window.ko = ko;
@@ -149,7 +154,14 @@ beforeEach(() => {
     window.patient_data_view_model = function (pname, pid) {
         this.pname = () => pname;
         this.pid = () => pid;
+        this.encounterArray = ko.observableArray([]);
+        this.selectedEncounterID = ko.observable(null);
     };
+    window.encounter_data = function (id) {
+        this.id = id;
+    };
+    window.tabCloseByName = jest.fn();
+    window.visitHistoryTab = 'enc-list';
     // Opening a patient's dashboard in the "pat" tab, as navigateTab() would.
     window.navigateTab = jest.fn((url, name) => {
         const pid = Number(new URL(url, 'http://localhost').searchParams.get('set_pid'));
@@ -160,21 +172,34 @@ beforeEach(() => {
     window.activateTabByName = jest.fn();
     window.tabHasUnsavedChanges = (win) => win.somethingChanged === true;
     window.alert = jest.fn();
+    // The server answers at once, or (server.slow) on a later turn, counting requests in flight.
     window.$ = Object.assign(jest.fn(() => ({ modal: jest.fn() })), {
         ajax: jest.fn((options) => {
-            const [status, body] = respond(options.data);
-            const xhr = { status, responseJSON: body };
+            const callbacks = { done: [], fail: [] };
+            const answer = () => {
+                const [status, body] = respond(options.data);
+                const xhr = { status, responseJSON: body };
+                server.inFlight--;
+                if (status === 200) {
+                    callbacks.done.forEach((callback) => callback(body, 'success', xhr));
+                } else {
+                    callbacks.fail.forEach((callback) => callback(xhr));
+                }
+            };
+            server.inFlight++;
+            server.mostInFlight = Math.max(server.mostInFlight, server.inFlight);
+            if (server.slow) {
+                setTimeout(answer, 5);
+            } else {
+                queueMicrotask(answer);
+            }
             return {
                 done(callback) {
-                    if (status === 200) {
-                        callback(body, 'success', xhr);
-                    }
+                    callbacks.done.push(callback);
                     return this;
                 },
                 fail(callback) {
-                    if (status !== 200) {
-                        callback(xhr);
-                    }
+                    callbacks.fail.push(callback);
                     return this;
                 },
             };
@@ -378,5 +403,122 @@ describe('isPatientChartTabName', () => {
         ['fin', false],
     ])('%s is %s', (name, expected) => {
         expect(pt.isPatientChartTabName(name)).toBe(expected);
+    });
+});
+
+describe('requests run one at a time', () => {
+    test('quick clicks wait for each other, and the last one wins', async () => {
+        server.slow = true;
+        server.max = 3;
+        await Promise.all([pt.openPatientTab(10), pt.openPatientTab(20), pt.openPatientTab(30)]);
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+
+        expect(server.mostInFlight).toBe(1);
+        expect(server.active).toBe('tab1');
+        expect(pt.activePatientTab().id).toBe('tab1');
+    });
+});
+
+describe('a new patient tab opened on an encounter', () => {
+    test('opens the dashboard on that encounter', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+
+        await pt.openPatientTab(20, 77);
+
+        expect(window.navigateTab).toHaveBeenLastCalledWith(expect.stringContaining('set_encounterid=77'), 'pat', expect.any(Function));
+    });
+});
+
+describe('closing a patient', () => {
+    test('when the server did not close it, the patient and its pages stay', async () => {
+        await pt.openPatientTab(10);
+        server.fail = 'close';
+
+        const closed = await pt.closePatientTab(pt.findPatientTab('tab1'));
+
+        expect(closed).toBe(false);
+        expect(patientTabs().map((tab) => tab.pid())).toEqual([10]);
+        expect(tabs()().map((tab) => tab.owner())).toEqual(['tab1']);
+        expect(pt.activePatientTab().id).toBe('tab1');
+    });
+});
+
+describe('a hidden patient\'s page that finishes loading after the switch', () => {
+    test('reports its patient and encounters to its own tab, not the bar shown', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        await pt.openPatientTab(20);
+        dashboardLoaded(20);
+        const shown = window.app_view_model.application_data.patient();
+
+        // What Phil's dashboard script does as it finishes loading.
+        pt.left_nav.setPatient('Phil Belford', 10, 'P10', '', ' DOB: 1972-02-09', false);
+        pt.left_nav.setPatientEncounter([5], ['2026-12-01'], ['Office Visit']);
+        pt.left_nav.setEncounter('2026-12-01', 5, '');
+
+        expect(window.app_view_model.application_data.patient()).toBe(shown);
+        expect(shown.encounterArray()).toEqual([]);
+        const phil = pt.findPatientTab('tab1').patient;
+        expect(phil.pid()).toBe(10);
+        expect(phil.encounterArray().map((encounter) => encounter.id)).toEqual([5]);
+        expect(phil.selectedEncounterID()).toBe(5);
+    });
+
+    test('the patient shown still updates its own bar', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        const shown = window.app_view_model.application_data.patient();
+
+        pt.left_nav.setPatientEncounter([7], ['2026-12-02'], ['Office Visit']);
+
+        expect(shown.encounterArray().map((encounter) => encounter.id)).toEqual([7]);
+    });
+});
+
+describe('the keyboard', () => {
+    function drawTabs() {
+        document.body.insertAdjacentHTML('beforeend', '<div class="patient-tabs">'
+            + patientTabs().map(() => '<div class="patient-tab" tabindex="-1"></div>').join('') + '</div>');
+        return [...document.querySelectorAll('.patient-tabs .patient-tab')];
+    }
+
+    test('Tab reaches the shown patient; Enter or Space opens a patient', async () => {
+        await pt.openPatientTab(10);
+        await pt.openPatientTab(20);
+        expect(patientTabs().map((tab) => pt.patientTabFocusable(tab))).toEqual([false, true]);
+
+        expect(pt.patientTabKeydown(pt.findPatientTab('tab1'), { key: 'Enter' })).toBe(false);
+        await flush();
+        expect(pt.activePatientTab().id).toBe('tab1');
+
+        pt.patientTabKeydown(pt.findPatientTab('tab2'), { key: ' ' });
+        await flush();
+        expect(pt.activePatientTab().id).toBe('tab2');
+    });
+
+    test('the arrow keys, Home and End move between patients, wrapping around', async () => {
+        server.max = 3;
+        await pt.openPatientTab(10);
+        await pt.openPatientTab(20);
+        await pt.openPatientTab(30);
+        const elements = drawTabs();
+        const [first, second, third] = patientTabs();
+
+        pt.patientTabKeydown(first, { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(elements[1]);
+        pt.patientTabKeydown(first, { key: 'ArrowLeft' });
+        expect(document.activeElement).toBe(elements[2]);
+        pt.patientTabKeydown(third, { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(elements[0]);
+        pt.patientTabKeydown(second, { key: 'End' });
+        expect(document.activeElement).toBe(elements[2]);
+        pt.patientTabKeydown(second, { key: 'Home' });
+        expect(document.activeElement).toBe(elements[0]);
+    });
+
+    test('other keys are left alone', async () => {
+        await pt.openPatientTab(10);
+        expect(pt.patientTabKeydown(pt.findPatientTab('tab1'), { key: 'a' })).toBe(true);
     });
 });

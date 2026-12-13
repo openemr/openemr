@@ -103,38 +103,32 @@ class PatientSessionUtil
             error_log("Returned pid " . errorLogEscape($new_pid_int), 0);
         }
 
-        // The open patient tabs follow the main pid. Do this first: at the max
-        // the change is refused and the pid must stay as it is.
-        $limitReached = null;
+        $sessionPid = $session->get('pid', null);
+
+        // The open patient tabs follow the main pid. The tab list, the session's pid and
+        // that patient's encounter are written together, so a tab switch can't land between
+        // them. At the max the change is refused and nothing changes.
         try {
-            PatientTabService::forCurrentSite()->followMainPid($new_pid_int);
+            $tabs = PatientTabService::forCurrentSite()->followMainPid($new_pid_int);
         } catch (PatientTabLimitReached $limit) {
-            $limitReached = $limit->max;
+            $tabs = $limit->max;
         }
-        if ($limitReached !== null) {
-            PatientTabLimitResponse::create(CurrentRequest::get(), $limitReached, ServiceContainer::getTwig())->send();
+        if (is_int($tabs)) {
+            PatientTabLimitResponse::create(CurrentRequest::get(), $tabs, ServiceContainer::getTwig())->send();
             exit;
         }
 
-        // these will be used in below SessionUtil::setUnsetSession to modify applicable session variables
-        $sessionSetArray = [];
-        $sessionUnsetArray = [];
-
-        $sessionPid = $session->get('pid', null);
-        // Be careful not to clear the encounter unless the pid is really changing.
+        // A patient who already had a tab is back on the encounter that tab kept, so its
+        // open encounter pages still save; a newly opened patient starts with none.
         if ($sessionPid === null || $pid != $new_pid_int || $pid != $sessionPid) {
-            $encounter = 0;
-            $sessionSetArray['encounter'] = 0;
+            $active = $tabs->active();
+            $encounter = $active !== null && $active->pid === $new_pid_int ? $active->encounter : 0;
         }
 
         // unset therapy_group session when set session for patient
         if ($sessionPid !== null && ($sessionPid != 0) && $session->get('therapy_group') !== null) {
-            $sessionUnsetArray[] = 'therapy_group';
+            SessionUtil::setUnsetSession([], ['therapy_group']);
         }
-
-        // Set pid to the escaped pid and update the session variables
-        $sessionSetArray['pid'] = $new_pid_int;
-        SessionUtil::setUnsetSession($sessionSetArray, $sessionUnsetArray);
 
         $pid = $new_pid_int;
         EventAuditLogger::getInstance()->newEvent("view", $session->get("authUser"), $session->get("authProvider"), 1, '', $pid);

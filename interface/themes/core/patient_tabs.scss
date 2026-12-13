@@ -61,6 +61,19 @@ $patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
   font-weight: 600;
 }
 
+// Keyboard focus on a patient tab.
+.patient-tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+// The close control is a button that looks like the other tab icons.
+.patient-tab-close {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
 // .tabSpan .fa (the tab styles) greys tab icons; these keep their colour.
 .tabSpan.patient-tab .patient-tab-similar {
   color: $patient-tab-similar-color;

@@ -14,7 +14,7 @@
 {# The lock screen of a window that is not the one in use (window-lock.js). #}
 <template id="oe-window-lock-template">
     <div id="oe-window-lock" role="alertdialog" aria-modal="true">
-        <p class="h4 mb-3 oe-window-lock-message" data-already-open="{{ 'OpenEMR is already open in another window.'|xla }}" data-taken-over="{{ 'OpenEMR is now in use in another window.'|xla }}"></p>
+        <p class="h4 mb-3 oe-window-lock-message" data-already-open="{{ 'OpenEMR is already open in another window.'|xla }}" data-taken-over="{{ 'OpenEMR is now in use in another window.'|xla }}" data-claim-failed="{{ 'OpenEMR could not start in this window. Try again.'|xla }}"></p>
         <p>{{ 'Only one OpenEMR window can be used at a time, so two patients are never shown side by side.'|xlt }}</p>
         <button type="button" class="btn btn-primary">{{ 'Use OpenEMR in this window'|xlt }}</button>
     </div>
@@ -60,8 +60,9 @@
         <span class="tabSpan tabsNoHover patient-tabs-empty">{{ 'No patient open'|xlt }}</span>
         <!-- /ko -->
         <!-- ko foreach: patientTabs -->
-        <div class="tabSpan patient-tab" role="tab"
-             data-bind="click: patientTabClicked, class: markerClass, css: {'patient-tab-active': isActive(), tabsNoHover: !isActive()}, attr: {'aria-selected': isActive() ? 'true' : 'false', title: label() + ' ' + dob()}">
+        {# Keyboard: Tab reaches the shown patient, the arrow keys (Home, End) move between patients, Enter or Space opens one. #}
+        <div class="tabSpan patient-tab" role="tab" aria-controls="mainFrames_div"
+             data-bind="click: patientTabClicked, event: {keydown: patientTabKeydown}, class: markerClass, css: {'patient-tab-active': isActive(), tabsNoHover: !isActive()}, attr: {'aria-selected': isActive() ? 'true' : 'false', tabindex: patientTabFocusable($data) ? '0' : '-1', title: label() + ' ' + dob()}">
             <span class="patient-tab-marker mr-1" aria-hidden="true" data-bind="text: marker"></span>
             <span class="tabTitle pr-1" data-bind="text: label"></span>
             <!-- ko if: similarName -->
@@ -73,7 +74,7 @@
             <!-- ko if: unsaved -->
             <span class="fa fa-fw fa-xs fa-pen" title="{{ 'Unsaved changes'|xla }}" aria-label="{{ 'Unsaved changes'|xla }}"></span>
             <!-- /ko -->
-            <span class="fa fa-fw fa-xs fa-times" title="{{ 'Close this patient'|xla }}" data-bind="click: closePatientTab, clickBubble: false"></span>
+            <button type="button" class="patient-tab-close fa fa-fw fa-xs fa-times" title="{{ 'Close this patient'|xla }}" aria-label="{{ 'Close this patient'|xla }}" data-bind="click: closePatientTab, clickBubble: false, event: {keydown: function () { return true; }}, keydownBubble: false"></button>
         </div>
         <!-- /ko -->
     </div>

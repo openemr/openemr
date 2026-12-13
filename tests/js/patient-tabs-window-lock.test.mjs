@@ -1,4 +1,8 @@
 /**
+ * @jest-environment jsdom
+ */
+
+/**
  * The handshake that keeps one OpenEMR window per login
  * (public/js/patient-tabs/window-lock.js).
  *
@@ -12,13 +16,13 @@
  */
 
 import { jest } from '@jest/globals';
-import { createWindowLock } from '../../public/js/patient-tabs/window-lock.js';
+import { createWindowLock, showLockScreen } from '../../public/js/patient-tabs/window-lock.js';
 
-function windowLock(id = 'me') {
+function windowLock(id = 'me', claimed = true) {
     const sent = [];
     const locks = [];
     const states = [];
-    const claim = jest.fn(() => Promise.resolve());
+    const claim = jest.fn(() => Promise.resolve(claimed));
     let timer = null;
     const handshake = createWindowLock({
         id,
@@ -81,6 +85,45 @@ test('taking over claims the window, then tells the others', async () => {
     expect(w.sent).toEqual([{ type: 'took_over', from: 'me' }]);
 });
 
+test('a window that cannot tell the server it is in use locks with a retry instead of carrying on', async () => {
+    const w = windowLock('me', false);
+    w.start();
+    w.waitEnds();
+    await Promise.resolve();
+    expect(w.handshake.state).toBe('locked');
+    expect(w.locks).toEqual(['claim-failed']);
+});
+
+test('a failed take-over does not tell the other windows', async () => {
+    const w = windowLock('me', false);
+    w.handshake.receive({ type: 'here', from: 'other' });
+    expect(await w.handshake.takeOver()).toBe(false);
+    expect(w.sent).toEqual([]);
+});
+
+test('a window the server says is not in use locks, once', async () => {
+    const w = windowLock();
+    await w.handshake.claimHere();
+    w.handshake.notInUse();
+    w.handshake.notInUse();
+    expect(w.handshake.state).toBe('locked');
+    expect(w.locks).toEqual(['taken-over']);
+});
+
+test('two windows started together: the one the server refuses locks', async () => {
+    const first = windowLock('first');
+    const second = windowLock('second');
+    first.start();
+    second.start();
+    first.waitEnds();
+    second.waitEnds();
+    await Promise.resolve();
+    // Both claimed; the server keeps the later claim and refuses the other's requests.
+    first.handshake.notInUse();
+    expect(first.handshake.state).toBe('locked');
+    expect(second.handshake.state).toBe('active');
+});
+
 test('a locked or pending window does not answer, and a window ignores its own messages', () => {
     const w = windowLock();
     w.handshake.receive({ type: 'hello', from: 'other' });
@@ -88,4 +131,45 @@ test('a locked or pending window does not answer, and a window ignores its own m
     w.handshake.receive(null);
     expect(w.sent).toEqual([]);
     expect(w.handshake.state).toBe('pending');
+});
+
+describe('the lock screen', () => {
+    function page() {
+        const doc = document;
+        doc.body.innerHTML = `<div id="app"><button id="behind">Behind</button></div>
+            <template id="oe-window-lock-template"><div id="oe-window-lock">
+                <p class="oe-window-lock-message" data-already-open="Already open." data-taken-over="In use elsewhere." data-claim-failed="Could not start."></p>
+                <button type="button">Use OpenEMR here</button>
+            </div></template>`;
+        return doc;
+    }
+
+    test.each([
+        ['already-open', 'Already open.'],
+        ['taken-over', 'In use elsewhere.'],
+        ['claim-failed', 'Could not start.'],
+    ])('says why for %s', (reason, text) => {
+        const doc = page();
+        showLockScreen(reason, () => {}, doc);
+        expect(doc.querySelector('.oe-window-lock-message').textContent).toBe(text);
+    });
+
+    test('takes focus and makes the page behind it inert', () => {
+        const doc = page();
+        showLockScreen('taken-over', () => {}, doc);
+        const screen = doc.getElementById('oe-window-lock');
+        expect(doc.activeElement).toBe(screen.querySelector('button'));
+        expect(doc.getElementById('app').inert).toBe(true);
+        expect(screen.inert).toBe(false);
+    });
+
+    test('its button takes over', () => {
+        const doc = page();
+        const takeOver = jest.fn();
+        showLockScreen('already-open', takeOver, doc);
+        showLockScreen('taken-over', takeOver, doc);
+        doc.querySelector('#oe-window-lock button').click();
+        expect(takeOver).toHaveBeenCalledTimes(1);
+        expect(doc.querySelectorAll('#oe-window-lock')).toHaveLength(1);
+    });
 });

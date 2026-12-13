@@ -114,6 +114,70 @@ function activePatientTab()
     return findPatientTab(app_view_model.application_data.activePatientTabId());
 }
 
+/**
+ * The patient tab the keyboard reaches with Tab: the shown patient's, or the
+ * first when none is shown. The others are reached with the arrow keys.
+ */
+function patientTabFocusable(patientTab)
+{
+    const tabs = app_view_model.application_data.patientTabs();
+    const shown = activePatientTab();
+    return shown ? shown === patientTab : tabs[0] === patientTab;
+}
+
+/**
+ * Keys on a patient tab: Enter or Space opens it; the arrow keys, Home and End
+ * move between patient tabs. Other keys do what they normally do.
+ */
+function patientTabKeydown(patientTab, event)
+{
+    const tabs = app_view_model.application_data.patientTabs();
+    const index = tabs.indexOf(patientTab);
+    let next = null;
+    switch (event.key) {
+        case 'Enter':
+        case ' ':
+            patientTabClicked(patientTab);
+            return false;
+        case 'ArrowRight':
+            next = tabs[(index + 1) % tabs.length];
+            break;
+        case 'ArrowLeft':
+            next = tabs[(index - 1 + tabs.length) % tabs.length];
+            break;
+        case 'Home':
+            next = tabs[0];
+            break;
+        case 'End':
+            next = tabs[tabs.length - 1];
+            break;
+        default:
+            return true;
+    }
+    const elements = document.querySelectorAll('.patient-tabs .patient-tab');
+    const element = elements[tabs.indexOf(next)];
+    if (element) {
+        element.focus();
+    }
+    return false;
+}
+
+/**
+ * The tab of an open patient who is not the one shown, or null. A page of a
+ * hidden patient that finished loading after the user switched away reports
+ * its patient to the patient bar (left_nav.setPatient() in frame_proxies.js);
+ * that must go to its own tab, not to the bar of the patient shown.
+ */
+function hiddenPatientTabOf(pid)
+{
+    const shown = activePatientTab();
+    const wanted = parseInt(pid, 10);
+    if (shown === null || shown.pid() === wanted) {
+        return null;
+    }
+    return app_view_model.application_data.patientTabs().find((tab) => tab.pid() === wanted) || null;
+}
+
 // Dialog frame name -> the patient tab of the page that opened the dialog
 // (null for a page with no patient). See notePatientTabOfDialog().
 const dialogPatientTabs = new Map();
@@ -328,7 +392,7 @@ function notePatientTabRefusal(patientTabId)
  * Show patientTab's chart in place of the one shown now. The server has
  * already made it the active patient.
  */
-function showPatientTab(patientTab)
+function showPatientTab(patientTab, encounter = 0)
 {
     const previous = activePatientTab();
     if (previous === patientTab) {
@@ -354,8 +418,9 @@ function showPatientTab(patientTab)
 
     const shown = patientTab.lastShownTabName || 'pat';
     if (chartTabsOf(patientTab.id).length === 0 || patientTab.patient === null || patientTab.patient.placeholder) {
-        // Nothing of this patient's chart is open yet: open the dashboard.
-        openPatientDashboard(patientTab.pid(), 0);
+        // Nothing of this patient's chart is open yet: open the dashboard (on the
+        // encounter asked for, as from the Flow Board).
+        openPatientDashboard(patientTab.pid(), encounter);
     } else {
         activateTabByName(shown, true);
         // Already loaded: the bar is complete once Knockout redraws it.
@@ -432,7 +497,24 @@ function flashPatientBar()
  * link (frame_proxies.js). At the most patients allowed, the user is told to
  * close one first.
  */
-async function openPatientTab(pid, encounter = 0)
+// Opening, switching to and closing patients run one at a time, each through
+// its own update of the tab row, so two quick clicks can't leave the patient
+// shown different from the session's.
+let patientTabsQueue = Promise.resolve();
+
+function oneAtATime(work)
+{
+    const run = patientTabsQueue.then(work, work);
+    patientTabsQueue = run.catch(() => undefined);
+    return run;
+}
+
+function openPatientTab(pid, encounter = 0)
+{
+    return oneAtATime(() => openPatientTabNow(pid, encounter));
+}
+
+async function openPatientTabNow(pid, encounter)
 {
     pid = parseInt(pid, 10);
     encounter = parseInt(encounter, 10) || 0;
@@ -457,7 +539,7 @@ async function openPatientTab(pid, encounter = 0)
         return;
     }
     const isNew = chartTabsOf(patientTab.id).length === 0;
-    showPatientTab(patientTab);
+    showPatientTab(patientTab, encounter);
     if (!isNew && encounter > 0) {
         openPatientDashboard(pid, encounter);
     }
@@ -531,7 +613,12 @@ function fillPatientLimitModal(modal)
     }
 }
 
-async function patientTabClicked(patientTab)
+function patientTabClicked(patientTab)
+{
+    return oneAtATime(() => patientTabClickedNow(patientTab));
+}
+
+async function patientTabClickedNow(patientTab)
 {
     if (patientTab.isActive()) {
         return;
@@ -545,17 +632,28 @@ async function patientTabClicked(patientTab)
     showPatientTab(patientTab);
 }
 
-async function closePatientTab(patientTab, evt)
+function closePatientTab(patientTab, evt)
 {
     if (evt) {
         evt.stopPropagation();
     }
+    return oneAtATime(() => closePatientTabNow(patientTab));
+}
+
+async function closePatientTabNow(patientTab)
+{
     const dirty = chartTabsOf(patientTab.id).some((tab) => tabHasUnsavedChanges(tab.window));
     if (dirty && !top.timed_out && !confirm(xl('You have unsaved changes. Do you want to proceed without saving?'))) {
         return false;
     }
     const wasActive = patientTab.isActive();
     const answer = await patientTabsRequest('close', {tab: patientTab.id});
+    // Not closed on the server (a 404 means it was already closed there): keep the
+    // patient's pages so the user can try again.
+    if (answer.status !== 200 && answer.status !== 404) {
+        syncPatientTabs(answer.body);
+        return false;
+    }
     closeChartTabsOf(patientTab.id);
     if (wasActive) {
         app_view_model.application_data.activePatientTabId(null);
