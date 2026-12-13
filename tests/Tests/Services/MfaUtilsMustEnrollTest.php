@@ -13,8 +13,8 @@
  *   3. force_mfa off                    -> never, whatever the user has.
  *
  * DB-backed because MfaUtils loads the user's registrations from
- * login_mfa_registrations in its constructor. Admin's real rows are
- * snapshotted and restored so a developer's own MFA setup survives the run.
+ * login_mfa_registrations in its constructor. Each test uses a users row of
+ * its own, so a run that stops early never touches a real user's factors.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -29,19 +29,14 @@ namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
 
 class MfaUtilsMustEnrollTest extends TestCase
 {
-    private ?int $adminUserId = null;
-    /**
-     * Admin's login_mfa_registrations rows as they were before the test, so
-     * tearDown can put back a real second factor the test deleted.
-     *
-     * @var list<array<string, mixed>>|null
-     */
-    private ?array $originalMfaRows = null;
+    private int $userId = 0;
     private bool $originalHttpHostWasSet = false;
     private ?string $originalHttpHost = null;
 
@@ -56,40 +51,35 @@ class MfaUtilsMustEnrollTest extends TestCase
             $_SERVER['HTTP_HOST'] = 'localhost';
         }
 
-        $row = QueryUtils::querySingleRow("SELECT id FROM users WHERE username = 'admin' AND active = 1");
-        $id = $row['id'] ?? null;
-        if (!is_numeric($id) || (int) $id === 0) {
-            $this->markTestSkipped('admin user not present in this test environment');
-        }
-        $this->adminUserId = (int) $id;
-
-        /** @var list<array<string, mixed>> $rows */
-        $rows = QueryUtils::fetchRecords(
-            "SELECT user_id, name, method, var1, var2, last_challenge, last_used_step "
-                . "FROM login_mfa_registrations WHERE user_id = ?",
-            [$this->adminUserId]
+        $uuid = Uuid::uuid4()->toString();
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO `users` (`uuid`, `username`, `fname`, `lname`, `active`, `authorized`) "
+                . "VALUES (?, ?, 'MfaUtilsMustEnrollTest', 'Fixture', 1, 0)",
+            [UuidRegistry::uuidToBytes($uuid), 'mfa-enroll-fixture-' . $uuid]
         );
-        $this->originalMfaRows = $rows;
+        $row = QueryUtils::querySingleRow(
+            "SELECT `id` FROM `users` WHERE `uuid` = ?",
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
+        $id = is_array($row) && is_numeric($row['id'] ?? null) ? (int) $row['id'] : 0;
+        if ($id === 0) {
+            $this->fail('test user was not inserted');
+        }
+        $this->userId = $id;
     }
 
     protected function tearDown(): void
     {
-        if ($this->adminUserId !== null && $this->originalMfaRows !== null) {
+        if ($this->userId !== 0) {
             QueryUtils::sqlStatementThrowException(
                 "DELETE FROM login_mfa_registrations WHERE user_id = ?",
-                [$this->adminUserId]
+                [$this->userId]
             );
-            foreach ($this->originalMfaRows as $r) {
-                QueryUtils::sqlStatementThrowException(
-                    "INSERT INTO login_mfa_registrations "
-                        . "(user_id, name, method, var1, var2, last_challenge, last_used_step) "
-                        . "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    [
-                        $r['user_id'], $r['name'], $r['method'], $r['var1'], $r['var2'],
-                        $r['last_challenge'], $r['last_used_step'],
-                    ]
-                );
-            }
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM `users` WHERE `id` = ?",
+                [$this->userId],
+                noLog: true
+            );
         }
         if ($this->originalHttpHostWasSet) {
             $_SERVER['HTTP_HOST'] = $this->originalHttpHost;
@@ -102,9 +92,8 @@ class MfaUtilsMustEnrollTest extends TestCase
     #[Test]
     public function unenrolledUserMustEnrollOnlyWhenForced(): void
     {
-        $this->clearMfa();
-        $mfa = new MfaUtils($this->adminUserId);
-        $this->assertFalse($mfa->isMfaRequired(), 'test setup: admin should have no factor');
+        $mfa = new MfaUtils($this->userId);
+        $this->assertFalse($mfa->isMfaRequired(), 'test setup: the user should have no factor');
         $this->assertTrue($mfa->mustEnrollMfa(true), 'force on + no factor must send the user to enrollment');
         $this->assertFalse($mfa->mustEnrollMfa(false), 'force off never forces enrollment');
     }
@@ -112,10 +101,9 @@ class MfaUtilsMustEnrollTest extends TestCase
     #[Test]
     public function totpEnrolledUserNeedNotEnroll(): void
     {
-        $this->clearMfa();
         $this->insertRegistration('TOTP', 'test-totp', 'encrypted-secret-placeholder');
-        $mfa = new MfaUtils($this->adminUserId);
-        $this->assertTrue($mfa->isMfaRequired(), 'test setup: admin should be enrolled');
+        $mfa = new MfaUtils($this->userId);
+        $this->assertTrue($mfa->isMfaRequired(), 'test setup: the user should be enrolled');
         $this->assertFalse($mfa->mustEnrollMfa(true), 'a user with TOTP is challenged, not re-enrolled');
         $this->assertFalse($mfa->mustEnrollMfa(false));
     }
@@ -124,19 +112,10 @@ class MfaUtilsMustEnrollTest extends TestCase
     public function u2fEnrolledUserNeedNotEnroll(): void
     {
         // A non-TOTP factor still counts as enrolled, so force_mfa leaves them alone.
-        $this->clearMfa();
         $this->insertRegistration('U2F', 'test-u2f', '{"keyHandle":"test-key-handle"}');
-        $mfa = new MfaUtils($this->adminUserId);
+        $mfa = new MfaUtils($this->userId);
         $this->assertTrue($mfa->isMfaRequired(), 'test setup: U2F counts as enrolled');
         $this->assertFalse($mfa->mustEnrollMfa(true), 'force on + U2F need not enroll a second factor');
-    }
-
-    private function clearMfa(): void
-    {
-        QueryUtils::sqlStatementThrowException(
-            "DELETE FROM login_mfa_registrations WHERE user_id = ?",
-            [$this->adminUserId]
-        );
     }
 
     private function insertRegistration(string $method, string $name, string $var1): void
@@ -144,7 +123,7 @@ class MfaUtilsMustEnrollTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO login_mfa_registrations (user_id, name, method, var1, var2, last_challenge, last_used_step) "
                 . "VALUES (?, ?, ?, ?, '', NULL, NULL)",
-            [$this->adminUserId, $name, $method, $var1]
+            [$this->userId, $name, $method, $var1]
         );
     }
 }
