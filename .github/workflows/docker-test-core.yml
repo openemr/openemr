@@ -136,6 +136,41 @@ jobs:
         is_production_docker: ${{ inputs.is_production_docker }}
         # Empty for every image but a binary one pinned before 8.5.0.
         services_exclude_filter: ${{ steps.binary-skip.outputs.filter }}
+    - name: Check the shipped release image leaves out the export-ignored files
+      # The tests above run in the `test` (or `kcov`) stage, which adds
+      # tests/, tools/ and the phpunit configs back. The published image is
+      # the last stage, `final`, and must carry only what `git archive`
+      # exports, like the release tarball. The build reuses the cached
+      # layers from the compose build above.
+      #
+      # This file is byte-identical on every branch, but each rel branch
+      # publishes from its own docker/release/Dockerfile. A branch whose
+      # Dockerfile has no `test` stage still ships its tests, so it skips
+      # the check until the change is backported there.
+      if: ${{ matrix.docker_dir == 'release' }}
+      run: |
+        if ! grep -q '^FROM production AS test$' docker/release/Dockerfile; then
+          echo "::notice::docker/release/Dockerfile has no test stage on this branch, so its image still ships the test files; skipping the check"
+          exit 0
+        fi
+        docker build --target final --tag openemr-release-final docker/release
+        docker run --rm --entrypoint sh openemr-release-final -c '
+          cd /var/www/localhost/htdocs/openemr || exit 1
+          status=0
+          for path in version.php interface library src vendor public; do
+            if [ ! -e "$path" ]; then
+              echo "::error::The final image is missing $path"
+              status=1
+            fi
+          done
+          for path in tests tools ci .github .phpstan phpunit.xml phpunit-isolated.xml phpunit.integration.xml rector.php AGENTS.md; do
+            if [ -e "$path" ]; then
+              echo "::error::The final image ships $path, which .gitattributes marks export-ignore"
+              status=1
+            fi
+          done
+          exit "$status"
+        '
 
   development-test:
     name: "Development Docker Alpine-${{ inputs.alpine_version }} (PHP ${{ matrix.php_version }}, ${{ matrix.mode }})"
