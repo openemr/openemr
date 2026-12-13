@@ -211,6 +211,11 @@ jobs:
       # checkout's version.php value instead of the label — otherwise
       # they can never pass. See openemr/openemr#13753.
       expected_version: ${{ steps.decide.outputs.expected_version }}
+      # false only on rel-820 (8.2.x) when from_version auto-derives to
+      # 8.0.0, which has no GitHub Release tarball; drops the upgrade
+      # and wizard-upgrade cells. See emit_run_upgrade in
+      # detect-acceptance-mode.sh and openemr/openemr#15930.
+      run_upgrade: ${{ steps.decide.outputs.run_upgrade }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -374,10 +379,12 @@ jobs:
         #     fresh-install × [tar, zip] + wizard-install × [tar, zip] = 4
         #   expanded (dispatch, build_locally, or workflow_call gate):
         #     above 4 + upgrade × [tar, zip] + wizard-upgrade × [tar, zip] = 8
+        #     unless detect-mode says run_upgrade=false (rel-820 only,
+        #     openemr/openemr#15930), which keeps the default 4
         # All 4 scenarios now cover both formats (Phase 3.6 slice 2 added
         # upgrade-package.sh --to-local-zip alongside boot-package.sh's
         # --local-zip).
-        include: ${{ (github.event_name == 'workflow_dispatch' || inputs.caller_tarball_artifact != '' || inputs.caller_zip_artifact != '' || needs.detect-mode.outputs.build_locally == 'true') && fromJson('[{"scenario":"fresh-install","format":"tar"},{"scenario":"fresh-install","format":"zip"},{"scenario":"wizard-install","format":"tar"},{"scenario":"wizard-install","format":"zip"},{"scenario":"upgrade","format":"tar"},{"scenario":"upgrade","format":"zip"},{"scenario":"wizard-upgrade","format":"tar"},{"scenario":"wizard-upgrade","format":"zip"}]') || fromJson('[{"scenario":"fresh-install","format":"tar"},{"scenario":"fresh-install","format":"zip"},{"scenario":"wizard-install","format":"tar"},{"scenario":"wizard-install","format":"zip"}]') }}
+        include: ${{ (github.event_name == 'workflow_dispatch' || inputs.caller_tarball_artifact != '' || inputs.caller_zip_artifact != '' || needs.detect-mode.outputs.build_locally == 'true') && needs.detect-mode.outputs.run_upgrade != 'false' && fromJson('[{"scenario":"fresh-install","format":"tar"},{"scenario":"fresh-install","format":"zip"},{"scenario":"wizard-install","format":"tar"},{"scenario":"wizard-install","format":"zip"},{"scenario":"upgrade","format":"tar"},{"scenario":"upgrade","format":"zip"},{"scenario":"wizard-upgrade","format":"tar"},{"scenario":"wizard-upgrade","format":"zip"}]') || fromJson('[{"scenario":"fresh-install","format":"tar"},{"scenario":"fresh-install","format":"zip"},{"scenario":"wizard-install","format":"tar"},{"scenario":"wizard-install","format":"zip"}]') }}
     env:
       # detect-mode's from_version output already honors the operator
       # override (inputs.from_version), else derives from the checkout's
