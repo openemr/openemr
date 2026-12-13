@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,6 +17,17 @@ use PHPUnit\Framework\TestCase;
 
 final class MessageWidgetBodyTest extends TestCase
 {
+    public function testMissingBodyDisplaysNoText(): void
+    {
+        self::assertSame('', MessageWidgetBody::withoutHeaders(null, 'staff.a'));
+    }
+
+    public function testMissingSenderPreservesAnUnverifiedHeader(): void
+    {
+        $body = '2026-02-08 09:15 (staff.a) Call back';
+        self::assertSame($body, MessageWidgetBody::withoutHeaders($body, null));
+    }
+
     public function testUnassignedMessageHasOnlyASender(): void
     {
         self::assertSame('Call back', MessageWidgetBody::withoutHeaders('2026-02-08 09:15 (staff.a+1) Call back', 'staff.a+1'));

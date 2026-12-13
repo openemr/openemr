@@ -79,13 +79,14 @@ if (isset($_GET['docUpdateId'])) {
             foreach ($result as $iter) {
                 $has_note = 1;
 
-                $sender = $iter['user'];
-                $body = MessageWidgetBody::withoutHeaders($iter['body'], $sender);
+                $sender = is_string($iter['user']) ? $iter['user'] : null;
+                $body = is_string($iter['body']) ? $iter['body'] : null;
+                $body = MessageWidgetBody::withoutHeaders($body, $sender);
                 $body = preg_replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', $body);
                 echo " <tr class='text' id='" . attr($iter['id']) . "'>\n";
 
                 // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
-                echo "<td class='text'>" . text($sender) . "</td>\n";
+                echo "<td class='text'>" . text($sender ?? '') . "</td>\n";
                 echo "<td class='text'>" . text($iter['assigned_to']) . "</td>\n";
                 echo "<td class='text'>" . text(DateFormatterUtils::oeFormatDateTime(date('Y-m-d H:i', strtotime((string) $iter['date'])))) . "</td>\n";
                 echo "  <td class='text'><b>";

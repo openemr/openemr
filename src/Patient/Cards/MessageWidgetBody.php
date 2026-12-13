@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,9 +14,9 @@ namespace OpenEMR\Patient\Cards;
 
 final class MessageWidgetBody
 {
-    public static function withoutHeaders(mixed $body, mixed $sender): string
+    public static function withoutHeaders(?string $body, ?string $sender): string
     {
-        if (!is_string($body)) {
+        if ($body === null) {
             return '';
         }
 
@@ -26,7 +24,7 @@ final class MessageWidgetBody
         $header = '^' . $timestamp . ' \([^()\r\n]+ to [^()\r\n]+\) ';
         // Only the initial header can be identified by the note's author alone.
         // Later lines with the same date and author may be part of the message.
-        if (is_string($sender) && $sender !== '') {
+        if ($sender !== null && $sender !== '') {
             $header .= '|\A' . $timestamp . ' \(' . preg_quote($sender, '/') . '\) ';
         }
 
