@@ -68,7 +68,7 @@
                 <div class="input-group">
                     <input type="text" class="form-control" id="task-patient-name" readonly
                         value="{{ canPatientTasks and patientName is not null ? patientName|attr : '' }}"
-                        placeholder="{{ canOfficeTasks ? 'None: office work'|xla : (access.findsPatients ? 'Choose a patient'|xla : 'Add it from the patient\'s dashboard'|xla) }}" />
+                        placeholder="{{ canOfficeTasks ? 'None: office work'|xla : (access.findsPatients ? 'Choose a patient'|xla : 'Choosing a patient needs the Demographics permission'|xla) }}" />
                     {% if canPatientTasks %}
                         <div class="input-group-append">
                             {# The patient finder searches demographics; without that permission, a task is for the patient the list was opened for. #}
