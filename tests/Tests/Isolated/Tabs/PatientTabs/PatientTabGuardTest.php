@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
 class PatientTabGuardTest extends TestCase
@@ -51,7 +53,7 @@ class PatientTabGuardTest extends TestCase
     {
         $tabs = PatientTabSet::empty()->open(10, 'a', 1, 4)->open(20, 'b', 2, 4);
 
-        $refusal = (new PatientTabGuard())->check($request, $tabs, 'w1', 'other tab', 'other window');
+        $refusal = self::guard()->check($request, $tabs, 'w1', 'other tab', 'other window');
 
         self::assertSame($expectedStatus, $refusal?->getStatusCode());
     }
@@ -60,7 +62,48 @@ class PatientTabGuardTest extends TestCase
     {
         $request = Request::create('/x', 'POST', ['oe_window' => 'w2']);
 
-        self::assertNull((new PatientTabGuard())->check($request, PatientTabSet::empty(), null, 'tab', 'window'));
+        self::assertNull(self::guard()->check($request, PatientTabSet::empty(), null, 'tab', 'window'));
+    }
+
+    private static function guard(): PatientTabGuard
+    {
+        return new PatientTabGuard(new Environment(new ArrayLoader([
+            'patient_tabs/not_saved.html.twig' => 'not saved {{ patientTab }}',
+        ])));
+    }
+
+    public function testATabRefusalNamesTheTab(): void
+    {
+        $request = Request::create('/x', 'POST', server: ['HTTP_X_OPENEMR_PATIENT_TAB' => 'a']);
+        $tabs = PatientTabSet::empty()->open(10, 'a', 1, 4)->open(20, 'b', 2, 4);
+
+        $refusal = self::guard()->check($request, $tabs, null, 'other tab', 'other window');
+
+        self::assertSame('a', $refusal?->headers->get(PatientTabGuard::REFUSED_TAB_HEADER));
+    }
+
+    public function testARefusedFormPostGetsTheNotSavedPage(): void
+    {
+        $request = Request::create('/x', 'POST', ['oe_patient_tab' => 'a']);
+        $tabs = PatientTabSet::empty()->open(10, 'a', 1, 4)->open(20, 'b', 2, 4);
+
+        $refusal = self::guard()->check($request, $tabs, null, 'other tab', 'other window');
+
+        self::assertNotNull($refusal);
+        self::assertSame(409, $refusal->getStatusCode());
+        self::assertSame('not saved a', $refusal->getContent());
+        self::assertSame('a', $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER));
+        self::assertStringStartsWith('text/html', (string) $refusal->headers->get('Content-Type'));
+    }
+
+    public function testAWindowRefusalNamesNoTab(): void
+    {
+        $request = Request::create('/x', 'POST', server: ['HTTP_X_OPENEMR_WINDOW' => 'w2']);
+
+        $refusal = self::guard()->check($request, PatientTabSet::empty(), 'w1', 'other tab', 'other window');
+
+        self::assertNotNull($refusal);
+        self::assertFalse($refusal->headers->has(PatientTabGuard::REFUSED_TAB_HEADER));
     }
 
     public function testAjaxRefusalIsJson(): void
@@ -68,7 +111,7 @@ class PatientTabGuardTest extends TestCase
         $request = Request::create('/x', 'POST', server: ['HTTP_X_OPENEMR_PATIENT_TAB' => 'a']);
         $tabs = PatientTabSet::empty()->open(10, 'a', 1, 4)->open(20, 'b', 2, 4);
 
-        $refusal = (new PatientTabGuard())->check($request, $tabs, null, 'other tab', 'other window');
+        $refusal = self::guard()->check($request, $tabs, null, 'other tab', 'other window');
 
         self::assertNotNull($refusal);
         self::assertSame(

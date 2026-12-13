@@ -10,7 +10,10 @@
  * session's main pid is the active tab's patient, so a request from any other
  * tab — a hidden tab's autosave, a save still under way when the user switched
  * — or from a locked window would act on the wrong patient. It is refused with
- * a 409 instead.
+ * a 409 instead. A refusal for a patient tab names that tab in the
+ * X-OpenEMR-Patient-Tab-Refused header, so the main window can mark it "not
+ * saved"; a refused page load (a form post in a hidden frame) gets a short
+ * "not saved" page.
  *
  * A request that names nothing is let through. That keeps pages that do not
  * yet name their tab working; see docs/multi-patient-tabs.md.
@@ -29,6 +32,7 @@ namespace OpenEMR\Tabs\PatientTabs;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Twig\Environment;
 
 final readonly class PatientTabGuard
 {
@@ -38,6 +42,12 @@ final readonly class PatientTabGuard
     public const WINDOW_FIELD = 'oe_window';
     /** Sent by the window taking over; its own window ID is not the one in use yet. */
     public const WINDOW_CLAIM_HEADER = 'X-OpenEMR-Window-Claim';
+    /** On a refusal for a patient tab that is not active: that tab's ID. */
+    public const REFUSED_TAB_HEADER = 'X-OpenEMR-Patient-Tab-Refused';
+
+    public function __construct(private Environment $twig)
+    {
+    }
 
     /**
      * The response that refuses the request, or null to let it through.
@@ -63,10 +73,15 @@ final readonly class PatientTabGuard
             return self::refuse($request, 'window_not_in_use', $otherWindowMessage);
         }
         $tab = self::named($request, self::TAB_HEADER, self::TAB_FIELD);
-        if ($tab !== null && $tab !== $tabs->activeId) {
-            return self::refuse($request, 'patient_tab_inactive', $otherTabMessage);
+        if ($tab === null || $tab === $tabs->activeId) {
+            return null;
         }
-        return null;
+        $headers = [self::REFUSED_TAB_HEADER => $tab];
+        if (self::isScriptRequest($request)) {
+            return new JsonResponse(['error' => 'patient_tab_inactive', 'message' => $otherTabMessage], Response::HTTP_CONFLICT, $headers);
+        }
+        $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => $tab]);
+        return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
     private static function named(Request $request, string $header, string $field): ?string
@@ -83,9 +98,18 @@ final readonly class PatientTabGuard
         return is_string($fromQuery) && $fromQuery !== '' ? $fromQuery : null;
     }
 
+    /**
+     * Requests from script name their tab in a header; page loads (form posts)
+     * name it in a field.
+     */
+    private static function isScriptRequest(Request $request): bool
+    {
+        return $request->headers->has(self::TAB_HEADER) || $request->headers->has(self::WINDOW_HEADER);
+    }
+
     private static function refuse(Request $request, string $error, string $message): Response
     {
-        if ($request->headers->has(self::TAB_HEADER) || $request->headers->has(self::WINDOW_HEADER)) {
+        if (self::isScriptRequest($request)) {
             return new JsonResponse(['error' => $error, 'message' => $message], Response::HTTP_CONFLICT);
         }
         return new Response($message, Response::HTTP_CONFLICT, ['Content-Type' => 'text/plain; charset=utf-8']);

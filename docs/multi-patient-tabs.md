@@ -181,6 +181,9 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Palette without reds and greens; the shown patient's shape and colour on
       the name in the patient bar; look-alike check widened (same or
       sound-alike last name, same birth date, same initials and birth year)
+- [x] A refused save from a hidden patient tab shows: the patient tab gets a
+      red "not saved" icon until the user switches back, and a refused form
+      post leaves a "Not saved" page with Go Back in its frame
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
@@ -243,6 +246,14 @@ session (the login page can no longer expire the old cookie from JavaScript;
   (Soundex B416), Wanda Moore did not; switching back to Phil changed the
   bar's shape and colour to his. Soundex checked against the standard
   examples (Robert/Rupert R163, Ashcraft A261, Tymczak T522, Pfister P236).
+- Not saved (2026-12-13, Phil hidden, Wanda shown): a script request from
+  Phil's dashboard → 409 with `X-OpenEMR-Patient-Tab-Refused` = Phil's tab;
+  Phil's tab got the red icon, cleared on switching to him. A form post from
+  Phil's hidden dashboard → his frame showed the "Not saved" page (tab title
+  "Not saved"), his tab got the icon, the session stayed on Wanda; on
+  switching back the page was there, and Go Back returned to his dashboard.
+  The tab styles' `.tabSpan .fa` rule greyed the coloured tab icons (the
+  look-alike icon too); the patient tab rules now outrank it.
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
@@ -289,6 +300,15 @@ session (the login page can no longer expire the old cookie from JavaScript;
   window. A dialog left open across a switch (draggable, non-modal) is then
   refused like a hidden chart tab. Nested dialogs inherit through their
   opener. A dialog opened from a page with no patient stays untagged.
+- **A refused save is shown, not hidden.** The guard's 409 for a patient tab
+  that is not active names the tab in `X-OpenEMR-Patient-Tab-Refused`.
+  `patient-tab-tagging.js` passes that to `notePatientTabRefusal()`, which
+  puts a red "not saved" icon on the patient tab until the user switches
+  back. A form post (a page load in the hidden frame, tagged by the
+  `oe_patient_tab` field) gets `templates/patient_tabs/not_saved.html.twig`:
+  "Not saved ... Go back and save it again", with a Go Back button, and the
+  page marks the tab itself. No popup either way. Until the hidden-tab saving
+  phase, the user re-saves by hand.
 - **Untagged requests pass the guard.** Popup windows (`dlgopen` with
   `forceNewWindow`, `window.open`) are outside the main window, so they are
   untagged.
@@ -429,7 +449,7 @@ code:
 2. ~~Tag dialogs.~~ Done.
 3. ~~Quick visual fixes: palette, the patient's colour and shape on the name
    in the bar, similar-name check.~~ Done.
-4. Visible 409 on the patient tab.
+4. ~~Visible 409 on the patient tab.~~ Done.
 5. Patient tabs on their own row above the main tabs.
 
 ## Next phase (after the tabs prototype): saving from hidden patient tabs

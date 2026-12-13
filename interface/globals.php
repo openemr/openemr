@@ -763,7 +763,7 @@ $globalsBag->set('pid', $pid);
 // A page of a patient tab that is not the active one would act on the wrong patient.
 if (!$ignoreAuth) {
     $patientTabService = PatientTabService::forCurrentSite();
-    $patientTabRefusal = (new PatientTabGuard())->check(
+    $patientTabRefusal = (new PatientTabGuard(ServiceContainer::getTwig()))->check(
         CurrentRequest::get(),
         $patientTabService->current($session),
         $patientTabService->currentWindow($session),

@@ -1,0 +1,41 @@
+{#
+ # Shown in a hidden patient tab's frame when its page sent a form while another
+ # patient was shown (PatientTabGuard). Nothing was saved. The main window marks
+ # the patient tab, so the user sees this on switching back.
+ #
+ # Inputs:
+ # - patientTab : the ID of the patient tab the form came from
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Brady Miller <brady.g.miller@gmail.com>
+ # @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'Not saved'|xlt }}</title>
+    {{ setupHeader() }}
+</head>
+<body class="body_top">
+    <div class="container mt-4">
+        <p class="h5">{{ 'Not saved'|xlt }}</p>
+        <p>{{ 'This was sent while another patient was shown, so it was stopped and nothing was saved. Go back and save it again.'|xlt }}</p>
+        <button type="button" class="btn btn-secondary" id="patient-tab-not-saved-back">{{ 'Go Back'|xlt }}</button>
+    </div>
+    <script>
+        document.getElementById('patient-tab-not-saved-back').addEventListener('click', function () {
+            window.history.back();
+        });
+        try {
+            if (typeof top.notePatientTabRefusal === 'function') {
+                top.notePatientTabRefusal({{ patientTab|js_escape }});
+            }
+        } catch (e) {
+            // A main window from another origin is not ours.
+        }
+    </script>
+</body>
+</html>

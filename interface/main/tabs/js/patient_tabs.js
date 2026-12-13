@@ -48,6 +48,9 @@ function patient_tab_view_model(data, markerIndex)
     self.markerClass = 'patient-tab-marker-' + (markerIndex % PATIENT_TAB_MARKERS.length);
     self.similarName = ko.observable(false);
     self.unsaved = ko.observable(false);
+    // A save from this patient's pages was refused while another patient was
+    // shown (notePatientTabRefusal()); cleared when the user switches back.
+    self.notSaved = ko.observable(false);
     // The patient bar's view model, once the patient's dashboard has loaded.
     self.patient = null;
     // The chart tab that was showing when the user switched away.
@@ -342,6 +345,21 @@ function unparkChartTabsOf(patientTab)
         tab.name(tab.homeName);
     }
     patientTab.unsaved(false);
+    patientTab.notSaved(false);
+}
+
+/**
+ * A request from patientTabId's pages was refused because another patient was
+ * shown (PatientTabGuard, X-OpenEMR-Patient-Tab-Refused). Mark that patient
+ * tab "not saved" until the user switches back to it. Called by
+ * library/js/patient-tab-tagging.js and the guard's "not saved" page.
+ */
+function notePatientTabRefusal(patientTabId)
+{
+    const patientTab = typeof patientTabId === 'string' ? findPatientTab(patientTabId) : null;
+    if (patientTab && !patientTab.isActive()) {
+        patientTab.notSaved(true);
+    }
 }
 
 /**

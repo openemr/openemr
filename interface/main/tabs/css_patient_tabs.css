@@ -47,12 +47,17 @@
 }
 
 .patient-tab.patient-tab-active .patient-tab-marker,
-.patient-tab.patient-tab-active .patient-tab-similar {
+.tabSpan.patient-tab.patient-tab-active .patient-tab-similar {
   color: #fff;
 }
 
-.patient-tab-similar {
+/* .tabSpan .fa (the tab styles) greys tab icons; these keep their colour. */
+.tabSpan.patient-tab .patient-tab-similar {
   color: #b38600;
+}
+
+.tabSpan.patient-tab .patient-tab-not-saved {
+  color: #b00020;
 }
 
 .patient-tabs-divider {

@@ -67,6 +67,29 @@
         }
     }
 
+    // A request refused because another patient was shown (PatientTabGuard):
+    // the main window marks that patient tab "not saved".
+    const REFUSED_HEADER = 'X-OpenEMR-Patient-Tab-Refused';
+    function noteRefusal(patientTab)
+    {
+        const main = mainWindow();
+        if (patientTab && main && typeof main.notePatientTabRefusal === 'function') {
+            main.notePatientTabRefusal(patientTab);
+        }
+    }
+
+    // Act on a 409 the server explains in a header.
+    function onConflict(status, header)
+    {
+        if (status !== 409) {
+            return;
+        }
+        if (header(LIMIT_HEADER)) {
+            showPatientLimit();
+        }
+        noteRefusal(header(REFUSED_HEADER));
+    }
+
     const open = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (method, url) {
         this.oeTagRequest = sameOrigin(url);
@@ -83,9 +106,7 @@
                 this.setRequestHeader('X-OpenEMR-Patient-Tab', t.patientTab);
             }
             this.addEventListener('load', function () {
-                if (this.status === 409 && this.getResponseHeader(LIMIT_HEADER)) {
-                    showPatientLimit();
-                }
+                onConflict(this.status, (name) => this.getResponseHeader(name));
             });
         }
         return send.apply(this, arguments);
@@ -110,9 +131,7 @@
             const request = fetch.call(this, input, init);
             if (sameOrigin(url)) {
                 request.then(function (response) {
-                    if (response.status === 409 && response.headers.get(LIMIT_HEADER)) {
-                        showPatientLimit();
-                    }
+                    onConflict(response.status, (name) => response.headers.get(name));
                 }, function () {
                     // The caller handles a failed request.
                 });
