@@ -89,7 +89,7 @@ class TaskFhirApiTest extends TestCase
     {
         if ($this->tasks !== []) {
             $uuids = array_values($this->tasks);
-            foreach (['task_input', 'task_output'] as $table) {
+            foreach (['task_input', 'task_output', 'task_note'] as $table) {
                 QueryUtils::sqlStatementThrowException(
                     "DELETE FROM $table WHERE task_id IN (SELECT id FROM task WHERE uuid IN (" . implode(',', array_fill(0, count($uuids), '?')) . '))',
                     array_map(UuidRegistry::uuidToBytes(...), $uuids)
