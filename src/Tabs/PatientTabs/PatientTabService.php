@@ -209,8 +209,8 @@ final readonly class PatientTabService
      * Make $encounter the session's encounter (EncounterSessionUtil::setEncounter()), for
      * the request's patient $pid. The session's encounter and the active tab's are written in
      * one session write, and only while the session's patient is still $pid: a patient switch
-     * that lands while the request runs makes this refuse, instead of giving one patient's
-     * encounter to another. That check holds only with a session handler that locks; it is
+     * that lands while the request runs makes this refuse (nothing is written), instead of
+     * giving one patient's encounter to another. That check holds only with a session handler that locks; it is
      * removed when the tabs move to the database and requests carry their patient (see
      * docs/multi-patient-tabs.md, "No reliance on the session lock"). The check that the
      * encounter is the patient's does not depend on the lock and stays.

@@ -38,15 +38,16 @@ if ($requestPid > 0) {
     // A missing or zero encounter stops below before anything is written.
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $request->query->getInt('encounter') ?: null);
     // Through setPid() and setEncounter(), so the open patient tabs follow and the session
-    // never holds this patient with another patient's encounter. setPid() resets the
-    // encounter when the patient changes, so the link's is kept first.
+    // never holds this patient with another patient's encounter. Only with the link's own
+    // encounter: setPid() would bring back the encounter the patient's tab kept, and a link
+    // without one must stop at "No active encounter" below, before the patient changes.
     $linkEncounter = isset($encounter) && is_numeric($encounter) ? (int) $encounter : 0;
-    PatientSessionUtil::setPid($requestPid);
-    $pid = $requestPid;
     if ($linkEncounter > 0) {
+        PatientSessionUtil::setPid($requestPid);
         EncounterSessionUtil::setEncounter((string) $linkEncounter);
-        $encounter = $linkEncounter;
     }
+    $pid = $requestPid;
+    $encounter = $linkEncounter;
 } else {
     $pid = $session->get('pid');
 }

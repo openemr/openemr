@@ -16,12 +16,10 @@ namespace OpenEMR\Common\Session;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
-use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\FormService;
 use OpenEMR\Tabs\PatientTabs\EncounterNotForPatient;
 use OpenEMR\Tabs\PatientTabs\PatientChangedDuringRequest;
-use OpenEMR\Tabs\PatientTabs\PatientTabGuard;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 class EncounterSessionUtil
@@ -60,27 +58,23 @@ class EncounterSessionUtil
         }
 
         // The session's encounter and the active patient tab's are written together, and only
-        // while the session's patient is still this request's: a patient switch made while the
-        // request ran, or another patient's encounter, is refused instead of mixing patients.
-        // (The patient-switch check holds only with a session handler that locks; see
+        // while the session's patient is still this request's. Another patient's encounter is
+        // refused. If the user switched patients while the request ran, the session (now the
+        // other patient's) is left alone, and the request goes on with its own patient and
+        // encounter: callers set the encounter after saving (a new encounter, a form), so
+        // refusing here would report a save that happened as not saved. (The switch check
+        // holds only with a session handler that locks; see
         // PatientTabService::setMainEncounter().)
         $requestPid = is_numeric($pid) ? (int) $pid : 0;
-        $patientChanged = false;
         try {
             PatientTabService::forCurrentSite()->setMainEncounter($requestPid, $enc);
         } catch (EncounterNotForPatient) {
             AccessDeniedHelper::deny('setEncounter: the encounter belongs to another patient');
         } catch (PatientChangedDuringRequest) {
-            $patientChanged = true;
-        }
-        if ($patientChanged) {
-            $request = CurrentRequest::get();
-            (new PatientTabGuard(ServiceContainer::getTwig()))->refusedTab(
-                $request,
-                PatientTabGuard::requestTab($request) ?? '',
-                xl('This page belongs to another open patient. Switch to that patient to continue.'),
-            )->send();
-            exit;
+            ServiceContainer::getLogger()->info('setEncounter: the patient changed during the request; the session encounter was left as it is', [
+                'requestPid' => $requestPid,
+                'encounter' => $enc,
+            ]);
         }
         $encounter = $enc;
 

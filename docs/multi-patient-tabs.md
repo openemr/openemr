@@ -7,6 +7,33 @@ moved under `docs/architecture/` before anything is merged.
 Tracking issue: [#2556](https://github.com/openemr/openemr/issues/2556) —
 "Improve OpenEMR sessions/cookie management".
 
+## Where to resume (roadmap, 2026-12-13)
+
+The tabs prototype is done and reviewed (out of draft; CI green; CodeRabbit
+rounds addressed). The agreed next work is the plan in "Plan: no
+wrong-patient writes" below, in this order. Brady, 2026-12-13: "concrete
+plan … lets start plugging away."
+
+- [x] Session pid/encounter fixes (plan 5, items 1-3): `setEncounter()`
+      written together and checked, direct session writes routed through
+      `setPid()`/`setEncounter()`, misc billing claim in the form's address.
+- [ ] **Step 1: page stamps** (plan 1). Server signs each page with the
+      patient it was built for; pages owned by default, short shared list;
+      tab ownership from the stamp; the stamp sent back on every request,
+      page loads included; the server checks it. Goes with the
+      `PatientContext` per request (plan 5.5) and the single-writer refactor
+      (plan 5.4). In progress.
+- [ ] Step 2: consistency checks (plan 2): encounter belongs to patient,
+      request pid matches the stamp.
+- [ ] Step 3: database write check, log-only (plan 3).
+- [ ] Step 4: hidden-tab autosave for the first marked endpoints (plan 4).
+- [ ] Patient tab list into the database, drift check, health-check
+      warning (plan 6, "No reliance on the session lock"); then remove what
+      was only there for the session lock (listed in plan 6).
+- [ ] Step 5: database write check enforced, once the log is empty.
+- Also in this PR if needed: dual monitors, the shared modal. Later PR: the
+  endpoint as a front-controller route.
+
 ## Goal
 
 Let a user keep several patients open in **one** OpenEMR window and switch
@@ -893,8 +920,10 @@ Fixed (2026-12-13, with tests):
    landing in between left Phil's tab and the session with Wanda's
    encounter. Now `PatientTabService::setMainEncounter()` does both in one
    write, only while the session's patient is still the request's (else
-   `PatientChangedDuringRequest`: the request gets the "belongs to another
-   open patient" refusal, `PatientTabGuard::refusedTab()`), and refuses an
+   `PatientChangedDuringRequest`: the session, now the other patient's, is
+   left alone and the request goes on with its own patient and encounter,
+   logged; callers set the encounter after saving, so a refusal would call a
+   finished save "not saved" (CodeRabbit)), and refuses an
    encounter that `form_encounter` gives to another patient
    (`EncounterNotForPatient`, 403). A number that is no encounter (0, or the
    date `setEncounter(0)` falls back to) is kept as before. Isolated tests in
@@ -1016,8 +1045,8 @@ session code, and not the checks that do not depend on the lock.
   `setMainEncounter()`): the transitions become database transactions, and
   the session's `pid`/`encounter` a copy written from them.
 - The "session's patient is still the request's" check in
-  `setMainEncounter()`, with `PatientChangedDuringRequest` and its refusal in
-  `EncounterSessionUtil::setEncounter()`: the request's patient comes from
+  `setMainEncounter()`, with `PatientChangedDuringRequest` and its handling
+  in `EncounterSessionUtil::setEncounter()`: the request's patient comes from
   its stamp, and the database transaction compares against the active tab.
 - The "written together, so a switch can't land between them" claims in
   comments and here.
@@ -1025,7 +1054,7 @@ session code, and not the checks that do not depend on the lock.
 Stays: the check that an encounter is its patient's
 (`EncounterNotForPatient`), routing direct session writes through
 `setPid()`/`setEncounter()`, the misc billing form's claim in its address,
-and `PatientTabGuard::refusedTab()` (the drift check uses it).
+and `PatientTabGuard::refusedTab()` (the drift check will use it).
 
 Order: page stamps first (they make writes correct with or without the
 lock), then the tab list in the database, then the drift check, then the

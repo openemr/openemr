@@ -299,14 +299,17 @@ class PatientTabsTest extends PantherTestCase
             [$first, $second] = $this->pids;
             $firstEncounter = $this->insertEncounter($first);
             $secondEncounter = $this->insertEncounter($second);
-            $this->openPatient($first);
-            $this->fetchStatus('/interface/patient_file/summary/demographics.php', ['set_pid' => $first, 'set_encounterid' => $firstEncounter]);
 
+            // Every patient switch goes through the tab row, so the server never changes
+            // patient behind the page's back (the page would then follow it, at its own pace).
             // The billing report opens the form for the second patient's claim, and it is
-            // left without saving; the user goes back to the first patient's encounter.
+            // left without saving.
+            $this->openPatient($second);
             $form = $this->fetchText('/interface/forms/misc_billing_options/new.php', ['isBilling' => 1, 'pid' => $second, 'enc' => $secondEncounter]);
             $this->assertStringContainsString('save.php?id=0&amp;bill_pid=' . $second . '&amp;bill_encounter=' . $secondEncounter . "'", $form, "The form carries its claim's patient and encounter");
-            $this->assertSame($second, $this->sessionPid());
+
+            // The user goes back to the first patient, on their encounter.
+            $this->openPatient($first);
             $this->fetchStatus('/interface/patient_file/summary/demographics.php', ['set_pid' => $first, 'set_encounterid' => $firstEncounter]);
             $this->assertSame($first, $this->sessionPid());
             $this->assertSame($firstEncounter, $this->sessionValue('encounter'));
