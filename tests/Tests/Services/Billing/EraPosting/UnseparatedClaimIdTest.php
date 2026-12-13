@@ -29,6 +29,9 @@ class UnseparatedClaimIdTest extends TestCase
     private const NAMESAKE_ENC = 3;
     private const OTHER_PID = 99990277;
     private const CLAIM_ID = '99990213';
+    private const FIRST_CHARGE = 999902130;
+
+    private int $charges = 0;
 
     protected function setUp(): void
     {
@@ -173,12 +176,14 @@ class UnseparatedClaimIdTest extends TestCase
      */
     private function addCharge(int $pid, int $encounter): int
     {
-        return QueryUtils::sqlInsert(
-            "INSERT INTO billing (date, code_type, code, pid, provider_id, user, groupname, authorized, "
+        $id = self::FIRST_CHARGE + $this->charges++;
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
             . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES ('2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
-            [$pid, $encounter]
+            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
+            [$id, $pid, $encounter]
         );
+        return $id;
     }
 
     private function addLowIdCharge(int $pid, int $encounter): int

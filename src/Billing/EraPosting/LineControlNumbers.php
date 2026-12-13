@@ -23,8 +23,6 @@ final class LineControlNumbers
     /** LX01, the 837's line counter, is at most three digits. */
     private const HIGHEST_LINE_COUNTER = 999;
 
-
-
     /**
      * The normalized billing-id candidates above 999 from parsed ERA data or a caller's list.
      *
@@ -60,6 +58,9 @@ final class LineControlNumbers
      */
     public static function normalize(mixed $number): ?int
     {
+        if (is_int($number)) {
+            return $number > self::HIGHEST_LINE_COUNTER ? $number : null;
+        }
         if (!is_string($number) || $number === '' || !ctype_digit($number)) {
             return null;
         }

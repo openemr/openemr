@@ -111,8 +111,8 @@ final readonly class ClaimPayment
     public function lineControlNumbers(): array
     {
         return LineControlNumbers::fromEra([
-            'svc' => array_map(
-                static fn(ServiceLine $line): array => ['line_ctrl' => $line->lineControlNumber],
+            'line_control_numbers' => array_map(
+                static fn(ServiceLine $line): string => $line->lineControlNumber,
                 $this->serviceLines
             ),
         ]);

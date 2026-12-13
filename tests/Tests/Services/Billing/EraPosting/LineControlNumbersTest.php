@@ -90,6 +90,14 @@ class LineControlNumbersTest extends TestCase
         $this->assertTrue(LineControlNumbers::nameAnotherClaim($candidates, self::PID, self::ENC));
     }
 
+    public function testCandidateListNormalizesIntegerIdsAndDropsIntegerLineCounters(): void
+    {
+        $this->assertSame(
+            [1000 + self::FIRST_CHARGE],
+            LineControlNumbers::fromEra(['line_control_numbers' => [999, 1000 + self::FIRST_CHARGE]])
+        );
+    }
+
     public function testNumbersThatAreNotChargesDecideNothing(): void
     {
         $this->assertFalse(LineControlNumbers::nameAnotherClaim([], self::PID, self::ENC));

@@ -73,11 +73,6 @@ class SLEOB
      */
     private static function lineControlNumbers(mixed $out): array
     {
-        if (is_array($out) && is_array($out['line_control_numbers'] ?? null)) {
-            /** @var list<int> $lineControlNumbers */
-            $lineControlNumbers = $out['line_control_numbers'];
-            return $lineControlNumbers;
-        }
         return LineControlNumbers::fromEra($out);
     }
 
