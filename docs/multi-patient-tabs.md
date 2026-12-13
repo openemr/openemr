@@ -259,8 +259,16 @@ session (the login page can no longer expire the old cookie from JavaScript;
       bottom border like the others, so the row is one tab high in either
       layout: measured 48px full and 33px compact with none, one and three
       patients open.
-- [ ] Memory check with 4+ patients open (encounter forms are heavy) on a
-      low-end PC before recommending a higher max
+- [x] Memory check (2026-12-13, Selenium's Chrome, max set to 8): each
+      patient opened with its dashboard, and an encounter where it had one.
+      Per patient about +1.9 MB of JavaScript heap, +4,000 page elements and
+      +3 frames, growing evenly (6.0 MB / 5,653 elements with none open,
+      13.5 MB / 21,857 with 4, 17.7 MB / 29,672 with 6). Closing all six
+      gave it back (7.8 MB / 6,273 elements, no chart tabs left), so closed
+      patients' pages are released. Not measured: the browser's whole
+      memory (layout, images), and a low-end clinic PC; still worth a look
+      there before recommending a max above 4. Script: worktree
+      `tmp/memory.php`.
 - [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
 - [ ] New screenshots for the PR (patient row, bar name, not-saved icon)
 - [ ] Separate PR, later: one shared OpenEMR modal for the unsaved-work
