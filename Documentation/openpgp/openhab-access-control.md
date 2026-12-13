@@ -86,7 +86,23 @@ fail-closed policy in section 3.
   (e.g. MDT SCN-IP100.03). openHAB KNX Secure support is experimental.
 - **Modbus:** RTU/TCP relay boards, PLCs (Siemens LOGO!, WAGO). Modbus has no
   authentication: dedicated wired RS485 or isolated VLAN only.
+- **Homematic IP:** via the Homematic binding and a CCU3/RaspberryMatic.
+  Example: HmIP-DLD door lock drive (fits over the existing Euro cylinder,
+  so the cylinder key still works). Check the openHAB channel supports
+  lock/unlock, not just status, before choosing it.
+- **EnOcean:** via the EnOcean binding (USB300 / EnOceanPi). Prefer wired
+  Eltako 14-series relays (e.g. FSR14 via FGW14) for strikes; most
+  EnOcean radio actuators lack strong message security.
+- **LCN:** wired bus via the LCN binding; relay outputs suitable for strikes.
+- **DALI:** lighting bus only; not suitable for locks.
 
 Preference for medication cabinets: wired actuators (KNX, Modbus RTU,
 GPIO relay, Shelly on Ethernet/isolated Wi-Fi) over battery radio locks.
-All locks fail-secure.
+All locks fail-secure, and every lock must have a mechanical key override
+that works without power, network, openHAB or OpenEMR:
+- Doors: electric strike or motor drive on a door with its own keyed
+  cylinder. Motor drives on Euro cylinders need a cylinder with
+  emergency function (key works from outside with the drive mounted).
+- Cabinets: electronic cabinet locks with mechanical key override only.
+- Override keys are kept outside the system (sealed key safe) under the
+  clinic's existing key procedure.
