@@ -574,21 +574,10 @@ header('Content-type: text/html; charset=utf-8');
                         $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
                             . xlt('The database version was not updated. Fix the errors shown above, then run the upgrade again.') . '</p>';
                     } else {
-                        $currentVersion = $versionService->fetch();
-                        $desiredVersion = $currentVersion;
-                        $desiredVersion['v_database'] = $v_database;
-                        $desiredVersion['v_tag'] = $v_tag;
-                        $desiredVersion['v_realpatch'] = $v_realpatch;
-                        $desiredVersion['v_patch'] = $v_patch;
-                        $desiredVersion['v_minor'] = $v_minor;
-                        $desiredVersion['v_major'] = $v_major;
-
-                        $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
-                        $line = "Updating version indicators";
-
-                        if ($canRealPatchBeApplied) {
-                            $line = $line . ". " . xlt("Patch was also installed, updating version patch indicator");
-                        }
+                        $desiredVersion = $versionService->getSoftwareVersion()->upgradedRow($versionService->fetch()['v_acl']);
+                        $line = $versionService->canRealPatchBeApplied($desiredVersion)
+                            ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
+                            : 'Updating version indicators';
 
                         echo "<p class='text-success'>" . $line . "...</p><br />\n";
                         $versionService->update($desiredVersion);

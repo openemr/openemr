@@ -115,22 +115,13 @@ $sqlUpgradeService = new SQLUpgradeService();
         $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
             . xlt('The database version was not updated. Fix the errors shown above, then run the patch again.') . '</p>';
     } else {
-        $currentVersion = $versionService->fetch();
-        $desiredVersion = $currentVersion;
-        $desiredVersion['v_database'] = $v_database;
-        $desiredVersion['v_tag'] = $v_tag;
-        $desiredVersion['v_realpatch'] = $v_realpatch;
-        $desiredVersion['v_patch'] = $v_patch;
-        $desiredVersion['v_minor'] = $v_minor;
-        $desiredVersion['v_major'] = $v_major;
-
-        $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
-        if ($canRealPatchBeApplied) {
+        $desiredVersion = $versionService->getSoftwareVersion()->upgradedRow($versionService->fetch()['v_acl']);
+        if ($versionService->canRealPatchBeApplied($desiredVersion)) {
             echo '<p style="font-weight:bold; text-align:left;">',xlt('Updating version indicators'),'...</p>';
             $versionService->update($desiredVersion);
         }
 
-        $outcome = '<p style="text-align:center; font-size:1.8em;">' . xlt('Database Patch') . ' ' . text($desiredVersion['v_realpatch']) . ' ' . xlt('finished') . '.</p>'
+        $outcome = '<p style="text-align:center; font-size:1.8em;">' . xlt('Database Patch') . ' ' . text((string) $desiredVersion['v_realpatch']) . ' ' . xlt('finished') . '.</p>'
             . '<p style="text-align:center; font-size:1.8em;">OpenEMR ' . xlt('Version') . ' = ' . text($EMRversion . '(' . $desiredVersion['v_realpatch'] . ')') . '.</p>';
     }
 
