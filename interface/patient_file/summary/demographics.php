@@ -64,6 +64,7 @@ use OpenEMR\Patient\Cards\BillingViewCard;
 use OpenEMR\Patient\Cards\CareExperiencePreferenceViewCard;
 use OpenEMR\Patient\Cards\CarePlanViewCard;
 use OpenEMR\Patient\Cards\CareTeamViewCard;
+use OpenEMR\Patient\Cards\DashboardHeaderSync;
 use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
@@ -120,15 +121,17 @@ if ($request->query->has('set_pid')) {
         SessionUtil::setSession('encounter', $encounter);
     }
 }
-// A flag change refused because another patient was opened reloads the dashboard without
-// set_pid; the patient header still names the form's patient, so bring it up to date too.
-// If the patient was closed before this page loaded there is no patient to show in the
-// header, so leave it alone.
-$syncPatientHeader = $request->query->has('set_pid')
-    || (
-        $request->query->getString(PatientFlagsViewCard::QUERY_ERROR) === PatientFlagsViewCard::ERROR_PATIENT_CHANGED
-        && filter_var($pid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false
-    );
+$sessionPid = filter_var($pid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$headerSync = DashboardHeaderSync::forDashboard($request, $sessionPid === false ? 0 : $sessionPid);
+// When another window replaced the patient, select the encounter that window opened, so
+// the header and the session agree.
+$headerEncounter = 0;
+if ($headerSync === DashboardHeaderSync::ShowReplacingPatient && $sessionPid !== false) {
+    $sessionEncounter = filter_var($session->get('encounter'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($sessionEncounter !== false && (new EncounterSensitivityGuard())->mayOpen($sessionPid, $sessionEncounter)) {
+        $headerEncounter = $sessionEncounter;
+    }
+}
 
 // Note: it would eventually be a good idea to move this into
 // it's own module that people can remove / add if they don't
@@ -965,7 +968,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         //
         function setMyPatient() {
             <?php
-            if ($syncPatientHeader) {
+            if ($headerSync->showsPatient()) {
                 $date_of_death = is_patient_deceased($pid);
                 if (!empty($date_of_death)) {
                     $date_of_death = $date_of_death['date_deceased'];
@@ -1010,10 +1013,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 set_encounter: <?php echo js_escape((string) $encounter); ?>
             });
             encurl = 'encounter/encounter_top.php?' + encParams.toString();
-            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))); ?>, <?php echo js_escape((string) $encounter); ?>, 'enc');
+            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))) . ', ' . js_escape((string) $encounter); ?>, 'enc');
             top.restoreSession();
             parent.left_nav.loadFrame('enc2', 'enc', 'patient_file/' + encurl);
             <?php } // end setting new encounter id (only if new pid is also set)
+            // After a refused flag change, select the encounter the other window opened. If no
+            // patient is open any more, show none and go back to patient selection, without
+            // clearing the session again.
+            if ($headerEncounter > 0) {
+                $headerScript = "parent.left_nav.setEncounter('', " . js_escape((string) $headerEncounter) . ", 'enc');\n";
+            } elseif ($headerSync === DashboardHeaderSync::ClearPatient) {
+                $headerScript = "top.clearPatient(true, false);\n";
+            } else {
+                $headerScript = '';
+            }
+            echo $headerScript;
             ?>
         }
 
