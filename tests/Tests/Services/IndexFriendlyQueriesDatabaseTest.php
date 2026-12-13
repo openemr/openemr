@@ -8,8 +8,10 @@
  * @link      https://www.open-emr.org
  * @author    anun333 <anun333@posteo.net>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 anun333 <anun333@posteo.net>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -85,6 +87,12 @@ class IndexFriendlyQueriesDatabaseTest extends TestCase
         }
         $filler = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM openemr_postcalendar_events WHERE pc_pid = 'tfx-filler'", 'n');
         $this->assertGreaterThanOrEqual(self::FILLER, (int) self::number($filler), 'the filler events are there, so a full read would show');
+        // InnoDB refreshes statistics in the background, so after the bulk insert MySQL can still count a row or
+        // so in each table, start from the categories, and read every filler event through basic_event. Refresh
+        // them so the plan follows the rows that are there.
+        foreach (QueryUtils::fetchRecords('ANALYZE TABLE openemr_postcalendar_events, openemr_postcalendar_categories') as $row) {
+            $this->assertNotSame('error', $row['Msg_type'] ?? null, 'the statistics are refreshed');
+        }
     }
 
     protected function tearDown(): void
