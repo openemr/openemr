@@ -1333,7 +1333,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                     character_set_name AS charset,
                     collation_name AS collation
                 FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name = 'task_queue_setting' AND column_name = 'queue'
+                WHERE
+                    table_schema = DATABASE()
+                    AND table_name = 'task_queue_setting'
+                    AND column_name = 'queue'
                 SQL
         );
         $charset = is_array($column) && is_string($column['charset'] ?? null) ? $column['charset'] : '';
