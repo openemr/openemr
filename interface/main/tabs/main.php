@@ -41,6 +41,7 @@ use OpenEMR\Services\LogoService;
 use OpenEMR\Services\ProductRegistrationService;
 use OpenEMR\Services\VersionService;
 use OpenEMR\Tabs\DefaultTabsFilter;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use OpenEMR\Telemetry\TelemetryService;
 
 const ENV_DISABLE_TELEMETRY = 'OPENEMR_DISABLE_TELEMETRY';
@@ -633,7 +634,7 @@ $twig = ServiceContainer::getTwig();
     <?php
     // we use twig templates here so modules can customize some of these files
     // at some point we will twigify all of main.php so we can extend it.
-    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes')]);
+    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'), 'patientTabsMax' => PatientTabService::forCurrentSite()->maxOpen()]);
     echo $twig->render("interface/main/tabs/menu_template.html.twig", []);
     // TODO: patient_data_template.php is a more extensive refactor that could be done in a future feature request but to not jeopardize 7.0.3 release we will hold off.
     ?>

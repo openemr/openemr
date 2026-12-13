@@ -9,37 +9,43 @@
 #}
 {# Several patients open as patient tabs, one window per login: see docs/multi-patient-tabs.md. #}
 <link rel="stylesheet" href="css_patient_tabs.css?v={{ assetVersion|attr_url }}">
-<script src="js/patient_tabs.js?v={{ assetVersion|attr_url }}"></script>
+<script src="js/patient_tabs.js?v={{ assetVersion|attr_url }}" data-patient-tabs-max="{{ patientTabsMax|attr }}"></script>
 <script src="js/window_lock.js?v={{ assetVersion|attr_url }}"></script>
 <script type="text/html" id="tabs-controls">
+    {#
+     # Open patients, one shown at a time (patient_tabs.js), on their own row above the tabs, in the order
+     # they were opened. The row is there whenever more than one patient may be open, even with none open,
+     # so the page does not shift as patients open and close.
+     #}
+    <!-- ko if: patientTabsMax() > 1 -->
+    <div class="patient-tabs d-flex" role="tablist" aria-label="{{ 'Open patients'|xla }}">
+        <!-- ko if: patientTabs().length === 0 -->
+        <span class="patient-tabs-empty">{{ 'No patient open'|xlt }}</span>
+        <!-- /ko -->
+        <!-- ko foreach: patientTabs -->
+        <div class="tabSpan patient-tab" role="tab"
+             data-bind="click: patientTabClicked, class: markerClass, css: {'patient-tab-active': isActive(), tabsNoHover: !isActive()}, attr: {'aria-selected': isActive() ? 'true' : 'false', title: label() + ' ' + dob()}">
+            <span class="patient-tab-marker mr-1" aria-hidden="true" data-bind="text: marker"></span>
+            <span class="tabTitle pr-1" data-bind="text: label"></span>
+            <!-- ko if: similarName -->
+            <span class="fa fa-fw fa-xs fa-triangle-exclamation patient-tab-similar" title="{{ 'Could be mistaken for another open patient (similar name or same birth date)'|xla }}" aria-label="{{ 'Could be mistaken for another open patient (similar name or same birth date)'|xla }}"></span>
+            <!-- /ko -->
+            <!-- ko if: notSaved -->
+            <span class="fa fa-fw fa-xs fa-circle-exclamation patient-tab-not-saved" title="{{ 'Not saved: a save was stopped while another patient was shown. Switch back to save it again.'|xla }}" aria-label="{{ 'Not saved: a save was stopped while another patient was shown. Switch back to save it again.'|xla }}"></span>
+            <!-- /ko -->
+            <!-- ko if: unsaved -->
+            <span class="fa fa-fw fa-xs fa-pen" title="{{ 'Unsaved changes'|xla }}" aria-label="{{ 'Unsaved changes'|xla }}"></span>
+            <!-- /ko -->
+            <span class="fa fa-fw fa-xs fa-times" title="{{ 'Close this patient'|xla }}" data-bind="click: closePatientTab, clickBubble: false"></span>
+        </div>
+        <!-- /ko -->
+    </div>
+    <!-- /ko -->
     <div class="tabControls" data-bind="with: tabs">
         <div class="tabsNoHover w-1">
             <i class="fa fa-caret-up menu_arrow" id="patient_caret" title="{{ 'Toggle the Patient Panel'|xla }}" aria-hidden="true"></i>
         </div>
-        {# Open patients, one shown at a time (patient_tabs.js); then the tabs. #}
-        <!-- ko if: $parent.patientTabs().length > 0 -->
-        <div class="patient-tabs d-flex" role="tablist" aria-label="{{ 'Open patients'|xla }}">
-            <!-- ko foreach: $parent.patientTabs -->
-            <div class="tabSpan patient-tab" role="tab"
-                 data-bind="click: patientTabClicked, class: markerClass, css: {'patient-tab-active': isActive(), tabsNoHover: !isActive()}, attr: {'aria-selected': isActive() ? 'true' : 'false', title: label() + ' ' + dob()}">
-                <span class="patient-tab-marker mr-1" aria-hidden="true" data-bind="text: marker"></span>
-                <span class="tabTitle pr-1" data-bind="text: label"></span>
-                <!-- ko if: similarName -->
-                <span class="fa fa-fw fa-xs fa-triangle-exclamation patient-tab-similar" title="{{ 'Could be mistaken for another open patient (similar name or same birth date)'|xla }}" aria-label="{{ 'Could be mistaken for another open patient (similar name or same birth date)'|xla }}"></span>
-                <!-- /ko -->
-                <!-- ko if: notSaved -->
-                <span class="fa fa-fw fa-xs fa-circle-exclamation patient-tab-not-saved" title="{{ 'Not saved: a save was stopped while another patient was shown. Switch back to save it again.'|xla }}" aria-label="{{ 'Not saved: a save was stopped while another patient was shown. Switch back to save it again.'|xla }}"></span>
-                <!-- /ko -->
-                <!-- ko if: unsaved -->
-                <span class="fa fa-fw fa-xs fa-pen" title="{{ 'Unsaved changes'|xla }}" aria-label="{{ 'Unsaved changes'|xla }}"></span>
-                <!-- /ko -->
-                <span class="fa fa-fw fa-xs fa-times" title="{{ 'Close this patient'|xla }}" data-bind="click: closePatientTab, clickBubble: false"></span>
-            </div>
-            <!-- /ko -->
-        </div>
-        <div class="patient-tabs-divider" aria-hidden="true"></div>
-        <!-- /ko -->
-        {# The shown patient's chart tabs sit next to the patient tabs; shared tabs follow. #}
+        {# The shown patient's chart tabs come first; shared tabs follow. #}
         <!-- ko template: {name: 'tab-control', foreach: chartTabs} --><!-- /ko -->
         <!-- ko if: chartTabs().length > 0 && sharedTabs().length > 0 -->
         <div class="patient-tabs-divider" aria-hidden="true"></div>

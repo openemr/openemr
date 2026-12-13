@@ -158,8 +158,8 @@ session (the login page can no longer expire the old cookie from JavaScript;
       (open / activate / close / list / claim_window)
 - [x] Wrong-patient guard (`PatientTabGuard`, run from `interface/globals.php`)
       + client tagging (`library/js/patient-tab-tagging.js`, autoloaded)
-- [x] Tabs UI (`interface/main/tabs/js/patient_tabs.js`): patient tabs left of
-      the tab row, per-patient chart tabs parked/unparked, colour + shape
+- [x] Tabs UI (`interface/main/tabs/js/patient_tabs.js`): patient tabs on
+      their own row above the tab row, per-patient chart tabs parked/unparked, colour + shape
       markers, edge bar, switch highlight, unsaved indicator, similar-name
       warning, limit dialog
 - [x] Every way of opening a patient goes through `openPatientTab()`: Patient
@@ -184,6 +184,7 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] A refused save from a hidden patient tab shows: the patient tab gets a
       red "not saved" icon until the user switches back, and a refused form
       post leaves a "Not saved" page with Go Back in its frame
+- [x] Screen space: open patients on their own row above the tab row
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
@@ -254,11 +255,26 @@ session (the login page can no longer expire the old cookie from JavaScript;
   switching back the page was there, and Go Back returned to his dashboard.
   The tab styles' `.tabSpan .fa` rule greyed the coloured tab icons (the
   look-alike icon too); the patient tab rules now outrank it.
+- Patient row (2026-12-13, max 4): the row was there from the first paint
+  with "No patient open", 47px high empty or with tabs, so opening a patient
+  did not move the tab row (the patient bar appearing still does, as
+  before). With Phil, Wanda and Paula open the order stayed as opened while
+  switching, the shown one highlighted; Calendar and Message Center fit on
+  the tab row at 1500px and 1100px wide. With max 1 there was no row and a
+  patient still opened.
 - Screenshots posted to the PR (comment of 2026-12-12; images on the fork
   branch `pr-16162-screenshots`).
 
 ## Prototype design notes
 
+- **Patient row.** Open patients sit on their own row above the tab row,
+  in the order they were opened, the shown one filled with its colour. The
+  row is there whenever the max is above 1, even with no patient open ("No
+  patient open"), and keeps one height, so nothing below it moves as
+  patients open and close. The max reaches the page with the template
+  (`data-patient-tabs-max` on the `patient_tabs.js` script tag) so the row is
+  there from the first paint. With a max of 1 there is no row; the patient
+  bar's close button closes the patient, as before.
 - **Identity cues.** Each open patient gets a colour and a shape (shapes so
   colour is never the only cue). The palette has no reds or greens, which
   the chart uses for alerts and OK states: blue, dark amber, purple, teal,
@@ -450,7 +466,7 @@ code:
 3. ~~Quick visual fixes: palette, the patient's colour and shape on the name
    in the bar, similar-name check.~~ Done.
 4. ~~Visible 409 on the patient tab.~~ Done.
-5. Patient tabs on their own row above the main tabs.
+5. ~~Patient tabs on their own row above the main tabs.~~ Done.
 
 ## Next phase (after the tabs prototype): saving from hidden patient tabs
 

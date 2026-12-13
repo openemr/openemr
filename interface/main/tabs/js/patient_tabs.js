@@ -75,7 +75,9 @@ function patient_tab_view_model(data, markerIndex)
 
 app_view_model.application_data.patientTabs = ko.observableArray([]);
 app_view_model.application_data.activePatientTabId = ko.observable(null);
-app_view_model.application_data.patientTabsMax = ko.observable(1);
+// The most patients that may be open (gbl_pt_max_open), known from the first
+// paint so the patient tab row does not appear late; refreshed by each sync.
+app_view_model.application_data.patientTabsMax = ko.observable(parseInt(document.currentScript?.dataset.patientTabsMax ?? '1', 10) || 1);
 // The tab row shows the shown patient's chart tabs right after the patient tabs,
 // then the tabs shared by all patients.
 app_view_model.application_data.tabs.chartTabs = ko.pureComputed(function () {
