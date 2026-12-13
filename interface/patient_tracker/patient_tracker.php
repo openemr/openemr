@@ -597,7 +597,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
     </div><?php //end container ?>
 
     <?php myLocalJS($session); ?>
-    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService()))->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
+    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['statuses' => ($flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService()))->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
 </body>
 </html>
     <?php

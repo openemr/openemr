@@ -16,13 +16,11 @@
  * - rows whose status or room changed since the last load flash once, and an empty board
  *   says so, with Clear filters when filters hide every row;
  * - messages show as toasts;
- * - the toolbar's buttons show or hide the filters, refresh, print and start kiosk mode, and
- *   Settings opens a box of where a patient opens, saved as it changes;
+ * - the toolbar's buttons show or hide the filters, refresh, print and start kiosk mode;
  * - in kiosk mode, an Exit kiosk button in the corner, faint until the pointer moves.
  *
  * window.flowBoardConfig (templates/patient_tracker/flow_board_script.html.twig):
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
- *   settingsUrl, openPatientSettings: { newTab, newWindow } (user setting names),
  *   menus: { status: [{id, title}], room, category (visit types), provider: [...] },
  *   text: { menuLabel: { status, room, category, provider }, search, noMatch, failed, redrawFailed, loadFailed, retry, close, exitKiosk,
  *   noneMatch, noneForDates, clearFilters } }
@@ -753,99 +751,6 @@ function flowBoardMarkChanges(root, previous) {
         }
     }
 
-    // The Settings box floats over the page under its button, and closes when the pointer leaves
-    // it or its button, on Escape, or on a click elsewhere.
-    function showSettings(show) {
-        var box = document.getElementById('flb_settings');
-        var button = document.querySelector('[data-flb-action="settings"]');
-        if (!box || !button || box.hidden === !show) {
-            return;
-        }
-        box.hidden = !show;
-        button.setAttribute('aria-expanded', show ? 'true' : 'false');
-        if (show) {
-            var choice = box.querySelector('input:checked') || box.querySelector('input');
-            if (choice) {
-                choice.focus();
-            }
-        }
-    }
-
-    // Choices of where a patient opens, saved in the order they were made.
-    var openPatientSaves = Promise.resolve();
-
-    // A choice of where a patient opens is saved at once, as two user settings
-    // (library/ajax/user_settings.php): one for a new tab, one for a new window. They are saved
-    // one after the other, the one being turned off first, so a failure part way leaves at
-    // most one on, never both. A choice made while an earlier one is still saving waits for
-    // it, so their requests can't interleave and the last choice is the one saved.
-    function saveOpenPatient(value) {
-        var settings = config();
-        var choices = ['newTab', 'newWindow'].sort(function (a, b) {
-            return (a === value) - (b === value);
-        });
-        openPatientSaves = openPatientSaves.then(function () {
-            if (window.top && typeof window.top.restoreSession === 'function') {
-                window.top.restoreSession();
-            }
-            return choices.reduce(function (previous, choice) {
-                return previous.then(function () {
-                    var body = new URLSearchParams();
-                    body.set('csrf_token_form', settings.csrfToken);
-                    body.set('target', settings.openPatientSettings[choice]);
-                    body.set('setting', value === choice ? 'checked' : ' ');
-                    return fetch(settings.settingsUrl, { method: 'POST', body: body, credentials: 'same-origin' })
-                        .then(function (response) {
-                            if (!response.ok) {
-                                throw new Error('Flow Board setting not saved: ' + response.status);
-                            }
-                        });
-                });
-            }, Promise.resolve());
-        }).catch(function () {
-            // The next choice still saves; this one's failure is only reported.
-            toast(settings.text.failed);
-        });
-        return openPatientSaves;
-    }
-
-    function settingsHostOf(node) {
-        return node instanceof Element ? node.closest('.flb-settings-host') : null;
-    }
-
-    // The pointer left the box and its button.
-    document.addEventListener('mouseout', function (event) {
-        var host = settingsHostOf(event.target);
-        if (host && !(event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) {
-            showSettings(false);
-        }
-    });
-
-    // Keyboard users tabbing out close it too. A click on a label moves focus off the box for a
-    // moment, so it stays open while the pointer is over it.
-    document.addEventListener('focusout', function (event) {
-        var host = settingsHostOf(event.target);
-        if (!host) {
-            return;
-        }
-        window.setTimeout(function () {
-            if (!host.contains(document.activeElement) && !host.matches(':hover')) {
-                showSettings(false);
-            }
-        }, 0);
-    });
-
-    document.addEventListener('keydown', function (event) {
-        var box = document.getElementById('flb_settings');
-        if (event.key === 'Escape' && box && !box.hidden) {
-            showSettings(false);
-            var button = document.querySelector('[data-flb-action="settings"]');
-            if (button) {
-                button.focus();
-            }
-        }
-    });
-
     // The toolbar (templates/patient_tracker/toolbar.html.twig) calls the board's own functions.
     var actions = {
         filters: 'toggleSelectors',
@@ -858,9 +763,6 @@ function flowBoardMarkChanges(root, previous) {
         if (!target) {
             return;
         }
-        if (!target.closest('.flb-settings-host')) {
-            showSettings(false);
-        }
         if (target.closest('#flb_clear_filters, .flb-clear-filters')) {
             clearFilters();
             return;
@@ -870,9 +772,7 @@ function flowBoardMarkChanges(root, previous) {
             return;
         }
         var action = button.getAttribute('data-flb-action');
-        if (action === 'settings') {
-            showSettings(document.getElementById('flb_settings').hidden);
-        } else if (action === 'refresh') {
+        if (action === 'refresh') {
             reload(0);
         } else if (actions[action] && typeof window[actions[action]] === 'function') {
             window[actions[action]]();
@@ -884,9 +784,7 @@ function flowBoardMarkChanges(root, previous) {
         if (!target) {
             return;
         }
-        if (target.name === 'flb_open_patient') {
-            saveOpenPatient(target.value);
-        } else if (target.id === 'flb_date_range') {
+        if (target.id === 'flb_date_range') {
             var keys = dateKeys();
             var settings = config();
             var range = keys && flowBoardDateRange(target.value, today(), keys.from, keys.to, settings.firstDayOfWeek);

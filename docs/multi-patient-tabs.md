@@ -201,10 +201,11 @@ session (the login page can no longer expire the old cookie from JavaScript;
 - [x] Refresh: reload shortcuts swallowed, leave-page prompt always on,
       main-screen token reusable, `prevent_browser_refresh` retired
 - [x] Upgrade: drop stored `gbl_pt_open_new_window` / `gbl_pt_list_new_window`
-      / `prevent_browser_refresh` values
-- [ ] Flow Board `setting_new_tab` / `setting_new_window` user settings
-      are now unused, and `library/js/flowBoard.js` still has the (now inert)
-      Settings box code and its jest tests
+      / `prevent_browser_refresh` values, and the Flow Board's open-patient
+      user settings
+- [x] Flow Board: the inert Settings box code removed (`flowBoard.js`, its
+      config, styles and jest tests); upgrade deletes the stored
+      `setting_new_tab` / `setting_new_window` user settings
 - [ ] Move CSS into theme SCSS (with dark-theme colours); move limit dialog
       markup into Twig
 - [ ] Memory check with 4+ patients open (encounter forms are heavy) on a

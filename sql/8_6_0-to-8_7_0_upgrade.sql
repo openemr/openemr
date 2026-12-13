@@ -168,3 +168,11 @@ DELETE FROM `user_settings` WHERE `setting_label` = 'global:gbl_pt_open_new_wind
 #IfRow user_settings setting_label global:gbl_pt_list_new_window
 DELETE FROM `user_settings` WHERE `setting_label` = 'global:gbl_pt_list_new_window';
 #EndIf
+
+#IfRow user_settings setting_label /interface/patient_tracker/patient_tracker.php.setting_new_tab
+DELETE FROM `user_settings` WHERE `setting_label` = '/interface/patient_tracker/patient_tracker.php.setting_new_tab';
+#EndIf
+
+#IfRow user_settings setting_label /interface/patient_tracker/patient_tracker.php.setting_new_window
+DELETE FROM `user_settings` WHERE `setting_label` = '/interface/patient_tracker/patient_tracker.php.setting_new_window';
+#EndIf
