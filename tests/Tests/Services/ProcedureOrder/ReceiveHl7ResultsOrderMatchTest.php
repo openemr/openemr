@@ -377,6 +377,30 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function patientAccountFromPid18WinsWhenPv119ArrivesFirst(): void
+    {
+        $this->receive($this->message(
+            'Firstaccession',
+            '19700101',
+            'M',
+            '110',
+            '0',
+            'FILL-ACCOUNT-3',
+            self::PATIENT_ACCOUNT,
+            self::VISIT_NUMBER,
+            null,
+            true
+        ));
+
+        $row = $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-ACCOUNT-3'));
+        $this->assertSame(
+            self::PATIENT_ACCOUNT,
+            $row['patient_account_number'],
+            'PID-18 is the account even when PV1-19 arrived before it'
+        );
+    }
+
+    #[Test]
     public function bidirectionalMessageStoresTheIdentifiersTheLabSent(): void
     {
         $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
@@ -432,6 +456,72 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function bidirectionalMessageWithoutPid18KeepsVisitNumberOutOfTheAccount(): void
+    {
+        $encounterId = 123456;
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $encounterId);
+
+        $this->receive(
+            $this->message(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                (string) $orderId,
+                'FILL-B-0003',
+                null,
+                (string) $encounterId
+            ),
+            false,
+            'B'
+        );
+
+        $row = $this->orderRow($orderId);
+        $this->assertNull(
+            $row['patient_account_number'],
+            'PV1-19 is our encounter number on a bidirectional feed, not an account'
+        );
+        $this->assertSame('FILL-B-0003', $row['filler_order_number']);
+    }
+
+    #[Test]
+    public function patientAccountDoesNotCarryToTheNextMessageInABatch(): void
+    {
+        $firstMessage = $this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-BATCH-1', 'ACCOUNT-A');
+        $secondMessage = $this->message('Secondaccession', '19800202', 'F', '120', '0', 'FILL-BATCH-2');
+
+        $this->receive($firstMessage . $secondMessage);
+
+        $first = $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-BATCH-1'));
+        $second = $this->orderRow($this->orderIdForFiller(self::SECOND_PUBPID, 'FILL-BATCH-2'));
+
+        $this->assertSame('ACCOUNT-A', $first['patient_account_number']);
+        $this->assertNull($second['patient_account_number'], 'The first patient account must not reach the second');
+    }
+
+    #[Test]
+    public function messageWithoutSeparatorsIsRejected(): void
+    {
+        $matchRequests = [];
+
+        $hl7 = 'MSH';
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'R');
+        $this->assertTrue($response['fatal']);
+        $this->assertStringContainsString(
+            'missing a field or component separator',
+            $this->messageText($response)
+        );
+
+        $hl7 = 'MSH|';
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'R');
+        $this->assertTrue($response['fatal']);
+        $this->assertStringContainsString(
+            'missing a field or component separator',
+            $this->messageText($response)
+        );
+    }
+
+    #[Test]
     public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
@@ -457,6 +547,17 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         return $messages;
     }
 
+    /**
+     * @param array<mixed> $response
+     */
+    private function messageText(array $response): string
+    {
+        $messages = $response['mssgs'];
+        $this->assertIsList($messages);
+        $this->assertContainsOnlyString($messages);
+        return implode("\n", $messages);
+    }
+
     private function noteCountContaining(string $pubpid, string $text): int
     {
         return count(QueryUtils::fetchTableColumn(
@@ -480,13 +581,21 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         ?string $patientAccount = null,
         ?string $visitNumber = null,
         ?int $orderId = null,
+        bool $pv1BeforePid = false,
     ): string {
-        $segments = [
-            self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1),
-            self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex, 18 => $patientAccount ?? ''], 20),
-        ];
-        if ($visitNumber !== null && $visitNumber !== '') {
-            $segments[] = self::segment('PV1', [1 => '1', 19 => $visitNumber], 19);
+        $msh = self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1);
+        $pid = self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex, 18 => $patientAccount ?? ''], 20);
+        $pv1 = $visitNumber !== null && $visitNumber !== ''
+            ? self::segment('PV1', [1 => '1', 19 => $visitNumber], 19)
+            : null;
+
+        $segments = [$msh];
+        if ($pv1BeforePid && $pv1 !== null) {
+            $segments[] = $pv1;
+        }
+        $segments[] = $pid;
+        if (!$pv1BeforePid && $pv1 !== null) {
+            $segments[] = $pv1;
         }
         if ($orderId !== null) {
             $segments[] = self::segment('ORC', [1 => 'RE', 2 => (string) $orderId], 2);
@@ -541,15 +650,17 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         ?string $placerOrderNumber = null,
         ?string $fillerOrderNumber = null,
         ?string $patientAccountNumber = null,
+        int $encounterId = 0,
     ): int {
         return QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO procedure_order (
                 patient_id, lab_id, control_id, external_id, placer_order_number,
-                filler_order_number, patient_account_number, date_ordered
+                filler_order_number, patient_account_number, encounter_id, date_ordered
             )
             SELECT
                 pid,
+                ?,
                 ?,
                 ?,
                 ?,
@@ -567,6 +678,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
                 $placerOrderNumber,
                 $fillerOrderNumber,
                 $patientAccountNumber,
+                $encounterId,
                 '2026-11-01 09:00:00',
                 $pubpid,
             ]
