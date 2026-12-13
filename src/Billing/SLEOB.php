@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
@@ -66,31 +67,18 @@ class SLEOB
     }
 
     /**
-     * The line item control numbers (REF*6R) of a claim: from the service lines as
-     * ParseERA::parseERA() has them, or as a caller listed them.
+     * The normalized billing-id candidates from a caller, or from raw ParseERA service lines.
      *
-     * @return list<string>
+     * @return list<int>
      */
     private static function lineControlNumbers(mixed $out): array
     {
-        if (!is_array($out)) {
-            return [];
+        if (is_array($out) && is_array($out['line_control_numbers'] ?? null)) {
+            /** @var list<int> $lineControlNumbers */
+            $lineControlNumbers = $out['line_control_numbers'];
+            return $lineControlNumbers;
         }
-        $numbers = [];
-        $listed = $out['line_control_numbers'] ?? [];
-        foreach (is_array($listed) ? $listed : [] as $number) {
-            if (is_string($number) && $number !== '') {
-                $numbers[] = $number;
-            }
-        }
-        $lines = $out['svc'] ?? [];
-        foreach (is_array($lines) ? $lines : [] as $line) {
-            $number = is_array($line) ? ($line['line_ctrl'] ?? null) : null;
-            if (is_string($number) && $number !== '') {
-                $numbers[] = $number;
-            }
-        }
-        return $numbers;
+        return LineControlNumbers::fromEra($out);
     }
 
     // This gets a posting session ID.  If the payer ID is not 0 and a matching

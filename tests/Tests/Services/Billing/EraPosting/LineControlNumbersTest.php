@@ -44,7 +44,7 @@ class LineControlNumbersTest extends TestCase
         // A line taken off the fee sheet after billing keeps its id.
         $removed = $this->addCharge(self::PID, self::ENC, false);
 
-        $this->assertFalse(LineControlNumbers::nameAnotherClaim([(string) $first, (string) $removed, (string) $first], self::PID, self::ENC));
+        $this->assertFalse(LineControlNumbers::nameAnotherClaim([$first, $removed, $first], self::PID, self::ENC));
     }
 
     public function testAChargeOfAnotherPatientOrEncounterNamesAnotherClaim(): void
@@ -53,32 +53,25 @@ class LineControlNumbersTest extends TestCase
         $otherPatient = $this->addCharge(self::OTHER_PID, self::ENC, true);
         $otherEncounter = $this->addCharge(self::PID, self::ENC + 1, true);
 
-        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $otherPatient], self::PID, self::ENC));
-        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $own, (string) $otherEncounter], self::PID, self::ENC));
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim([$otherPatient], self::PID, self::ENC));
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim([$own, $otherEncounter], self::PID, self::ENC));
     }
 
-    public function testANumberFromOneTo999IsTakenForTheLineCounterAndDecidesNothing(): void
+    public function testCandidateListDropsLineCountersAndKeepsIdsAbove999(): void
     {
-        // Another patient's charge with a three-digit id: the one this site has, or one made for the test.
-        $low = QueryUtils::fetchSingleValue(
-            'SELECT id FROM billing WHERE id BETWEEN 1 AND 999 AND pid != ? ORDER BY id LIMIT 1',
-            'id',
-            [self::PID]
-        );
-        if (!is_numeric($low)) {
-            $low = $this->addCharge(self::OTHER_PID, self::ENC, true, 999);
-        }
-
-        $this->assertFalse(LineControlNumbers::nameAnotherClaim([(string) $low, '1', '2', '0999'], self::PID, self::ENC));
-
         $high = $this->addCharge(self::OTHER_PID, self::ENC, true, 1000 + self::FIRST_CHARGE);
-        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $low, (string) $high], self::PID, self::ENC));
+        $candidates = LineControlNumbers::fromEra(['line_control_numbers' => ['1', '2', '0999', (string) $high]]);
+
+        $this->assertSame([$high], $candidates);
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim($candidates, self::PID, self::ENC));
     }
 
     public function testNumbersThatAreNotChargesDecideNothing(): void
     {
         $this->assertFalse(LineControlNumbers::nameAnotherClaim([], self::PID, self::ENC));
-        $this->assertFalse(LineControlNumbers::nameAnotherClaim(['', 'A1B2', '12.5', '999999999999'], self::PID, self::ENC));
+        $this->assertSame([], LineControlNumbers::fromEra([
+            'line_control_numbers' => ['', 'A1B2', '12.5', '9999999999999999999999'],
+        ]));
     }
 
     /**

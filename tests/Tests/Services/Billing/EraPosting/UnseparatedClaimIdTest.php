@@ -70,10 +70,10 @@ class UnseparatedClaimIdTest extends TestCase
         $line = $this->addCharge(self::PID, self::ENC);
         $namesakeLine = $this->addCharge(self::NAMESAKE_PID, self::NAMESAKE_ENC);
 
-        $match = $this->resolve([(string) $line]);
+        $match = $this->resolve([$line]);
         $this->assertSame([self::PID, self::ENC, false], [$match->pid, $match->encounter, $match->ambiguous]);
 
-        $match = $this->resolve([(string) $namesakeLine]);
+        $match = $this->resolve([$namesakeLine]);
         $this->assertSame([self::NAMESAKE_PID, self::NAMESAKE_ENC, false], [$match->pid, $match->encounter, $match->ambiguous]);
     }
 
@@ -81,9 +81,25 @@ class UnseparatedClaimIdTest extends TestCase
     {
         $line = $this->addCharge(self::PID, self::ENC);
 
-        $match = UnseparatedClaimId::resolve(self::CLAIM_ID, 'TESTCASE-SMITH', 'AMBIG', [(string) $line]);
+        $match = UnseparatedClaimId::resolve(self::CLAIM_ID, 'TESTCASE-SMITH', 'AMBIG', [$line]);
 
         $this->assertSame([self::PID, self::ENC, false], [$match->pid, $match->encounter, $match->ambiguous]);
+    }
+
+    public function testLineCounterDoesNotSelectOneOfTwoMatchingPatients(): void
+    {
+        $this->addEncounter(self::NAMESAKE_PID, self::NAMESAKE_ENC);
+        $line = $this->addLowIdCharge(self::NAMESAKE_PID, self::NAMESAKE_ENC);
+
+        $out = [
+            'our_claim_id' => self::CLAIM_ID,
+            'patient_lname' => 'TESTCASE',
+            'patient_fname' => 'AMBIG',
+            'svc' => [['line_ctrl' => sprintf('%04d', $line)]],
+        ];
+        $match = SLEOB::slInvoiceNumber($out);
+
+        $this->assertSame([0, 0, self::CLAIM_ID, true], $match);
     }
 
     public function testLineControlNumbersTheClaimIdDoesNotSpellDecideNothing(): void
@@ -94,7 +110,7 @@ class UnseparatedClaimIdTest extends TestCase
         $line = $this->addCharge(self::PID, self::ENC);
         $namesakeLine = $this->addCharge(self::NAMESAKE_PID, self::NAMESAKE_ENC);
 
-        foreach ([[(string) $elsewhere], [(string) $line, (string) $namesakeLine], ['0'], ['ABC']] as $numbers) {
+        foreach ([[$elsewhere], [$line, $namesakeLine], []] as $numbers) {
             $match = $this->resolve($numbers);
             $this->assertSame([0, 0, true], [$match->pid, $match->encounter, $match->ambiguous], implode(',', $numbers));
         }
@@ -129,7 +145,7 @@ class UnseparatedClaimIdTest extends TestCase
         );
 
         // As the posting classes list them.
-        $key = ['our_claim_id' => self::CLAIM_ID, 'patient_lname' => 'TESTCASE', 'patient_fname' => 'AMBIG', 'line_control_numbers' => [(string) $line]];
+        $key = ['our_claim_id' => self::CLAIM_ID, 'patient_lname' => 'TESTCASE', 'patient_fname' => 'AMBIG', 'line_control_numbers' => [$line]];
         $this->assertSame(
             [self::NAMESAKE_PID, self::NAMESAKE_ENC, self::NAMESAKE_PID . '-' . self::NAMESAKE_ENC, false],
             SLEOB::slInvoiceNumber($key)
@@ -137,7 +153,7 @@ class UnseparatedClaimIdTest extends TestCase
     }
 
     /**
-     * @param list<string> $lineControlNumbers
+     * @param list<int> $lineControlNumbers
      */
     private function resolve(array $lineControlNumbers = []): UnseparatedClaimId
     {
@@ -163,6 +179,29 @@ class UnseparatedClaimIdTest extends TestCase
             . "VALUES ('2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
             [$pid, $encounter]
         );
+    }
+
+    private function addLowIdCharge(int $pid, int $encounter): int
+    {
+        $id = null;
+        for ($candidate = 999; $candidate > 0; --$candidate) {
+            $existing = QueryUtils::fetchSingleValue('SELECT id FROM billing WHERE id = ?', 'id', [$candidate]);
+            if (!is_numeric($existing)) {
+                $id = $candidate;
+                break;
+            }
+        }
+        if ($id === null) {
+            self::fail('No unused billing id is available in the line-counter range');
+        }
+
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
+            . "encounter, code_text, billed, activity, fee, units, modifier) "
+            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, 1, 100.00, 1, '')",
+            [$id, $pid, $encounter]
+        );
+        return $id;
     }
 
     private function cleanUp(): void
