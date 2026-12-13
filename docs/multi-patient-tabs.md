@@ -393,6 +393,8 @@ CodeRabbit, third round (2026-12-13), fixed:
 - `clearPatient()`'s `unset_pid` waits for the window claim too.
 - When a refused form post locks the window, the lock screen says that what
   was just sent was not saved (it covers the "Not saved" page).
+- `clearPatient()`'s close request (and its answer) runs in turn too (fourth
+  round).
 Answered, not changed: a new patient whose not-yet-existing pid is already on
 a PatientFilter blacklist would be saved and then refused.
 
@@ -403,7 +405,8 @@ dashboard set it, while the main window's own loads were still running;
 login's `''` encounter), and the upgrade-from-5.0.0 job in
 `TextTemplateEditorTypingTest` (CKEditor's license check). Both passed on
 the previous commit, on the plain apache and nginx jobs of the same commit,
-and locally; the next CI run is the check.
+and locally, and both passed on the next run (a4b27b322b), so they were
+one-off failures.
 
 Answered, not changed: a failed close isn't announced (the patient's tab and
 pages stay, which shows it; no popups by design); moving the one-line

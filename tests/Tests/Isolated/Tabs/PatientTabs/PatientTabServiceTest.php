@@ -16,6 +16,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Tabs\PatientTabs\PatientNotViewable;
 use OpenEMR\Tabs\PatientTabs\PatientTabLimitReached;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
+use OpenEMR\Tabs\PatientTabs\PatientTabSet;
 use OpenEMR\Tabs\PatientTabs\UnknownPatientTab;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -201,7 +202,7 @@ class PatientTabServiceTest extends TestCase
         $this->hidden = [10];
         $before = $this->session->all();
 
-        foreach (['open' => fn(): \OpenEMR\Tabs\PatientTabs\PatientTabSet => $service->open(10), 'switch' => fn(): \OpenEMR\Tabs\PatientTabs\PatientTabSet => $service->activate('tab1'), 'a page setting the pid' => fn(): \OpenEMR\Tabs\PatientTabs\PatientTabSet => $service->followMainPid(10)] as $way => $switching) {
+        foreach (['open' => fn(): PatientTabSet => $service->open(10), 'switch' => fn(): PatientTabSet => $service->activate('tab1'), 'a page setting the pid' => fn(): PatientTabSet => $service->followMainPid(10)] as $way => $switching) {
             try {
                 $switching();
                 self::fail('Switching to a patient the user may no longer view should be refused: ' . $way);

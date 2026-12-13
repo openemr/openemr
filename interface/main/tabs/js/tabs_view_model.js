@@ -607,8 +607,10 @@ function clearPatient(openFinder = true)
     top.restoreSession();
     const patientTab = activePatientTab();
     if (patientTab) {
-        // The server closes the patient's tab and clears the session's patient.
-        patientTabsRequest('close', {tab: patientTab.id}).then((answer) => syncPatientTabs(answer.body));
+        // The server closes the patient's tab and clears the session's patient, in turn with
+        // the other patient changes (patient-tabs.js), so a late answer can't undo a patient
+        // opened after this.
+        oneAtATime(() => patientTabsRequest('close', {tab: patientTab.id}).then((answer) => syncPatientTabs(answer.body)));
         closeChartTabsOf(patientTab.id);
         app_view_model.application_data.activePatientTabId(null);
     }
