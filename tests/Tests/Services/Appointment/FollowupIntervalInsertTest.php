@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Database test: InsertEvent() stores the follow-up interval posted by the appointment editor.
+ * Database test: InsertEvent() stores the follow-up interval posted by the appointment editor,
+ * or the one a repeating appointment being split keeps.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Appointment;
 
+use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -47,7 +49,49 @@ class FollowupIntervalInsertTest extends TestCase
     {
         CurrentRequest::set(new HttpRestRequest([], $form));
 
-        $eventId = InsertEvent([
+        $this->assertSame($expected, $this->storedInterval(self::insert([])));
+    }
+
+    public function testASplitKeepsTheSeriesIntervalWhenTheFormHasNone(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert([]);
+
+        $noField = new HttpRestRequest([], ['form_action' => 'save']);
+        $cleared = new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '']);
+        $typed = new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '6 wks']);
+        $this->assertSame('4 wks', FollowupInterval::kept($noField->request, $series));
+        $this->assertSame('', FollowupInterval::kept($cleared->request, $series));
+        $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $series));
+
+        CurrentRequest::set($noField);
+        $split = self::insert(['followup_interval' => FollowupInterval::kept($noField->request, $series)]);
+        $this->assertSame('4 wks', $this->storedInterval($split));
+
+        CurrentRequest::set($cleared);
+        $split = self::insert(['followup_interval' => FollowupInterval::kept($cleared->request, $series)]);
+        $this->assertNull($this->storedInterval($split));
+    }
+
+    private function storedInterval(int $eventId): ?string
+    {
+        $rows = QueryUtils::fetchRecords(
+            'SELECT pc_title, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            [$eventId]
+        );
+        $this->assertCount(1, $rows);
+        $this->assertSame(self::TITLE, $rows[0]['pc_title']);
+        $interval = $rows[0]['pc_followup_interval'];
+        $this->assertTrue($interval === null || is_string($interval));
+        return $interval;
+    }
+
+    /**
+     * @param array<string, string|null> $extra
+     */
+    private static function insert(array $extra): int
+    {
+        $eventId = InsertEvent([...$extra,
             'form_category' => 5,
             'form_provider' => 1,
             'form_title' => self::TITLE,
@@ -65,14 +109,8 @@ class FollowupIntervalInsertTest extends TestCase
             'facility' => 0,
             'billing_facility' => 0,
         ]);
-
-        $this->assertSame(
-            [['pc_title' => self::TITLE, 'pc_followup_interval' => $expected]],
-            QueryUtils::fetchRecords(
-                'SELECT pc_title, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
-                [$eventId]
-            )
-        );
+        self::assertIsInt($eventId);
+        return $eventId;
     }
 
     /**

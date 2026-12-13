@@ -842,6 +842,24 @@ describe('Editing the follow-up interval in place', () => {
         expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: '', value: '4 wks' }]);
         expect(line(card, 'followup').textContent).toBe('4 wks');
     });
+
+    test('a :text: at its start is its own text, kept when editing', async () => {
+        const { api, card, calls } = setUpEditing();
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = ':text:4 wks';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        expect(editor.value).toBe(':text:4 wks');
+        editor.value = ':text:6 wks';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: ':text:4 wks', value: ':text:6 wks' }]);
+    });
 });
 
 describe('Changing a line', () => {

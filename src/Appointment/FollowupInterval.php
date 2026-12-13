@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment;
 
+use OpenEMR\Common\Database\QueryUtils;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
 final class FollowupInterval
@@ -37,5 +38,23 @@ final class FollowupInterval
             return null;
         }
         return mb_substr(trim($post->getString('form_followup_interval')), 0, self::MAX_LENGTH);
+    }
+
+    /**
+     * The interval for a row that replaces part of a repeating appointment (a Current or Future
+     * save): the posted one, or when the form has no such field, the one the series has, so a
+     * save from the Provider tab doesn't drop it.
+     *
+     * @param ParameterBag $post    the editor's posted form
+     * @param int          $eventId the repeating appointment being split
+     */
+    public static function kept(ParameterBag $post, int $eventId): ?string
+    {
+        $stored = QueryUtils::fetchSingleValue(
+            'SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            'pc_followup_interval',
+            [$eventId]
+        );
+        return self::posted($post) ?? (is_string($stored) ? $stored : null);
     }
 }

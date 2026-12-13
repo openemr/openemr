@@ -56,9 +56,11 @@ function pcHoverAsksSure(reason) {
 // The typed lines, each with the longest text the box saves (ChangeField::maxLength()).
 var PC_HOVER_TYPED = {comment: 1000, followup: 64};
 
-// The comment as stored, without the :text: or :html: mark the calendar reads it by.
-function pcHoverEditableText(stored) {
-    return String(stored || '').replace(/^:(text|html):/, '');
+// A typed line's text to edit: the comment without the :text: or :html: mark the calendar
+// reads it by; the follow-up interval as stored, since it has no mark.
+function pcHoverEditableText(field, stored) {
+    var text = String(stored || '');
+    return field === 'comment' ? text.replace(/^:(text|html):/, '') : text;
 }
 
 // A typed value as it is saved: one line, trimmed.
@@ -1226,7 +1228,7 @@ function pcSetUpHoverCards(root, config) {
         var value = pcHoverTypedValue(input ? input.value : panel.draft);
         var before = seenLine(field);
         var stored = before.value;
-        if (value === pcHoverTypedValue(pcHoverEditableText(stored))) {
+        if (value === pcHoverTypedValue(pcHoverEditableText(field, stored))) {
             closePanel('[data-field="' + field + '"]');
             return;
         }
@@ -1244,7 +1246,7 @@ function pcSetUpHoverCards(root, config) {
 
     var openLine = function (field) {
         if (field in PC_HOVER_TYPED) {
-            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(shown.change[field]), view: 'edit'}, true);
+            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(field, shown.change[field]), view: 'edit'}, true);
             return;
         }
         if (field === 'date') {
