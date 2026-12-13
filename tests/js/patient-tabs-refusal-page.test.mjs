@@ -53,7 +53,7 @@ describe('startRefusalPage', () => {
         window.oeWindowNotInUse = jest.fn();
         document.body.dataset.patientTabRefusal = 'window';
         startRefusalPage(window);
-        expect(window.oeWindowNotInUse).toHaveBeenCalledTimes(1);
+        expect(window.oeWindowNotInUse).toHaveBeenCalledWith(true);
     });
 
     test('a limit page shows the limit dialog in the main window', () => {

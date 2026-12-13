@@ -110,6 +110,14 @@ test('a window the server says is not in use locks, once', async () => {
     expect(w.locks).toEqual(['taken-over']);
 });
 
+test('a refused form tells the lock screen it was not saved, even when already locked', async () => {
+    const w = windowLock();
+    await w.handshake.claimHere();
+    w.handshake.notInUse();
+    w.handshake.notInUse(true);
+    expect(w.locks).toEqual(['taken-over', 'taken-over-not-saved']);
+});
+
 test('two windows started together: the one the server refuses locks', async () => {
     const first = windowLock('first');
     const second = windowLock('second');
@@ -138,7 +146,7 @@ describe('the lock screen', () => {
         const doc = document;
         doc.body.innerHTML = `<div id="app"><button id="behind">Behind</button></div>
             <template id="oe-window-lock-template"><div id="oe-window-lock">
-                <p class="oe-window-lock-message" data-already-open="Already open." data-taken-over="In use elsewhere." data-claim-failed="Could not start."></p>
+                <p class="oe-window-lock-message" data-already-open="Already open." data-taken-over="In use elsewhere." data-taken-over-not-saved="In use elsewhere; not saved." data-claim-failed="Could not start."></p>
                 <button type="button">Use OpenEMR here</button>
             </div></template>`;
         return doc;
@@ -148,6 +156,7 @@ describe('the lock screen', () => {
         ['already-open', 'Already open.'],
         ['taken-over', 'In use elsewhere.'],
         ['claim-failed', 'Could not start.'],
+        ['taken-over-not-saved', 'In use elsewhere; not saved.'],
     ])('says why for %s', (reason, text) => {
         const doc = page();
         showLockScreen(reason, () => {}, doc);

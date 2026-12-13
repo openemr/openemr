@@ -69,9 +69,10 @@ export function startRefusalPage(win) {
             win.history.back();
         }
     } else if (body.dataset.patientTabRefusal === 'window') {
+        // The lock screen covers this page, so it says itself that this wasn't saved.
         const lock = mainWindowFunction(win, 'oeWindowNotInUse');
         if (lock) {
-            lock();
+            lock(true);
         }
     } else if (body.dataset.patientTabRefusal === 'not-saved') {
         const note = mainWindowFunction(win, 'notePatientTabRefusal');

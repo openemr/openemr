@@ -741,9 +741,10 @@ async function followPatientChangeNow(reportedTab)
 }
 
 // Restore the patient tabs after the main screen reloads; their pages are gone, so
-// each one reopens its dashboard when chosen.
+// each one reopens its dashboard when chosen. In turn with the other changes, so a
+// late answer can't undo a patient opened meanwhile.
 $(function () {
-    patientTabsRequest('list').then(function (answer) {
+    oneAtATime(() => patientTabsRequest('list').then(function (answer) {
         syncPatientTabs(answer.body);
-    });
+    }));
 });

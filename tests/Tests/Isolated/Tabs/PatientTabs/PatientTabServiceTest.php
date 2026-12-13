@@ -192,16 +192,23 @@ class PatientTabServiceTest extends TestCase
         }
     }
 
-    public function testAPatientAlreadyOpenIsNotAskedAgain(): void
+    public function testAPatientAlreadyOpenIsAskedAgainEveryWay(): void
     {
         $service = $this->service();
         $service->open(10);
         $service->open(20);
+        // What the user may view changed after the tab opened.
         $this->hidden = [10];
+        $before = $this->session->all();
 
-        $set = $service->followMainPid(10);
-
-        self::assertSame(10, $set->active()?->pid);
+        foreach (['open' => fn(): \OpenEMR\Tabs\PatientTabs\PatientTabSet => $service->open(10), 'switch' => fn(): \OpenEMR\Tabs\PatientTabs\PatientTabSet => $service->activate('tab1'), 'a page setting the pid' => fn(): \OpenEMR\Tabs\PatientTabs\PatientTabSet => $service->followMainPid(10)] as $way => $switching) {
+            try {
+                $switching();
+                self::fail('Switching to a patient the user may no longer view should be refused: ' . $way);
+            } catch (PatientNotViewable) {
+                self::assertSame($before, $this->session->all(), $way);
+            }
+        }
     }
 
     public function testSettingTheSamePatientAgainKeepsTheSessionEncounter(): void

@@ -384,6 +384,27 @@ CodeRabbit, second round (2026-12-13), fixed:
   opening the form (`patientTabsStopNewPatientForm()`), before anything is
   typed.
 
+CodeRabbit, third round (2026-12-13), fixed:
+- The startup list request runs in turn with the other changes, so a late
+  answer can't undo a patient opened meanwhile.
+- The patient check runs every time a patient is opened or switched to, also
+  for a patient already open (what a user may view can change while a tab is
+  open).
+- `clearPatient()`'s `unset_pid` waits for the window claim too.
+- When a refused form post locks the window, the lock screen says that what
+  was just sent was not saved (it covers the "Not saved" page).
+Answered, not changed: a new patient whose not-yet-existing pid is already on
+a PatientFilter blacklist would be saved and then refused.
+
+CI on the second-round commit: the Redis Sentinel E2E job failed in
+`EncounterLockedFeeSheetTest` (the session pid read as 0 a second after the
+dashboard set it, while the main window's own loads were still running;
+`encounter_top.php` then refused the encounter and `forms.php` died on the
+login's `''` encounter), and the upgrade-from-5.0.0 job in
+`TextTemplateEditorTypingTest` (CKEditor's license check). Both passed on
+the previous commit, on the plain apache and nginx jobs of the same commit,
+and locally; the next CI run is the check.
+
 Answered, not changed: a failed close isn't announced (the patient's tab and
 pages stay, which shows it; no popups by design); moving the one-line
 `oemr_session_id` choice out of `library/restoreSession.php` into `src/`.

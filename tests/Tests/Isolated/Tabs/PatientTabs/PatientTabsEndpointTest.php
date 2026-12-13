@@ -118,6 +118,19 @@ class PatientTabsEndpointTest extends TestCase
         self::assertSame([], $this->lookups, 'Nothing about any patient should be looked up');
     }
 
+    public function testSwitchingToAPatientTheUserMayNoLongerViewIsRefused(): void
+    {
+        $this->post(['action' => 'open', 'pid' => '10']);
+        $this->post(['action' => 'open', 'pid' => '20']);
+        $this->hidden = [10];
+
+        [$status, $body] = $this->post(['action' => 'activate', 'tab' => 'tab1']);
+
+        self::assertSame(403, $status);
+        self::assertSame(['error' => 'forbidden'], $body);
+        self::assertSame(20, $this->session->get('pid'));
+    }
+
     public function testOneOverTheMaxIsAConflictThatNamesTheMax(): void
     {
         $this->post(['action' => 'open', 'pid' => '10']);

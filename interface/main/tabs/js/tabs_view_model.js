@@ -633,16 +633,19 @@ function clearPatient(openFinder = true)
         // Closing the patient tab already cleared the session's patient.
         return;
     }
-    //Ajax call to clear active patient in session
-    $.ajax({
-        type: "POST",
-        url: webroot_url+"/library/ajax/unset_session_ajax.php",
-        data: {
-            func: "unset_pid",
-            csrf_token_form: csrf_token_js
-        },
-        success:function( msg ) { }
-	});
+    //Ajax call to clear active patient in session, once this window is the one in use
+    //(window-lock.js), like every other patient change
+    Promise.resolve(window.oeWindowClaimed).then(function () {
+        $.ajax({
+            type: "POST",
+            url: webroot_url+"/library/ajax/unset_session_ajax.php",
+            data: {
+                func: "unset_pid",
+                csrf_token_form: csrf_token_js
+            },
+            success:function( msg ) { }
+        });
+    });
 }
 
 function clearTherapyGroup()

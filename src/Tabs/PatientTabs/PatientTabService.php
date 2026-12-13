@@ -115,15 +115,20 @@ final readonly class PatientTabService
      */
     public function open(int $pid): PatientTabSet
     {
-        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->open($this->viewable($set, $pid), ($this->newId)(), $this->now(), $this->maxOpen), true);
+        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->open($this->viewable($pid), ($this->newId)(), $this->now(), $this->maxOpen), true);
     }
 
     /**
+     * @throws PatientNotViewable
      * @throws UnknownPatientTab
      */
     public function activate(string $id): PatientTabSet
     {
-        return $this->change(fn(PatientTabSet $set): PatientTabSet => $set->activate($id, $this->now()), true);
+        return $this->change(function (PatientTabSet $set) use ($id): PatientTabSet {
+            $tab = $set->find($id) ?? throw new UnknownPatientTab();
+            $this->viewable($tab->pid);
+            return $set->activate($id, $this->now());
+        }, true);
     }
 
     public function close(string $id): PatientTabSet
@@ -152,7 +157,7 @@ final readonly class PatientTabService
         $result = PatientTabSet::empty();
         SessionUtil::updateSession(function (SessionInterface $session) use ($pid, &$result): array {
             $before = $this->current($session);
-            $set = $before->followMainPid($pid > 0 ? $this->viewable($before, $pid) : $pid, ($this->newId)(), $this->now(), $this->maxOpen);
+            $set = $before->followMainPid($pid > 0 ? $this->viewable($pid) : $pid, ($this->newId)(), $this->now(), $this->maxOpen);
             $sessionPid = $session->get('pid');
             $samePatient = $pid > 0 && is_numeric($sessionPid) && (int) $sessionPid === $pid;
             if ($samePatient) {
@@ -172,13 +177,14 @@ final readonly class PatientTabService
     }
 
     /**
-     * $pid, when it already has a tab or the user may view them.
+     * $pid, when the user may view them. Asked every time, also for a patient already
+     * open, as what a user may view can change while a tab is open.
      *
      * @throws PatientNotViewable
      */
-    private function viewable(PatientTabSet $set, int $pid): int
+    private function viewable(int $pid): int
     {
-        if ($set->findByPid($pid) === null && !($this->mayView)($pid)) {
+        if (!($this->mayView)($pid)) {
             throw new PatientNotViewable();
         }
         return $pid;

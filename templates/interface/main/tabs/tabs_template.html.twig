@@ -14,7 +14,7 @@
 {# The lock screen of a window that is not the one in use (window-lock.js). #}
 <template id="oe-window-lock-template">
     <div id="oe-window-lock" role="alertdialog" aria-modal="true">
-        <p class="h4 mb-3 oe-window-lock-message" data-already-open="{{ 'OpenEMR is already open in another window.'|xla }}" data-taken-over="{{ 'OpenEMR is now in use in another window.'|xla }}" data-claim-failed="{{ 'OpenEMR could not start in this window. Try again.'|xla }}"></p>
+        <p class="h4 mb-3 oe-window-lock-message" data-already-open="{{ 'OpenEMR is already open in another window.'|xla }}" data-taken-over="{{ 'OpenEMR is now in use in another window.'|xla }}" data-taken-over-not-saved="{{ 'OpenEMR is now in use in another window, so what you just sent was not saved.'|xla }}" data-claim-failed="{{ 'OpenEMR could not start in this window. Try again.'|xla }}"></p>
         <p>{{ 'Only one OpenEMR window can be used at a time, so two patients are never shown side by side.'|xlt }}</p>
         <button type="button" class="btn btn-primary">{{ 'Use OpenEMR in this window'|xlt }}</button>
     </div>

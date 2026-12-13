@@ -36,8 +36,8 @@ export const ANSWER_WAIT_MS = 400;
  * @param {function(object): void} options.post send a message to the other windows
  * @param {function(): Promise<boolean>} options.claim tell the server this window is the one in use;
  *        resolves false when the server could not be told
- * @param {function(string): void} options.lock show the lock screen: 'already-open', 'taken-over' or
- *        'claim-failed'
+ * @param {function(string): void} options.lock show the lock screen: 'already-open', 'taken-over',
+ *        'taken-over-not-saved' or 'claim-failed'
  * @param {function(string): void} options.onState called with each new state
  */
 export function createWindowLock({ id, post, claim, lock, onState }) {
@@ -109,11 +109,12 @@ export function createWindowLock({ id, post, claim, lock, onState }) {
         /**
          * The server refused a request because another window is the one in use (one
          * that took over, or claimed the login at the same moment as this one).
+         * $notSaved: the refused request was a form, so the lock screen says it wasn't saved.
          */
-        notInUse() {
-            if (state !== 'locked') {
+        notInUse(notSaved = false) {
+            if (state !== 'locked' || notSaved) {
                 setState('locked');
-                lock('taken-over');
+                lock(notSaved ? 'taken-over-not-saved' : 'taken-over');
             }
         },
     };
@@ -147,7 +148,7 @@ export function showLockScreen(reason, takeOver, doc = document) {
         element.inert = element !== screen;
     }
     const message = screen.querySelector('.oe-window-lock-message');
-    message.textContent = message.dataset[{ 'taken-over': 'takenOver', 'claim-failed': 'claimFailed' }[reason] || 'alreadyOpen'];
+    message.textContent = message.dataset[{ 'taken-over': 'takenOver', 'taken-over-not-saved': 'takenOverNotSaved', 'claim-failed': 'claimFailed' }[reason] || 'alreadyOpen'];
     screen.querySelector('button').focus();
 }
 
@@ -183,7 +184,7 @@ function start() {
         onState,
     });
     // request-tagging.js calls this when the server says another window is the one in use.
-    window.oeWindowNotInUse = () => handshake.notInUse();
+    window.oeWindowNotInUse = (notSaved = false) => handshake.notInUse(notSaved === true);
     if (channel) {
         channel.onmessage = (event) => handshake.receive(event.data);
     }
