@@ -193,9 +193,9 @@ ALTER TABLE `procedure_order` ADD `placer_order_number` varchar(255) DEFAULT NUL
 #EndIf
 
 #IfMissingColumn procedure_order filler_order_number
-ALTER TABLE `procedure_order` ADD `filler_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-3 filler order number (first component) as received from the lab';
+ALTER TABLE `procedure_order` ADD `filler_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here';
 #EndIf
 
 #IfMissingColumn procedure_order patient_account_number
-ALTER TABLE `procedure_order` ADD `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number when PID-18 is empty';
+ALTER TABLE `procedure_order` ADD `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty';
 #EndIf
