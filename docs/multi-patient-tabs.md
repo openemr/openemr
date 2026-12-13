@@ -211,6 +211,36 @@ session (the login page can no longer expire the old cookie from JavaScript;
       (`style_dark`, `style_solar`) set `$patient-tab-dark-theme: true` and get
       a lighter palette with dark text on the shown patient's tab. The limit
       dialog's markup and text are `<template>`s in `tabs_template.html.twig`
+- [ ] Merge conflict with master (2026-12-13): `sql/8_6_0-to-8_7_0_upgrade.sql`.
+      Master's #16101 appended `jwt_grant_history` blocks where this branch
+      appended its cleanup blocks; keep both, master's first. Resolve after
+      the full E2E run finishes.
+- [ ] JS placement (`CONTRIBUTING.md`, from #15724): new JavaScript goes under
+      `public/js/` as modules loaded with `<script src>` (an asset in
+      `config/config.yaml`, `type: module`, like `public/js/tabs/`), page data
+      through `data-` attributes, Jest tests in `tests/js/`, and no inline
+      `<script>` or `onclick` in pages or templates. This branch breaks it:
+      - new files in the old places: `interface/main/tabs/js/patient_tabs.js`,
+        `interface/main/tabs/js/window_lock.js`,
+        `library/js/patient-tab-tagging.js`, `library/js/reload-guard.js`
+      - inline `<script>` in the new templates
+        `templates/patient_tabs/limit_reached.html.twig` and
+        `templates/patient_tabs/not_saved.html.twig`
+      - no Jest tests for any of them.
+      Plan: move them to `public/js/patient-tabs/`, split the pure parts
+      (look-alike check and Soundex, reload-key check, request tagging,
+      limit-page step-back) into modules with Jest tests, keep a small entry
+      that puts on `window` only what Knockout bindings and other frames call
+      (`openPatientTab`, `patientTabClicked`, `closePatientTab`,
+      `showPatientLimit`, `notePatientTabRefusal`, `notePatientTabOfDialog`,
+      `patientTabIdForWindow`, ...), and give the two templates a script file
+      with their data in `data-` attributes. Edits to inline script that
+      already existed (`main.php`'s leave-page prompt,
+      `new_comprehensive.php`'s Create check) stay as small edits to legacy
+      code.
+- [ ] Compact tab layout: compiled CSS checked, look not yet checked
+      (`tabs_style_compact` has smaller tabs, so the patient row's fixed
+      height may not match)
 - [ ] Memory check with 4+ patients open (encounter forms are heavy) on a
       low-end PC before recommending a higher max
 - [ ] F5 blocked in a real browser (WebDriver ignores reload keys)
