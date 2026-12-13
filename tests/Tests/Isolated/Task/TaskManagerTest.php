@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Isolated\Task;
 
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
+use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
@@ -270,6 +271,41 @@ final class TaskManagerTest extends TestCase
 
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null), 'a referral');
         self::assertSame(TaskWriteOutcome::Done, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null), 'a lab order');
+    }
+
+    /**
+     * A task shaped like a referral's own with no owner yet isn't taken or handed on: an owner would
+     * make it the referral's, which no one could then work from the list.
+     */
+    #[Test]
+    public function anUnownedReferralsTaskIsNotTaken(): void
+    {
+        $task = new TaskSummary(
+            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Requested, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            focusIsReferral: true,
+        );
+        self::assertSame([], array_filter($task->actions(), static fn(TaskAction $action): bool => $action->claims()), 'the list offers no take or start');
+        self::assertFalse($task->mayReassign());
+        $this->list->method('task')->willReturn($task);
+        $this->list->method('isReferral')->willReturn(true);
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null));
+    }
+
+    /** A handoff's reason longer than a note may be is refused, not cut short in the history. */
+    #[Test]
+    public function anOverlongHandoffReasonIsRefused(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1));
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertSame(
+            TaskWriteOutcome::NotAllowed,
+            $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, str_repeat('a', FhirTaskWriteRules::MAX_TEXT + 1))
+        );
     }
 
     /** A referral's own task isn't completed from the list, since its reply completes it; a lab order's task is. */

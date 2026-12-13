@@ -94,20 +94,29 @@ final readonly class TaskSummary
 
     /**
      * Whether the task can be handed to someone else from the list: not a task a referral's
-     * recipient owns, or one made part of it, since the referral names who does the work.
+     * recipient owns, or one made part of it, since the referral names who does the work; nor one
+     * shaped like it with no owner yet, which an owner would make the referral's own.
      */
     public function mayReassign(): bool
     {
-        return !($this->ownerType !== null && $this->isReferralTask() && $this->focusIsReferral);
+        return !($this->isReferralTask() && $this->focusIsReferral);
     }
 
     /**
-     * What the person can do to the task from the list.
+     * What the person can do to the task from the list. A task shaped like a referral's own with no
+     * owner yet isn't taken or started: either would give it an owner and make it the referral's.
      *
      * @return list<TaskAction>
      */
     public function actions(): array
     {
-        return $this->isStaffTask() && !$this->followsReferral() ? TaskAction::availableFor($this->status) : [];
+        if (!$this->isStaffTask() || $this->followsReferral()) {
+            return [];
+        }
+        $actions = TaskAction::availableFor($this->status);
+        if ($this->ownerType === null && !$this->isSubtask && $this->isReferralTask() && $this->focusIsReferral) {
+            $actions = array_values(array_filter($actions, static fn(TaskAction $action): bool => !$action->claims()));
+        }
+        return $actions;
     }
 }

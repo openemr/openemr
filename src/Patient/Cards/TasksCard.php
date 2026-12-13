@@ -73,6 +73,8 @@ class TasksCard extends CardModel
             'now' => $now,
             'listUrl' => '/interface/main/tasks/tasks.php?' . $query,
             'newUrl' => '/interface/main/tasks/tasks.php?' . $query . '&new=1',
+            // The list offers its new task form only to who may add this patient's tasks.
+            'mayCreate' => $this->access->mayAdd($this->pid),
         ];
     }
 }

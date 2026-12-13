@@ -38,8 +38,10 @@
     {% endif %}
     <div class="pl-1 pt-1">
         <a href="#" data-task-open="{{ listUrl|attr }}">{{ 'Open in Tasks'|xlt }}</a>
-        &middot;
-        <a href="#" data-task-open="{{ newUrl|attr }}"><i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}</a>
+        {% if mayCreate %}
+            &middot;
+            <a href="#" data-task-open="{{ newUrl|attr }}"><i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}</a>
+        {% endif %}
     </div>
 </div>
 <script type="module" src="{{ webroot|attr }}/public/js/tasks/tasks-card.js?v={{ assetVersion|attr_url }}"></script>

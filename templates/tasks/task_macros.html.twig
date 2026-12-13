@@ -70,7 +70,7 @@
 {# What a task is about: its description, or, for one made through the API without one, its code or focus. #}
 {% macro title(row) %}
     {%- if row.description is not null -%}
-        {{ row.description|text|nl2br }}
+        {{ row.description|nl2br }}
     {%- elseif row.code == 'complete-questionnaire' -%}
         {{ 'Complete a questionnaire'|xlt }}
     {%- elseif row.focusType == 'ServiceRequest' -%}

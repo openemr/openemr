@@ -94,6 +94,16 @@ class FhirTaskWriteRulesTest extends TestCase
         $this->assertNull($cleared['fields']['due_date'], 'a restriction without an end clears it');
     }
 
+    /** A restriction or period that isn't an object is refused, and leaves the due date as it is. */
+    public function testAMalformedRestrictionIsRefusedNotReadAsNoDueDate(): void
+    {
+        foreach (['oops', ['period' => 'oops']] as $restriction) {
+            $read = FhirTaskWriteRules::read(self::task(['restriction' => $restriction]));
+            $this->assertArrayHasKey('restriction', $read['errors']);
+            $this->assertArrayNotHasKey('due_date', $read['fields']);
+        }
+    }
+
     /**
      * Task.restriction.period.end is when the work is due: a date alone means by the end of that day,
      * and a dateTime is kept in the server's time zone (#15721).

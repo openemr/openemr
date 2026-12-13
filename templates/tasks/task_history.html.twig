@@ -18,7 +18,7 @@
             <span class="text-muted">{{ entry.at|date('Y-m-d H:i:s')|oeFormatDateTime|text }}</span>
             {% if entry.author is not null %}<strong>{{ entry.author|text }}</strong>{% endif %}
             {% if entry.kind == 'note' %}
-                {{ 'wrote'|xlt }}: {{ entry.text|text|nl2br }}
+                {{ 'wrote'|xlt }}: {{ entry.text|nl2br }}
             {% elseif entry.kind == 'created' %}
                 {{ 'created the task'|xlt }}
             {% elseif entry.kind == 'status' %}

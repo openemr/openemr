@@ -159,20 +159,18 @@ final class TaskRepository implements TaskList
         ];
     }
 
-    /**
-     * The active queues' ids as Lists has them, keyed by the id in lower case, as the database's
-     * joins match a stored id to its queue.
-     *
-     * @return array<string, string>
-     */
-    private function activeQueueIds(): array
+    /** The active queue's id as Lists has it now, matched by the database. */
+    public function activeQueueId(string $queue): ?string
     {
-        $active = [];
-        // Ids come back from array_keys() as integers when they look like one, such as 123.
-        foreach (array_keys($this->queues()) as $id) {
-            $active[mb_strtolower((string)$id)] = (string)$id;
+        if ($queue === '') {
+            return null;
         }
-        return $active;
+        $record = QueryUtils::querySingleRow(
+            'SELECT option_id FROM list_options WHERE list_id = ? AND activity = 1 AND option_id = ? ORDER BY seq LIMIT 1',
+            [self::QUEUE_LIST, $queue]
+        );
+        $id = is_array($record) ? ($record['option_id'] ?? null) : null;
+        return is_string($id) && $id !== '' && mb_strlen($id) <= TaskFilter::QUEUE_MAX ? $id : null;
     }
 
     /** The active Task Queues list options, by option_id. */
@@ -199,17 +197,29 @@ final class TaskRepository implements TaskList
     }
 
     /**
-     * The active queues a user has said they work, by their ids in Lists. A membership is matched
-     * without case, as the inbox's join matches it, so after Lab is renamed lab the form still shows
-     * it ticked and saving the form keeps it.
+     * The active queues a user has said they work, by their ids in Lists. Each membership is matched
+     * to its queue by the database, as the inbox matches it, so after Lab is renamed lab (or Café
+     * Cafe, where the collation ignores accents) the form still shows it ticked and saving keeps it.
      */
     public function queuesOf(int $userId): array
     {
-        $active = $this->activeQueueIds();
+        $records = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT lo.option_id
+                FROM task_queue_member AS m
+                INNER JOIN
+                    list_options AS lo
+                    ON lo.list_id = ? AND lo.activity = 1 AND m.queue = lo.option_id
+                WHERE m.user_id = ?
+                ORDER BY lo.seq, lo.title
+                SQL,
+            [self::QUEUE_LIST, $userId]
+        );
+        $offered = $this->queues();
         $queues = [];
-        foreach (QueryUtils::fetchRecords('SELECT queue FROM task_queue_member WHERE user_id = ? ORDER BY queue', [$userId]) as $record) {
-            $queue = is_string($record['queue'] ?? null) ? ($active[mb_strtolower($record['queue'])] ?? null) : null;
-            if ($queue !== null && !in_array($queue, $queues, true)) {
+        foreach ($records as $record) {
+            $queue = $record['option_id'] ?? null;
+            if (is_string($queue) && array_key_exists($queue, $offered) && !in_array($queue, $queues, true)) {
                 $queues[] = $queue;
             }
         }
@@ -217,20 +227,26 @@ final class TaskRepository implements TaskList
     }
 
     /**
-     * Replaces the queues a user works, keeping only active queues, in one transaction. Each is
-     * matched without case, so a form opened before Lab was renamed lab still keeps it.
+     * Replaces the active queues a user works, in one transaction. Each is matched to its queue by
+     * the database, so a form opened before Lab was renamed lab still keeps it. A membership of a
+     * retired queue isn't on the form and is kept: its waiting tasks stay in the user's inbox.
      */
     public function setQueuesOf(int $userId, array $queues): void
     {
-        $active = $this->activeQueueIds();
-        $queues = array_values(array_unique(array_filter(array_map(
-            static fn(string $queue): ?string => $active[mb_strtolower($queue)] ?? null,
-            $queues
-        ), is_string(...))));
+        $queues = array_values(array_unique(array_filter(array_map($this->activeQueueId(...), $queues), is_string(...))));
         QueryUtils::inTransaction(static function () use ($userId, $queues): void {
-            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$userId]);
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                    DELETE m FROM task_queue_member AS m
+                    INNER JOIN
+                        list_options AS lo
+                        ON lo.list_id = ? AND lo.activity = 1 AND m.queue = lo.option_id
+                    WHERE m.user_id = ?
+                    SQL,
+                [self::QUEUE_LIST, $userId]
+            );
             foreach ($queues as $queue) {
-                QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $userId]);
+                QueryUtils::sqlStatementThrowException('INSERT IGNORE INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $userId]);
             }
         });
     }

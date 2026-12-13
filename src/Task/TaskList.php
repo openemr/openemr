@@ -44,6 +44,13 @@ interface TaskList
     public function queues(): array;
 
     /**
+     * The active queue's id as Lists has it now, matched by the database as the list's queue join
+     * matches (so Lab finds lab, and on an accent-insensitive database Cafe finds Café), or null
+     * when no active queue matches.
+     */
+    public function activeQueueId(string $queue): ?string;
+
+    /**
      * The active queues a user works, by their option_ids as Lists has them now.
      *
      * @return list<string>

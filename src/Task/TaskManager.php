@@ -86,7 +86,7 @@ final readonly class TaskManager implements TaskCommands
             || !$task->isStaffTask()
             // A referral's own task moves with the referral: its reply completes it. A task made part
             // of it through the API isn't one the reply completes, so it is worked here.
-            || (!$task->isSubtask && $task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid))
+            || (!$task->isSubtask && $this->isReferralsOwn($task, $action->claims()))
             || !$action->allowedFrom($task->status)
             || ($action->needsReason() && $reason === null)
             || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM)
@@ -123,8 +123,10 @@ final readonly class TaskManager implements TaskCommands
         if (
             !$access->mayChange($task->patientId)
             || !$task->isStaffTask()
-            || ($task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid))
+            || $this->isReferralsOwn($task, true)
             || !$task->status->isOpen()
+            // Kept in task_note.text, whose TEXT column holds 65,535 bytes.
+            || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_TEXT)
             || ($ownerUserId === null && $queue === null)
             || ($ownerUserId !== null && $owner === null)
             || ($queue !== null && !array_key_exists($queue, $this->list->queues()))
@@ -194,6 +196,17 @@ final readonly class TaskManager implements TaskCommands
             TaskChangedEvent::EVENT_NAME
         );
         return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Whether this is the task a referral keeps for its recipient: who has it changes only from the
+     * referral's Refer To, so the task list doesn't hand it on. An unowned task shaped like one
+     * becomes one once it has an owner, so a change that would give it one ($takesOwner) is judged
+     * by what it would make, and can't leave a task no one may work.
+     */
+    private function isReferralsOwn(TaskSummary $task, bool $takesOwner = false): bool
+    {
+        return ($task->ownerType !== null || $takesOwner) && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid);
     }
 
     /** The task, when this user may see it. */
