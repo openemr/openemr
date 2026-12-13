@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Services;
 use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
@@ -98,11 +99,19 @@ final class ClientRepositoryJwksCacheTest extends TestCase
     public function testACacheThatCannotDeleteIsLogged(): void
     {
         $cache = $this->createStub(CacheInterface::class);
-        $cache->method('delete')->willThrowException(new CacheException('cache offline'));
+        $failure = new CacheException('cache offline');
+        $cache->method('delete')->willThrowException($failure);
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())
             ->method('warning')
-            ->with('Failed to clear the cached JWKS of a changed client', ['jwks_uri' => self::JWKS_URI]);
+            ->with(
+                'Failed to clear the cached JWKS of a changed client',
+                $this->callback(
+                    static fn (array $context): bool => $context['jwks_uri'] === self::JWKS_URI
+                        && $context['exception'] instanceof JWKValidatorException
+                        && $context['exception']->getPrevious() === $failure,
+                ),
+            );
         $repository = new ClientRepository($cache);
         $client = $this->insertClient($repository);
         $repository->setLogger($logger);

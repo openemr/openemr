@@ -18,6 +18,7 @@ use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
@@ -431,16 +432,21 @@ class ClientRepository implements ClientRepositoryInterface
     }
 
     /**
-     * Drop the cached key set of a client that was just written, so the next assertion fetches its
-     * keys and the change applies at once rather than when the cached copy expires.
+     * Drop the cached key set of a client this repository just wrote, so the next assertion fetches
+     * its keys and the change applies at once rather than when the cached copy expires.
      */
     private function forgetCachedJwks(?string $jwksUri): void
     {
         if ($jwksUri === null || $jwksUri === '') {
             return;
         }
-        if (!JsonWebKeySet::forgetCachedSet($this->jwksCache ?? ServiceContainer::getCache(), $jwksUri)) {
-            ($this->logger ?? ServiceContainer::getLogger())->warning('Failed to clear the cached JWKS of a changed client', ['jwks_uri' => $jwksUri]);
+        try {
+            JsonWebKeySet::forgetCachedSet($this->jwksCache ?? ServiceContainer::getCache(), $jwksUri);
+        } catch (JWKValidatorException $exception) {
+            ($this->logger ?? ServiceContainer::getLogger())->warning(
+                'Failed to clear the cached JWKS of a changed client',
+                ['jwks_uri' => $jwksUri, 'exception' => $exception],
+            );
         }
     }
 }

@@ -21,7 +21,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -239,7 +241,7 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
         // buildPinnedHttpClient() when addresses are present rather than
         // reusing the generic client, otherwise the pin never reaches curl.
         $this->assertMatchesRegularExpression(
-            '/\$pinResult\s*\[\s*[\'"]ips[\'"]\s*\]\s*!==\s*\[\s*\][\s\S]{0,200}?buildPinnedHttpClient\s*\(\s*\$pinResult\s*\)/',
+            '/\$pinResult\s*\[\s*[\'"]ips[\'"]\s*\]\s*===\s*\[\s*\]\s*\?\s*\$this->getHttpClient\(\)\s*:\s*\$this->buildPinnedHttpClient\s*\(\s*\$pinResult\s*\)/',
             $this->readPathContent,
             'read path must select buildPinnedHttpClient() when validateAndPin() returned addresses'
         );
@@ -260,9 +262,9 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
 
     public function testReadPathPinnedClientRunsBeforeJsonWebKeySet(): void
     {
-        // Ordering: the pinned client is built by the factory handed to
-        // JsonWebKeySet, so it must be defined BEFORE JsonWebKeySet is
-        // instantiated.
+        // Ordering: the factory handed to JsonWebKeySet builds the pinned
+        // client, so the service must define it BEFORE it instantiates
+        // JsonWebKeySet.
         $buildOffset = strpos($this->readPathContent, 'buildPinnedHttpClient(');
         $jwksOffset = strpos($this->readPathContent, 'new JsonWebKeySet(');
         $this->assertIsInt($buildOffset, 'buildPinnedHttpClient call not present');

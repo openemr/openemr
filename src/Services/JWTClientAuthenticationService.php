@@ -99,7 +99,6 @@ class JWTClientAuthenticationService
      * @param ClockInterface $clock Clock for time-based claim checks
      * @param LoggerInterface $logger Receives validation failures and debug traces
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
-     * @param CacheInterface|null $jwksCache Cache for key sets fetched from a jwks_uri
      */
     public function __construct(
         private readonly string $authTokenUrl,
@@ -391,9 +390,9 @@ class JWTClientAuthenticationService
             // When the validator returned resolved addresses (hostname URL,
             // not an IP literal), pin curl to those addresses so the connect
             // step targets the same IP the validator classified.
-            return $pinResult['ips'] !== []
-                ? $this->buildPinnedHttpClient($pinResult)
-                : $this->getHttpClient();
+            return $pinResult['ips'] === []
+                ? $this->getHttpClient()
+                : $this->buildPinnedHttpClient($pinResult);
         };
 
         $params = (array) $request->getParsedBody();

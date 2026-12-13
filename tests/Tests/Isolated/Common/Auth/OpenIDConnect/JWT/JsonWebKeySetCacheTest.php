@@ -533,18 +533,46 @@ final class JsonWebKeySetCacheTest extends TestCase
         $this->respond(200, $this->jwksJson(self::KID), $this->jwksJson(self::KID));
         $this->uriSet($this->cache);
 
-        self::assertTrue(JsonWebKeySet::forgetCachedSet($this->cache, self::JWKS_URI));
+        JsonWebKeySet::forgetCachedSet($this->cache, self::JWKS_URI);
         $this->uriSet($this->cache);
 
         self::assertSame(2, $this->requestCount);
     }
 
-    public function testForgettingReportsACacheFailure(): void
+    public function testForgettingReportsACacheThatThrows(): void
+    {
+        $failure = new CacheException('cache offline');
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('delete')->willThrowException($failure);
+
+        $exception = $this->captureRejection(static function () use ($cache): void {
+            JsonWebKeySet::forgetCachedSet($cache, self::JWKS_URI);
+        });
+
+        self::assertSame($failure, $exception->getPrevious());
+    }
+
+    public function testForgettingReportsACacheThatRefusesTheDelete(): void
     {
         $cache = $this->createStub(CacheInterface::class);
-        $cache->method('delete')->willThrowException(new CacheException('cache offline'));
+        $cache->method('delete')->willReturn(false);
 
-        self::assertFalse(JsonWebKeySet::forgetCachedSet($cache, self::JWKS_URI));
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('Failed to clear the cached JWKS');
+
+        JsonWebKeySet::forgetCachedSet($cache, self::JWKS_URI);
+    }
+
+    public function testAStoreTheCacheRefusesIsLogged(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('get')->willReturn(null);
+        $cache->method('set')->willReturn(false);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with('JWKS cache write failed', $this->anything());
+
+        new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
     }
 
     public function testTheClientFactoryRunsOnlyWhenTheSetMustBeFetched(): void
@@ -586,7 +614,7 @@ final class JsonWebKeySetCacheTest extends TestCase
     }
 
     /**
-     * @param callable(): object $action
+     * @param callable(): mixed $action
      */
     private function captureRejection(callable $action): JWKValidatorException
     {
