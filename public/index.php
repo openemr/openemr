@@ -13,7 +13,6 @@ declare(strict_types=1);
 use Firehed\Container\TypedContainerInterface;
 use GuzzleHttp\Psr7\ServerRequest;
 use OpenEMR\BC\Deprecation;
-use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\FallbackRouter;
 use Psr\Log\LoggerInterface;
 
@@ -22,7 +21,7 @@ if (!$container instanceof TypedContainerInterface) {
     throw new \LogicException('bootstrap.php must return a ' . TypedContainerInterface::class);
 }
 
-Deprecation::$mode = DeprecationMode::Error;
+Deprecation::configureMode($_ENV['OPENEMR_DEPRECATION_MODE'] ?? null);
 
 $request = ServerRequest::fromGlobals();
 

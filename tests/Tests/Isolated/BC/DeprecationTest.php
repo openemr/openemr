@@ -36,6 +36,22 @@ class DeprecationTest extends TestCase
         Deprecation::$mode = $this->originalMode;
     }
 
+    public function testConfigureModeDefaultsToWarning(): void
+    {
+        Deprecation::$mode = DeprecationMode::Error;
+
+        Deprecation::configureMode(null);
+
+        self::assertSame(DeprecationMode::Warning, Deprecation::$mode);
+    }
+
+    public function testConfigureModeCanEnableErrors(): void
+    {
+        Deprecation::configureMode('error');
+
+        self::assertSame(DeprecationMode::Error, Deprecation::$mode);
+    }
+
     #[WithoutErrorHandler]
     public function testEmitInWarningModeTriggersDeprecation(): void
     {
