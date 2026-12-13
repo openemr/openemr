@@ -946,12 +946,12 @@ if ($acl_version < $upgrade_acl) {
 }
 */
 
-// A duplicate the merge could not fold in leaves the version behind, so the
-// next upgrade tries the merge again.
+// A duplicate the merge could not fold in, or ACLs that could not be read,
+// leave the version behind, so the next upgrade tries the merge again.
 if ($duplicateAclMerger->pending('Clinicians', 'write') === []) {
     AclExtended::setAclVersion($acl_version);
     $aclUpgradeOutcome = 'DONE upgrading access controls';
 } else {
-    $aclUpgradeOutcome = xlt('A duplicate Clinicians write ACL could not be merged, so the access control version was not updated. Run the upgrade again.');
+    $aclUpgradeOutcome = xlt('The Clinicians write ACLs could not be checked or merged, so the access control version was not updated. Run the upgrade again.');
 }
 echo $aclUpgradeOutcome;

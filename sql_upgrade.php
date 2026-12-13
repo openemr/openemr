@@ -182,6 +182,10 @@ if (!$isCli && !$pendingUpgrades->any()) {
 // the versions chosen from the database's record, so a form post can't replay
 // or skip files.
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
+$postedStartVersion = CurrentRequest::get()->request->getString('form_old_version');
+$requestedStartVersion = in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;
+// A retry keeps the start version the operator chose.
+$selectedStartVersion = $requestedStartVersion ?? $webStartVersions[0] ?? null;
 
 CsrfUtils::setupCsrfKey($session);
 
@@ -464,8 +468,8 @@ header('Content-type: text/html; charset=utf-8');
                     <select class='mx-3 form-control' name='form_old_version' onchange="setWarnings(this)">
                         <?php
                         // Offer only the versions the upgrade may start from.
-                        foreach ($webStartVersions as $index => $startVersion) {
-                            echo '<option value="' . attr($startVersion) . '"' . ($index === 0 ? ' selected' : '') . '>' . text($startVersion) . '</option>' . PHP_EOL;
+                        foreach ($webStartVersions as $startVersion) {
+                            echo '<option value="' . attr($startVersion) . '"' . ($startVersion === $selectedStartVersion ? ' selected' : '') . '>' . text($startVersion) . '</option>' . PHP_EOL;
                         }
                         ?>
                     </select>
@@ -506,9 +510,7 @@ header('Content-type: text/html; charset=utf-8');
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
                 <?php
-                $postedStartVersion = CurrentRequest::get()->request->getString('form_old_version');
-                $form_old_version = $cliFromVersion
-                    ?? (in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null);
+                $form_old_version = $cliFromVersion ?? $requestedStartVersion;
                 if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
                         if (strcmp($version, $form_old_version) < 0) {

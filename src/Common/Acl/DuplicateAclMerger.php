@@ -38,14 +38,13 @@ final readonly class DuplicateAclMerger
     public function merge(string $groupTitle, string $returnValue): array
     {
         $found = $this->duplicates($groupTitle, $returnValue);
-        if ($found === null) {
+        if ($found === null || $found['keep'] === null) {
             return [];
         }
-        [$keepId, $duplicates] = $found;
 
         $merged = [];
-        foreach ($duplicates as $aclId => $objects) {
-            if ($objects !== [] && !$this->gacl->append_acl($keepId, null, null, null, null, $objects)) {
+        foreach ($found['duplicates'] as $aclId => $objects) {
+            if ($objects !== [] && !$this->gacl->append_acl($found['keep'], null, null, null, null, $objects)) {
                 continue;
             }
             if ($this->gacl->del_acl($aclId)) {
@@ -58,16 +57,16 @@ final readonly class DuplicateAclMerger
     /**
      * Duplicates merge() would fold in, such as ones a failed merge left.
      *
-     * @return list<int> IDs of the duplicates
+     * @return ?list<int> IDs of the duplicates, or null when the ACLs could not be read
      */
-    public function pending(string $groupTitle, string $returnValue): array
+    public function pending(string $groupTitle, string $returnValue): ?array
     {
         $found = $this->duplicates($groupTitle, $returnValue);
-        return $found === null ? [] : array_keys($found[1]);
+        return $found === null ? null : array_keys($found['duplicates']);
     }
 
     /**
-     * @return array{int, array<int, array<mixed>>}|null the ACL to keep, and each duplicate's objects by ID
+     * @return ?array{keep: ?int, duplicates: array<int, array<mixed>>} the ACL to keep and each duplicate's objects by ID, or null when an ACL could not be read
      */
     private function duplicates(string $groupTitle, string $returnValue): ?array
     {
@@ -79,7 +78,7 @@ final readonly class DuplicateAclMerger
         sort($aclIds);
         $keepId = array_shift($aclIds);
         if ($keepId === null) {
-            return null;
+            return ['keep' => null, 'duplicates' => []];
         }
         $keep = $this->gacl->get_acl($keepId);
         if (!is_array($keep)) {
@@ -89,7 +88,10 @@ final readonly class DuplicateAclMerger
         $duplicates = [];
         foreach ($aclIds as $aclId) {
             $duplicate = $this->gacl->get_acl($aclId);
-            if (!is_array($duplicate) || self::grant($duplicate) !== self::grant($keep)) {
+            if (!is_array($duplicate)) {
+                return null;
+            }
+            if (self::grant($duplicate) !== self::grant($keep)) {
                 continue;
             }
             $objects = $duplicate['aco'] ?? [];
@@ -98,7 +100,7 @@ final readonly class DuplicateAclMerger
             }
             $duplicates[$aclId] = $objects;
         }
-        return [$keepId, $duplicates];
+        return ['keep' => $keepId, 'duplicates' => $duplicates];
     }
 
     /**
