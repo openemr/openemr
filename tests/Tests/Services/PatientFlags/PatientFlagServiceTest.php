@@ -412,6 +412,46 @@ class PatientFlagServiceTest extends TestCase
     }
 
     #[Test]
+    public function aFlagRetiredAfterItWasReadIsRefused(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $yes = $this->option($id, 'Yes');
+        // The service reads the flag, then an admin retires it before it saves.
+        $this->service = $this->serviceReading($this->definitions->listDefinitions());
+        QueryUtils::sqlStatementThrowException('UPDATE `patient_flag_definition` SET `active` = 0 WHERE `id` = ?', [$id->value]);
+
+        $this->assertRefused(PatientFlagRefusal::FlagNotFound, new PatientFlagChange($this->patient, $id, $yes, ''));
+        $this->assertSame(0, self::rowCount('patient_flag_history', $this->pid));
+    }
+
+    #[Test]
+    public function aReasonRequiredAfterTheFlagWasReadIsEnforced(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $yes = $this->option($id, 'Yes');
+        // The service reads the flag, then an admin starts requiring a reason before it saves.
+        $this->service = $this->serviceReading($this->definitions->listDefinitions());
+        QueryUtils::sqlStatementThrowException('UPDATE `patient_flag_definition` SET `requires_reason` = 1 WHERE `id` = ?', [$id->value]);
+
+        $this->assertRefused(PatientFlagRefusal::ReasonRequired, new PatientFlagChange($this->patient, $id, $yes, ''));
+        $this->assertSame(0, self::rowCount('patient_flag_history', $this->pid));
+    }
+
+    #[Test]
+    public function theExpiryUsesTheDaysValidAsSaved(): void
+    {
+        $id = $this->flag('Controlled substance', validForDays: 30);
+        $yes = $this->option($id, 'Yes');
+        // The service reads the flag, then an admin changes its days valid before it saves.
+        $this->service = $this->serviceReading($this->definitions->listDefinitions());
+        QueryUtils::sqlStatementThrowException('UPDATE `patient_flag_definition` SET `valid_for_days` = 10 WHERE `id` = ?', [$id->value]);
+
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $yes, ''), $this->user);
+
+        $this->assertSame('2026-03-11 09:00:00', $this->events[0]->expiresAt?->format('Y-m-d H:i:s'));
+    }
+
+    #[Test]
     public function theEventReportsTheAnswerCodeAsSaved(): void
     {
         $id = $this->flag('Controlled substance');

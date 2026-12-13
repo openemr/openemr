@@ -177,7 +177,7 @@ class PatientFlagService
             throw new PatientFlagRefusedException(PatientFlagRefusal::ReasonRequired);
         }
 
-        $changed = QueryUtils::inTransaction(function () use ($change, $userId, $definition): ?PatientFlagChangedEvent {
+        $changed = QueryUtils::inTransaction(function () use ($change, $userId): ?PatientFlagChangedEvent {
             // Changes to one patient's flags take turns on the patient's row, so two first answers
             // to the same flag can't both insert (the second finds the first's row and updates it).
             // A merge locks the same row and a flag's deletion locks its definition, so a change
@@ -189,13 +189,25 @@ class PatientFlagService
             if ($patient === []) {
                 throw new PatientFlagRefusedException(PatientFlagRefusal::PatientNotFound);
             }
+            // Check the flag's settings again as they are now: an administrator may have retired it,
+            // restricted it, required a reason or changed its days valid while this change waited for
+            // the patient's row. The lock makes a later edit of the flag wait for this change.
             $flag = QueryUtils::fetchRecordsNoLog(
-                'SELECT `id` FROM `patient_flag_definition` WHERE `id` = ? LOCK IN SHARE MODE',
+                'SELECT `active`, `aco_spec`, `requires_reason`, `valid_for_days`
+                   FROM `patient_flag_definition` WHERE `id` = ? LOCK IN SHARE MODE',
                 [$change->definitionId->value]
             );
-            if ($flag === []) {
+            if (
+                $flag === []
+                || self::intOf($flag[0], 'active') !== 1
+                || !$this->access->canSee(self::stringOf($flag[0], 'aco_spec'))
+            ) {
                 throw new PatientFlagRefusedException(PatientFlagRefusal::FlagNotFound);
             }
+            if (self::intOf($flag[0], 'requires_reason') === 1 && $change->note === '') {
+                throw new PatientFlagRefusedException(PatientFlagRefusal::ReasonRequired);
+            }
+            $validForDays = self::nullableIntOf($flag[0], 'valid_for_days');
             // Read the answer as it is now, not as it was when the flag was loaded: one deleted since
             // is refused rather than left to the foreign key, and one retired since is seen as retired.
             // The lock makes a delete or retirement that starts later wait for this change, and the
@@ -233,8 +245,8 @@ class PatientFlagService
 
             // Read the clock after the row lock, so a change that waited for another is dated after it.
             $now = $this->clock->now();
-            $expires = ($change->optionId !== null && $definition->validForDays !== null)
-                ? $now->modify('+' . $definition->validForDays . ' days')
+            $expires = ($change->optionId !== null && $validForDays !== null)
+                ? $now->modify('+' . $validForDays . ' days')
                 : null;
             $expiresAt = $expires?->format(self::DATETIME_FORMAT);
             $changedAt = $now->format(self::DATETIME_FORMAT);
@@ -410,6 +422,16 @@ class PatientFlagService
         $value = $row[$key] ?? null;
 
         return is_string($value) ? $value : '';
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function nullableIntOf(array $row, string $key): ?int
+    {
+        $value = filter_var($row[$key] ?? null, FILTER_VALIDATE_INT);
+
+        return $value === false ? null : $value;
     }
 
     /**
