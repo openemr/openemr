@@ -160,6 +160,12 @@ class OEIdTokenResponse extends BearerTokenResponse
 
         $userEntity = $this->identityProvider->getUserEntityByIdentifier($userIdentifier);
 
+        // CryptKey loads the key contents at construction, so there is no file to fall back to.
+        $keyContents = $this->privateKey->getKeyContents();
+        if ($keyContents === '') {
+            throw new RuntimeException('Private signing key has no contents for id_token issuance');
+        }
+
         $builder = $this->getBuilder($accessToken, $userEntity);
 
         $claims = $this->claimExtractor->extract($accessToken->getScopes(), $userEntity->getClaims());
@@ -170,11 +176,6 @@ class OEIdTokenResponse extends BearerTokenResponse
             $builder = $builder->withClaim($claimName, $claimValue);
         }
 
-        // CryptKey loads the key contents at construction, so there is no file to fall back to.
-        $keyContents = $this->privateKey->getKeyContents();
-        if ($keyContents === '') {
-            throw new RuntimeException('Private signing key has no contents for id_token issuance');
-        }
         $token = $builder->getToken(
             new Sha256(),
             InMemory::plainText($keyContents, $this->privateKey->getPassPhrase() ?? ''),
@@ -186,6 +187,10 @@ class OEIdTokenResponse extends BearerTokenResponse
     protected function getBuilder(AccessTokenEntityInterface $accessToken, UserEntityInterface $userEntity): Builder
     {
         $builder = TokenBuilder::new(new JoseEncoder(), ChainedFormatter::withUnixTimestampDates());
+        $keyId = ServerSigningKeyId::fromPrivateKeyContents(
+            $this->privateKey->getKeyContents(),
+            $this->privateKey->getPassPhrase() ?? ''
+        );
 
         // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
         $audience = $accessToken->getClient()->getIdentifier();
@@ -194,6 +199,7 @@ class OEIdTokenResponse extends BearerTokenResponse
         Assert::stringNotEmpty($subject, 'ID token subject (user identifier) must be a non-empty string');
 
         $builder = $builder
+            ->withHeader('kid', $keyId)
             ->permittedFor($audience)
             ->issuedBy($this->issuer)
             ->issuedAt(new \DateTimeImmutable('@' . $this->clock->now()->getTimestamp()))
