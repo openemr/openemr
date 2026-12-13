@@ -314,7 +314,8 @@ describe('task list', () => {
         win.location.search = '?scope=all';
         expect(swapIn(root, fresh, win)).toBe(true);
         expect(root.querySelector('[data-task-detail="' + UUID + '"]').classList.contains('show')).toBe(true);
-        expect(win.fetch).toHaveBeenCalledWith(detailUrl(UUID, '?scope=all'), { credentials: 'same-origin' });
+        // Put back, not opened: a peek, which still counts as activity after a change the person made.
+        expect(win.fetch).toHaveBeenCalledWith(detailUrl(UUID, '?scope=all') + '&peek=1', { credentials: 'same-origin' });
         expect(root.querySelector('[data-task-detail="other"]').classList.contains('show')).toBe(false);
         expect(root.dataset.csrf).toBe('new');
         expect(swapIn(root, fresh, win, [UUID])).toBe(true);
@@ -458,6 +459,22 @@ describe('task list', () => {
         expect(root.hasAttribute('aria-busy')).toBe(false);
     });
 
+    test('the My Queues form being sent has its checkboxes held until its answer comes', () => {
+        document.body.innerHTML = `<div id="task-list"><form id="sent"><input type="hidden" name="action" value="queues" />
+            <input type="checkbox" name="queues[]" value="nursing" checked /><input type="checkbox" name="queues[]" value="lab" /><button>Save</button></form></div>`;
+        const root = document.getElementById('task-list');
+        const sent = document.getElementById('sent');
+
+        const release = holdButtons(root, sent);
+        sent.querySelectorAll('input[type="checkbox"]').forEach((box) => expect(box.disabled).toBe(true));
+
+        release();
+        sent.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+            expect(box.disabled).toBe(false);
+            expect(box.readOnly).toBe(false);
+        });
+    });
+
     test('a Select2 list clears its choose-again state on its jQuery change event', () => {
         const form = `<form><input type="hidden" name="action" value="create" />
             <select id="task-owner" name="owner" data-retired="Choose again"><option value="">Me</option><option value="8">Nora</option></select></form>`;
@@ -478,6 +495,24 @@ describe('task list', () => {
         } finally {
             delete window.jQuery;
         }
+    });
+
+    test('a panel a redraw after a save puts back peeks, so another task changed meanwhile stays New', async () => {
+        document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
+        const root = document.getElementById('task-list');
+        const win = fakeWindow();
+        win.scrollTo = jest.fn();
+        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<p>History</p>') });
+        const fresh = `<html><body><div id="task-list"><table><tbody>
+            <tr class="font-weight-bold" data-task-row="${UUID}" data-task-new><td><span data-task-new-badge>New</span></td></tr>
+            <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}"></div></td></tr></tbody></table></div></body></html>`;
+
+        swapIn(root, fresh, win, [], {});
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(win.fetch.mock.calls[0][0]).toContain('peek=1');
+        expect(win.fetch.mock.calls[0][0]).not.toContain('skip_timeout_reset=1');
+        expect(root.querySelector('[data-task-row="' + UUID + '"]').hasAttribute('data-task-new')).toBe(true);
     });
 
     test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {

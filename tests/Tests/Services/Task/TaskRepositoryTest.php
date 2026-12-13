@@ -697,6 +697,39 @@ final class TaskRepositoryTest extends TestCase
         }
     }
 
+    /**
+     * A loop through a retired queue is refused too: the sweep skips the retired queue, but turning
+     * it back on in Lists would bring the loop back with it.
+     */
+    #[Test]
+    public function aLoopThroughARetiredQueueIsRefused(): void
+    {
+        $third = self::QUEUE . '_3';
+        $fourth = self::QUEUE . '_4';
+        foreach ([$third, $fourth] as $queue) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue', 99, 1)",
+                [$queue]
+            );
+        }
+        try {
+            $this->repository->saveQueueSetup(new TaskQueueSetup($fourth, '', [], 4, self::QUEUE));
+            $this->repository->saveQueueSetup(new TaskQueueSetup($third, '', [], 4, $fourth));
+            QueryUtils::sqlStatementThrowException("UPDATE list_options SET activity = 0 WHERE list_id = 'task_queue' AND option_id = ?", [$fourth]);
+            try {
+                $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $third));
+                self::fail('a loop through a retired queue is refused');
+            } catch (\DomainException $e) {
+                self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
+            }
+        } finally {
+            foreach ([$third, $fourth] as $queue) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [$queue]);
+                QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$queue]);
+            }
+        }
+    }
+
     /** A queue retired since it was chosen to escalate to is no queue to move to: a STAT task stays. */
     #[Test]
     public function aRetiredEscalationQueueIsNoneToMoveTo(): void

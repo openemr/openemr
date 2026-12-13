@@ -63,7 +63,7 @@ final readonly class TaskManager implements TaskCommands
             || !$task->isStaffTask()
             // A referral's own task moves with the referral: its reply completes it. A task made part
             // of it through the API isn't one the reply completes, so it is worked here.
-            || (!$task->isSubtask && $this->isReferralsOwn($task, $action->claims()))
+            || (!$task->isSubtask && $this->isReferralsOwn($task, $action->takesOwner()))
             || !$action->allowedFrom($task->status)
             || ($action->needsReason() && $reason === null)
             || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM)
@@ -80,7 +80,7 @@ final readonly class TaskManager implements TaskCommands
         ];
         // Taking or starting a task makes it yours; so does resuming one no one has, or it would sit
         // in progress with no one to take it.
-        if (($action->claims() || $action === TaskAction::Resume) && $task->ownerType === null) {
+        if ($action->takesOwner() && $task->ownerType === null) {
             $fields['owner_type'] = 'Practitioner';
             $fields['owner_uuid'] = $actor->uuid;
         }
@@ -407,11 +407,13 @@ final readonly class TaskManager implements TaskCommands
      * requester.
      *
      * @param ?string $source what it was opened for, when OpenEMR or a module opened it
+     * @param ?TaskActor $requester who asked for it, when not the actor (a repeat's copy keeps its series' requester)
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it, as for a source that has its task already
      */
-    private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null): string
+    private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null, ?TaskActor $requester = null): string
     {
+        $requester ??= $actor;
         if ($task->patientId !== null && $this->list->patientName($task->patientId) === null) {
             throw new \DomainException('There is no patient ' . $task->patientId);
         }
@@ -432,8 +434,8 @@ final readonly class TaskManager implements TaskCommands
             'owner_type' => $owner === null ? null : 'Practitioner',
             'owner_uuid' => $owner?->uuid,
             'queue' => $task->queue,
-            'requester_type' => $actor === null ? null : 'Practitioner',
-            'requester_uuid' => $actor?->uuid,
+            'requester_type' => $requester === null ? null : 'Practitioner',
+            'requester_uuid' => $requester?->uuid,
             'authored_on' => $this->clock->now()->format(self::DB_FORMAT),
             'due_date' => $task->due?->format(self::DB_FORMAT),
             'recurrence' => $task->recurrence?->value,
@@ -518,7 +520,7 @@ final readonly class TaskManager implements TaskCommands
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it and no task holds the source
      */
-    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source): string
+    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source, ?TaskActor $requester = null): string
     {
         // Made by an earlier run that then failed to take the repeat off: found, not inserted again.
         $existing = $this->list->taskForSource($source);
@@ -526,7 +528,7 @@ final readonly class TaskManager implements TaskCommands
             return $existing;
         }
         try {
-            return $this->insert($task, $actor, $source);
+            return $this->insert($task, $actor, $source, $requester);
         } catch (SqlQueryException $e) {
             return $this->list->taskForSource($source) ?? throw $e;
         }
@@ -567,6 +569,9 @@ final readonly class TaskManager implements TaskCommands
         $queue = array_key_exists('queue', $base) ? $base['queue'] : $closed->queue;
         $ownerUserId = array_key_exists('ownerUserId', $base) ? $base['ownerUserId'] : $closed->ownerUserId;
         $owner = $ownerUserId === null ? null : $this->list->actor($ownerUserId);
+        // Asked for by whoever asked for the series, so it stays in their "I asked for" and can go
+        // back to them; the closer, when that person isn't a user here who signs in.
+        $requester = $closed->requesterUserId === null ? null : $this->list->actor($closed->requesterUserId);
         $this->insertOnce(new NewTask(
             $closed->description,
             $closed->patientId,
@@ -579,7 +584,7 @@ final readonly class TaskManager implements TaskCommands
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
-        ), $actor, self::REPEAT_PREFIX . $closed->uuid);
+        ), $actor, self::REPEAT_PREFIX . $closed->uuid, $requester);
     }
 
     /**

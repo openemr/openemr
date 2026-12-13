@@ -140,7 +140,7 @@ final readonly class TaskSummary
 
     /**
      * What the person can do to the task from the list. A task shaped like a referral's own with no
-     * owner yet isn't taken or started: either would give it an owner and make it the referral's.
+     * owner yet isn't taken, started or resumed: each would give it an owner and make it the referral's.
      *
      * @return list<TaskAction>
      */
@@ -151,7 +151,7 @@ final readonly class TaskSummary
         }
         $actions = TaskAction::availableFor($this->status);
         if ($this->ownerType === null && !$this->isSubtask && $this->isReferralTask() && $this->focusIsReferral) {
-            $actions = array_values(array_filter($actions, static fn(TaskAction $action): bool => !$action->claims()));
+            $actions = array_values(array_filter($actions, static fn(TaskAction $action): bool => !$action->takesOwner()));
         }
         return $actions;
     }

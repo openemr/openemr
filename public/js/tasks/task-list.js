@@ -78,15 +78,17 @@ export function detailUrl(uuid, search) {
  * @param {string} uuid the task's uuid
  * @param {Window} win the page's window
  * @param {boolean} [quiet] for a refresh nobody asked for: the request doesn't count as activity
- *   for the session timeout, and doesn't mark the task seen (peek); the panel is marked peeked, so
- *   opening it later loads it again as seen
+ *   for the session timeout
+ * @param {boolean} [peek] the request doesn't mark the task seen, as for a panel a redraw puts back
+ *   rather than one the person opened; the panel is marked peeked, so opening it later loads it
+ *   again as seen. A quiet load always peeks.
  * @returns {Promise<boolean>} whether the panel is in place, now or from before
  */
-export async function loadDetail(body, uuid, win, quiet = false) {
+export async function loadDetail(body, uuid, win, quiet = false, peek = quiet) {
     const fresh = body.dataset.loaded !== '1';
-    const url = detailUrl(uuid, win.location?.search || '') + (quiet ? '&' + QUIET + '=1&peek=1' : '');
+    const url = detailUrl(uuid, win.location?.search || '') + (quiet ? '&' + QUIET + '=1' : '') + (quiet || peek ? '&peek=1' : '');
     const loaded = await loadFragment(body, url, win, 'This task could not be loaded.');
-    if (loaded && quiet && fresh) {
+    if (loaded && (quiet || peek) && fresh) {
         body.dataset.peeked = '1';
     }
     return loaded;
@@ -506,15 +508,13 @@ export function swapIn(root, html, win, closing = [], options = {}) {
             detail.classList.add('show');
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
-                loadDetail(body, uuid, win, options.quiet === true).then((loaded) => {
+                // Put back by the redraw, not opened again: a peek, so a change someone else made to
+                // this task stays New. The task just changed was marked seen by the server as it saved.
+                loadDetail(body, uuid, win, options.quiet === true, true).then((loaded) => {
                     if (!loaded || !isCurrent(root, body, uuid)) {
                         return;
                     }
                     applyDrafts(body, drafts);
-                    // A panel the list reloaded on its own isn't seen, so its row stays New.
-                    if (options.quiet !== true) {
-                        clearNew(root, uuid);
-                    }
                     enhanceSelects(body, win);
                 });
             }
@@ -596,10 +596,12 @@ export function holdButtons(root, sent = null) {
     held.forEach((button) => {
         button.disabled = true;
     });
-    // Read-only rather than disabled, for typed fields: a disabled field's focus is lost.
+    // Read-only rather than disabled, for typed fields: a disabled field's focus is lost. Checkboxes,
+    // radio buttons and lists ignore read-only, so they are disabled.
+    const ticked = 'input[type="checkbox"], input[type="radio"]';
     const frozen = sent ? [...sent.querySelectorAll('input:not([type="hidden"]), textarea')]
-        .filter((field) => !field.readOnly && !field.disabled) : [];
-    const locked = sent ? [...sent.querySelectorAll('select')].filter((field) => !field.disabled) : [];
+        .filter((field) => !field.matches(ticked) && !field.readOnly && !field.disabled) : [];
+    const locked = sent ? [...sent.querySelectorAll('select, ' + ticked)].filter((field) => !field.disabled) : [];
     frozen.forEach((field) => {
         field.readOnly = true;
     });

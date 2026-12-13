@@ -739,7 +739,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     {
         // Each stored id is matched to its queue by the database, as the sweep's joins match it, so a
         // queue renamed from Café to Cafe (where the collation ignores accents) is still the same
-        // queue here. As in the sweep, a retired destination is no queue to move to.
+        // queue here. Retired queues' settings count too: the sweep skips them, but turning a queue
+        // back on in Lists would bring a loop through it back with it.
         $records = QueryUtils::fetchRecords(
             <<<'SQL'
                 SELECT
@@ -747,9 +748,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                     eq.option_id AS escalate_to
                 FROM task_queue_setting AS s
                 INNER JOIN list_options AS lo ON lo.list_id = ? AND s.queue = lo.option_id
-                INNER JOIN
-                    list_options AS eq
-                    ON eq.list_id = ? AND eq.activity = 1 AND s.escalate_to = eq.option_id
+                INNER JOIN list_options AS eq ON eq.list_id = ? AND s.escalate_to = eq.option_id
                 WHERE s.escalate_after_hours IS NOT NULL
                 SQL,
             [self::QUEUE_LIST, self::QUEUE_LIST]

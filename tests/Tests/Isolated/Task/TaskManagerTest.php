@@ -437,6 +437,26 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null));
     }
 
+    /** An unowned referral-shaped task on hold isn't resumed: resuming would give it an owner. Others are. */
+    #[Test]
+    public function anUnownedReferralsTaskOnHoldIsNotResumed(): void
+    {
+        $task = new TaskSummary(
+            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::OnHold, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            focusIsReferral: true,
+        );
+        self::assertNotContains(TaskAction::Resume, $task->actions(), 'the list offers no resume');
+        $this->list->method('task')->willReturnOnConsecutiveCalls($task, $this->stored(TaskStatus::OnHold));
+        $this->list->method('isReferral')->willReturn(true);
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, self::callback(static fn(array $fields): bool => ($fields['owner_type'] ?? null) === 'Practitioner'))
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Resume, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Resume, $this->me, self::everything(), 3, null), 'an ordinary unowned task is resumed, and taken');
+    }
+
     /** A handoff's reason longer than a note may be is refused, not cut short in the history. */
     #[Test]
     public function anOverlongHandoffReasonIsRefused(): void
@@ -596,6 +616,26 @@ final class TaskManagerTest extends TestCase
         $this->tasks->expects(self::never())->method('insert');
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+    }
+
+    /**
+     * A repeat's copy keeps whoever asked for the series as its requester, whether the person who
+     * asked closes it or the sweep makes the copy later, so it stays in their "I asked for".
+     */
+    #[Test]
+    public function aRepeatsCopyKeepsTheSeriesRequester(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly, requesterUserId: 2));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::exactly(2))->method('insert')
+            ->with(self::callback(static function (array $fields): bool {
+                self::assertSame(['Practitioner', self::NURSE], [$fields['requester_type'], $fields['requester_uuid']]);
+                return true;
+            }))
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK), 'made by the sweep');
+        self::assertTrue($this->manager->repeatClosed(self::TASK), 'and again');
     }
 
     /** A repeating task closed through the API is repeated by the sweep, with no one as its requester. */
