@@ -767,7 +767,9 @@ final class TaskRepositoryTest extends TestCase
             } catch (\DomainException $e) {
                 self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
             }
-            // Deleted from Lists, not only turned off: its saved setting still closes the loop.
+            // Deleted from Lists, not only turned off: its saved setting still closes the loop, even
+            // saved under another case than the one the queue last had (renamed Q_4 to q_4, then deleted).
+            QueryUtils::sqlStatementThrowException('UPDATE task_queue_setting SET queue = ? WHERE queue = ?', [mb_strtoupper($fourth), $fourth]);
             QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$fourth]);
             try {
                 $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $third));

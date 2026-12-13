@@ -805,14 +805,19 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 SQL,
             [self::QUEUE_LIST, self::QUEUE_LIST]
         );
+        // A deleted queue's stored id has no Lists row for the database to match it through, so ids
+        // are compared folded to lower case, as the case-insensitive collation compares them: Lab
+        // saved before a rename to lab and a delete is still the queue lab would be if added back.
+        $key = static fn(string $queue): string => mb_strtolower($queue);
         $next = [];
         foreach ($records as $record) {
             if (is_string($record['queue'] ?? null) && is_string($record['escalate_to'] ?? null)) {
-                $next[$record['queue']] = $record['escalate_to'];
+                $next[$key($record['queue'])] = $key($record['escalate_to']);
             }
         }
+        $to = $key($to);
         $seen = [];
-        for ($queue = $from; $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
+        for ($queue = $key($from); $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
             if ($queue === $to) {
                 return true;
             }
