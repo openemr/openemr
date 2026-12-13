@@ -69,3 +69,24 @@ compliance:
 
 Fail-secure locks remain locked on power or control loss, which matches the
 fail-closed policy in section 3.
+
+## 7. Suitable devices by protocol (openHAB only actuates; OpenEMR decides)
+
+- **Z-Wave:** use the ZWave JS binding (S2 Access Control). The classic
+  Z-Wave binding only does S0. Examples: ID Lock 150/202 (check the
+  Z-Wave module supports S2), Danalock V3, dry-contact relays such as
+  Fibaro Smart Implant or Qubino Flush 1D for electric strikes.
+- **Zigbee:** Zigbee 3.0 with install codes, via the Zigbee binding or
+  zigbee2mqtt. Examples: Danalock V3 Zigbee, dry-contact Zigbee relay modules.
+- **MQTT:** broker (Mosquitto) with TLS and per-client ACLs; OpenEMR's openHAB
+  account is the only one allowed to publish the unlock topics.
+  Examples: Shelly 1 Gen3 / Plus 1 (dry contact, also Shelly binding),
+  ESPHome-based ESP32 controllers.
+- **KNX:** switch actuators (e.g. MDT AKS series) behind a KNX Secure router
+  (e.g. MDT SCN-IP100.03). openHAB KNX Secure support is experimental.
+- **Modbus:** RTU/TCP relay boards, PLCs (Siemens LOGO!, WAGO). Modbus has no
+  authentication: dedicated wired RS485 or isolated VLAN only.
+
+Preference for medication cabinets: wired actuators (KNX, Modbus RTU,
+GPIO relay, Shelly on Ethernet/isolated Wi-Fi) over battery radio locks.
+All locks fail-secure.
