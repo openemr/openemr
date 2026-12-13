@@ -13,7 +13,11 @@ while (my $constant = <$input>) {
     $constant =~ s/\r?\n\z//;
     my $key = fc $constant;
     $key =~ s/^\s+|[\s.!?:]+$//g;
-    next if $key eq '';
+    if ($key eq '') {
+        # Give each whitespace-only spelling its own warning, skipping empty separators.
+        next unless $constant =~ /^\s+\z/;
+        $key = $constant;
+    }
 
     # Keep the first line of each distinct spelling, including any padding.
     $groups{$key}{$constant} //= $.;
