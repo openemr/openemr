@@ -41,9 +41,6 @@ jobs:
         # The generator parses every tracked PHP file; some are large.
         ini-values: memory_limit=1G
 
-    - name: Install composer dependencies
-      run: composer install --no-progress --no-interaction
-
     - name: Regenerate the catalog
       run: php tools/event-catalog/bin/generate-event-catalog.php
 

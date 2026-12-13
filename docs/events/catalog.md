@@ -47,11 +47,11 @@ For each event: the class, the event names it is dispatched under (constant → 
 | `forms.encounter.list.render.pre` | [`Encounter\EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE`](#encounterencounterformslistrenderevent) | 1 site |
 | `globals.initialized` | [`Globals\GlobalsInitializedEvent::EVENT_HANDLE`](#globalsglobalsinitializedevent) | 1 site |
 | `home.appointment.filter` | [`PatientPortal\AppointmentFilterEvent::EVENT_NAME`](#patientportalappointmentfilterevent) | 2 sites |
-| `home.dashboard.inject.card` | [`PatientPortal\RenderEvent::EVENT_DASHBOARD_INJECT_CARD`](#patientportalrenderevent) | 4 sites (Twig) |
-| `home.dashboard.render.scripts` | [`PatientPortal\RenderEvent::EVENT_DASHBOARD_RENDER_SCRIPTS`](#patientportalrenderevent) | 4 sites (Twig) |
+| `home.dashboard.inject.card` | [`PatientPortal\RenderEvent::EVENT_DASHBOARD_INJECT_CARD`](#patientportalrenderevent) | Twig, see note |
+| `home.dashboard.render.scripts` | [`PatientPortal\RenderEvent::EVENT_DASHBOARD_RENDER_SCRIPTS`](#patientportalrenderevent) | Twig, see note |
 | `home.filter.portal.healthsnapshot.twig.data` | [`PatientReport\PatientReportFilterEvent::FILTER_PORTAL_HEALTHSNAPSHOT_TWIG_DATA`](#patientreportpatientreportfilterevent) | 1 site |
-| `home.scripts.render.pre` | [`PatientPortal\RenderEvent::EVENT_SCRIPTS_RENDER_PRE`](#patientportalrenderevent) | 4 sites (Twig) |
-| `home.section.render.post` | [`PatientPortal\RenderEvent::EVENT_SECTION_RENDER_POST`](#patientportalrenderevent) | 4 sites (Twig) |
+| `home.scripts.render.pre` | [`PatientPortal\RenderEvent::EVENT_SCRIPTS_RENDER_PRE`](#patientportalrenderevent) | Twig, see note |
+| `home.section.render.post` | [`PatientPortal\RenderEvent::EVENT_SECTION_RENDER_POST`](#patientportalrenderevent) | Twig, see note |
 | `html.head.script.filter` | [`Core\ScriptFilterEvent::EVENT_NAME`](#corescriptfilterevent) | 3 sites |
 | `html.head.style.filter` | [`Core\StyleFilterEvent::EVENT_NAME`](#corestylefilterevent) | 3 sites |
 | `lab.post_order_load` | [`Services\QuestLabTransmitEvent::EVENT_LAB_POST_ORDER_LOAD`](#servicesquestlabtransmitevent) | 1 site |
@@ -129,12 +129,14 @@ For each event: the class, the event names it is dispatched under (constant → 
 
 ## Event names with no constant
 
-Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`. Listen by the string.
+Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`; listen by the string. Rows whose name is code, not a string, pass the name in at run time (Twig's `fireEvent()` is one), so see the call site for the names it gets.
 
-| Event name (string) | Event object | Dispatched in |
+| Event name | Event object | Dispatched in |
 |---|---|---|
 | `fhir.questionnaire_response.pre_insert` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Services/FHIR/FhirQuestionnaireResponseService.php:131`](../../src/Services/FHIR/FhirQuestionnaireResponseService.php#L131) `Services\FHIR\FhirQuestionnaireResponseService::insert` |
 | `fhir.questionnaire_response.search` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Services/FHIR/FhirQuestionnaireResponseService.php:141`](../../src/Services/FHIR/FhirQuestionnaireResponseService.php#L141) `Services\FHIR\FhirQuestionnaireResponseService::getAll` |
+| `$eventName` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Common/Twig/TwigExtension.php:212`](../../src/Common/Twig/TwigExtension.php#L212) `Common\Twig\TwigExtension::{closure}` |
+| `Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEvent::EVENT_HANDLE` | `Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEvent` | [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/TeleHealthParticipantInvitationMailerService.php:168`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/TeleHealthParticipantInvitationMailerService.php#L168) `Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthParticipantInvitationMailerService::sendMessageToPatient` _(module)_ |
 
 ## Appointments
 
@@ -1737,7 +1739,7 @@ Core listeners: `EVENT_PRE_DELETE` → [`src/Appointment/VisitList/VisitListDele
 
 `OpenEMR\Events\Services\ServiceSaveEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/Services/ServiceSaveEvent.php:18`](../../src/Events/Services/ServiceSaveEvent.php#L18)
 
-**Note:** Every service shares these two names. Check `$event->getService()` (for example `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService` and `PatientIssuesService` dispatch it through `ServiceEventTrait::dispatchSaveEvent()`. A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
+**Note:** Every service shares these two names. Check `$event->getService()` (for example `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService`, `PatientIssuesService`, `SocialHistoryService` and `VitalsService` dispatch it through `ServiceEventTrait::dispatchSaveEvent()`. A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
 
 | Constant | Name | Dispatched in |
 |---|---|---|

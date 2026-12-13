@@ -314,6 +314,55 @@ final class EventCatalogExtractorTest extends TestCase
     }
 
     /**
+     * Nullable and `|null` parameter types and `parent::` resolve to a class; a union of
+     * classes, private constants, and dispatch() on a known non-dispatcher object do not count.
+     */
+    public function testParameterTypesParentAndNonDispatchers(): void
+    {
+        $catalog = (new EventCatalogExtractor())->extract([
+            'src/Events/WidgetSavedEvent.php' => self::EVENT_FILE,
+            'src/Service/Types.php' => <<<'PHP'
+                <?php
+                namespace Acme\Service;
+
+                use Acme\Events\WidgetSavedEvent;
+                use Acme\Events\ChildEvent;
+
+                class Base extends \Symfony\Contracts\EventDispatcher\Event
+                {
+                    public const EVENT_BASE = 'base.event';
+                    private const EVENT_HIDDEN = 'hidden.event';
+                }
+
+                class Types extends Base
+                {
+                    public function run($dispatcher, ?WidgetSavedEvent $a, ChildEvent|null $b, WidgetSavedEvent|ChildEvent $c): void
+                    {
+                        $dispatcher->dispatch($a, 'nullable');
+                        $dispatcher->dispatch($b, 'or.null');
+                        $dispatcher->dispatch($c, 'union');
+                        $dispatcher->dispatch(new Base(), parent::EVENT_BASE);
+                        $router = new \Acme\RouteHandler();
+                        $router->dispatch($a, 'route');
+                    }
+                }
+                PHP,
+        ]);
+
+        $classes = [];
+        foreach ($catalog->dispatches as $dispatch) {
+            $classes[$dispatch->name->literal ?? $dispatch->name->expression ?? ''] = $dispatch->eventClass;
+        }
+        self::assertSame([
+            'nullable' => 'Acme\Events\WidgetSavedEvent',
+            'or.null' => 'Acme\Events\ChildEvent',
+            'union' => null,
+            'Acme\Service\Base::EVENT_BASE' => 'Acme\Service\Base',
+        ], $classes);
+        self::assertSame(['EVENT_BASE' => 'base.event'], $catalog->events()['Acme\Service\Base']->constants);
+    }
+
+    /**
      * Nested keys, `+=`, and array_merge() add subscriber keys; array_merge() without
      * the map itself replaces them.
      */

@@ -7,13 +7,15 @@
 #
 #   note:       shown under the class heading
 #   dispatched: optional; replaces "not by core" in the index for an event
-#               that core fires by other means (Twig, the browser)
+#               that core fires by other means (Twig, the browser). It is shown
+#               on every name of the class, so describe the class, not a count.
 
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
     Every service shares these two names. Check `$event->getService()` (for example
-    `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService`
-    and `PatientIssuesService` dispatch it through `ServiceEventTrait::dispatchSaveEvent()`.
+    `instanceof EncounterService`) before acting. Besides the sites below, `EncounterService`,
+    `PatientIssuesService`, `SocialHistoryService` and `VitalsService` dispatch it through
+    `ServiceEventTrait::dispatchSaveEvent()`.
     A pre-save listener can change the data with `setSaveData()`; core saves what comes back.
 
 'OpenEMR\Events\Services\ServiceDeleteEvent':
@@ -31,7 +33,7 @@
     not this class. Type-hint your listener as `GenericEvent`. Render event: echo HTML.
 
 'OpenEMR\Events\PatientPortal\RenderEvent':
-  dispatched: 4 sites (Twig)
+  dispatched: Twig, see note
   note: >-
     Dispatched from Twig, not PHP: `templates/portal/home.html.twig` calls
     `{{ fireEvent(eventNames.…) }}`, and `portal/home.php` maps the constants into `eventNames`.

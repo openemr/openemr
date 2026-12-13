@@ -42,6 +42,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
     /** @var list<string> enclosing class names, innermost last */
     private array $classStack = [];
 
+    /** @var list<?string> the class each enclosing class extends, innermost last */
+    private array $parentStack = [];
+
     /** @var list<string> enclosing function names, innermost last */
     private array $functionStack = [];
 
@@ -71,6 +74,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
     {
         if ($node instanceof Stmt\ClassLike) {
             $this->classStack[] = $node->namespacedName?->toString() ?? ($node->name?->toString() ?? '{anonymous}');
+            $this->parentStack[] = $node instanceof Stmt\Class_ ? $node->extends?->toString() : null;
             if ($node instanceof Stmt\Class_ && $node->name !== null) {
                 $this->classes[] = $this->classInfo($node);
             }
@@ -116,6 +120,7 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
         } elseif ($node instanceof Stmt\ClassLike) {
             array_pop($this->classStack);
+            array_pop($this->parentStack);
         } elseif ($node instanceof Node\FunctionLike) {
             array_pop($this->functionStack);
             $this->variables = array_pop($this->outerVariables) ?? [];
@@ -151,8 +156,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
             // A parameter shadows a variable an arrow function would otherwise capture.
             unset($variables[$param->var->name]);
-            if ($param->type instanceof Node\Name) {
-                $variables[$param->var->name] = $param->type->toString();
+            $class = $this->parameterClass($param->type);
+            if ($class !== null) {
+                $variables[$param->var->name] = $class;
             }
         }
         $this->outerVariables[] = $this->variables;
@@ -222,6 +228,11 @@ final class CatalogVisitor extends NodeVisitorAbstract
             return;
         }
         $method = $node->name->toString();
+        $receiver = $this->classOf($node->var);
+        if ($receiver !== null && preg_match('/EventDispatcher/i', $receiver) !== 1) {
+            // A known object that isn't an event dispatcher, such as a route handler.
+            return;
+        }
         if ($method === 'dispatch') {
             $event = $this->argument($node, 0, 'event');
             if ($event === null) {
@@ -271,7 +282,6 @@ final class CatalogVisitor extends NodeVisitorAbstract
      */
     private function recordSubscriberMap(Stmt\ClassMethod $method): void
     {
-        /** @var list<Stmt\Return_> $returns */
         $returns = $this->finder->findInstanceOf($method->stmts ?? [], Stmt\Return_::class);
         $keys = [];
         foreach ($returns as $return) {
@@ -333,13 +343,15 @@ final class CatalogVisitor extends NodeVisitorAbstract
             }
         }
 
-        /** @var list<Expr\Assign|Expr\AssignOp\Plus> $assignments */
         $assignments = $this->finder->find(
             $method->stmts ?? [],
             static fn(Node $node): bool => $node instanceof Expr\Assign || $node instanceof Expr\AssignOp\Plus,
         );
         $keys = [];
         foreach ($assignments as $assign) {
+            if (!$assign instanceof Expr\Assign && !$assign instanceof Expr\AssignOp\Plus) {
+                continue;
+            }
             if ($assign->getEndFilePos() >= $return->getStartFilePos()) {
                 continue;
             }
@@ -455,13 +467,37 @@ final class CatalogVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * A class name, with `self` and `static` read as the enclosing class.
+     * The one class a parameter type names: `Foo`, `?Foo`, or `Foo|null`. A union of
+     * classes names none, since the object could be any of them.
+     */
+    private function parameterClass(Node\Identifier|Node\Name|Node\ComplexType|null $type): ?string
+    {
+        if ($type instanceof Node\NullableType) {
+            $type = $type->type;
+        }
+        if ($type instanceof Node\UnionType) {
+            $names = array_values(array_filter(
+                $type->types,
+                static fn(Node $member): bool => !($member instanceof Node\Identifier && $member->toLowerString() === 'null'),
+            ));
+            $type = count($names) === 1 ? $names[0] : null;
+        }
+        return $type instanceof Node\Name ? $this->className($type) : null;
+    }
+
+    /**
+     * A class name, with `self` and `static` read as the enclosing class and `parent`
+     * as the class it extends.
      */
     private function className(Node\Name $name): string
     {
         $text = $name->toString();
-        if (in_array(strtolower($text), ['self', 'static'], true) && $this->classStack !== []) {
+        $lower = strtolower($text);
+        if (in_array($lower, ['self', 'static'], true) && $this->classStack !== []) {
             return $this->classStack[array_key_last($this->classStack)];
+        }
+        if ($lower === 'parent' && $this->parentStack !== []) {
+            return $this->parentStack[array_key_last($this->parentStack)] ?? $text;
         }
         return $text;
     }
@@ -494,6 +530,10 @@ final class CatalogVisitor extends NodeVisitorAbstract
     {
         $constants = [];
         foreach ($node->getConstants() as $group) {
+            // A listener can only use a public constant.
+            if (!$group->isPublic()) {
+                continue;
+            }
             foreach ($group->consts as $const) {
                 $constants[$const->name->toString()] = $const->value instanceof Node\Scalar\String_
                     ? $const->value->value

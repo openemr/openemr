@@ -114,7 +114,9 @@ final readonly class MarkdownCatalogRenderer
      * constant with that value, since a dispatch by name reaches all their listeners.
      *
      * Dispatches under a literal name that no constant spells, such as a GenericEvent
-     * fired under a string, are also returned separately so they still get listed.
+     * fired under a string, and dispatches of an object that is not a parsed event
+     * class under a name worked out at run time, are also returned separately so
+     * they still get listed.
      *
      * @param array<string, ClassInfo>     $events
      * @param array<string, list<string>>  $keysByValue
@@ -150,11 +152,13 @@ final readonly class MarkdownCatalogRenderer
             foreach ($valueKeys as $valueKey) {
                 $byKey[$valueKey][] = $dispatch;
             }
-            if ($class !== null && isset($events[$class])) {
+            $knownClass = $class !== null && isset($events[$class]);
+            if ($knownClass) {
                 // Keep the row in the payload class's section, where its API is.
                 $byKey[$class . '::' . ($dispatch->name->expression ?? '(class name)')][] = $dispatch;
             }
-            if ($literal !== null && $valueKeys === []) {
+            // A string no constant spells, or an object no section covers, would otherwise be lost.
+            if ($valueKeys === [] && ($literal !== null || !$knownClass)) {
                 $unmatched[] = $dispatch;
             }
         }
@@ -209,7 +213,9 @@ final readonly class MarkdownCatalogRenderer
     }
 
     /**
-     * Event names dispatched as string literals that no event-class constant spells.
+     * Dispatches that no class section or index row covers: string names that no
+     * event-class constant spells, and names worked out at run time for an object
+     * that is not a parsed event class.
      *
      * @param list<DispatchSite> $unmatched
      * @return list<string>
@@ -219,19 +225,22 @@ final readonly class MarkdownCatalogRenderer
         if ($unmatched === []) {
             return [];
         }
-        usort($unmatched, static fn(DispatchSite $a, DispatchSite $b): int => strcmp($a->name->literal ?? '', $b->name->literal ?? ''));
+        $label = static fn(DispatchSite $dispatch): string => $dispatch->name === null
+            ? '(class name)'
+            : ($dispatch->name->literal ?? $dispatch->name->expression);
+        usort($unmatched, static fn(DispatchSite $a, DispatchSite $b): int => [$a->name?->literal === null, $label($a)] <=> [$b->name?->literal === null, $label($b)]);
         $md = [
             '## Event names with no constant',
             '',
-            'Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`. Listen by the string.',
+            'Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`; listen by the string. Rows whose name is code, not a string, pass the name in at run time (Twig\'s `fireEvent()` is one), so see the call site for the names it gets.',
             '',
-            '| Event name (string) | Event object | Dispatched in |',
+            '| Event name | Event object | Dispatched in |',
             '|---|---|---|',
         ];
         foreach ($unmatched as $dispatch) {
             $md[] = sprintf(
                 '| `%s` | %s | %s |',
-                $dispatch->name->literal ?? '',
+                $label($dispatch),
                 $dispatch->eventClass === null ? '—' : '`' . $this->short($dispatch->eventClass) . '`',
                 $this->siteList([$dispatch]),
             );

@@ -34,7 +34,7 @@ it belongs to the kernel.
 
 | Where your code runs | How to get it |
 |---|---|
-| A custom module's `openemr.bootstrap.php` | `$eventDispatcher` is already in scope, and so is `$classLoader`. `ModulesApplication::loadCustomModule()` includes the file, so these two variables are all it can see. |
+| A custom module's `openemr.bootstrap.php` | `$eventDispatcher` is already in scope, and so is `$classLoader`; these two are the supported variables. `ModulesApplication::loadCustomModule()` includes the file inside a method, so `$module` (the module's row) and `$this` are visible too, but they are internal and may change. |
 | Classes in a module or in core | Inject the dispatcher through the constructor. A class that only dispatches can take `Symfony\Contracts\EventDispatcher\EventDispatcherInterface`; a class that calls `addListener()` or `addSubscriber()` needs `Symfony\Component\EventDispatcher\EventDispatcherInterface`, because the Contracts interface declares only `dispatch()`. Legacy code without a constructor to inject into can call `OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()`. |
 | A Laminas (`zend_modules`) module | Register a subscriber in the module's `module.config.php` and attach it in `Module.php`. `Carecoordination\Listener\CCDAEventsSubscriber` is the example. |
 
@@ -121,8 +121,8 @@ written.
 `service.save.pre`, `cda.component.pre.parse`.
 
 > `service.save.pre`/`.post` and `service.delete.pre`/`.post` are shared by every
-> service that dispatches them (Insurance, Encounter, Patient Issues, Questionnaire
-> Response, SDOH history, Patient Tracker, Appointment delete). Check
+> service that dispatches them (Insurance, Encounter, Patient Issues, Social History,
+> Vitals, Questionnaire Response, SDOH history, Patient Tracker, Appointment delete). Check
 > `$event->getService()` before acting.
 
 ### 3. Value filter (return a changed value)

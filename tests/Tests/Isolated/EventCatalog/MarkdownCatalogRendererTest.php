@@ -152,7 +152,8 @@ final class MarkdownCatalogRendererTest extends TestCase
     }
 
     /**
-     * A string name that no constant spells, such as a GenericEvent's, gets its own table.
+     * A string name that no constant spells, such as a GenericEvent's, gets its own table,
+     * and so does a run-time name for an object no class section covers.
      */
     public function testListsNamesWithNoConstant(): void
     {
@@ -164,6 +165,7 @@ final class MarkdownCatalogRendererTest extends TestCase
 
                 $dispatcher->dispatch(new GenericEvent(), 'widget.generic');
                 $dispatcher->dispatch(new \OpenEMR\Events\Widget\WidgetEvent(), 'widget.extra');
+                $dispatcher->dispatch(new GenericEvent(), $eventName);
                 PHP,
         ]);
 
@@ -173,6 +175,7 @@ final class MarkdownCatalogRendererTest extends TestCase
         self::assertStringContainsString('| `widget.generic` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Widget/generic.php:4`]', $markdown);
         self::assertStringContainsString('| `widget.extra` | `Widget\WidgetEvent` | [`src/Widget/generic.php:5`]', $markdown);
         self::assertStringContainsString("| — | `'widget.extra'` | [`src/Widget/generic.php:5`]", $markdown, 'The class section keeps its row.');
+        self::assertStringContainsString('| `$eventName` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Widget/generic.php:6`]', $markdown, 'A run-time name is listed too.');
     }
 
     /**
