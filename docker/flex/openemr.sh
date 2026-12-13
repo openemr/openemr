@@ -792,16 +792,34 @@ fi
 # the flex container builds dependencies at runtime. This allows flexibility
 # to test different branches/tags that may have different dependency requirements.
 #
-# Dependencies are only built if they don't already exist, supporting scenarios
-# where users mount volumes with pre-built dependencies or use cached builds.
+# Dependencies are built if missing/empty or when Composer manifests change,
+# supporting mounted volumes with pre-built dependencies or cached builds.
 # Separate checks allow npm builds even when vendor already exists (or vice versa).
 NEED_COMPOSER_BUILD=false
 NEED_NPM_BUILD=false
 RAN_ANY_BUILD=false
 
 if [[ -f /var/www/localhost/htdocs/auto_configure.php ]] && [[ "${FORCE_NO_BUILD_MODE}" != "yes" ]]; then
-    # Check if composer/vendor build is needed
-    if [[ ! -d /var/www/localhost/htdocs/openemr/vendor ]] || { [[ -d /var/www/localhost/htdocs/openemr/vendor ]] && [[ -z "$(ls -A /var/www/localhost/htdocs/openemr/vendor || true)" ]]; }; then
+    OPENEMR_ROOT=/var/www/localhost/htdocs/openemr
+    COMPOSER_MANIFEST_HASH_FILE="${OPENEMR_ROOT}/vendor/.composer-manifest.sha256"
+    COMPOSER_INSTALL_PROFILE=production
+    if [[ "${DEVELOPER_TOOLS:-}" = "yes" ]]; then
+        COMPOSER_INSTALL_PROFILE=development
+    fi
+    COMPOSER_MANIFEST_HASH=$(
+        {
+            printf '%s\n' "${COMPOSER_INSTALL_PROFILE}"
+            sha256sum "${OPENEMR_ROOT}/composer.json" "${OPENEMR_ROOT}/composer.lock"
+        } | sha256sum | cut -d ' ' -f 1
+    )
+    INSTALLED_COMPOSER_MANIFEST_HASH=""
+    if [[ -f "${COMPOSER_MANIFEST_HASH_FILE}" ]]; then
+        IFS= read -r INSTALLED_COMPOSER_MANIFEST_HASH < "${COMPOSER_MANIFEST_HASH_FILE}" || true
+    fi
+
+    # Check if Composer dependencies are missing, empty, or out of date.
+    if [[ ! -d "${OPENEMR_ROOT}/vendor" ]] || { [[ -d "${OPENEMR_ROOT}/vendor" ]] && [[ -z "$(ls -A "${OPENEMR_ROOT}/vendor" || true)" ]]; } ||
+       [[ "${COMPOSER_MANIFEST_HASH}" != "${INSTALLED_COMPOSER_MANIFEST_HASH}" ]]; then
         NEED_COMPOSER_BUILD=true
     fi
 
@@ -902,6 +920,7 @@ if [[ "${NEED_COMPOSER_BUILD}" = "true" ]] || [[ "${NEED_NPM_BUILD}" = "true" ]]
             composer_install_with_retry --no-dev
         fi
         [[ "${AUTHORITY}" = "yes" ]] && update_leader_heartbeat
+        printf '%s\n' "${COMPOSER_MANIFEST_HASH}" > "${COMPOSER_MANIFEST_HASH_FILE}"
         flex_timing 'composer install done'
         RAN_ANY_BUILD=true
     fi
