@@ -179,17 +179,24 @@ function navigateTab(url,name,afterLoadFunction,loading_label='',onFrameLoadFunc
     if($("iframe[name='"+name+"']").length>0)
     {
         const iframe = $("iframe[name='"+name+"']");
-        if (typeof afterLoadFunction === 'function' || typeof onFrameLoadFunction === 'function') {
+        const existingTab = app_view_model.application_data.tabs.tabsList().find(tab => tab.name() === name);
+        if (existingTab) {
+            existingTab.onFrameLoadFunction = null;
+        }
+        iframe.off('load.openemrFrameLoad');
+        if (typeof afterLoadFunction === 'function') {
             iframe.one('load', function () {
-                if (typeof afterLoadFunction === 'function') {
-                    afterLoadFunction();
-                }
-                if (typeof onFrameLoadFunction === 'function') {
-                    onFrameLoadFunction(this);
+                afterLoadFunction();
+            });
+        } else if (typeof onFrameLoadFunction !== 'function') {
+            $( "body" ).off( "load", "iframe[name='"+name+"']");
+        }
+        if (typeof onFrameLoadFunction === 'function') {
+            iframe.on('load.openemrFrameLoad', function onFrameLoad() {
+                if (onFrameLoadFunction(this) !== false) {
+                    iframe.off('load.openemrFrameLoad', onFrameLoad);
                 }
             });
-        } else {
-            $( "body" ).off( "load", "iframe[name='"+name+"']");
         }
         openExistingTab(url,name);
         iframe.get(0).contentWindow.location=url;

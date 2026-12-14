@@ -104,6 +104,17 @@ left_nav.setEncounterAfterLoad=function(eid, frame)
     return setEncounterAfterLoad(eid, frame);
 };
 
+left_nav.openEncounterFromList = function(rawdata, frameName)
+{
+    const enc = rawdata.split('~')[0];
+    top.restoreSession();
+    const target = encounterTabFromList(frameName);
+    const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
+    left_nav.loadFrame('enc2', target, 'patient_file/encounter/encounter_top.php?' + params, function (frame) {
+        return left_nav.setEncounterAfterLoad(enc, frame);
+    });
+};
+
 left_nav.loadFrame=function(id,name,url,onFrameLoadFunction)
 {
     if(name==="")

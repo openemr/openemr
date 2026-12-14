@@ -32,12 +32,13 @@ const {
     encounterTabFromList,
     goToEncounter,
     isVisitHistoryPath,
+    navigateTab,
     setEncounterAfterLoad,
     visitHistoryTab,
     visitHistoryTabName,
 } = new Function(
     source + '\nreturn { closeVisitHistoryTabFor, chooseEncounterEvent, encounterList, encounterTabFromList,'
-        + ' goToEncounter, isVisitHistoryPath, setEncounterAfterLoad, visitHistoryTab, visitHistoryTabName };'
+        + ' goToEncounter, isVisitHistoryPath, navigateTab, setEncounterAfterLoad, visitHistoryTab, visitHistoryTabName };'
 )();
 
 const LIST = '/openemr/interface/patient_file/history/encounters.php';
@@ -173,9 +174,11 @@ describe('encounter selection after navigation', () => {
         window.$ = (selector) => selector === "iframe[name='enc']"
             ? {
                 length: 1,
-                one: (event, callback) => {
+                one: jest.fn(),
+                on: (event, callback) => {
                     loadHandler = callback;
                 },
+                off: jest.fn(),
                 get: () => frame,
             }
             : { off: jest.fn() };
@@ -232,6 +235,63 @@ describe('encounter selection after navigation', () => {
         frame.contentWindow.location.href = 'http://localhost' + ENCOUNTER + '?set_encounter=42';
         expect(encounterTab.onFrameLoadFunction(frame)).toBe(true);
         expect(selectedEncounterID()).toBe('42');
+    });
+
+    test('keeps an existing frame callback until it accepts the load', () => {
+        const frame = { contentWindow: { location: '' } };
+        let persistentHandler;
+        let oneShotHandler;
+        const iframe = {
+            length: 1,
+            get: () => frame,
+            one: (event, callback) => { oneShotHandler = callback; },
+            on: (event, callback) => { persistentHandler = callback; },
+            off: (event, callback) => {
+                if (!callback || callback === persistentHandler) {
+                    persistentHandler = null;
+                }
+            },
+        };
+        window.$ = () => iframe;
+        window.openExistingTab = jest.fn();
+        const afterLoad = jest.fn();
+        const onFrameLoad = jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+
+        navigateTab('/encounter/42', 'enc', afterLoad, '', onFrameLoad);
+        oneShotHandler.call(frame);
+        persistentHandler.call(frame);
+        expect(afterLoad).toHaveBeenCalledTimes(1);
+        expect(persistentHandler).not.toBeNull();
+        persistentHandler.call(frame);
+        expect(onFrameLoad).toHaveBeenCalledTimes(2);
+        expect(persistentHandler).toBeNull();
+    });
+
+    test('replaces pending frame callbacks on a newer navigation', () => {
+        const frame = { contentWindow: { location: '' } };
+        let persistentHandler;
+        const iframe = {
+            length: 1,
+            get: () => frame,
+            on: (event, callback) => { persistentHandler = callback; },
+            off: () => { persistentHandler = null; },
+        };
+        const pendingTab = fakeTab('enc', ENCOUNTER);
+        pendingTab.url = observable('/before');
+        pendingTab.onFrameLoadFunction = jest.fn();
+        tabs = [pendingTab];
+        window.$ = () => iframe;
+        window.openExistingTab = jest.fn();
+        const first = jest.fn().mockReturnValue(false);
+        const second = jest.fn().mockReturnValue(true);
+
+        navigateTab('/encounter/42', 'enc', null, '', first);
+        expect(pendingTab.onFrameLoadFunction).toBeNull();
+        navigateTab('/encounter/43', 'enc', null, '', second);
+        persistentHandler.call(frame);
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledTimes(1);
+        expect(persistentHandler).toBeNull();
     });
 });
 
