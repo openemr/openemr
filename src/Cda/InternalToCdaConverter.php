@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Converts internal clinical data to a C-CDA document.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
