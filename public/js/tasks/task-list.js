@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+import { wireTabLinks } from './open-tab.js';
+
 /**
  * The URL of a task's history fragment, relative to the task list.
  *
@@ -866,6 +868,9 @@ export function initTaskList(doc, win) {
         return;
     }
     const webroot = root.dataset.webroot || '';
+
+    // Links to a result, the portal dashboard or the app submissions open in their own tab.
+    wireTabLinks(root, win);
 
     // Opened with no view named, the list reopens the last one this browser used.
     const storage = (() => {

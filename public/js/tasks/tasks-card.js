@@ -1,7 +1,8 @@
 /**
  * The patient dashboard's Tasks card (templates/patient/card/tasks.html.twig): its links open
  * the task list in the Tasks tab, as the menu item and the tab bar button do, rather than in
- * place of the dashboard.
+ * place of the dashboard; a task's link to a result, the portal dashboard or the app
+ * submissions opens in that page's own tab.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -9,6 +10,8 @@
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+import { openInTab, wireTabLinks } from './open-tab.js';
 
 /** The tabbed layout's name for the Tasks tab, as the menu item names it. */
 export const TASKS_TAB = 'tsk';
@@ -21,18 +24,8 @@ export const TASKS_TAB = 'tsk';
  * @param {Window} win the dashboard's window
  */
 export function openTasksTab(path, webroot, win) {
-    const top = win.top;
-    if (top && typeof top.restoreSession === 'function') {
-        top.restoreSession();
-    }
     const url = webroot + path;
-    if (top && typeof top.navigateTab === 'function') {
-        top.navigateTab(url, TASKS_TAB, () => {
-            if (typeof top.activateTabByName === 'function') {
-                top.activateTabByName(TASKS_TAB, true);
-            }
-        });
-    } else {
+    if (!openInTab(url, TASKS_TAB, win)) {
         win.location.href = url;
     }
 }
@@ -46,6 +39,7 @@ export function openTasksTab(path, webroot, win) {
 export function initTasksCard(doc, win) {
     doc.querySelectorAll('[data-tasks-card]').forEach((card) => {
         const webroot = card.dataset.webroot || '';
+        wireTabLinks(card, win);
         card.querySelectorAll('[data-task-open]').forEach((link) => {
             link.addEventListener('click', (event) => {
                 event.preventDefault();

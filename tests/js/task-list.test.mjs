@@ -7,7 +7,8 @@
  * (public/js/tasks/tasks-card.js): a task's history loaded once when its panel opens, patient
  * names that open the chart with the CSRF token a patient switch needs, the patient chooser,
  * filters that apply on change, the remembered view, the bulk form, a list redrawn in place without
- * losing open panels, and card links that open the Tasks tab.
+ * losing open panels, card links that open the Tasks tab, and links to other pages that open in
+ * their own OpenEMR tab rather than a new browser tab.
  *
  * Run with: npm run test:js -- tests/js/task-list.test.mjs
  *
@@ -23,6 +24,7 @@ import {
     applyDrafts, applyTemplate, chartPath, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
+import { openInTab } from '../../public/js/tasks/open-tab.js';
 
 /**
  * A task panel as the server sends it: marked as the fragment, and seen unless told otherwise.
@@ -860,6 +862,57 @@ describe('task list', () => {
     test('a page without the task list is left alone', () => {
         document.body.innerHTML = '<p>Elsewhere</p>';
         expect(() => initTaskList(document, fakeWindow())).not.toThrow();
+    });
+});
+
+describe('links to other pages', () => {
+    test('a link to the portal dashboard opens its tab, not a browser tab, and brings it forward', () => {
+        const activateTabByName = jest.fn();
+        const navigateTab = jest.fn((url, name, after) => after());
+        const win = fakeWindow({ navigateTab, activateTabByName });
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<span><a href="/openemr/portal/patient/provider" target="_blank" data-task-tab="por"><i>Open the portal dashboard</i></a></span>');
+        initTaskList(document, win);
+
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+        document.querySelector('[data-task-tab] i').dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(win.top.restoreSession).toHaveBeenCalled();
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/portal/patient/provider', 'por', expect.any(Function));
+        expect(activateTabByName).toHaveBeenCalledWith('por', true);
+    });
+
+    test('a link drawn into the list later opens its tab too', () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        page();
+        initTaskList(document, win);
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<a href="/openemr/interface/main/patient_app_submissions.php" target="_blank" data-task-tab="pas">Open the submissions</a>');
+
+        document.querySelector('[data-task-tab]').click();
+
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/main/patient_app_submissions.php', 'pas', expect.any(Function));
+    });
+
+    test('outside the tabs the link opens as its markup says', () => {
+        const win = fakeWindow();
+        expect(openInTab('/openemr/portal/patient/provider', 'por', win)).toBe(false);
+        expect(win.top.restoreSession).not.toHaveBeenCalled();
+    });
+
+    test("a task's link on the dashboard card opens its tab", () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        document.body.innerHTML = `<div data-tasks-card data-webroot="/openemr">
+            <a href="/openemr/interface/orders/single_order_results.php?orderid=4" target="_blank" data-task-tab="res">Open the result</a></div>`;
+
+        initTasksCard(document, win);
+        document.querySelector('[data-task-tab]').click();
+
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/orders/single_order_results.php?orderid=4', 'res', expect.any(Function));
     });
 });
 
