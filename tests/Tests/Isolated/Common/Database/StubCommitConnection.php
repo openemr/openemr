@@ -48,7 +48,7 @@ final class StubCommitConnection extends ADODB_mysqli_log
     // The stub has no mysqli connection, so it skips everything the driver
     // does on one: setting autocommit when a transaction begins or ends.
 
-    protected function restoreAutocommit(): void
+    public function restoreAutocommit(): void
     {
     }
 

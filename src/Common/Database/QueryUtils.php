@@ -500,12 +500,13 @@ class QueryUtils
 
     /**
      * Runs the $action within a database transaction, automatically committing
-     * it on success and rolling back if there's an exception.
+     * it on success and rolling back if there's an exception. When $action
+     * returns but the commit fails, it throws commitTransaction()'s
+     * SqlQueryException.
      *
      * @phpstan-template T
      * @param callable(): T $action
      * @return T
-     * @throws SqlQueryException if $action returned but the commit failed
      */
     public static function inTransaction(callable $action): mixed
     {

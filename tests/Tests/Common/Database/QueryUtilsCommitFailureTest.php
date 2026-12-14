@@ -126,8 +126,8 @@ final class QueryUtilsCommitFailureTest extends TestCase
      */
     private function killDoomedConnection(): void
     {
-        $id = $this->doomed->GetOne('SELECT CONNECTION_ID()');
-        $this->assertNotFalse($id);
-        $this->assertNotFalse($this->application->ExecuteNoLog('KILL CONNECTION ?', [$id]));
+        // MySQL can't prepare KILL, so the id goes into the statement; it is an int.
+        $threadId = $this->doomed->_connectionID->thread_id;
+        $this->assertNotFalse($this->application->ExecuteNoLog('KILL CONNECTION ' . $threadId));
     }
 }
