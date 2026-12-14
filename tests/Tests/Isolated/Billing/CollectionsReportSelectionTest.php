@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    amp42 <73375425+amp42@users.noreply.github.com>
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2026 amp42
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -34,17 +36,32 @@ final class CollectionsReportSelectionTest extends TestCase
         self::assertSame('on', $selection['17.2980']);
     }
 
-    public function testLegacyCheckboxesStillWorkAndWriteActionsIgnoreTheCsvList(): void
+    public function testLegacyCheckboxesStillWork(): void
     {
         $legacy = ['5.6' => 'on'];
-        $post = ['form_csvexport' => 'true', 'form_cb' => $legacy];
-        self::assertSame($legacy, CollectionsReportSelection::fromPost($post));
-
-        $post['form_csv_invoices'] = '["1.2"]';
-        foreach (['form_export', 'form_clear_ins_debt'] as $action) {
-            self::assertSame($legacy, CollectionsReportSelection::fromPost($post + [$action => 'true']));
-            self::assertSame($legacy, CollectionsReportSelection::fromPost($post + [$action => '0']));
+        foreach ([['form_csvexport' => 'true'], ['form_export' => 'true'], ['form_csvexport' => 'true', 'form_clear_ins_debt' => 'true']] as $action) {
+            self::assertSame($legacy, CollectionsReportSelection::fromPost($action + ['form_cb' => $legacy]));
         }
+    }
+
+    public function testExportAndClearInsuranceDebtReadTheList(): void
+    {
+        $post = ['form_cb' => ['5.6' => 'on'], 'form_csv_invoices' => '["1.2","1.3"]'];
+        $expected = ['1.2' => 'on', '1.3' => 'on'];
+
+        // Export Selected to Collections clears form_csvexport; Clear Insurance Debt sets it.
+        self::assertSame($expected, CollectionsReportSelection::fromPost($post + ['form_export' => 'true', 'form_csvexport' => '']));
+        self::assertSame($expected, CollectionsReportSelection::fromPost($post + ['form_clear_ins_debt' => 'true', 'form_csvexport' => 'true']));
+    }
+
+    public function testARefreshIgnoresTheList(): void
+    {
+        $legacy = ['5.6' => 'on'];
+        self::assertSame($legacy, CollectionsReportSelection::fromPost([
+            'form_refresh' => 'true',
+            'form_cb' => $legacy,
+            'form_csv_invoices' => '["1.2"]',
+        ]));
     }
 
     public function testEmptyOrInvalidListNeverSelectsAPartialSet(): void
