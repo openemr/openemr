@@ -239,10 +239,15 @@ class TaskService extends BaseService implements TaskStore
     public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
     {
         $columns = self::columns($fields);
+        // A due date moved to another day without a series day given (as by the API) drops the
+        // stored day, so the next copy goes on from the new date rather than the old day; set before
+        // due_date, as MySQL assigns in order. A copy works the day out again (TaskRecurrence::seriesDay()).
+        $moveDay = array_key_exists('due_date', $columns) && !array_key_exists('recurrence_day', $columns);
         $sql = 'UPDATE task SET updated_by = ?, version = version + 1'
+            . ($moveDay ? ', recurrence_day = IF(DATE(due_date) <=> DATE(?), recurrence_day, NULL)' : '')
             . implode('', array_map(static fn(string $c): string => ", `$c` = ?", array_keys($columns)))
             . ' WHERE uuid = ?' . ($expectedVersion === null ? '' : ' AND version = ?');
-        $binds = array_merge([$userId], array_values($columns), [UuidRegistry::uuidToBytes($uuid)]);
+        $binds = array_merge([$userId], $moveDay ? [$columns['due_date']] : [], array_values($columns), [UuidRegistry::uuidToBytes($uuid)]);
         if ($expectedVersion !== null) {
             $binds[] = $expectedVersion;
         }
