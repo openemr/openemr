@@ -598,7 +598,13 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             }
             $manifestation = is_array($manifestations) ? ($manifestations[0] ?? null) : null;
             $text = FhirPayloadReader::getString($manifestation, 'text');
-            if ($text !== null && FhirPayloadReader::codings($manifestation) === []) {
+            $codings = FhirPayloadReader::codings($manifestation);
+            if ($codings !== []) {
+                $unsupportedCoding = $this->validateReactionCodings($codings);
+                if ($unsupportedCoding !== null) {
+                    return $unsupportedCoding;
+                }
+            } elseif ($text !== null) {
                 if ($text === 'unassigned' || str_contains($text, ':')) {
                     return $this->unsupportedReactionResult(
                         'reaction.manifestation.text',
@@ -614,6 +620,34 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             }
         }
 
+        return null;
+    }
+
+    /** @param list<array<array-key, mixed>> $codings */
+    private function validateReactionCodings(array $codings): ?ProcessingResult
+    {
+        $codeTypes = new CodeTypesService();
+        $seenCodes = [];
+        foreach ($codings as $coding) {
+            $system = FhirPayloadReader::getString($coding, 'system');
+            $code = FhirPayloadReader::getString($coding, 'code');
+            $type = $system !== null ? $codeTypes->getCodeTypeForSystemUrl($system) : null;
+            if (
+                $type === null
+                || $codeTypes->getSystemForCodeType($type) !== $system
+                || $code === null
+                || $code === '0'
+                || str_contains($code, ':')
+                || str_contains($code, ';')
+                || in_array($code, $seenCodes, true)
+            ) {
+                return $this->unsupportedReactionResult(
+                    'reaction.manifestation.coding',
+                    'AllergyIntolerance.reaction.manifestation.coding cannot be stored without losing information'
+                );
+            }
+            $seenCodes[] = $code;
+        }
         return null;
     }
 

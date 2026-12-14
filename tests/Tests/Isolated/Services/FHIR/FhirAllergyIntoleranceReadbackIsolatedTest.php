@@ -153,6 +153,45 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         }
     }
 
+    public function testUnrepresentableReactionCodingsAreRejectedOnBothWritePaths(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $snomed = 'http://snomed.info/sct';
+        $cases = [
+            [['system' => 'https://example.org/unknown', 'code' => '123']],
+            [['code' => '123']],
+            [['system' => $snomed]],
+            [['system' => $snomed, 'code' => '0']],
+            [['system' => $snomed, 'code' => 'wrong:123']],
+            [['system' => $snomed, 'code' => '123;456']],
+            [['system' => $snomed, 'code' => '123'], ['system' => 'http://loinc.org', 'code' => '123']],
+            [['system' => 'http://hl7.org/fhir/sid/icd-10', 'code' => 'A01']],
+        ];
+        foreach ($cases as $codings) {
+            $resource = new FHIRAllergyIntolerance([
+                'reaction' => [['manifestation' => [['coding' => $codings]]]],
+            ]);
+            foreach ([$service->insert($resource), $service->update('test-id', $resource)] as $result) {
+                $messages = $result->getValidationMessages();
+                $this->assertIsArray($messages);
+                $this->assertArrayHasKey('reaction.manifestation.coding', $messages);
+            }
+        }
+    }
+
+    public function testRepresentableReactionCodingIsAcceptedAndEncoded(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $resource = new FHIRAllergyIntolerance([
+            'reaction' => [['manifestation' => [['coding' => [
+                ['system' => 'http://snomed.info/sct', 'code' => '247472004'],
+            ]]]]],
+        ]);
+        $validate = new \ReflectionMethod($service, 'validateReactionInput');
+        $this->assertNull($validate->invoke($service, $resource));
+        $this->assertSame('SNOMED-CT:247472004', $service->parseFhirResource($resource)['reaction']);
+    }
+
     public function testReactionWriteErrorProducesElementSpecificOperationOutcome(): void
     {
         $controller = (new \ReflectionClass(FhirGenericRestController::class))->newInstanceWithoutConstructor();
