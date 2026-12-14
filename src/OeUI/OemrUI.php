@@ -482,7 +482,10 @@ class OemrUI
             $('.expand_contract').on('keydown', function (e) {
                 if (e.key === ' ') {
                     e.preventDefault();
-                    $(this).trigger('click');
+                    // Held down, Space repeats: toggle once per press.
+                    if (!e.originalEvent || !e.originalEvent.repeat) {
+                        $(this).trigger('click');
+                    }
                 }
             });
             $('.expand_contract').click(function () {
