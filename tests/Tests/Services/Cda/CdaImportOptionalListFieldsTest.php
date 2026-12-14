@@ -17,32 +17,32 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use UnexpectedValueException;
 
 class CdaImportOptionalListFieldsTest extends TestCase
 {
     private const PID = 990654;
     private const EMPTY_OPTION_LISTS = ['drug_form', 'drug_route', 'drug_units', 'outcome'];
 
-    private CdaTemplateImportDispose $dispose;
+    private CdaTemplateImportDispose&MockObject $dispose;
     private CarecoordinationTable&MockObject $carecoordinationTable;
+    /** @var array<string, list<array{option_id: int|string, activity: int|string}>> */
     private array $emptyOptionsBefore = [];
-    private array $provider = [];
 
     protected function setUp(): void
     {
         $this->assertSame(0, $this->rowsLeft(), 'no rows for the synthetic patient before the test');
         $this->emptyOptionsBefore = $this->emptyListOptions();
-        $providers = QueryUtils::fetchRecords("SELECT `fname`, `lname` FROM `users` WHERE `fname` <> '' AND `lname` <> '' LIMIT 1");
-        $this->assertNotEmpty($providers, 'a provider is available for the test prescription');
-        $this->provider = $providers[0];
-
         QueryUtils::sqlInsert(
             'INSERT INTO `patient_data` (`pid`, `pubpid`, `fname`, `lname`, `DOB`, `sex`, `street`, `city`, `state`, `postal_code`, `date`)'
             . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
             [self::PID, 'ccda-empty-option-' . self::PID, 'Olive', 'Optionaltest', '1980-05-01', 'Female', '1 Main St', 'Barre', 'VT', '05641']
         );
 
-        $this->dispose = new CdaTemplateImportDispose();
+        $this->dispose = $this->getMockBuilder(CdaTemplateImportDispose::class)
+            ->onlyMethods(['insertImportedUser'])
+            ->getMock();
+        $this->dispose->method('insertImportedUser')->willReturn(1);
         $this->carecoordinationTable = $this->createMock(CarecoordinationTable::class);
     }
 
@@ -74,8 +74,8 @@ class CdaImportOptionalListFieldsTest extends TestCase
             'begdate' => '2024-01-01',
             'enddate' => '',
             'provider_npi' => '',
-            'provider_fname' => $this->provider['fname'],
-            'provider_lname' => $this->provider['lname'],
+            'provider_fname' => '',
+            'provider_lname' => '',
             'rate_unit' => '',
             'route' => '',
             'dose_unit' => '',
@@ -118,18 +118,32 @@ class CdaImportOptionalListFieldsTest extends TestCase
             [self::PID, 'medical_problem', 'C-CDA empty optional outcome ' . self::PID]
         );
 
-        $this->assertSame(0, (int) $outcome, 'a medical problem with no outcome uses the empty option');
+        $this->assertSame(0, $this->databaseInteger($outcome), 'a medical problem with no outcome uses the empty option');
         $this->assertSame($this->emptyOptionsBefore, $this->emptyListOptions());
     }
 
+    /**
+     * @return array<string, list<array{option_id: int|string, activity: int|string}>>
+     */
     private function emptyListOptions(): array
     {
         $options = [];
         foreach (self::EMPTY_OPTION_LISTS as $listId) {
-            $options[$listId] = QueryUtils::fetchRecords(
+            $rows = QueryUtils::fetchRecords(
                 'SELECT `option_id`, `activity` FROM `list_options` WHERE `list_id` = ? AND `title` = ? ORDER BY `option_id`',
                 [$listId, '']
             );
+            $listOptions = [];
+            foreach ($rows as $row) {
+                $optionId = $row['option_id'] ?? null;
+                $activity = $row['activity'] ?? null;
+                if ((!is_int($optionId) && !is_string($optionId)) || (!is_int($activity) && !is_string($activity))) {
+                    throw new UnexpectedValueException('The empty list option query returned invalid data');
+                }
+
+                $listOptions[] = ['option_id' => $optionId, 'activity' => $activity];
+            }
+            $options[$listId] = $listOptions;
         }
 
         return $options;
@@ -141,11 +155,11 @@ class CdaImportOptionalListFieldsTest extends TestCase
         foreach (self::EMPTY_OPTION_LISTS as $listId) {
             $beforeById = [];
             foreach ($this->emptyOptionsBefore[$listId] ?? [] as $option) {
-                $beforeById[(string) $option['option_id']] = $option;
+                $beforeById[$option['option_id']] = $option;
             }
 
             foreach ($currentOptions[$listId] as $option) {
-                $optionId = (string) $option['option_id'];
+                $optionId = $option['option_id'];
                 if (!isset($beforeById[$optionId])) {
                     QueryUtils::sqlStatementThrowException(
                         'DELETE FROM `list_options` WHERE `list_id` = ? AND `option_id` = ?',
@@ -166,12 +180,22 @@ class CdaImportOptionalListFieldsTest extends TestCase
 
     private function rowsLeft(): int
     {
-        return (int) QueryUtils::fetchSingleValue(
+        return $this->databaseInteger(QueryUtils::fetchSingleValue(
             'SELECT (SELECT COUNT(*) FROM `patient_data` WHERE `pid` = ?)'
             . ' + (SELECT COUNT(*) FROM `prescriptions` WHERE `patient_id` = ?)'
             . ' + (SELECT COUNT(*) FROM `lists` WHERE `pid` = ?) AS `row_count`',
             'row_count',
             [self::PID, self::PID, self::PID]
-        );
+        ));
+    }
+
+    private function databaseInteger(mixed $value): int
+    {
+        $integerValue = filter_var($value, FILTER_VALIDATE_INT);
+        if (!is_int($integerValue)) {
+            throw new UnexpectedValueException('The database query returned a non-integer value');
+        }
+
+        return $integerValue;
     }
 }
