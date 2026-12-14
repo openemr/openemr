@@ -32,6 +32,7 @@ use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStore;
 use OpenEMR\Task\TaskSummary;
 use OpenEMR\Task\TaskWriteOutcome;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -614,6 +615,47 @@ final class TaskManagerTest extends TestCase
         $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null);
 
         self::assertSame(['30', '30'], [$written[0]['recurrence_day'], $written[1]['recurrence_day']]);
+    }
+
+    /**
+     * A copy takes the day its series is on, worked out from the closed task: a task from before
+     * the day was kept, due on January 31, is followed by February 28 stored as the 31st (so March
+     * is the 31st again, as it was before); one moved by the API off its stored day takes its new day.
+     */
+    #[Test]
+    #[DataProvider('copiesOfOlderOrMovedSeries')]
+    public function aCopyKeepsTheDayItsSeriesIsOn(string $due, ?int $stored, string $copyDue, string $copyDay): void
+    {
+        $closed = fn(TaskStatus $status, int $version): TaskSummary => new TaskSummary(
+            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, new \DateTimeImmutable($due . ' 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, $version, TaskRecurrence::Monthly,
+            recurrenceDay: $stored,
+        );
+        $this->list->method('task')->willReturnOnConsecutiveCalls($closed(TaskStatus::InProgress, 3), $closed(TaskStatus::Completed, 4));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static function (array $fields) use ($copyDue, $copyDay): bool {
+                self::assertSame([$copyDue . ' 23:59:59', $copyDay], [$fields['due_date'], $fields['recurrence_day']]);
+                return true;
+            }))
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null);
+    }
+
+    /**
+     * @return array<string, array{string, ?int, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function copiesOfOlderOrMovedSeries(): array
+    {
+        return [
+            'from before the day was kept, on the 31st' => ['2027-01-31', null, '2027-02-28', '31'],
+            'from before the day was kept, on February\'s last day' => ['2027-02-28', null, '2027-03-31', '31'],
+            'moved by the API from the 30th to the 29th' => ['2027-01-29', 30, '2027-02-28', '29'],
+            'on its own day' => ['2027-01-30', 30, '2027-02-28', '30'],
+        ];
     }
 
     /**

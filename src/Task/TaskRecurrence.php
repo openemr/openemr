@@ -25,6 +25,26 @@ enum TaskRecurrence: string
     case Yearly = 'yearly';
 
     /**
+     * The day of the month a series due on $due goes on with, given the day stored for it ($day,
+     * task.recurrence_day): that day while the due date is on it, or on a short month's last day
+     * short of it. Otherwise (none stored, as for a task from before the day was kept, or a due date
+     * since moved off it, as an API change can) the due date's own day, or 31 for a month's last
+     * day, so a series that was on the last day stays there. Null for a repeat by days or no due date.
+     */
+    public function seriesDay(?\DateTimeImmutable $due, ?int $day): ?int
+    {
+        if (!$this->byMonths() || $due === null) {
+            return null;
+        }
+        $own = (int)$due->format('j');
+        $monthEnd = $own === (int)$due->format('t');
+        if ($day !== null && $day >= 1 && $day <= 31 && ($own === $day || ($monthEnd && $day > $own))) {
+            return $day;
+        }
+        return $monthEnd ? 31 : $own;
+    }
+
+    /**
      * When the next copy is due: one interval after this one's due date, stepped on past now so a
      * task closed late isn't followed by one already overdue. A task with no due date repeats from now.
      *

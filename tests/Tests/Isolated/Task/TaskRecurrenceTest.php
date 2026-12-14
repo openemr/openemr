@@ -105,6 +105,37 @@ final class TaskRecurrenceTest extends TestCase
         self::assertSame($expected, $dates);
     }
 
+    /**
+     * The day a series goes on with: the stored day while the due date is on it (or on a short
+     * month's last day short of it); otherwise the due date's own day, or 31 for a month's last day.
+     */
+    #[Test]
+    #[DataProvider('seriesDays')]
+    public function aSeriesGoesOnWithTheDayItIsOn(TaskRecurrence $recurrence, ?string $due, ?int $stored, ?int $expected): void
+    {
+        self::assertSame($expected, $recurrence->seriesDay($due === null ? null : new \DateTimeImmutable($due), $stored));
+    }
+
+    /**
+     * @return array<string, array{TaskRecurrence, ?string, ?int, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function seriesDays(): array
+    {
+        return [
+            'on its day' => [TaskRecurrence::Monthly, '2027-01-30', 30, 30],
+            'on February\'s last day short of it' => [TaskRecurrence::Monthly, '2027-02-28', 30, 30],
+            'none stored, mid-month' => [TaskRecurrence::Monthly, '2027-01-15', null, 15],
+            'none stored, on the 31st' => [TaskRecurrence::Monthly, '2027-01-31', null, 31],
+            'none stored, on February\'s last day' => [TaskRecurrence::Monthly, '2027-02-28', null, 31],
+            'moved off its day' => [TaskRecurrence::Monthly, '2027-01-29', 30, 29],
+            'moved to a month\'s last day' => [TaskRecurrence::Quarterly, '2027-04-30', 15, 31],
+            'a repeat by days' => [TaskRecurrence::Weekly, '2027-01-30', 30, null],
+            'no due date' => [TaskRecurrence::Monthly, null, 30, null],
+        ];
+    }
+
     /** Which repeats are by calendar months, so a day of the month is kept for them. */
     #[Test]
     public function onlyCalendarMonthRepeatsUseADayOfTheMonth(): void
