@@ -212,6 +212,19 @@ class TaskService extends BaseService implements TaskStore
     }
 
     /**
+     * Runs $action in one transaction that insert(), update() and addNote() join, so a task and the
+     * change that depends on it are committed or rolled back together.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public function atomically(callable $action): mixed
+    {
+        return QueryUtils::inOuterTransaction($action);
+    }
+
+    /**
      * Updates a task and raises its version, only while its version is still the one expected
      * (If-Match) when one is given. False when no row matched: the task is gone, or changed since.
      * Inputs and outputs, when given, replace the task's own in the same transaction; null leaves them.
@@ -403,7 +416,7 @@ class TaskService extends BaseService implements TaskStore
     {
         $writable = ['status', 'status_reason', 'business_status', 'intent', 'priority', 'code', 'code_system', 'description',
             'focus_type', 'focus_uuid', 'owner_type', 'owner_uuid', 'requester_type', 'requester_uuid', 'part_of_uuid', 'authored_on',
-            'due_date', 'queue', 'recurrence', 'escalated_at', 'source', 'snoozed_until'];
+            'due_date', 'queue', 'recurrence', 'recurrence_day', 'escalated_at', 'source', 'snoozed_until'];
         $columns = [];
         foreach ($writable as $column) {
             if (array_key_exists($column, $fields)) {

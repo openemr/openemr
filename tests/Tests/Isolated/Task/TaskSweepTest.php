@@ -60,6 +60,8 @@ final class TaskSweepTest extends TestCase
     protected function setUp(): void
     {
         $this->tasks = $this->createMock(TaskStore::class);
+        // One transaction in the database; here, the work run as it is.
+        $this->tasks->method('atomically')->willReturnCallback(static fn(callable $action): mixed => $action());
         $this->queries = $this->createMock(TaskSweepQueries::class);
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('queues')->willReturn(['nursing' => 'Nursing']);
