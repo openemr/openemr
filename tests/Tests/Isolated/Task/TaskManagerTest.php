@@ -639,6 +639,28 @@ final class TaskManagerTest extends TestCase
     }
 
     /**
+     * A task that doesn't repeat yet, due on February's last day, set to repeat monthly without a
+     * new date starts its series on the 28th, as a new task would: it isn't taken for an older
+     * month-end series.
+     */
+    #[Test]
+    public function aTaskStartingToRepeatOnAShortMonthsLastDayKeepsThatDay(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::InProgress, TaskPriority::Routine, new \DateTimeImmutable('2027-02-28 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, null,
+        ));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, self::callback(static function (array $fields): bool {
+                self::assertSame(['monthly', '28'], [$fields['recurrence'], $fields['recurrence_day']]);
+                return true;
+            }))
+            ->willReturn(true);
+
+        $this->manager->schedule(self::TASK, TaskPriority::Routine, new \DateTimeImmutable('2027-02-28 00:00:00'), TaskRecurrence::Monthly, $this->me, self::everything(), 3);
+    }
+
+    /**
      * A copy takes the day its series is on, worked out from the closed task: a task from before
      * the day was kept, due on January 31, is followed by February 28 stored as the 31st (so March
      * is the 31st again, as it was before); one moved by the API off its stored day takes its new day.
