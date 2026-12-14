@@ -41,6 +41,7 @@
  *   docs        Documents (write,addonly optional)
  *   docs_rm     Documents Delete
  *   pat_rep     Patient Report
+ *   flags       Patient Flags (write optional)
  *   notes       Patient Notes (write,addonly optional)
  *   sign        Sign Lab Results (write,addonly optional)
  *   reminder    Patient Reminders (write,addonly optional)

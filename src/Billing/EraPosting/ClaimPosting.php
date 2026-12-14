@@ -119,6 +119,19 @@ final class ClaimPosting
                 $this->issue(ClaimIssue::ClaimIdAmbiguous);
             }
         }
+        // The claim id names one patient and encounter; the line control numbers the payer
+        // returned (the billing.id of each line) must not name another.
+        $lineControlMismatch = !$inverror
+            && LineControlNumbers::nameAnotherClaim($claim->lineControlNumbers(), $pid, $encounter);
+        if ($lineControlMismatch) {
+            $inverror = true;
+            $this->issue(ClaimIssue::LineControlMismatch);
+            $invnumber = $claim->ourClaimId;
+            $pid = 0;
+            $encounter = 0;
+            $codes = [];
+            $encounterRow = [];
+        }
 
         // The level the payer processed the claim at.
         $csc = $claim->claimStatusCode;
@@ -142,7 +155,9 @@ final class ClaimPosting
 
         $this->message(ReportStyle::Info, "Claim status $csc: " . (BillingUtilities::CLAIM_STATUS_CODES_CLP02[$csc] ?? ''));
 
-        if ($inverror && $ambiguousClaimId === true) {
+        if ($lineControlMismatch) {
+            $this->message(ReportStyle::Error, "The following claim's line control numbers belong to another patient or visit; it was not posted");
+        } elseif ($inverror && $ambiguousClaimId === true) {
             $this->message(ReportStyle::Error, "The following claim's ID has no separator and fits more than one patient; it was not posted");
         } elseif ($inverror) {
             $this->message(ReportStyle::Error, "The following claim is not in our database");

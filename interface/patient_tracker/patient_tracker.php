@@ -55,11 +55,13 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
+// The board, and every change made from it, takes the appointments permission (as its menu entry does).
+if (!AclMain::aclCheckCore('patients', 'appt')) {
+    AccessDeniedHelper::deny('Flow Board: patients/appt required');
+}
+
 // A status, room, visit type or provider change from the board's menus (library/js/flowBoard.js).
 if (CurrentRequest::get()->request->has('flb_change')) {
-    if (!AclMain::aclCheckCore('patients', 'appt')) {
-        AccessDeniedHelper::deny('Flow Board change: patients/appt required');
-    }
     require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
     $flowBoardUser = $session->get('authUser');
     $flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService(), todaysEncounterCheck(...));

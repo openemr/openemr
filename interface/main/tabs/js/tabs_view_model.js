@@ -602,7 +602,9 @@ function closePatientChart()
     }
 }
 
-function clearPatient(openFinder = true)
+// clearSession false: the session already has no patient (another window closed it), so
+// only the header and the chart tabs need clearing.
+function clearPatient(openFinder = true, clearSession = true)
 {
     top.restoreSession();
     const patientTab = activePatientTab();
@@ -629,8 +631,8 @@ function clearPatient(openFinder = true)
         top.document.title = WindowTitleBase;
     }
 
-    if (patientTab) {
-        // Closing the patient tab already cleared the session's patient.
+    if (patientTab || !clearSession) {
+        // Closing the patient tab already cleared the session's patient, or it had none.
         return;
     }
     //Ajax call to clear active patient in session, once this window is the one in use
