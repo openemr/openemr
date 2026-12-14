@@ -20,7 +20,9 @@ import {
     attachPatientLookup,
     detailText,
     fetchMatches,
+    initials,
     lookupSettings,
+    matchRanges,
     statusText,
 } from '../../public/js/patient-lookup/patient-lookup.js';
 import { setUpAppointmentPatient } from '../../public/js/patient-lookup/appointment-patient.js';
@@ -106,6 +108,19 @@ describe('row text', () => {
     test('shows the DOB, phone and ID that the patient has', () => {
         expect(detailText(patient(), labels)).toBe('DOB 03/14/1980 · Phone 555-444-3333 · ID P7');
         expect(detailText(patient({ dobText: '', phone: '' }), labels)).toBe('ID P7');
+    });
+
+    test('finds the typed words at the start of the words in a name', () => {
+        expect(matchRanges('Smith, Jo Ann', 'smi')).toEqual([[0, 3]]);
+        expect(matchRanges('Smith, Jo Ann', 'ann smi')).toEqual([[0, 3], [10, 13]]);
+        expect(matchRanges('Smith, Jo Ann', 'mit')).toEqual([]);
+        expect(matchRanges('Van-Dyke, Al', 'dy')).toEqual([[4, 6]]);
+        expect(matchRanges('Smith', '')).toEqual([]);
+    });
+
+    test('the initials are first and last name', () => {
+        expect(initials(patient())).toBe('JS');
+        expect(initials(patient({ fname: '', lname: 'smith' }))).toBe('S');
     });
 
     test('marks a deceased patient as deceased, not inactive', () => {
@@ -274,6 +289,70 @@ describe('attachPatientLookup', () => {
         spy.mockRestore();
     });
 
+    test('a row shows initials, the matched part of the name, and its details', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({
+            fetchFn: fakeFetch({
+                patients: [patient(), patient({ pid: 8, name: 'Smith, Al', fname: 'Al', inactive: true, deceased: true })],
+                more: false,
+            }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        const [first, second] = rows();
+        expect(first.querySelector('.patient-lookup-avatar').textContent).toBe('JS');
+        expect(first.querySelector('.patient-lookup-match').textContent).toBe('Smi');
+        expect(first.querySelector('.patient-lookup-name').textContent).toBe('Smith, Jo');
+        expect([...first.querySelectorAll('.patient-lookup-value')].map((v) => v.textContent))
+            .toEqual(['03/14/1980', '555-444-3333', 'P7']);
+        expect(first.querySelector('.patient-lookup-details').title).toBe('DOB 03/14/1980 · Phone 555-444-3333 · ID P7');
+        expect(second.querySelector('.patient-lookup-status').classList.contains('badge-dark')).toBe(true);
+    });
+
+    test('a phone number that matched is marked', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({ fetchFn: fakeFetch({ patients: [patient()], more: false }) }));
+        input.value = '(555) 444';
+        await lookup.search();
+
+        expect([...rows()[0].querySelectorAll('.patient-lookup-match')].map((m) => m.textContent)).toEqual(['555-444-3333']);
+    });
+
+    test('the first patient is ready for Enter', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const lookup = attachPatientLookup(input, options({
+            onChoose,
+            fetchFn: fakeFetch({ patients: [patient(), patient({ pid: 8, name: 'Smith, Al' })], more: false }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        expect(input.getAttribute('aria-activedescendant')).toBe(rows()[0].id);
+        key(input, 'Enter');
+
+        expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ pid: 7 }));
+    });
+
+    test('after more typing, Enter never chooses from the list for the earlier text', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const lookup = attachPatientLookup(input, options({
+            onChoose,
+            delay: 10000,
+            fetchFn: fakeFetch({ patients: [patient()], more: false }, { patients: [], more: false }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        type(input, 'smix');
+        expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+        key(input, 'Enter');
+
+        expect(onChoose).not.toHaveBeenCalled();
+    });
+
     test('the arrow keys move through the list and Enter chooses', async () => {
         const input = box();
         const onChoose = jest.fn();
@@ -284,7 +363,6 @@ describe('attachPatientLookup', () => {
         input.value = 'smi';
         await lookup.search();
 
-        key(input, 'ArrowDown');
         key(input, 'ArrowDown');
         expect(input.getAttribute('aria-activedescendant')).toBe(rows()[1].id);
         expect(rows()[1].getAttribute('aria-selected')).toBe('true');

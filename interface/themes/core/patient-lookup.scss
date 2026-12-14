@@ -9,25 +9,34 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+@use 'sass:color';
+
+// Tints of the theme's colors, mixed with white so they stay solid over the page.
+$patient-lookup-hover: color.mix($primary, $white, 8%);
+$patient-lookup-avatar: color.mix($primary, $white, 14%);
+$patient-lookup-match: color.mix($warning, $white, 35%);
+$patient-lookup-active-match: color.mix($white, $primary, 25%);
+
 // The box's form group holds the list, which drops down over the fields below it.
 #patient_details .form-group {
   position: relative;
 }
 
 .patient-lookup-list {
-  margin: 0;
-  max-height: 18rem;
+  margin: 0.125rem 0 0;
+  padding: 0.25rem 0;
+  max-height: 22rem;
   overflow-y: auto;
   background-color: $white;
   border: 1px solid var(--gray300, #dee2e6);
-  border-radius: $border-radius;
+  border-radius: 0.5rem;
+  box-shadow: $box-shadow;
 
   &:not(.patient-lookup-inline) {
     position: absolute;
     left: 0;
     right: 0;
     z-index: $zindex-dropdown;
-    box-shadow: $box-shadow-sm;
   }
 
   &.patient-lookup-inline {
@@ -36,43 +45,127 @@
   }
 }
 
+.patient-lookup-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0 0.25rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+
+  & + & {
+    margin-top: 1px;
+  }
+
+  &:hover {
+    background-color: $patient-lookup-hover;
+  }
+}
+
+// A circle with the patient's initials.
+.patient-lookup-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $primary;
+  background-color: $patient-lookup-avatar;
+  border-radius: 50%;
+}
+
+.patient-lookup-body {
+  display: block;
+  min-width: 0;
+}
+
+.patient-lookup-top {
+  display: block;
+}
+
 .patient-lookup-name {
   font-weight: 600;
+  color: $gray-900;
+}
+
+.patient-lookup-status {
+  margin-left: 0.25rem;
+  vertical-align: text-top;
 }
 
 .patient-lookup-details {
   display: block;
   font-size: 0.85em;
+  color: $gray-800;
+}
+
+.patient-lookup-label,
+.patient-lookup-separator {
   color: $gray-600;
 }
 
-// An inactive or deceased patient: listed last, in lighter text.
-.patient-lookup-unavailable .patient-lookup-name {
-  color: $gray-600;
+// The part of a row that matches what was typed.
+.patient-lookup-match {
+  padding: 0;
+  font-weight: 700;
+  color: inherit;
+  background-color: $patient-lookup-match;
+  border-radius: 0.125rem;
 }
 
-.patient-lookup-option,
-.patient-lookup-note {
-  padding: 0.25rem 0.5rem;
+// An inactive or deceased patient: listed last, in gray.
+.patient-lookup-unavailable {
+  .patient-lookup-avatar {
+    color: $gray-600;
+    background-color: $gray-200;
+  }
+
+  .patient-lookup-name {
+    color: $gray-600;
+  }
 }
 
-.patient-lookup-option {
-  cursor: pointer;
-  border-bottom: 1px solid var(--gray200, #e9ecef);
+// The patient Enter or a click would choose.
+.patient-lookup-option.active {
+  color: $white;
+  background-color: $primary;
 
-  &:hover,
-  &.active {
-    background-color: $primary;
-    color: $white;
+  .patient-lookup-name,
+  .patient-lookup-details,
+  .patient-lookup-label,
+  .patient-lookup-separator {
+    color: inherit;
+  }
 
-    .patient-lookup-name,
-    .patient-lookup-details {
-      color: inherit;
-    }
+  .patient-lookup-label,
+  .patient-lookup-separator {
+    opacity: 0.8;
+  }
+
+  .patient-lookup-avatar {
+    color: $primary;
+    background-color: $white;
+  }
+
+  .patient-lookup-match {
+    background-color: $patient-lookup-active-match;
   }
 }
 
 .patient-lookup-note {
+  margin: 0 0.25rem;
+  padding: 0.375rem 0.5rem;
   font-style: italic;
   color: $gray-600;
+}
+
+// "More patients match": a footer under the list.
+.patient-lookup-more {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--gray200, #e9ecef);
+  font-size: 0.85em;
 }

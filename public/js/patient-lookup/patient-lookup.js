@@ -73,6 +73,67 @@ export function statusText(patient, labels) {
 }
 
 /**
+ * Where the typed words match a piece of text: the start of any of its words, ignoring case.
+ * Used to highlight what matched in a row.
+ *
+ * @param {string} text
+ * @param {string} term what was typed
+ * @returns {Array<[number, number]>} [start, end) ranges, in order, not overlapping
+ */
+export function matchRanges(text, term) {
+    const lower = text.toLowerCase();
+    const ranges = [];
+    for (const word of term.toLowerCase().split(/[\s,]+/).filter((w) => w !== '')) {
+        let from = 0;
+        while (from <= lower.length - word.length) {
+            const at = lower.indexOf(word, from);
+            if (at < 0) {
+                break;
+            }
+            if (at === 0 || /[\s,'-]/.test(lower[at - 1])) {
+                ranges.push([at, at + word.length]);
+                break;
+            }
+            from = at + 1;
+        }
+    }
+    ranges.sort((a, b) => a[0] - b[0]);
+    return ranges.reduce((merged, range) => {
+        const last = merged[merged.length - 1];
+        if (last && range[0] <= last[1]) {
+            last[1] = Math.max(last[1], range[1]);
+        } else {
+            merged.push([...range]);
+        }
+        return merged;
+    }, []);
+}
+
+/**
+ * Whether a number (phone, DOB) holds the digits typed, when at least four were typed.
+ *
+ * @param {string} value
+ * @param {string} term
+ * @returns {boolean}
+ */
+function digitsMatch(value, term) {
+    const digits = term.replace(/\D+/g, '');
+    return digits.length >= 4 && value.replace(/\D+/g, '').includes(digits);
+}
+
+/**
+ * The initials shown in a row's circle: first and last name.
+ *
+ * @param {PatientMatch} patient
+ * @returns {string}
+ */
+export function initials(patient) {
+    const first = (patient.fname ?? '').trim().charAt(0);
+    const last = (patient.lname ?? '').trim().charAt(0);
+    return (first + last).toUpperCase();
+}
+
+/**
  * Ask the server for the patients matching a term.
  *
  * @param {object} request
@@ -205,39 +266,127 @@ export function attachPatientLookup(input, options) {
         return item;
     }
 
-    function row(patient, index) {
+    /**
+     * Text with the ranges that matched marked.
+     *
+     * @param {HTMLElement} parent
+     * @param {string} text
+     * @param {Array<[number, number]>} ranges
+     */
+    function appendMarked(parent, text, ranges) {
+        let at = 0;
+        for (const [start, end] of ranges) {
+            parent.append(text.slice(at, start));
+            const mark = doc.createElement('mark');
+            mark.className = 'patient-lookup-match';
+            mark.textContent = text.slice(start, end);
+            parent.append(mark);
+            at = end;
+        }
+        parent.append(text.slice(at));
+    }
+
+    /**
+     * One detail: its label in muted text around the value, as the translated words put it
+     * ("DOB %s").
+     */
+    function detail(template, value, matched) {
+        const part = doc.createElement('span');
+        part.className = 'patient-lookup-detail';
+        const [before, after = ''] = template.split('%s');
+        const label = (text) => {
+            const span = doc.createElement('span');
+            span.className = 'patient-lookup-label';
+            span.textContent = text;
+            return span;
+        };
+        if (before !== '') {
+            part.append(label(before));
+        }
+        const strong = doc.createElement('span');
+        strong.className = 'patient-lookup-value';
+        if (matched) {
+            appendMarked(strong, value, [[0, value.length]]);
+        } else {
+            strong.textContent = value;
+        }
+        part.append(strong);
+        if (after !== '') {
+            part.append(label(after));
+        }
+        return part;
+    }
+
+    function row(patient, index, term) {
         const item = doc.createElement('li');
         item.id = listId + '-' + index;
         item.className = 'patient-lookup-option' + (patient.inactive || patient.deceased ? ' patient-lookup-unavailable' : '');
         item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', 'false');
+
+        const avatar = doc.createElement('span');
+        avatar.className = 'patient-lookup-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = initials(patient);
+        item.append(avatar);
+
+        const body = doc.createElement('span');
+        body.className = 'patient-lookup-body';
+        const top = doc.createElement('span');
+        top.className = 'patient-lookup-top';
         const name = doc.createElement('span');
         name.className = 'patient-lookup-name';
-        name.textContent = patient.name;
-        item.append(name);
+        appendMarked(name, patient.name, matchRanges(patient.name, term));
+        top.append(name);
         const mark = statusText(patient, labels);
         if (mark !== '') {
             const badge = doc.createElement('span');
-            badge.className = 'badge badge-secondary patient-lookup-status';
+            badge.className = 'badge patient-lookup-status ' + (patient.deceased ? 'badge-dark' : 'badge-warning');
             badge.textContent = mark;
-            item.append(' ', badge);
+            top.append(' ', badge);
         }
-        const details = detailText(patient, labels);
-        if (details !== '') {
+        body.append(top);
+
+        const parts = [];
+        if (patient.dobText !== '') {
+            const typed = term.trim();
+            parts.push(detail(labels.dob, patient.dobText,
+                typed.length >= 4 && (patient.dobText.startsWith(typed) || patient.dob.startsWith(typed))));
+        }
+        if (patient.phone !== '') {
+            parts.push(detail(labels.phone, patient.phone, digitsMatch(patient.phone, term)));
+        }
+        if (patient.externalId !== '') {
+            parts.push(detail(labels.id, patient.externalId,
+                patient.externalId.toLowerCase().startsWith(term.trim().toLowerCase())));
+        }
+        if (parts.length > 0) {
             const line = doc.createElement('span');
             line.className = 'patient-lookup-details';
-            line.textContent = details;
-            item.append(line);
+            // The whole line, for screen readers and as a tooltip.
+            line.title = detailText(patient, labels);
+            parts.forEach((part, i) => {
+                if (i > 0) {
+                    const dot = doc.createElement('span');
+                    dot.className = 'patient-lookup-separator';
+                    dot.setAttribute('aria-hidden', 'true');
+                    dot.textContent = ' · ';
+                    line.append(dot);
+                }
+                line.append(part);
+            });
+            body.append(line);
         }
+        item.append(body);
         // mousedown keeps the focus in the box, so it does not close the list first.
         item.addEventListener('mousedown', (event) => event.preventDefault());
         item.addEventListener('click', () => choose(index));
         return item;
     }
 
-    function render(result) {
+    function render(result, term) {
         patients = result.patients;
-        list.replaceChildren(...patients.map(row));
+        list.replaceChildren(...patients.map((patient, index) => row(patient, index, term)));
         const none = patients.length === 0 && options.noneElement !== undefined;
         showNone(none);
         if (none) {
@@ -253,8 +402,8 @@ export function attachPatientLookup(input, options) {
         }
         status.textContent = patients.length === 0 ? labels.none : labels.found.replace('%s', String(patients.length));
         setExpanded(true);
-        // The popup has the first patient ready for Enter; over a form, nothing until the arrows.
-        setActive(options.inline && patients.length > 0 ? 0 : -1);
+        // The first patient is ready for Enter, so typing part of a name and Enter chooses it.
+        setActive(patients.length > 0 ? 0 : -1);
     }
 
     function fail() {
@@ -310,7 +459,7 @@ export function attachPatientLookup(input, options) {
         if (mine !== sequence) {
             return;
         }
-        render(result);
+        render(result, term);
         options.onResults?.(result);
     }
 
@@ -334,6 +483,9 @@ export function attachPatientLookup(input, options) {
             chosen = false;
             options.onEdit?.();
         }
+        // The list on screen is for the text before this keystroke: Enter must not choose
+        // from it, so nothing is highlighted until the new list arrives.
+        setActive(-1);
         clearTimeout(timer);
         timer = setTimeout(search, delay);
     });
