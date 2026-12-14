@@ -49,9 +49,7 @@ class OFX
                 if (!is_numeric($bill['fee'] ?? null)) {
                     throw new \UnexpectedValueException("Cannot generate OFX with an invalid billing amount.");
                 }
-                if (!isset($trns[$key])) {
-                    $trns[$key] = ['amount' => 0.00, 'date' => '', 'memo' => '', 'payeeid' => '', 'name' => ''];
-                }
+                $trns[$key] ??= ['amount' => 0.00, 'date' => '', 'memo' => '', 'payeeid' => '', 'name' => ''];
                 $trns[$key]['amount'] += $bill['fee'];
                 $trns[$key]['date'] = $formattedDate;
                 $trns[$key]['memo'] .= $bill['code'] . " ";
