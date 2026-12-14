@@ -157,6 +157,13 @@ final class TaskRepositoryTest extends TestCase
         return $uuid;
     }
 
+    /** The stored series day of a task (task.recurrence_day), or null for none. */
+    private function seriesDay(string $uuid): ?int
+    {
+        $day = QueryUtils::fetchSingleValue('SELECT recurrence_day FROM task WHERE uuid = ?', 'recurrence_day', [UuidRegistry::uuidToBytes($uuid)]);
+        return is_numeric($day) ? (int)$day : null;
+    }
+
     /**
      * The uuids of the test queue's tasks a filter shows the admin.
      *
@@ -283,6 +290,29 @@ final class TaskRepositoryTest extends TestCase
         self::assertContains($asked, $this->shown(TaskRepository::updatesFilter()), 'the link lists what the count counts');
         $this->repository->markSeen($asked, $this->admin->userId);
         self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+    }
+
+    /**
+     * An update that moves a monthly series' due date to another day without giving a series day
+     * (as the API does) drops the stored day, so the next copy goes on from the new date: moved from
+     * January 30 to February 28, it is a month-end series. One that keeps the day, or changes only
+     * something else, keeps it; one that gives a day sets it.
+     */
+    #[Test]
+    public function movingASeriesDueDateDropsItsStoredDay(): void
+    {
+        $uuid = $this->task(['due_date' => '2027-01-30 23:59:59', 'recurrence' => 'monthly', 'recurrence_day' => 30]);
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
+        self::assertSame(30, $this->seriesDay($uuid), 'nothing about the date changed');
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-01-30 17:00:00'], $this->otherUserId));
+        self::assertSame(30, $this->seriesDay($uuid), 'the same day at another time');
+
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-02-28 23:59:59'], $this->otherUserId));
+        self::assertNull($this->seriesDay($uuid), 'moved to another day');
+        self::assertSame(31, TaskRecurrence::Monthly->seriesDay(new \DateTimeImmutable('2027-02-28 23:59:59'), $this->seriesDay($uuid)), 'a month-end series from here');
+
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-03-15 23:59:59', 'recurrence_day' => 15], $this->otherUserId));
+        self::assertSame(15, $this->seriesDay($uuid), 'a day given is kept');
     }
 
     /**
