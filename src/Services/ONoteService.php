@@ -79,7 +79,7 @@ class ONoteService
      * @param $activity -1/0/1 to indicate filtered notes.
      * @param $offset   The start index for pagination.
      * @param $limit    The limit for pagination.
-     * @return list<array{id: int|string, date: ?string, body: ?string, user: ?string, groupname: ?string, activity: int|string|null}>
+     * @return list<array{id: string, date: ?string, body: ?string, user: ?string, groupname: ?string, activity: int|string|null}>
      */
     public function getNotes($activity, $offset, $limit)
     {
@@ -101,6 +101,9 @@ class ONoteService
                 || ($row['activity'] !== null && !is_int($row['activity']) && !is_string($row['activity']))
             ) {
                 throw new \UnexpectedValueException('Unexpected office note row');
+            }
+            if (is_int($row['id'])) {
+                $row['id'] = (string) $row['id'];
             }
             return $row;
         }, $rows);
