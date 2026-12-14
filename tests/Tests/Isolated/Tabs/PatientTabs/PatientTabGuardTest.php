@@ -58,7 +58,9 @@ class PatientTabGuardTest extends TestCase
             array_map(static fn(string $k): string => 'HTTP_' . strtoupper(str_replace('-', '_', $k)), array_keys($h)),
             array_values($h),
         ));
-        $claim = static fn(array $post): Request => Request::create('/x', 'POST', $post, server: [
+        $claim = static fn(array $post, string $script = '/openemr/library/ajax/set_pt.php'): Request => Request::create($script, 'POST', $post, server: [
+            'SCRIPT_NAME' => $script,
+            'SCRIPT_FILENAME' => '/var/www' . $script,
             'HTTP_X_OPENEMR_WINDOW' => 'w2',
             'HTTP_X_OPENEMR_WINDOW_CLAIM' => '1',
         ]);
@@ -74,6 +76,7 @@ class PatientTabGuardTest extends TestCase
             'other window taking over' => [$claim(['mode' => 'patient_tabs', 'action' => 'claim_window']), null],
             'other window, claim header on another request' => [$claim(['mode' => 'patient_tabs', 'action' => 'open', 'pid' => '10']), 409],
             'other window, claim header on a page' => [$claim([]), 409],
+            'other window, the whole claim sent to another page' => [$claim(['mode' => 'patient_tabs', 'action' => 'claim_window'], '/openemr/interface/main/main_screen.php'), 409],
         ];
     }
 

@@ -490,9 +490,66 @@ class PatientTabsTest extends PantherTestCase
             ) === true);
             $this->assertSame([$first, $second], $this->openPids(), 'The patient shown before stays open');
             $this->assertSame($second, $this->sessionPid());
+
+            // Back and forth: the insurance page is still there, not replaced by a dashboard.
+            $this->client->executeScript('patientTabClicked(findPatientTab(app_view_model.application_data.patientTabs()[0].id));');
+            $this->waitForShownPatient($first);
+            $this->client->executeScript('patientTabClicked(app_view_model.application_data.patientTabs().find((t) => t.pid() === arguments[0]));', [$second]);
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const shown = activePatientTab(); return !!shown && shown.pid() === arguments[0] && !shown.patient.placeholder;',
+                [$second]
+            ) === true);
+            $this->assertTrue($this->client->executeScript(
+                <<<'JS'
+                const tab = app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === 'pat' && !t.parked());
+                return tab.window.location.pathname.endsWith('/insurance_edit.php');
+                JS
+            ), 'The insurance page stays after switching away and back');
         } finally {
             $this->tearDownSession();
         }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testOnlyTheWindowClaimItselfGetsThroughFromAnotherWindow(): void
+    {
+        try {
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript('return window.oeWindowState === "active";') === true);
+
+            // The claim's header and fields, from a window not in use, sent to another page.
+            $this->assertSame(409, $this->claimStatus('/interface/main/finder/dynamic_finder.php'));
+            // The claim itself: the other window takes over.
+            $this->assertSame(200, $this->claimStatus('/library/ajax/set_pt.php'));
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    /**
+     * POST the window claim (window-lock.js) for another window to $path. Sent from a blank
+     * frame, whose fetch request-tagging.js does not wrap, so it names only that window.
+     */
+    private function claimStatus(string $path): int
+    {
+        $status = $this->client->executeAsyncScript(
+            <<<'JS_WRAP'
+            const done = arguments[arguments.length - 1];
+            const frame = document.createElement('iframe');
+            document.body.appendChild(frame);
+            // As window-lock.js sends it: the CSRF token in the address.
+            const body = new URLSearchParams({mode: 'patient_tabs', action: 'claim_window', window: 'e2e-other-window'});
+            frame.contentWindow.fetch(webroot_url + arguments[0] + '?' + new URLSearchParams({csrf_token_form: csrf_token_js}), {
+                method: 'POST',
+                headers: {'X-OpenEMR-Window': 'e2e-other-window', 'X-OpenEMR-Window-Claim': '1', 'X-Requested-With': 'XMLHttpRequest'},
+                body: body,
+            }).then((r) => { frame.remove(); done(r.status); }, (e) => done(String(e)));
+            JS_WRAP,
+            [$path]
+        );
+        return $this->toInt($status);
     }
 
     private function dictationRows(int $pid): int

@@ -51,6 +51,8 @@ final readonly class PatientTabGuard
     public const WINDOW_FIELD = 'oe_window';
     /** Sent by the window taking over; its own window ID is not the one in use yet. */
     public const WINDOW_CLAIM_HEADER = 'X-OpenEMR-Window-Claim';
+    /** The page the claim goes to (mode patient_tabs, action claim_window). */
+    private const CLAIM_SCRIPT = '/library/ajax/set_pt.php';
 
     /**
      * The fields request-tagging.js adds to a form post. They are for this guard alone:
@@ -157,6 +159,7 @@ final readonly class PatientTabGuard
     private static function isWindowClaim(Request $request): bool
     {
         return $request->headers->has(self::WINDOW_CLAIM_HEADER)
+            && str_ends_with($request->getScriptName(), self::CLAIM_SCRIPT)
             && $request->request->getString('mode') === 'patient_tabs'
             && $request->request->getString('action') === 'claim_window';
     }

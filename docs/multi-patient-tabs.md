@@ -163,6 +163,15 @@ plan … lets start plugging away."
     now only the claim itself (`mode=patient_tabs`, `action=claim_window`)
     gets through (`PatientTabGuard::isWindowClaim()`; guard test cases for
     the header on another request and on a page).
+  - Follow-up on bde2526a9d: the insurance page replaced the new patient's
+    dashboard before it set the patient, so the tab kept its placeholder and
+    switching away and back reloaded the dashboard over the insurance page
+    (reproduced by the E2E test). `toInsurance()` sets the patient itself
+    (`left_nav.setPatient()`, as it did before), then loads the page; the E2E
+    test now switches away and back. The claim exemption also requires the
+    claim's page (`library/ajax/set_pt.php`, by script name); E2E
+    `testOnlyTheWindowClaimItselfGetsThroughFromAnotherWindow` sends the whole
+    claim to another page (409) and to `set_pt.php` (200).
   - Tests: the held-navigation Jest test now really switches to the third
     patient (max 3) before checking nothing replayed; the limit E2E test
     waits until the frame has stepped back off the limit page; E2E teardown
