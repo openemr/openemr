@@ -325,10 +325,6 @@ CREATE TABLE `oauth_auth_code_revocations` (
 ) ENGINE=InnoDB;
 #EndIf
 
-#IfTable history_data
-ALTER TABLE `history_data` ROW_FORMAT=DYNAMIC;
-#EndIf
-
 -- FHIR Task (#14521, D9 of #13266): its own table, as QuestionnaireResponse has.
 #IfNotTable task
 CREATE TABLE `task` (

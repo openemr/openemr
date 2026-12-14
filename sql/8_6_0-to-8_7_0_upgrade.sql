@@ -137,6 +137,10 @@ CREATE TABLE `patient_statements` (
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
 
+#IfTable history_data
+ALTER TABLE `history_data` ROW_FORMAT = DYNAMIC;
+#EndIf
+
 -- A charge's own referring and ordering provider, for a service line referred or ordered by
 -- another provider than the encounter's (837P loops 2420F and 2420E).
 #IfMissingColumn billing referring_provider_id
