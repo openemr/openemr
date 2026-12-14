@@ -45,4 +45,46 @@ final class StatementLog
             );
         }
     }
+
+    /**
+     * The statements a visit has been on, oldest first.
+     *
+     * @return list<StatementLogEntry>
+     */
+    public static function forVisit(int $pid, int $encounter): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT
+                    statement_date,
+                    method,
+                    amount,
+                    document_id
+                FROM patient_statements
+                WHERE pid = ? AND encounter = ?
+                ORDER BY statement_date, id
+                SQL,
+            [$pid, $encounter]
+        );
+        $entries = [];
+        foreach ($rows as $row) {
+            $documentId = $row['document_id'] ?? null;
+            $entries[] = new StatementLogEntry(
+                statementDate: self::string($row, 'statement_date'),
+                method: self::string($row, 'method'),
+                amount: self::string($row, 'amount'),
+                documentId: is_numeric($documentId) ? (int) $documentId : null,
+            );
+        }
+        return $entries;
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function string(array $row, string $key): string
+    {
+        $value = $row[$key] ?? '';
+        return is_scalar($value) ? (string) $value : '';
+    }
 }

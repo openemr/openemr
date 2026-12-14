@@ -19,6 +19,7 @@ use OpenEMR\Billing\Statement\PageStatementRunSteps;
 use OpenEMR\Billing\Statement\StatementDelivery;
 use OpenEMR\Billing\Statement\StatementEmail;
 use OpenEMR\Billing\Statement\StatementLog;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Billing\Statement\StatementVisit;
 use OpenEMR\Common\Database\QueryUtils;
@@ -79,6 +80,21 @@ class StatementLogTest extends TestCase
         StatementLog::record(self::PID, StatementDelivery::Email, [], 812, self::TODAY, self::USER_ID);
 
         $this->assertSame([], $this->logged(self::PID));
+    }
+
+    public function testAVisitsStatementsReadBackOldestFirst(): void
+    {
+        $later = [new StatementVisit($this->ids[99993101], 99993101, '30.00'), new StatementVisit($this->ids[99993102], 99993102, '20.50')];
+        StatementLog::record(self::PID, StatementDelivery::Email, $later, 815, '2026-12-01', self::USER_ID);
+        StatementLog::record(self::PID, StatementDelivery::Portal, [$later[0]], null, '2026-11-01', self::USER_ID);
+        StatementLog::record(self::OTHER_PID, StatementDelivery::Pdf, [new StatementVisit($this->ids[99993201], 99993201, '50.00')], 816, '2026-11-15', self::USER_ID);
+
+        $this->assertEquals([
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', 815),
+        ], StatementLog::forVisit(self::PID, 99993101));
+        $this->assertEquals([new StatementLogEntry('2026-12-01', 'email', '20.50', 815)], StatementLog::forVisit(self::PID, 99993102));
+        $this->assertSame([], StatementLog::forVisit(self::OTHER_PID, 99993101));
     }
 
     private function steps(): PageStatementRunSteps
