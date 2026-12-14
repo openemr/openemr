@@ -16,12 +16,18 @@
 
 require_once('../../globals.php');
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+if (!AclMain::aclCheckCore('patients', 'rx')) {
+    AccessDeniedHelper::deny('CAMOS prescription print: patients/rx required');
+}
 
 //practice data
 $physician_name = '';

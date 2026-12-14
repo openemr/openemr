@@ -2931,7 +2931,7 @@ class InstallerTest extends TestCase
             'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
             'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
             'lists' => ['default','state','country','language','ethrace'],
-            'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+            'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
             'sensitivities' => ['normal', 'high'],
             'nationnotes' => ['nn_configure'],
             'camos' => ['administer'],
@@ -2998,7 +2998,7 @@ class InstallerTest extends TestCase
             'admin' => ['drugs'],
             'camos' => ['administer'],
             'encounters' => ['auth', 'coding', 'notes'],
-            'patients' => ['appt', 'med'],
+            'patients' => ['appt', 'med', 'flags'],
             'groups' => ['gcalendar', 'glog'],
         ], $clinicianWriteAcos);
     }

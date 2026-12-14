@@ -21,6 +21,9 @@
  * MA 02110-1301, USA.
  *
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //
@@ -777,7 +780,7 @@ function edih_278_transaction_html($obj278, $bht03)
                 //
                 $svc_html .= ($elem01) ? "<tr class='" . attr($cls) . "'><td><em>Professional Svc</em></td><td colspan=3>" . text($elem01 . " " . $elem02) . "</td></tr>" . PHP_EOL : "";
                 $svc_html .= ($elem03 || $elem04 || $elem11) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem03 . " " . $elem04 . " " . $elem11) . "</td></tr>" . PHP_EOL : "";
-                $svc_html .= ($elem20) ? "<tr class='$cls'><td>&gt;</td><td colspan=3>$elem20</td></tr>" . PHP_EOL : "";
+                $svc_html .= ($elem20) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . (is_string($elem20) ? text($elem20) : '') . "</td></tr>" . PHP_EOL : "";
                 //
                 continue;
             }
