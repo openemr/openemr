@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * FHIR allergy reaction and note readback.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+namespace OpenEMR\Tests\Isolated\Services\FHIR;
+
+use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
+use OpenEMR\Services\FHIR\FhirAllergyIntoleranceService;
+use PHPUnit\Framework\TestCase;
+
+class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
+{
+    public function testTextReactionAndNoteUseFhirPrimitiveTypes(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $resource = $service->parseOpenEMRRecord([
+            'uuid' => '00000000-0000-4000-8000-000000000001',
+            'title' => 'Test allergy',
+            'outcome' => '0',
+            'reaction' => 'Rash: itchy',
+            'comments' => 'Test note',
+        ]);
+
+        $this->assertInstanceOf(FHIRString::class, $resource->getReaction()[0]->getManifestation()[0]->getText());
+        $this->assertInstanceOf(FHIRMarkdown::class, $resource->getNote()[0]->getText());
+        $json = json_encode($resource, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('"manifestation":[{"text":"Rash: itchy"}]', $json);
+        $this->assertStringContainsString('"note":[{"text":"Test note"}]', $json);
+    }
+
+    public function testCodedReactionTitleUsesFhirString(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $resource = $service->parseOpenEMRRecord([
+            'uuid' => '00000000-0000-4000-8000-000000000001',
+            'title' => 'Test allergy',
+            'outcome' => '0',
+            'reaction' => ['247472004' => ['system' => 'http://snomed.info/sct', 'description' => 'Wheal']],
+            'reaction_title' => 'Wheal',
+        ]);
+
+        $this->assertInstanceOf(FHIRString::class, $resource->getReaction()[0]->getManifestation()[0]->getText());
+        $this->assertSame('Wheal', $resource->getReaction()[0]->getManifestation()[0]->getText()->getValue());
+    }
+
+    public function testUnassignedReactionIsNotExportedAsClinicalText(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $resource = $service->parseOpenEMRRecord([
+            'uuid' => '00000000-0000-4000-8000-000000000001',
+            'title' => 'Test allergy',
+            'outcome' => '0',
+            'reaction' => 'unassigned',
+            'reaction_title' => 'Unassigned',
+        ]);
+
+        $json = json_encode($resource, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('"reaction":[{"manifestation":[{"coding":[', $json);
+        $this->assertStringNotContainsString('"text":"Unassigned"', $json);
+    }
+}
