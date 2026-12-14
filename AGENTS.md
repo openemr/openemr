@@ -698,7 +698,7 @@ PHPStan runs at level 10 (`max`). Key principles:
   right is not a sink: when it returns `?string` and `null` means "not found",
   handle that case at the call.
 - **Avoid `false`-on-error functions.** Many PHP functions signal failure by
-  returning `false` instead of throwing: `json_decode()`, `preg_split()`,
+  returning `false` instead of throwing: `json_encode()`, `preg_split()`,
   `file_get_contents()`, `fopen()`, and others. Don't call them directly. Use a
   library with honest types instead: Symfony's `Filesystem` or Flysystem for
   files, and the `Request` object's input bags for request data. When no
