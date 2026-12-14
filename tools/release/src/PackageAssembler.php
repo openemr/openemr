@@ -171,6 +171,9 @@ final readonly class PackageAssembler
 
         // Build archives from the output dir so each unpacks to openemr-<version>/.
         $this->run(['tar', '-zcpf', "{$packageName}.tar.gz", $packageName], $outputDir);
+        // zip -r updates an existing archive and keeps entries the stage no
+        // longer has, so a rebuild into the same output dir starts fresh.
+        $this->run(['rm', '-f', "{$packageName}.zip"], $outputDir);
         $this->run(['zip', '-r', '-q', "{$packageName}.zip", $packageName], $outputDir);
 
         // Drop the staging tree; only the archives need to survive.
