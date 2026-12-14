@@ -321,8 +321,12 @@ final class EDI270Test extends TestCase
         }
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testNoLogAlertShowsValidationReasonsWithoutHtmlEscaping(): void
     {
+        OEGlobalsBag::getInstance()->set('disable_translation', false);
+        OEGlobalsBag::getInstance()->set('temp_skip_translations', false);
         $providerMessage = 'Provider Missing NPI or Provider not selected in choices';
         $payerMessage = 'Missing Insurance Payer Id';
         $subscriberMessage = 'Missing Subscriber Policy Number or DOB';
@@ -342,10 +346,12 @@ final class EDI270Test extends TestCase
         );
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testNoLogAlertDoesNotExposeUnexpectedTransportDetails(): void
     {
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
         $message = 'One or more eligibility requests failed. Check X12 partner configuration and try again.';
-        TranslationCache::set(xlLanguageId(), $message, $message);
 
         self::assertSame($message, EDI270::eligibilityFailureAlert("Error: internal transport details\n"));
     }
