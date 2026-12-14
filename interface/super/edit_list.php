@@ -94,10 +94,11 @@ $alertmsg = '';
 $taskSettingsLock = null;
 $listPost = CurrentRequest::get()->request;
 $listAction = $listPost->getString('formaction');
-// Matched without case, as the database's collation matches the list id the save or delete writes.
+// The list id is matched as the database matches it, so no spelling the save or delete would
+// match (another case, trailing spaces) skips the lock.
 if (
-    ($listAction === 'save' && strcasecmp($list_id, 'task_queue') === 0)
-    || ($listAction === 'deletelist' && strcasecmp($listPost->getString('list_id'), 'task_queue') === 0)
+    ($listAction === 'save' && NamedTaskSettingsLock::isTaskQueueList($list_id))
+    || ($listAction === 'deletelist' && NamedTaskSettingsLock::isTaskQueueList($listPost->getString('list_id')))
 ) {
     $taskSettingsLock = new NamedTaskSettingsLock();
     if ($taskSettingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {

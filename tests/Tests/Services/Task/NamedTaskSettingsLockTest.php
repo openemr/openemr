@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Services\Task;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Task\NamedTaskSettingsLock;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -47,6 +48,33 @@ final class NamedTaskSettingsLockTest extends TestCase
         self::assertNull($this->holder());
         self::assertTrue($lock->acquire(0), 'still free to take');
         $lock->release();
+    }
+
+    /**
+     * A list id is the Task Queues list as the database matches it, so another case or trailing
+     * spaces, which a delete would still match, take the lock too.
+     */
+    #[Test]
+    #[DataProvider('listIds')]
+    public function theTaskQueuesListIsKnownByAnySpellingTheDatabaseMatches(string $listId, bool $expected): void
+    {
+        self::assertSame($expected, NamedTaskSettingsLock::isTaskQueueList($listId));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function listIds(): array
+    {
+        return [
+            'as stored' => ['task_queue', true],
+            'another case' => ['TASK_Queue', true],
+            'a trailing space' => ['task_queue ', true],
+            'another list' => ['task_queues', false],
+            'the list of lists' => ['lists', false],
+        ];
     }
 
     /** The connection holding the lock, or null when it is free. */

@@ -23,6 +23,20 @@ final class NamedTaskSettingsLock implements TaskSettingsLock
     /** The lock's name: the database's, so it is per site, cut to the 64 characters a name may have. */
     private const NAME = "LEFT(CONCAT(DATABASE(), ':openemr-task-settings'), 64)";
 
+    /**
+     * Whether a list id is the Task Queues list (task_queue), whose changes take the lock, as the
+     * database matches it: its collation ignores case and trailing spaces, so 'TASK_QUEUE ' is it.
+     */
+    public static function isTaskQueueList(string $listId): bool
+    {
+        $matched = QueryUtils::fetchSingleValue(
+            "SELECT EXISTS (SELECT 1 FROM list_options WHERE list_id = 'task_queue' AND list_id = ?) AS matched",
+            'matched',
+            [$listId]
+        );
+        return is_numeric($matched) && (int)$matched === 1;
+    }
+
     /** Takes the lock with GET_LOCK, waiting up to that many seconds; false when another connection holds it. */
     public function acquire(int $waitSeconds): bool
     {
