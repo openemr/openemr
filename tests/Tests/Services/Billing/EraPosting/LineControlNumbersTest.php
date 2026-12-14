@@ -44,7 +44,7 @@ class LineControlNumbersTest extends TestCase
         // A line taken off the fee sheet after billing keeps its id.
         $removed = $this->addCharge(self::PID, self::ENC, false);
 
-        $this->assertFalse(LineControlNumbers::nameAnotherClaim([(string) $first, (string) $removed, (string) $first], self::PID, self::ENC));
+        $this->assertFalse(LineControlNumbers::nameAnotherClaim([$first, $removed, $first], self::PID, self::ENC));
     }
 
     public function testAChargeOfAnotherPatientOrEncounterNamesAnotherClaim(): void
@@ -53,8 +53,8 @@ class LineControlNumbersTest extends TestCase
         $otherPatient = $this->addCharge(self::OTHER_PID, self::ENC, true);
         $otherEncounter = $this->addCharge(self::PID, self::ENC + 1, true);
 
-        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $otherPatient], self::PID, self::ENC));
-        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $own, (string) $otherEncounter], self::PID, self::ENC));
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim([$otherPatient], self::PID, self::ENC));
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim([$own, $otherEncounter], self::PID, self::ENC));
     }
 
     public function testANumberFromOneTo999IsTakenForTheLineCounterAndDecidesNothing(): void
@@ -69,16 +69,41 @@ class LineControlNumbersTest extends TestCase
             $low = $this->addCharge(self::OTHER_PID, self::ENC, true, 999);
         }
 
-        $this->assertFalse(LineControlNumbers::nameAnotherClaim([(string) $low, '1', '2', '0999'], self::PID, self::ENC));
+        $lowCandidates = LineControlNumbers::fromEra([
+            'line_control_numbers' => [(string) $low, '1', '2', '0999'],
+        ]);
+        $this->assertFalse(LineControlNumbers::nameAnotherClaim($lowCandidates, self::PID, self::ENC));
 
         $high = $this->addCharge(self::OTHER_PID, self::ENC, true, 1000 + self::FIRST_CHARGE);
-        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $low, (string) $high], self::PID, self::ENC));
+        $highCandidates = LineControlNumbers::fromEra([
+            'line_control_numbers' => [(string) $low, (string) $high],
+        ]);
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim($highCandidates, self::PID, self::ENC));
+    }
+
+    public function testCandidateListDropsLineCountersAndKeepsIdsAbove999(): void
+    {
+        $high = $this->addCharge(self::OTHER_PID, self::ENC, true, 1000 + self::FIRST_CHARGE);
+        $candidates = LineControlNumbers::fromEra(['line_control_numbers' => ['1', '2', '0999', (string) $high]]);
+
+        $this->assertSame([$high], $candidates);
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim($candidates, self::PID, self::ENC));
+    }
+
+    public function testCandidateListNormalizesIntegerIdsAndDropsIntegerLineCounters(): void
+    {
+        $this->assertSame(
+            [1000 + self::FIRST_CHARGE],
+            LineControlNumbers::fromEra(['line_control_numbers' => [999, 1000 + self::FIRST_CHARGE]])
+        );
     }
 
     public function testNumbersThatAreNotChargesDecideNothing(): void
     {
         $this->assertFalse(LineControlNumbers::nameAnotherClaim([], self::PID, self::ENC));
-        $this->assertFalse(LineControlNumbers::nameAnotherClaim(['', 'A1B2', '12.5', '999999999999'], self::PID, self::ENC));
+        $this->assertSame([], LineControlNumbers::fromEra([
+            'line_control_numbers' => ['', 'A1B2', '12.5', '9999999999999999999999'],
+        ]));
     }
 
     /**
@@ -89,8 +114,8 @@ class LineControlNumbersTest extends TestCase
         $id ??= self::FIRST_CHARGE + $this->charges++;
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
-            . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, ?, 100.00, 1, '')",
+                . "encounter, code_text, billed, activity, fee, units, modifier) "
+                . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, ?, 100.00, 1, '')",
             [$id, $pid, $encounter, $active ? 1 : 0]
         );
         return $id;
