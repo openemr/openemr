@@ -33,6 +33,16 @@ function setpatient(pid, lname, fname, dob) {
     f.dispatchEvent(event);
 }
 
+// Whether the Patient box names someone who was not chosen from the list: the text was
+// typed or changed after a choice (public/js/patient-lookup/appointment-patient.js).
+function patientNotChosen() {
+    var f = document.forms[0];
+    if (!f.form_patient || !f.form_pid) {
+        return false;
+    }
+    return f.form_patient.value.trim() !== '' && f.form_pid.value === '';
+}
+
 // This invokes the find-patient popup.
 function sel_patient() {
     var title = addEditEventConfig.translations.patientSearch;

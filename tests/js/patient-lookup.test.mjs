@@ -1,0 +1,517 @@
+/**
+ * @jest-environment jsdom
+ */
+
+/**
+ * Live patient search (public/js/patient-lookup/): the shared box, the appointment dialog's
+ * Patient box, and the Patient Finder popup.
+ *
+ * Run with: npm run test:js -- tests/js/patient-lookup.test.mjs
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+import { jest } from '@jest/globals';
+import {
+    attachPatientLookup,
+    detailText,
+    fetchMatches,
+    lookupSettings,
+    statusText,
+} from '../../public/js/patient-lookup/patient-lookup.js';
+import { setUpAppointmentPatient } from '../../public/js/patient-lookup/appointment-patient.js';
+import { handToOpener, setUpFindPatient } from '../../public/js/patient-lookup/find-patient.js';
+
+const labels = {
+    dob: 'DOB %s',
+    phone: 'Phone %s',
+    id: 'ID %s',
+    inactive: 'Inactive',
+    deceased: 'Deceased',
+    found: '%s patients found',
+    none: 'No patients found',
+    more: 'More patients match',
+    failed: 'The search failed',
+    deceasedConfirm: '%s is deceased. Choose anyway?',
+};
+
+function patient(overrides = {}) {
+    return {
+        pid: 7,
+        externalId: 'P7',
+        lname: 'Smith',
+        fname: 'Jo',
+        name: 'Smith, Jo',
+        dob: '1980-03-14',
+        dobText: '03/14/1980',
+        phone: '555-444-3333',
+        inactive: false,
+        deceased: false,
+        ...overrides,
+    };
+}
+
+/** A fetch that answers each call with the next result, and remembers what was asked. */
+function fakeFetch(...results) {
+    const fn = jest.fn(async () => {
+        const next = results.shift();
+        if (next instanceof Error) {
+            return { ok: false, status: 500, json: async () => ({}) };
+        }
+        return { ok: true, status: 200, json: async () => next ?? { patients: [], more: false } };
+    });
+    return fn;
+}
+
+function box() {
+    document.body.innerHTML = '<form><input id="who" type="text" /></form>';
+    return document.getElementById('who');
+}
+
+function options(overrides = {}) {
+    return {
+        endpoint: '/lookup',
+        csrf: 'token',
+        labels,
+        onChoose: jest.fn(),
+        delay: 0,
+        ...overrides,
+    };
+}
+
+function type(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function key(input, name) {
+    const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+    input.dispatchEvent(event);
+    return event;
+}
+
+function rows() {
+    return [...document.querySelectorAll('[role="option"]')];
+}
+
+afterEach(() => {
+    document.body.innerHTML = '';
+});
+
+describe('row text', () => {
+    test('shows the DOB, phone and ID that the patient has', () => {
+        expect(detailText(patient(), labels)).toBe('DOB 03/14/1980 · Phone 555-444-3333 · ID P7');
+        expect(detailText(patient({ dobText: '', phone: '' }), labels)).toBe('ID P7');
+    });
+
+    test('marks a deceased patient as deceased, not inactive', () => {
+        expect(statusText(patient(), labels)).toBe('');
+        expect(statusText(patient({ inactive: true }), labels)).toBe('Inactive');
+        expect(statusText(patient({ inactive: true, deceased: true }), labels)).toBe('Deceased');
+    });
+});
+
+describe('fetchMatches', () => {
+    test('posts the term with the token, and reads the patients', async () => {
+        const fetchFn = fakeFetch({ patients: [patient()], more: true });
+
+        const result = await fetchMatches({ endpoint: '/lookup', csrf: 'token', term: 'smi', by: '', fetchFn });
+
+        const [url, init] = fetchFn.mock.calls[0];
+        expect(url).toBe('/lookup');
+        expect(init.method).toBe('POST');
+        expect(Object.fromEntries(init.body)).toEqual({ patient_lookup: '1', term: 'smi', by: '', csrf_token_form: 'token' });
+        expect(result).toEqual({ patients: [patient()], more: true });
+    });
+
+    test('a failed answer throws', async () => {
+        await expect(fetchMatches({ endpoint: '/x', csrf: 't', term: 'smi', by: '', fetchFn: fakeFetch(new Error()) }))
+            .rejects.toThrow('Patient search failed: 500');
+    });
+});
+
+describe('lookupSettings', () => {
+    test('reads the data attributes', () => {
+        document.body.innerHTML = `<div data-lookup-endpoint="/e" data-lookup-csrf="t" data-lookup-labels='{"none":"No one"}'></div>`;
+        expect(lookupSettings(document.body.firstElementChild)).toEqual({ endpoint: '/e', csrf: 't', labels: { none: 'No one' } });
+    });
+});
+
+describe('attachPatientLookup', () => {
+    test('makes the box a combobox with a hidden list', () => {
+        const input = box();
+        attachPatientLookup(input, options({ fetchFn: fakeFetch() }));
+
+        const list = document.getElementById(input.getAttribute('aria-controls'));
+        expect(input.getAttribute('role')).toBe('combobox');
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+        expect(input.getAttribute('autocomplete')).toBe('off');
+        expect(list.getAttribute('role')).toBe('listbox');
+        expect(list.hidden).toBe(true);
+    });
+
+    test('lists the patients found, marked, with a count for screen readers', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({
+            fetchFn: fakeFetch({ patients: [patient(), patient({ pid: 8, name: 'Smith, Al', inactive: true })], more: true }),
+        }));
+        input.value = 'smi';
+
+        await lookup.search();
+
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+        expect(rows().map((row) => row.querySelector('.patient-lookup-name').textContent)).toEqual(['Smith, Jo', 'Smith, Al']);
+        expect(rows()[1].classList.contains('patient-lookup-unavailable')).toBe(true);
+        expect(rows()[1].querySelector('.patient-lookup-status').textContent).toBe('Inactive');
+        expect(document.querySelector('.patient-lookup-more').textContent).toBe('More patients match');
+        expect(document.querySelector('[role="status"]').textContent).toBe('2 patients found');
+    });
+
+    test('says when no one matches', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({ fetchFn: fakeFetch({ patients: [], more: false }) }));
+        input.value = 'zzz';
+
+        await lookup.search();
+
+        expect(document.querySelector('.patient-lookup-none').textContent).toBe('No patients found');
+    });
+
+    test('a name is shown as text, never as markup', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({
+            fetchFn: fakeFetch({ patients: [patient({ name: '<img src=x onerror=alert(1)>' })], more: false }),
+        }));
+        input.value = 'smi';
+
+        await lookup.search();
+
+        expect(document.querySelector('img')).toBeNull();
+        expect(rows()[0].querySelector('.patient-lookup-name').textContent).toBe('<img src=x onerror=alert(1)>');
+    });
+
+    test('typing searches after a pause', async () => {
+        jest.useFakeTimers();
+        try {
+            const input = box();
+            const fetchFn = fakeFetch();
+            attachPatientLookup(input, options({ fetchFn, delay: 250 }));
+
+            type(input, 'sm');
+            type(input, 'smi');
+            jest.advanceTimersByTime(249);
+            expect(fetchFn).not.toHaveBeenCalled();
+            jest.advanceTimersByTime(1);
+
+            expect(fetchFn).toHaveBeenCalledTimes(1);
+            expect(Object.fromEntries(fetchFn.mock.calls[0][1].body).term).toBe('smi');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('one character is not searched and closes the list', async () => {
+        const input = box();
+        const fetchFn = fakeFetch({ patients: [patient()], more: false });
+        const onResults = jest.fn();
+        const lookup = attachPatientLookup(input, options({ fetchFn, onResults }));
+        input.value = 'smi';
+        await lookup.search();
+
+        input.value = 's';
+        await lookup.search();
+
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+        expect(rows()).toEqual([]);
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+        expect(onResults).toHaveBeenLastCalledWith(null);
+    });
+
+    test('an answer to an older search is ignored', async () => {
+        const input = box();
+        let answerFirst;
+        const fetchFn = jest.fn()
+            .mockImplementationOnce(() => new Promise((resolve) => {
+                answerFirst = resolve;
+            }))
+            .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ patients: [patient({ name: 'Second' })], more: false }) }));
+        const lookup = attachPatientLookup(input, options({ fetchFn }));
+
+        input.value = 'smi';
+        const first = lookup.search();
+        input.value = 'smit';
+        await lookup.search();
+        answerFirst({ ok: true, json: async () => ({ patients: [patient({ name: 'First' })], more: false }) });
+        await first;
+
+        expect(rows().map((row) => row.querySelector('.patient-lookup-name').textContent)).toEqual(['Second']);
+    });
+
+    test('a failed search says so', async () => {
+        const input = box();
+        const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const lookup = attachPatientLookup(input, options({ fetchFn: fakeFetch(new Error()) }));
+        input.value = 'smi';
+
+        await lookup.search();
+
+        expect(document.querySelector('.patient-lookup-failed').textContent).toBe('The search failed');
+        spy.mockRestore();
+    });
+
+    test('the arrow keys move through the list and Enter chooses', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const lookup = attachPatientLookup(input, options({
+            onChoose,
+            fetchFn: fakeFetch({ patients: [patient(), patient({ pid: 8, name: 'Smith, Al' })], more: false }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        key(input, 'ArrowDown');
+        key(input, 'ArrowDown');
+        expect(input.getAttribute('aria-activedescendant')).toBe(rows()[1].id);
+        expect(rows()[1].getAttribute('aria-selected')).toBe('true');
+        key(input, 'ArrowUp');
+        expect(input.getAttribute('aria-activedescendant')).toBe(rows()[0].id);
+        key(input, 'ArrowDown');
+        const enter = key(input, 'Enter');
+
+        expect(enter.defaultPrevented).toBe(true);
+        expect(onChoose).toHaveBeenCalledWith(expect.objectContaining({ pid: 8 }));
+        expect(input.value).toBe('Smith, Al');
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    test('Enter with nothing highlighted never submits the form', async () => {
+        const input = box();
+        attachPatientLookup(input, options({ fetchFn: fakeFetch() }));
+        input.value = 'smi';
+
+        expect(key(input, 'Enter').defaultPrevented).toBe(true);
+    });
+
+    test('Escape closes the list', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({ fetchFn: fakeFetch({ patients: [patient()], more: false }) }));
+        input.value = 'smi';
+        await lookup.search();
+
+        key(input, 'Escape');
+
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    test('a click chooses', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const lookup = attachPatientLookup(input, options({ onChoose, fetchFn: fakeFetch({ patients: [patient()], more: false }) }));
+        input.value = 'smi';
+        await lookup.search();
+
+        const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        rows()[0].dispatchEvent(down);
+        rows()[0].click();
+
+        expect(down.defaultPrevented).toBe(true);
+        expect(onChoose).toHaveBeenCalledWith(patient());
+    });
+
+    test('a deceased patient is chosen only when the person confirms', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const confirmFn = jest.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+        const lookup = attachPatientLookup(input, options({
+            onChoose,
+            confirmFn,
+            fetchFn: fakeFetch({ patients: [patient({ deceased: true, inactive: true })], more: false }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        rows()[0].click();
+        expect(confirmFn).toHaveBeenCalledWith('Smith, Jo is deceased. Choose anyway?');
+        expect(onChoose).not.toHaveBeenCalled();
+        rows()[0].click();
+        expect(onChoose).toHaveBeenCalledTimes(1);
+    });
+
+    test('changing the text after a choice tells the page once', async () => {
+        const input = box();
+        const onEdit = jest.fn();
+        const lookup = attachPatientLookup(input, options({ onEdit, fetchFn: fakeFetch({ patients: [patient()], more: false }) }));
+        input.value = 'smi';
+        await lookup.search();
+        rows()[0].click();
+
+        type(input, 'Smith, J');
+        type(input, 'Smith, ');
+
+        expect(onEdit).toHaveBeenCalledTimes(1);
+    });
+
+    test('an inline list stays open and has the first patient ready', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({ inline: true, fetchFn: fakeFetch({ patients: [patient()], more: false }) }));
+        input.value = 'smi';
+        await lookup.search();
+
+        input.dispatchEvent(new Event('blur'));
+        key(input, 'Escape');
+
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(false);
+        expect(input.getAttribute('aria-activedescendant')).toBe(rows()[0].id);
+    });
+});
+
+describe('the appointment dialog', () => {
+    function dialog(pid = '') {
+        document.body.innerHTML = `
+            <form>
+                <div class="input-group" data-patient-lookup="appointment" data-lookup-endpoint="/e" data-lookup-csrf="t"
+                    data-lookup-labels='${JSON.stringify(labels)}'>
+                    <input name="form_patient" id="form_patient" value="${pid ? 'Smith, Jo' : ''}" />
+                    <button type="button" id="form_patient_finder"></button>
+                </div>
+                <input type="hidden" name="form_pid" value="${pid}" />
+            </form>`;
+        const form = document.forms[0];
+        const win = {
+            setpatient: jest.fn((id) => {
+                form.elements.form_pid.value = id;
+                form.elements.form_patient.value = 'set by setpatient';
+                form.dispatchEvent(new CustomEvent('openemr:appointment:patient:set', { bubbles: true }));
+            }),
+            sel_patient: jest.fn(),
+        };
+        return { form, win, group: document.querySelector('[data-patient-lookup]') };
+    }
+
+    test('a chosen patient goes to setpatient(), with the full name kept in the box', async () => {
+        const { form, win, group } = dialog();
+        const lookup = setUpAppointmentPatient(group, win, {
+            delay: 0,
+            fetchFn: fakeFetch({ patients: [patient({ name: 'Smith, Jo Ann' })], more: false }),
+        });
+        form.elements.form_patient.value = 'smi';
+        await lookup.search();
+
+        rows()[0].click();
+
+        expect(win.setpatient).toHaveBeenCalledWith('7', 'Smith', 'Jo', '1980-03-14');
+        expect(form.elements.form_pid.value).toBe('7');
+        expect(form.elements.form_patient.value).toBe('Smith, Jo Ann');
+        expect(group.nextElementSibling.getAttribute('role')).toBe('listbox');
+    });
+
+    test('editing the name of a saved patient clears the patient', () => {
+        const { form, win, group } = dialog('7');
+        setUpAppointmentPatient(group, win, { delay: 0, fetchFn: fakeFetch() });
+
+        type(form.elements.form_patient, 'Smith, J');
+
+        expect(form.elements.form_pid.value).toBe('');
+    });
+
+    test('a patient chosen in the popup is cleared by editing too', () => {
+        const { form, win, group } = dialog();
+        setUpAppointmentPatient(group, win, { delay: 0, fetchFn: fakeFetch() });
+
+        win.setpatient('9', 'Brown', 'Al', '');
+        type(form.elements.form_patient, 'Brow');
+
+        expect(form.elements.form_pid.value).toBe('');
+    });
+
+    test('the search button opens the Patient Finder', () => {
+        const { win, group } = dialog();
+        setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
+
+        document.getElementById('form_patient_finder').click();
+
+        expect(win.sel_patient).toHaveBeenCalled();
+    });
+
+    test('a page without the box is left alone', () => {
+        document.body.innerHTML = '<div data-patient-lookup="appointment"></div>';
+        expect(setUpAppointmentPatient(document.body.firstElementChild, {})).toBeNull();
+    });
+});
+
+describe('the Patient Finder popup', () => {
+    function popup(withAdd = true) {
+        document.body.innerHTML = `
+            <div data-patient-lookup="finder" data-closed-message="Closed" data-lookup-endpoint="/e" data-lookup-csrf="t"
+                data-lookup-labels='${JSON.stringify(labels)}'>
+                <div class="form-row">
+                    <select id="searchby"><option value="">Any</option><option value="ssn">SSN</option></select>
+                    <input id="searchparm" />
+                </div>
+                ${withAdd ? '<p class="patient-finder-add" hidden><a class="noresult" href="#">Add</a></p>' : ''}
+            </div>`;
+        return document.querySelector('[data-patient-lookup]');
+    }
+
+    function popupWindow(opener) {
+        return { opener, alert: jest.fn(), dlgclose: jest.fn() };
+    }
+
+    test('a chosen patient goes to the opener, and the popup closes', () => {
+        const opener = { closed: false, setpatient: jest.fn() };
+        const win = popupWindow(opener);
+
+        handToOpener(patient(), win, 'Closed');
+
+        expect(opener.setpatient).toHaveBeenCalledWith('7', 'Smith', 'Jo', '1980-03-14');
+        expect(win.dlgclose).toHaveBeenCalled();
+        expect(win.alert).not.toHaveBeenCalled();
+    });
+
+    test('a closed opener is reported', () => {
+        const win = popupWindow({ closed: true, setpatient: jest.fn() });
+
+        handToOpener(patient(), win, 'Closed');
+
+        expect(win.alert).toHaveBeenCalledWith('Closed');
+        expect(win.dlgclose).toHaveBeenCalled();
+    });
+
+    test('the SSN menu searches the SSN, and no match offers to add a patient', async () => {
+        const root = popup();
+        const fetchFn = fakeFetch({ patients: [], more: false }, { patients: [patient()], more: false });
+        const lookup = setUpFindPatient(root, popupWindow(null), { delay: 0, fetchFn });
+        const input = document.getElementById('searchparm');
+        const searchBy = document.getElementById('searchby');
+        const add = root.querySelector('.patient-finder-add');
+
+        input.value = '6789';
+        searchBy.value = 'ssn';
+        searchBy.dispatchEvent(new Event('change'));
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(Object.fromEntries(fetchFn.mock.calls[0][1].body).by).toBe('ssn');
+        expect(add.hidden).toBe(false);
+        expect(root.querySelector('.form-row').nextElementSibling.classList.contains('patient-lookup-inline')).toBe(true);
+
+        searchBy.value = '';
+        await lookup.search();
+        expect(add.hidden).toBe(true);
+    });
+
+    test('a popup without the add link still searches', async () => {
+        const root = popup(false);
+        const lookup = setUpFindPatient(root, popupWindow(null), { fetchFn: fakeFetch({ patients: [], more: false }) });
+        document.getElementById('searchparm').value = 'smi';
+
+        await lookup.search();
+
+        expect(document.querySelector('.patient-lookup-none')).not.toBeNull();
+    });
+});

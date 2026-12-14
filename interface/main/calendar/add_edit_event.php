@@ -58,6 +58,7 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -1116,6 +1117,7 @@ $addEditEventConfig = [
     'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
         'patientSearch' => xl('Patient Search'),
+        'choosePatient' => xl('Choose the patient from the list, or clear the Patient box.'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
         'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
@@ -1286,9 +1288,13 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
-            <label for="form_patient"><?php echo xlt('Patient'); ?>:</label>
-            <input class='form-control' type='text' name='form_patient' id="form_patient" style='cursor:pointer;' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($patientname) ? '' : attr($patientname); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' />
-            <input type='hidden' name='form_pid' value='<?php echo attr($patientid) ?>' />
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+                'patientName' => $patientname ?? '',
+                'patientId' => $patientid ?? '',
+                'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+                'csrfToken' => CsrfUtils::collectCsrfToken($session),
+                'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
+            ]); ?>
 
             <!-- Patient phone numbers -->
             <div>
@@ -1782,6 +1788,11 @@ function validateform(event,value){
     }
 
     $('#form_save').attr('disabled', true);
+    if (patientNotChosen()) {
+        alert(addEditEventConfig.translations.choosePatient);
+        $('#form_save').attr('disabled', false);
+        return false;
+    }
     //Make sure if days_every_week is checked that at least one weekday is checked.
     if($('#days_every_week').is(':checked') && !are_days_checked()){
         alert(<?php echo xlj("Must choose at least one day!"); ?>);
