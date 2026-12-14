@@ -130,6 +130,8 @@ export async function openDetail(root, body, uuid, win) {
         // The first of two clicks has already swapped it in.
         if (body.dataset.peeked === '1') {
             const drafts = draftsOf(body, null);
+            // As a full redraw does: select2 keeps each list in its cache until it's destroyed.
+            destroySelects(body, win);
             body.replaceChildren(...seen.childNodes);
             delete body.dataset.peeked;
             applyDrafts(body, drafts);
@@ -235,7 +237,7 @@ export function draftsOf(root, sent) {
         });
         // A retired queue or a person who left, left unchosen, stays unchosen through every redraw:
         // none may make it None or "Me, or the queue".
-        ['#task-queue', '#task-owner'].forEach((id) => {
+        ['#task-queue', '#task-owner', '#away-by'].forEach((id) => {
             if (form.querySelector(id)?.classList.contains('is-invalid')) {
                 fields.push({ form: key, name: id, value: '', unresolved: true });
             }
@@ -963,13 +965,22 @@ export function initTaskList(doc, win) {
             openChart(patient.dataset.taskPatient, root.dataset.csrf || '', webroot, win);
             return;
         }
+        // While a change is on its way, its form is sent as it stood: the shortcuts and the patient
+        // buttons don't change it under the request, and the redraw would undo them anyway.
+        const busy = root.getAttribute('aria-busy') === 'true';
         const snooze = target.closest('[data-task-snooze-days]');
         if (snooze) {
+            if (busy) {
+                return;
+            }
             // Snooze shortcuts fill the date for the person to confirm.
             const input = snooze.closest('form')?.querySelector('input[name="until"]');
             if (input) {
                 input.value = dayAfter(practiceToday(root), Number(snooze.dataset.taskSnoozeDays));
             }
+            return;
+        }
+        if (busy && target.closest('[data-task-choose-patient], [data-task-clear-patient]')) {
             return;
         }
         if (target.closest('[data-task-choose-patient]') && typeof win.dlgopen === 'function') {
@@ -1016,6 +1027,10 @@ export function initTaskList(doc, win) {
 
     // find_patient_popup.php hands the patient chosen to its opener's setpatient().
     win.setpatient = (chosenPid, lname, fname) => {
+        // A patient chosen while a new task is on its way doesn't change the one sent.
+        if (root.getAttribute('aria-busy') === 'true') {
+            return;
+        }
         const pid = doc.getElementById('task-pid');
         const name = doc.getElementById('task-patient-name');
         if (pid && name) {

@@ -612,6 +612,53 @@ describe('task list', () => {
         });
     });
 
+    test('a covering colleague who left stays unchosen through a second redraw, not No one', () => {
+        const form = `<form><input type="hidden" name="action" value="coverage" />
+            <select id="away-by" name="covered_by"><option value="">No one</option><option value="8">Nora</option></select></form>`;
+        document.body.innerHTML = `<div id="task-list">${form}</div>`;
+        let root = document.getElementById('task-list');
+        // The first redraw: the colleague chosen (9) has left, so the list waits for a new choice.
+        applyDrafts(root, { fields: [{ form: 'coverage|', name: 'covered_by', value: '9' }], checked: [] });
+        expect(root.querySelector('#away-by').classList.contains('is-invalid')).toBe(true);
+
+        // The second redraw keeps it waiting, rather than restoring the empty value as No one.
+        const drafts = draftsOf(root, null);
+        document.body.innerHTML = `<div id="task-list">${form}</div>`;
+        root = document.getElementById('task-list');
+        applyDrafts(root, drafts);
+        const awayBy = root.querySelector('#away-by');
+        expect(awayBy.classList.contains('is-invalid')).toBe(true);
+        expect(awayBy.selectedIndex).toBe(-1);
+    });
+
+    test('while a change is on its way, the snooze shortcuts and the patient buttons leave its form alone', () => {
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend', `<form method="post">
+            <input type="hidden" name="action" value="snooze" /><input type="date" name="until" value="2026-12-07" />
+            <button type="button" data-task-snooze-days="7">Next week</button></form>`);
+        const win = fakeWindow();
+        initTaskList(document, win);
+        const root = document.getElementById('task-list');
+        const pid = document.getElementById('task-pid');
+        const until = root.querySelector('input[name="until"]');
+        pid.value = '12';
+        root.setAttribute('aria-busy', 'true');
+
+        root.querySelector('[data-task-snooze-days]').click();
+        document.querySelector('[data-task-clear-patient]').click();
+        document.querySelector('[data-task-choose-patient]').click();
+        win.setpatient('13', 'Hopper', 'Grace');
+        expect(until.value).toBe('2026-12-07');
+        expect(pid.value).toBe('12');
+        expect(win.dlgopen).not.toHaveBeenCalled();
+
+        root.removeAttribute('aria-busy');
+        root.querySelector('[data-task-snooze-days]').click();
+        expect(until.value).not.toBe('2026-12-07');
+        win.setpatient('13', 'Hopper', 'Grace');
+        expect(pid.value).toBe('13');
+    });
+
     test('a Select2 list clears its choose-again state on its jQuery change event', () => {
         const form = `<form><input type="hidden" name="action" value="create" />
             <select id="task-owner" name="owner" data-retired="Choose again"><option value="">Me</option><option value="8">Nora</option></select></form>`;
