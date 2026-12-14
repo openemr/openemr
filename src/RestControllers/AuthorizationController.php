@@ -946,6 +946,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->clock,
             $this->logger,
             jwksCache: ServiceContainer::getCache(),
+            jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
 
         $this->logger->debug("AuthorizationController->getAuthorizationServer() grantType is " . $this->grantType);

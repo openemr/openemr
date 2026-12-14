@@ -31,6 +31,8 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\Cache\CacheClaimStore;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Crypt\RSA\PublicKey;
 use phpseclib3\Math\BigInteger;
@@ -104,6 +106,8 @@ class JsonWebKeySet implements Key
      * @param mixed $jwks Inline JWKS document, used when $jwks_uri is empty.
      * @param ?CacheInterface $cache Caches sets fetched from $jwks_uri; null fetches every time.
      * @param int $cacheTtlSeconds Longest a cached set lives; must be positive.
+     * @param ?ClaimStoreInterface $refreshClaims Rate-limits unknown-kid refetches; null keeps the limit in $cache,
+     *   which holds across workers only when the store is atomic.
      * @throws \InvalidArgumentException When $cacheTtlSeconds is not positive.
      */
     public function __construct(
@@ -113,6 +117,7 @@ class JsonWebKeySet implements Key
         ?LoggerInterface $logger = null,
         private readonly ?CacheInterface $cache = null,
         private readonly int $cacheTtlSeconds = self::DEFAULT_CACHE_TTL_SECONDS,
+        private readonly ?ClaimStoreInterface $refreshClaims = null,
     ) {
         // PSR-16 deletes an entry set with a TTL of zero or less, which would turn caching off.
         if ($cacheTtlSeconds < 1) {
@@ -626,8 +631,8 @@ class JsonWebKeySet implements Key
      *
      * The kid comes from an unverified token header, so this rate-limits every refetch it causes.
      * A set this instance fetched is already current. A cached set refetches at most once per jwks_uri
-     * per REFRESH_COOLDOWN_SECONDS, recorded in the shared cache; when the cache can't read or write
-     * that record, no refetch happens.
+     * per REFRESH_COOLDOWN_SECONDS. The claim store decides which worker refetches, so workers that
+     * arrive together can't all refetch; when it fails, no refetch happens.
      */
     private function claimRefresh(): bool
     {
@@ -635,12 +640,10 @@ class JsonWebKeySet implements Key
             return false;
         }
 
+        $claims = $this->refreshClaims ?? new CacheClaimStore($this->cache);
         $cooldownKey = self::cacheKey(self::REFRESH_COOLDOWN_KEY_PREFIX, $this->jwksUri);
         try {
-            if ($this->cache->has($cooldownKey)) {
-                return false;
-            }
-            $recorded = $this->cache->set($cooldownKey, true, self::REFRESH_COOLDOWN_SECONDS);
+            return $claims->claim($cooldownKey, self::REFRESH_COOLDOWN_SECONDS);
         } catch (CacheException | CacheArgumentException | \RuntimeException $exception) {
             $this->logger->warning(
                 'JWKS refresh cooldown unavailable; not refetching',
@@ -648,13 +651,6 @@ class JsonWebKeySet implements Key
             );
             return false;
         }
-        if (!$recorded) {
-            $this->logger->warning(
-                'JWKS refresh cooldown could not be recorded; not refetching',
-                ['jwks_uri' => $this->jwksUri],
-            );
-        }
-        return $recorded;
     }
 
     /**
