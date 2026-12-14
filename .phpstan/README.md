@@ -133,8 +133,8 @@ if (isset($names[1])) {
 Some calls need more than a rename, because `Preg` rejects arguments that change the shape of the result. It throws `InvalidArgumentException` for these:
 
 - **`PREG_SET_ORDER`** in `matchAll()`: not supported. Restructure the loop to read the default pattern-ordered groups, for example `$matches[1][$i]` instead of `$matches[$i][1]`.
-- **`PREG_OFFSET_CAPTURE`**: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`.
-- **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`.
+- **`PREG_OFFSET_CAPTURE`** in a match: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`. `replaceCallback()` and `replaceCallbackArray()` accept the flag, so keep it there.
+- **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`. Each call resets `$count`, so if the caller uses it, add up the count from every iteration.
 
 ### ForbiddenClassesRule
 
