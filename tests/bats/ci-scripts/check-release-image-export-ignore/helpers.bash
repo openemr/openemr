@@ -21,7 +21,7 @@ setup_test_dir() {
     cp "${__HELPERS_DIR}/docker-mock.sh" "${mock_dir}/docker"
     chmod +x "${mock_dir}/docker"
     export PATH="${mock_dir}:${PATH}"
-    unset MOCK_DOCKER_IMAGE_ABSENT MOCK_DOCKER_PULL_FAILS MOCK_SOURCE_COMMIT BUILD_CONTEXT VERSION_FILE BRANCH
+    unset MOCK_DOCKER_IMAGE_ABSENT MOCK_DOCKER_PULL_FAILS MOCK_SOURCE_COMMIT BUILD_CONTEXT VERSION_FILE BRANCH SOURCE_REF CHECK_ARCHIVED
     cd "${CWD}" || exit 1
     export GIT_CONFIG_NOSYSTEM=1 HOME="${CWD}"
     git config --global user.email bats@example.invalid
