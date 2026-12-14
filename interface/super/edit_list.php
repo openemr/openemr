@@ -26,12 +26,15 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
+use OpenEMR\Task\NamedTaskSettingsLock;
+use OpenEMR\Task\TaskSettingsLock;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $language_choice = $session->get('language_choice');
@@ -95,6 +98,17 @@ if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
 $records_per_page = 40;
 $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1);
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
+
+// The task sweep reads the Task Queues list, so a save of it waits for a sweep that is running:
+// a queue retired partway through a sweep could still have a task escalated into it.
+$taskSettingsLock = null;
+if (CurrentRequest::get()->request->getString('formaction') === 'save' && $list_id === 'task_queue' && $alertmsg == '') {
+    $taskSettingsLock = new NamedTaskSettingsLock();
+    if (!$taskSettingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {
+        $taskSettingsLock = null;
+        $alertmsg = xl('The task sweep is running, so the list was not saved. Try again in a minute.');
+    }
+}
 
 // If we are saving, then save.
 if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
@@ -334,6 +348,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
         "List = " . $_POST['list_id']
     );
 }
+$taskSettingsLock?->release();
 
 $opt_line_no = 0;
 

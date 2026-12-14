@@ -35,6 +35,8 @@ use OpenEMR\Task\TaskQueueAdmin;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskSettings;
+use OpenEMR\Task\TaskSettingsBusyException;
+use OpenEMR\Task\TaskSettingsLock;
 use OpenEMR\Task\TaskSourceKind;
 use OpenEMR\Task\TaskSourceQueries;
 use OpenEMR\Task\TaskSourceSetup;
@@ -62,7 +64,7 @@ final readonly class TaskListController
     public const LIMIT = 500;
 
     /** What a redirect tells the page about the change just posted. */
-    public const NOTICES = ['created', 'created-warned', 'saved', 'saved-warned', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
+    public const NOTICES = ['created', 'created-warned', 'saved', 'saved-warned', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk', 'busy'];
 
     /** The changes the Task queues page posts, which go back to that page. */
     private const QUEUE_PAGE_ACTIONS = ['queue_setup', 'source_setup', 'template_save'];
@@ -81,6 +83,8 @@ final readonly class TaskListController
         private ClockInterface $clock,
         private TaskAccess $access,
         private LoggerInterface $logger,
+        // Held by the task sweep while it runs; a change to what it reads waits for it.
+        private TaskSettingsLock $settingsLock,
         // Administration > Config > Features > Disable Tasks (TaskFeature): off, every view says so.
         private bool $enabled = true,
     ) {
@@ -193,6 +197,8 @@ final readonly class TaskListController
             };
         } catch (\DomainException) {
             return 'invalid';
+        } catch (TaskSettingsBusyException) {
+            return 'busy';
         }
         if ($post->getString('action') === 'create' && $outcome->isSaved()) {
             return $outcome === TaskWriteOutcome::Done ? 'created' : 'created-warned';
@@ -547,13 +553,14 @@ final readonly class TaskListController
                 $members[] = $id;
             }
         }
-        $this->queueAdmin->saveQueueSetup(new TaskQueueSetup(
+        $setup = new TaskQueueSetup(
             $post->getString('queue'),
             '',
             $members,
             $hours === '' ? null : (int)$hours,
             self::optional($post->getString('escalate_to')),
-        ));
+        );
+        $this->whileSweepWaits(fn() => $this->queueAdmin->saveQueueSetup($setup));
         return TaskWriteOutcome::Done;
     }
 
@@ -620,8 +627,28 @@ final readonly class TaskListController
         if (!$this->access->manageQueues || $kind === null) {
             return TaskWriteOutcome::NotAllowed;
         }
-        $this->sources->saveSourceSetup(new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue'))));
+        $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')));
+        $this->whileSweepWaits(fn() => $this->sources->saveSourceSetup($setup));
         return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Saves a change to what the sweep reads while holding the settings lock, so a running sweep
+     * finishes with the settings it began with and the next one starts with the change.
+     *
+     * @param callable(): void $save
+     * @throws TaskSettingsBusyException when a sweep is still running after the wait; nothing is saved
+     */
+    private function whileSweepWaits(callable $save): void
+    {
+        if (!$this->settingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {
+            throw new TaskSettingsBusyException('The task sweep is still running');
+        }
+        try {
+            $save();
+        } finally {
+            $this->settingsLock->release();
+        }
     }
 
     /**
