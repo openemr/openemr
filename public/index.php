@@ -21,7 +21,7 @@ if (!$container instanceof TypedContainerInterface) {
     throw new \LogicException('bootstrap.php must return a ' . TypedContainerInterface::class);
 }
 
-Deprecation::configureMode($_ENV['OPENEMR_DEPRECATION_MODE'] ?? null);
+Deprecation::configureMode($_ENV['OPENEMR_DEPRECATION_MODE'] ?? getenv('OPENEMR_DEPRECATION_MODE'));
 
 $request = ServerRequest::fromGlobals();
 
