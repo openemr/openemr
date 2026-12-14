@@ -166,8 +166,11 @@ if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
                                 exit();
                             }
 
-                            // Determines whether existing TOTP method exists already
-                            $existingSecret = privQuery(
+                            // Determines whether existing TOTP method exists already. A held
+                            // session never loads an existing key, even one registered from
+                            // another session since the check at the top of this page: it gets
+                            // a new one, and reg3 refuses to save it over the existing factor.
+                            $existingSecret = $heldForEnrollment ? [] : privQuery(
                                 "SELECT var1 FROM login_mfa_registrations WHERE " .
                                 "`user_id` = ? AND `method` = 'TOTP'",
                                 [$userid]

@@ -57,8 +57,13 @@ class WebLoginTotpFlowTest extends TestCase
     private array $blockedIpIds = [];
     /** Whether a test locked admin out, for tearDown to clear its failed-login counters. */
     private bool $resetsAdminLoginCounters = false;
-    /** Admin session that turned the force_mfa global on, for tearDown to turn it off. */
-    private ?Client $forceMfaAdmin = null;
+    private const FORCE_MFA = 'Require Multi-Factor Authentication for All Users';
+    private const GOOGLE_SIGNIN = 'Enable Google Sign-In';
+    private const GOOGLE_CLIENT_ID = 'Google Sign-In Client ID';
+    /** Admin session that changed globals, for tearDown to put them back. */
+    private ?Client $globalsAdmin = null;
+    /** @var array<string, bool|string> each changed global's value before the test, by label */
+    private array $globalsToRestore = [];
 
     protected function setUp(): void
     {
@@ -80,8 +85,8 @@ class WebLoginTotpFlowTest extends TestCase
     protected function tearDown(): void
     {
         try {
-            if ($this->forceMfaAdmin instanceof Client) {
-                $this->setForceMfa($this->forceMfaAdmin, false);
+            if ($this->globalsAdmin instanceof Client && $this->globalsToRestore !== []) {
+                $this->saveGlobals($this->globalsAdmin, $this->globalsToRestore);
             }
         } finally {
             $this->cleanUpAdmin();
@@ -180,8 +185,7 @@ class WebLoginTotpFlowTest extends TestCase
         // Turn force_mfa on from a session that signed in before it was on.
         $settings = $this->buildHttp();
         $this->signInWithoutMfa($settings);
-        $this->forceMfaAdmin = $settings;
-        $this->setForceMfa($settings, true);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
 
         $http = $this->buildHttp(allowRedirects: false);
         $login = $this->signInWithoutMfa($http);
@@ -247,8 +251,7 @@ class WebLoginTotpFlowTest extends TestCase
     {
         $settings = $this->buildHttp();
         $this->signInWithoutMfa($settings);
-        $this->forceMfaAdmin = $settings;
-        $this->setForceMfa($settings, true);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
 
         $held = $this->buildHttp(allowRedirects: false);
         $this->signInWithoutMfa($held);
@@ -266,6 +269,58 @@ class WebLoginTotpFlowTest extends TestCase
             'login_screen.php',
             (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
             'The held session should be closed'
+        );
+    }
+
+    /**
+     * Only a verified Google sign-in skips the password step at enrollment. A
+     * password-held session that posts Google sign-in fields to main_screen.php
+     * without signing in must still be asked for its password.
+     */
+    #[Test]
+    public function testForceMfaHeldPasswordSessionCannotClaimGoogleSignIn(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [
+            self::FORCE_MFA => true,
+            self::GOOGLE_SIGNIN => true,
+            self::GOOGLE_CLIENT_ID => 'force-mfa-test.apps.googleusercontent.com',
+        ]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $login = $this->signInWithoutMfa($held);
+        $this->assertStringContainsString('mfa_totp.php?action=reg1', $login->getHeaderLine('Location'));
+        $reg1 = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+
+        // Google sign-in fields with no token check behind them, on an ordinary
+        // main_screen.php request (no auth=login).
+        $held->post($this->baseUrl . '/interface/main/main_screen.php?site=default', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken($reg1, 'held reg1'),
+                'used_google_signin' => '1',
+                'google_signin_token' => 'not-a-google-token',
+            ],
+        ]);
+
+        $after = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+        $this->assertMatchesRegularExpression(
+            '/<input type="password"[^>]*name="clearPass"/',
+            $after,
+            'A password-held session must still be asked for its password'
+        );
+        $reg2 = $held->post($this->baseUrl . '/interface/usergroup/mfa_totp.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken($after, 'held reg1 after the post'),
+                'action' => 'reg2',
+                'clearPass' => '',
+                'error' => '',
+            ],
+        ]);
+        $this->assertStringContainsString(
+            'error=auth',
+            $reg2->getHeaderLine('Location'),
+            'Enrollment without the password must be refused'
         );
     }
 
@@ -844,32 +899,61 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     /**
-     * Turn the force_mfa global on or off through the Globals page. The whole
-     * form is posted back as loaded, as a browser would: the page saves every
-     * global it is sent, so a partial post would clear the others.
+     * Change globals for this test; tearDown puts back the values they had.
+     *
+     * @param array<string, bool|string> $values new values by the label on the Globals page
      */
-    private function setForceMfa(Client $admin, bool $on): void
+    private function changeGlobals(Client $admin, array $values): void
+    {
+        $this->globalsAdmin = $admin;
+        foreach ($this->saveGlobals($admin, $values) as $label => $before) {
+            if (!array_key_exists($label, $this->globalsToRestore)) {
+                $this->globalsToRestore[$label] = $before;
+            }
+        }
+    }
+
+    /**
+     * Set globals through the Globals page, by the label each row shows. The
+     * whole form is posted back as loaded, as a browser would: the page saves
+     * every global it is sent, so a partial post would clear the others.
+     *
+     * @param array<string, bool|string> $values a checkbox takes a bool, a text field a string
+     * @return array<string, bool|string> the values they had before
+     */
+    private function saveGlobals(Client $admin, array $values): array
     {
         $url = $this->baseUrl . '/interface/super/edit_globals.php';
         $page = new Crawler((string) $admin->get($url)->getBody(), $url);
-        $checkbox = $page->filterXPath(
-            '//div[contains(@class, "form-group")]'
-                . '[div[normalize-space(.) = "Require Multi-Factor Authentication for All Users"]]'
-                . '//input[@type="checkbox"]'
-        );
-        self::assertCount(1, $checkbox, 'The Globals page should show the force_mfa checkbox');
-        $name = $checkbox->attr('name');
-        self::assertIsString($name);
         $form = $page->filterXPath('//button[@name="form_save"]')->first()->form();
-        $field = $form[$name];
-        self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $field);
-        if ($on) {
-            $field->tick();
-        } else {
-            $field->untick();
+        $before = [];
+        foreach ($values as $label => $value) {
+            $input = $page->filterXPath(
+                '//div[contains(@class, "form-group")][div[normalize-space(.) = "' . $label . '"]]//input'
+            )->first();
+            self::assertCount(1, $input, "The Globals page should show {$label}");
+            $name = $input->attr('name');
+            self::assertIsString($name);
+            $field = $form[$name];
+            if (is_bool($value)) {
+                self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $field);
+                $before[$label] = $field->hasValue();
+                if ($value) {
+                    $field->tick();
+                } else {
+                    $field->untick();
+                }
+            } else {
+                self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\InputFormField::class, $field);
+                $current = $field->getValue();
+                self::assertIsString($current);
+                $before[$label] = $current;
+                $field->setValue($value);
+            }
         }
         $saved = $admin->post($form->getUri(), ['form_params' => $form->getPhpValues()]);
         self::assertSame(200, $saved->getStatusCode(), 'Saving the Globals page should succeed');
+        return $before;
     }
 
     /** The challenge id a challenge form echoes back with its answer. */
