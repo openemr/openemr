@@ -273,6 +273,47 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     /**
+     * A held session that posts to main_screen.php after the user registered a
+     * factor from another session is signed out, not let into the app without
+     * answering that factor.
+     */
+    #[Test]
+    public function testForceMfaHeldSessionCannotEnterMainScreenOnceAFactorExists(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $this->signInWithoutMfa($held);
+        $reg1 = (string) $held->get($this->baseUrl . '/interface/usergroup/mfa_totp.php?action=reg1')->getBody();
+        $heldToken = $this->extractCsrfToken($reg1, 'held reg1');
+
+        [$secret, $reg2Body] = $this->openTotpRegistration($settings);
+        $this->adminHttp = $settings;
+        $this->postRegistration($settings, $reg2Body, $this->currentCode($secret));
+
+        $resp = $held->post($this->baseUrl . '/interface/main/main_screen.php?site=default', [
+            'form_params' => ['csrf_token_form' => $heldToken],
+        ]);
+        $this->assertStringNotContainsString(
+            'tabs/main.php',
+            $resp->getHeaderLine('Location'),
+            'A held session must not be sent to the tab shell'
+        );
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $resp->getBody(),
+            'A held session should get the login screen once the user has a factor'
+        );
+        $this->assertStringContainsString(
+            'login_screen.php',
+            (string) $held->get($this->baseUrl . '/interface/main/finder/dynamic_finder.php?site=default')->getBody(),
+            'The held session should be closed'
+        );
+    }
+
+    /**
      * Only a verified Google sign-in skips the password step at enrollment. A
      * password-held session that posts Google sign-in fields to main_screen.php
      * without signing in must still be asked for its password.
