@@ -8359,6 +8359,14 @@
             <column ascending="true" name="queue"/>
             <column ascending="true" name="status"/>
          </index>
+         <index name="recurrence" unique="false">
+            <column ascending="true" name="recurrence"/>
+            <column ascending="true" name="status"/>
+         </index>
+         <index name="requester" unique="false">
+            <column ascending="true" name="requester_uuid"/>
+            <column ascending="true" name="created_by"/>
+         </index>
          <index name="source" unique="true">
             <column ascending="true" name="source"/>
          </index>

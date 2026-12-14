@@ -370,6 +370,16 @@ ALTER TABLE `task` ADD `source` varbinary(127) DEFAULT NULL COMMENT 'what made t
 CREATE UNIQUE INDEX `source` ON `task` (`source`);
 #EndIf
 
+-- The sweep looks for closed repeating tasks every five minutes.
+#IfNotIndex task recurrence
+CREATE INDEX `recurrence` ON `task` (`recurrence`, `status`);
+#EndIf
+
+-- Every user's badge poll counts the tasks they asked for, by requester or, with none, by maker.
+#IfNotIndex task requester
+CREATE INDEX `requester` ON `task` (`requester_uuid`, `created_by`);
+#EndIf
+
 #IfNotTable task_source
 CREATE TABLE `task_source` (
   `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',

@@ -14869,6 +14869,8 @@ CREATE TABLE `task` (
   KEY `part_of_uuid` (`part_of_uuid`),
   KEY `queue` (`queue`, `status`),
   KEY `due_date` (`due_date`),
+  KEY `recurrence` (`recurrence`, `status`),
+  KEY `requester` (`requester_uuid`, `created_by`),
   UNIQUE KEY `source` (`source`)
 ) ENGINE=InnoDB;
 
