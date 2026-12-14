@@ -335,6 +335,12 @@ class TwigTemplateRenderTest extends TestCase
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.
 
+        yield 'message sender cell' => [
+            'patient/partials/message_sender.html.twig',
+            ['sender' => 'Smith <Admin> & Co'],
+            $fixtureDir . '/message-sender.html',
+        ];
+
         yield 'patient/card/appointments all sections hidden' => [
             'patient/card/appointments.html.twig',
             [
