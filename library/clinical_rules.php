@@ -121,13 +121,14 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             echo "<a href='" . $url . "' class='medium_modal' onclick='return top.restoreSession()'>";
         } elseif ($action['clin_rem_link']) {
             // Start link for reminders that use the custom rules input screen
-            $pieces_url = parse_url((string) $action['clin_rem_link']);
+            $remLink = is_string($action['clin_rem_link']) ? $action['clin_rem_link'] : '';
+            $pieces_url = parse_url($remLink);
             $url_prefix = $pieces_url['scheme'] ?? '';
             if ($url_prefix == 'https' || $url_prefix == 'http') {
-                echo "<a href='" . $action['clin_rem_link'] .
+                echo "<a href='" . attr($remLink) .
                 "' class='medium_modal' onclick='return top.restoreSession()'>";
             } else {
-                echo "<a href='../../../" . $action['clin_rem_link'] .
+                echo "<a href='../../../" . attr($remLink) .
                 "' class='medium_modal' onclick='return top.restoreSession()'>";
             }
         } else {
