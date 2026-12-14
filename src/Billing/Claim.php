@@ -831,6 +831,19 @@ class Claim
     }
 
     /**
+     * @return int|string|null
+     */
+    public function billingFacilityId(): int|string|null
+    {
+        if (!is_array($this->billing_facility)) {
+            return null;
+        }
+
+        $id = $this->billing_facility['id'] ?? null;
+        return is_int($id) || is_string($id) ? $id : null;
+    }
+
+    /**
      * @return string
      */
     public function billingFacilityName()

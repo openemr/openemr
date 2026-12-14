@@ -1,9 +1,8 @@
 <?php
 
 /**
- * Database-backed coverage of the 837P that X125010837P::genX12837P() writes for one claim: the
- * transaction's envelope and segment count, the payer loops (2010BB for the payer billed, 2330B for
- * the other payer) and the claim and service lines. There was no test of the 837P generator before.
+ * Database-backed coverage of 837P output, including a direct multi-claim transaction with changing
+ * billing facilities, payer loops, the transaction envelope, claims, and service lines.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -16,6 +15,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
+use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingLogger;
+use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12Direct;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -25,9 +27,12 @@ class X125010837PTest extends TestCase
 {
     private const PID = 99990081;
     private const ENC = 99990181;
+    private const ENC_2 = 99990182;
+    private const ENC_3 = 99990183;
     private const PRIMARY = 99990281;
     private const SECONDARY = 99990282;
     private const FACILITY = 99990381;
+    private const FACILITY_2 = 99990382;
     private const PARTNER = 99990481;
     private const ADDRESS_PRIMARY = 99990581;
     private const ADDRESS_SECONDARY = 99990582;
@@ -121,6 +126,92 @@ class X125010837PTest extends TestCase
         $this->assertSame(['CLM', self::PID . '-' . self::ENC, '100.00'], array_slice($this->elements($segments, 'CLM')[0], 0, 3));
         $this->assertSame(['SV1', 'HC:99213', '100.00', 'UN', '1'], array_slice($this->elements($segments, 'SV1')[0], 0, 5));
         $this->assertSame(['HI', 'ABK:I10'], $this->elements($segments, 'HI')[0]);
+    }
+
+    public function testDirectClaimsUseTheirOwnBillingProviderLoop(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO facility (id, name, street, city, state, postal_code, phone, attn, federal_ein, facility_npi, pos_code, " .
+            "billing_location, accepts_assignment) " .
+            "VALUES (?, 'SECOND BILLING ENTITY', '2 MAIN ST', 'SECOND CITY', 'NY', '10001', '2125550100', 'BILLING', '987654321', '1679576722', '11', 1, 1)",
+            [self::FACILITY_2]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO form_encounter (pid, encounter, date, reason, facility_id, billing_facility, provider_id, pos_code) " .
+            "VALUES (?, ?, '2026-09-02', 'test', ?, ?, 1, 11)",
+            [self::PID, self::ENC_2, self::FACILITY, self::FACILITY_2]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
+            "activity, billed, units, fee, code_text, justify, payer_id) " .
+            "VALUES (NOW(), 'ICD10', 'I10', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 0, 'Hypertension', '', ?), " .
+            "(NOW(), 'CPT4', '99213', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 100.00, 'Office visit', 'ICD10|I10:', ?)",
+            [self::PID, self::ENC_2, self::PRIMARY, self::PID, self::ENC_2, self::PRIMARY]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO form_encounter (pid, encounter, date, reason, facility_id, billing_facility, provider_id, pos_code) " .
+            "VALUES (?, ?, '2026-09-03', 'test', ?, ?, 1, 11)",
+            [self::PID, self::ENC_3, self::FACILITY, self::FACILITY_2]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, " .
+            "activity, billed, units, fee, code_text, justify, payer_id) " .
+            "VALUES (NOW(), 'ICD10', 'I10', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 0, 'Hypertension', '', ?), " .
+            "(NOW(), 'CPT4', '99213', ?, ?, 1, 1, 'Default', 1, 1, 0, 1, 100.00, 'Office visit', 'ICD10|I10:', ?)",
+            [self::PID, self::ENC_3, self::PRIMARY, self::PID, self::ENC_3, self::PRIMARY]
+        );
+
+        $globals = OEGlobalsBag::getInstance();
+        $previousDirectMode = $globals->getBoolean('gen_x12_based_on_ins_co');
+        $claims = [
+            new BillingClaim(
+                self::PID . '-' . self::ENC,
+                ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
+                'validate'
+            ),
+            new BillingClaim(
+                self::PID . '-' . self::ENC_2,
+                ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
+                'validate'
+            ),
+            new BillingClaim(
+                self::PID . '-' . self::ENC_3,
+                ['partner' => (string) self::PARTNER, 'payer' => 'P' . self::PRIMARY],
+                'validate'
+            ),
+        ];
+        $generator = new class('validate') extends GeneratorX12Direct {
+            public function processClaim(BillingClaim $claim): string
+            {
+                return $this->updateBatchFile($claim)->getBatContent();
+            }
+        };
+        $generator->setLogger($this->createMock(BillingLogger::class));
+        $batch = '';
+        $globals->set('gen_x12_based_on_ins_co', true);
+        try {
+            $generator->setup(['claims' => $claims]);
+            $generator->processClaim($claims[0]);
+            $generator->processClaim($claims[1]);
+            $batch = $generator->processClaim($claims[2]);
+        } finally {
+            $globals->set('gen_x12_based_on_ins_co', $previousDirectMode);
+        }
+
+        $segments = array_values(array_filter(
+            array_map(trim(...), explode('~', $batch)),
+            static fn(string $segment): bool => $segment !== ''
+        ));
+        $this->assertTransactionIsWellFormed($segments, count($segments));
+        $this->assertSame(['HL', '1', '', '20', '1'], $this->elements($segments, 'HL')[0]);
+        $this->assertSame(['HL', '2', '1', '22', '0'], $this->elements($segments, 'HL')[1]);
+        $this->assertSame(['HL', '3', '', '20', '1'], $this->elements($segments, 'HL')[2]);
+        $this->assertSame(['HL', '4', '3', '22', '0'], $this->elements($segments, 'HL')[3]);
+        $this->assertSame(['HL', '5', '3', '22', '0'], $this->elements($segments, 'HL')[4]);
+        $this->assertCount(2, array_filter($segments, static fn(string $segment): bool => str_starts_with($segment, 'NM1*85*')));
+        $this->assertContains('NM1*85*2*SECOND BILLING ENTITY*****XX*1679576722', $segments);
+        $this->assertContains('N4*SECOND CITY*NY*10001', $segments);
+        $this->assertContains('REF*EI*987654321', $segments);
     }
 
     public function testAThirdPartySubmitterIdHasNoTrailingSpaces(): void
@@ -1112,7 +1203,6 @@ class X125010837PTest extends TestCase
             $edicount,
             payerId: $payerId === null ? null : (string) $payerId,
         );
-        $this->assertIsInt($edicount);
         $this->assertIsString($log);
         $this->log = $log;
         $this->raw = $out;
@@ -1203,7 +1293,7 @@ class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM addresses WHERE id IN (?, ?)', [self::ADDRESS_PRIMARY, self::ADDRESS_SECONDARY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM insurance_companies WHERE id IN (?, ?)', [self::PRIMARY, self::SECONDARY]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id = ?', [self::FACILITY]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id IN (?, ?)', [self::FACILITY, self::FACILITY_2]);
         QueryUtils::sqlStatementThrowException('DELETE FROM x12_partners WHERE id = ?', [self::PARTNER]);
         QueryUtils::sqlStatementThrowException(
             'DELETE FROM users WHERE id IN (?, ?, ?)',
