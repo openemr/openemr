@@ -607,11 +607,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/reports/collections_report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'patients\' might not exist on array\\{visits\\: int\\<1, max\\>, charges\\: float, patients\\?\\: int\\<1, max\\>\\}\\.$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../interface/reports/insurance_allocation_report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset 0 might not exist on non\\-empty\\-array\\{0\\?\\: mixed, 1\\?\\: int\\<0, max\\>, 2\\?\\: int\\<0, max\\>, 3\\?\\: int\\<0, max\\>, 4\\?\\: int\\<0, max\\>, 5\\?\\: int\\<0, max\\>, 6\\?\\: int\\<0, max\\>, 7\\?\\: int\\<0, max\\>, \\.\\.\\.\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/reports/ippf_daily.php',
