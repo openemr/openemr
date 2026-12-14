@@ -25,12 +25,26 @@ final class NamedTaskSettingsLock implements TaskSettingsLock
 
     /**
      * Whether a list id is the Task Queues list (task_queue), whose changes take the lock, as the
-     * database matches it: its collation ignores case and trailing spaces, so 'TASK_QUEUE ' is it.
+     * database matches it: compared under list_options.list_id's own character set and collation,
+     * which ignore case and trailing spaces by default, so 'TASK_QUEUE ' is it. It doesn't depend
+     * on the list having any options, so the first queue added to an emptied list takes the lock too.
      */
     public static function isTaskQueueList(string $listId): bool
     {
+        $column = QueryUtils::querySingleRow(
+            'SELECT CHARACTER_SET_NAME AS charset, COLLATION_NAME AS collation FROM information_schema.COLUMNS'
+                . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'list_options' AND COLUMN_NAME = 'list_id'",
+            []
+        );
+        $charset = is_array($column) && is_string($column['charset'] ?? null) ? $column['charset'] : '';
+        $collation = is_array($column) && is_string($column['collation'] ?? null) ? $column['collation'] : '';
+        if (preg_match('/^\w+$/', $charset) !== 1 || preg_match('/^\w+$/', $collation) !== 1) {
+            // No collation to match by: the plain comparison, never a lock skipped for an exact id.
+            return $listId === 'task_queue';
+        }
+        // Names read from the schema and checked as bare words above, so safe to place in the SQL.
         $matched = QueryUtils::fetchSingleValue(
-            "SELECT EXISTS (SELECT 1 FROM list_options WHERE list_id = 'task_queue' AND list_id = ?) AS matched",
+            "SELECT CONVERT(? USING $charset) COLLATE $collation = CONVERT('task_queue' USING $charset) COLLATE $collation AS matched",
             'matched',
             [$listId]
         );

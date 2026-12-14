@@ -61,6 +61,27 @@ final class NamedTaskSettingsLockTest extends TestCase
         self::assertSame($expected, NamedTaskSettingsLock::isTaskQueueList($listId));
     }
 
+    /** The list is known by its id even with every option cleared, so the first queue added takes the lock. */
+    #[Test]
+    public function theTaskQueuesListIsKnownWithNoOptions(): void
+    {
+        $known = null;
+        $rollBack = new \RuntimeException('Roll the emptied list back');
+        try {
+            // Thrown out of the transaction so the options are put back.
+            QueryUtils::inTransaction(static function () use (&$known, $rollBack): never {
+                QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue'");
+                $known = NamedTaskSettingsLock::isTaskQueueList('Task_Queue ');
+                throw $rollBack;
+            });
+        } catch (\RuntimeException $e) {
+            if ($e !== $rollBack) {
+                throw $e;
+            }
+        }
+        self::assertTrue($known);
+    }
+
     /**
      * @return array<string, array{string, bool}>
      *
@@ -74,6 +95,7 @@ final class NamedTaskSettingsLockTest extends TestCase
             'a trailing space' => ['task_queue ', true],
             'another list' => ['task_queues', false],
             'the list of lists' => ['lists', false],
+            'a leading space' => [' task_queue', false],
         ];
     }
 
