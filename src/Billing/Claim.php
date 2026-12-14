@@ -1208,7 +1208,6 @@ class Claim
 
         if (
             $encounterPOS === null
-            && $facilityPOS !== null
             && (is_string($rawEncounterPOS) || is_int($rawEncounterPOS))
             && (bool) $rawEncounterPOS
         ) {
