@@ -22,7 +22,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction;
 use OpenEMR\RestControllers\FHIR\FhirGenericRestController;
 use OpenEMR\Services\FHIR\FhirAllergyIntoleranceService;
-use OpenEMR\Services\FHIR\FhirAllergyReactionValidationResult;
+use OpenEMR\Services\FHIR\FhirAllergyValidationResult;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
@@ -99,7 +99,7 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
     public function testTextReactionLengthIsCheckedInCharacters(): void
     {
         $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
-        $validate = new \ReflectionMethod($service, 'validateReactionInput');
+        $validate = new \ReflectionMethod($service, 'validateAllergyWriteInput');
         $valid = new FHIRAllergyIntolerance([
             'reaction' => [['manifestation' => [['text' => str_repeat('é', 255)]]]],
         ]);
@@ -209,7 +209,7 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
                 ['system' => 'http://snomed.info/sct', 'code' => '247472004'],
             ]]]]],
         ]);
-        $validate = new \ReflectionMethod($service, 'validateReactionInput');
+        $validate = new \ReflectionMethod($service, 'validateAllergyWriteInput');
         $this->assertNull($validate->invoke($service, $resource));
         $this->assertSame('SNOMED-CT:247472004', $service->parseFhirResource($resource)['reaction']);
     }
@@ -224,7 +224,7 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         ]);
         $results = [201 => $service->insert($resource), 200 => $service->update('test-id', $resource)];
         foreach ($results as $successStatus => $result) {
-            $this->assertInstanceOf(FhirAllergyReactionValidationResult::class, $result);
+            $this->assertInstanceOf(FhirAllergyValidationResult::class, $result);
             $response = $handle->invoke($controller, $result, $successStatus);
             $this->assertSame(400, $response->getStatusCode());
             $content = $response->getContent();
@@ -236,5 +236,36 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
             $this->assertSame(['AllergyIntolerance.reaction.severity'], $body['issue'][0]['expression']);
             $this->assertSame('AllergyIntolerance.reaction.severity is not supported', $body['issue'][0]['details']['text']);
         }
+    }
+
+    public function testUnsupportedNotesAreRejectedOnBothWritePaths(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $controller = (new \ReflectionClass(FhirGenericRestController::class))->newInstanceWithoutConstructor();
+        $handle = new \ReflectionMethod($controller, 'handleWriteResult');
+        $cases = [
+            [['text' => 'First'], ['text' => 'Second']],
+            [['text' => 'Note', 'authorString' => 'Clinician']],
+            [['text' => 'Note', 'time' => '2025-01-01T12:00:00Z']],
+        ];
+        foreach ($cases as $notes) {
+            $resource = new FHIRAllergyIntolerance(['note' => $notes]);
+            foreach ([$service->insert($resource), $service->update('test-id', $resource)] as $result) {
+                $messages = $result->getValidationMessages();
+                $this->assertIsArray($messages);
+                $this->assertArrayHasKey('note', $messages);
+                $response = $handle->invoke($controller, $result, 201);
+                $this->assertSame(400, $response->getStatusCode());
+                $content = $response->getContent();
+                $this->assertIsString($content);
+                $body = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+                $this->assertSame(['AllergyIntolerance.note'], $body['issue'][0]['expression']);
+            }
+        }
+
+        $resource = new FHIRAllergyIntolerance(['note' => [['text' => 'One note']]]);
+        $validate = new \ReflectionMethod($service, 'validateAllergyWriteInput');
+        $this->assertNull($validate->invoke($service, $resource));
+        $this->assertSame('One note', $service->parseFhirResource($resource)['comments']);
     }
 }
