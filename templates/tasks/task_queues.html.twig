@@ -32,6 +32,8 @@
 {% endblock %}
 
 {% block content %}
+{# The heading above is styled text; this is the page title for screen readers' heading navigation. #}
+<h1 class="sr-only">{{ oemrUiSettings.heading_title|text }}</h1>
 <div class="d-flex align-items-center flex-wrap mt-2 mb-2">
     {% if canSeeTasks %}
         <a class="btn btn-link btn-sm ml-auto" href="tasks.php">{{ 'Back to tasks'|xlt }}</a>

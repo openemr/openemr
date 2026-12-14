@@ -668,7 +668,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                     <?php } ?>
                     <?php if ($input_form) { ?>
                         &nbsp;
-                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='window.close()'/>
+                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='(window.top !== window && typeof window.top.tabCloseByName === "function" && window.name) ? window.top.tabCloseByName(window.name) : window.close()'/>
                     <?php } ?>
                 </td>
             </tr>
