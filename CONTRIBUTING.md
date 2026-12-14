@@ -125,6 +125,10 @@ project's placement and architecture rules. List each finding with its file,
 line and severity. Do not change any code.
 ```
 
+The prompt assumes a tool that can read your repository. With a chat tool that
+can't, paste in the diff (`git diff master...HEAD`) and the two files instead,
+after removing any patient data, credentials or key material.
+
 Check each finding yourself before acting on it. AI reviewers raise false
 positives and miss real problems, and you remain responsible for the code you
 submit. Never paste patient data, credentials or key material into an AI tool.
