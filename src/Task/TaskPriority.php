@@ -33,4 +33,14 @@ enum TaskPriority: string
             self::Routine => 3,
         };
     }
+
+    /** One step more pressing, as escalation raises it; STAT is as pressing as it gets. */
+    public function raised(): self
+    {
+        return match ($this) {
+            self::Routine => self::Urgent,
+            self::Urgent => self::Asap,
+            self::Asap, self::Stat => self::Stat,
+        };
+    }
 }

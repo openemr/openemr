@@ -21,13 +21,21 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 final class TaskChanges
 {
     /** The task columns read to compare: the owner is one change, owner_type and owner_uuid together. */
-    public const COLUMNS = ['status', 'owner_type', 'owner_uuid', 'queue', 'priority', 'due_date'];
+    public const COLUMNS = ['status', 'owner_type', 'owner_uuid', 'queue', 'priority', 'due_date', 'snoozed_until', 'description', 'recurrence'];
 
     /** The kind each compared column is kept as, other than the owner. */
-    private const KINDS = ['status' => 'status', 'queue' => 'queue', 'priority' => 'priority', 'due_date' => 'due'];
+    private const KINDS = [
+        'status' => 'status',
+        'queue' => 'queue',
+        'priority' => 'priority',
+        'due_date' => 'due',
+        'snoozed_until' => 'snooze',
+        'description' => 'description',
+        'recurrence' => 'recurrence',
+    ];
 
     /**
-     * The changes, by kind (status, owner, queue, priority, due): the value before and after, the
+     * The changes, by kind (status, owner, queue, priority, due, snooze, description, recurrence): the value before and after, the
      * owner as {type}/{uuid}. A column the update doesn't write isn't compared.
      *
      * @param array<mixed> $before the stored row, uuids as bytes

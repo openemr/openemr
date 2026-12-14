@@ -19,8 +19,9 @@ final readonly class TaskPage
     /**
      * @param list<TaskSummary> $rows  the tasks shown, most pressing first
      * @param int               $total how many matched; more than count($rows) when the view was cut off
+     * @param list<string>      $unread the uuids of the rows that are new to the user: changed by someone else since they last saw them
      */
-    public function __construct(public array $rows, public int $total)
+    public function __construct(public array $rows, public int $total, public array $unread = [])
     {
     }
 }

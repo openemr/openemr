@@ -2,8 +2,9 @@
 
 /**
  * Whether the task list is turned on: Administration > Config > Features > Disable Tasks. With it
- * turned off, the Tasks page, menu item, tab bar count and dashboard card are
- * gone; the FHIR Task API stays, since referrals and questionnaires keep their tasks through it.
+ * turned off, the Tasks page, menu items, tab bar count, dashboard card, background sweep and
+ * modules' task requests are gone; the FHIR Task API stays, since referrals and questionnaires
+ * keep their tasks through it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
