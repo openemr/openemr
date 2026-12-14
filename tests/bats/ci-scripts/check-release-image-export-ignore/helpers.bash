@@ -21,7 +21,7 @@ setup_test_dir() {
     cp "${__HELPERS_DIR}/docker-mock.sh" "${mock_dir}/docker"
     chmod +x "${mock_dir}/docker"
     export PATH="${mock_dir}:${PATH}"
-    unset MOCK_DOCKER_IMAGE_ABSENT MOCK_DOCKER_PULL_FAILS MOCK_SOURCE_COMMIT BUILD_CONTEXT
+    unset MOCK_DOCKER_IMAGE_ABSENT MOCK_DOCKER_PULL_FAILS MOCK_SOURCE_COMMIT BUILD_CONTEXT VERSION_FILE BRANCH
     cd "${CWD}" || exit 1
     export GIT_CONFIG_NOSYSTEM=1 HOME="${CWD}"
     git config --global user.email bats@example.invalid
@@ -107,9 +107,25 @@ write_dockerfile() {
     } > "${DOCKERFILE}"
 }
 
-# Standard passing setup for BRANCH.
+# Write the version.php the script reads, in the real file's format.
+# $1 = x.y.z
+write_version() {
+    local major minor patch
+    IFS=. read -r major minor patch <<< "$1"
+    export VERSION_FILE="${CWD}/version.php"
+    {
+        echo '<?php'
+        echo "\$v_major = '${major}';"
+        echo "\$v_minor = '${minor}';"
+        echo "\$v_patch = '${patch}';"
+        echo "\$v_tag = '-dev';"
+        echo '$v_database = 999;'
+    } > "${VERSION_FILE}"
+}
+
+# Standard passing setup for OpenEMR version $1 (default: master's 8.7.0).
 standard_fixture() {
-    export BRANCH="${1:-master}"
+    write_version "${1:-8.7.0}"
     export IMAGE=openemr/openemr:check
     make_source_repo
     make_image_root
