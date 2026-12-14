@@ -29,11 +29,13 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Billing\CollectionsReportCsvColumn as CsvColumn;
 use OpenEMR\Billing\CollectionsReportCsvColumns;
 use OpenEMR\Billing\CollectionsReportPayers;
+use OpenEMR\Billing\CollectionsReportSelection;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -368,7 +370,7 @@ if (!empty($_POST['form_csvexport'])) {
 
     <title><?php echo xlt('Collections Report')?></title>
 
-    <?php Header::setupHeader(['datetime-picker', 'report-helper']); ?>
+    <?php Header::setupHeader(['datetime-picker', 'report-helper', 'collections-report']); ?>
 
     <style>
         @media print {
@@ -700,7 +702,6 @@ if (!empty($_POST['form_csvexport'])) {
 </table>
 </div>
 
-
     <?php
 } // end not form_csvexport
 
@@ -708,9 +709,10 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
     $rows = [];
     $where = "";
     $sqlArray = [];
+    $selectedInvoices = CollectionsReportSelection::fromPost(CurrentRequest::get()->request->all());
     if ($_POST['form_export'] || $_POST['form_csvexport']) {
         $where = "( 1 = 2";
-        foreach ($_POST['form_cb'] as $key => $value) {
+        foreach ($selectedInvoices as $key => $value) {
              [$key_newval['pid'], $key_newval['encounter']] = explode(".", (string) $key);
              $newkey = $key_newval['pid'];
              $newencounter =  $key_newval['encounter'];
@@ -1120,10 +1122,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
     foreach ($rows as $key => $row) {
         [$insname, $unused, $ptname, $trash] = explode('|', $key);
         [$pid, $encounter] = explode(".", $row['invnumber']);
-        if (!empty($_POST['form_cb'])) {
-            if (($_POST['form_cb'][$row['invnumber']] ?? '') == 'on') {
-                $encounters[] = $encounter;
-            }
+        if (($selectedInvoices[$row['invnumber']] ?? '') == 'on') {
+            $encounters[] = $encounter;
         }
 
         if ($form_payer_id) {

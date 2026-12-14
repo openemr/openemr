@@ -143,6 +143,11 @@ assets:
   report-helper:
     basePath: '%webroot%/library/js/'
     script: report_helper.js
+  collections-report:
+    basePath: '%webroot%/public/js/'
+    script:
+    - src: collections_report.js
+      type: module
   opener:
     basePath: '%webroot%/interface/main/tabs/js/'
     script: include_opener.js
