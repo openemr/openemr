@@ -52,7 +52,8 @@ abstract class AbstractProcessingTask
             $claim->getEncounter(),
             $claim->getPayorId(),
             $claim->getPayorType(),
-            2
+            2,
+            BillingClaim::BILL_PROCESS_OPEN
         ); // $sql .= " billed = 1, ";
         return $tmp;
     }
