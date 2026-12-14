@@ -372,6 +372,7 @@ function unparkChartTabsOf(patientTab)
     }
     patientTab.unsaved(false);
     patientTab.notSaved(false);
+    replayHeldNavigations(patientTab);
 }
 
 /**
@@ -385,6 +386,56 @@ function notePatientTabRefusal(patientTabId)
     const patientTab = typeof patientTabId === 'string' ? findPatientTab(patientTabId) : null;
     if (patientTab && !patientTab.isActive()) {
         patientTab.notSaved(true);
+    }
+}
+
+// Frame window -> the navigation it asked for while its patient tab was hidden:
+// {doc, url, type}, the latest one only. See holdPatientTabNavigation().
+const heldNavigations = new Map();
+
+/**
+ * Called by request-tagging.js when a page in this window's frames starts to go to another
+ * page (the Navigation API's navigate event). A page in a hidden patient's tab does not
+ * change pages: the server shows another patient now, so the new page would be built (and
+ * a link that changes data would act) for that patient. The navigation is held instead,
+ * and made when the user switches back to the patient (replayHeldNavigations()). A page
+ * that refreshes itself, or moves on after a save that finished after the switch, then
+ * does so for its own patient.
+ *
+ * Returns true when the navigation is held, so the page cancels it.
+ */
+function holdPatientTabNavigation(win, url, type)
+{
+    const patientTabId = patientTabIdForWindow(win);
+    const patientTab = patientTabId === null ? null : findPatientTab(patientTabId);
+    if (patientTab === null || patientTab.isActive()) {
+        return false;
+    }
+    heldNavigations.set(win, {doc: win.document, url: url, type: type});
+    return true;
+}
+
+// Make the navigations patientTab's pages asked for while it was hidden. The server has
+// already made it the active patient.
+function replayHeldNavigations(patientTab)
+{
+    for (const [win, held] of heldNavigations) {
+        if (win.closed || win.document !== held.doc) {
+            // The frame closed, or went to another page since.
+            heldNavigations.delete(win);
+            continue;
+        }
+        if (patientTabIdForWindow(win) !== patientTab.id) {
+            continue;
+        }
+        heldNavigations.delete(win);
+        if (held.type === 'reload') {
+            win.location.reload();
+        } else if (held.type === 'replace') {
+            win.location.replace(held.url);
+        } else {
+            win.location.assign(held.url);
+        }
     }
 }
 

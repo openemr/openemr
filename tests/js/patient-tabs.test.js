@@ -50,7 +50,7 @@ const EXPORTS = [
     'activePatientTab', 'closePatientTab', 'findPatientTab', 'isPatientChartTabName', 'notePatientTabOfDialog',
     'notePatientTabRefusal', 'openPatientTab', 'patientTabClicked', 'patientTabIdForWindow', 'patientTabsFull',
     'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav', 'patientTabsStopNewPatientForm',
-    'closePatientTabOnServer', 'checkPatientPage',
+    'closePatientTabOnServer', 'checkPatientPage', 'holdPatientTabNavigation',
 ];
 let pt;
 
@@ -477,6 +477,74 @@ describe('a page built for another patient than its frame\'s', () => {
 
         expect(opened).toBe(true);
         expect(tabs()().find((tab) => tab.window === philsFrame).parked()).toBe(true);
+    });
+});
+
+describe('a hidden patient\'s page going to another page', () => {
+    // A chart tab's frame, with the location calls a held navigation is made with.
+    function frameOf(owner) {
+        const win = {
+            parent: window,
+            closed: false,
+            document: {},
+            location: { assign: jest.fn(), replace: jest.fn(), reload: jest.fn() },
+        };
+        const tab = chartTab('enc', owner);
+        tab.window = win;
+        tabs().push(tab);
+        return win;
+    }
+
+    test('is held while its patient is hidden, then made when the user switches back', async () => {
+        await pt.openPatientTab(10);
+        const philsFrame = frameOf('tab1');
+        await pt.openPatientTab(20);
+
+        expect(pt.holdPatientTabNavigation(philsFrame, '/openemr/next.php', 'push')).toBe(true);
+        expect(philsFrame.location.assign).not.toHaveBeenCalled();
+
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+
+        expect(philsFrame.location.assign).toHaveBeenCalledWith('/openemr/next.php');
+    });
+
+    test('the latest one is made, as a reload or a replace when it was one', async () => {
+        await pt.openPatientTab(10);
+        const reloads = frameOf('tab1');
+        const replaces = frameOf('tab1');
+        await pt.openPatientTab(20);
+
+        pt.holdPatientTabNavigation(reloads, '/openemr/first.php', 'push');
+        pt.holdPatientTabNavigation(reloads, '/openemr/same.php', 'reload');
+        pt.holdPatientTabNavigation(replaces, '/openemr/other.php', 'replace');
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+
+        expect(reloads.location.reload).toHaveBeenCalledTimes(1);
+        expect(reloads.location.assign).not.toHaveBeenCalled();
+        expect(replaces.location.replace).toHaveBeenCalledWith('/openemr/other.php');
+    });
+
+    test('in the shown patient\'s tab or a shared tab is not held', async () => {
+        await pt.openPatientTab(10);
+        const philsFrame = frameOf('tab1');
+        const calendar = frameOf(null);
+
+        expect(pt.holdPatientTabNavigation(philsFrame, '/openemr/next.php', 'push')).toBe(false);
+        expect(pt.holdPatientTabNavigation(calendar, '/openemr/next.php', 'push')).toBe(false);
+    });
+
+    test('is dropped when its page changed meanwhile, and is not made for another patient', async () => {
+        await pt.openPatientTab(10);
+        const philsFrame = frameOf('tab1');
+        await pt.openPatientTab(20);
+        pt.holdPatientTabNavigation(philsFrame, '/openemr/next.php', 'push');
+
+        await pt.openPatientTab(30);
+        expect(philsFrame.location.assign).not.toHaveBeenCalled();
+
+        philsFrame.document = {};
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+        expect(philsFrame.location.assign).not.toHaveBeenCalled();
     });
 });
 

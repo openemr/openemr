@@ -33,6 +33,8 @@ let frameFetch;
 function loadFrame(response = { status: 200, headers: new Headers() }, stamp = null) {
     frame = document.createElement('iframe');
     document.body.appendChild(frame);
+    // jsdom has no Navigation API: a stand-in the script can listen on.
+    frame.contentWindow.navigation = new EventTarget();
     frameFetch = jest.fn(() => Promise.resolve(response));
     // jsdom has no fetch API in frames: give this one a stand-in fetch and the test page's Headers.
     frame.contentWindow.fetch = frameFetch;
@@ -57,11 +59,12 @@ beforeEach(() => {
     window.showPatientLimit = jest.fn();
     window.notePatientTabRefusal = jest.fn();
     window.checkPatientPage = jest.fn();
+    window.holdPatientTabNavigation = jest.fn(() => false);
 });
 
 afterEach(() => {
     document.body.innerHTML = '';
-    for (const name of ['oeWindowId', 'oeWindowState', 'patientTabIdForWindow', 'showPatientLimit', 'notePatientTabRefusal', 'checkPatientPage']) {
+    for (const name of ['oeWindowId', 'oeWindowState', 'patientTabIdForWindow', 'showPatientLimit', 'notePatientTabRefusal', 'checkPatientPage', 'holdPatientTabNavigation']) {
         delete window[name];
     }
 });
@@ -232,5 +235,50 @@ describe('a loaded page', () => {
         expect(window.checkPatientPage).not.toHaveBeenCalled();
         win.dispatchEvent(new win.Event('load'));
         expect(window.checkPatientPage).toHaveBeenCalledWith(win, 'tab2');
+    });
+});
+
+describe('going to another page', () => {
+    // A navigate event as the browser fires it, for a link click unless told otherwise.
+    function navigate(win, options = {}) {
+        const event = new Event('navigate', { cancelable: options.cancelable ?? true });
+        Object.assign(event, {
+            destination: { url: new URL(options.url ?? '/interface/patient_file/summary/demographics.php', 'http://localhost').href, sameDocument: options.sameDocument ?? false },
+            formData: options.formData ?? null,
+            navigationType: options.navigationType ?? 'push',
+        });
+        win.navigation.dispatchEvent(event);
+        return event;
+    }
+
+    test("in a hidden patient's tab is held by the main window and cancelled here", () => {
+        window.holdPatientTabNavigation = jest.fn(() => true);
+        const win = loadFrame();
+
+        const event = navigate(win, { navigationType: 'reload' });
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(window.holdPatientTabNavigation).toHaveBeenCalledWith(win, 'http://localhost/interface/patient_file/summary/demographics.php', 'reload');
+    });
+
+    test('in the shown patient\'s tab, or a shared tab, goes ahead', () => {
+        const win = loadFrame();
+
+        expect(navigate(win).defaultPrevented).toBe(false);
+        expect(window.holdPatientTabNavigation).toHaveBeenCalled();
+    });
+
+    test.each([
+        ['a form post, which the server refuses itself', { formData: {} }],
+        ['a move within the page', { sameDocument: true }],
+        ['back or forward', { navigationType: 'traverse' }],
+        ['another site', { url: 'https://example.com/' }],
+        ['one the browser does not let the page cancel', { cancelable: false }],
+    ])('is not held for %s', (name, options) => {
+        window.holdPatientTabNavigation = jest.fn(() => true);
+        const win = loadFrame();
+
+        expect(navigate(win, options).defaultPrevented).toBe(false);
+        expect(window.holdPatientTabNavigation).not.toHaveBeenCalled();
     });
 });

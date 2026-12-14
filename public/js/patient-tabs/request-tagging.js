@@ -7,7 +7,10 @@
  * X-OpenEMR-Patient-Tab headers (XMLHttpRequest, jQuery ajax, fetch), or as
  * oe_window / oe_patient_tab fields (form posts). The server refuses a request
  * from a patient tab that is not the active one, or from a window not in use,
- * so it cannot act on the wrong patient. See docs/multi-patient-tabs.md.
+ * so it cannot act on the wrong patient. A page in a hidden patient's tab also
+ * holds off going to another page until its patient is shown again, and each
+ * page tells the main window which patient tab it was built for. See
+ * docs/multi-patient-tabs.md.
  *
  * A classic script, not a module: it has to wrap XMLHttpRequest, fetch and
  * form posts before the page's own scripts run, and modules run only after
@@ -222,6 +225,35 @@
         reportPage();
     } else {
         window.addEventListener('load', reportPage);
+    }
+
+    // A page in a hidden patient's tab waits to go to another page until its patient is
+    // shown again (holdPatientTabNavigation() in patient-tabs.js), so a refresh, a page
+    // reached after a save, or a link that changes data acts for its own patient. Form
+    // posts go on to the server, which refuses them (PatientTabGuard). Moves within the
+    // page, to other sites, and back/forward are left alone. Browsers without the
+    // Navigation API skip this.
+    function holdWhileHidden(event)
+    {
+        if (!event.cancelable || event.destination.sameDocument || event.formData || event.navigationType === 'traverse' || !sameOrigin(event.destination.url)) {
+            return;
+        }
+        const main = mainWindow();
+        if (!main || main === window || typeof main.holdPatientTabNavigation !== 'function') {
+            return;
+        }
+        let held = false;
+        try {
+            held = main.holdPatientTabNavigation(window, event.destination.url, event.navigationType);
+        } catch (e) {
+            held = false;
+        }
+        if (held) {
+            event.preventDefault();
+        }
+    }
+    if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+        window.navigation.addEventListener('navigate', holdWhileHidden);
     }
 
     // Submit buttons fire the submit event; form.submit() from script does not.

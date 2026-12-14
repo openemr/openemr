@@ -302,8 +302,13 @@ class PatientTabsTest extends PantherTestCase
             $this->openPatient($second);
             $secondTab = $this->toStringValue($this->client->executeScript('return activePatientTab().id;'));
 
-            // The first patient's hidden frame loads a page while the second patient is shown:
-            // the server builds it from the second patient's data, and stamps it so.
+            $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
+            $this->client->wait(30)->until(fn(): bool => $this->sessionPid() === $first);
+
+            // A page that loads in the first patient's frame just as the server moves on to the
+            // second patient (here the server alone is switched, so the browser does not hold
+            // the page load): the server builds it from the second patient's data, and stamps it so.
+            $this->switchServerTo($secondTab);
             $frame = 'app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === "pat" && t.owner() === ' . json_encode($firstTab) . ').window';
             $this->client->executeScript($frame . '.location.href = webroot_url + "/interface/patient_file/summary/demographics_full.php";');
             $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
@@ -312,11 +317,10 @@ class PatientTabsTest extends PantherTestCase
             $stamp = $this->toStringValue($this->client->executeScript('const m = ' . $frame . '.document.querySelector("meta[name=oe-patient-page]"); return m ? m.content : "";'));
             $this->assertStringStartsWith($secondTab . '.' . $second . '.', $stamp, 'The page is stamped with the patient it was built for');
 
-            // Back on the first patient, that page is covered: it holds the second patient's data.
-            $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
-            $this->client->wait(30)->until(fn(): bool => $this->sessionPid() === $first);
+            // The first patient's frame covers it: it holds the second patient's data.
             $cover = $frame . '.document.getElementById("oe-patient-page-cover")';
             $this->client->wait(30)->until(fn(): bool => $this->client->executeScript('return ' . $cover . ' !== null;') === true);
+            $this->switchServerTo($firstTab);
 
             // Its frame's tag is the shown tab, but a save from it is still refused.
             $this->assertSame(409, $this->sessionKeyStatusFrom($frame), "A page built for the second patient must not save under the first");
@@ -330,6 +334,41 @@ class PatientTabsTest extends PantherTestCase
                 [$firstTab . '.' . $first . '.']
             ) === true);
             $this->client->wait(5)->until(fn(): bool => $this->client->executeScript('return ' . $cover . ' === null;') === true);
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testAHiddenPatientsPageWaitsToChangePagesUntilItsPatientIsShown(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+            $this->openPatient($first);
+            $firstTab = $this->toStringValue($this->client->executeScript('return activePatientTab().id;'));
+            $this->openPatient($second);
+
+            // A script in the first patient's hidden page goes to another page (a refresh, or
+            // the next page after a save): it does not go while the second patient is shown.
+            $frame = 'app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === "pat" && t.owner() === ' . json_encode($firstTab) . ').window';
+            $this->client->executeScript($frame . '.location.href = webroot_url + "/interface/patient_file/summary/demographics_full.php";');
+            $this->assertSame(1, $this->client->executeScript('return heldNavigations.size;'), 'The main window should hold the page load');
+            $this->assertTrue($this->client->executeScript('return ' . $frame . '.location.pathname.endsWith("/demographics.php");'), 'The hidden page should stay as it is');
+            $this->assertSame($second, $this->sessionPid());
+
+            // Back on the first patient, it goes, and the page is built for the first patient.
+            $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const w = ' . $frame . '; const m = w.document.querySelector("meta[name=oe-patient-page]");'
+                . ' return w.location.pathname.endsWith("/demographics_full.php") && w.document.readyState === "complete" && m !== null && m.content.startsWith(arguments[0]);',
+                [$firstTab . '.' . $first . '.']
+            ) === true);
+            $this->assertSame($first, $this->sessionPid());
+            $this->assertFalse($this->client->executeScript('return ' . $frame . '.document.getElementById("oe-patient-page-cover") !== null;'), 'A page built for its own patient is not covered');
         } finally {
             $this->tearDownSession();
         }
@@ -472,6 +511,20 @@ class PatientTabsTest extends PantherTestCase
     /**
      * The status of a request that reads the session's pid, sent from the window $frameExpression names.
      */
+    /**
+     * Make $tab the active patient tab on the server only, as another request that lands
+     * first would; the browser is not told.
+     */
+    private function switchServerTo(string $tab): void
+    {
+        $status = $this->client->executeAsyncScript(
+            'const done = arguments[arguments.length - 1];'
+            . ' patientTabsRequest("activate", {tab: arguments[0]}).then((a) => done(a.status), (e) => done(String(e)));',
+            [$tab]
+        );
+        $this->assertSame(200, $this->toInt($status), 'The server should switch patient tabs');
+    }
+
     private function sessionKeyStatusFrom(string $frameExpression): int
     {
         $status = $this->client->executeAsyncScript(

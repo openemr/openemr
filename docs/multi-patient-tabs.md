@@ -33,29 +33,36 @@ plan … lets start plugging away."
         request-tagging, E2E
         `testAPageBuiltForAnotherPatientIsCoveredInThisPatientsFrame`.
         Closes gaps 2 and 3 for patient frames.
-  - [ ] Slice B: the stamp on page loads (same-origin link clicks, GET
-        forms, `navigateTab()`/frame loads, script navigations where the
-        Navigation API allows), so a data-changing GET carries it too.
-        **Rethought 2026-12-14, waiting for Brady's pick** (the cover
-        changed what it buys):
-        - A shown frame's link click or GET form names the active tab, so
-          it passes either way; a misplaced page is covered and `inert`,
-          so it cannot be clicked. Query parameters on clicks would add
-          little.
-        - A hidden frame cannot be clicked. Its page loads come from
-          script (timers, `location.href =`, `reload()`), which a click
-          handler never sees.
-        - Parameters in URLs get copied by legacy code (`REQUEST_URI` in
-          return links, `location.href` handed to `navigateTab()` or
-          `dlgopen()`, forms with no action), so patient A's tag could
-          ride into a shared tab or B's frame and refuse a good page
-          load. Mitigations would be stripping them client side
-          (`history.replaceState`) and server side after the guard.
-        - Alternative: the Navigation API's `navigate` event fires for
-          every navigation in a frame, script ones included. A frame whose
-          patient tab is hidden refuses to navigate (and marks its tab),
-          with nothing added to URLs. The server side for browsers without
-          it, and for anything else, is step 3's database write check.
+  - [x] Slice B (2026-12-14): page loads in a hidden patient's frame,
+        by the Navigation API rather than the planned query parameters
+        (Brady's pick, 2026-12-14). Why: once a misplaced page is covered
+        and `inert` (slice C), a shown frame's link click or GET form names
+        the active tab and passes anyway, and a hidden frame cannot be
+        clicked. Its page loads come from script (timers,
+        `location.href =`, `reload()`), which a click handler never sees,
+        and parameters in URLs would be copied by legacy code
+        (`REQUEST_URI` in return links, `location.href` handed to
+        `navigateTab()`/`dlgopen()`, forms with no action) into other
+        frames and refuse good page loads. How: `request-tagging.js`
+        listens for the frame's `navigate` event and asks the main window
+        (`holdPatientTabNavigation()`); when the frame's patient tab is
+        hidden, the navigation is cancelled and held, the latest one per
+        frame, and `replayHeldNavigations()` makes it (assign, replace or
+        reload) when the tab is unparked, after the server has switched.
+        Held, not refused: a page that moves on after a save that finished
+        after the switch, or refreshes itself, then does so for its own
+        patient, and a link that changes data acts for that patient. Left
+        alone: form posts (the server refuses them, with the "Not saved"
+        page), moves within the page, other sites, back/forward, events
+        the page may not cancel, and browsers without the API. A held
+        navigation is dropped if its frame closed or went to another page.
+        What is left for page loads on the server is step 3's database
+        write check. Tests: Jest request-tagging ("going to another page")
+        and patient-tabs ("a hidden patient's page going to another
+        page"), E2E `testAHiddenPatientsPageWaitsToChangePagesUntilItsPatientIsShown`.
+        The cover's E2E test now switches only the server to get a page
+        built for another patient, since the browser holds the page load
+        it used before.
   - [ ] Slice C, in two parts:
     - [x] The mismatch cover (2026-12-14, brought forward from CodeRabbit's
           review of slice A: the 409 alone marked the wrong tab and showed
@@ -217,7 +224,8 @@ links, `set_pid`, mode parameters), so a check that only covers POSTs, or
 that lets page loads through because they "only read", is not enough. Plain
 page loads (links, `location.href`, an iframe's `src`), `window.open`
 popups and `sendBeacon` carry no tag today. See "Plan: no wrong-patient
-writes" below.
+writes" below. Since slice B (2026-12-14), a page load in a hidden
+patient's frame waits until that patient is shown (Navigation API).
 
 ### Client: UI
 
@@ -441,7 +449,8 @@ Run with `openemr-cmd worktree exec feat-multi-patient-tabs <cmd>`.
   misc billing form saves to its own patient and encounter, never to a claim
   left open from the billing report; a page built for another patient in
   this patient's frame is covered, refused, and rebuilt for this patient by
-  its Reload button. The rest of the E2E suite passes with the patient row (after
+  its Reload button; a hidden patient's page load waits until that patient
+  is shown, then goes. The rest of the E2E suite passes with the patient row (after
   the `ACTIVE_TAB` XPath fix).
 - **Not automated** (checked by hand with Selenium scripts in the worktree's
   `tmp/`): the window lock between two windows, the reload keys (Chrome under
@@ -927,7 +936,10 @@ either proves which patient it is for, or it is refused. The rule enforced:
     capture-phase click handler), to `navigateTab()`/frame loads from the
     main window, and to script navigations where the browser's Navigation
     API lets them be caught and re-issued. Whatever navigations remain
-    unstamped are covered by the write check below.
+    unstamped are covered by the write check below. (Replaced 2026-12-14,
+    see slice B in "Where to resume": a hidden frame holds its page loads
+    until its patient is shown, through the Navigation API, and nothing is
+    added to URLs.)
   - `sendBeacon`: a field in the body.
   - Popups have their own stamped page, so they carry their stamp too.
 - **The server checks the stamp:** valid signature, same session, the tab
