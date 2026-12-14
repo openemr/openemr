@@ -562,18 +562,17 @@ final class TaskListControllerTest extends TestCase
     }
 
     /**
-     * Saving patient flags keeps the days ahead to renew and the ticked answers, ignoring anything
-     * that isn't an answer's id; days ahead that aren't a whole number are refused, and the
-     * answers of another kind of task aren't saved.
+     * Saving patient flags keeps the days ahead to renew and the ticked answers together, ignoring
+     * anything that isn't an answer's id; days ahead that aren't a whole number are refused, and
+     * another kind of task saves no answers.
      */
     #[Test]
     public function patientFlagsKeepTheirDaysAheadAndTickedAnswers(): void
     {
         $saved = [];
-        $this->sources->method('saveSourceSetup')->willReturnCallback(static function (TaskSourceSetup $setup) use (&$saved): void {
-            $saved[] = $setup;
+        $this->sources->method('saveSourceSetup')->willReturnCallback(static function (TaskSourceSetup $setup, ?array $answers = null) use (&$saved): void {
+            $saved[] = [$setup, $answers];
         });
-        $this->sources->expects(self::once())->method('saveFlagAnswers')->with([5, 9]);
         $admin = $this->controller(TaskAccess::everything());
 
         self::assertSame('saved', $admin->change(new InputBag([
@@ -585,8 +584,8 @@ final class TaskListControllerTest extends TestCase
         ]), $this->me));
         self::assertSame('invalid', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'patient-flag', 'lead_days' => '-3']), $this->me));
         self::assertEquals([
-            new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 21),
-            new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'),
+            [new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 21), [5, 9]],
+            [new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'), null],
         ], $saved);
     }
 

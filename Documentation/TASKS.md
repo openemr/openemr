@@ -118,6 +118,8 @@ OpenEMR can open tasks on its own. Each kind is off by default and is turned on 
 particular gets.
 
 Once a kind is on, only what arrives afterwards gets a task. Nothing already in the system does.
+The exception is renew tasks for patient flags: they are for every answer about to lapse,
+including answers given before the kind was turned on, and those that lapsed in the last 30 days.
 
 | Kind | Opens | Goes to | Closes itself when |
 |---|---|---|---|

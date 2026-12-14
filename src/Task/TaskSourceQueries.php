@@ -27,11 +27,13 @@ interface TaskSourceQueries
 
     /**
      * Stores a source's setup. Turning it on starts from what is newest now, so only what arrives
-     * after gets a task.
+     * after gets a task. For patient flags, $flagAnswers (patient_flag_option ids), when given, are
+     * made the answers that open a task, saved with the setup so neither is kept without the other.
      *
-     * @throws \DomainException when the queue isn't an active queue
+     * @param ?list<int> $flagAnswers
+     * @throws \DomainException when the queue isn't an active queue, or days ahead are out of range
      */
-    public function saveSourceSetup(TaskSourceSetup $setup): void;
+    public function saveSourceSetup(TaskSourceSetup $setup, ?array $flagAnswers = null): void;
 
     /**
      * What has arrived for a source after the row it last looked at, oldest first, that still
@@ -92,11 +94,4 @@ interface TaskSourceQueries
      * @return list<TaskFlagAnswerChoice>
      */
     public function flagAnswerChoices(): array;
-
-    /**
-     * Makes these answers, and no others, open a task when a patient is given them.
-     *
-     * @param list<int> $optionIds patient_flag_option ids
-     */
-    public function saveFlagAnswers(array $optionIds): void;
 }

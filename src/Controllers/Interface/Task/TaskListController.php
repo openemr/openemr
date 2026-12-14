@@ -625,7 +625,7 @@ final readonly class TaskListController
             }
             $leadDays = $days === '' ? null : (int)$days;
         }
-        $this->sources->saveSourceSetup(new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')), $leadDays));
+        $answers = null;
         if ($kind === TaskSourceKind::PatientFlag) {
             $answers = [];
             foreach ($post->all('answers') as $answer) {
@@ -633,8 +633,8 @@ final readonly class TaskListController
                     $answers[] = $id;
                 }
             }
-            $this->sources->saveFlagAnswers($answers);
         }
+        $this->sources->saveSourceSetup(new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')), $leadDays), $answers);
         return TaskWriteOutcome::Done;
     }
 
