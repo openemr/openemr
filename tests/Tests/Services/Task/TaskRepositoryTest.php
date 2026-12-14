@@ -301,7 +301,7 @@ final class TaskRepositoryTest extends TestCase
     #[Test]
     public function movingASeriesDueDateDropsItsStoredDay(): void
     {
-        $uuid = $this->task(['due_date' => '2027-01-30 23:59:59', 'recurrence' => 'monthly', 'recurrence_day' => 30]);
+        $uuid = $this->task(['due_date' => '2027-01-30 23:59:59', 'recurrence' => 'monthly', 'recurrence_day' => '30']);
         self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
         self::assertSame(30, $this->seriesDay($uuid), 'nothing about the date changed');
         self::assertTrue($this->service->update($uuid, ['due_date' => '2027-01-30 17:00:00'], $this->otherUserId));
@@ -311,7 +311,7 @@ final class TaskRepositoryTest extends TestCase
         self::assertNull($this->seriesDay($uuid), 'moved to another day');
         self::assertSame(31, TaskRecurrence::Monthly->seriesDay(new \DateTimeImmutable('2027-02-28 23:59:59'), $this->seriesDay($uuid)), 'a month-end series from here');
 
-        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-03-15 23:59:59', 'recurrence_day' => 15], $this->otherUserId));
+        self::assertTrue($this->service->update($uuid, ['due_date' => '2027-03-15 23:59:59', 'recurrence_day' => '15'], $this->otherUserId));
         self::assertSame(15, $this->seriesDay($uuid), 'a day given is kept');
     }
 
