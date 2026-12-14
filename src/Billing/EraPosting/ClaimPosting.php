@@ -476,7 +476,7 @@ final class ClaimPosting
                     [$level, $pid, $encounter]
                 );
             }
-            BillingUtilities::clearDenialFlagForEncounter((int) $pid, (int) $encounter);
+            BillingUtilities::clearDenialFlagForEncounter($pid, $encounter);
 
             // Check for secondary insurance.
             if ($primary && (bool) SLEOB::arGetPayerID($pid, $serviceDate, 2)) {
