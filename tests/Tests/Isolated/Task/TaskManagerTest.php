@@ -618,6 +618,27 @@ final class TaskManagerTest extends TestCase
     }
 
     /**
+     * Saving a series from before the day was kept, due on February's last day, without changing
+     * its date (only its priority) keeps it a month-end series: the day stored is the 31st, not the 28th.
+     */
+    #[Test]
+    public function savingAnOlderMonthEndSeriesUnchangedKeepsItOnTheLastDay(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::InProgress, TaskPriority::Routine, new \DateTimeImmutable('2027-02-28 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Monthly,
+        ));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, self::callback(static function (array $fields): bool {
+                self::assertSame(['urgent', '2027-02-28 23:59:59', '31'], [$fields['priority'], $fields['due_date'], $fields['recurrence_day']]);
+                return true;
+            }))
+            ->willReturn(true);
+
+        $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2027-02-28 00:00:00'), TaskRecurrence::Monthly, $this->me, self::everything(), 3);
+    }
+
+    /**
      * A copy takes the day its series is on, worked out from the closed task: a task from before
      * the day was kept, due on January 31, is followed by February 28 stored as the 31st (so March
      * is the 31st again, as it was before); one moved by the API off its stored day takes its new day.
