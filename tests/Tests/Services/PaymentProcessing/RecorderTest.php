@@ -189,16 +189,19 @@ class RecorderTest extends TestCase
         }
 
         $this->assertInstanceOf(SqlQueryException::class, $exception);
-        $this->assertSame(0, (int) QueryUtils::fetchSingleValue(
+        $statement = $exception->getSqlStatement();
+        $this->assertIsString($statement);
+        $this->assertStringStartsWith('INSERT INTO `ar_activity`', $statement);
+        $this->assertContains(QueryUtils::fetchSingleValue(
             'SELECT COUNT(*) FROM ar_session WHERE patient_id = ? AND reference = ?',
             'COUNT(*)',
             [self::PID, self::PAYMENT_REFERENCE],
-        ));
-        $this->assertSame(0, (int) QueryUtils::fetchSingleValue(
+        ), [0, '0']);
+        $this->assertContains(QueryUtils::fetchSingleValue(
             'SELECT COUNT(*) FROM payments WHERE pid = ? AND source = ?',
             'COUNT(*)',
             [self::PID, self::PAYMENT_REFERENCE],
-        ));
+        ), [0, '0']);
         $this->assertSame([4294967295], $this->sequenceNumbersFor(self::ENC));
     }
 

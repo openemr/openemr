@@ -301,7 +301,7 @@ if (!empty($_POST['form_save'])) {
 
                         //--------------------------------------------------------------------------------------------------------------------
 
-                        $resMoneyGot = sqlStatementThrowException(
+                        $resMoneyGot = QueryUtils::sqlStatementThrowException(
                             "SELECT sum(pay_amount) as PatientPay FROM ar_activity where pid =? and " .
                             "encounter = ? and payer_type = 0 and account_code = 'PCP' AND deleted IS NULL",
                             [$form_pid, $enc]
@@ -312,7 +312,7 @@ if (!empty($_POST['form_save'])) {
                         //--------------------------------------------------------------------------------------------------------------------
 
                         //Looping the existing code and modifier
-                        $ResultSearchNew = sqlStatementThrowException(
+                        $ResultSearchNew = QueryUtils::sqlStatementThrowException(
                             "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key WHERE code_types.ct_fee=1 " .
                             "AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
                             [$form_pid, $enc]
@@ -323,7 +323,7 @@ if (!empty($_POST['form_save'])) {
                             $Modifier = $RowSearch['modifier'] ?? '';
                             $Fee = $RowSearch['fee'];
 
-                            $resMoneyGot = sqlStatementThrowException(
+                            $resMoneyGot = QueryUtils::sqlStatementThrowException(
                                 "SELECT sum(pay_amount) as MoneyGot FROM ar_activity where pid = ? AND deleted IS NULL " .
                                 "and code_type=? and code=? and modifier=? and encounter =? and !(payer_type=0 and account_code='PCP')",
                                 [$form_pid, $Codetype, $Code, $Modifier, $enc]
@@ -332,7 +332,7 @@ if (!empty($_POST['form_save'])) {
                             $rowMoneyGot = sqlFetchArray($resMoneyGot);
                             $MoneyGot = $rowMoneyGot['MoneyGot'];
 
-                            $resMoneyAdjusted = sqlStatementThrowException(
+                            $resMoneyAdjusted = QueryUtils::sqlStatementThrowException(
                                 "SELECT sum(adj_amount) as MoneyAdjusted FROM ar_activity where " .
                                 "pid = ? and code_type = ? and code = ? and modifier = ? and encounter = ? AND deleted IS NULL",
                                 [$form_pid, $Codetype, $Code, $Modifier, $enc]
