@@ -312,10 +312,17 @@ These are tracked as follow-ups. What sets off each one is given with it.
 - A save whose database commit fails without an error can report success, though nothing was
   saved. That save is lost. It needs the commit itself to fail, for example the connection dropping
   at that moment. The cause is the transaction helper every OpenEMR save uses, so the
-  fix is in core ([#16257](https://github.com/openemr/openemr/issues/16257)).
+  fix is in core ([#16257](https://github.com/openemr/openemr/issues/16257), which
+  [#16224](https://github.com/openemr/openemr/pull/16224) fixes once it's merged).
 
 The rest don't lose data:
 
+- A result or patient request whose save takes more than one sweep (about five minutes) to commit
+  never gets an automatic task. Each sweep reads again the rows since the sweep before, which
+  covers a save that commits a little late but not one that takes longer. The result or request
+  itself is stored as usual and shows where it always does; only its task is missing. It needs a
+  save held open that long, for example by a long lock wait
+  ([#16259](https://github.com/openemr/openemr/issues/16259)).
 - A module listener with a bug, failing after a save, shows an error although the change was saved.
   It needs a listener that throws a logic error ([#16258](https://github.com/openemr/openemr/issues/16258)).
 - Settings changed while a sweep is running can apply to that sweep one step late. It needs an
