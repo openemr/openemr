@@ -189,7 +189,13 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $readResponse->getStatusCode());
         $resource = json_decode((string) $readResponse->getBody()->getContents(), true);
         $this->assertIsArray($resource);
-        $manifestation = $resource['reaction'][0]['manifestation'][0] ?? null;
+        $reactions = $resource['reaction'] ?? null;
+        $this->assertIsArray($reactions);
+        $reaction = $reactions[0] ?? null;
+        $this->assertIsArray($reaction);
+        $manifestations = $reaction['manifestation'] ?? null;
+        $this->assertIsArray($manifestations);
+        $manifestation = $manifestations[0] ?? null;
         $this->assertIsArray($manifestation);
         $this->assertSame('Itchy rash', $manifestation['text'] ?? null);
     }
@@ -197,7 +203,13 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
     public function testPostWithUnsupportedReactionSeverityReturnsError(): void
     {
         $fixture = $this->fhirFixture;
-        $fixture['reaction'][0]['severity'] = 'severe';
+        $reactions = $fixture['reaction'] ?? null;
+        $this->assertIsArray($reactions);
+        $reaction = $reactions[0] ?? null;
+        $this->assertIsArray($reaction);
+        $reaction['severity'] = 'severe';
+        $reactions[0] = $reaction;
+        $fixture['reaction'] = $reactions;
 
         $response = $this->testClient->post(self::RESOURCE_URL, $fixture);
         $body = (string) $response->getBody()->getContents();

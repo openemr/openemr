@@ -35,8 +35,8 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
             'comments' => 'Test note',
         ]);
 
-        $this->assertInstanceOf(FHIRString::class, $resource->getReaction()[0]->getManifestation()[0]->getText());
-        $this->assertInstanceOf(FHIRMarkdown::class, $resource->getNote()[0]->getText());
+        $this->assertSame(FHIRString::class, get_class($resource->getReaction()[0]->getManifestation()[0]->getText()));
+        $this->assertSame(FHIRMarkdown::class, get_class($resource->getNote()[0]->getText()));
         $json = json_encode($resource, JSON_THROW_ON_ERROR);
         $this->assertStringContainsString('"manifestation":[{"text":"Rash: itchy"}]', $json);
         $this->assertStringContainsString('"note":[{"text":"Test note"}]', $json);
@@ -53,7 +53,7 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
             'reaction_title' => 'Wheal',
         ]);
 
-        $this->assertInstanceOf(FHIRString::class, $resource->getReaction()[0]->getManifestation()[0]->getText());
+        $this->assertSame(FHIRString::class, get_class($resource->getReaction()[0]->getManifestation()[0]->getText()));
         $this->assertSame('Wheal', $resource->getReaction()[0]->getManifestation()[0]->getText()->getValue());
     }
 
@@ -87,7 +87,9 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
 
         $reaction->setSeverity(new FHIRAllergyIntoleranceSeverity(['value' => 'severe']));
         $result = $service->insert($resource);
-        $this->assertArrayHasKey('reaction.severity', $result->getValidationMessages());
+        $messages = $result->getValidationMessages();
+        $this->assertIsArray($messages);
+        $this->assertArrayHasKey('reaction.severity', $messages);
     }
 
     public function testTextReactionLengthIsCheckedInCharacters(): void
@@ -104,11 +106,14 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         $this->assertNull($validate->invoke($service, $valid));
         $result = $validate->invoke($service, $tooLong);
         $this->assertInstanceOf(ProcessingResult::class, $result);
-        $this->assertArrayHasKey('reaction.manifestation.text', $result->getValidationMessages());
-        $this->assertArrayHasKey('reaction.manifestation.text', $service->insert($tooLong)->getValidationMessages());
-        $this->assertArrayHasKey(
-            'reaction.manifestation.text',
-            $service->update('00000000-0000-4000-8000-000000000001', $tooLong)->getValidationMessages()
-        );
+        $messages = $result->getValidationMessages();
+        $this->assertIsArray($messages);
+        $this->assertArrayHasKey('reaction.manifestation.text', $messages);
+        $messages = $service->insert($tooLong)->getValidationMessages();
+        $this->assertIsArray($messages);
+        $this->assertArrayHasKey('reaction.manifestation.text', $messages);
+        $messages = $service->update('00000000-0000-4000-8000-000000000001', $tooLong)->getValidationMessages();
+        $this->assertIsArray($messages);
+        $this->assertArrayHasKey('reaction.manifestation.text', $messages);
     }
 }
