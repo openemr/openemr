@@ -302,6 +302,13 @@ class EDI270Test extends TestCase
             $result = EDI270::requestEligibility(1, 'ST*270~');
             self::assertIsString($result);
             self::assertStringStartsWith('Error:', $result);
+
+            foreach ([null, 'invalid'] as $invalidPartner) {
+                $GLOBALS['X12info'] = $invalidPartner;
+                $result = EDI270::requestEligibility(0, 'ST*270~');
+                self::assertIsString($result);
+                self::assertStringStartsWith('Error:', $result);
+            }
         } finally {
             if ($hadX12Info) {
                 $GLOBALS['X12info'] = $previousX12Info;

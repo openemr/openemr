@@ -783,8 +783,18 @@ HTML;
     public static function requestEligibility($partner = '', $x12_270 = '')
     {
         global $X12info;
-        if (((int)$X12info['id'] !== (int)$partner) && (int)$partner > 0) {
+        $partnerId = is_numeric($partner) ? (int) $partner : 0;
+        $configuredId = is_array($X12info) && is_numeric($X12info['id'] ?? null) ? (int) $X12info['id'] : 0;
+        if ($partnerId > 0 && $configuredId !== $partnerId) {
             $X12info = self::getX12Partner($partner);
+        }
+
+        $errorMessage = "Error:" . xlt(
+            "Unable to contact the eligibility service. Check the X12 partner configuration and try again."
+        );
+        if (!is_array($X12info)) {
+            ServiceContainer::getLogger()->warning('Invalid real-time X12 partner configuration');
+            return $errorMessage;
         }
 
         $payloadId = "3b8c13f5-11e2-43bf-bc47-737cca04f3fe"; // a default fallback
@@ -797,9 +807,6 @@ HTML;
         $boundary = RandomGenUtils::createUniqueToken(12);
 
         $url = $X12info['x12_eligibility_endpoint'] ?? null;
-        $errorMessage = "Error:" . xlt(
-            "Unable to contact the eligibility service. Check the X12 partner configuration and try again."
-        );
         if (
             !is_string($url)
             || filter_var($url, FILTER_VALIDATE_URL) === false
