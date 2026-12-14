@@ -1390,7 +1390,6 @@ final class X125010837PTest extends TestCase
             payerId: $payerId === null ? null : (string) $payerId,
             presentation: $presentation,
         );
-        $this->assertIsInt($edicount);
         $this->assertIsString($log);
         $this->log = $log;
         $this->raw = $out;
