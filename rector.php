@@ -57,6 +57,8 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/templates',
         __DIR__ . '/tests',
+        __DIR__ . '/tools/event-catalog/bin',
+        __DIR__ . '/tools/event-catalog/src',
         __DIR__ . '/tools/release/bin',
         __DIR__ . '/tools/release/src',
         __DIR__ . '/version.php',

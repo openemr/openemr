@@ -21,7 +21,7 @@
 # ============================================================================
 # Alpine Linux version - centralized setting for easy updates
 # Note: This is NOT meant to be used as a build argument (unlike the flex series)
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 FROM alpine:${ALPINE_VERSION} AS base
 
 # PHP version configuration
@@ -154,9 +154,12 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin -
 # MULTI-STAGE BUILD: OpenEMR Source and Dependencies
 # ============================================================================
 # Stage 1: Fetch OpenEMR source code via git clone
-# Use git clone instead of GitHub archive because OpenEMR's .gitattributes
-# marks tests/, phpunit*.xml, and other dev files as export-ignore, which
-# excludes them from archives but not from clones.
+# The clone goes to /openemr-full. The shipped tree, /openemr, is exported
+# from it with `git archive`, which applies the .gitattributes export-ignore
+# rules the same way the release tarball does. So the image carries what the
+# tarball carries, and not tests/, tools/, ci/, .github/, phpunit*.xml or the
+# other dev files. Only the `test` stage below copies those back from
+# /openemr-full, for the in-image PHPUnit runs in CI.
 # Supports branches or tags via OPENEMR_VERSION build argument, and building
 # from a fork or mirror via OPENEMR_GIT (must be clonable without credentials).
 # Examples:
@@ -166,8 +169,11 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin -
 ARG OPENEMR_VERSION=master
 FROM base AS openemr-source
 ARG OPENEMR_GIT=https://github.com/openemr/openemr.git
-RUN git clone "${OPENEMR_GIT}" --branch "${OPENEMR_VERSION}" --depth 1 openemr \
-    && rm -rf openemr/.git
+RUN git clone "${OPENEMR_GIT}" --branch "${OPENEMR_VERSION}" --depth 1 openemr-full \
+    && mkdir openemr \
+    && git -C openemr-full archive HEAD | tar -x -C openemr \
+    && git -C openemr-full rev-parse HEAD > /openemr-source-commit \
+    && rm -rf openemr-full/.git
 
 # Stage 2: Install PHP dependencies (Composer)
 # Separate stage allows Docker to cache this layer independently
@@ -223,6 +229,10 @@ COPY --from=openemr-composer /openemr/composer.lock /tmp/openemr/composer.lock
 COPY --from=openemr-composer /openemr/interface/modules/custom_modules /tmp/openemr/interface/modules/custom_modules
 # Copy built assets
 COPY --from=openemr-assets /openemr/public /tmp/openemr/public
+# The commit the source came from. OPENEMR_VERSION names a branch or tag,
+# which moves; .github/scripts/check-release-image-export-ignore.sh compares
+# the image against this exact commit.
+COPY --from=openemr-source /openemr-source-commit /root/openemr-source-commit
 
 RUN cd /tmp \
     # =========================================================================
@@ -375,6 +385,19 @@ CMD [ "./openemr.sh" ]
 EXPOSE 80 443
 
 # ============================================================================
+# TEST BUILD TARGET
+# ============================================================================
+# The production image plus the test files the shipped tree leaves out, so CI
+# can run PHPUnit inside the container against the same source it ships.
+# Never published: the publish workflows build the last stage, `final`.
+# Build with: docker build --target test -t openemr:test .
+FROM production AS test
+COPY --from=openemr-source --chown=apache:apache /openemr-full/tests /var/www/localhost/htdocs/openemr/tests
+# composer.json's autoload-dev maps OpenEMR\Release\ to tools/release/src.
+COPY --from=openemr-source --chown=apache:apache /openemr-full/tools /var/www/localhost/htdocs/openemr/tools
+COPY --from=openemr-source --chown=apache:apache /openemr-full/phpunit*.xml /var/www/localhost/htdocs/openemr/
+
+# ============================================================================
 # KCOV COVERAGE BUILD TARGET
 # ============================================================================
 # This target extends the base image with kcov code coverage instrumentation
@@ -408,10 +431,9 @@ RUN cd /tmp && \
     make && \
     make install
 
-# Copy the complete OpenEMR installation from production stage
-# This includes all directories and files needed for code coverage, including
-# contrib/util/installScripts that tests may require
-COPY --from=production --chown=apache:apache /var/www/localhost/htdocs/openemr /var/www/localhost/htdocs/openemr
+# Copy the OpenEMR installation from the test stage: the production tree plus
+# tests/, tools/ and the phpunit configs that the coverage run needs
+COPY --from=test --chown=apache:apache /var/www/localhost/htdocs/openemr /var/www/localhost/htdocs/openemr
 
 # Copy additional files needed by openemr.sh
 COPY --from=production /root/devtoolsLibrary.source /root/

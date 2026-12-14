@@ -162,6 +162,14 @@ groups:
     - task_input
     - task_output
 
+  # Flags staff set on a patient (Controlled substance, Flu Vaccine, ...), their history, and
+  # the practice's flag definitions and answers they point at.
+  patient_flags:
+    - patient_flag
+    - patient_flag_history
+    - patient_flag_definition
+    - patient_flag_option
+
   therapy_patient:
     - therapy_groups_participant_attendance
     - therapy_groups_participants

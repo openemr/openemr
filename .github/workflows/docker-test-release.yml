@@ -51,6 +51,7 @@ on:
     - 'version.php'
     - '.github/actions/test-actions-core/action.yml'
     - '.github/workflows/docker-test-core.yml'
+    - '.github/scripts/check-release-image-export-ignore.sh'
   pull_request:
     paths:
     - '.github/workflows/docker-test-release.yml'
@@ -58,6 +59,7 @@ on:
     - 'version.php'
     - '.github/actions/test-actions-core/action.yml'
     - '.github/workflows/docker-test-core.yml'
+    - '.github/scripts/check-release-image-export-ignore.sh'
 
 jobs:
   build:

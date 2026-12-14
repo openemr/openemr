@@ -20,7 +20,7 @@
 
 // Set $sessionAllowWrite to true to prevent session concurrency issues during authorization and app setup related code
 $sessionAllowWrite = true;
-// This page checks the second factor, so auth.inc.php may resume a login held for it
+// This page checks the second factor, so auth.inc.php may start a login here or resume one held for it
 $resumesPendingMfaLogin = true;
 // It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
 $allowedDuringMfaEnrollment = true;
