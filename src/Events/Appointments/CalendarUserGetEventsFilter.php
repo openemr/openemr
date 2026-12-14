@@ -6,7 +6,7 @@
  * engine, events can be removed, rearranged, etc.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
@@ -65,7 +65,6 @@ class CalendarUserGetEventsFilter extends Event
     }
 
     /**
-     * @param array $eventsByDays
      * @return CalendarUserGetEventsFilter
      */
     public function setEventsByDays(array $eventsByDays): CalendarUserGetEventsFilter

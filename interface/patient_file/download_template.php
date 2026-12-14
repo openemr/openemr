@@ -7,7 +7,7 @@
  * substituting relevant patient data into its variables.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ruth Moulton
@@ -18,14 +18,24 @@
 
 /* 3-feb-21 RM - addition of {CurrentDate} and {CurrentTime} */
 require_once('../globals.php');
-require_once($GLOBALS['srcdir'] . '/appointments.inc.php');
-require_once($GLOBALS['srcdir'] . '/options.inc.php');
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcdir . '/appointments.inc.php');
+require_once($srcdir . '/options.inc.php');
 
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+$encounter = $session->get('encounter', 0);
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+if (!AclMain::aclCheckCore('patients', 'docs')) {
+    http_response_code(403);
+    exit;
 }
 
 $nextLocation = 0;      // offset to resume scanning
@@ -36,7 +46,7 @@ $groupCount   = 0;      // 0 if no items in the group yet
 $itemSeparator = '; ';  // separator between group items
 
 // Check if the current location has the specified {string}.
-function keySearch(&$s, $key)
+function keySearch(&$s, $key): bool
 {
     global $keyLocation, $keyLength;
     $keyLength = strlen((string) $key);
@@ -49,7 +59,7 @@ function keySearch(&$s, $key)
 
 // Replace the {string} at the current location with the specified data.
 // Also update the location to resume scanning accordingly.
-function keyReplace(&$s, $data)
+function keyReplace(&$s, $data): string
 {
     global $keyLocation, $keyLength, $nextLocation;
     $nextLocation = $keyLocation + strlen((string) $data);
@@ -86,12 +96,12 @@ function dataFixup($data, $title = '')
 }
 
 // Return a string naming all issues for the specified patient and issue type.
-function getIssues($type)
+function getIssues($type): string
 {
     $tmp = '';
     $lres = sqlStatement("SELECT title, comments FROM lists WHERE " .
     "pid = ? AND type = ? AND enddate IS NULL " .
-    "ORDER BY begdate", [$GLOBALS['pid'], $type]);
+    "ORDER BY begdate", [OEGlobalsBag::getInstance()->get('pid'), $type]);
     while ($lrow = sqlFetchArray($lres)) {
         if ($tmp) {
             $tmp .= '; ';
@@ -178,7 +188,7 @@ function doSubs($s)
             $patientid = $ptrow['pid'];
             $DOS = substr((string) $enrow['date'], 0, 10);
             // Prefer appointment comment if one is present.
-            $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [$patientid]);
+            $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($patientid)]);
             foreach ($evlist as $tmp) {
                 if ($tmp['pc_pid'] == $pid && !empty($tmp['pc_hometext'])) {
                     $cc = $tmp['pc_hometext'];
@@ -350,11 +360,11 @@ if ($encounter) {
 }
 
 $form_filename = $_REQUEST['form_filename'];
-$templatedir   = "$OE_SITE_DIR/documents/doctemplates";
+$templatedir   = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/documents/doctemplates";
 $templatepath  = "$templatedir/" . check_file_dir_name($form_filename);
 
 // Create a temporary file to hold the output.
-$fname = tempnam($GLOBALS['temporary_files_dir'], 'OED');
+$fname = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'OED');
 
 // Get mime type in a way that works with old and new PHP releases.
 $default_mimetype = 'application/octet-stream';
@@ -383,7 +393,6 @@ if ($ext != 'dotx') {
     if (function_exists('finfo_open')) {
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
         $mimetype = finfo_file($finfo, $templatepath);
-        finfo_close($finfo);
     } elseif (function_exists('mime_content_type')) {
         $mimetype = mime_content_type($templatepath);
     }
@@ -393,13 +402,11 @@ if ($ext != 'dotx') {
 $fileData = file_get_contents($templatepath);
 
 // Decrypt file, if applicable.
-$cryptoGen = new CryptoGen();
-if ($cryptoGen->cryptCheckStandard($fileData)) {
-    $fileData = $cryptoGen->decryptStandard($fileData, null, 'database');
-}
+$cryptoGen = ServiceContainer::getCrypto();
+$fileData = $cryptoGen->decryptFromFilesystem($fileData);
 
 // Create a temporary file to hold the template.
-$dname = tempnam($GLOBALS['temporary_files_dir'], 'OED');
+$dname = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'OED');
 file_put_contents($dname, $fileData);
 
 $zipin = new ZipArchive();

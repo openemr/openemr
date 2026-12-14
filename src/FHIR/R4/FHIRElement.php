@@ -77,7 +77,7 @@ class FHIRElement implements \JsonSerializable, \Stringable
     /**
      * @var string
      */
-    public $id = null;
+    public $id;
 
     /**
      * @var string
@@ -180,15 +180,13 @@ class FHIRElement implements \JsonSerializable, \Stringable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Element xmlns="http://hl7.org/fhir"></Element>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Element xmlns="http://hl7.org/fhir"></Element>');
         if (0 < count($this->extension)) {
             foreach ($this->extension as $extension) {
                 $extension->xmlSerialize(true, $sxe->addChild('extension'));

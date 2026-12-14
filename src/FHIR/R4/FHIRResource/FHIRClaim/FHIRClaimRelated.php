@@ -73,19 +73,19 @@ class FHIRClaimRelated extends FHIRBackboneElement implements \JsonSerializable
      * Reference to a related claim.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $claim = null;
+    public $claim;
 
     /**
      * A code to convey how the claims are related.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * An alternate organizational reference to the case or file to which this particular claim pertains.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var string
@@ -208,15 +208,13 @@ class FHIRClaimRelated extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimRelated xmlns="http://hl7.org/fhir"></ClaimRelated>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimRelated xmlns="http://hl7.org/fhir"></ClaimRelated>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->claim)) {
             $this->claim->xmlSerialize(true, $sxe->addChild('claim'));

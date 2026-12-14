@@ -21,18 +21,20 @@
  * @license http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
  * @author  Sharon Cohen <sharonco@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  */
 
-require_once($GLOBALS['srcdir'] . "/validation/LBF_Validation.php");
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/LBF_Validation.php");
 
 /*LBF form take the valude from the global $GLOBALS['new_validate'];*/
 /*Other pages depend if the page in the lists options (page validation)is active and exists)*/
 if ($use_validate_js) {
     ?>
-    <script src="<?php echo $GLOBALS['assets_static_relative'] ?>/moment/moment.js"></script>
-    <script src="<?php echo $GLOBALS['rootdir'] ?>/../library/js/vendors/validate/validate_modified.js"></script>
-    <script src="<?php echo $GLOBALS['rootdir'] ?>/../library/js/vendors/validate/validate_extend.js"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() ?>/moment/moment.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() ?>/../library/js/vendors/validate/validate_modified.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() ?>/../library/js/vendors/validate/validate_extend.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
     <style type="text/css">
     .error-message {
@@ -59,7 +61,7 @@ if ($use_validate_js) {
     /*e: event*/
     /*form id: used to get the validation rules*/?>
 
-    var g_date_format='<?php echo $GLOBALS["date_display_format"];?>';
+    var g_date_format='<?php echo OEGlobalsBag::getInstance()->get("date_display_format");?>';
 
 function submitme(new_validate,e,form_id, constraints) {
 
@@ -74,7 +76,7 @@ function submitme(new_validate,e,form_id, constraints) {
                 somethingChanged = false;
                 f.submit();
             } else { //If there was an error prevent the form submit in order to display them
-                e.preventDefault();
+                if (e && typeof e.preventDefault === 'function') { e.preventDefault(); }
             }
         } else { //If the new validation library is used :
 
@@ -123,7 +125,7 @@ function submitme(new_validate,e,form_id, constraints) {
                         if(constraints[new_key].presence && (elements[key].length == 0 || elements[key][0] == null )) {
 
                             appendError(element, new_key);
-                            e.preventDefault();
+                            if (e && typeof e.preventDefault === 'function') { e.preventDefault(); }
                             valid = false;
                         }
                     }

@@ -21,7 +21,9 @@
  * @package OpenEMR
  * @license https://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
  * @author  Rod Roark <rod@sunsetsystems.com>
- * @link    http://www.open-emr.org
+ * @author  Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @link    https://www.open-emr.org
  */
 
 require_once(__DIR__ . "/../interface/globals.php");
@@ -29,12 +31,14 @@ require_once(__DIR__ . "/../custom/code_types.inc.php");
 require_once(__DIR__ . "/../interface/drugs/drugs.inc.php");
 require_once(__DIR__ . "/options.inc.php");
 require_once(__DIR__ . "/appointment_status.inc.php");
-require_once(__DIR__ . "/forms.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\FeeSheetBillingLine;
+use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
 
 // For logging checksums set this to true.
@@ -60,13 +64,7 @@ class FeeSheet
     public $payer_id;
 
   // Possible units of measure for NDC drug quantities.
-    public $ndc_uom_choices = [
-    'ML' => 'ML',
-    'GR' => 'Grams',
-    'ME' => 'Milligrams',
-    'F2' => 'I.U.',
-    'UN' => 'Units'
-    ];
+    public $ndc_uom_choices = HcpcsDrugDefaults::NDC_UOM_CHOICES;
 
   // Set by checkRelatedForContraception():
     public $line_contra_code     = '';
@@ -93,25 +91,25 @@ class FeeSheet
 
     public $ALLOW_COPAYS = false;
 
-    function __construct($pid = 0, $encounter = 0)
+    public function __construct($pid = 0, $encounter = 0)
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if (empty($pid)) {
-            $pid = $GLOBALS['pid'];
+            $pid = OEGlobalsBag::getInstance()->get('pid');
         }
 
         if (empty($encounter)) {
-            $encounter = $GLOBALS['encounter'];
+            $encounter = OEGlobalsBag::getInstance()->get('encounter');
         }
 
         $this->pid = $pid;
         $this->encounter = $encounter;
         // get provider field for pid's primary insurance from insurance_data to be added to billing row table as payer_id
         $primary_insurance = getInsuranceData($this->pid);
-        $this->payer_id = $primary_insurance['provider'];
+        $this->payer_id = $primary_insurance['provider'] ?? null;
 
         // IPPF doesn't want any payments to be made or displayed in the Fee Sheet.
-        $this->ALLOW_COPAYS = empty($GLOBALS['ippf_specific']);
+        $this->ALLOW_COPAYS = empty(OEGlobalsBag::getInstance()->get('ippf_specific'));
 
         // Get the user's default warehouse and an indicator if there's a choice of warehouses.
         $wrow = sqlQuery("SELECT count(*) AS count FROM list_options WHERE list_id = 'warehouse' AND activity = 1");
@@ -138,7 +136,7 @@ class FeeSheet
         $this->supervisor_id = $visit_row['supervisor_id'];
         // This flag is specific to IPPF validation at form submit time.  It indicates
         // that most contraceptive services and products should match up on the fee sheet.
-        $this->match_services_to_products = $GLOBALS['ippf_specific'] &&
+        $this->match_services_to_products = OEGlobalsBag::getInstance()->get('ippf_specific') &&
           !empty($visit_row['extra_validation']);
 
         // Get some information about the patient.
@@ -183,9 +181,9 @@ class FeeSheet
   // Gets the provider from the encounter, logged-in user or patient demographics.
   // Adapted from work by Terry Hill.
   //
-    public function findProvider()
+    public function findProvider(): int
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
         $find_provider = sqlQuery(
             "SELECT provider_id FROM form_encounter " .
@@ -211,7 +209,7 @@ class FeeSheet
 
     // Close the designated visit, making sure it has no charges.
     //
-    public static function closeVisit($pid, $encounter)
+    public static function closeVisit($pid, $encounter): string
     {
         $tmp1 = sqlQuery(
             "SELECT SUM(ABS(fee)) AS sum FROM drug_sales WHERE " .
@@ -247,7 +245,7 @@ class FeeSheet
                 [$pid, $encounter]
             );
             if (empty($tmprow['invoice_refno'])) { // not empty means there was a previous checkout
-                $refno = updateInvoiceRefNumber();
+                $refno = BillingUtilities::updateInvoiceRefNumber();
                 if ($refno) { // means user has an invoice refno pool
                     sqlStatement(
                         "UPDATE form_encounter SET invoice_refno = ? WHERE pid = ? AND encounter = ?",
@@ -290,7 +288,7 @@ class FeeSheet
   //
     public function logFSMessage($action, $newvalue = '', $logarr = null)
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $user_notes = $this->encounter;
         if (is_array($logarr)) {
             array_unshift($logarr, $newvalue);
@@ -312,9 +310,9 @@ class FeeSheet
 
   // Compute a current checksum of this encounter's Fee Sheet data from the database.
   //
-    public function visitChecksum($saved = false)
+    public function visitChecksum($saved = false): int
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $rowb = sqlQuery(
             "SELECT BIT_XOR(CRC32(CONCAT_WS(',', " .
             "id, code, modifier, units, fee, authorized, provider_id, ndc_info, justify, billed" .
@@ -404,7 +402,7 @@ class FeeSheet
     //
     public function insert_lbf_item($field_id, $field_value)
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         sqlInsert(
             "INSERT INTO shared_attributes (pid, encounter, last_update, user_id, field_id, field_value) " .
             "VALUES (?, ?, 'NOW()', ?, ?, ?)",
@@ -454,14 +452,15 @@ class FeeSheet
         $justify     = $args['justify'] ?? '';
         $notecodes   = $args['notecodes'] ?? '';
         $fee         = isset($args['fee']) ? (0 + $args['fee']) : 0;
+        $fee_is_unit_price = false;
         // Price level should be unset only if adding a new line item.
         $pricelevel  = $args['pricelevel'] ?? $this->patient_pricelevel;
         $del         = !empty($args['del']);
 
         // If using line item billing and user wishes to default to a selected provider, then do so.
-        if (!empty($GLOBALS['default_fee_sheet_line_item_provider']) && !empty($GLOBALS['support_fee_sheet_line_item_provider'])) {
+        if (OEGlobalsBag::getInstance()->getBoolean('default_fee_sheet_line_item_provider') && OEGlobalsBag::getInstance()->getBoolean('support_fee_sheet_line_item_provider')) {
             if ($provider_id == 0) {
-                $provider_id = (int) $this->findProvider();
+                $provider_id = $this->findProvider();
             }
         }
 
@@ -498,6 +497,7 @@ class FeeSheet
 
             if (!isset($args['fee'])) {
                 // Fees come from the prices table now.
+                $fee_is_unit_price = true;
                 $query = "SELECT pr_price, lo.option_id AS pr_level, lo.notes FROM list_options lo " .
                     " LEFT OUTER JOIN prices p ON lo.option_id=p.pr_level AND pr_id = ? AND pr_selector = '' " .
                     " WHERE lo.list_id='pricelevel' " .
@@ -522,7 +522,7 @@ class FeeSheet
                     $fee = $prrow['pr_price'];
 
                     // if percent-based pricing is enabled...
-                    if ($GLOBALS['enable_percent_pricing']) {
+                    if (OEGlobalsBag::getInstance()->getBoolean('enable_percent_pricing')) {
                         // if this price level is a percentage, calculate price from default price
                         if (!empty($prrow['notes']) && strpos((string) $prrow['notes'], '%') > -1 && !empty($prdefault)) {
                             $percent = intval(str_replace('%', '', $prrow['notes']));
@@ -538,6 +538,10 @@ class FeeSheet
         if (!$units) {
             $units = 1;
         }
+        // The prices table holds a unit price; a line's fee is the total for its units.
+        if ($fee_is_unit_price && is_numeric($fee)) {
+            $fee *= $units;
+        }
         $fee = sprintf('%01.2f', $fee);
 
         $li['hidden']['code_type'] = $codetype;
@@ -551,7 +555,7 @@ class FeeSheet
         // This logic is only used for family planning clinics, and then only when
         // the option is chosen to use or auto-generate Contraception forms.
         // It adds contraceptive method and effectiveness to relevant lines.
-        if ($GLOBALS['ippf_specific'] && $GLOBALS['gbl_new_acceptor_policy'] && $codetype == 'MA') {
+        if (OEGlobalsBag::getInstance()->get('ippf_specific') && OEGlobalsBag::getInstance()->get('gbl_new_acceptor_policy') && $codetype == 'MA') {
             $codesrow = sqlQuery(
                 "SELECT related_code, cyp_factor FROM codes WHERE " .
                 "code_type = ? AND code = ? ORDER BY active DESC, id LIMIT 1",
@@ -571,7 +575,7 @@ class FeeSheet
         }
 
         if ($codetype == 'COPAY') {
-            $li['codetype'] = xl($codetype);
+            $li['codetype'] = xl('COPAY');
             if ($ndc_info) {
                 $li['codetype'] .= " ($ndc_info)";
             }
@@ -705,7 +709,7 @@ class FeeSheet
                 $fee = $prrow['pr_price'];
 
                 // if percent-based pricing is enabled...
-                if ($GLOBALS['enable_percent_pricing']) {
+                if (OEGlobalsBag::getInstance()->getBoolean('enable_percent_pricing')) {
                     // if this price level is a percentage, calculate price from default price
                     if (!empty($prrow['notes']) && strpos((string) $prrow['notes'], '%') > -1 && !empty($prdefault)) {
                         $percent = intval(str_replace('%', '', $prrow['notes']));
@@ -737,7 +741,7 @@ class FeeSheet
         // This logic is only used for family planning clinics, and then only when
         // the option is chosen to use or auto-generate Contraception forms.
         // It adds contraceptive method and effectiveness to relevant lines.
-        if ($GLOBALS['ippf_specific'] && $GLOBALS['gbl_new_acceptor_policy']) {
+        if (OEGlobalsBag::getInstance()->get('ippf_specific') && OEGlobalsBag::getInstance()->get('gbl_new_acceptor_policy')) {
             $this->checkRelatedForContraception($drow['related_code']);
             if ($this->line_contra_code) {
                 $li['hidden']['method'  ] = $this->line_contra_code;
@@ -824,7 +828,7 @@ class FeeSheet
   // Returns an error message if any product items cannot be filled.
   // You must call this before save().
   //
-    public function checkInventory(&$prod)
+    public function checkInventory(&$prod): string
     {
         $alertmsg = '';
         $insufficient = 0;
@@ -927,7 +931,7 @@ class FeeSheet
         $default_warehouse = null,
         $mark_as_closed = false
     ) {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         global $code_types;
 
         if (isset($main_provid) && $main_supid == $main_provid) {
@@ -1035,13 +1039,13 @@ class FeeSheet
                 }
 
                         # Code to create justification for all codes based on first justification
-                if ($GLOBALS['replicate_justification'] == '1') {
+                if (OEGlobalsBag::getInstance()->getBoolean('replicate_justification')) {
                     if ($justify != '') {
                          $autojustify = $justify;
                     }
                 }
 
-                if (($GLOBALS['replicate_justification'] == '1') && ($justify == '') && check_is_code_type_justify($code_type)) {
+                if ((OEGlobalsBag::getInstance()->getBoolean('replicate_justification')) && ($justify == '') && check_is_code_type_justify($code_type)) {
                     $justify =  $autojustify;
                 }
 
@@ -1061,10 +1065,7 @@ class FeeSheet
                 if ($id) {
                     // Get existing values from database.
                     $logarr = null;
-                    $tmp = sqlQuery(
-                        "SELECT * FROM billing WHERE id = ? AND billed = 0 AND activity = 1",
-                        [$id]
-                    );
+                    $tmp = (new FeeSheetBillingLine())->editable($id, $this->pid, $this->encounter);
                     if (!empty($tmp)) {
                         $logarr = [
                             $tmp['code_type'],
@@ -1078,10 +1079,10 @@ class FeeSheet
                         ];
                     }
                     //
-                    if ($del) {
+                    if ($del && $tmp !== null) {
                         $this->logFSMessage(xl('Item deleted'), '', $logarr);
                         BillingUtilities::deleteBilling($id);
-                    } else {
+                    } elseif (!$del) {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
                             if (isset($iter['units'    ])) {
@@ -1217,13 +1218,14 @@ class FeeSheet
                 // If the item is already in the database...
                 if ($sale_id) {
                     // Get existing values from database.
+                    // Verify the sale belongs to this patient/encounter to prevent IDOR
                     $tmprow = sqlQuery(
                         "SELECT ds.prescription_id, ds.quantity, ds.inventory_id, ds.fee, " .
                         "ds.sale_date, ds.drug_id, ds.selector, ds.pricelevel, di.warehouse_id " .
                         "FROM drug_sales AS ds " .
                         "LEFT JOIN drug_inventory AS di ON di.inventory_id = ds.inventory_id " .
-                        "WHERE ds.sale_id = ?",
-                        [$sale_id]
+                        "WHERE ds.sale_id = ? AND ds.pid = ? AND ds.encounter = ?",
+                        [$sale_id, $this->pid, $this->encounter]
                     );
                     $rxid = (int) $tmprow['prescription_id'];
                     $logarr = null;
@@ -1244,7 +1246,10 @@ class FeeSheet
                         if (!empty($tmprow)) {
                             // Delete this sale and reverse its inventory update.
                             $this->logFSMessage(xl('Item deleted'), '', $logarr);
-                            sqlStatement("DELETE FROM drug_sales WHERE sale_id = ?", [$sale_id]);
+                            sqlStatement(
+                                "DELETE FROM drug_sales WHERE sale_id = ? AND pid = ? AND encounter = ?",
+                                [$sale_id, $this->pid, $this->encounter]
+                            );
                             if (!empty($tmprow['inventory_id'])) {
                                 sqlStatement(
                                     "UPDATE drug_inventory SET on_hand = on_hand + ? WHERE inventory_id = ?",
@@ -1287,8 +1292,8 @@ class FeeSheet
                                     }
 
                                                   sqlStatement(
-                                                      "UPDATE drug_sales SET `$key` = ? WHERE sale_id = ?",
-                                                      [$value, $sale_id]
+                                                      "UPDATE drug_sales SET `$key` = ? WHERE sale_id = ? AND pid = ? AND encounter = ?",
+                                                      [$value, $sale_id, $this->pid, $this->encounter]
                                                   );
                                     if ($key == 'quantity' && $tmprow['inventory_id']) {
                                         sqlStatement(
@@ -1303,7 +1308,10 @@ class FeeSheet
                                 // Changing warehouse.  Requires deleting and re-adding the sale.
                                 // Not setting $somechange because this alone does not affect a prescription.
                                 $this->logFSMessage(xl('Warehouse changed'), $warehouse_id, $logarr);
-                                sqlStatement("DELETE FROM drug_sales WHERE sale_id = ?", [$sale_id]);
+                                sqlStatement(
+                                    "DELETE FROM drug_sales WHERE sale_id = ? AND pid = ? AND encounter = ?",
+                                    [$sale_id, $this->pid, $this->encounter]
+                                );
                                 sqlStatement(
                                     "UPDATE drug_inventory SET on_hand = on_hand + ? WHERE inventory_id = ?",
                                     [$inv_units, $tmprow['inventory_id']]
@@ -1328,8 +1336,11 @@ class FeeSheet
                         }
 
                           // Delete Rx if $rxid and flag not set.
-                        if ($GLOBALS['gbl_auto_create_rx'] && $rxid && empty($iter['rx'])) {
-                            sqlStatement("UPDATE drug_sales SET prescription_id = 0 WHERE sale_id = ?", [$sale_id]);
+                        if (OEGlobalsBag::getInstance()->get('gbl_auto_create_rx') && $rxid && empty($iter['rx'])) {
+                            sqlStatement(
+                                "UPDATE drug_sales SET prescription_id = 0 WHERE sale_id = ? AND pid = ? AND encounter = ?",
+                                [$sale_id, $this->pid, $this->encounter]
+                            );
                             sqlStatement("DELETE FROM prescriptions WHERE id = ?", [$rxid]);
                         }
                     }
@@ -1392,7 +1403,8 @@ class FeeSheet
                             $rxobj->set_dosage($drow['dosage']);
                             $rxobj->set_form($drow['form']);
                             $rxobj->set_refills($drow['refills']);
-                            $rxobj->set_size($drow['size']);
+                            $drugSize = $drow['size'];
+                            $rxobj->set_size(is_string($drugSize) ? $drugSize : null);
                             $rxobj->set_route($drow['route']);
                             $rxobj->set_interval($drow['period']);
                             $rxobj->set_substitute($drow['substitute']);
@@ -1415,8 +1427,9 @@ class FeeSheet
         // Set default and/or supervising provider for the encounter.
         if (isset($main_provid) && $main_provid != $this->provider_id) {
             $this->logFSMessage(xl('Default provider changed'));
+            // The taxonomy of the visit was chosen for the previous provider: clear it (empty = the new provider's primary).
             sqlStatement(
-                "UPDATE form_encounter SET provider_id = ? WHERE pid = ? AND encounter = ?",
+                "UPDATE form_encounter SET provider_id = ?, provider_taxonomy = '' WHERE pid = ? AND encounter = ?",
                 [$main_provid, $this->pid, $this->encounter]
             );
             $this->provider_id = $main_provid;
@@ -1444,7 +1457,7 @@ class FeeSheet
     // and in that case the return value is a LBFcontra form_id or -1 if none.
     // -1 could be returned if a non-LBFcontra form type recorded data that needs fixing.
     //
-    public function doContraceptionForm($ippfconmeth = null, $newmauser = null, $main_provid = 0)
+    public function doContraceptionForm($ippfconmeth = null, $newmauser = null, $main_provid = 0): int
     {
         if (!empty($ippfconmeth)) {
             /**********************************************************
@@ -1499,7 +1512,7 @@ class FeeSheet
                         "DELETE FROM lbf_data WHERE form_id = ? AND field_id = ''",
                         [$newid]
                     );
-                    addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, $GLOBALS['userauthorized']);
+                    addForm($this->encounter, 'Contraception Summary', $newid, 'LBFcontra', $this->pid, OEGlobalsBag::getInstance()->get('userauthorized'));
                     // Now add the needed visit fields.
                     $this->insert_lbf_item('cgen_newmauser', $newmauser);
                     $this->insert_lbf_item('cgen_MethAdopt', "IPPFCM:$ippfconmeth");
@@ -1598,8 +1611,8 @@ class FeeSheet
 
     // Determine if the current user is allowed to see prices.
     //
-    public function pricesAuthorized()
+    public function pricesAuthorized(): bool
     {
-        return AclMain::aclCheckCore('acct', 'disc') || acl_check('acct', 'bill');
+        return AclMain::aclCheckCore('acct', 'disc') || AclMain::aclCheckCore('acct', 'bill');
     }
 }

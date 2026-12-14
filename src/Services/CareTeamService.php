@@ -4,7 +4,7 @@
  * CareTeamService
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
@@ -16,6 +16,7 @@
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
@@ -55,7 +56,7 @@ class CareTeamService extends BaseService
         return ['uuid', 'puuid'];
     }
 
-    public function search($search, $isAndCondition = true): \OpenEMR\Validators\ProcessingResult
+    public function search(array $search, $isAndCondition = true): \OpenEMR\Validators\ProcessingResult
     {
         $processingResult = new ProcessingResult();
         // Build the base query for care teams
@@ -122,12 +123,12 @@ class CareTeamService extends BaseService
     /**
      * Returns a list of careTeams matching optional search criteria.
      *
-     * @param  $search         search array parameters
+     * @param array<string, ISearchField|string> $search search array parameters
      * @param  $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @param  $puuidBind      - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data payload.
      */
-    public function getAll($search = [], $isAndCondition = true, $puuidBind = null)
+    public function getAll(array $search = [], $isAndCondition = true, $puuidBind = null)
     {
         if (!empty($puuidBind)) {
             $isValidPatient = BaseValidator::validateId(
@@ -144,7 +145,7 @@ class CareTeamService extends BaseService
         $newSearch = [];
         foreach ($search as $key => $value) {
             if (!$value instanceof ISearchField) {
-                $newSearch[] = new StringSearchField($key, [$value], SearchModifier::EXACT);
+                $newSearch[$key] = new StringSearchField($key, [$value], SearchModifier::EXACT);
             } else {
                 $newSearch[$key] = $value;
             }
@@ -196,9 +197,7 @@ class CareTeamService extends BaseService
             }
             // Group by care team id
             $careTeamId = $row['care_team_id'] ?? null;
-            if (!isset($providers[$careTeamId])) {
-                $providers[$careTeamId] = [];
-            }
+            $providers[$careTeamId] ??= [];
 
             $providers[$careTeamId][] = [
                 'provider_uuid' => UuidRegistry::uuidToString($row['provider_uuid']),
@@ -236,9 +235,7 @@ class CareTeamService extends BaseService
         $result = QueryUtils::sqlStatementThrowException($sql, $careTeamIds);
         while ($row = QueryUtils::fetchArrayFromResultSet($result)) {
             $careTeamId = $row['care_team_id'];
-            if (!isset($facilities[$careTeamId])) {
-                $facilities[$careTeamId] = [];
-            }
+            $facilities[$careTeamId] ??= [];
 
             $facilities[$careTeamId][] = [
                 'uuid' => UuidRegistry::uuidToString($row['uuid']),
@@ -289,9 +286,7 @@ class CareTeamService extends BaseService
         $result = QueryUtils::sqlStatementThrowException($sql, $careTeamIds);
         while ($row = QueryUtils::fetchArrayFromResultSet($result)) {
             $careTeamId = $row['care_team_id'] ?? null;
-            if (!isset($contacts[$careTeamId])) {
-                $contacts[$careTeamId] = [];
-            }
+            $contacts[$careTeamId] ??= [];
 
             $contacts[$careTeamId][] = [
                 'uuid' => UuidRegistry::uuidToString($row['uuid']),
@@ -371,73 +366,90 @@ class CareTeamService extends BaseService
         return ($result['count'] ?? 0) > 0;
     }
 
-    public function saveCareTeam($pid, ?int $teamId, string $teamName, array $team, string $status = 'active'): void
+    public function saveCareTeam($pid, ?int $teamId, string $teamName, array $team, string $status = 'active'): int
     {
         // Create UUIDs for the table if not already present
         UuidRegistry::createMissingUuidsForTables([self::CARE_TEAM_TABLE]);
 
-        // Create or update main care team record
-        $careTeamId = $this->createOrUpdateCareTeam($pid, $teamId, $teamName, $status);
-
-        // Get existing members keyed by user_id for comparison
-        $existingMembers = $this->getExistingCareTeamMembers($careTeamId);
-        $existingMembersByUserId = [];
-        $existingMembersByContactId = [];
-        // AI-generated indexing logic - Start
-        foreach ($existingMembers as $index => $member) {
-            if (!empty($member['user_id'])) {
-                $existingMembersByUserId[intval($member['user_id'])] = $index;
-            } elseif (!empty($member['contact_id'])) {
-                $existingMembersByContactId[intval($member['contact_id'])] = $index;
+        // The team row and the member reconciliation below are one unit of work: the row is
+        // written first, then members are inserted, updated and deactivated. Without a
+        // transaction a failure partway through leaves the caller an error alongside a
+        // half-reconciled team -- on a FHIR PUT that can mean members already deactivated
+        // against a team whose replacements never landed.
+        //
+        // createMissingUuidsForTables() stays outside it: that backfill runs its own
+        // start/commit cycle (and commits again mid-loop), so enclosing it would end this
+        // transaction early rather than nest inside it.
+        return QueryUtils::inTransaction(function () use ($pid, $teamId, $teamName, $team, $status): int {
+            // Create or update main care team record
+            $careTeamIdRaw = $this->createOrUpdateCareTeam($pid, $teamId, $teamName, $status);
+            if (!is_numeric($careTeamIdRaw)) {
+                throw new \RuntimeException('care_teams row id could not be resolved after save');
             }
-        }
-        // AI-generated indexing logic - End
-        // AI-generated member processing logic - Start
-        // Process submitted members
-        foreach ($team as $entry) {
-            // Ensure user_id takes precedence over contact_id
-            if (!empty($entry['user_id']) && !empty($entry['contact_id'])) {
-                $entry['contact_id'] = null; // Clear contact_id if user_id exists
-            }
+            $careTeamId = (int) $careTeamIdRaw;
 
-            $userId = intval($entry['user_id'] ?? 0);
-            $contactId = intval($entry['contact_id'] ?? 0);
-
-            if (!$userId && !$contactId) {
-                continue; // Skip if neither is set
-            }
-
-            if ($userId !== 0) {
-                // Handle user member
-                $index = $existingMembersByUserId[$userId] ?? -1;
-                if (isset($existingMembers[$index])) {
-                    // Update existing member
-                    $this->updateCareTeamMember($existingMembers[$index]['id'], $entry);
-                    unset($existingMembers[$index]);
-                } else {
-                    // Insert new member
-                    $this->insertCareTeamMember($careTeamId, $entry);
-                }
-            } elseif ($contactId !== 0) {
-                // Handle contact member
-                // Find existing member by contact_id
-                $index = $existingMembersByContactId[$contactId] ?? -1;
-                if (isset($existingMembers[$index])) {
-                    // Update existing contact member
-                    $this->updateCareTeamMember($existingMembers[$index]['id'], $entry);
-                    unset($existingMembers[$index]);
-                } else {
-                    // Insert new contact member
-                    $this->insertCareTeamMember($careTeamId, $entry);
+            // Get existing members keyed by user_id for comparison
+            $existingMembers = $this->getExistingCareTeamMembers($careTeamId);
+            $existingMembersByUserId = [];
+            $existingMembersByContactId = [];
+            // AI-generated indexing logic - Start
+            foreach ($existingMembers as $index => $member) {
+                if (!empty($member['user_id'])) {
+                    $existingMembersByUserId[intval($member['user_id'])] = $index;
+                } elseif (!empty($member['contact_id'])) {
+                    $existingMembersByContactId[intval($member['contact_id'])] = $index;
                 }
             }
-        }
-        // AI-generated member processing logic - End
+            // AI-generated indexing logic - End
+            // AI-generated member processing logic - Start
+            // Process submitted members
+            foreach ($team as $entry) {
+                // Ensure user_id takes precedence over contact_id
+                if (!empty($entry['user_id']) && !empty($entry['contact_id'])) {
+                    $entry['contact_id'] = null; // Clear contact_id if user_id exists
+                }
 
-        // Mark removed members as inactive
-        foreach ($existingMembers as $member) {
-            $this->markMemberAsInactive($member['id']);
-        }
+                $userId = intval($entry['user_id'] ?? 0);
+                $contactId = intval($entry['contact_id'] ?? 0);
+
+                if (!$userId && !$contactId) {
+                    continue; // Skip if neither is set
+                }
+
+                if ($userId !== 0) {
+                    // Handle user member
+                    $index = $existingMembersByUserId[$userId] ?? -1;
+                    if (isset($existingMembers[$index])) {
+                        // Update existing member
+                        $this->updateCareTeamMember($existingMembers[$index]['id'], $entry);
+                        unset($existingMembers[$index]);
+                    } else {
+                        // Insert new member
+                        $this->insertCareTeamMember($careTeamId, $entry);
+                    }
+                } elseif ($contactId !== 0) {
+                    // Handle contact member
+                    // Find existing member by contact_id
+                    $index = $existingMembersByContactId[$contactId] ?? -1;
+                    if (isset($existingMembers[$index])) {
+                        // Update existing contact member
+                        $this->updateCareTeamMember($existingMembers[$index]['id'], $entry);
+                        unset($existingMembers[$index]);
+                    } else {
+                        // Insert new contact member
+                        $this->insertCareTeamMember($careTeamId, $entry);
+                    }
+                }
+            }
+            // AI-generated member processing logic - End
+
+            // Mark removed members as inactive
+            foreach ($existingMembers as $member) {
+                $this->markMemberAsInactive($member['id']);
+            }
+
+            return $careTeamId;
+        });
     }
 
     /**
@@ -445,7 +457,8 @@ class CareTeamService extends BaseService
      */
     private function createOrUpdateCareTeam($pid, ?int $teamId, string $teamName, string $status = 'active')
     {
-        $createdBy = $_SESSION['authUserID'] ?? null;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $createdBy = $session->get('authUserID');
 
         // Check if care team already exists for this patient
         $existingTeamId = null;
@@ -480,8 +493,9 @@ class CareTeamService extends BaseService
      */
     private function insertCareTeamMember($careTeamId, array $memberData): void
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // AI-generated method modification - Start
-        $createdBy = $_SESSION['authUserID'] ?? null;
+        $createdBy = $session->get('authUserID');
         $userId = intval($memberData['user_id'] ?? 0) ?: null;
         $contactId = intval($memberData['contact_id'] ?? 0) ?: null;
         $role = trim($memberData['role'] ?? '');
@@ -504,8 +518,9 @@ class CareTeamService extends BaseService
      */
     private function updateCareTeamMember($memberId, array $memberData): void
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // AI-generated method modification - Start
-        $updatedBy = $_SESSION['authUserID'] ?? null;
+        $updatedBy = $session->get('authUserID');
         $userId = intval($memberData['user_id'] ?? 0) ?: null;
         $contactId = intval($memberData['contact_id'] ?? 0) ?: null;
         $role = trim($memberData['role'] ?? '');
@@ -529,7 +544,8 @@ class CareTeamService extends BaseService
      */
     private function markMemberAsInactive($memberId): void
     {
-        $updatedBy = $_SESSION['authUserID'] ?? null;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $updatedBy = $session->get('authUserID');
 
         QueryUtils::sqlStatementThrowException(
             "UPDATE " . self::CARE_TEAM_MEMBER_TABLE . "
@@ -567,7 +583,7 @@ class CareTeamService extends BaseService
             WHERE foreign_table_name = 'person'
          ) person_contact ON ctm.contact_id = person_contact.contact_record_id
          LEFT JOIN person p ON person_contact.person_record_id = p.id
-         LEFT JOIN contact_relation cr ON cr.target_id = p.id AND target_table='person' AND cr.active = 1
+         LEFT JOIN contact_relation cr ON cr.target_id = p.id AND cr.target_table='person' AND cr.active = 1
          LEFT JOIN contact patient_contact ON cr.contact_id = patient_contact.id AND patient_contact.foreign_table_name = 'patient_data' AND patient_contact.foreign_id = ct.pid
          LEFT JOIN facility f ON ctm.facility_id = f.id
          LEFT JOIN list_options lo1 ON lo1.option_id = ctm.role AND lo1.list_id = 'care_team_roles'
@@ -584,15 +600,13 @@ class CareTeamService extends BaseService
             $teamName = $member['team_name'] ?? 'default';
             $teamId = $member['team_id'];
 
-            if (!isset($careTeams[$teamId])) {
-                $careTeams[$teamId] = [
-                    'team_id' => $teamId,
-                    'team_name' => $teamName,
-                    'team_status' => $member['team_status'],
-                    'members' => [],
-                    'member_count' => 0
-                ];
-            }
+            $careTeams[$teamId] ??= [
+                'team_id' => $teamId,
+                'team_name' => $teamName,
+                'team_status' => $member['team_status'],
+                'members' => [],
+                'member_count' => 0
+            ];
 
             // Determine member type and build appropriate data
             $memberType = 'user'; // default

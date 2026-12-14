@@ -1,76 +1,96 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Eric Stern <erics@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Http;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\Predis\SentinelUtil;
+use OpenEMR\Common\Session\SessionConfiguration;
 use OpenEMR\Common\Session\SessionConfigurationBuilder;
 use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Common\Session\Storage\Handler\StoreFailureStrictSessionHandler;
+use OpenEMR\Common\Session\Storage\ReadAndCloseNativeSessionStorage;
+use OpenEMR\Common\Session\WriteThroughSession;
+use OpenEMR\Common\System\EnvironmentVariable;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
-use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionFactoryInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
-use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorageFactory;
-use Symfony\Component\HttpFoundation\Session\Storage\PhpBridgeSessionStorageFactory;
+use Symfony\Component\HttpFoundation\Session\Storage\SessionStorageInterface;
 
 class HttpSessionFactory implements SessionFactoryInterface
 {
-    use SystemLoggerAwareTrait;
-
     public const SESSION_TYPE_OAUTH = 'oauth';
     public const SESSION_TYPE_API = 'api';
 
     public const SESSION_TYPE_CORE = 'core';
+    public const SESSION_TYPE_PORTAL = 'portal';
     public const DEFAULT_SESSION_TYPE = self::SESSION_TYPE_OAUTH;
 
     /**
      * @var string The type of session to create.
      */
-    private string $sessionType;
+    private readonly string $sessionType;
 
-    private bool $useBridge = false;
+    private ?SessionStorageInterface $lastCreatedStorage = null;
 
-    public function __construct(private HttpRestRequest $request, private string $web_root = "", $sessionType = self::DEFAULT_SESSION_TYPE, private bool $readOnly = false)
-    {
-        if (!in_array($sessionType, [self::SESSION_TYPE_OAUTH, self::SESSION_TYPE_API, self::SESSION_TYPE_CORE])) {
+    private readonly LoggerInterface $logger;
+
+    public function __construct(
+        private readonly HttpRestRequest $request,
+        private readonly string $web_root = '',
+        string $sessionType = self::DEFAULT_SESSION_TYPE,
+        private readonly bool $readOnly = false,
+        ?LoggerInterface $logger = null,
+    ) {
+        $this->logger = $logger ?? ServiceContainer::getLogger();
+        if (!in_array($sessionType, [self::SESSION_TYPE_OAUTH, self::SESSION_TYPE_API, self::SESSION_TYPE_CORE, self::SESSION_TYPE_PORTAL])) {
             throw new \InvalidArgumentException("Invalid session type: $sessionType");
         }
         $this->sessionType = $sessionType;
     }
 
-    /**
-     * Set whether to use an existing session bridge where a session already exists and was created in globals.php.
-     * @param bool $useBridge
-     * @return void
-     */
-    public function setUseExistingSessionBridge(bool $useBridge): void
-    {
-        $this->useBridge = $useBridge;
-    }
     public function createSession(): SessionInterface
     {
         $settings = $this->getSessionSettings();
         $sessionKey = $this->getSessionKey();
         $sessionHandler = $this->getSessionHandlerInterface($settings);
-        if ($this->useBridge) {
-            // Use the existing session bridge if it exists
-            $sessionStorageFactory = new PhpBridgeSessionStorageFactory($sessionHandler);
-        } else {
-            $sessionStorageFactory = new NativeSessionStorageFactory($settings, $sessionHandler);
-        }
-        $storage = $sessionStorageFactory->createStorage($this->request);
-        $session = new Session($storage, new AttributeBag($sessionKey));
-        $session->start();
-        $this->populateSessionFromGlobals($session);
+
+        $storage = new ReadAndCloseNativeSessionStorage($settings, $sessionHandler);
+        $this->lastCreatedStorage = $storage;
+
+        $session = new WriteThroughSession($storage, new AttributeBag($sessionKey));
         return $session;
     }
-    private function getSessionSettings(): array
+
+    public function getRequest(): HttpRestRequest
+    {
+        return $this->request;
+    }
+
+    public function getLastCreatedStorage(): ?SessionStorageInterface
+    {
+        return $this->lastCreatedStorage;
+    }
+
+    private function getSessionSettings(): SessionConfiguration
     {
         return match ($this->sessionType) {
             self::SESSION_TYPE_OAUTH => SessionConfigurationBuilder::forOAuth($this->web_root),
             self::SESSION_TYPE_API => SessionConfigurationBuilder::forApi($this->web_root),
             self::SESSION_TYPE_CORE => SessionConfigurationBuilder::forCore($this->web_root, $this->readOnly),
-            default => throw new \InvalidArgumentException("Unknown session type: {$this->sessionType}"),
+            self::SESSION_TYPE_PORTAL => SessionConfigurationBuilder::forPortal($this->web_root, $this->readOnly),
         };
     }
 
@@ -79,39 +99,24 @@ class HttpSessionFactory implements SessionFactoryInterface
         return match ($this->sessionType) {
             self::SESSION_TYPE_OAUTH => SessionUtil::OAUTH_SESSION_ID,
             self::SESSION_TYPE_API => SessionUtil::API_SESSION_ID,
+            self::SESSION_TYPE_PORTAL => SessionUtil::PORTAL_SESSION_ID,
             default => SessionUtil::CORE_SESSION_ID,
         };
     }
-    private function getSessionHandlerInterface(array $settings): ?\SessionHandlerInterface
-    {
-        $sessionHandler = null;
-        if (!empty(getenv('SESSION_STORAGE_MODE', true))  && getenv('SESSION_STORAGE_MODE', true) === "predis-sentinel") {
-            $this->getSystemLogger()->debug("SessionUtil: using predis sentinel session storage mode");
-            try {
-                $sessionHandler = (new SentinelUtil())->configure($settings['gc_maxlifetime']);
-            } catch (\Throwable $e) {
-                // we want to log the error and throw a runtime exception, since we don't want to fail silently when sessions are not working
-                $this->getSystemLogger()->error(
-                    "SessionUtil: failed to configure predis sentinel session storage: " . $e->getMessage(),
-                    ['trace' => $e->getTraceAsString()]
-                );
-                throw new \RuntimeException("Failed to configure predis sentinel session storage: " . $e->getMessage());
-            }
-        }
-        return $sessionHandler;
-    }
 
-    private function populateSessionFromGlobals(SessionInterface $session): void
+    private function getSessionHandlerInterface(SessionConfiguration $settings): \SessionHandlerInterface
     {
-        // Populate session from global $_SESSION if it exists
-        // we don't right now support multiple session bags so we can handle this backwards compatibility
-        // while we migrate the sessions to testable objects.
-        if (!empty($_SESSION)) {
-            foreach ($_SESSION as $key => $value) {
-                if (!in_array($key, [SessionUtil::OAUTH_SESSION_ID, SessionUtil::API_SESSION_ID, SessionUtil::CORE_SESSION_ID])) { // Avoid overwriting session name
-                    $session->set($key, $value);
-                }
-            }
+        if (EnvironmentVariable::get('SESSION_STORAGE_MODE') !== 'predis-sentinel') {
+            return new StoreFailureStrictSessionHandler(new \SessionHandler());
+        }
+
+        $this->logger->debug('SessionUtil: using predis sentinel session storage mode');
+        try {
+            return (new SentinelUtil())->configure($settings->gcMaxLifetime);
+        } catch (\Throwable $e) {
+            // Log and rethrow: sessions must not fail silently
+            $this->logger->error('SessionUtil: failed to configure predis sentinel session storage', ['exception' => $e]);
+            throw new \RuntimeException('Failed to configure predis sentinel session storage', previous: $e);
         }
     }
 }

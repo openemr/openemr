@@ -3,7 +3,7 @@
 /**
  * AccessDeniedException represents a system exception that access was denied due to a ACL Violation
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -35,17 +35,11 @@ class AccessDeniedException extends \Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @return string
-     */
     public function getRequiredSection(): string
     {
         return $this->requiredSection;
     }
 
-    /**
-     * @return string
-     */
     public function getSubCategory(): string
     {
         return $this->subCategory;

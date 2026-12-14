@@ -4,7 +4,7 @@
  * lab.inc
  *
  * @package OpenEMR
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  * @author  Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2016-2023 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2010 OpenEMR Support LLC
@@ -15,7 +15,6 @@
 /**
  * @param $pid
  * @param $encounter
- * @return mixed
  */
 function fetchProcedureId($pid, $encounter): mixed
 {
@@ -82,7 +81,7 @@ function getSelfPay($pid)
  * @param $prov_id
  * @return array
  */
-function getNPI($prov_id)
+function getNPI($prov_id): array
 {
     $sql = "SELECT `npi`, `upin` FROM `users` WHERE `id` = ?";
     $res = sqlQuery($sql, [$prov_id]);
@@ -107,12 +106,12 @@ function getProcedureProvider($prov_id): array|bool
  */
 function getLabProviders($prov_id): ?array
 {
-
     $sql = "select fname, lname from users where authorized = 1 and active = 1 and username != '' and id = ?";
     $rez = sqlQuery($sql, [$prov_id]);
 
-
-    return $rez;
+    // sqlQuery returns false when no row matches; the declared return type is
+    // ?array, so coerce to null.
+    return is_array($rez) ? $rez : null;
 }
 
 /*
@@ -149,9 +148,8 @@ function getBarId($lab_id, $pid): bool|array|string|null
 }
 
 /**
- *
- * @param <type> $facilityID
- * @return <type> the result set, false if the input is malformed
+ * @param mixed $facilityID
+ * @return mixed the result set, false if the input is malformed
  */
 function getFacilityInfo($facilityID): bool|array
 {

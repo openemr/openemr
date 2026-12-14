@@ -4,7 +4,7 @@
  * disc_fragment.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Visolve <vicareplus_engg@visolve.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) Visolve <vicareplus_engg@visolve.com>
@@ -13,13 +13,14 @@
  */
 
 require_once("../../globals.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 /**
  * Retrieve the recent 'N' disclosures.
@@ -31,14 +32,8 @@ function getDisclosureByDate($pid, $limit)
     $discQry = " SELECT el.id, el.event, el.recipient, el.description, el.date, CONCAT(u.fname, ' ', u.lname) as user_fullname FROM extended_log el" .
     " LEFT JOIN users u ON u.username = el.user " .
     " WHERE el.patient_id = ? AND el.event IN (SELECT option_id FROM list_options WHERE list_id = 'disclosure_type' AND activity = 1)" .
-    " ORDER BY el.date DESC LIMIT 0, " . escape_limit($limit);
-    $r1 = sqlStatement($discQry, [$pid]);
-    $result2 = [];
-    for ($iter = 0; $frow = sqlFetchArray($r1); $iter++) {
-        $result2[$iter] = $frow;
-    }
-
-    return $result2;
+    " ORDER BY el.date DESC LIMIT ?";
+    return QueryUtils::fetchRecords($discQry, [$pid, is_numeric($limit) ? (int) $limit : 0]);
 }
 ?>
 <div id='pnotes' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->

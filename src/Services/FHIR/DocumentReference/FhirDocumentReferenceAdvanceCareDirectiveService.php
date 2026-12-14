@@ -3,7 +3,7 @@
 /**
  * FhirPatientDocumentReferenceService.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -12,26 +12,15 @@
 namespace OpenEMR\Services\FHIR\DocumentReference;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRExtension;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRUrl;
-use OpenEMR\FHIR\R4\FHIRResource\FHIRDocumentReference\FHIRDocumentReferenceContent;
-use OpenEMR\FHIR\R4\FHIRResource\FHIRDocumentReference\FHIRDocumentReferenceContext;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\Services\CodeTypesService;
-use OpenEMR\Services\DocumentService;
 use OpenEMR\Services\FHIR\DocumentReference\Enum\DocumentReferenceCategoryEnum;
 use OpenEMR\Services\FHIR\DocumentReference\Trait\FhirDocumentReferenceTrait;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
-use OpenEMR\Services\FHIR\FhirOrganizationService;
-use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
-use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
+use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\PatientAdvanceDirectiveService;
@@ -45,7 +34,7 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase
+class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase implements IPatientCompartmentResourceService
 {
     use PatientSearchTrait;
     use FhirDocumentReferenceTrait;
@@ -75,26 +64,24 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase
 
     public function getADIService(): PatientAdvanceDirectiveService
     {
-        if (!isset($this->service)) {
-            $this->service = new PatientAdvanceDirectiveService();
-        }
+        $this->service ??= new PatientAdvanceDirectiveService();
         return $this->service;
     }
 
 
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         return DocumentReferenceCategoryEnum::tryFrom($category) == DocumentReferenceCategoryEnum::ADVANCE_CARE_DIRECTIVE;
     }
 
 
-    public function supportsCode($code)
+    public function supportsCode($code): bool
     {
 
         return false;
     }
 
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -174,7 +161,7 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase
         if ($this->hasValidAuthenticator($dataRecord)) {
             $extension = new FHIRExtension();
             $extension->setUrl("http://hl7.org/fhir/us/core/StructureDefinition/us-core-authentication-time");
-            $extension->setValueDateTime(UtilsService::getLocalDateAsUTC($dataRecord['authenticator']['date_reviewed']));
+            $extension->setValueDateTime(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['authenticator']['date_reviewed'])));
             $docReference->addExtension($extension);
         }
     }
@@ -212,7 +199,7 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase
     public function populateDate(FHIRDocumentReference $docReference, array $dataRecord)
     {
         if (!empty($dataRecord['created_date'])) {
-            $docReference->setDate(UtilsService::getLocalDateAsUTC($dataRecord['created_date']));
+            $docReference->setDate(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['created_date'])));
         } else {
             $docReference->setDate(UtilsService::createDataMissingExtension());
         }

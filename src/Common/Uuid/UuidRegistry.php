@@ -15,7 +15,7 @@
  *    When add support for a new table uuid, need to add it to the populateAllMissingUuids function.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Gerhard Brink <gjdbrink@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Gerhard Brink <gjdbrink@gmail.com>
@@ -25,14 +25,13 @@
 
 namespace OpenEMR\Common\Uuid;
 
-use Exception;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Uuid\UuidMapping;
 use Ramsey\Uuid\Codec\TimestampFirstCombCodec;
 use Ramsey\Uuid\Generator\CombGenerator;
-use Ramsey\Uuid\UuidFactory;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidFactory;
 
 class UuidRegistry
 {
@@ -61,6 +60,8 @@ class UuidRegistry
         'openemr_postcalendar_events' => ['table_name' => 'openemr_postcalendar_events', 'table_id' => 'pc_eid'],
         'patient_care_experience_preferences' => ['table_name' => 'patient_care_experience_preferences'],
         'patient_data' => ['table_name' => 'patient_data'],
+        'patient_flag' => ['table_name' => 'patient_flag'],
+        'patient_flag_definition' => ['table_name' => 'patient_flag_definition'],
         'patient_history' => ['table_name' => 'patient_history'],
         'patient_treatment_intervention_preferences' => ['table_name' => 'patient_treatment_intervention_preferences'],
         'person' => ['table_name' => 'person'],
@@ -73,6 +74,8 @@ class UuidRegistry
         'questionnaire_repository' => ['table_name' => 'questionnaire_repository'],
         'questionnaire_response' => ['table_name' => 'questionnaire_response'],
         'form_history_sdoh' => ['table_name' => 'form_history_sdoh'],
+        'task' => ['table_name' => 'task'],
+        'transactions' => ['table_name' => 'transactions'],
         'users' => ['table_name' => 'users']
     ];
     // Maximum tries to create a unique uuid before failing (this should never happen)
@@ -185,9 +188,8 @@ class UuidRegistry
      * Returns the uuid registry record for a given uuid.
      * @param string|binary $uuid The uuid to search
      * @param bool $is_binary Whether the passed in uuid is a string or binary
-     * @return array|null
      */
-    public static function getRegistryRecordForUuid($uuid, $is_binary = false)
+    public static function getRegistryRecordForUuid($uuid, $is_binary = false): array
     {
         $sql = "select * from `uuid_registry` WHERE uuid = ?";
         $uuid_as_binary = $is_binary ? $uuid : UuidRegistry::uuidToBytes($uuid);
@@ -201,7 +203,6 @@ class UuidRegistry
     /**
      * Given a table name it returns the UuidRegistry object for that table name
      * @param string $table_name The name of the table that has a uuid column
-     * @return UuidRegistry
      */
     public static function getRegistryForTable($table_name): UuidRegistry
     {
@@ -234,6 +235,56 @@ class UuidRegistry
         }
     }
 
+    /**
+     * Populate the UUID for a single row when missing, keyed by the caller's
+     * id column. Intended for code paths (authentication, authorization) that
+     * need to ensure the current principal has a UUID without letting an
+     * authenticated request trigger a whole-table backfill across every row
+     * missing a UUID. Prefer this over createMissingUuidsForTables() whenever
+     * the caller already knows which row it cares about.
+     *
+     * Generates a candidate UUID without inserting into uuid_registry, runs
+     * a guarded UPDATE against NULL / empty / all-zero byte UUID values on
+     * the target row, and only then records the UUID in uuid_registry when
+     * the UPDATE actually wrote a row. This keeps the call idempotent and
+     * avoids leaking orphaned uuid_registry entries when the row already
+     * has a UUID or does not exist.
+     *
+     * The all-zero byte comparison is bound as a parameter rather than
+     * embedded as a backslash-escaped SQL literal so the predicate works
+     * regardless of the connection's NO_BACKSLASH_ESCAPES mode.
+     *
+     * @param string     $tableName table registered in UUID_TABLE_DEFINITIONS
+     * @param string     $idColumn  column to match in the WHERE clause
+     * @param int|string $idValue   id value to match
+     * @throws \InvalidArgumentException if the table is unknown or the id column is not a valid identifier
+     */
+    public static function createMissingUuidForRow(string $tableName, string $idColumn, int|string $idValue): void
+    {
+        if (!isset(self::UUID_TABLE_DEFINITIONS[$tableName])) {
+            throw new \InvalidArgumentException(
+                "UuidRegistry::createMissingUuidForRow: unknown table '" . $tableName . "'"
+            );
+        }
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn) !== 1) {
+            throw new \InvalidArgumentException(
+                "UuidRegistry::createMissingUuidForRow: invalid id column '" . $idColumn . "'"
+            );
+        }
+        $registry = new self(['table_name' => $tableName]);
+        $uuidBytes = $registry->getUnusedUuidBatch(1)[0];
+        $nilUuid = str_repeat("\0", 16);
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE `" . $tableName . "` SET `uuid` = ? "
+            . "WHERE `" . $idColumn . "` = ? "
+            . "AND (`uuid` IS NULL OR `uuid` = '' OR `uuid` = ?)",
+            [$uuidBytes, $idValue, $nilUuid]
+        );
+        if (QueryUtils::affectedRows() === 1) {
+            $registry->insertUuidsIntoRegistry([$uuidBytes]);
+        }
+    }
+
 
     // Helper function for above populateAllMissingUuids function
     private static function appendPopulateLog($table, $count, &$logEntry)
@@ -243,7 +294,7 @@ class UuidRegistry
         }
     }
 
-    private function createMissingUuids()
+    private function createMissingUuids(): int
     {
         try {
             QueryUtils::startTransaction();
@@ -282,7 +333,7 @@ class UuidRegistry
      * Converts a UUID byte value to a string representation
      * @return string the UUID string value
      */
-    public static function uuidToString($uuidBytes)
+    public static function uuidToString($uuidBytes): string
     {
         return Uuid::fromBytes($uuidBytes)->toString();
     }
@@ -291,14 +342,46 @@ class UuidRegistry
      * Converts a UUID string to a bytes representation
      * @return string the UUID bytes value
      */
-    public static function uuidToBytes($uuidString)
+    public static function uuidToBytes($uuidString): string
     {
         return Uuid::fromString($uuidString)->getBytes();
     }
 
     /**
+     * Registers a uuid that was issued before its record existed, for this registry's table.
+     *
+     * The patient review queue gives a patient app the id of a write it holds; approving the
+     * write creates the record under that id. createUuid() picks its own, so this takes the
+     * issued one instead, after the same uniqueness checks.
+     *
+     * @param string $uuidBytes the 16-byte uuid
+     * @throws \RuntimeException when the uuid is already registered or used in the table
+     */
+    public function registerIssuedUuid(string $uuidBytes): void
+    {
+        if (strlen($uuidBytes) !== 16) {
+            throw new \InvalidArgumentException('A uuid is 16 bytes');
+        }
+        $table = $this->table_name;
+        if (!is_string($table) || $table === '') {
+            throw new \LogicException('An issued uuid is registered for a table');
+        }
+        $used = QueryUtils::fetchRecordsNoLog('SELECT `uuid` FROM `uuid_registry` WHERE `uuid` = ?', [$uuidBytes]) !== []
+            || QueryUtils::fetchRecordsNoLog(
+                'SELECT `uuid` FROM ' . QueryUtils::escapeTableName($table) . ' WHERE `uuid` = ?',
+                [$uuidBytes]
+            ) !== [];
+        if ($used) {
+            throw new \RuntimeException('The issued uuid is already in use');
+        }
+        if (!$this->disable_tracker) {
+            $this->insertUuidsIntoRegistry([$uuidBytes]);
+        }
+    }
+
+    /**
      * Check if UUID String is Valid
-     * @return boolean
+     * @return bool
      */
     public static function isValidStringUUID($uuidString)
     {
@@ -307,9 +390,8 @@ class UuidRegistry
 
     /**
      * Check if UUID Brinary is Empty
-     * @return boolean
      */
-    public static function isEmptyBinaryUUID($uuidString)
+    public static function isEmptyBinaryUUID($uuidString): bool
     {
         return (empty($uuidString) || ($uuidString == '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'));
     }
@@ -359,7 +441,7 @@ class UuidRegistry
         return $this->getUnusedUuidBatch($limit);
     }
 
-    private function createMissingUuidsForTableWithId()
+    private function createMissingUuidsForTableWithId(): int
     {
         $counter = 0;
         $count = $this->getTableCountWithMissingUuids();
@@ -395,9 +477,8 @@ class UuidRegistry
      *   1. The entire group is missing a uuid (this function)
      *   2. The group has a uuid, however, one or more items in the group have not been
      *      assigned this group uuid. (see completePartialMissingUuidsForVerticalTable() function)
-     * @return int
      */
-    private function createMissingUuidsForVerticalTable()
+    private function createMissingUuidsForVerticalTable(): int
     {
         $counter = 0;
 
@@ -417,8 +498,8 @@ class UuidRegistry
         WHERE " . implode(" AND ", $columnsWhere) . "
         GROUP BY " . implode(",", $columnsQtwo) . "
         LIMIT " . self::UUID_MAX_BATCH_COUNT;
-        $groupsWithoutUuid = sqlStatementNoLog($query, false, true);
-        $number = sqlNumRows($groupsWithoutUuid);
+        $groupsWithoutUuid = QueryUtils::sqlStatementThrowException($query, [], noLog: true);
+        $number = $groupsWithoutUuid->RecordCount();
 
         // create uuids and populate the groups with them
         if ($number > 0) {
@@ -426,10 +507,10 @@ class UuidRegistry
             $this->insertUuidsIntoRegistry($batchUUids);
             $sqlUpdate = "UPDATE `" . $this->table_name . "` SET `uuid` = ? WHERE " .
                 implode(" AND ", array_map(fn($col): string => "`$col` = ? ", $this->table_vertical));
-            while ($row = sqlFetchArray($groupsWithoutUuid)) {
-                $mappedValues = array_map(fn($col) => $row[$col], $this->table_vertical);
+            while ($row = QueryUtils::fetchArrayFromResultSet($groupsWithoutUuid)) {
+                $mappedValues = array_map(fn($col): mixed => $row[$col], $this->table_vertical);
                 $bindValues = array_merge([$batchUUids[$counter]], $mappedValues);
-                sqlStatementNoLog($sqlUpdate, $bindValues, true);
+                QueryUtils::sqlStatementThrowException($sqlUpdate, $bindValues, noLog: true);
                 $counter++;
             }
         }
@@ -443,9 +524,8 @@ class UuidRegistry
      *   1. The entire group is missing a uuid (see createMissingUuidsForVerticalTable() function)
      *   2. The group has a uuid, however, one or more items in the group have not been
      *      assigned this group uuid. (this function)
-     * @return int
      */
-    private function completePartialMissingUuidsForVerticalTable()
+    private function completePartialMissingUuidsForVerticalTable(): int
     {
         $counter = 0;
 
@@ -464,16 +544,16 @@ class UuidRegistry
         WHERE `q2`.`uuid` IS NOT NULL AND `q2`.`uuid` != '' AND `q2`.`uuid` != '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0'
         GROUP BY " . implode(",", $columnsQtwo) . "
         LIMIT " . self::UUID_MAX_BATCH_COUNT;
-        $groupsWithoutUuid = sqlStatementNoLog($query, false, true);
-        $number = sqlNumRows($groupsWithoutUuid);
+        $groupsWithoutUuid = QueryUtils::sqlStatementThrowException($query, [], noLog: true);
+        $number = $groupsWithoutUuid->RecordCount();
 
         // populate the groups with the already existent uuids
         if ($number > 0) {
             $sqlUpdate = "UPDATE `" . $this->table_name . "` SET `uuid` = ? WHERE " .
                 implode(" AND ", array_map(fn($col): string => "`$col` = ? ", $this->table_vertical));
-            while ($row = sqlFetchArray($groupsWithoutUuid)) {
-                $mappedValues = array_map(fn($col) => $row[$col], array_merge(['uuid'], $this->table_vertical));
-                sqlStatementNoLog($sqlUpdate, $mappedValues, true);
+            while ($row = QueryUtils::fetchArrayFromResultSet($groupsWithoutUuid)) {
+                $mappedValues = array_map(fn($col): mixed => $row[$col], array_merge(['uuid'], $this->table_vertical));
+                QueryUtils::sqlStatementThrowException($sqlUpdate, $mappedValues, noLog: true);
                 $counter++;
             }
         }
@@ -507,24 +587,35 @@ class UuidRegistry
 
 
     /**
-     * Returns an array of generated unique universal identifiers up to the passed in limit.
-     * @param int $limit
-     * @return array
+     * A uuid factory whose uuid4() makes the timestamp-first COMB uuids OpenEMR uses for its
+     * records: the first part is a timestamp, so they are naturally ordered and can be used for
+     * primary keys; the rest is random, as in a uuid4. createUuid() uses the same factory.
+     *
+     * For an id chosen before its record exists, such as the one the patient review queue
+     * gives a held write (see registerIssuedUuid()).
+     *
+     * @link https://uuid.ramsey.dev/en/latest/customize/timestamp-first-comb-codec.html#customize-timestamp-first-comb-codec
      */
-    private function getUUIDBatch($limit = 10)
+    public static function timestampFirstCombFactory(): UuidFactory
     {
-        $uuids = [];
-        // Create uuid using the Timestamp-first COMB Codec, so can use for primary keys
-        //  (since first part is timestamp, it is naturally ordered; the rest is from uuid4, so is random)
-        //  reference:
-        //    https://uuid.ramsey.dev/en/latest/customize/timestamp-first-comb-codec.html#customize-timestamp-first-comb-codec
         $factory = new UuidFactory();
-        $codec = new TimestampFirstCombCodec($factory->getUuidBuilder());
-        $factory->setCodec($codec);
+        $factory->setCodec(new TimestampFirstCombCodec($factory->getUuidBuilder()));
         $factory->setRandomGenerator(new CombGenerator(
             $factory->getRandomGenerator(),
             $factory->getNumberConverter()
         ));
+
+        return $factory;
+    }
+
+    /**
+     * Returns an array of generated unique universal identifiers up to the passed in limit.
+     * @param int $limit
+     */
+    private function getUUIDBatch($limit = 10): array
+    {
+        $uuids = [];
+        $factory = self::timestampFirstCombFactory();
         for ($i = 0; $i < $limit; $i++) {
             $timestampFirstComb = $factory->uuid4();
             $uuids[] = $timestampFirstComb->getBytes();

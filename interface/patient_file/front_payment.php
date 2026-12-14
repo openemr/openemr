@@ -4,7 +4,7 @@
  * Front payment gui.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Waite <stephen.waite@open-emr.org>
@@ -18,63 +18,67 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/payment.inc.php");
-require_once("$srcdir/forms.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$encounter = $session->get('encounter', 0);
+$pid = $session->get('pid', 0);
 require_once("../../custom/code_types.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/encounter_events.inc.php");
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/encounter_events.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Utils\FormatMoney;
-use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\Payments\PostFrontPayment;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\PaymentProcessing\Sphere\SpherePayment;
 use OpenEMR\Services\FacilityService;
-use Symfony\Component\EventDispatcher\EventDispatcher;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 
 $globalsBag = OEGlobalsBag::getInstance();
-$twig = (new TwigContainer(null, $globalsBag->get('kernel')))->getTwig();
+$twig = ServiceContainer::getTwig();
 
 if (!empty($_REQUEST['receipt']) && empty($_POST['form_save'])) {
     if (!AclMain::aclCheckCore('acct', 'bill') && !AclMain::aclCheckCore('acct', 'rep_a') && !AclMain::aclCheckCore('patients', 'rx')) {
-        echo $twig->render('core/unauthorized.html.twig', ['pageTitle' => xl("Receipt for Payment")]);
-        exit;
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/rep_a or patients/rx: Receipt for Payment", xl("Receipt for Payment"));
     }
 } else {
     if (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
         $pageTitle = !empty($_POST['form_save']) ? xl("Receipt for Payment") : xl("Record Payment");
-        echo $twig->render('core/unauthorized.html.twig', ['pageTitle' => $pageTitle]);
-        exit;
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill/write: " . $pageTitle, $pageTitle);
     }
 }
 
-$pid = (!empty($_REQUEST['hidden_patient_code']) && ($_REQUEST['hidden_patient_code'] > 0)) ? $_REQUEST['hidden_patient_code'] : $pid;
+$hiddenPatientCode = $_REQUEST['hidden_patient_code'] ?? null;
+$pid = (is_numeric($hiddenPatientCode) && $hiddenPatientCode > 0) ? (int) $hiddenPatientCode : $pid;
 
 $facilityService = new FacilityService();
 $recorder = new Recorder();
+$cryptoGen = new CryptoGen();
+$form_pid = $_POST['form_pid'] ?? ($_GET['patient'] ?? $pid);
+$payment_id = 0;
+$session_id = 0;
 
 ?>
 <!DOCTYPE html>
 <html>
 <head>
 <?php Header::setupHeader(['opener']);?>
-    <?php if ($GLOBALS['payment_gateway'] == 'Stripe') { ?>
+    <?php if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Stripe') { ?>
         <script src="https://js.stripe.com/v3/"></script>
     <?php } ?>
-    <?php if ($GLOBALS['payment_gateway'] == 'AuthorizeNet') {
+    <?php if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'AuthorizeNet') {
         // Must be loaded from their server
         $script = "https://jstest.authorize.net/v1/Accept.js"; // test script
-        if ($GLOBALS['gateway_mode_production']) {
+        if (OEGlobalsBag::getInstance()->getBoolean('gateway_mode_production')) {
             $script = "https://js.authorize.net/v1/Accept.js"; // Production script
         } ?>
         <script src=<?php echo $script; ?> charset="utf-8"></script>
@@ -98,9 +102,7 @@ $alertmsg = ''; // anything here pops up in an alert box
 
 // If the Save button was clicked...
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $form_pid = $_POST['form_pid'];
     $form_method = trim((string) $_POST['form_method']);
@@ -109,6 +111,24 @@ if (!empty($_POST['form_save'])) {
     // Server-side validation: require check/reference number for check and bank draft payments
     if (($form_method === 'check_payment' || $form_method === 'bank_draft') && $form_source === '') {
         $alertmsg = xl('Check or Reference Number is required for this payment method.');
+    }
+
+    // In House card dialog: its approval code and the card's last four digits arrive as their
+    // own fields and are checked as the dialog checks them; together they are the reference.
+    $inHouseCard = CurrentRequest::get()->request;
+    if ($alertmsg === '' && $globalsBag->getString('payment_gateway') === 'InHouse' && $inHouseCard->getString('inhouse_card') === '1') {
+        $inHouseAuthCode = trim($inHouseCard->getString('inhouse_auth_code'));
+        $inHouseLast4 = trim($inHouseCard->getString('inhouse_last4'));
+        if (
+            $form_method !== 'credit_card'
+            || $inHouseAuthCode === ''
+            || mb_strlen($inHouseAuthCode) > 40
+            || ($inHouseLast4 !== '' && preg_match('/^\d{4}$/', $inHouseLast4) !== 1)
+        ) {
+            $alertmsg = xl('The card approval code is required, and the last four digits must be four numbers.');
+        } else {
+            $form_source = $inHouseLast4 === '' ? $inHouseAuthCode : $inHouseAuthCode . ' : ' . $inHouseLast4;
+        }
     }
 
     if ($alertmsg === '') {
@@ -332,6 +352,13 @@ if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receip
         $patdata = getPatientData($form_pid, 'fname,mname,lname,pubpid');
     }
 
+    $patName = trim(
+        (is_string($patdata['fname'] ?? null) ? $patdata['fname'] : '') . ' ' .
+        (is_string($patdata['mname'] ?? null) ? $patdata['mname'] : '') . ' ' .
+        (is_string($patdata['lname'] ?? null) ? $patdata['lname'] : '')
+    );
+    $patPubPid = is_string($patdata['pubpid'] ?? null) ? $patdata['pubpid'] : '';
+
     // Get details for what we guess is the primary facility.
     $frow = $facilityService->getPrimaryBusinessEntity(["useLegacyImplementation" => true]);
 
@@ -350,7 +377,7 @@ if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receip
 
     // Create key for deleting, just in case.
     $ref_id = ($_REQUEST['radio_type_of_payment'] == 'copay') ? $session_id : $payment_id;
-    $payment_key = $form_pid . '.' . preg_replace('/[^0-9]/', '', (string) $timestamp) . '.' . $ref_id;
+    $payment_key = $form_pid . '.' . preg_replace('/[^0-9]/', '', $timestamp) . '.' . $ref_id;
 
     if ($_REQUEST['radio_type_of_payment'] != 'pre_payment') {
         // get facility from encounter
@@ -368,7 +395,7 @@ if ($alertmsg === '' && (!empty($_POST['form_save']) || !empty($_REQUEST['receip
     <?php Header::setupHeader(); ?>
 <script>
 
-    <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+    <?php require($srcdir . "/restoreSession.php"); ?>
 
 $(function () {
     var win = top.printLogSetup ? top : opener.top;
@@ -400,7 +427,7 @@ function printlog_before_print() {
 function deleteme() {
     const params = new URLSearchParams({
         payment: <?php echo js_escape($payment_key); ?>,
-        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>
+        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
     });
     dlgopen('deleter.php?' + params.toString(), '_blank', 500, 450);
     return false;
@@ -463,7 +490,8 @@ function toencounter(enc, datestr, topframe) {
         width: 100%;
     }
     table.mini_table>tbody>tr>th {
-        background-color: var(--secondary);
+        background-color: var(--light);
+        color: var(--dark);
         text-align: center;
     }
     body>table.mini_table>tbody>tr>td {
@@ -473,16 +501,18 @@ function toencounter(enc, datestr, topframe) {
         border: 1px solid #fff;
     }
     body>table.mini_table>tbody>tr>th {
-        border: 1px solid var(--secondary);
+        border: 1px solid var(--light);
     }
     .bg-color {
-        background-color: var(--secondary);
+        background-color: var(--light);
+        color: var(--dark);
         padding: 2px;
         font-weight: 600;
         -webkit-print-color-adjust: exact;
     }
     .bg-color-w {
-        background-color: var(--secondary);
+        background-color: var(--light);
+        color: var(--dark);
         font-weight: 600;
         -webkit-print-color-adjust: exact!important; }
     @media print {
@@ -491,11 +521,13 @@ function toencounter(enc, datestr, topframe) {
         }
 
         tr.bg-color-w{
-            background-color: var(--secondary)!important;
+            background-color: var(--light)!important;
+            color: var(--dark)!important;
             -webkit-print-color-adjust: exact;
         }
         tr.bg-color{
-            background-color: var(--secondary) !important;
+            background-color: var(--light) !important;
+            color: var(--dark)!important;
             -webkit-print-color-adjust: exact;
         }
     }
@@ -513,9 +545,19 @@ function toencounter(enc, datestr, topframe) {
                             <bold class="bg-color"><?php echo text($frow['name']) ?></bold> <br /> <br />
                             <?php echo text($frow['street']) ?><br />
                             <?php echo text($frow['city'] . ', ' . $frow['state']) . ' ' . text($frow['postal_code']) ?><br />
-                            <?php echo text("[Phone]" . $frow['phone']) ?><br />
-                            <?php echo text("[Email] " . $frow['email']) ?><br />
+                            <?php foreach ([$frow['phone'] ?? '', $frow['email'] ?? ''] as $facilityContact) { ?>
+                                <?php if (is_string($facilityContact) && $facilityContact !== '') { ?>
+                                    <?php echo text($facilityContact) ?><br />
+                                <?php } ?>
+                            <?php } ?>
 
+                            <br />
+                            <?php echo xlt('Patient'); ?>:
+                            <?php echo text($patName); ?>
+
+                            <br />
+                            <?php echo xlt('Patient ID'); ?>:
+                            <?php echo text($patPubPid); ?>
 
                             <br />
                             <?php echo xlt('How Paid'); ?>:
@@ -546,8 +588,8 @@ function toencounter(enc, datestr, topframe) {
 
                     </div>
                     <div class="section-1">
-                        <?php if (file_exists($GLOBALS['OE_SITE_WEBROOT'] . "/images/logo_1.png")) { ?>
-                            <img src=<?php echo $GLOBALS['OE_SITE_WEBROOT'] . "/images/logo_1.png" ?> alt="facility_logo" class="img-fluid">
+                        <?php if (file_exists(OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT') . "/images/logo_1.png")) { ?>
+                            <img src=<?php echo OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT') . "/images/logo_1.png" ?> alt="facility_logo" class="img-fluid">
                         <?php } ?>
 
                         <table class="mini_table text-center">
@@ -679,36 +721,129 @@ function toencounter(enc, datestr, topframe) {
 <script>
     var mypcc = '1';
 </script>
-    <?php include_once("{$GLOBALS['srcdir']}/ajax/payment_ajax_jav.inc.php"); ?>
+    <?php include_once($srcdir . "/ajax/payment_ajax_jav.inc.php"); ?>
 <script>
     document.onclick=HideTheAjaxDivs;
 </script>
 
-    <?php Header::setupAssets('topdialog'); ?>
+    <?php echo Header::setupAssets(['topdialog']); ?>
 
-<script src="<?php echo $GLOBALS['assets_static_relative']; ?>/jquery-creditcardvalidator/jquery.creditCardValidator.js"></script>
+<script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative(); ?>/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
-    var publicKey = <?php echo json_encode($cryptoGen->decryptStandard($GLOBALS['gateway_public_key'])); ?>;
+    var [publicKey, stripeAppVersion] = <?php echo json_encode([$cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key')), \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 $(function() {
     $('#openPayModal').on('show.bs.modal', function () {
-        let total = $("[name='form_paytotal']").val();
-        let prepay = $("#form_prepayment").val();
+        // The amount charged is the amount the save records: the prepayment when Pre Pay is
+        // selected, otherwise the invoice lines.
+        const total = chargeAmount();
         if (Number(total) < 1) {
-            if (Number(prepay) < 1) {
-                let error = <?php echo xlj("Please enter a payment amount"); ?>;
-                alert(error);
-                return false;
-            }
-            total = prepay;
+            alert(<?php echo xlj("Please enter a payment amount"); ?>);
+            return false;
         }
+        <?php if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+        // In House: staff charge the card on their terminal before saving, so everything that
+        // would stop the save is checked before the dialog asks them to.
+        const methodSelect = document.getElementById('form_method');
+        if (![...methodSelect.options].some((option) => option.value === 'credit_card')) {
+            alert(<?php echo xlj('The Credit Card payment method is not active. Turn it on in the payment_method list.'); ?>);
+            return false;
+        }
+        // Only the fields the selected payment type saves: switching type hides the others
+        // without clearing them.
+        const prepaying = document.getElementById('radio_type_of_payment4').checked;
+        const amountFields = prepaying
+            ? document.querySelectorAll('#form_prepayment')
+            : document.querySelectorAll('input[name^="form_upay["], input[name^="form_bpay["]');
+        // A line may be cents only (".50"), as posting accepts; a prepayment needs whole dollars.
+        const amountFormat = prepaying ? /^\d+(\.\d{1,2})?$/ : /^(\d+(\.\d{1,2})?|\.\d{1,2})$/;
+        if ([...amountFields].some((field) => field.value.trim() !== '' && !amountFormat.test(field.value.trim()))) {
+            alert(<?php echo xlj('Enter each amount as a number such as 50.00'); ?>);
+            return false;
+        }
+        const todayPayment = document.querySelector('input[name="form_upay[0]"]');
+        if (!prepaying && todayPayment && Number(todayPayment.value) > 0) {
+            alert(<?php echo xlj("Create today's encounter before taking a card payment for it."); ?>);
+            return false;
+        }
+        inHousePreviousMethod = methodSelect.value;
+        inHouseRecorded = false;
         $("#form_method").val('credit_card');
+        // The full check, save confirmation included: everything is asked before the card is
+        // charged, and the save after recording does not ask again.
+        if (!validate()) {
+            $("#form_method").val(inHousePreviousMethod);
+            return false;
+        }
+        <?php } else { ?>
+        $("#form_method").val('credit_card');
+        <?php } ?>
         $("#payTotal").text(total);
         $("#paymentAmount").val(total);
     });
+    <?php if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+    // Cancelled without recording: put back the payment method staff had chosen, and clear the
+    // approval so it cannot be recorded against another payment.
+    $('#openPayModal').on('hidden.bs.modal', function () {
+        if (!inHouseRecorded) {
+            if (inHousePreviousMethod !== null) {
+                $("#form_method").val(inHousePreviousMethod);
+            }
+            $("#inHouseAuthCode, #inHouseLast4").val('');
+        }
+    });
+    <?php } ?>
 });
-    <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+
+let inHousePreviousMethod = null;
+let inHouseRecorded = false;
+
+// What a card payment charges: the prepayment when Pre Pay is selected, otherwise the invoice
+// lines' total. The save records the same field, so the two cannot differ. Always two decimals
+// ("100" is "100.00"): the POS terminal reads the amount in cents by dropping the point. Empty
+// when the amount is not a plain number.
+function chargeAmount() {
+    const amount = document.getElementById('radio_type_of_payment4').checked
+        ? $("#form_prepayment").val().trim()
+        : $("[name='form_paytotal']").val();
+    if (!/^\d+(\.\d{1,2})?$/.test(amount)) {
+        return '';
+    }
+    const [dollars, cents = ''] = amount.split('.');
+    return dollars + '.' + cents.padEnd(2, '0');
+}
+
+// In House: the card is run on the clinic's own terminal, so the dialog only records the
+// approval and saves the payment as a credit card payment. No card data is sent or kept.
+function recordInHouseCardPayment(e) {
+    e.preventDefault();
+    // Already saving this approval: a second click must not save the payment twice.
+    if (inHouseRecorded) {
+        return;
+    }
+    let auth = $("#inHouseAuthCode").val().trim();
+    let last4 = $("#inHouseLast4").val().trim();
+    if (auth === '') {
+        alert(<?php echo xlj('Please enter the card approval code'); ?>);
+        $("#inHouseAuthCode").trigger('focus');
+        return;
+    }
+    if (last4 !== '' && !/^\d{4}$/.test(last4)) {
+        alert(<?php echo xlj('The last four digits must be four numbers'); ?>);
+        $("#inHouseLast4").trigger('focus');
+        return;
+    }
+    $("#form_method").val('credit_card');
+    $("#check_number").prop('disabled', false).val(last4 === '' ? auth : auth + ' : ' + last4);
+    $("#inhouse_card").val('1');
+    $("#inhouse_auth_code").val(auth);
+    $("#inhouse_last4").val(last4);
+    inHouseRecorded = true;
+    $('#openPayModal').modal('hide');
+    $("[name='form_save']").click();
+}
+    <?php require($srcdir . "/restoreSession.php"); ?>
 function closeHow(e) {
     if (opener) {
         dlgclose();
@@ -1072,8 +1207,8 @@ function make_insurance() {
         </div>
         <div class="row">
             <div class="col-sm-12">
-                <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?payid=" . attr_url($payid) : ""; ?>' onsubmit='return validate();'>
-                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>" />
+                <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?payid=" . attr_url($payid) : ""; ?>' onsubmit='return inHouseRecorded === true || validate();'>
+                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <input name='form_pid' type='hidden' value='<?php echo attr($pid) ?>' />
                     <fieldset>
                         <legend><?php echo xlt('Payment'); ?></legend>
@@ -1253,7 +1388,7 @@ function make_insurance() {
                                 //Bringing on top the Today always
                                 foreach ($encs as $value) {
                                     $dispdate = $value['date'];
-                                    if (strcmp((string) $dispdate, $today) == 0 && !$gottoday) {
+                                    if ($dispdate === $today && !$gottoday) {
                                         $gottoday = true;
                                         break;
                                     }
@@ -1296,7 +1431,7 @@ function make_insurance() {
                                     $idx++;
                                     $enc = $value['encounter'];
                                     $dispdate = $value['date'];
-                                    if (strcmp((string) $dispdate, $today) == 0 && !$gottoday) {
+                                    if ($dispdate === $today && !$gottoday) {
                                         $dispdate = date("Y-m-d");
                                         $gottoday = true;
                                     }
@@ -1363,10 +1498,10 @@ function make_insurance() {
     <td class="text-right">
         <input
             class="form-control amount_field"
-            data-encounter-id="<?=$enc?>"
+            data-encounter-id="<?=attr($enc)?>"
             data-code="<?=attr($value['code'])?>"
             data-code-type="<?=attr($value['code_type'])?>"
-            name="form_upay[<?=$enc?>]"
+            name="form_upay[<?=attr($enc)?>]"
             id="paying_<?=$idx?>"
             value=""
             onchange="coloring();calctotal()"
@@ -1401,18 +1536,21 @@ function make_insurance() {
                         <div class="col-sm-12 text-left position-override">
                             <div class="form-group" role="group" id="button-group">
                                 <button type='submit' class="btn btn-primary btn-save" name='form_save' value='<?php echo xla('Generate Invoice');?>'><?php echo xlt('Generate Invoice');?></button>
-                                <?php if (!empty($GLOBALS['cc_front_payments']) && $GLOBALS['payment_gateway'] != 'InHouse') {
-                                    if ($GLOBALS['payment_gateway'] == 'Sphere') {
+                                <?php if (OEGlobalsBag::getInstance()->getBoolean('cc_front_payments')) {
+                                    if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
                                         echo SpherePayment::renderSphereHtml('clinic');
                                     } else {
                                         echo '<button type="button" id="paynowbutton" class="btn btn-success btn-transmit mx-1" data-toggle="modal" data-target="#openPayModal">' . xlt("Credit Card Pay") . '</button>';
-                                        if (!empty($GLOBALS['cc_stripe_terminal'])) {
+                                        if (OEGlobalsBag::getInstance()->getBoolean('cc_stripe_terminal') && $globalsBag->getString('payment_gateway') === 'Stripe') {
                                             echo '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="posDialog()">' . xlt("POS Payment") . '</button>';
                                         }
                                     }
                                 }  ?>
                                 <button type='button' class="btn btn-secondary btn-cancel" value='<?php echo xla('Cancel'); ?>' onclick='closeHow(event)'><?php echo xlt('Cancel'); ?></button>
                                 <input type="hidden" name="hidden_patient_code" id="hidden_patient_code" value="<?php echo attr($pid);?>"/>
+                                <input type="hidden" name="inhouse_card" id="inhouse_card" value="" />
+                                <input type="hidden" name="inhouse_auth_code" id="inhouse_auth_code" value="" />
+                                <input type="hidden" name="inhouse_last4" id="inhouse_last4" value="" />
                                 <input type='hidden' name='ajax_mode' id='ajax_mode' value='' />
                                 <input type='hidden' name='mode' id='mode' value='' />
                             </div>
@@ -1432,7 +1570,19 @@ function make_insurance() {
                         <h4><?php echo xlt('Submit Payment for Authorization'); ?></h4>
                     </div>
                     <div class="modal-body">
-                        <?php if ($GLOBALS['payment_gateway'] == 'AuthorizeNet') { ?>
+                        <?php if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+                            <p><?php echo xlt('Charge the card on your card terminal, then record its approval here.'); ?></p>
+                            <div class="form-group">
+                                <label class="control-label" for="inHouseAuthCode"><?php echo xlt('Approval Code'); ?></label>
+                                <input id="inHouseAuthCode" type="text" class="form-control" autocomplete="off" maxlength="40" />
+                            </div>
+                            <div class="form-group">
+                                <label class="control-label" for="inHouseLast4"><?php echo xlt('Card Last Four Digits'); ?></label>
+                                <input id="inHouseLast4" type="text" class="form-control" autocomplete="off" maxlength="4" inputmode="numeric" />
+                            </div>
+                            <h5><?php echo xlt('Payment Amount'); ?>:&nbsp;<strong><span id="payTotal"></span></strong></h5>
+                        <?php } ?>
+                        <?php if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'AuthorizeNet') { ?>
                             <form id='paymentForm' method='post' action='./front_payment_cc.php'>
                                 <fieldset>
                                     <div class="form-group">
@@ -1442,7 +1592,8 @@ function make_insurance() {
                                             <input name="cardHolderName" id="cardHolderName" type="text" class="form-control"
                                                 pattern="\w+ \w+.*"
                                                 title="<?php echo xla('Fill your first and last name'); ?>"
-                                                value="<?php echo attr($patdata['fname']) . ' ' . attr($patdata['lname']) ?>" />
+                                                <?php /** @phpstan-ignore-next-line */ ?>
+                                                value="<?php echo attr($patdata['fname'] ?? '') . ' ' . attr($patdata['lname'] ?? '') ?>" />
                                         </div>
                                     </div>
                                     <div class="form-group">
@@ -1482,6 +1633,7 @@ function make_insurance() {
                                                     pattern="\d"
                                                     title="<?php echo xla('Enter Your Zip'); ?>"
                                                     placeholder="<?php echo xla('Card Holder Zip'); ?>"
+                                                    <?php /** @phpstan-ignore-next-line */ ?>
                                                     value="<?php echo attr($patdata['postal_code']) ?>" />
                                             </div>
                                         </div>
@@ -1504,6 +1656,7 @@ function make_insurance() {
                                             </div>
                                         </div>
                                     </div>
+                                    <?php /** @phpstan-ignore-next-line */ ?>
                                     <input type='hidden' name='pid' id='pid' value='<?php echo attr($pid) ?>' />
                                     <input type='hidden' name='mode' id='mode' value='' />
                                     <input type='hidden' name='cc_type' id='cc_type' value='' />
@@ -1516,7 +1669,7 @@ function make_insurance() {
                         <?php } elseif ($globalsBag->getString('payment_gateway') === 'Rainforest') { ?>
                             <div id="payment-form"><!-- will be filled in by rainforest.js --></div>
                         <?php }
-                        if ($GLOBALS['payment_gateway'] == 'Stripe') { ?>
+                        if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Stripe') { ?>
                             <form class="form" method="post" name="payment-form" id="payment-form">
                                 <fieldset>
                                     <div class="form-group">
@@ -1525,7 +1678,8 @@ function make_insurance() {
                                             class="form-control"
                                             pattern="\w+ \w+.*"
                                             title="<?php echo xla('Fill your first and last name'); ?>"
-                                            value="<?php echo attr($patdata['fname']) . ' ' . attr($patdata['lname']) ?>" />
+                                            <?php /** @phpstan-ignore-next-line */ ?>
+                                            value="<?php echo attr($patdata['fname'] ?? '') . ' ' . attr($patdata['lname'] ?? '') ?>" />
                                     </div>
                                     <div class="form-group">
                                         <label for="card-element"><?php echo xlt('Credit or Debit Card') ?></label>
@@ -1549,12 +1703,16 @@ function make_insurance() {
                         <div class="button-group">
                             <button type="button" class="btn btn-default" data-dismiss="modal"><?php echo xlt('Cancel'); ?></button>
                             <?php
-                            if ($GLOBALS['payment_gateway'] == 'AuthorizeNet') { ?>
+                            if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'AuthorizeNet') { ?>
                                 <button id="payAurhorizeNet" class="btn btn-primary"
                                     onclick="sendPaymentDataToAnet(event)"><?php echo xlt('Pay Now'); ?></button>
                             <?php }
-                            if ($GLOBALS['payment_gateway'] == 'Stripe') { ?>
+                            if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Stripe') { ?>
                                 <button id="stripeSubmit" class="btn btn-primary"><?php echo xlt('Pay Now'); ?></button>
+                            <?php }
+                            if ($globalsBag->getString('payment_gateway') === 'InHouse') { ?>
+                                <button type="button" id="inHouseRecord" class="btn btn-primary"
+                                    onclick="recordInHouseCardPayment(event)"><?php echo xlt('Record Payment'); ?></button>
                             <?php } ?>
                         </div>
                     </div>
@@ -1562,7 +1720,7 @@ function make_insurance() {
             </div>
         </div>
 
-        <?php if ($GLOBALS['payment_gateway'] == 'AuthorizeNet') {
+        <?php if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'AuthorizeNet') {
             // Include Authorize.Net dependency to tokenize card.
             // Will return a token to use for payment request keeping
             // credit info off the server.
@@ -1570,8 +1728,8 @@ function make_insurance() {
             // Important: gateway_api_key is NOT a sensitive value when used with Authorize.net (not true for other gateways!)
             ?>
             <script>
-                var ccerr = <?php echo xlj('Invalid Credit Card Number'); ?>
-                var apiLoginID = <?php echo json_encode($cryptoGen->decryptStandard($globalsBag->get('gateway_api_key'))); ?>;
+                var ccerr = <?php echo xlj('Invalid Credit Card Number'); ?>;
+                var apiLoginID = <?php echo json_encode($cryptoGen->decryptFromDatabase($globalsBag->getString('gateway_api_key'))); ?>;
 
                     // In House CC number Validation
                     $('#cardNumber').validateCreditCard(function (result) {
@@ -1678,13 +1836,13 @@ function make_insurance() {
             </script>
         <?php }  // end authorize.net ?>
 
-        <?php if ($GLOBALS['payment_gateway'] == 'Stripe') { // Begin Include Stripe ?>
+        <?php if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Stripe') { // Begin Include Stripe ?>
             <script>
                 // await validation function.
                 const waitValidate = async (state = false) => {
                     return await validate(state);
                 }
-                const stripe = Stripe(publicKey);
+                const stripe = Stripe(publicKey); stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
                 const elements = stripe.elements();
                 const style = {
                     base: {
@@ -1786,7 +1944,7 @@ function make_insurance() {
                     });
                 }
                 // terminal
-                <?php if (!empty($GLOBALS['cc_stripe_terminal'])) { ?>
+                <?php if (OEGlobalsBag::getInstance()->getBoolean('cc_stripe_terminal')) { ?>
                 // Dialog function for Stripe terminal payment.
                 // Will post on successful credit payment.
                 function posDialog() {
@@ -1806,16 +1964,10 @@ function make_insurance() {
                             alert(xl("Must have an encounter to take credit card payment."));
                             return true;
                         }
-                        let total = $("[name='form_paytotal']").val();
-                        let prepay = $("#form_prepayment").val();
-                        // just to be sure. validate() should catch...
+                        const total = chargeAmount();
                         if (Number(total) < 1) {
-                            if (Number(prepay) < 1) {
-                                let error = xl("Please enter a payment amount");
-                                alert(error);
-                                return false;
-                            }
-                            total = prepay;
+                            alert(xl("Please enter a payment amount"));
+                            return false;
                         }
                         $("#payTotal").text(total);
                         $("#paymentAmount").val(total);
@@ -1833,8 +1985,10 @@ function make_insurance() {
         <?php } ?>
 
         <?php
-        if ($GLOBALS['payment_gateway'] == 'Sphere') {
-            echo (new SpherePayment('clinic', $pid))->renderSphereJs();
+        if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
+            /** @var int $sanitizedPid */
+            $sanitizedPid = is_numeric($pid) ? (int) $pid : 0;
+            echo (new SpherePayment('clinic', $sanitizedPid))->renderSphereJs();
         }
         if ($globalsBag->get('payment_gateway') === 'Rainforest') {
             if ($globalsBag->getBoolean('gateway_mode_production')) {
@@ -1844,7 +1998,7 @@ function make_insurance() {
             }
             echo '<script type="text/javascript">';
             echo $twig->render('payments/rainforest.js', [
-                'csrf' => CsrfUtils::collectCsrfToken('rainforest', $session->getSymfonySession()),
+                'csrf' => CsrfUtils::collectCsrfToken($session, 'rainforest'),
                 'endpoint' => 'front_payment.rainforest.php',
             ]);
             echo '</script>';
@@ -1857,5 +2011,5 @@ function make_insurance() {
 } // forms else close
 ?>
 </body>
-<?php $GLOBALS['kernel']->getEventDispatcher()->dispatch(new PostFrontPayment(), PostFrontPayment::ACTION_POST_FRONT_PAYMENT, 10); ?>
+<?php OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PostFrontPayment(), PostFrontPayment::ACTION_POST_FRONT_PAYMENT); ?>
 </html>

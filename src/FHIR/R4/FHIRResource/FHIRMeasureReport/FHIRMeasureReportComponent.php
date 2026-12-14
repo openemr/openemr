@@ -73,13 +73,13 @@ class FHIRMeasureReportComponent extends FHIRBackboneElement implements \JsonSer
      * The code for the stratum component value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The stratum component value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRMeasureReportComponent extends FHIRBackboneElement implements \JsonSer
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasureReportComponent xmlns="http://hl7.org/fhir"></MeasureReportComponent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasureReportComponent xmlns="http://hl7.org/fhir"></MeasureReportComponent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

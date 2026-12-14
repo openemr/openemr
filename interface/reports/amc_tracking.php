@@ -4,37 +4,40 @@
  * AMC Tracking.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2011-2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
-require_once "$srcdir/options.inc.php";
-require_once "$srcdir/amc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Automated Measure Calculations (AMC) Tracking")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: AMC Tracking", xl("Automated Measure Calculations (AMC) Tracking"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$amcCheckboxState = (
+    AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])
+    || AclMain::aclCheckCore('encounters', 'notes', '', ['write', 'addonly'])
+) ? '' : ' disabled';
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 // Collect form parameters (set defaults if empty)
 $begin_date = (isset($_POST['form_begin_date'])) ? DateTimeToYYYYMMDDHHMMSS(trim((string) $_POST['form_begin_date'])) : "";
-$end_date = (isset($_POST['form_end_date'])) ? DateTimeToYYYYMMDDHHMMSS(trim($_POST['form_end_date'])) : "";
-$rule = (isset($_POST['form_rule'])) ? trim($_POST['form_rule']) : "";
+$end_date = (isset($_POST['form_end_date'])) ? DateTimeToYYYYMMDDHHMMSS(trim((string) $_POST['form_end_date'])) : "";
+$rule = (isset($_POST['form_rule'])) ? trim((string) $_POST['form_rule']) : "";
 $provider  = trim($_POST['form_provider'] ?? '');
 
 ?>
@@ -57,7 +60,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
     <?php $datetimepicker_timepicker = true; ?>
     <?php $datetimepicker_showseconds = true; ?>
     <?php $datetimepicker_formatInput = true; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
  });
@@ -69,7 +72,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "remove";
    }
-   top.restoreSession();
+   var box = $('#send_sum_flag_' + patient_id + '_' + transaction_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "send_sum_amc",
        complete: true,
@@ -77,9 +80,9 @@ $provider  = trim($_POST['form_provider'] ?? '');
        patient_id: patient_id,
        object_category: "transactions",
        object_id: transaction_id,
-       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   );
+   ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
  function send_sum_elec(patient_id,transaction_id) {
@@ -94,7 +97,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "remove";
    }
-   top.restoreSession();
+   var box = $('#send_sum_elec_flag_' + patient_id + '_' + transaction_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "send_sum_elec_amc",
        complete: true,
@@ -102,28 +105,28 @@ $provider  = trim($_POST['form_provider'] ?? '');
        patient_id: patient_id,
        object_category: "transactions",
        object_id: transaction_id,
-       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   );
+   ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
- function provide_rec_pat(patient_id,date_created) {
-   if ( $('#provide_rec_pat_flag_' + patient_id ).prop('checked') ) {
+ function provide_rec_pat(box_el,patient_id,date_created) {
+   if ( $(box_el).prop('checked') ) {
      var mode = "complete_safe";
    }
    else {
-     var mode = "uncomplete_safe";
+     var mode = "incomplete_safe";
    }
-   top.restoreSession();
+   var box = $(box_el).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "provide_rec_pat_amc",
        complete: true,
        mode: mode,
        date_created: date_created,
        patient_id: patient_id,
-       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   );
+   ).fail(function () { box.prop('checked', mode !== 'complete_safe'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
  function provide_sum_pat(patient_id,encounter_id) {
@@ -133,7 +136,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "remove";
    }
-   top.restoreSession();
+   var box = $('#provide_sum_pat_flag_' + patient_id + '_' + encounter_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "provide_sum_pat_amc",
        complete: true,
@@ -141,9 +144,9 @@ $provider  = trim($_POST['form_provider'] ?? '');
        patient_id: patient_id,
        object_category: "form_encounter",
        object_id: encounter_id,
-       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   );
+   ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
 </script>
@@ -186,7 +189,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
 <?php echo xlt('Automated Measure Calculations (AMC) Tracking'); ?></span>
 
 <form method='post' name='theform' id='theform' action='amc_tracking.php' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <div id="report_parameters">
 
@@ -202,7 +205,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
                         <?php echo xlt('Begin Date'); ?>:
                       </td>
                       <td>
-                         <input type='text' name='form_begin_date' id="form_begin_date" size='20' value='<?php echo attr(oeFormatDateTime($begin_date, "global", true)); ?>' class='datepicker form-control' />
+                         <input type='text' name='form_begin_date' id="form_begin_date" size='20' value='<?php echo attr(DateFormatterUtils::oeFormatDateTime($begin_date, "global", true)); ?>' class='datepicker form-control' />
                       </td>
                  </tr>
 
@@ -211,7 +214,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
                             <?php echo xlt('End Date'); ?>:
                         </td>
                         <td>
-                           <input type='text' name='form_end_date' id="form_end_date" size='20' value='<?php echo attr(oeFormatDateTime($end_date, "global", true)); ?>' class='datepicker form-control' />
+                           <input type='text' name='form_end_date' id="form_end_date" size='20' value='<?php echo attr(DateFormatterUtils::oeFormatDateTime($end_date, "global", true)); ?>' class='datepicker form-control' />
                         </td>
                 </tr>
 
@@ -367,7 +370,7 @@ if (!empty($_POST['form_refresh'])) {
         echo "<tr bgcolor='" . attr($bgcolor ?? '') . "'>";
         echo "<td>" . text($result['lname'] . "," . $result['fname']) . "</td>";
         echo "<td>" . text($result['pid']) . "</td>";
-        echo "<td>" . text(oeFormatDateTime($result['date'], "global", true)) . "</td>";
+        echo "<td>" . text(DateFormatterUtils::oeFormatDateTime($result['date'], "global", true)) . "</td>";
         if ($rule == "send_sum_amc" || $rule == "provide_sum_pat_amc") {
             echo "<td>" . text($result['id']) . "</td>";
         } else { //$rule == "provide_rec_pat_amc"
@@ -375,12 +378,12 @@ if (!empty($_POST['form_refresh'])) {
         }
 
         if ($rule == "send_sum_amc") {
-            echo "<td><input type='checkbox' id='send_sum_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
-            echo "<td><input type='checkbox' id='send_sum_elec_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum_elec(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
+            echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
+            echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_elec_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum_elec(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
         } elseif ($rule == "provide_rec_pat_amc") {
-            echo "<td><input type='checkbox' id='provide_rec_pat_flag_" . attr($result['pid']) . "' onclick='provide_rec_pat(" . attr_js($result['pid']) . "," . attr_js($result['date']) . ")'>" . xlt('Yes') . "</td>";
+            echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_rec_pat_flag_" . attr($result['pid']) . "' onclick='provide_rec_pat(this," . attr_js($result['pid']) . "," . attr_js($result['date']) . ")'>" . xlt('Yes') . "</td>";
         } else { //$rule == "provide_sum_pat_amc"
-            echo "<td><input type='checkbox' id='provide_sum_pat_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='provide_sum_pat(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
+            echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_sum_pat_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='provide_sum_pat(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
         }
 
         echo "</tr>";

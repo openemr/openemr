@@ -15,7 +15,7 @@ namespace OpenEMR\Cqm\Qdm;
 class QDMBaseType extends \OpenEMR\Cqm\Qdm\BaseTypes\DataElement
 {
     /**
-     * @property string|null For backwards compatibility
+     * @var string|null For backwards compatibility
      */
     public ?string $_id = '';
 
@@ -27,7 +27,7 @@ class QDMBaseType extends \OpenEMR\Cqm\Qdm\BaseTypes\DataElement
     /**
      * @property BaseTypes\Code $code
      */
-    public $code = null;
+    public $code;
 
     /**
      * @property string $patientId

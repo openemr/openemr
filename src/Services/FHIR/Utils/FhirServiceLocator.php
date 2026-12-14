@@ -5,7 +5,7 @@
  * the Capability statement this can take 500-900ms to execute and should be used with caution.
  * TODO: @adunsulag Look at changing up this class to not use the capability statement or optimize that class to be more performant.
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -13,7 +13,6 @@
 
 namespace OpenEMR\Services\FHIR\Utils;
 
-use OpenEMR\RestControllers\FHIR\Finder\FhirRouteFinder;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\IFhirExportableResourceService;
 
@@ -22,7 +21,7 @@ class FhirServiceLocator
 {
     /**
      * FhirExportServiceLocator constructor.
-     * @param array $routes
+     * @param array<string, mixed> $routes The route map, keyed by "<METHOD> /path".
      * $type is the FQDN of a class or interface... IE type should resolve to the ::class property of a class or interface
      */
     public function __construct(private readonly array $routes = [])
@@ -34,7 +33,7 @@ class FhirServiceLocator
      * interfaces.  It returns a hashmap of resourceName:string => service:IFhirExportableResourceService.
      * @return IFhirExportableResourceService[]
      */
-    public function findServices($type)
+    public function findServices($type): array
     {
         if (empty($type) || !(class_exists($type) || interface_exists($type))) {
             throw new \InvalidArgumentException('$type must be a valid class or instance');

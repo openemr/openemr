@@ -4,20 +4,31 @@
  * shot_record.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/immunization_helper.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+require_once($srcdir . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Pdf\ShotRecordPdf;
 use OpenEMR\Services\FacilityService;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+// Same permission as the Immunizations screen this record is printed from.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Shot Record", xl("Shot Record"));
+}
+
+$request = CurrentRequest::get();
 
 $facilityService = new FacilityService();
 
@@ -31,21 +42,29 @@ $res2 = sqlQuery("select concat(p.lname,', ',p.fname,' ',p.mname) patient_name "
                 " from patient_data p where p.pid = ?", [$pid]);
 
 //collect immunizations
-$res3 = getImmunizationList($pid, $_GET['sortby'], false);
+$res3 = getImmunizationList($pid, $request->query->getString('sortby'), false);
 $data_array = convertToDataArray($res3);
 
 $title = xl('Shot Record as of:') . ' ' . date('m/d/Y h:i:s a');
 
-if ($_GET['output'] == "html") {
-    printHTML($res, $res2, $data_array);
+if ($request->query->getString('output') === "html") {
+    printHTML($res, $res2, $data_array, $title);
 } else {
-    printPDF($res, $res2, $data_array);
+    ShotRecordPdf::build($res, $res2, $data_array, $title, [
+        'date_of_birth' => xl('Date of Birth'),
+        'none_on_file' => xl('No immunizations on file'),
+        'signature' => xl('Signature'),
+    ])->ezStream();
 }
 
 
-function convertToDataArray($data_array)
+/**
+ * @return array<int, non-empty-array<string, mixed>>
+ */
+function convertToDataArray($data_array): array
 {
     $current = 0;
+    $data = [];
     while ($row = sqlFetchArray($data_array)) {
         //admin date
         $temp_date = new DateTime($row['administered_date']);
@@ -53,7 +72,7 @@ function convertToDataArray($data_array)
 
         //Vaccine
         // Figure out which name to use (ie. from cvx list or from the custom list)
-        if ($GLOBALS['use_custom_immun_list']) {
+        if (OEGlobalsBag::getInstance()->getBoolean('use_custom_immun_list')) {
             $vaccine_display = generate_display_field(['data_type' => '1','list_id' => 'immunizations'], $row['immunization_id']);
         } else {
             if (!empty($row['code_text_short'])) {
@@ -108,27 +127,7 @@ function convertToDataArray($data_array)
     return $data;
 }
 
-function printPDF($res, $res2, $data): void
-{
-
-    $pdf = new Cezpdf("LETTER");
-    $pdf->ezSetMargins(72, 30, 50, 30);
-    $pdf->selectFont('Helvetica');
-
-    $opts = ['justification' => "center"];
-    $pdf->ezText($res['facility_address'], "", $opts);
-
-    $pdf->ezText("\n" . $res2['patient_name'] . "\n" . xl('Date of Birth') . ": " . $res2['patient_DOB'] . "\n" . $res2['patient_address']);
-    $pdf->ezText("\n");
-
-    $opts = ['maxWidth' => 550, 'fontSize' => 8];
-
-    $pdf->ezTable($data, "", $title, $opts);
-    $pdf->ezText("\n\n\n\n" . xl('Signature') . ":________________________________", "", ['justification' => 'right']);
-    $pdf->ezStream();
-}
-
-function printHTML($res, $res2, $data): void
+function printHTML($res, $res2, $data, $title): void
 {
 //print html css
 

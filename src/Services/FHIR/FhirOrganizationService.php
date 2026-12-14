@@ -2,11 +2,12 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\Services\FHIR\Organization\FhirOrganizationAddressBookService;
 use OpenEMR\Services\FHIR\Organization\FhirOrganizationFacilityService;
 use OpenEMR\Services\FHIR\Organization\FhirOrganizationInsuranceService;
 use OpenEMR\Services\FHIR\Organization\FhirOrganizationProcedureProviderService;
@@ -14,18 +15,18 @@ use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\MappedServiceTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
-use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerInterface;
 
 /**
  * FHIR Organization Service
  *
  * @package            OpenEMR
- * @link               http://www.open-emr.org
+ * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>
  * @author             Stephen Nielson <stephen@nielson.org>
  * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
@@ -65,9 +66,11 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         // TODO: ask @brady.miller if we need x12 clearinghouses here for our organization list... eventually yes, but for ONC?
         // TODO: @adunsulag look at adding Pharmacies on here as well... @see C_Pharmacy class
         $this->addMappedService(new FhirOrganizationProcedureProviderService());
+        // External organizations from the address book, such as a referral's recipient (#14710).
+        $this->addMappedService(new FhirOrganizationAddressBookService());
     }
 
-    public function setSystemLogger(SystemLogger $systemLogger): void
+    public function setSystemLogger(LoggerInterface $systemLogger): void
     {
         $mappedServices = $this->getMappedServices();
         foreach ($mappedServices as $service) {
@@ -75,7 +78,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
                 $service->setSystemLogger($systemLogger);
             }
         }
-        $this->systemLogger = $systemLogger;
+        $this->logger = $systemLogger;
     }
 
     /**
@@ -83,7 +86,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      *
      * @return array The search parameters
      */
-    public function getSearchParams()
+    public function getSearchParams(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -136,7 +139,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
             //  so will support both the array and the object
             if (is_array($type)) {
                 foreach ($type['coding'] as $coding) {
-                    if ($coding['code'] == self::ORGANIZATION_TYPE_INSURANCE) {
+                    if (self::isInsurerType($coding['code'] ?? null)) {
                         // insert into the insurance
                         return $this->insuranceService->insert($fhirResource);
                     }
@@ -144,7 +147,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
             } else {
                 $codings = $type->getCoding() ?? [];
                 foreach ($codings as $coding) {
-                    if ($coding->getCode() == self::ORGANIZATION_TYPE_INSURANCE) {
+                    if (self::isInsurerType($coding->getCode())) {
                         // insert into the insurance
                         return $this->insuranceService->insert($fhirResource);
                     }
@@ -156,9 +159,20 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     }
 
     /**
+     * Whether an organization type code is the insurer's. HL7's code, and the one an insurer
+     * reads back with, is 'ins'; 'Ins' is accepted as before.
+     */
+    private static function isInsurerType(mixed $code): bool
+    {
+        if ($code instanceof FHIRCode) {
+            $code = $code->getValue();
+        }
+        return is_string($code) && strcasecmp($code, self::ORGANIZATION_TYPE_INSURANCE) === 0;
+    }
+
+    /**
      * @param $fhirResourceId string
      * @param $fhirResource FHIROrganization
-     * @return ProcessingResult
      */
     public function update($fhirResourceId, $fhirResource): ProcessingResult
     {

@@ -3,21 +3,43 @@
 /**
  * class ORDataObject
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Common\ORDataObject;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 
 class ORDataObject
 {
+    /**
+     * @var array<string, list<string>>
+     * Cache of raw enum values keyed by "table.field_name".
+     * Stores cleaned values before blank/flip processing.
+     */
+    private static array $enumCache = [];
+
     // TODO: @adunsulag at some point we need to set this default to false
     // currently most objects assume we need to save when we call persist
     private $_isObjectModified = true;
     private $_throwExceptionOnError = false;
+
+    /**
+     * Fields that held a value when last loaded or saved. persist() writes an
+     * empty value only for these, so an edit can clear a field without a
+     * partial save blanking columns the object never loaded.
+     *
+     * @var array<string, true>
+     */
+    private array $fieldsLoadedWithValue = [];
     protected $_prefix;
     protected $_table;
-    public $_db; // Need to be public so can access from C_Document class
+    protected $_db;
 
     public function __construct($table = null, $prefix = null)
     {
@@ -32,7 +54,7 @@ class ORDataObject
             $this->_prefix = $prefix;
         }
 
-        $this->_db = $GLOBALS['adodb']['db'];
+        $this->_db = OEGlobalsBag::getInstance()->get('adodb')['db'];
     }
 
     public function markObjectModified()
@@ -50,66 +72,132 @@ class ORDataObject
         $this->_isObjectModified = $isModified;
     }
 
-    public function persist()
+    /**
+     * While locally this is truly a boolean return type, several subclasses
+     * have overloaded persist() to return other types.
+     */
+    public function persist(): mixed
     {
         if (!$this->isObjectModified()) {
             return true;
         }
 
-        $sql = "INSERT INTO " . $this->_prefix . $this->_table . " SET ";
-        //echo "<br /><br />";
-        $fields = QueryUtils::listTableFields($this->_table);
+        $table = $this->_table;
+        $prefix = $this->_prefix ?? '';
+        if (!is_string($table) || !is_string($prefix)) {
+            throw new \LogicException('ORDataObject::persist() needs a string table name and prefix');
+        }
+        $fields = QueryUtils::listTableFields($table);
         $db = get_db();
-        $pkeys = $db->MetaPrimaryKeys($this->_table);
-        $setClause = "";
+        $pkeys = $db->MetaPrimaryKeys($table);
+        // An INSERT leaves out empty fields so the column defaults apply.
+        // The UPDATE also writes the ones this object cleared since it loaded them.
+        $insertColumns = [];
+        $insertBinds = [];
+        $updateColumns = [];
+        $updateBinds = [];
+        $withValue = [];
 
         foreach ($fields as $field) {
             $func = "get_" . $field;
-            //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
-            if (is_callable([$this, $func])) {
-                $val = $this->$func();
+            if (!is_callable([$this, $func])) {
+                continue;
+            }
+            $val = $this->$func();
 
-                if (in_array($field, $pkeys) && empty($val)) {
-                    $last_id = QueryUtils::generateId();
-                    $this->{"set_" . $field}($last_id);
-                    $val = $last_id;
-                }
-                // Normalize before deciding to persist
-                if ($val instanceof \DateTime) {
-                    // we are storing up to the second in precision, if we need to store fractional seconds
-                    // that will be more complicated as the mysql datetime needs to specify the decimal seconds
-                    // that can be stored
-                    $val = $val->format("Y-m-d H:i:s");
-                } elseif (is_bool($val)) {
-                    // Ensure boolean false doesn't get treated as empty
-                    $val = $val ? 1 : 0;
-                }
+            if (in_array($field, $pkeys, true) && in_array($val, [null, '', '0', 0, 0.0, false], true)) {
+                $last_id = QueryUtils::generateId();
+                $this->{'set_' . $field}($last_id);
+                $val = $last_id;
+            }
+            $val = self::normalizeForPersist($val);
 
-                // Persist if not NULL and not an empty string (''); allow 0/'0'/false(->0)
-                if ($val !== null && !(is_string($val) && $val === '')) {
-                    //echo "s: $field to: $val <br />";
+            if ($val !== null && $val !== '') {
+                $column = '`' . $field . '` = ?';
+                $insertColumns[] = $column;
+                $insertBinds[] = $val;
+                $updateColumns[] = $column;
+                $updateBinds[] = $val;
+                $withValue[$field] = true;
+                continue;
+            }
 
-                    //modified 01-2010 by BGM to centralize to formdata.inc.php
-                    // have place several debug statements to allow standardized testing over next several months
-                    $setClause .= " `" . $field . "` = '" . add_escape_custom(strval($val)) . "',";
-                    //DEBUG LINE - error_log("ORDataObject persist after escape: ".add_escape_custom(strval($val)), 0);
-                    //DEBUG LINE - error_log("ORDataObject persist after escape and then stripslashes test: ".stripslashes(add_escape_custom(strval($val))), 0);
-                    //DEBUG LINE - error_log("ORDataObject original before the escape and then stripslashes test: ".strval($val), 0);
-                }
+            if (!array_key_exists($field, $this->fieldsLoadedWithValue)) {
+                continue;
+            }
+            // A null clears only a nullable column; a NOT NULL column keeps its value, and stays tracked.
+            if ($val === '') {
+                $updateColumns[] = '`' . $field . '` = ?';
+                $updateBinds[] = '';
+            } elseif (in_array($field, QueryUtils::listNullableTableFields($table), true)) {
+                $updateColumns[] = '`' . $field . '` = NULL';
+            } else {
+                $withValue[$field] = true;
             }
         }
 
-        $setClause = rtrim($setClause, ',');
-
-        $sql .= $setClause;
-        $sql .= " ON DUPLICATE KEY UPDATE " . $setClause;
+        $sql = 'INSERT INTO ' . QueryUtils::escapeTableName($prefix . $table)
+            . ' SET ' . implode(', ', $insertColumns)
+            . ' ON DUPLICATE KEY UPDATE ' . implode(', ', $updateColumns);
+        $binds = array_merge($insertBinds, $updateBinds);
 
         if ($this->_throwExceptionOnError) {
-            QueryUtils::sqlStatementThrowException($sql, []);
+            QueryUtils::sqlStatementThrowException($sql, $binds);
         } else {
-            sqlStatement($sql);
+            sqlStatement($sql, $binds);
         }
+        $this->fieldsLoadedWithValue = $withValue;
         return true;
+    }
+
+    /**
+     * Converts a getter's value to the string persist() binds, or null for no
+     * value: a DateTime becomes a datetime string, a bool 1 or 0.
+     *
+     * @throws \UnexpectedValueException for a value with no string form
+     */
+    private static function normalizeForPersist(mixed $val): ?string
+    {
+        if ($val === null || is_string($val)) {
+            return $val;
+        }
+        if ($val instanceof \DateTimeInterface) {
+            // Store to the second; fractional seconds would need a column declared with them.
+            return $val->format('Y-m-d H:i:s');
+        }
+        if (is_bool($val)) {
+            return $val ? '1' : '0';
+        }
+        if (is_int($val) || is_float($val) || $val instanceof \Stringable) {
+            return (string) $val;
+        }
+        throw new \UnexpectedValueException('Cannot persist a value of type ' . get_debug_type($val));
+    }
+
+    /**
+     * Records which of the given fields now hold a value, so a later persist()
+     * can clear them. populate_array() calls this; a subclass that overrides
+     * populate_array() without calling the parent must call it too.
+     *
+     * @param array<mixed> $results the row that was loaded, keyed by field name
+     */
+    protected function recordLoadedFields(array $results): void
+    {
+        foreach (array_keys($results) as $field) {
+            if (!is_string($field)) {
+                continue;
+            }
+            $getter = 'get_' . $field;
+            if (!is_callable([$this, $getter])) {
+                continue;
+            }
+            $val = $this->$getter();
+            if ($val !== null && $val !== '') {
+                $this->fieldsLoadedWithValue[$field] = true;
+            } else {
+                unset($this->fieldsLoadedWithValue[$field]);
+            }
+        }
     }
 
     public function populate()
@@ -125,13 +213,12 @@ class ORDataObject
             foreach ($results as $field_name => $field) {
                 $func = "set_" . $field_name;
                 //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
-                if (is_callable([$this, $func])) {
-                    if (!empty($field)) {
-                        //echo "s: $field_name to: $field <br />";
-                        $this->$func($field);
-                    }
+                // Pass a stored '0' to its setter; skip only values that hold nothing.
+                if (is_callable([$this, $func]) && !in_array($field, [null, '', []], true)) {
+                    $this->$func($field);
                 }
             }
+            $this->recordLoadedFields($results);
         }
     }
 
@@ -159,54 +246,56 @@ class ORDataObject
     }
 
     /**
-     * Helper function that loads enumerations from the data as an array, this is also efficient
-     * because it uses pseudo-class variables so that it doesn't have to do database work for each instance
+     * Helper function that loads enumerations from the database as an array.
+     * Results are cached per table.field_name combination.
      *
-     * @param string  $field_name name of the enumeration in this objects table
-     * @param boolean $blank      optional value to include a empty element at position 0, default is true
-     * @return array array of values as name to index pairs found in the db enumeration of this field
+     * @param string $field_name name of the enumeration in this object's table
+     * @param bool   $blank      include an empty element at position 0 (default true)
+     * @return array<string, int> values as name-to-index pairs
      */
-    protected function _load_enum($field_name, $blank = true)
+    protected function _load_enum(string $field_name, bool $blank = true): array
     {
-        if (
-            !empty($GLOBALS['static']['enums'][$this->_table][$field_name])
-            && is_array($GLOBALS['static']['enums'][$this->_table][$field_name])
-            && !empty($this->_table)
-        ) {
-            return $GLOBALS['static']['enums'][$this->_table][$field_name];
-        } else {
-            $cols = $this->_db->MetaColumns($this->_table);
-            if ((is_array($cols) && !empty($cols)) || ($cols && !$cols->EOF)) {
-                //why is there a foreach here? at some point later there will be a scheme to autoload all enums
-                //for an object rather than 1x1 manually as it is now
-                foreach ($cols as $col) {
-                    if ($col->name == $field_name && $col->type == "enum") {
-                        for ($idx = 0; $idx < count($col->enums); $idx++) {
-                            $col->enums[$idx] = str_replace("'", "", $col->enums[$idx]);
-                        }
+        if ($this->_table === null || $this->_table === '') {
+            return [];
+        }
 
-                        $enum = $col->enums;
-                        //for future use
-                        //$enum[$col->name] = $enum_types[1];
+        $cacheKey = $this->_table . '.' . $field_name;
+
+        if (!array_key_exists($cacheKey, self::$enumCache)) {
+            $cols = $this->_db->MetaColumns($this->_table);
+            $rawEnums = [];
+
+            if (is_array($cols) || ($cols && !$cols->EOF)) {
+                foreach ($cols as $col) {
+                    if ($col->name === $field_name && $col->type === 'enum') {
+                        foreach ($col->enums as $enumValue) {
+                            $rawEnums[] = str_replace("'", '', $enumValue);
+                        }
+                        break;
                     }
                 }
-
-                array_unshift($enum, " ");
-
-                //keep indexing consistent whether or not a blank is present
-                if (!$blank) {
-                    unset($enum[0]);
-                }
-
-                $enum = array_flip($enum);
-                $GLOBALS['static']['enums'][$this->_table][$field_name] = $enum;
             }
 
-            return $enum;
+            self::$enumCache[$cacheKey] = $rawEnums;
         }
+
+        $rawEnums = self::$enumCache[$cacheKey];
+
+        if ($rawEnums === []) {
+            return [];
+        }
+
+        $enum = $rawEnums;
+        array_unshift($enum, ' ');
+
+        if (!$blank) {
+            unset($enum[0]);
+        }
+
+        return array_flip($enum);
     }
 
-    public function _utility_array($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id")
+    public function _utility_array($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id"): array
     {
         $ar = [];
         if ($blank) {

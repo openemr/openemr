@@ -4,7 +4,7 @@
  * FhirDocRefService handles the creation / retrieve of Clinical Summary of Care (CCD) documents for a patient.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -12,21 +12,11 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
-use OpenEMR\Common\System\System;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Cqm\Qdm\BaseTypes\DateTime;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueSeverity;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueType;
-use OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue;
-use OpenEMR\Services\CDADocumentService;
-use OpenEMR\Services\CodeTypesService;
-use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FHIR\DocumentReference\FhirPatientDocumentReferenceService;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\Traits\ResourceServiceSearchTrait;
@@ -34,13 +24,11 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\DateSearchField;
 use OpenEMR\Services\Search\FHIRSearchFieldFactory;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
-use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ReferenceSearchField;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
-use Ramsey\Uuid\Uuid;
 
 // TODO: @adunsulag look at putting this into its own operations folder
 class FhirDocRefService
@@ -65,7 +53,7 @@ class FhirDocRefService
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -78,7 +66,6 @@ class FhirDocRefService
     /**
      * @param $searchParams
      * @param $puuidBind
-     * @return ProcessingResult
      * @throws SearchFieldException if there is an invalid search field parameter
      * @throws \Exception If another system exception occurs
      */
@@ -107,12 +94,12 @@ class FhirDocRefService
         return $fhirSearchResult;
     }
 
-    private function createDefaultType()
+    private function createDefaultType(): TokenSearchField
     {
         return new TokenSearchField('type', [self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE]);
     }
 
-    private function isValidType(TokenSearchField $type)
+    private function isValidType(TokenSearchField $type): bool
     {
 
         if ($type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE)) {
@@ -146,7 +133,7 @@ class FhirDocRefService
         $patientService = new PatientService();
         $patient = $patientService->search([$field => $newSearchField])->getData() ?? null;
         if (empty($patient)) {
-            (new SystemLogger())->errorLogCaller("Failed to find patient with uuid", ['uuids' => $searchPatient->getValues()]);
+            $this->getSystemLogger()->error("Failed to find patient with uuid {uuids}", ['uuids' => $searchPatient->getValues()]);
             throw new SearchFieldException($field, "Invalid argument");
         } else {
             $patient = $patient[0];
@@ -158,7 +145,6 @@ class FhirDocRefService
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
      * @param $oeSearchParameters
-     * @return FHIRDocumentReference
      * @throws \Exception
      */
     private function getMostCurrentCCDReference($oeSearchParameters): FHIRDocumentReference
@@ -217,7 +203,7 @@ class FhirDocRefService
     private function getDocumentReferenceForCCDAEvent(PatientDocumentCreateCCDAEvent $event)
     {
         // this creates our CCDA
-        $createdEvent = $GLOBALS['kernel']->getEventDispatcher()->dispatch($event, PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE);
+        $createdEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE);
         if (empty($createdEvent->getPid())) {
             throw new \Exception("Failed to create ccda event, pid is empty");
         }

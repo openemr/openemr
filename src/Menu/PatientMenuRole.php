@@ -4,20 +4,24 @@
  * PatientMenuRole class.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Eyal Wolanowski <eyal.wolanowski@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Eyal Wolanowski <eyal.wolanowski@gmail.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Menu;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Services\UserService;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuEvent;
+use OpenEMR\Services\UserService;
 
 class PatientMenuRole extends MenuRole
 {
@@ -38,7 +42,7 @@ class PatientMenuRole extends MenuRole
         //   to functions in this class.
         parent::__construct();
         $this->menu_update_map["Modules"] = "updateModulesDemographicsMenu";
-        $this->dispatcher = $GLOBALS['kernel']->getEventDispatcher();
+        $this->dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
     }
 
     /**
@@ -51,13 +55,19 @@ class PatientMenuRole extends MenuRole
         // Collect the selected menu of user
         $patientMenuRole = $this->getMenuRole();
 
+        // Validate that the menu role filename is a basename only (no path traversal)
+        if ($patientMenuRole !== basename($patientMenuRole) || str_contains($patientMenuRole, '..')) {
+            ServiceContainer::getLogger()->error("Invalid menu role filename rejected", ['filename' => $patientMenuRole]);
+            die("\nInvalid menu role filename.");
+        }
+
         // Load the selected menu
-        if (preg_match("/.json$/", $patientMenuRole)) {
+        if (str_ends_with($patientMenuRole, '.json')) {
             // load custom menu (includes .json in id)
-            $menu_parsed = json_decode(file_get_contents($GLOBALS['OE_SITE_DIR'] . "/documents/custom_menus/patient_menus/" . $patientMenuRole));
+            $menu_parsed = json_decode(file_get_contents(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/custom_menus/patient_menus/" . $patientMenuRole));
         } else {
             // load a standardized menu (does not include .json in id)
-            $menu_parsed = json_decode(file_get_contents($GLOBALS['fileroot'] . "/interface/main/tabs/menu/menus/patient_menus/" . $patientMenuRole . ".json"));
+            $menu_parsed = json_decode(file_get_contents(OEGlobalsBag::getInstance()->getKernel()->getProjectDir() . "/interface/main/tabs/menu/menus/patient_menus/" . $patientMenuRole . ".json"));
         }
         // if error, then die and report error
         if (!$menu_parsed) {
@@ -86,20 +96,22 @@ class PatientMenuRole extends MenuRole
      * @return string Html select element to list the PatientMenuRole options.
      * @var string $selected Current PatientMenuRole for current users.
      */
-    public function displayMenuRoleSelector($selected = "")
+    public function displayMenuRoleSelector($selected = ""): string
     {
         $output = "<select name='patient_menu_role' id='patient_menu_role' class='form-control'>";
         $output .= "<option value='standard' " . (($selected == "standard") ? "selected" : "") . ">" . xlt("Standard") . "</option>";
 
-        $customMenuDir = $GLOBALS['OE_SITE_DIR'] . "/documents/custom_menus/patient_menus/";
+        $customMenuDir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/custom_menus/patient_menus/";
         if (file_exists($customMenuDir)) {
             $dHandle = opendir($customMenuDir);
             while (false !== ($menuCustom = readdir($dHandle))) {
                 // Only process files that contain *.json
-                if (preg_match("/.json$/", $menuCustom)) {
+                if (str_ends_with($menuCustom, '.json')) {
                     $selectedTag = ($selected == $menuCustom) ? "selected" : "";
                     $output .= "<option value='" . attr($menuCustom) . "' " . $selectedTag . ">";
-                    // Drop the .json and translate the name
+                    // Drop the .json suffix and translate the name. Custom
+                    // menu filenames are dynamic, hence the @phpstan-ignore.
+                    // @phpstan-ignore argument.type (custom menu filenames are dynamic)
                     $output .= xlt(substr($menuCustom, 0, -5));
                     $output .= "</option>";
                 }
@@ -142,27 +154,38 @@ class PatientMenuRole extends MenuRole
                                     WHERE fld_type=3 AND mod_active=1 AND sql_run=1 AND attached_to='demographics' ORDER BY mod_id");
 
         if (sqlNumRows($module_query)) {
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $authUserID = $session->get('authUserID');
             while ($hookrow = sqlFetchArray($module_query)) {
                 if ($hookrow['type'] == 0) {
-                    $modulePath = $GLOBALS['customModDir'];
+                    $modulePath = OEGlobalsBag::getInstance()->get('customModDir');
                     $added = "";
                 } else {
                     $added = "index";
-                    $modulePath = $GLOBALS['zendModDir'];
+                    $modulePath = OEGlobalsBag::getInstance()->get('zendModDir');
                 }
 
-                if (AclMain::zhAclCheck($_SESSION['authUserID'], $hookrow['obj_name']) ? "" : "1") {
+                if (AclMain::zhAclCheck($authUserID, $hookrow['obj_name']) ? "" : "1") {
                     continue;
                 }
 
                 $relative_link = "../../modules/" . $modulePath . "/public/" . $hookrow['path'];
-                $mod_nick_name = $hookrow['menu_name'] ?: 'NoName';
+                // Preserve the old `?:` semantics: '' AND '0' both fall through
+                // to 'NoName'. (The previous code used `$hookrow['menu_name'] ?: 'NoName'`,
+                // and `'0' ?: 'NoName'` returns 'NoName'.)
+                $menuName = $hookrow['menu_name'] ?? null;
+                $mod_nick_name = is_string($menuName) && $menuName !== '' && $menuName !== '0'
+                    ? $menuName
+                    : 'NoName';
 
                 $subEntry = new \stdClass();
                 $subEntry->requirement = 0;
                 $subEntry->target = 'main';
                 $subEntry->menu_id = $hookrow['mod_id'];
-                $subEntry->label = xlt($mod_nick_name);
+                // Assign the raw module menu name; MenuRole::menuUpdateEntries()
+                // will translate and HTML-escape it via xlt() during the
+                // recursive pass over children.
+                $subEntry->label = $mod_nick_name;
                 $subEntry->url = $relative_link;
                 $subEntry->on_click = 'top.restoreSession()';
                 $subEntry->pid = 'false';
@@ -174,13 +197,21 @@ class PatientMenuRole extends MenuRole
 
     /**
      * displays a bootstrap4 horizontal nav bar
+     *
+     * @param string $endControls  Trusted, already-escaped HTML placed at the right-hand end of
+     *                             the bar, e.g. OemrUI::tabRowControls()
+     * @param string $activeMenuId menu_id of the tab for the current page, filled with the primary
+     *                             color; a dropdown is highlighted when one of its items is
+     * @param string $pageHeading  Trusted, already-escaped HTML placed before the bar, outside its
+     *                             collapsible part, e.g. OemrUI::screenReaderHeading()
      */
-
-    public function displayHorizNavBarMenu()
+    public function displayHorizNavBarMenu(string $endControls = '', string $activeMenuId = '', string $pageHeading = ''): void
     {
-        $pid = $_SESSION['pid'];
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $sessionPid = $session->get('pid');
+        $pid = is_int($sessionPid) || is_string($sessionPid) ? (string) $sessionPid : '';
         $menu_restrictions = $this->getMenu();
-        $li_id = 1;
+        echo $pageHeading;
         $str_top = <<<EOT
         <!--navbar-light is needed for color override in other themes-->
         <nav class="navbar navbar-expand-md navbar-light bg-light">
@@ -190,36 +221,66 @@ class PatientMenuRole extends MenuRole
         EOT;
         echo $str_top . "\r\n";
         foreach ($menu_restrictions as $value) {
-            if (!empty($value->children)) {
+            if (!is_object($value)) {
+                continue;
+            }
+            $fields = get_object_vars($value);
+            $children = is_array($fields['children'] ?? null) ? array_filter($fields['children'], is_object(...)) : [];
+            if ($children !== []) {
                 // create dropdown if there are children (bootstrap3 horizontal nav bar with dropdown)
-                $class = $value->class ?? '';
-                $list = '<li class="dropdown"><a href="#"  id="' . attr($value->menu_id ?? $value->label) . '" class="nav-link dropdown-toggle text-body ' . attr($class) . '" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">' . text($value->label) . ' <span class="caret"></span></a>';
+                $childIds = array_map(static fn(object $child): string => self::menuField($child, 'menu_id'), $children);
+                $isActive = $activeMenuId !== '' && in_array($activeMenuId, $childIds, true);
+                $label = self::menuField($value, 'label');
+                $menuId = self::menuField($value, 'menu_id');
+                $class = trim(self::menuField($value, 'class') . ($isActive ? ' bg-primary text-white rounded' : ' text-body'));
+                $list = '<li class="dropdown' . ($isActive ? ' active' : '') . '"><a href="#"  id="' . attr($menuId !== '' ? $menuId : $label) . '" class="nav-link dropdown-toggle ' . attr($class) . '" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">' . text($label) . ' <span class="caret"></span></a>';
                 $list .= '<ul class="dropdown-menu">';
-                foreach ($value->children as $children_value) {
-                    $link = ($children_value->pid != "true") ? $children_value->url : $children_value->url . attr($pid);
-                    $class = $children_value->class ?? '';
-                    $list .= '<li class="nav-item ' . attr($class) . '" id="' . attr($children_value->menu_id) . '">';
-                    $list .= '<a class="nav-link text-dark"  href="' . attr($link) . '" onclick="' . $children_value->on_click . '"> ' . text($children_value->label) . ' </a>';
-                    $list .= '</li>';
+                foreach ($children as $child) {
+                    $list .= $this->navItem($child, $pid, $activeMenuId);
                 }
                 $list .= '</ul>';
             } else {
-                $link = ($value->pid != "true") ? $value->url : $value->url . attr($pid);
-                $class = $value->class ?? '';
-                $list = '<li class="nav-item ' . attr($class) . '" id="' . attr($value->menu_id) . '">';
-                $list .= '<a class="nav-link text-dark" href="' . attr($link) . '" onclick="' . $value->on_click . '"> ' . text($value->label) . ' </a>';
-                $list .= '</li>';
+                $list = $this->navItem($value, $pid, $activeMenuId);
             }
             echo $list . "\r\n";
-            $li_id++;
         }
+        echo "                </ul>\r\n";
+        echo $endControls;
         $str_bot = <<<EOB
-                </ul>
             </div>
         </nav>
         EOB;
         echo $str_bot . "\r\n";
-        return;
+    }
+
+    /**
+     * One tab, or one item of a tab's dropdown. The current page's tab is filled with the primary color.
+     */
+    private function navItem(object $item, string $pid, string $activeMenuId): string
+    {
+        $menuId = self::menuField($item, 'menu_id');
+        $url = self::menuField($item, 'url');
+        // A menu item with pid "true" takes the patient id appended to its url.
+        $link = self::menuField($item, 'pid') === 'true' ? $url . attr($pid) : $url;
+        $isActive = $activeMenuId !== '' && $menuId === $activeMenuId;
+        $itemClass = trim(self::menuField($item, 'class') . ($isActive ? ' active' : ''));
+        $linkClass = $isActive ? 'nav-link bg-primary text-white rounded' : 'nav-link text-dark';
+        $current = $isActive ? ' aria-current="page"' : '';
+
+        // on_click comes from the menu definition, which is trusted, and is output as-is.
+        return '<li class="nav-item ' . attr($itemClass) . '" id="' . attr($menuId) . '">'
+            . '<a class="' . $linkClass . '"' . $current . ' href="' . attr($link) . '" onclick="' . self::menuField($item, 'on_click') . '"> ' . text(self::menuField($item, 'label')) . ' </a>'
+            . '</li>';
+    }
+
+    /**
+     * A string field of a menu item decoded from the menu JSON, or '' when it is missing.
+     */
+    private static function menuField(object $item, string $field): string
+    {
+        $value = get_object_vars($item)[$field] ?? '';
+
+        return is_string($value) ? $value : '';
     }
 
     /**
@@ -236,7 +297,7 @@ class PatientMenuRole extends MenuRole
             if (str_starts_with((string) $rel_url, '/') || str_starts_with((string) $rel_url, '\\')) {
                 $rel_url = ltrim((string) $rel_url, '/\\');
             }
-            return $GLOBALS['webroot'] . "/" . $rel_url;
+            return OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . "/" . $rel_url;
         }
         return $rel_url;
     }

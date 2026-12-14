@@ -4,22 +4,24 @@
  * TransmitProperties class.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Kofi Appiah <kkappiah@medsov.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2016-2017 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2016-2026 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2023 omega systems group international <info@omegasystemsgroup.com>
- * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2024-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\WenoModule\Services;
 
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PhoneNumberService;
 
@@ -38,12 +40,11 @@ class TransmitProperties
     private $pharmacy;
     private $encounter;
     private readonly mixed $wenoProviderID;
-    private readonly string|false $csrf;
+    private readonly string $csrf;
     private mixed $responsibleParty;
     public mixed $wenoLocation;
 
     /**
-     * @param mixed $wenoLocation
      * @return TransmitProperties
      */
     public function setWenoLocation(mixed $wenoLocation): TransmitProperties
@@ -52,9 +53,6 @@ class TransmitProperties
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getWenoLocation(): mixed
     {
         return $this->wenoLocation;
@@ -65,11 +63,12 @@ class TransmitProperties
      */
     public function __construct($returnFlag = false)
     {
-        $this->wenoLocation = $_GET['location'] ?? '';
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $this->wenoLocation = CurrentRequest::get()->query->getString('location');
         $this->setWenoLocation($this->wenoLocation);
         $this->errors = ['errors' => '', 'warnings' => '', 'info' => '', 'string' => ''];
-        $this->csrf = js_escape(CsrfUtils::collectCsrfToken());
-        $this->cryptoGen = new CryptoGen();
+        $this->csrf = js_escape(CsrfUtils::collectCsrfToken(session: $session));
+        $this->cryptoGen = ServiceContainer::getCrypto();
         $this->wenoProviderID = $this->getWenoProviderID();
         $this->ncpdp = $this->getPharmacy();
         $this->vitals = $this->getVitals();
@@ -111,7 +110,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $value
      * @return bool
      */
     public function isJson($value): bool
@@ -129,9 +127,8 @@ class TransmitProperties
 
     /**
      * Generate a list of errors, warnings and info messages.
-     * All messages should be escaped and translated.
+     * Messages are translated where they are created and escaped here.
      *
-     * @param $obj
      * @return string[]
      */
     public function checkErrors($obj): array
@@ -160,29 +157,36 @@ class TransmitProperties
             } else {
                 continue; // Skip non-array and non-string properties
             }
+
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $authUserID = $session->get('authUserID') ?? 0;
             // Iterate through the values
             foreach ($values as $v) {
-                if (str_contains((string) $v, "REQED")) {
+                if (!is_string($v)) {
+                    continue;
+                }
+                if (str_contains($v, "REQED")) {
                     $type = 'errors';
-                } elseif (str_contains((string) $v, "WARNS")) {
+                } elseif (str_contains($v, "WARNS")) {
                     $type = 'warnings';
-                } elseif (str_contains((string) $v, "INFO")) {
+                } elseif (str_contains($v, "INFO")) {
                     $type = 'info';
                 } else {
                     continue; // Skip if no error type detected
                 }
                 // Extract action from value
                 $action = '';
-                if (preg_match('/{([^}]*)}/', (string) $v, $matches)) {
+                if (preg_match('/{([^}]*)}/', $v, $matches)) {
                     $action = $matches[1];
                     $v = str_replace('{' . $matches[1] . '}', '', $v);
                 }
                 // Add error to the respective error type if not already present
-                if (!str_contains($error[$type], (string) $v)) {
+                $v = text($v);
+                if (!str_contains($error[$type], $v)) {
                     // Append error with icon and onclick event
-                    $uid = attr_js($_SESSION['authUserID'] ?? 0);
+                    $uid = attr_js($authUserID);
                     $action = attr_js($action);
-                    $error[$type] .= "<i onclick='renderDialog($action, $uid, event)' role='button' class='fas fa-pen text-warning mx-1'></i>$v<br>";
+                    $error[$type] .= "<i onclick='renderDialog($action, $uid, event)' role='button' class='fas fa-pen text-warning mx-1'></i>" . $v . "<br>";
                 }
             }
         }
@@ -197,8 +201,9 @@ class TransmitProperties
      */
     public function createJsonObject(): false|string
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         //default is testing mode
-        $testing = isset($GLOBALS['weno_rx_enable_test']);
+        $testing = OEGlobalsBag::getInstance()->has('weno_rx_enable_test');
         $mode = $testing ? 'Y' : 'N';
         $gender = $this->patient['sex'];
         $heightDate = explode(" ", $this->vitals['date'] ?? '');
@@ -211,7 +216,7 @@ class TransmitProperties
         $wenObj['LocationID'] = $this->locid['weno_id'];
         $wenObj['TestPatient'] = $mode;
         $wenObj['PatientType'] = 'Human';
-        $wenObj['OrgPatientID'] = $this->patient['pid'] . ":" . $_SESSION['authUserID'] ?? 0;
+        $wenObj['OrgPatientID'] = $this->patient['pid'] . ":" . ($session->get('authUserID') ?? 0);
         $wenObj['LastName'] = $this->patient['lname'];
 
         $wenObj['FirstName'] = $this->patient['fname'];
@@ -258,9 +263,6 @@ class TransmitProperties
         return json_encode($wenObj);
     }
 
-    /**
-     * @return mixed
-     */
     private function getResponsibleParty(): mixed
     {
         $guardian = <<<SQL
@@ -291,24 +293,23 @@ class TransmitProperties
            AND type = 'primary'
         SQL;
 
-        $relation = sqlQuery($guardian, [$_SESSION['pid']]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $relation = sqlQuery($guardian, [$session->get('pid')]);
         // if no guardian then check for primary insurance subscriber
         if (empty($relation['ResponsiblePartyLastName'])) {
-            $relation = sqlQuery($insurance, [$_SESSION['pid']]);
+            $relation = sqlQuery($insurance, [$session->get('pid')]);
         }
         if (empty($relation)) {
-            return 'REQED:{demographics}' . xlt("Patient is under 19 years old. A Responsible Party is required. From the Patient Chart select Demographics Primary Insurance or Guardian to add a person.");
+            return 'REQED:{demographics}' . xl("Patient is under 19 years old. A Responsible Party is required. From the Patient Chart select Demographics Primary Insurance or Guardian to add a person.");
         }
         if (empty($relation['ResponsiblePartyPostalCode']) || empty($relation['ResponsiblePartyAddressLine1']) || empty($relation['ResponsiblePartyCity'])) {
-            return 'REQED:{demographics}' . xlt("Responsible Party Zip, Street and or City Missing, From the Patient Chart select Demographics Primary Insurance or Guardian to add or edit a person.");
+            return 'REQED:{demographics}' . xl("Responsible Party Zip, Street and or City Missing, From the Patient Chart select Demographics Primary Insurance or Guardian to add or edit a person.");
         }
 
         return $relation;
     }
 
     /**
-     * @param $dob
-     * @param $as_of
      * @return string
      */
     public static function getAge($dob, $as_of = ''): string
@@ -331,9 +332,9 @@ class TransmitProperties
      */
     public function getProviderEmail(): array|string
     {
-        $provider_info = ['email' => ($GLOBALS['weno_provider_email'] ?? '')];
+        $provider_info = ['email' => (OEGlobalsBag::getInstance()->get('weno_provider_email') ?? '')];
         if (empty($provider_info['email'])) {
-            return "REQED:{user_settings}" . (xlt('Weno Prescriber Email is missing. Go to User Settings Weno Tab and enter your Weno User Email'));
+            return "REQED:{user_settings}" . (xl('Weno Prescriber Email is missing. Go to User Settings Weno Tab and enter your Weno User Email'));
         } else {
             return $provider_info;
         }
@@ -344,13 +345,15 @@ class TransmitProperties
      */
     public function getFacilityInfo(): array|null|false
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // is user logged into a facility
-        if (!empty($_SESSION['facilityId'])) {
-            $locId = sqlQuery("select name, street, city, state, postal_code, phone, fax, weno_id from facility where weno_id > '' and id = ?", [$_SESSION['facilityId'] ?? null]);
+        $facilityId = $session->get('facilityId');
+        if (!empty($facilityId)) {
+            $locId = sqlQuery("select name, street, city, state, postal_code, phone, fax, weno_id from facility where weno_id > '' and id = ?", [$facilityId]);
         } else {
             // from users facility
             $facilityService = new FacilityService();
-            $locId = $facilityService->getFacilityForUser($_SESSION['authUserID'] ?? '');
+            $locId = $facilityService->getFacilityForUser($session->get('authUserID') ?? '');
         }
 
         if (empty($locId['weno_id'] ?? '')) {
@@ -365,7 +368,7 @@ class TransmitProperties
             }
             if (empty($default_facility['weno_id'])) {
                 // still no joy so let user know and get it set!
-                $default_facility['error'] = "REQED:{weno_manage}" . xlt('Facility ID is missing. From Admin select Weno eRx Tools then Weno eRx Service Setup. Enter the Weno Location ID of your facility');
+                $default_facility['error'] = "REQED:{weno_manage}" . xl('Facility ID is missing. From Admin select Weno eRx Tools then Weno eRx Service Setup. Enter the Weno Location ID of your facility');
             }
             return $default_facility;
         }
@@ -379,42 +382,40 @@ class TransmitProperties
         return sqlQuery("SELECT * from facility where weno_id = ? limit 1", [$this->wenoLocation]);
     }
 
-    /**
-     * @return mixed
-     */
     private function getPatientInfo(): mixed
     {
         // Get patient data if in an encounter
         // Since the transmitProperties is called in the logproperties
         // need to check to see if in an encounter or not. Patient data is not required to view the Weno log
 
-        $patient = sqlQuery("select title, fname, lname, mname, street, state, city, email, phone_cell, phone_home, postal_code, dob, sex, pid from patient_data where pid=?", [$_SESSION['pid']]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $patient = sqlQuery("select title, fname, lname, mname, street, state, city, email, phone_cell, phone_home, postal_code, dob, sex, pid from patient_data where pid=?", [$session->get('pid')]);
         if (empty($patient['fname'])) {
-            $patient['fname'] = "REQED:{demographics}" . xlt("First Name Missing, From the Patient Chart select Demographics select Who.");
+            $patient['fname'] = "REQED:{demographics}" . xl("First Name Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['lname'])) {
-            $patient['lname'] = "REQED:{demographics}" . xlt("Last Name Missing, From the Patient Chart select Demographics select Who.");
+            $patient['lname'] = "REQED:{demographics}" . xl("Last Name Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['dob'])) {
-            $patient['dob'] = "REQED:{demographics}" . xlt("Date of Birth Missing, From the Patient Chart select Demographics select Who.");
+            $patient['dob'] = "REQED:{demographics}" . xl("Date of Birth Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['sex'])) {
-            $patient['sex'] = "REQED:{demographics}" . xlt("Gender Missing, From the Patient Chart select Demographics select Who.");
+            $patient['sex'] = "REQED:{demographics}" . xl("Gender Missing, From the Patient Chart select Demographics select Who.");
         }
         if (empty($patient['postal_code'])) {
-            $patient['postal_code'] = "REQED:{demographics}" . xlt("Zip Code Missing, From the Patient Chart select Demographics select Contact select Postal Code.");
+            $patient['postal_code'] = "REQED:{demographics}" . xl("Zip Code Missing, From the Patient Chart select Demographics select Contact select Postal Code.");
         }
         if (empty($patient['street'])) {
-            $patient['street'] = "REQED:{demographics}" . xlt("Street Address Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['street'] = "REQED:{demographics}" . xl("Street Address Missing, From the Patient Chart select Demographics select Contact.");
         }
         if (empty($patient['city'])) {
-            $patient['city'] = "REQED:{demographics}" . xlt("City Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['city'] = "REQED:{demographics}" . xl("City Missing, From the Patient Chart select Demographics select Contact.");
         }
         if (empty($patient['state'])) {
-            $patient['state'] = "REQED:{demographics}" . xlt("State Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['state'] = "REQED:{demographics}" . xl("State Missing, From the Patient Chart select Demographics select Contact.");
         }
         if (empty($patient['phone_cell'])) {
-            $patient['phone_cell'] = "REQED:{demographics}" . xlt("Cell or Home Phone Missing, From the Patient Chart select Demographics select Contact.");
+            $patient['phone_cell'] = "REQED:{demographics}" . xl("Cell or Home Phone Missing, From the Patient Chart select Demographics select Contact.");
             if (!empty($patient['phone_home'])) {
                 $patient['phone_cell'] = $patient['phone_home'];
             }
@@ -423,7 +424,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $error
      * @return string
      */
     public static function styleErrors($error): string
@@ -432,7 +432,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $errors
      * @return void
      */
     public static function echoError($errors): void
@@ -449,7 +448,11 @@ class TransmitProperties
     public function cipherPayload(): string
     {
         $cipher = "aes-256-cbc"; // AES 256 CBC cipher
-        $enc_key = $this->cryptoGen->decryptStandard($GLOBALS['weno_encryption_key']);
+        try {
+            $enc_key = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->get('weno_encryption_key'));
+        } catch (CryptoGenException) {
+            return "error";
+        }
 
         if (!$enc_key) {
             return "error";
@@ -462,19 +465,16 @@ class TransmitProperties
     }
 
 
-    /**
-     * @return mixed
-     */
     public function getProviderPassword(): mixed
     {
-        if (!empty($GLOBALS['weno_provider_password'])) {
-            $ret = $this->cryptoGen->decryptStandard($GLOBALS['weno_provider_password']);
-            if (!$ret) {
-                return ("REQED:{user_settings}" . xlt('Your Weno Prescriber Password fails decryption. Go to User Settings Weno Tab and reenter your Weno User Password'));
+        if (!empty(OEGlobalsBag::getInstance()->get('weno_provider_password'))) {
+            try {
+                return $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->get('weno_provider_password'));
+            } catch (CryptoGenException) {
+                return ("REQED:{user_settings}" . xl('Your Weno Prescriber Password fails decryption. Go to User Settings Weno Tab and reenter your Weno User Password'));
             }
-            return $ret;
         } else {
-            return "REQED:{user_settings}" . xlt('Your Weno Prescriber Password is missing. Go to User Settings Weno Tab and enter your Weno User Password');
+            return "REQED:{user_settings}" . xl('Your Weno Prescriber Password is missing. Go to User Settings Weno Tab and enter your Weno User Password');
         }
     }
 
@@ -483,13 +483,14 @@ class TransmitProperties
      */
     public function getVitals(): ?array
     {
-        $vitals = sqlQuery("SELECT date, height, weight FROM form_vitals WHERE pid = ? ORDER BY id DESC", [$_SESSION["pid"] ?? null]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $vitals = sqlQuery("SELECT date, height, weight FROM form_vitals WHERE pid = ? ORDER BY id DESC", [$session->get('pid')]);
         // Check if vitals are empty or missing height and weight
         $patient = $this->getPatientInfo();
         if (self::getAge($patient['dob']) < 19) {
             if (empty($vitals) || ($vitals['height'] <= 0) || ($vitals['weight'] <= 0)) {
                 return [
-                    "REQED:{vitals}" . xlt("Vitals Height and Weight required for patient under 19 yo. Create or add Vitals in an encounter.")
+                    "REQED:{vitals}" . xl("Vitals Height and Weight required for patient under 19 yo. Create or add Vitals in an encounter.")
                 ];
             }
         } elseif (empty($vitals)) {
@@ -502,12 +503,10 @@ class TransmitProperties
         return $vitals;
     }
 
-    /**
-     * @return mixed
-     */
     private function getSubscriber(): mixed
     {
-        $relation = sqlQuery("select subscriber_relationship from insurance_data where pid = ? and type = 'primary'", [$_SESSION['pid']]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $relation = sqlQuery("select subscriber_relationship from insurance_data where pid = ? and type = 'primary'", [$session->get('pid')]);
         $relation ??= ['subscriber_relationship' => ''];
 
         return $relation['subscriber_relationship'] ?? '';
@@ -518,7 +517,8 @@ class TransmitProperties
      */
     public function getPharmacy(): string|array
     {
-        $data = sqlQuery("SELECT * FROM `weno_assigned_pharmacy` WHERE `pid` = ? ", [$_SESSION["pid"]]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $data = sqlQuery("SELECT * FROM `weno_assigned_pharmacy` WHERE `pid` = ? ", [$session->get('pid')]);
         $response = [
             "primary" => $data['primary_ncpdp'] ?? '',
             "alternate" => $data['alternate_ncpdp'] ?? ''
@@ -530,7 +530,7 @@ class TransmitProperties
 
         if (empty($response['primary'])) {
             $response['errors'] = true;
-            $e = 'REQED:{demographics}' . xlt("Weno Primary Pharmacy not set. From Patient's Demographics Choices assign Primary Pharmacy");
+            $e = 'REQED:{demographics}' . xl("Weno Primary Pharmacy not set. From Patient's Demographics Choices assign Primary Pharmacy");
             $response['primary'] = $e;
         }
 
@@ -542,7 +542,8 @@ class TransmitProperties
      */
     public function getProviderName(): string
     {
-        $provider_info = sqlQuery("select fname, mname, lname from users where username=? ", [$_SESSION["authUser"]]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $provider_info = sqlQuery("select fname, mname, lname from users where username=? ", [$session->get('authUser')]);
         $provider_info ??= ['fname' => '', 'mname' => '', 'lname' => ''];
         return $provider_info['fname'] . " " . $provider_info['mname'] . " " . $provider_info['lname'];
     }
@@ -552,7 +553,8 @@ class TransmitProperties
      */
     public function getPatientName(): string
     {
-        $patient_info = sqlQuery("select fname, mname, lname from patient_data where pid=? ", [$_SESSION["pid"]]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $patient_info = sqlQuery("select fname, mname, lname from patient_data where pid=? ", [$session->get('pid')]);
         $patient_info ??= ['fname' => '', 'mname' => '', 'lname' => ''];
         return $patient_info['fname'] . " " . $patient_info['mname'] . " " . $patient_info['lname'];
     }
@@ -562,50 +564,69 @@ class TransmitProperties
      */
     private function getEncounter(): mixed
     {
-        return $_SESSION['encounter'] ?? 0;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        return $session->get('encounter') ?? 0;
     }
 
     /**
-     * @param $id
      * @return mixed|string
      */
     public function getWenoProviderId($id = null): mixed
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $authUserId = $session->get('authUserID') ?? '';
         if (empty($id)) {
-            $id = $_SESSION['authUserID'] ?? '';
+            $id = $authUserId;
         }
-        // get the Weno User id from the user table (weno_prov_id)
+        // weno_provider_uid is an in-memory value for whoever is logged in, so it
+        // is only a valid fallback when the target user is the session user.
+        // Compared as strings: a loose == would treat 0 == '' as a match.
+        $targetId = is_scalar($id) ? (string) $id : '';
+        $sessionId = is_scalar($authUserId) ? (string) $authUserId : '';
+        $isSessionUser = $targetId !== '' && $targetId === $sessionId;
+        // Read all known sources for Weno UID.
         $provider = sqlQuery("SELECT weno_prov_id FROM users WHERE id = ?", [$id]);
+        $userSetting = sqlQuery(
+            "SELECT setting_value FROM user_settings WHERE setting_label = 'global:weno_provider_uid' AND setting_user = ? LIMIT 1",
+            [$id]
+        );
 
-        if ((!empty($GLOBALS['weno_provider_uid'])) && !empty($provider['weno_prov_id'])) {
-            $doIt = ($GLOBALS['weno_provider_uid']) != trim((string) $provider['weno_prov_id']);
-            if ($doIt) {
-                $provider['weno_prov_id'] = $GLOBALS['weno_provider_uid'];
-                $sql = "INSERT INTO `user_settings` (`setting_value`, `setting_user`, `setting_label`)
-                    VALUES (?, ?, 'global:weno_provider_uid')
-                    ON DUPLICATE KEY UPDATE `setting_value` = ?";
-                sqlQuery($sql, [$provider['weno_prov_id'], $id, $provider['weno_prov_id']]);
-            }
-            $GLOBALS['weno_provider_uid'] = $GLOBALS['weno_prov_id'] = $provider['weno_prov_id']; // update users
-            $sql = "INSERT INTO `users` (`weno_prov_id`, `id`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `weno_prov_id` = ?";
-            sqlQuery($sql, [$GLOBALS['weno_provider_uid'], $id, $GLOBALS['weno_provider_uid']]);
-            return $provider['weno_prov_id'];
-        } elseif (!empty($provider['weno_prov_id'] ?? '') && empty($GLOBALS['weno_provider_uid'])) {
-            $sql = "INSERT INTO `user_settings` (`setting_value`, `setting_user`, `setting_label`)
-                VALUES (?, ?, 'global:weno_provider_uid')
-                ON DUPLICATE KEY UPDATE `setting_value` = ?";
-            sqlQuery($sql, [$provider['weno_prov_id'], $id, $provider['weno_prov_id']]);
+        $settingValue = $userSetting['setting_value'] ?? '';
+        $globalValue = OEGlobalsBag::getInstance()->get('weno_provider_uid') ?? '';
 
-            $GLOBALS['weno_provider_uid'] = $GLOBALS['weno_prov_id'] = $provider['weno_prov_id'];
-            return $provider['weno_prov_id'];
-        } elseif (empty($provider['weno_prov_id'] ?? '') && !empty($GLOBALS['weno_provider_uid'])) {
-            $sql = "INSERT INTO `users` (`weno_prov_id`, `id`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `weno_prov_id` = ?";
-            sqlQuery($sql, [$GLOBALS['weno_provider_uid'], $id, $GLOBALS['weno_provider_uid']]);
+        $userUid = trim((string) ($provider['weno_prov_id'] ?? ''));
+        $settingsUid = trim(is_scalar($settingValue) ? (string) $settingValue : '');
+        $globalUid = trim(is_scalar($globalValue) ? (string) $globalValue : '');
 
-            $provider['weno_prov_id'] = $GLOBALS['weno_prov_id'] = $GLOBALS['weno_provider_uid'];
-            return $provider['weno_prov_id'];
-        } else {
-            return "REQED:{users}" . xlt("Weno User Id missing. Select Admin then Users and edit the user to add Weno User Id");
+        // Priority: users table -> user_settings -> in-memory global.
+        // Never allow a blank source to overwrite a populated one.
+        $resolvedUid = $userUid;
+        if ($resolvedUid === '' && $settingsUid !== '') {
+            $resolvedUid = $settingsUid;
         }
+        if ($resolvedUid === '' && $isSessionUser && $globalUid !== '') {
+            $resolvedUid = $globalUid;
+        }
+
+        if ($resolvedUid === '') {
+            return "REQED:{users}" . xl("Weno User Id missing. Select Admin then Users and edit the user to add Weno User Id");
+        }
+
+        if ($userUid !== $resolvedUid) {
+            sqlQuery("UPDATE users SET weno_prov_id = ? WHERE id = ?", [$resolvedUid, $id]);
+        }
+
+        if ($settingsUid !== $resolvedUid) {
+            sqlQuery(
+                "INSERT INTO user_settings (setting_value, setting_user, setting_label)
+                VALUES (?, ?, 'global:weno_provider_uid')
+                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+                [$resolvedUid, $id]
+            );
+        }
+
+        OEGlobalsBag::getInstance()->set('weno_prov_id', $resolvedUid);
+        OEGlobalsBag::getInstance()->set('weno_provider_uid', $resolvedUid);
+        return $resolvedUid;
     }
 }

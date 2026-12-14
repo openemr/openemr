@@ -72,12 +72,12 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $characteristicCodeableConcept = null;
+    public $characteristicCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $characteristicQuantity = null;
+    public $characteristicQuantity;
 
     /**
      * The specific characteristic (e.g. height, weight, gender, etc.).
@@ -211,15 +211,13 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgePatientCharacteristics xmlns="http://hl7.org/fhir"></MedicationKnowledgePatientCharacteristics>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgePatientCharacteristics xmlns="http://hl7.org/fhir"></MedicationKnowledgePatientCharacteristics>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->characteristicCodeableConcept)) {
             $this->characteristicCodeableConcept->xmlSerialize(true, $sxe->addChild('characteristicCodeableConcept'));

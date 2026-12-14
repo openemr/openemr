@@ -6,7 +6,7 @@
  * see sl_eob_process.php.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Terry Hill <terry@lillysystems.com>
@@ -20,22 +20,28 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/forms.inc.php");
 require_once("../../custom/code_types.inc.php");
-require_once "$srcdir/user.inc.php";
-require_once("$srcdir/payment.inc.php");
 
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
+if (!AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob: EOB Posting - Invoice", xl("EOB Posting - Invoice"));
+}
+
+$srcDir = OEGlobalsBag::getInstance()->getSrcDir();
 
 $debug = 0; // set to 1 for debugging mode
-$save_stay = (!empty($_REQUEST['form_save']) && ($_REQUEST['form_save'] == '1')) ? true : false;
+$save_stay = !empty($_REQUEST['form_save']) && ($_REQUEST['form_save'] == '1');
 $from_posting = (0 + ($_REQUEST['isPosting'] ?? null)) ? 1 : 0;
-$g_posting_adj_disable = $GLOBALS['posting_adj_disable'] ? 'checked' : '';
+$g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
 if ($from_posting) {
     $posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 } else {
@@ -80,8 +86,12 @@ $info_msg = "";
             const pelement = f['form_line[' + code + '][pay]'];
             const aelement = f['form_line[' + code + '][adj]'];
             const relement = f['form_line[' + code + '][reason]'];
-            const tmp = belement.value - pelement.value;
-            aelement.value = Number(tmp).toFixed(2);
+            // The balance is rendered with FormatMoney::getBucks(), which inserts a
+            // thousands separator, so it must be parsed rather than coerced.
+            const bal = parseFloat(String(belement.value).replace(/,/g, '')) || 0;
+            const pay = parseFloat(String(pelement.value).replace(/,/g, '')) || 0;
+            const tmp = bal - pay;
+            aelement.value = tmp.toFixed(2);
             if (aelement.value && !relement.value) {
                 relement.selectedIndex = 1;
             }
@@ -115,7 +125,7 @@ $info_msg = "";
                     allempty = false;
                 }
                 if(adjDisable) {
-                    if ((cAdjust == 0 && ins_done.value == 'changed')) {
+                    if ((cAdjust == 0 && f['ins_done'].value == 'changed')) {
                         allempty = false;
                     }
                 }
@@ -221,15 +231,13 @@ $info_msg = "";
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
+            $("#ins_done_group").on("change", "input[name='form_done']", function() {
+                $("#ins_done").val('changed');
+            });
         });
-
-        $("#ins_done").on("change", function() {
-            $("#ins_done").val('changed');
-        });
-
     </script>
     <style>
         @media only screen and (max-width: 768px) {
@@ -286,11 +294,10 @@ if (preg_match('/^Ins(\d)/i', ($_POST['form_insurance'] ?? ''), $matches)) {
     $payer_type = $matches[1];
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note'])) {
     if (!empty($_POST['form_save'])) {
-        if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-            CsrfUtils::csrfNotVerified();
-        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         if ($debug) {
             echo "<p><b>" . xlt("This module is in test mode. The database will not be changed.") . "</b><p>\n";
@@ -308,7 +315,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         if ($ALLOW_DELETE && !$debug) {
             if (!empty($_POST['form_del']) && is_array($_POST['form_del'])) {
                 foreach ($_POST['form_del'] as $arseq => $dummy) {
-                    row_modify(
+                    payment_row_modify(
                         "ar_activity",
                         "deleted = NOW()",
                         "pid = '" . add_escape_custom($patient_id) .
@@ -456,7 +463,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
     </div>
     <div class="container-fluid">
         <form class="form" action='sl_eob_invoice.php?id=<?php echo attr_url($trans_id); ?>' method='post' onsubmit='return validate(this)'>
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>"/>
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"/>
             <input type="hidden" name="isPosting" value="<?php echo attr($from_posting); ?>"/>
             <input type="hidden" name="isLastClosed" value="" />
             <fieldset>
@@ -497,11 +504,14 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                     <div class="card bg-light col-lg-4">
                         <div class="card-title mx-auto"><?php echo xlt('Insurance'); ?></div>
                         <?php
+                        $payer_names = [];
                         for ($i = 1; $i <= 3; ++$i) {
                             $payerid = SLEOB::arGetPayerID($patient_id, $svcdate, $i);
                             if ($payerid) {
                                 $tmp = sqlQuery("SELECT name FROM insurance_companies WHERE id = ?", [$payerid]);
-                                echo "$i: " . $tmp['name'] . "<br />";
+                                $name = $tmp['name'] ?? '';
+                                $payer_names[$i] = is_string($name) ? $name : '';
+                                echo text("$i: " . $payer_names[$i]) . "<br />";
                             }
                         }
                         ?>
@@ -576,7 +586,8 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                             <input name='form_eobs' type='hidden' value='<?php echo attr($arrow['shipvia'] ?? '') ?>'/>
                         </div>
                     </div>
-                    <div class="form-group col-lg" id='ins_done'>
+                    <div class="form-group col-lg" id='ins_done_group'>
+                        <input type="hidden" name="ins_done" id="ins_done" value="" />
                         <label class="col-form-label" for=""><?php echo xlt('Done with'); ?>:</label>
                         <a class="btn btn-save bg-light text-primary"
                             onclick="document.forms[0].isLastClosed.value='3'; document.forms[0].submit()"><?php echo xlt("Save Level"); ?>
@@ -587,12 +598,18 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                             // we no longer expect any payments from that company for the claim.
                             $last_level_closed = 0 + $ferow['last_level_closed'];
                             foreach ([0 => 'None', 1 => 'Ins1', 2 => 'Ins2', 3 => 'Ins3'] as $key => $value) {
-                                if ($key && !SLEOB::arGetPayerID($patient_id, $svcdate, $key)) {
+                                if ($key && !isset($payer_names[$key])) {
                                     continue;
+                                }
+                                $label = $key ? $value : xl('None');
+                                if ($key && $payer_names[$key] !== '') {
+                                    // Keep the level prefix so it stays identifiable
+                                    // when one carrier covers more than one level.
+                                    $label .= ': ' . $payer_names[$key];
                                 }
                                 $checked = ($last_level_closed == $key) ? " checked" : "";
                                 echo "<label class='radio-inline'>";
-                                echo "<input type='radio' name='form_done' value='" . attr($key) . "'$checked />" . text($value);
+                                echo "<input type='radio' name='form_done' value='" . attr($key) . "'$checked />" . text($label);
                                 echo "</label>";
                             }
                             ?>
@@ -707,14 +724,14 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                                     <input name="form_line[<?php echo attr($code); ?>][ins]" type="hidden"
                                            value="<?php echo attr($cdata['ins'] ?? ''); ?>" />
                                     <input name="form_line[<?php echo attr($code); ?>][code_type]" type="hidden"
-                                           value="<?php echo attr($cdata['code_type'] ?? ''); ?>" /> <?php echo text(FormatMoney::getBucks($cdata['bal'], true)); ?>
+                                           value="<?php echo attr($cdata['code_type'] ?? ''); ?>" /> <?php echo text(FormatMoney::getBucks($cdata['bal']) ?: '0.00'); ?>
                                     &nbsp;
                                 </td>
                                 <td class="last_detail"></td>
                                 <td class="last_detail"></td>
                                 <td class="last_detail">
                                     <input name="form_line[<?php echo attr($code); ?>][pay]"
-                                           onkeyup="updateFields(document.forms[0]['form_line[<?php echo attr($code); ?>][pay]'], document.forms[0]['form_line[<?php echo attr($code); ?>][adj]'], document.forms[0]['form_line[<?php echo attr($code); ?>][bal]'], document.forms[0]['form_line[CO-PAY][bal]'], <?php echo ($firstProcCodeIndex == $encount) ? 1 : 0 ?>)"
+                                           onkeyup="updateFields(document.forms[0][<?php echo attr_js('form_line[' . $code . '][pay]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][adj]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][bal]'); ?>], document.forms[0]['form_line[CO-PAY][bal]'], <?php echo ($firstProcCodeIndex == $encount) ? 1 : 0 ?>)"
                                            onfocus="this.select()" autofocus size="10" type="text" class="form-control"
                                            value="0.00" />
                                 </td>

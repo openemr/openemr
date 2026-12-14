@@ -4,7 +4,7 @@
  * Handles specific configuration values for this module.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com
  * @copyright Copyright (c) 2023 OpenEMR Foundation, Inc
@@ -13,26 +13,17 @@
 
 namespace OpenEMR\Modules\EhiExporter;
 
-use OpenEMR\Common\Crypto\CryptoGen;
-use OpenEMR\Services\Globals\GlobalSetting;
-
 class GlobalConfig
 {
-    /**
-     * @var CryptoGen
-     */
-    private $cryptoGen;
-
     public function __construct(private array $globalsArray)
     {
-        $this->cryptoGen = new CryptoGen();
     }
 
     /**
      * Returns true if all of the settings have been configured.  Otherwise it returns false.
      * @return bool
      */
-    public function isConfigured()
+    public function isConfigured(): bool
     {
         $keys = [];
         foreach ($keys as $key) {
@@ -48,7 +39,7 @@ class GlobalConfig
         return $this->globalsArray[$settingKey] ?? null;
     }
 
-    public function getGlobalSettingSectionConfiguration()
+    public function getGlobalSettingSectionConfiguration(): array
     {
         $settings = [
         ];

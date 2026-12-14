@@ -17,42 +17,42 @@ class SubstanceRecommended extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Quantity $dosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * @property BaseTypes\Code $frequency
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * @property BaseTypes\Integer $refills
      */
-    public $refills = null;
+    public $refills;
 
     /**
      * @property BaseTypes\Code $route
      */
-    public $route = null;
+    public $route;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $requester
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * @property string $qdmTitle

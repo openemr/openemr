@@ -6,42 +6,56 @@
  *
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/lists.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 require_once(__DIR__ . "/../../../custom/code_types.inc.php");
-if ($GLOBALS['enable_group_therapy']) {
-    require_once("$srcdir/group.inc.php");
+if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
+    require_once($srcdir . "/group.inc.php");
 }
 
-use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\BillingManagerLink;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\InvoiceSummary;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
-$is_group = ($attendant_type == 'gid') ? true : false;
+// The including page provides $attendant_type and $therapy_group.
+$attendant_type ??= 'pid';
+$therapy_group ??= 0;
 
-if (isset($_GET['pid']) && $_GET['pid'] != $session->get('pid')) {
-    PatientSessionUtil::setPid($_GET['pid']);
+$is_group = $attendant_type == 'gid';
+
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$requestPid = $request->query->getInt('pid');
+if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid);
+    PatientSessionUtil::setPid($requestPid);
 }
 // "issue" parameter exists if we are being invoked by clicking an issue title
 // in the left_nav menu.  Currently that is just for athletic teams.  In this
@@ -52,7 +66,7 @@ $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
  // $N = 12;
 
  //Get the default encounter from Globals
- $default_encounter = $GLOBALS['default_encounter_view']; //'0'=clinical, '1' = billing
+ $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); //'0'=clinical, '1' = billing
 
 // Get relevant ACL info.
 $auth_notes_a = AclMain::aclCheckCore('encounters', 'notes_a');
@@ -63,11 +77,8 @@ $auth_relaxed = AclMain::aclCheckCore('encounters', 'relaxed');
 $auth_med = AclMain::aclCheckCore('patients', 'med');
 $auth_demo = AclMain::aclCheckCore('patients', 'demo');
 $glog_view_write = AclMain::aclCheckCore("groups", "glog", false, ['view', 'write']);
-
-$tmp = getPatientData($pid, "squad");
-if (($tmp['squad'] ?? null) && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    $auth_notes_a = $auth_notes = $auth_coding_a = $auth_coding = $auth_med = $auth_demo = $auth_relaxed = 0;
-}
+// Whoever may open the Billing Manager from the menu gets a link to it on each billed encounter.
+$auth_billing_manager = AclMain::aclCheckCore('acct', 'eob', '', 'write') || AclMain::aclCheckCore('acct', 'bill', '', 'write');
 
 // Perhaps the view choice should be saved as a session variable.
 //
@@ -82,14 +93,15 @@ if (isset($_GET['billing'])) {
 
 // form locator will cache form locations (so modules can extend)
 // form report renderer will render the form reports
-$logger = new SystemLogger();
+$logger = ServiceContainer::getLogger();
 $formLocator = new FormLocator($logger);
 $formReportRenderer = new FormReportRenderer($formLocator, $logger);
 
 //Get Document List by Encounter ID
 function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
 {
-    global $ISSUE_TYPES, $auth_med;
+    global $auth_med;
+    $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $documents = getDocumentsByEncounter($pid, $encounter);
     if (!empty($documents) && count($documents) > 0) {
@@ -116,7 +128,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
             }
             $docTitle = $note ?: xl("View document");
 
-            $docHref = $GLOBALS['webroot'] . "/controller.php?document&view&patient_id=" . attr_url($pid) . "&doc_id=" . attr_url($documentrow['id']);
+            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr_url($pid) . "&doc_id=" . attr_url($documentrow['id']);
             echo "<div class='text docrow' id='" . attr($documentrow['id']) . "'data-toggle='tooltip' data-placement='top' title='" . attr($docTitle) . "'>\n";
             echo "<a href='$docHref' onclick='top.restoreSession()' >" . xlt('Document') . ": " . text($documentrow['document_name'])  . '-' . $documentrow['id'] . ' (' . text(xl_document_category($documentrow['name'])) . ')' . "</a>";
             echo "</div>";
@@ -128,7 +140,8 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
 //
 function showDocument(&$drow): void
 {
-    global $ISSUE_TYPES, $auth_med;
+    global $auth_med;
+    $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $docdate = $drow['docdate'];
 
@@ -188,14 +201,14 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
 <head>
 <!-- Main style sheet comes after the page-specific stylesheet to facilitate overrides. -->
 <?php if ($session->get('language_direction') == "rtl") { ?>
-  <link rel="stylesheet" href="<?php echo $GLOBALS['themes_static_relative']; ?>/misc/rtl_encounters.css?v=<?php echo $GLOBALS['v_js_includes']; ?>" />
+  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/rtl_encounters.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
 <?php } else { ?>
-  <link rel="stylesheet" href="<?php echo $GLOBALS['themes_static_relative']; ?>/misc/encounters.css?v=<?php echo $GLOBALS['v_js_includes']; ?>" />
+  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/encounters.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
 <?php } ?>
 <!-- Not sure why we don't want this ui to be B.S responsive. -->
 <?php Header::setupHeader(['no_textformat']); ?>
 
-<script src="<?php echo $GLOBALS['webroot'] ?>/library/js/ajtooltip.js"></script>
+<script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/ajtooltip.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
 <script>
 
@@ -220,18 +233,17 @@ function toencounter(rawdata) {
     var datestr = parts[1];
 
     top.restoreSession();
-    parent.left_nav.setEncounter(datestr, enc, window.name);
-    parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?set_encounter=' + encodeURIComponent(enc));
+    parent.left_nav.setEncounter(datestr, enc, parent.encounterTabFromList(window.name));
+    const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
+    parent.left_nav.loadFrame('enc2', parent.encounterTabFromList(window.name), 'patient_file/encounter/encounter_top.php?' + params);
 }
 
 function todocument(docid) {
   const params = new URLSearchParams({
-    doc_id: docid,
-    document: '',
     patient_id: <?php echo js_escape($pid); ?>,
-    view: ''
+    doc_id: docid
   });
-  h = '<?php echo $GLOBALS['webroot'] ?>/controller.php?' + params;
+  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?document&view&' + params;
   top.restoreSession();
   location.href = h;
 }
@@ -263,12 +275,31 @@ window.onload = function() {
 </head>
 <body>
 <div class="container-fluid mt-3" id="encounters"> <!-- large outer DIV -->
+    <?php
+    if (!($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed) || ($is_group && !$glog_view_write)) {
+        echo "<body>\n<html>\n";
+        echo "<p>(" . xlt('Encounters not authorized') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
+    }
+    ?>
     <span class='title'>
         <?php
         if ($issue) {
             echo xlt('Past Encounters for') . ' ';
-            $tmp = sqlQuery("SELECT title FROM lists WHERE id = ?", [$issue]);
-            echo text($tmp['title']);
+            // The title of the open patient's issue, for a user who may see issues of its type.
+            // aclCheckIssue() allows a type it doesn't know, so the type must also be an active one.
+            $issueRow = sqlQuery("SELECT title, type FROM lists WHERE id = ? AND pid = ?", [$issue, $pid]);
+            $issueTitle = is_array($issueRow) ? ($issueRow['title'] ?? null) : null;
+            $issueType = is_array($issueRow) ? ($issueRow['type'] ?? null) : null;
+            if (
+                is_string($issueTitle)
+                && is_string($issueType)
+                && isset($ISSUE_TYPES[$issueType])
+                && AclMain::aclCheckIssue($issueType)
+            ) {
+                echo text($issueTitle);
+            }
         } else {
             //There isn't documents for therapy group yet
             echo $attendant_type == 'pid' ? xlt('Visit History') : xlt('Past Therapy Group Encounters');
@@ -277,18 +308,11 @@ window.onload = function() {
     </span>
     <?php
     // Setup the GET string to append when switching between billing and clinical views.
-    if (!($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed) || ($is_group && !$glog_view_write)) {
-        echo "<body>\n<html>\n";
-        echo "<p>(" . xlt('Encounters not authorized') . ")</p>\n";
-        echo "</body>\n</html>\n";
-        exit();
-    }
-
     $pagestart = 0;
     if (isset($_GET['pagesize'])) {
         $pagesize = $_GET['pagesize'];
     } else {
-        $pagesize = array_key_exists('encounter_page_size', $GLOBALS) ? $GLOBALS['encounter_page_size'] : 0;
+        $pagesize = OEGlobalsBag::getInstance()->get('encounter_page_size', 0);
     }
     $pagestart = $_GET['pagestart'] ?? 0;
     $getStringForPage = "&pagesize=" . attr_url($pagesize) . "&pagestart=" . attr_url($pagestart);
@@ -366,26 +390,26 @@ window.onload = function() {
                     <th class='text-right' scope="col"><?php echo xlt('Adj'); ?></th>
                     <th class='text-right' scope="col"><?php echo xlt('Bal'); ?></th>
                     <?php } elseif ($attendant_type == 'pid') { ?>
-                    <th colspan='5' scope="col"><?php echo ($GLOBALS['phone_country_code'] == '1') ? xlt('Billing') : xlt('Coding'); ?></th>
+                    <th colspan='5' scope="col"><?php echo (OEGlobalsBag::getInstance()->getInt('phone_country_code') === 1) ? xlt('Billing') : xlt('Coding'); ?></th>
                     <?php } ?>
 
-                    <?php if ($attendant_type == 'pid' && !$GLOBALS['ippf_specific']) { ?>
-                    <th scope="col">&nbsp;<?php echo ($GLOBALS['weight_loss_clinic']) ? xlt('Payment') : xlt('Insurance'); ?></th>
+                    <?php if ($attendant_type == 'pid' && !OEGlobalsBag::getInstance()->get('ippf_specific')) { ?>
+                    <th scope="col">&nbsp;<?php echo (OEGlobalsBag::getInstance()->get('weight_loss_clinic')) ? xlt('Payment') : xlt('Insurance'); ?></th>
                     <?php } ?>
 
-                    <?php if ($GLOBALS['enable_group_therapy'] && !$billing_view && $therapy_group == 0) { ?>
+                    <?php if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy') && !$billing_view && $therapy_group == 0) { ?>
                         <th scope="col"><?php echo xlt('Encounter type'); ?></th>
                     <?php }?>
 
-                    <?php if ($GLOBALS['enable_follow_up_encounters']) { ?>
+                    <?php if (OEGlobalsBag::getInstance()->getBoolean('enable_follow_up_encounters')) { ?>
                         <th scope="col"></th>
                     <?php }?>
 
-                    <?php if ($GLOBALS['enable_group_therapy'] && !$billing_view && $therapy_group == 0) { ?>
+                    <?php if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy') && !$billing_view && $therapy_group == 0) { ?>
                         <th scope="col"><?php echo xlt('Group name'); ?></th>
                     <?php }?>
 
-                    <?php if ($GLOBALS['enable_follow_up_encounters']) { ?>
+                    <?php if (OEGlobalsBag::getInstance()->getBoolean('enable_follow_up_encounters')) { ?>
                         <th scope="col"></th>
                     <?php }?>
                 </tr>
@@ -393,6 +417,7 @@ window.onload = function() {
 
             <?php
             $drow = false;
+            $dres = false;
             if (!$billing_view) {
             // Query the documents for this patient.  If this list is issue-specific
             // then also limit the query to documents that are linked to the issue.
@@ -446,7 +471,9 @@ window.onload = function() {
 
 
             if ($pagesize > 0) {
-                $query .= " LIMIT " . escape_limit($pagestart) . "," . escape_limit($pagesize);
+                $query .= " LIMIT ? OFFSET ?";
+                $sqlBindArray[] = (is_numeric($pagesize) ? (int) $pagesize : 0);
+                $sqlBindArray[] = (is_numeric($pagestart) ? (int) $pagestart : 0);
             }
             $upper  = $pagestart + $pagesize;
             if (($upper > $numRes) || ($pagesize == 0)) {
@@ -779,6 +806,19 @@ window.onload = function() {
                                 }
                             }
                         }
+
+                        // A way to this encounter in the Billing Manager without clearing
+                        // its opening criteria and searching for the encounter by hand.
+                        // The click opens the Billing Manager tab and stops there, so the
+                        // row does not also open the encounter.
+                        if ($auth_billing_manager && is_numeric($result4['encounter'])) {
+                            $billingManagerTab = attr_js(BillingManagerLink::TAB);
+                            $binfo[0] .= "<br /><a href='#' class='billing-manager-link small' data-url='" .
+                                attr(BillingManagerLink::forEncounter((int) $result4['encounter'], xl('Encounter'))) .
+                                "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
+                                "parent.left_nav.loadFrame(" . $billingManagerTab . ", " . $billingManagerTab . ", this.dataset.url);'>" .
+                                xlt('Billing Manager') . "</a>";
+                        }
                     } // end if there is billing
 
                     echo "<td class='text'>" . $binfo[0] . "</td>\n";
@@ -790,7 +830,7 @@ window.onload = function() {
                 }
 
                     // show insurance
-                if ($attendant_type == 'pid' && !$GLOBALS['ippf_specific']) {
+                if ($attendant_type == 'pid' && !OEGlobalsBag::getInstance()->get('ippf_specific')) {
                     $insured = oeFormatShortDate($raw_encounter_date);
                     if ($auth_demo) {
                         $responsible = -1;
@@ -828,24 +868,25 @@ window.onload = function() {
                     echo "<td>" . $insured . "</td>\n";
                 }
 
-                if ($GLOBALS['enable_group_therapy'] && !$billing_view && $therapy_group == 0) {
+                $encounter_type = [];
+                if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy') && !$billing_view && $therapy_group == 0) {
                     $encounter_type = sqlQuery("SELECT pc_catname, pc_cattype FROM openemr_postcalendar_categories where pc_catid = ?", [$result4['pc_catid']]);
                     echo "<td>" . xlt($encounter_type['pc_catname']) . "</td>\n";
                 }
 
-                if ($GLOBALS['enable_follow_up_encounters']) {
+                if (OEGlobalsBag::getInstance()->getBoolean('enable_follow_up_encounters')) {
                     $symbol = ( !empty($result4['parent_encounter_id']) ) ? '<span class="fa fa-fw fa-undo p-1"></span>' : null;
 
                     echo "<td> " . $symbol . " </td>\n";
                 }
 
-                if ($GLOBALS['enable_group_therapy'] && !$billing_view && $therapy_group == 0) {
-                    $group_name = ($encounter_type['pc_cattype'] == 3 && is_numeric($result4['external_id'])) ? getGroup($result4['external_id'])['group_name']  : "";
+                if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy') && !$billing_view && $therapy_group == 0) {
+                    $group_name = (($encounter_type['pc_cattype'] ?? null) == 3 && is_numeric($result4['external_id'])) ? getGroup($result4['external_id'])['group_name']  : "";
                     echo "<td>" . text($group_name) . "</td>\n";
                 }
 
 
-                if ($GLOBALS['enable_follow_up_encounters']) {
+                if (OEGlobalsBag::getInstance()->getBoolean('enable_follow_up_encounters')) {
                     $encounterId = ( !empty($result4['parent_encounter_id']) ) ? $result4['parent_encounter_id'] : $result4['id'];
                     echo "<td> <div style='z-index: 9999'>  <a href='#' class='btn btn-sm btn-primary' onclick='createFollowUpEncounter(event," . attr_js($encounterId) . ")'><span>" . xlt('Create follow-up encounter') . "</span></a> </div></td>\n";
                 }
@@ -894,6 +935,26 @@ $(function () {
             onClosed: 'reload',
         });
     });
+    $(".billing_note_text").each(function () {
+        const noteEl = this;
+        const $note = $(this);
+        if ($note.find('button.btn-add').length) return; // empty-note cell renders the Add button
+
+        $note.addClass('billing_note_clamp');
+        // Only offer a toggle if clamping actually hid something
+        if (noteEl.scrollHeight > noteEl.clientHeight + 2) {
+            $('<button type="button" class="btn btn-link btn-sm p-0 note-expand-toggle"></button>')
+                .text(<?php echo xlj('More'); ?>)
+                .insertAfter($note)
+                .on('click', function (evt) {
+                    evt.stopPropagation(); // don't trigger row/encounter click
+                    $note.toggleClass('billing_note_clamp');
+                    $(this).text($note.hasClass('billing_note_clamp')
+                        ? <?php echo xlj('More'); ?>
+                        : <?php echo xlj('Less'); ?>);
+                });
+        }
+    });
 });
 
 $(function () {
@@ -911,7 +972,7 @@ $(function () {
                 return xl("Report Unavailable");
             }
             const params = new URLSearchParams({
-                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>,
+                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                 encid: el.dataset.formenc,
                 formid: el.dataset.formid,
                 formname: el.dataset.formdir,

@@ -4,23 +4,35 @@
  * diagnosis.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/patient.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$encounter = $session->get('encounter', 0);
+$pid = $session->get('pid', 0);
+$userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+// Coding for any encounter, or for the user's own encounter with the narrower permission
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
 
 $mode              = $_REQUEST['mode'];
 $type              = $_REQUEST['type'];
@@ -33,6 +45,8 @@ $payment_method    = $_REQUEST['payment_method'];
 $insurance_company = $_REQUEST['insurance_company'];
 
 $target = '_parent';
+$tmore = '';
+$tback = '';
 
 // Possible units of measure for NDC drug quantities.
 $ndc_uom_choices = [
@@ -48,9 +62,7 @@ if ($payment_method == "insurance") {
 }
 
 if (isset($mode)) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     if ($mode == "add") {
         // Get the provider ID from the new encounter form if possible, otherwise
@@ -114,25 +126,32 @@ if (isset($mode)) {
             );
         }
     } elseif ($mode == "justify") {
+        // A form left open in another tab must not save to the encounter open now
+        $formRequest = CurrentRequest::get()->request;
+        $openEncounter = is_numeric($encounter) ? (string) $encounter : '';
+        $openPatient = is_numeric($pid) ? (string) $pid : '';
+        if ($formRequest->getString('encounter_id') !== $openEncounter || $formRequest->getString('patient_id') !== $openPatient) {
+            AccessDeniedHelper::deny('Coding: the form is for another encounter');
+        }
         $diags = $_POST['code']['diag'];
         $procs = $_POST['code']['proc'];
-        $sql = [];
+        $justifyUpdates = [];
         if (!empty($procs) && !empty($diags)) {
-            $sql = [];
             foreach ($procs as $proc) {
                 $justify_string = "";
                 foreach ($diags as $diag) {
                     $justify_string .= $diag . ":";
                 }
 
-                $sql[] = "UPDATE billing set justify = concat(justify,'" . add_escape_custom($justify_string)  . "') where encounter = '" . add_escape_custom($_POST['encounter_id']) . "' and pid = '" . add_escape_custom($_POST['patient_id']) . "' and code = '" . add_escape_custom($proc) . "'";
+                $justifyUpdates[] = [$justify_string, $proc];
             }
         }
 
-        if (!empty($sql)) {
-            foreach ($sql as $q) {
-                QueryUtils::sqlStatementThrowException($q);
-            }
+        foreach ($justifyUpdates as [$justifyCodes, $procCode]) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE billing SET justify = CONCAT(justify, ?) WHERE encounter = ? AND pid = ? AND code = ?',
+                [$justifyCodes, $encounter, $pid, $procCode]
+            );
         }
 
     // Save NDC fields, if present.
@@ -148,7 +167,7 @@ if (isset($mode)) {
               sqlStatement("UPDATE billing SET ndc_info = ? WHERE " .
                 "encounter = ? AND " .
                 "pid = ? AND " .
-                "code = ?", [$ndc_info, $_POST['encounter_id'], $_POST['patient_id'], $ndc['code']]);
+                "code = ?", [$ndc_info, $encounter, $pid, $ndc['code']]);
         }
     }
 }
@@ -209,31 +228,7 @@ function validate(f) {
 
 <body class="body_bottom">
 
-<?php
- $thisauth = AclMain::aclCheckCore('encounters', 'coding_a');
-if (!$thisauth) {
-    $erow = sqlQuery("SELECT user FROM forms WHERE " .
-    "encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
-    if ($erow['user'] == $session->get('authUser')) {
-        $thisauth = AclMain::aclCheckCore('encounters', 'coding');
-    }
-}
-
-if ($thisauth) {
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        $thisauth = 0;
-    }
-}
-
-if (!$thisauth) {
-    echo "<p>(" . xlt('Coding not authorized') . ")</p>\n";
-    echo "</body>\n</html>\n";
-    exit();
-}
-?>
-
-<form name="diagnosis" method="post" action="diagnosis.php?mode=justify&csrf_token_form=<?php echo attr_url(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>"
+<form name="diagnosis" method="post" action="diagnosis.php?mode=justify&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
  onsubmit="return validate(this)">
 <table class="table-borderless h-100" cellspacing='0' cellpadding='0'>
 <tr>
@@ -243,7 +238,7 @@ if (!$thisauth) {
 <dl>
 <dt>
 <a href="diagnosis_full.php" target="<?php echo attr($target); ?>" onclick="top.restoreSession()">
-<span class='title'><?php echo ($GLOBALS['phone_country_code'] == '1') ? xlt('Billing') : xlt('Coding'); ?></span>
+<span class='title'><?php echo (OEGlobalsBag::getInstance()->getInt('phone_country_code') === 1) ? xlt('Billing') : xlt('Coding'); ?></span>
 <span class='more'><?php echo text($tmore); ?></span></a>
 
 <?php
@@ -252,14 +247,14 @@ if (!empty($_GET["back"]) || !empty($_POST["back"])) {
     print "<input type=\"hidden\" name=\"back\" value=\"1\">";
 }
 ?>
-<?php if (!$GLOBALS['weight_loss_clinic']) { ?>
+<?php if (!OEGlobalsBag::getInstance()->get('weight_loss_clinic')) { ?>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <input type="submit" name="justify" value="<?php echo xla('Justify/Save');?>">
 <?php } ?>
 </dt>
 </dl>
 
-<a href="cash_receipt.php?csrf_token_form=<?php echo attr_url(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>" class='link_submit' target='new' onclick='top.restoreSession()'>
+<a href="cash_receipt.php?csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" class='link_submit' target='new' onclick='top.restoreSession()'>
 [<?php echo xlt('Receipt'); ?>]
 </a>
 <table class="table-borderless">
@@ -268,6 +263,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
     $billing_html = [];
     $total = 0.0;
     $ndclino = 0;
+    $counter = 0;
     foreach ($result as $iter) {
         if ($iter["code_type"] == "ICD9") {
                 $html = "<tr>";

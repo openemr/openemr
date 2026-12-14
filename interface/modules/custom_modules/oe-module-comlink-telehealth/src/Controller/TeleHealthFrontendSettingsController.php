@@ -4,7 +4,7 @@
  * Contains all of the translations used by the client side portion of the TeleHealth.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -14,14 +14,13 @@ namespace Comlink\OpenEMR\Modules\TeleHealthModule\Controller;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use Twig\Environment;
 
 class TeleHealthFrontendSettingsController
 {
     /**
-     * @param string $assetPath
      * @param Environment $twig The twig environment
-     * @param TelehealthGlobalConfig $config
      */
     public function __construct(
         private readonly string $assetPath,
@@ -56,11 +55,12 @@ class TeleHealthFrontendSettingsController
         // if we ever need to allow local OpenEMR api access to patients we can remove this check, but to minimize api attack surface
         // we will prohibit it for now until a better threat analysis has been done.
         if (!$isPatient) {
-            $data['settings']['apiCSRFToken'] = CsrfUtils::collectCsrfToken('api');
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $data['settings']['apiCSRFToken'] = CsrfUtils::collectCsrfToken($session, 'api');
         }
         echo $this->twig->render("comlink/telehealth-frontend-settings.js.twig", $data);
     }
-    public function getTranslationSettings()
+    public function getTranslationSettings(): array
     {
         $translations = [
                 'CALL_CONNECT_FAILED' => xl("Failed to connect the call."),

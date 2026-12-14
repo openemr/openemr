@@ -3,7 +3,7 @@
 /**
  * QueryPagination is used for tracking and handling the pagination of a search query.
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2023 Discover and Change, Inc <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -75,17 +75,11 @@ class QueryPagination implements \JsonSerializable
         $this->totalCount = $totalCount;
     }
 
-    /**
-     * @return int|null
-     */
     public function getTotalCount(): ?int
     {
         return $this->totalCount;
     }
 
-    /**
-     * @return int|string|null
-     */
     public function getNextOffsetId(): int|string|null
     {
         return $this->nextOffsetId;
@@ -123,7 +117,7 @@ class QueryPagination implements \JsonSerializable
         return $this->currentOffsetId;
     }
 
-    public function getLinks()
+    public function getLinks(): array
     {
         $searchQueryUri = $this->searchUri;
         $links = [

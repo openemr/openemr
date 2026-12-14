@@ -1,12 +1,22 @@
 <?php
 
+/**
+ * Sends a telemetry event for each REST API request when it terminates.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Subscriber;
 
-use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\Telemetry\TelemetryService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpKernel\Event\FinishRequestEvent;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -28,7 +38,7 @@ class TelemetryListener implements EventSubscriberInterface
             (new TelemetryService())->trackApiRequestEvent([
                 'eventType' => 'API',
                 'eventLabel' => strtoupper((string) $session->get('api', 'UNKNOWN')),
-                'eventUrl' => $request->getRequestMethod() . ' ' . $request->getPathInfo(),
+                'eventUrl' => $request->getMethod() . ' ' . $request->getPathInfo(),
                 'eventTarget' => $userRole,
             ]);
         } catch (\Throwable $e) {

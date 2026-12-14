@@ -7,7 +7,7 @@
  * Uses stubs and mocks to test business logic in isolation.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -57,12 +57,9 @@ class InstallerTest extends TestCase
             'mysqliErrno',
             'mysqliError',
             'mysqliFetchArray',
-            'mysqliInit',
             'mysqliNumRows',
             'mysqliQuery',
-            'mysqliRealConnect',
             'mysqliSelectDb',
-            'mysqliSslSet',
             'newGaclApi',
             'openFile',
             'recurse_copy',
@@ -147,6 +144,13 @@ class InstallerTest extends TestCase
         $this->assertTrue($this->installer->iuname_is_valid());
         $this->installer->iuname = '';
         $this->assertFalse($this->installer->iuname_is_valid());
+    }
+
+    public function testIgroupIsValid(): void
+    {
+        $this->assertTrue($this->installer->igroup_is_valid());
+        $this->installer->igroup = '';
+        $this->assertFalse($this->installer->igroup_is_valid());
     }
 
     public function testPasswordIsValid(): void
@@ -644,6 +648,7 @@ class InstallerTest extends TestCase
             'create_site_directory',
             'disconnect',
             'grant_privileges',
+            'igroup_is_valid',
             'install_additional_users',
             'install_gacl',
             'insert_globals',
@@ -662,6 +667,7 @@ class InstallerTest extends TestCase
         $mockInstaller->expects($this->once())->method('login_is_valid')->willReturn(true);
         $mockInstaller->expects($this->once())->method('iuser_is_valid')->willReturn(true);
         $mockInstaller->expects($this->once())->method('user_password_is_valid')->willReturn(true);
+        $mockInstaller->expects($this->once())->method('igroup_is_valid')->willReturn(true);
         $mockInstaller->expects($this->once())->method('password_is_valid')->willReturn(true);
 
         // Mock database connection methods
@@ -676,7 +682,9 @@ class InstallerTest extends TestCase
 
         // Mock configuration and setup methods
         $mockInstaller->expects($this->once())->method('load_dumpfiles')->willReturn("Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\nCreating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n");
-        $mockInstaller->expects($this->once())->method('write_configuration_file')->willReturn(true);
+        // Two-phase write: once with $configured=false before install_gacl,
+        // once with $configured=true after all seeding commits.
+        $mockInstaller->expects($this->exactly(2))->method('write_configuration_file')->willReturn(true);
         $mockInstaller->expects($this->once())->method('add_version_info')->willReturn(true);
         $mockInstaller->expects($this->once())->method('insert_globals')->willReturn(true);
         $mockInstaller->expects($this->once())->method('add_initial_user')->willReturn(true);
@@ -687,6 +695,122 @@ class InstallerTest extends TestCase
         $result = $mockInstaller->quick_install();
 
         $this->assertTrue($result);
+    }
+
+    /**
+     * quick_install() writes sites/default/sqlconf.php in two phases:
+     *
+     *   Phase 1 — before install_gacl(): write_configuration_file(false)
+     *     persists connection credentials with $config = 0 so GaclApi
+     *     (which reads sqlconf.php on construct to open its own DB
+     *     connection) can find them.
+     *
+     *   Phase 2 — after every seeding step commits:
+     *     write_configuration_file(true) flips $config to 1, committing
+     *     the install.
+     *
+     * The flex / release entrypoint reads $config to decide whether
+     * auto_configure.php needs to run. If the $config = 1 commit fires
+     * before install_gacl() / add_initial_user() and the container is
+     * killed in between (e.g. a Kubernetes startup-probe timeout), the
+     * restarted container sees $config = 1, skips auto_configure, and
+     * signals Ready on top of a half-seeded database where admin exists
+     * in `users` but no row maps admin to the Administrators group in
+     * gacl_groups_aro_map. aclCheckCore('patients', 'demo', 'admin')
+     * then returns false and AclMainTest flakes.
+     */
+    public function testQuickInstallCommitsConfigurationFileOnlyAfterAllSeedingSteps(): void
+    {
+        $mockInstaller = $this->createMockInstaller([], [
+            'add_initial_user',
+            'add_version_info',
+            'create_database',
+            'create_database_user',
+            'disconnect',
+            'grant_privileges',
+            'igroup_is_valid',
+            'install_additional_users',
+            'install_gacl',
+            'insert_globals',
+            'iuser_is_valid',
+            'load_dumpfiles',
+            'login_is_valid',
+            'on_care_coordination',
+            'password_is_valid',
+            'root_database_connection',
+            'user_database_connection',
+            'user_password_is_valid',
+            'write_configuration_file',
+        ]);
+
+        $mockInstaller->method('login_is_valid')->willReturn(true);
+        $mockInstaller->method('iuser_is_valid')->willReturn(true);
+        $mockInstaller->method('user_password_is_valid')->willReturn(true);
+        $mockInstaller->method('igroup_is_valid')->willReturn(true);
+        $mockInstaller->method('password_is_valid')->willReturn(true);
+        $mockInstaller->method('root_database_connection')->willReturn(true);
+        $mockInstaller->method('user_database_connection')->willReturnOnConsecutiveCalls(false, true);
+        $mockInstaller->method('disconnect')->willReturn(true);
+        $mockInstaller->method('create_database')->willReturn(true);
+        $mockInstaller->method('create_database_user')->willReturn(true);
+        $mockInstaller->method('grant_privileges')->willReturn(true);
+
+        $callOrder = [];
+        $track = static function (string $name) use (&$callOrder): bool {
+            $callOrder[] = $name;
+            return true;
+        };
+        $mockInstaller->method('load_dumpfiles')->willReturnCallback(static function () use ($track): string {
+            $track('load_dumpfiles');
+            return "ok";
+        });
+        $mockInstaller->method('add_version_info')->willReturnCallback(static fn(): bool => $track('add_version_info'));
+        $mockInstaller->method('insert_globals')->willReturnCallback(static fn(): bool => $track('insert_globals'));
+        $mockInstaller->method('add_initial_user')->willReturnCallback(static fn(): bool => $track('add_initial_user'));
+        $mockInstaller->method('install_gacl')->willReturnCallback(static fn(): bool => $track('install_gacl'));
+        $mockInstaller->method('install_additional_users')->willReturnCallback(static fn(): bool => $track('install_additional_users'));
+        $mockInstaller->method('on_care_coordination')->willReturnCallback(static fn(): bool => $track('on_care_coordination'));
+        $mockInstaller->method('write_configuration_file')->willReturnCallback(
+            static function (bool $configured = true) use (&$callOrder): bool {
+                $callOrder[] = $configured
+                    ? 'write_configuration_file(configured=true)'
+                    : 'write_configuration_file(configured=false)';
+                return true;
+            }
+        );
+
+        $this->assertTrue($mockInstaller->quick_install());
+
+        $uncommittedIndex = array_search('write_configuration_file(configured=false)', $callOrder, true);
+        $committedIndex = array_search('write_configuration_file(configured=true)', $callOrder, true);
+        $installGaclIndex = array_search('install_gacl', $callOrder, true);
+
+        $this->assertNotFalse($uncommittedIndex, 'write_configuration_file(configured=false) was not invoked');
+        $this->assertNotFalse($committedIndex, 'write_configuration_file(configured=true) was not invoked');
+        $this->assertNotFalse($installGaclIndex, 'install_gacl was not invoked');
+
+        // Phase 1: sqlconf.php must exist before install_gacl — Gacl's
+        // constructor reads it to open its own DB connection.
+        $this->assertLessThan(
+            $installGaclIndex,
+            $uncommittedIndex,
+            'write_configuration_file(configured=false) must run before install_gacl — Gacl reads sqlconf.php on construct'
+        );
+
+        // Phase 2: the $config = 1 commit must come after every seeding
+        // step. This is the invariant that prevents the Kubernetes
+        // AclMain flake — a container killed between any seeding step
+        // and this commit restarts with $config = 0, and the entrypoint
+        // re-runs the install cleanly.
+        foreach (['load_dumpfiles', 'add_version_info', 'insert_globals', 'add_initial_user', 'install_gacl', 'install_additional_users', 'on_care_coordination'] as $seedingStep) {
+            $seedIndex = array_search($seedingStep, $callOrder, true);
+            $this->assertNotFalse($seedIndex, "$seedingStep was not invoked");
+            $this->assertGreaterThan(
+                $seedIndex,
+                $committedIndex,
+                "write_configuration_file(configured=true) must run after $seedingStep — otherwise a container killed between $seedingStep and the commit leaves sqlconf.php advertising 'configured' on top of a half-seeded database"
+            );
+        }
     }
 
     public function testQuickInstallFailsOnLoginValidation(): void
@@ -710,6 +834,7 @@ class InstallerTest extends TestCase
             'create_dumpfiles',
             'disconnect',
             'grant_privileges',
+            'igroup_is_valid',
             'insert_globals',
             'install_additional_users',
             'install_gacl',
@@ -727,6 +852,7 @@ class InstallerTest extends TestCase
         $mockInstaller->expects($this->never())->method('login_is_valid');
         $mockInstaller->expects($this->never())->method('iuser_is_valid');
         $mockInstaller->expects($this->never())->method('user_password_is_valid');
+        $mockInstaller->expects($this->never())->method('igroup_is_valid');
 
         $mockInstaller->expects($this->once())->method('password_is_valid')->willReturn(true);
         $mockInstaller->expects($this->exactly(2))->method('root_database_connection')->willReturn(true);
@@ -738,7 +864,11 @@ class InstallerTest extends TestCase
         $mockInstaller->expects($this->once())->method('create_database_user')->willReturn(true);
         $mockInstaller->expects($this->once())->method('grant_privileges')->willReturn(true);
         $mockInstaller->expects($this->once())->method('load_dumpfiles')->willReturn("a string");
-        $mockInstaller->expects($this->once())->method('write_configuration_file')->willReturn(true);
+        // Two-phase write runs regardless of clone_database: phase 1
+        // (configured=false) before the seeding block, phase 2
+        // (configured=true) after. The seeding block itself is skipped
+        // when clone_database is set.
+        $mockInstaller->expects($this->exactly(2))->method('write_configuration_file')->willReturn(true);
 
         // Should not call these methods when cloning
         $mockInstaller->expects($this->never())->method('add_version_info');
@@ -810,7 +940,7 @@ class InstallerTest extends TestCase
 
         $mockInstaller->expects($this->exactly(2))
             ->method('getLine')
-            ->with($mockResource, 1024)
+            ->with($mockResource)
             ->willReturnOnConsecutiveCalls(
                 "CREATE TABLE users;",
                 "INSERT INTO users VALUES (1, 'admin');"
@@ -885,7 +1015,7 @@ class InstallerTest extends TestCase
 
         $mockInstaller->expects($this->once())
             ->method('getLine')
-            ->with($mockResource, 1024)
+            ->with($mockResource)
             ->willReturn("CREATE TABLE users;");
 
         $mockInstaller->expects($this->exactly(3))
@@ -1064,7 +1194,7 @@ class InstallerTest extends TestCase
             ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
-                return $callCount === 1 ? true : false; // First succeeds, second fails
+                return $callCount === 1; // First succeeds, second fails
             });
 
         $mockInstaller->expects($this->once())
@@ -1113,7 +1243,7 @@ class InstallerTest extends TestCase
             ->willReturnCallback(function ($sql) use (&$expectedSqlCalls, &$callCount) {
                 $this->assertStringContainsString($expectedSqlCalls[$callCount], $sql);
                 $callCount++;
-                return $callCount <= 2 ? true : false; // First two succeed, third fails
+                return $callCount <= 2; // First two succeed, third fails
             });
 
         $mockInstaller->expects($this->once())
@@ -2255,10 +2385,12 @@ class InstallerTest extends TestCase
             ->with('/test/site/dir/sqlconf.php', 'w')
             ->willReturn($mockFileHandle);
 
-        // All writeToFile calls should succeed
-        $mockInstaller->expects($this->exactly(10))
+        // All writeToFile calls should succeed. Return strlen($data) so
+        // the short-write check in write_configuration_file registers
+        // each call as a full write.
+        $mockInstaller->expects($this->exactly(7))
             ->method('writeToFile')
-            ->willReturn(10); // Simulate successful writes
+            ->willReturnCallback(fn($h, string $d): int => strlen($d));
 
         // closeFile should succeed
         $mockInstaller->expects($this->once())
@@ -2293,7 +2425,7 @@ class InstallerTest extends TestCase
         $mockInstaller->method('touchFile')->willReturn(true);
         $mockFileHandle = fopen('php://memory', 'w+');
         $mockInstaller->method('openFile')->willReturn($mockFileHandle);
-        $mockInstaller->method('writeToFile')->willReturn(10);
+        $mockInstaller->method('writeToFile')->willReturnCallback(fn($h, string $d): int => strlen($d));
         $mockInstaller->method('closeFile')->willReturn(true);
 
         $result = $mockInstaller->write_configuration_file();
@@ -2345,14 +2477,16 @@ class InstallerTest extends TestCase
         $mockFileHandle = fopen('php://memory', 'w+');
         $mockInstaller->method('openFile')->willReturn($mockFileHandle);
 
-        // Simulate some write failures - return false for some calls
+        // Simulate some write failures — return false for some calls.
+        // Successful calls return strlen($data) so the short-write
+        // check in write_configuration_file registers them as full writes.
         $writeCallCount = 0;
-        $mockInstaller->expects($this->exactly(10))
+        $mockInstaller->expects($this->exactly(7))
             ->method('writeToFile')
-            ->willReturnCallback(function () use (&$writeCallCount) {
+            ->willReturnCallback(function ($h, string $d) use (&$writeCallCount) {
                 $writeCallCount++;
-                // Fail on calls 3 and 7 to simulate partial write failures
-                return ($writeCallCount === 3 || $writeCallCount === 7) ? false : 10;
+                // Fail on calls 3 and 5 to simulate partial write failures
+                return ($writeCallCount === 3 || $writeCallCount === 5) ? false : strlen($d);
             });
 
         $mockInstaller->method('closeFile')->willReturn(false); // Also fail closeFile
@@ -2389,7 +2523,7 @@ class InstallerTest extends TestCase
 
         // Capture the content being written
         $writtenContent = [];
-        $mockInstaller->expects($this->exactly(10))
+        $mockInstaller->expects($this->exactly(7))
             ->method('writeToFile')
             ->willReturnCallback(function ($handle, $data) use (&$writtenContent) {
                 $writtenContent[] = $data;
@@ -2409,8 +2543,86 @@ class InstallerTest extends TestCase
         $this->assertStringContainsString('dbuser', $allContent);
         $this->assertStringContainsString('dbpass', $allContent);
         $this->assertStringContainsString('mydb', $allContent);
-        $this->assertStringContainsString('utf8mb4', $allContent);
         $this->assertStringContainsString('$config = 1', $allContent);
+
+        fclose($mockFileHandle);
+    }
+
+    /**
+     * Phase 1 of the two-phase write (see quick_install()): when called
+     * with $configured=false the serialized output must contain
+     * $config = 0, not $config = 1. A writer that silently ignored its
+     * argument would pass the call-order mock test in
+     * testQuickInstallCommitsConfigurationFileOnlyAfterAllSeedingSteps,
+     * so this test captures the real generated content.
+     */
+    public function testWriteConfigurationFileSerializesConfigZeroWhenUnconfigured(): void
+    {
+        $mockInstaller = $this->createMockInstaller();
+        $GLOBALS['OE_SITE_DIR'] = '/test/site/dir';
+        $mockInstaller->conffile = '/test/site/dir/sqlconf.php';
+
+        $mockInstaller->method('fileExists')->willReturn(true);
+        $mockInstaller->method('touchFile')->willReturn(true);
+
+        $mockFileHandle = fopen('php://memory', 'w+');
+        $mockInstaller->method('openFile')->willReturn($mockFileHandle);
+
+        $writtenContent = [];
+        $mockInstaller->expects($this->exactly(7))
+            ->method('writeToFile')
+            ->willReturnCallback(function ($handle, $data) use (&$writtenContent) {
+                $writtenContent[] = $data;
+                return strlen($data);
+            });
+
+        $mockInstaller->method('closeFile')->willReturn(true);
+
+        $result = $mockInstaller->write_configuration_file(configured: false);
+
+        $this->assertTrue($result);
+
+        $allContent = implode('', $writtenContent);
+        $this->assertStringContainsString('$config = 0', $allContent);
+        $this->assertStringNotContainsString('$config = 1', $allContent);
+
+        fclose($mockFileHandle);
+    }
+
+    /**
+     * writeToFile returns int|false — bytes written, or false on error.
+     * A SHORT write (fwrite returning fewer bytes than requested, e.g.
+     * disk full mid-write) used to be silently accepted because the
+     * prior `writeToFile(...) or $it_died++` idiom only treated false
+     * and zero as failure. Lock in the stricter behavior: any return
+     * value shorter than strlen($data) must count as a failed write.
+     */
+    public function testWriteConfigurationFileDetectsShortWrite(): void
+    {
+        $mockInstaller = $this->createMockInstaller();
+        $GLOBALS['OE_SITE_DIR'] = '/test/site/dir';
+        $mockInstaller->conffile = '/test/site/dir/sqlconf.php';
+
+        $mockInstaller->method('fileExists')->willReturn(true);
+        $mockInstaller->method('touchFile')->willReturn(true);
+
+        $mockFileHandle = fopen('php://memory', 'w+');
+        $mockInstaller->method('openFile')->willReturn($mockFileHandle);
+
+        // Return (strlen - 1) on every write — a short write by one byte.
+        // Pre-fix: this returned truthy int and $it_died stayed 0 →
+        // write_configuration_file returned true. Post-fix: $it_died
+        // increments for every short write and the function returns
+        // false with the "Couldn't write N lines" error.
+        $mockInstaller->method('writeToFile')
+            ->willReturnCallback(fn($h, string $d): int => max(0, strlen($d) - 1));
+
+        $mockInstaller->method('closeFile')->willReturn(true);
+
+        $result = $mockInstaller->write_configuration_file();
+
+        $this->assertFalse($result);
+        $this->assertStringContainsString("Couldn't write", $mockInstaller->error_message);
 
         fclose($mockFileHandle);
     }
@@ -2470,13 +2682,15 @@ class InstallerTest extends TestCase
         $mockFileHandle = fopen('php://memory', 'w+');
         $mockInstaller->method('openFile')->willReturn($mockFileHandle);
 
-        // Simulate exactly 5 write failures
+        // Simulate exactly 3 write failures (every even call out of 7 total).
+        // Successful calls return strlen($data) so the short-write check
+        // in write_configuration_file registers them as full writes.
         $writeCallCount = 0;
         $mockInstaller->method('writeToFile')
-            ->willReturnCallback(function () use (&$writeCallCount) {
+            ->willReturnCallback(function ($h, string $d) use (&$writeCallCount) {
                 $writeCallCount++;
-                // Fail on calls 2, 4, 6, 8, 10
-                return ($writeCallCount % 2 === 0) ? false : 10;
+                // Fail on calls 2, 4, 6
+                return ($writeCallCount % 2 === 0) ? false : strlen($d);
             });
 
         $mockInstaller->method('closeFile')->willReturn(true);
@@ -2484,7 +2698,7 @@ class InstallerTest extends TestCase
         $result = $mockInstaller->write_configuration_file();
 
         $this->assertFalse($result);
-        $this->assertStringContainsString("ERROR. Couldn't write 5 lines to config file", $mockInstaller->error_message);
+        $this->assertStringContainsString("ERROR. Couldn't write 3 lines to config file", $mockInstaller->error_message);
 
         fclose($mockFileHandle);
     }
@@ -2623,10 +2837,10 @@ class InstallerTest extends TestCase
             ['Encounters', 'encounters'],
             ['Lists', 'lists'],
             ['Patients', 'patients'],
-            ['Squads', 'squads'],
             ['Sensitivities', 'sensitivities'],
             ['Placeholder', 'placeholder'],
             ['Nation Notes', 'nationnotes'],
+            ['CAMOS', 'camos'],
             ['Patient Portal', 'patientportal'],
             ['Menus', 'menus'],
             ['Groups', 'groups'],
@@ -2713,13 +2927,14 @@ class InstallerTest extends TestCase
         // The key test: verify administrator ACL is created correctly
         $expectedAdminAcos = [
             'acct' => ['bill', 'disc', 'eob', 'rep', 'rep_a'],
-            'admin' => ['calendar', 'database', 'forms', 'practice', 'superbill', 'users', 'batchcom', 'language', 'super', 'drugs', 'acl','multipledb','menu','manage_modules'],
+            'admin' => ['calendar', 'database', 'forms', 'practice', 'superbill', 'users', 'batchcom', 'language', 'super', 'drugs', 'acl', 'menu', 'manage_modules'],
             'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
             'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
             'lists' => ['default','state','country','language','ethrace'],
-            'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+            'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
             'sensitivities' => ['normal', 'high'],
             'nationnotes' => ['nn_configure'],
+            'camos' => ['administer'],
             'patientportal' => ['portal'],
             'menus' => ['modle'],
             'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -2744,6 +2959,48 @@ class InstallerTest extends TestCase
         $result = $mockInstaller->install_gacl();
 
         $this->assertTrue($result);
+    }
+
+    public function testInstallGaclGivesEachGroupOneAclPerReturnValue(): void
+    {
+        $mockInstaller = $this->createMockInstaller();
+        $this->assertInstanceOf(\Installer::class, $mockInstaller);
+        $mockGacl = $this->createMock(\OpenEMR\Gacl\GaclApi::class);
+
+        $mockInstaller->method('newGaclApi')->willReturn($mockGacl);
+
+        $mockGacl->method('add_object_section')->willReturn(true);
+        $mockGacl->method('add_object')->willReturn(true);
+        $mockGacl->method('add_group_object')->willReturn(true);
+        $groupId = 0;
+        $mockGacl->method('add_group')->willReturnCallback(function () use (&$groupId) {
+            return ++$groupId;
+        });
+
+        // The ACL admin screens edit only the first ACL a group holds for a
+        // return value, so a second one would be uneditable.
+        $grants = [];
+        $clinicianWriteAcos = [];
+        $mockGacl->method('add_acl')
+            ->willReturnCallback(function (array $acos, ?array $aros, array $aroGroups, ?array $axos, ?array $axoGroups, int $allow, int $enabled, string $returnValue, string $note) use (&$grants, &$clinicianWriteAcos) {
+                $grants[] = serialize([$aroGroups, $returnValue]);
+                if ($note === 'Things that clinicians can read and modify') {
+                    $clinicianWriteAcos = $acos;
+                }
+                return true;
+            });
+
+        $this->assertTrue($mockInstaller->install_gacl());
+        $this->assertNotEmpty($grants);
+        $this->assertSame(array_values(array_unique($grants)), $grants);
+        // The single Clinicians write ACL keeps everything both old ones granted.
+        $this->assertEquals([
+            'admin' => ['drugs'],
+            'camos' => ['administer'],
+            'encounters' => ['auth', 'coding', 'notes'],
+            'patients' => ['appt', 'med', 'flags'],
+            'groups' => ['gcalendar', 'glog'],
+        ], $clinicianWriteAcos);
     }
 
     public function testInstallGaclWithDefaultUserConfig(): void
@@ -2841,12 +3098,9 @@ class InstallerTest extends TestCase
             'mysqliErrno',
             'mysqliError',
             'mysqliFetchArray',
-            'mysqliInit',
             'mysqliNumRows',
             'mysqliQuery',
-            'mysqliRealConnect',
             'mysqliSelectDb',
-            'mysqliSslSet',
             'newGaclApi',
             'openFile',
             'recurse_copy',
@@ -3018,362 +3272,6 @@ class InstallerTest extends TestCase
         $this->assertTrue($result);
         // Error message should be empty because the first failed query had showError=false
         $this->assertEmpty($mockInstaller->error_message);
-    }
-
-    private function createMockInstallerWithoutConnectToDatabase(array $config = []): MockObject
-    {
-        $defaultConfig = [
-            'server' => 'localhost',
-            'root' => 'root',
-            'rootpass' => 'password',
-            'port' => '3306',
-            'login' => 'openemr',
-            'pass' => 'openemr',
-            'dbname' => 'openemr',
-            'site' => 'default'
-        ];
-
-        $config = array_merge($defaultConfig, $config);
-
-        // Mock all methods except connect_to_database so we can test it
-        $mockMethods = [
-            'atEndOfFile',
-            'closeFile',
-            'createTotpInstance',
-            'cryptoGenClassExists',
-            'die',
-            'encryptTotpSecret',
-            'escapeDatabaseName',
-            'escapeSql',
-            'execute_sql',
-            'fileExists',
-            'getLine',
-            'globPattern',
-            'load_file',
-            'mysqliErrno',
-            'mysqliError',
-            'mysqliFetchArray',
-            'mysqliInit',
-            'mysqliNumRows',
-            'mysqliQuery',
-            'mysqliRealConnect',
-            'mysqliSelectDb',
-            'mysqliSslSet',
-            'newGaclApi',
-            'openFile',
-            'recurse_copy',
-            'set_collation',
-            'set_sql_strict',
-            'totpClassExists',
-            'touchFile',
-            'unlinkFile',
-            'writeToFile',
-        ];
-
-        return $this->getMockBuilder(Installer::class)
-            ->setConstructorArgs([$config, new NullLogger()])
-            ->onlyMethods($mockMethods)
-            ->getMock();
-    }
-
-    // Test connect_to_database through root_database_connection() - Success without SSL
-    public function testConnectToDatabaseSuccessNoSSL(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        // Mock mysqliInit to return mock mysqli object
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        // No SSL certificates exist
-        $mockInstaller->expects($this->once())
-            ->method('fileExists')
-            ->willReturn(false);
-
-        // Mock successful connection
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->with(
-                $mockMysqli,
-                'localhost',
-                'root',
-                'password',
-                '',
-                3306,
-                '',
-                0  // No SSL flags
-            )
-            ->willReturn(true);
-
-        $mockInstaller->expects($this->once())
-            ->method('set_sql_strict')
-            ->willReturn(true);
-
-        $result = $mockInstaller->root_database_connection();
-
-        $this->assertTrue($result);
-        $this->assertEquals($mockMysqli, $mockInstaller->dbh);
-    }
-
-    // Test connect_to_database through user_database_connection() - Success with SSL CA only
-    public function testConnectToDatabaseSuccessSSLCAOnly(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        // Mock mysqliInit to return mock mysqli object
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        // Mock fileExists calls for SSL certificates
-        // First call checks mysql-ca (exists), then mysql-key (doesn't exist, short-circuits)
-        $mockInstaller->expects($this->exactly(2))
-            ->method('fileExists')
-            ->willReturnOnConsecutiveCalls(true, false);
-
-        // Mock SSL setup (CA only, no client certs)
-        $mockInstaller->expects($this->once())
-            ->method('mysqliSslSet')
-            ->with(
-                $mockMysqli,
-                null,  // no key
-                null,  // no cert
-                $this->stringContains('mysql-ca'),  // CA file
-                null,
-                null
-            );
-
-        // Mock successful SSL connection
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->with(
-                $mockMysqli,
-                'localhost',
-                'openemr',
-                'openemr',
-                'openemr',
-                3306,
-                '',
-                MYSQLI_CLIENT_SSL  // SSL flags
-            )
-            ->willReturn(true);
-
-        $mockInstaller->expects($this->once())
-            ->method('set_sql_strict')
-            ->willReturn(true);
-
-        $mockInstaller->expects($this->once())
-            ->method('set_collation')
-            ->willReturn(true);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliSelectDb')
-            ->with($mockMysqli, 'openemr')
-            ->willReturn(true);
-
-        $result = $mockInstaller->user_database_connection();
-
-        $this->assertTrue($result);
-        $this->assertEquals($mockMysqli, $mockInstaller->dbh);
-    }
-
-    // Test connect_to_database - Success with full SSL (CA + client cert/key)
-    public function testConnectToDatabaseSuccessFullSSL(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        // All SSL certificates exist
-        $mockInstaller->expects($this->exactly(3))
-            ->method('fileExists')
-            ->willReturn(true);
-
-        // Mock SSL setup with client certificates
-        $mockInstaller->expects($this->once())
-            ->method('mysqliSslSet')
-            ->with(
-                $mockMysqli,
-                $this->stringContains('mysql-key'),
-                $this->stringContains('mysql-cert'),
-                $this->stringContains('mysql-ca'),
-                null,
-                null
-            );
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->with(
-                $mockMysqli,
-                'localhost',
-                'root',
-                'password',
-                '',
-                3306,
-                '',
-                MYSQLI_CLIENT_SSL
-            )
-            ->willReturn(true);
-
-        $mockInstaller->expects($this->once())
-            ->method('set_sql_strict')
-            ->willReturn(true);
-
-        $result = $mockInstaller->root_database_connection();
-
-        $this->assertTrue($result);
-        $this->assertEquals($mockMysqli, $mockInstaller->dbh);
-    }
-
-    // Test connect_to_database - Connection failure
-    public function testConnectToDatabaseConnectionFailure(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        $mockInstaller->expects($this->once())
-            ->method('fileExists')
-            ->willReturn(false);
-
-        // Mock connection failure
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->willReturn(false);
-
-        $result = $mockInstaller->root_database_connection();
-
-        $this->assertFalse($result);
-        $this->assertStringContainsString('unable to connect to database as root', $mockInstaller->error_message);
-    }
-
-    // Test connect_to_database - Exception handling
-    public function testConnectToDatabaseExceptionHandling(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        $mockInstaller->expects($this->once())
-            ->method('fileExists')
-            ->willReturn(false);
-
-        $exception = new mysqli_sql_exception('Connection timeout', 2002);
-
-        // Mock connection throwing exception
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->willThrowException($exception);
-
-        $result = $mockInstaller->root_database_connection();
-
-        $this->assertFalse($result);
-        $this->assertStringContainsString('unable to connect to database as root', $mockInstaller->error_message);
-    }
-
-    // Test connect_to_database - Custom port handling
-    public function testConnectToDatabaseCustomPort(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase(['port' => '3307']);
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        $mockInstaller->expects($this->once())
-            ->method('fileExists')
-            ->willReturn(false);
-
-        // Expect custom port to be used
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->with(
-                $mockMysqli,
-                'localhost',
-                'root',
-                'password',
-                '',
-                3307,  // Custom port
-                '',
-                0
-            )
-            ->willReturn(true);
-
-        $mockInstaller->expects($this->once())
-            ->method('set_sql_strict')
-            ->willReturn(true);
-
-        $result = $mockInstaller->root_database_connection();
-
-        $this->assertTrue($result);
-    }
-
-    // Test connect_to_database exception handling through user_database_connection
-    // (preserves the original error message from connect_to_database)
-    public function testConnectToDatabaseExceptionHandlingViaUser(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        $mockInstaller->expects($this->once())
-            ->method('fileExists')
-            ->willReturn(false);
-
-        $exception = new mysqli_sql_exception('Connection timeout', 2002);
-
-        // Mock connection throwing exception
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->willThrowException($exception);
-
-        $result = $mockInstaller->user_database_connection();
-
-        $this->assertFalse($result);
-        // user_database_connection overrides the error message from connect_to_database
-        $this->assertStringContainsString("unable to connect to database as user: 'openemr'", $mockInstaller->error_message);
-    }
-
-    // Test connect_to_database regular connection failure through user_database_connection
-    public function testConnectToDatabaseRegularFailureViaUser(): void
-    {
-        $mockInstaller = $this->createMockInstallerWithoutConnectToDatabase();
-        $mockMysqli = $this->createMock(mysqli::class);
-
-        $mockInstaller->expects($this->once())
-            ->method('mysqliInit')
-            ->willReturn($mockMysqli);
-
-        $mockInstaller->expects($this->once())
-            ->method('fileExists')
-            ->willReturn(false);
-
-        // Mock connection failure
-        $mockInstaller->expects($this->once())
-            ->method('mysqliRealConnect')
-            ->willReturn(false);
-
-        $result = $mockInstaller->user_database_connection();
-
-        $this->assertFalse($result);
-        // user_database_connection sets its own error message for failed connections
-        $this->assertStringContainsString("unable to connect to database as user: 'openemr'", $mockInstaller->error_message);
     }
 
     // Test extractFileName method through displayThemesDivs output
@@ -3755,5 +3653,182 @@ class InstallerTest extends TestCase
             ->with("REPLACE INTO globals ( gl_name, gl_index, gl_value ) VALUES ( 'test_monkey', '0', 'sure is' )")
             ->willReturn($mockResult);
         $mockInstaller->upsertCustomGlobals(['test_monkey' => ['index' => 0, 'value' => 'sure is']]);
+    }
+
+    /**
+     * Regression test for #10935.
+     *
+     * load_file() reads the dump file with fgets() and rtrim()s each result.
+     * Before the fix, the rtrim()'d lines were concatenated with no
+     * separator, so a continuation line starting at column 0 would fuse
+     * with the previous token:
+     *
+     *   UPDATE layout_options SET uor = 0
+     *   WHERE form_id = 'DEM'
+     *
+     * became:
+     *
+     *   UPDATE layout_options SET uor = 0WHERE form_id = 'DEM'
+     *
+     * The fix inserts a newline between concatenated lines, restoring
+     * valid token separation and ensuring SQL comments terminate correctly.
+     */
+    public function testLoadFileInsertsNewlineSeparatorBetweenSqlLines(): void
+    {
+        $mockInstaller = $this->buildLoadFileMock();
+        $mockResource = fopen('php://memory', 'w+');
+
+        $mockInstaller->expects($this->once())
+            ->method('openFile')
+            ->with('/path/to/test.sql', 'r')
+            ->willReturn($mockResource);
+
+        $eofCallCount = 0;
+        $mockInstaller->expects($this->exactly(4))
+            ->method('atEndOfFile')
+            ->willReturnCallback(function ($resource) use (&$eofCallCount) {
+                $eofCallCount++;
+                return $eofCallCount > 3;
+            });
+
+        $mockInstaller->expects($this->exactly(3))
+            ->method('getLine')
+            ->with($mockResource)
+            ->willReturnOnConsecutiveCalls(
+                "UPDATE layout_options SET uor = 0\n",
+                "WHERE form_id = 'DEM' AND seq > 10\n",
+                "AND list_id IS NOT NULL;\n"
+            );
+
+        // Capture the actual SQL statements executed.
+        // Five calls total: SET autocommit=0, START TRANSACTION, the assembled
+        // UPDATE statement, COMMIT, SET autocommit=1.
+        $executedSql = [];
+        $mockInstaller->expects($this->exactly(5))
+            ->method('execute_sql')
+            ->willReturnCallback(function ($sql) use (&$executedSql) {
+                $executedSql[] = $sql;
+                return true;
+            });
+
+        $mockInstaller->expects($this->once())
+            ->method('closeFile')
+            ->with($mockResource)
+            ->willReturn(true);
+
+        $result = $mockInstaller->load_file('/path/to/test.sql', 'Test SQL');
+
+        $this->assertIsString($result);
+        $this->assertStringContainsString('OK', $result);
+
+        // The third execute_sql call should be the complete UPDATE statement
+        $completeUpdateStatement = $executedSql[2] ?? '';
+        $this->assertIsString($completeUpdateStatement);
+
+        // Must contain "0\nWHERE" (with newline), not "0WHERE" (fused)
+        $this->assertStringContainsString("0\nWHERE", $completeUpdateStatement);
+        $this->assertStringNotContainsString('0WHERE', $completeUpdateStatement);
+
+        // Must contain "10\nAND" (with newline), not "10AND" (fused)
+        $this->assertStringContainsString("10\nAND", $completeUpdateStatement);
+        $this->assertStringNotContainsString('10AND', $completeUpdateStatement);
+    }
+
+    /**
+     * Verify that a mid-line "--" comment does not swallow the next line.
+     *
+     * Regression test for #11465: when lines are joined with a space,
+     * a trailing "--" comment extends to the end of the single
+     * concatenated line, silently absorbing the continuation clause.
+     * With a newline separator the comment terminates at the line
+     * boundary, preserving the WHERE clause.
+     *
+     * Input (two file lines forming one statement):
+     *
+     *   UPDATE t SET col = 0 -- reset value
+     *   WHERE id = 1;
+     *
+     * Old behaviour (space join):
+     *   "UPDATE t SET col = 0 -- reset value WHERE id = 1;"
+     *   → "--" swallows "WHERE id = 1;" → UPDATE with no WHERE
+     *
+     * New behaviour (newline join):
+     *   "UPDATE t SET col = 0 -- reset value\nWHERE id = 1;"
+     *   → "--" ends at newline → WHERE clause preserved
+     */
+    public function testLoadFileDoesNotSwallowStatementAfterDashDashComment(): void
+    {
+        $mockInstaller = $this->buildLoadFileMock();
+        $mockResource = fopen('php://memory', 'w+');
+
+        $mockInstaller->expects($this->once())
+            ->method('openFile')
+            ->with('/path/to/test.sql', 'r')
+            ->willReturn($mockResource);
+
+        $eofCallCount = 0;
+        $mockInstaller->expects($this->exactly(3))
+            ->method('atEndOfFile')
+            ->willReturnCallback(function ($resource) use (&$eofCallCount) {
+                $eofCallCount++;
+                return $eofCallCount > 2;
+            });
+
+        $mockInstaller->expects($this->exactly(2))
+            ->method('getLine')
+            ->with($mockResource)
+            ->willReturnOnConsecutiveCalls(
+                "UPDATE t SET col = 0 -- reset value\n",
+                "WHERE id = 1;\n"
+            );
+
+        $executedSql = [];
+        $mockInstaller->expects($this->exactly(5))
+            ->method('execute_sql')
+            ->willReturnCallback(function ($sql) use (&$executedSql) {
+                $executedSql[] = $sql;
+                return true;
+            });
+
+        $mockInstaller->expects($this->once())
+            ->method('closeFile')
+            ->with($mockResource)
+            ->willReturn(true);
+
+        $result = $mockInstaller->load_file('/path/to/test.sql', 'Test SQL');
+
+        $this->assertIsString($result);
+        $this->assertStringContainsString('OK', $result);
+
+        // executedSql: [SET autocommit=0, START TRANSACTION, UPDATE…, COMMIT, SET autocommit=1]
+        $updateStatement = $executedSql[2] ?? '';
+        $this->assertIsString($updateStatement);
+
+        // The newline must separate the comment from the WHERE clause
+        $this->assertStringContainsString("-- reset value\nWHERE id = 1", $updateStatement);
+        // The comment must not have fused with the WHERE clause
+        $this->assertStringNotContainsString('-- reset value WHERE', $updateStatement);
+        $this->assertStringNotContainsString('-- reset valueWHERE', $updateStatement);
+    }
+
+    /**
+     * Build a partially-mocked Installer for load_file() tests.
+     *
+     * @return Installer&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private function buildLoadFileMock(): Installer
+    {
+        return $this->getMockBuilder(Installer::class)
+            ->setConstructorArgs([[
+                'server' => 'localhost',
+                'root' => 'root',
+                'rootpass' => 'password',
+                'port' => '3306',
+                'login' => 'openemr',
+                'pass' => 'openemr',
+                'dbname' => 'openemr'
+            ], new NullLogger()])
+            ->onlyMethods(['openFile', 'atEndOfFile', 'getLine', 'execute_sql', 'closeFile'])
+            ->getMock();
     }
 }

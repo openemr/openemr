@@ -4,7 +4,7 @@
  * Handles all of the Provider Calendar events and actions
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -12,12 +12,11 @@
 
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Controller;
 
-use Comlink\OpenEMR\Modules\TeleHealthModule\Util\CalendarUtils;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\CalendarEventCategoryRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthProviderRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
-use Comlink\OpenEMR\Modules\TeleHealthModule\The;
-use OpenEMR\Common\Logging\SystemLogger;
+use Comlink\OpenEMR\Modules\TeleHealthModule\Util\CalendarUtils;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\CacheUtils;
 use OpenEMR\Events\Appointments\AppointmentJavascriptEventNames;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
@@ -25,43 +24,38 @@ use OpenEMR\Events\Appointments\CalendarUserGetEventsFilter;
 use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\Services\AppointmentService;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 
 class TeleHealthCalendarController
 {
     /**
-     * @var The database record if of the currently logged in user
+     * Repository for calendar event categories
      */
-    private $loggedInUserId;
+    private ?CalendarEventCategoryRepository $calendarEventCategoryRepository = null;
 
     /**
-     * @var CalendarEventCategoryRepository
+     * Appointment service instance
      */
-    private $calendarEventCategoryRepository;
+    private ?AppointmentService $apptService = null;
 
     /**
-     * @var AppointmentService
+     * Repository for telehealth providers
      */
-    private $apptService;
-
     private readonly TeleHealthProviderRepository $teleHealthProviderRepository;
 
     /**
-     * @param TelehealthGlobalConfig $config
      * @param Environment $twig Twig container
-     * @param SystemLogger $logger
-     * @param mixed $assetPath
-     * @param mixed $loggedInUserId
+     * @param ?int $loggedInUserId Database record ID of the currently logged in user
      */
     public function __construct(
         TelehealthGlobalConfig $config,
         private readonly Environment $twig,
-        private readonly SystemLogger $logger,
-        private $assetPath,
-        $loggedInUserId
+        private readonly LoggerInterface $logger,
+        private readonly string $assetPath,
+        private readonly ?int $loggedInUserId
     ) {
-        $this->loggedInUserId = $loggedInUserId;
         $this->calendarEventCategoryRepository = new CalendarEventCategoryRepository();
         $this->teleHealthProviderRepository = new TeleHealthProviderRepository($this->logger, $config);
 //        $this->apptService = new AppointmentService();
@@ -80,9 +74,7 @@ class TeleHealthCalendarController
 
     public function getAppointmentService()
     {
-        if (!isset($this->apptService)) {
-            $this->apptService = new AppointmentService();
-        }
+        $this->apptService ??= new AppointmentService();
         return $this->apptService;
     }
 
@@ -114,7 +106,7 @@ class TeleHealthCalendarController
 
                     if ($apptService->isCheckOutStatus($eventsByDay[$key][$i]['apptstatus'])) {
                         $eventViewClasses[] = "event_telehealth_completed";
-                    } else if ($dateTime !== false && CalendarUtils::isAppointmentDateTimeInSafeRange($dateTime)) {
+                    } elseif ($dateTime !== false && CalendarUtils::isAppointmentDateTimeInSafeRange($dateTime)) {
                         // if a provider is not enrolled we want to show that status instead of letting them launch the appt.
                         if (!$canProviderStartTelehealth) {
                             $eventViewClasses[] = "event_telehealth_unenrolled";
@@ -122,8 +114,8 @@ class TeleHealthCalendarController
                             $this->logger->debug("calendarEvent filter  Time is ", ['time' => $dateTime]);
                             $eventViewClasses[] = "event_telehealth_active";
                         }
-                    } else if ($dateTime == false) {
-                        $this->logger->errorLogCaller("Failed to create DateTime object for calendar event", ['pc_eid' => $eventsByDay[$key][$i]['eid']]);
+                    } elseif ($dateTime == false) {
+                        $this->logger->error("TeleHealthCalendarController: Failed to create DateTime object for calendar event pc_eid={pc_eid}", ['pc_eid' => $eventsByDay[$key][$i]['eid']]);
                     }
                     $eventsByDay[$key][$i]['eventViewClass'] = implode(" ", $eventViewClasses);
                 }
@@ -183,7 +175,7 @@ class TeleHealthCalendarController
             // asset
             $scripts[] = $this->getAssetPath() . "js/telehealth-calendar.js";
             $event->setScripts($scripts);
-        } else if ($this->isAppointmentPageInclude($pageName, $scriptPath)) {
+        } elseif ($this->isAppointmentPageInclude($pageName, $scriptPath)) {
             // note the cache buster is already being populated in Header.php since this script isn't a registered
             // asset
             $scripts = $event->getScripts();
@@ -218,7 +210,7 @@ class TeleHealthCalendarController
         $eventDateTimeString = $row['pc_eventDate'] . " " . $row['pc_startTime'];
         $dateTime = \DateTime::createFromFormat("Y-m-d H:i:s", $eventDateTimeString);
         if ($dateTime === false) {
-            (new SystemLogger())->errorLogCaller("appointment date time string was invalid", ['pc_eid' => $row['pc_eid'], 'dateTime' => $eventDateTimeString]);
+            ServiceContainer::getLogger()->error("TeleHealthCalendarController: appointment date time string {dateTime} was invalid for pc_eid={pc_eid}", ['pc_eid' => $row['pc_eid'], 'dateTime' => $eventDateTimeString]);
             return;
         }
 
@@ -233,18 +225,18 @@ class TeleHealthCalendarController
         }
     }
 
-    private function isAppointmentPageInclude($pageName, $scriptPath)
+    private function isAppointmentPageInclude($pageName, $scriptPath): bool
     {
         // make sure our script path is in calendar
         return $pageName == "add_edit_event.php" && basename(dirname((string) $scriptPath)) == 'calendar';
     }
 
-    private function isCalendarPageInclude($pageName)
+    private function isCalendarPageInclude($pageName): bool
     {
         return $pageName == 'pnuserapi.php' || $pageName == 'pnadmin.php';
     }
 
-    private function getAssetPath()
+    private function getAssetPath(): string
     {
         return $this->assetPath;
     }

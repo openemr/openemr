@@ -14,13 +14,12 @@
  */
 
 require_once("$srcdir/options.inc.php");
-require_once("$srcdir/patient.inc.php");
 
 $CPR = 4; // cells per row
 
 $pprow = [];
 
-function end_cell(): void
+function ippf_end_cell(): void
 {
     global $item_count, $cell_count;
     if ($item_count > 0) {
@@ -29,10 +28,10 @@ function end_cell(): void
     }
 }
 
-function end_row(): void
+function ippf_end_row(): void
 {
     global $cell_count, $CPR;
-    end_cell();
+    ippf_end_cell();
     if ($cell_count > 0) {
         for (; $cell_count < $CPR; ++$cell_count) {
             echo "<td></td>";
@@ -43,11 +42,11 @@ function end_row(): void
     }
 }
 
-function end_group(): void
+function ippf_end_group(): void
 {
     global $last_group;
     if (strlen((string) $last_group) > 0) {
-        end_row();
+        ippf_end_row();
         echo " </table>\n";
         echo "</div>\n";
     }
@@ -66,9 +65,24 @@ function issue_ippf_gcac_save($issue): void
     "WHERE form_id = 'GCA' AND uor > 0 AND field_id != '' AND edit_options != 'H' " .
     "ORDER BY group_id, seq");
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = $frow['field_id'];
+        $field_id  = is_string($frow['field_id'] ?? null) ? $frow['field_id'] : '';
+        // `$field_id` is persisted by the layout editor and spliced into the
+        // SET clause below; validate it resolves to a real column of the
+        // target table before concatenating.
+        try {
+            $escaped_field = escape_sql_column_name($field_id, ['lists_ippf_gcac'], false, true);
+        } catch (\OpenEMR\Common\Database\SqlQueryException) {
+            // Log the unknown identifier so administrators can diagnose a
+            // layout_options row whose field_id no longer matches a real
+            // column of lists_ippf_gcac (typo or renamed column).
+            \OpenEMR\BC\ServiceContainer::getLogger()->warning(
+                'issue_ippf_gcac_save: skipped unknown layout field_id',
+                ['field_id' => $field_id]
+            );
+            continue;
+        }
         $value = get_layout_form_value($frow);
-        $sets .= ", " . add_escape_custom($field_id) . " = '" . add_escape_custom($value) . "'";
+        $sets .= ", " . $escaped_field . " = '" . add_escape_custom($value) . "'";
     }
 
   // This replaces the row if its id exists, otherwise inserts it.
@@ -120,7 +134,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
 
         // Handle a data category (group) change.
         if (strcmp((string) $this_group, (string) $last_group) != 0) {
-            end_group();
+            ippf_end_group();
             $group_seq  = 'gca' . substr((string) $this_group, 0, 1);
             $group_name = $grparr[$this_group]['grp_title'];
             $last_group = $this_group;
@@ -138,7 +152,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
 
         // Handle starting of a new row.
         if (($titlecols > 0 && $cell_count >= $CPR) || $cell_count == 0) {
-            end_row();
+            ippf_end_row();
             echo " <tr>";
         }
 
@@ -148,7 +162,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
 
         // Handle starting of a new label cell.
         if ($titlecols > 0) {
-            end_cell();
+            ippf_end_cell();
             echo "<td valign='top' colspan='" . attr($titlecols) . "' width='1%' nowrap";
             echo ($frow['uor'] == 2) ? " class='required'" : " class='bold'";
             if ($cell_count == 2) {
@@ -172,7 +186,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
 
         // Handle starting of a new data cell.
         if ($datacols > 0) {
-            end_cell();
+            ippf_end_cell();
             echo "<td valign='top' colspan='" . attr($datacols) . "' class='text'";
             if ($cell_count > 0) {
                 echo " style='padding-left:5pt'";
@@ -191,7 +205,7 @@ function issue_ippf_gcac_form($issue, $thispid): void
         }
     }
 
-    end_group();
+    ippf_end_group();
     echo "</div>\n";
 }
 
@@ -208,9 +222,24 @@ function issue_ippf_con_save($issue): void
     "WHERE form_id = 'CON' AND uor > 0 AND field_id != '' AND edit_options != 'H' " .
     "ORDER BY group_id, seq");
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = $frow['field_id'];
+        $field_id  = is_string($frow['field_id'] ?? null) ? $frow['field_id'] : '';
+        // `$field_id` is persisted by the layout editor and spliced into the
+        // SET clause below; validate it resolves to a real column of the
+        // target table before concatenating.
+        try {
+            $escaped_field = escape_sql_column_name($field_id, ['lists_ippf_con'], false, true);
+        } catch (\OpenEMR\Common\Database\SqlQueryException) {
+            // Log the unknown identifier so administrators can diagnose a
+            // layout_options row whose field_id no longer matches a real
+            // column of lists_ippf_con (typo or renamed column).
+            \OpenEMR\BC\ServiceContainer::getLogger()->warning(
+                'issue_ippf_con_save: skipped unknown layout field_id',
+                ['field_id' => $field_id]
+            );
+            continue;
+        }
         $value = get_layout_form_value($frow);
-        $sets .= ", " . add_escape_custom($field_id) . " = '" . add_escape_custom($value) . "'";
+        $sets .= ", " . $escaped_field . " = '" . add_escape_custom($value) . "'";
     }
 
   // This replaces the row if its id exists, otherwise inserts it.
@@ -262,7 +291,7 @@ function issue_ippf_con_form($issue, $thispid): void
 
         // Handle a data category (group) change.
         if (strcmp((string) $this_group, (string) $last_group) != 0) {
-            end_group();
+            ippf_end_group();
             $group_seq  = 'con' . substr((string) $this_group, 0, 1);
             $group_name = $grparr[$this_group]['grp_title'];
             $last_group = $this_group;
@@ -280,7 +309,7 @@ function issue_ippf_con_form($issue, $thispid): void
 
         // Handle starting of a new row.
         if (($titlecols > 0 && $cell_count >= $CPR) || $cell_count == 0) {
-            end_row();
+            ippf_end_row();
             echo " <tr>";
         }
 
@@ -290,7 +319,7 @@ function issue_ippf_con_form($issue, $thispid): void
 
         // Handle starting of a new label cell.
         if ($titlecols > 0) {
-            end_cell();
+            ippf_end_cell();
             echo "<td valign='top' colspan='" . attr($titlecols) . "' width='1%' nowrap";
             echo ($frow['uor'] == 2) ? " class='required'" : " class='bold'";
             if ($cell_count == 2) {
@@ -314,7 +343,7 @@ function issue_ippf_con_form($issue, $thispid): void
 
         // Handle starting of a new data cell.
         if ($datacols > 0) {
-            end_cell();
+            ippf_end_cell();
             echo "<td valign='top' colspan='" . attr($datacols) . "' class='text'";
             if ($cell_count > 0) {
                 echo " style='padding-left:5pt'";
@@ -333,6 +362,6 @@ function issue_ippf_con_form($issue, $thispid): void
         }
     }
 
-    end_group();
+    ippf_end_group();
     echo "</div>\n";
 }

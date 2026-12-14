@@ -3,7 +3,7 @@
 /*
  * ClientCredentialsGrantFlowTest.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,18 +11,18 @@
 
 namespace OpenEMR\Tests\Api;
 
+use JsonException;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\AuthorizationController;
+use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
-use JsonException;
-use League\OAuth2\Server\Exception\OAuthServerException;
-use PHPUnit\Framework\MockObject\Exception;
 
 class ClientCredentialsGrantFlowTest extends TestCase
 {
@@ -41,11 +41,11 @@ class ClientCredentialsGrantFlowTest extends TestCase
         ], json_encode([
                 "application_type" => "private",
                "redirect_uris" =>
-                 ["http=>//localhost:4567/inferno/oauth2/static/redirect"],
+                 ["http://localhost:4567/inferno/oauth2/static/redirect"],
                "post_logout_redirect_uris" =>
-                 ["http=>//localhost:4567/inferno/oauth2/static/logout"],
+                 ["http://localhost:4567/inferno/oauth2/static/logout"],
                "client_name" => "OpenEMR System Credentials Test Client - disable in production",
-                "initiate_login_uri" => "https=>/localhost=>4567/inferno/oauth2/static/launch",
+                "initiate_login_uri" => "https://localhost:4567/inferno/oauth2/static/launch",
                "token_endpoint_auth_method" => "client_secret_post",
                "contacts" => ["test@open-emr.org"],
                "scope" => 'system/*.$export system/Patient.$export system/*.$bulkdata-status system/Group.$export system/Medication.read system/AllergyIntolerance.read system/CarePlan.read system/CareTeam.read system/Condition.read system/Device.read system/DiagnosticReport.read system/DocumentReference.read system/Binary.read system/Encounter.read system/Goal.read system/Immunization.read system/Location.read system/MedicationRequest.read system/Observation.read system/Organization.read system/Practitioner.read system/Procedure.read system/Provenance.read system/Group.read',
@@ -62,7 +62,7 @@ class ClientCredentialsGrantFlowTest extends TestCase
             ->willReturn($globalsBag);
         $authorizationController = new AuthorizationController($session, $kernel);
         $response = $authorizationController->clientRegistration($request);
-        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
         $body = $response->getBody()->getContents();
         $this->assertNotEmpty($body, "Response body should not be empty");
         $client = json_decode($body, true);

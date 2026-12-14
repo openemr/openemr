@@ -4,7 +4,7 @@
  * Imports patient demographics from our custom XML format.
  *
  * @package OpenEMR
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Roberto Vasquez <robertogagliotta@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
@@ -15,12 +15,11 @@
 */
 
 require_once("../interface/globals.php");
-require_once("$srcdir/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 function setInsurance($pid, $ainsurance, $asubscriber, $seq): void
@@ -58,14 +57,12 @@ function setInsurance($pid, $ainsurance, $asubscriber, $seq): void
 
  // Check authorization.
 if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Import Patient Demographics XML")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo write: Import Patient Demographics XML", xl("Import Patient Demographics XML"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_import'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $apatient    = [];
     $apcp        = [];
@@ -130,10 +127,8 @@ if (!empty($_POST['form_import'])) {
     xml_parser_free($parser);
 
     $olddata = getPatientData($pid);
-
-    if ($olddata['squad'] && ! AclMain::aclCheckCore('squads', $olddata['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
-    }
+    $oldSquad = $olddata['squad'] ?? '';
+    $oldSquad = is_string($oldSquad) ? $oldSquad : '';
 
     newPatientData(
         ($olddata['id'] ?? ''),
@@ -177,7 +172,7 @@ if (!empty($_POST['form_import'])) {
         ($apatient['phone_cell'] ?? ''),
         ($apatient['hipaa_mail'] ?? ''),
         ($apatient['hipaa_voice'] ?? ''),
-        ($olddata['squad'] ?? 0)
+        $oldSquad,
     );
 
     newEmployerData(
@@ -196,7 +191,7 @@ if (!empty($_POST['form_import'])) {
 
     echo "<html>\n<body>\n<script>\n";
     if ($alertmsg) {
-        echo " alert('" . addslashes((string) $alertmsg) . "');\n";
+        echo " alert(" . js_escape((string) $alertmsg) . ");\n";
     }
 
     echo " if (!opener.closed && opener.refreshme) opener.refreshme();\n";
@@ -212,7 +207,7 @@ if (!empty($_POST['form_import'])) {
 </head>
 <body class="body_top" onload="javascript:document.forms[0].form_import_data.focus()">
 <form method='post' action="import_xml.php" onsubmit="return top.restoreSession()">
-    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <div class="container">
         <div class="row">
             <div class="col-12">

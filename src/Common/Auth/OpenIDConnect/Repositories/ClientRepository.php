@@ -4,58 +4,58 @@
  * Authorization Server Member
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 
-use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
+use OpenEMR\Common\Crypto\CryptoGenException;
+use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\HttpUtils;
-use OpenEMR\Common\Utils\RandomGenUtils;
-use Psr\Log\LoggerInterface;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
+use Psr\SimpleCache\CacheInterface;
 
 class ClientRepository implements ClientRepositoryInterface
 {
     use SystemLoggerAwareTrait;
 
-    private $cryptoGen;
+    private CryptoInterface $cryptoGen;
 
-    public function __construct()
+    public function __construct(private readonly ?CacheInterface $jwksCache = null)
     {
-        $this->cryptoGen = new CryptoGen();
+        $this->cryptoGen = ServiceContainer::getCrypto();
     }
 
-    /**
-     * @return CryptoGen
-     */
-    public function getCryptoGen(): CryptoGen
+    public function getCryptoGen(): CryptoInterface
     {
         return $this->cryptoGen;
     }
 
-    /**
-     * @param CryptoGen $cryptoGen
-     * @return ClientRepository
-     */
-    public function setCryptoGen(CryptoGen $cryptoGen): ClientRepository
+    public function setCryptoGen(CryptoInterface $cryptoGen): ClientRepository
     {
         $this->cryptoGen = $cryptoGen;
         return $this;
     }
 
-    // TODO: @adunsulag this function needs to be updated to remove usage of $_SESSION and other superglobals
+    // TODO: @adunsulag this function needs to be updated to remove usage of superglobals
     public function insertNewClient($clientId, $info, $site): bool
     {
-        $user = $_SESSION['authUserID'] ?? null; // future use for provider client.
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $user = $session->get('authUserID'); // future use for provider client.
         $is_confidential_client = empty($info['client_secret']) ? 0 : 1;
         $skip_ehr_launch_authorization_flow = ($info['skip_ehr_launch_authorization_flow'] ?? false) == true ? 1 : 0;
 
@@ -82,7 +82,7 @@ class ClientRepository implements ClientRepositoryInterface
             $scopeRepo->hasScopesThatRequireManualApproval(
                 $is_confidential_client == 1,
                 $scopes,
-                $GLOBALS['oauth_app_manual_approval'] ?? '0'
+                OEGlobalsBag::getInstance()->get('oauth_app_manual_approval') ?? '0'
             )
         ) {
             $is_client_enabled = 0; // disabled
@@ -93,7 +93,7 @@ class ClientRepository implements ClientRepositoryInterface
         // encrypt the client secret
         if (!empty($info['client_secret'])) {
             $cryptoGen = $this->getCryptoGen();
-            $info['client_secret'] = $cryptoGen->encryptStandard($info['client_secret']);
+            $info['client_secret'] = $cryptoGen->encryptForDatabase(is_string($info['client_secret']) ? $info['client_secret'] : null);
         }
 
         // TODO: @adunsulag why do we skip over request_uris when we have it in the outer function?
@@ -128,14 +128,28 @@ class ClientRepository implements ClientRepositoryInterface
         return $result !== false;
     }
 
-    public function generateClientId()
+    public function generateClientId(): string
     {
-        return HttpUtils::base64url_encode(RandomGenUtils::produceRandomBytes(32));
+        return HttpUtils::base64url_encode(random_bytes(32));
     }
 
-    public function generateClientSecret()
+    public function generateClientSecret(): string
     {
-        return HttpUtils::base64url_encode(RandomGenUtils::produceRandomBytes(64));
+        return HttpUtils::base64url_encode(random_bytes(64));
+    }
+
+    /**
+     * The client's `oauth_clients` row as stored, without hydrating a ClientEntity.
+     *
+     * @return array<mixed>|null null when no client has this id
+     */
+    public function getRawClientRow(string $clientId): ?array
+    {
+        $row = QueryUtils::querySingleRow('SELECT * FROM `oauth_clients` WHERE `client_id` = ?', [$clientId]);
+        if ($row === false || $row === []) {
+            return null;
+        }
+        return $row;
     }
 
     /**
@@ -185,39 +199,67 @@ class ClientRepository implements ClientRepositoryInterface
             "ClientRepository->validateClient() checking client validation",
             ["client" => $clientIdentifier, "grantType" => $grantType]
         );
-        if ($grantType == 'authorization_code') {
-            $client = sqlQueryNoLog("SELECT `client_secret`, `is_confidential` FROM `oauth_clients` WHERE `client_id` = ?", [$clientIdentifier]);
+        // All shared-secret grants (authorization_code, password,
+        // refresh_token, ...) route through the same confidential-
+        // client check. Public clients pass; confidential clients
+        // must present a matching client_secret. Grant paths that
+        // authenticate via private_key_jwt bypass this method — see
+        // CustomAuthCodeGrant::validateClient() and
+        // CustomRefreshTokenGrant::validateClient().
+        $grantTypeStr = is_string($grantType) ? $grantType : '';
+        return $this->validateConfidentialClientSecret($clientIdentifier, $clientSecret, $grantTypeStr);
+    }
 
-            // Check if client is registered
-            if ($client === false) {
-                $this->getSystemLogger()->error(
-                    "ClientRepository->validateClient() no client found for identifier ",
-                    ["client" => $clientIdentifier]
-                );
-                return false;
-            }
+    /**
+     * @param mixed $clientIdentifier
+     * @param mixed $clientSecret
+     */
+    private function validateConfidentialClientSecret($clientIdentifier, $clientSecret, string $grantType): bool
+    {
+        $client = sqlQueryNoLog("SELECT `client_secret`, `is_confidential` FROM `oauth_clients` WHERE `client_id` = ?", [$clientIdentifier]);
 
-            // Validate client if is_confidential
-            if (!empty($clientSecret) && !empty($client['is_confidential'])) {
-                $secret = (new CryptoGen())->decryptStandard($client['client_secret']);
-                if (empty($secret)) {
-                    return false;
-                }
-                $secretMatches = hash_equals($clientSecret, $secret);
-                if (!$secretMatches) {
-                    $this->getSystemLogger()->error(
-                        "ClientRepository->validateClient() Confidential client sent invalid client secret.  Validation failed",
-                        ["client" => $clientIdentifier, "grantType" => $grantType]
-                    );
-                }
-                return $secretMatches;
-            }
+        // Check if client is registered
+        if ($client === false) {
+            $this->getSystemLogger()->error(
+                "ClientRepository->validateClient() no client found for identifier ",
+                ["client" => $clientIdentifier]
+            );
+            return false;
+        }
 
-            return true;
-        } else {
-            // password and refresh grant
+        // Public clients (non-confidential) do not hold a secret. Only PKCE
+        // (or an equivalent verifier) protects them, which is enforced
+        // elsewhere in the grant flow.
+        if (empty($client['is_confidential'])) {
             return true;
         }
+
+        // Confidential client. A missing client_secret is a failed
+        // validation, not a permit-with-no-check.
+        if (empty($clientSecret)) {
+            $this->getSystemLogger()->error(
+                "ClientRepository->validateClient() Confidential client did not present client secret. Validation failed",
+                ["client" => $clientIdentifier, "grantType" => $grantType]
+            );
+            return false;
+        }
+
+        try {
+            $secret = (ServiceContainer::getCrypto())->decryptFromDatabase(is_string($client['client_secret']) ? $client['client_secret'] : null);
+        } catch (CryptoGenException) {
+            return false;
+        }
+        if (empty($secret)) {
+            return false;
+        }
+        $secretMatches = hash_equals(is_string($clientSecret) ? $clientSecret : '', $secret);
+        if (!$secretMatches) {
+            $this->getSystemLogger()->error(
+                "ClientRepository->validateClient() Confidential client sent invalid client secret.  Validation failed",
+                ["client" => $clientIdentifier, "grantType" => $grantType]
+            );
+        }
+        return $secretMatches;
     }
 
     /**
@@ -227,7 +269,7 @@ class ClientRepository implements ClientRepositoryInterface
      * @return bool True if it succeeded
      * @throws \RuntimeException If there is a database error in saving.
      */
-    public function saveIsEnabled(ClientEntity $client, $isEnabled)
+    public function saveIsEnabled(ClientEntity $client, $isEnabled): bool
     {
         // TODO: adunsulag do we want to eventually just have a save() method.. it would be very handy but not sure
         // we want any oauth2 values being overwritten.
@@ -239,12 +281,12 @@ class ClientRepository implements ClientRepositoryInterface
             // TODO: adunsulag is there a better exception to throw here in OpenEMR than runtime?
             throw new \RuntimeException("Failed to save oauth_clients is_enabled flag.  Check logs for sql error");
         }
+        $this->forgetCachedJwks($client->getJwksUri());
         return true;
     }
 
     /**
      * @param $client_record
-     * @return ClientEntity
      */
     private function hydrateClientEntityFromArray($client_record): ClientEntity
     {
@@ -266,27 +308,32 @@ class ClientRepository implements ClientRepositoryInterface
         // so we will refer to it that way.
         $client->setLaunchUri($client_record['initiate_login_uri']);
         $client->setIsEnabled($client_record['is_enabled'] == "1");
-        $client->setJwks($client_record['jwks']);
-        $client->setJwksUri($client_record['jwks_uri']);
+        // Both columns are NULL for a client that registered no key set.
+        $client->setJwks(is_string($client_record['jwks']) ? $client_record['jwks'] : null);
+        $client->setJwksUri(is_string($client_record['jwks_uri']) ? $client_record['jwks_uri'] : null);
         $client->setLogoutRedirectUris($client_record['logout_redirect_uris']);
         $client->setContacts($client_record['contacts']);
         $client->setRegistrationDate($client_record['register_date']);
         $client->setSkipEHRLaunchAuthorizationFlow($client_record['skip_ehr_launch_authorization_flow'] == "1");
         $client->setDSIType(intval($client_record['dsi_type'] ?? 0));
+        $addressBookUuid = is_array($client_record) ? ($client_record['address_book_uuid'] ?? null) : null;
+        $client->setAddressBookUuid(is_string($addressBookUuid) && $addressBookUuid !== '' ? UuidRegistry::uuidToString($addressBookUuid) : null);
+        $grantTypes = is_array($client_record) ? ($client_record['grant_types'] ?? null) : null;
+        $client->setGrantTypes(is_string($grantTypes) || is_array($grantTypes) ? $grantTypes : null);
         return $client;
     }
 
-    public function generateRegistrationAccessToken()
+    public function generateRegistrationAccessToken(): string
     {
-        return HttpUtils::base64url_encode(RandomGenUtils::produceRandomBytes(32));
+        return HttpUtils::base64url_encode(random_bytes(32));
     }
 
-    public function generateRegistrationClientUriPath()
+    public function generateRegistrationClientUriPath(): string
     {
-        return HttpUtils::base64url_encode(RandomGenUtils::produceRandomBytes(16));
+        return HttpUtils::base64url_encode(random_bytes(16));
     }
 
-    public function saveSkipEHRLaunchFlow(ClientEntity $client, bool $skipFlow)
+    public function saveSkipEHRLaunchFlow(ClientEntity $client, bool $skipFlow): bool
     {
         // TODO: adunsulag do we want to eventually just have a save() method.. it would be very handy but not sure
         // we want any oauth2 values being overwritten.
@@ -298,11 +345,108 @@ class ClientRepository implements ClientRepositoryInterface
             // TODO: adunsulag is there a better exception to throw here in OpenEMR than runtime?
             throw new \RuntimeException("Failed to save oauth_clients skip_ehr_launch_authorization_flow flag.  Check logs for sql error");
         }
+        $this->forgetCachedJwks($client->getJwksUri());
         return true;
+    }
+
+    /**
+     * @param list<string> $grantTypes
+     */
+    public function saveGrantTypes(ClientEntity $client, array $grantTypes): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE oauth_clients SET grant_types = ? WHERE client_id = ?",
+            [implode('|', $grantTypes), $client->getIdentifier()]
+        );
+        $client->setGrantTypes($grantTypes);
+        $this->forgetCachedJwks($client->getJwksUri());
+    }
+
+    /**
+     * Limits a client to an address book entry's Tasks and referrals, or with null lifts that.
+     * It holds from the client's next request: the bearer check reads the client each time.
+     */
+    public function saveAddressBookUuid(ClientEntity $client, ?string $uuid): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE oauth_clients SET address_book_uuid = ? WHERE client_id = ?',
+            [$uuid === null ? null : UuidRegistry::uuidToBytes($uuid), $client->getIdentifier()]
+        );
+        $client->setAddressBookUuid($uuid);
+        $this->forgetCachedJwks($client->getJwksUri());
+    }
+
+    /**
+     * Replaces a client's scopes, provided the stored list still equals $previous. With
+     * $revokeTokens, every unrevoked access and refresh token the client holds is revoked in the
+     * same transaction, so a removed scope can't outlive the edit through a refresh. Users then
+     * authorize the client again.
+     *
+     * The stored list is read under a row lock, so two edits of one client can't both start from
+     * the same list and lose one of their changes.
+     *
+     * @param list<string> $previous the scopes the edit started from
+     * @param list<string> $scopes
+     * @return bool false, with nothing saved, when the stored scopes no longer equal $previous
+     */
+    public function saveScopes(ClientEntity $client, array $previous, array $scopes, bool $revokeTokens): bool
+    {
+        $clientId = $client->getIdentifier();
+        $saved = QueryUtils::inTransaction(static function () use ($clientId, $previous, $scopes, $revokeTokens): bool {
+            $stored = QueryUtils::fetchSingleValue(
+                'SELECT scope FROM oauth_clients WHERE client_id = ? FOR UPDATE',
+                'scope',
+                [$clientId]
+            );
+            // A client registered without scopes stores NULL, which matches an empty list.
+            if ((is_string($stored) ? $stored : '') !== implode(' ', $previous)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE oauth_clients SET scope = ? WHERE client_id = ?',
+                [implode(' ', $scopes), $clientId]
+            );
+            if ($revokeTokens) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE api_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
+                    [$clientId]
+                );
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE api_refresh_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
+                    [$clientId]
+                );
+            }
+            return true;
+        });
+        if ($saved) {
+            $client->setScopes($scopes);
+            $this->forgetCachedJwks($client->getJwksUri());
+        }
+        return $saved;
     }
 
     public function remove(ClientEntity $clientEntity, bool $noLog = false)
     {
         QueryUtils::sqlStatementThrowException("DELETE FROM oauth_clients WHERE client_id = ?", [$clientEntity->getIdentifier()], $noLog);
+        $this->forgetCachedJwks($clientEntity->getJwksUri());
+    }
+
+    /**
+     * Drop the cached key set of a client this repository just wrote, so the next assertion fetches
+     * its keys and the change applies at once rather than when the cached copy expires.
+     */
+    private function forgetCachedJwks(?string $jwksUri): void
+    {
+        if ($jwksUri === null || $jwksUri === '') {
+            return;
+        }
+        try {
+            JsonWebKeySet::forgetCachedSet($this->jwksCache ?? ServiceContainer::getCache(), $jwksUri);
+        } catch (JWKValidatorException $exception) {
+            ($this->logger ?? ServiceContainer::getLogger())->warning(
+                'Failed to clear the cached JWKS of a changed client',
+                ['jwks_uri' => $jwksUri, 'exception' => $exception],
+            );
+        }
     }
 }

@@ -4,7 +4,7 @@
  * QrdaDocumentController.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -13,7 +13,12 @@
 namespace OpenEMR\Cqm\QrdaControllers;
 
 use DOMDocument;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\XmlUtils;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Qdm\MeasureCalculationException;
 use OpenEMR\Services\Qrda\QrdaReportService;
 use XSLTProcessor;
 
@@ -44,11 +49,11 @@ class QrdaReportController
         $measures_resolved = $this->reportService->resolveMeasuresPath($measures);
         // pass in measures with file path.
         $document = $this->reportService->generateCategoryIXml($pid, $measures_resolved);
-        if (empty($document)) {
+        if ($document === '') {
             return '';
         }
         if ($type === 'html') {
-            $xml = simplexml_load_string($document);
+            $xml = XmlUtils::loadString($document);
             $xsl = new DOMDocument();
             $xsl->load(__DIR__ . '/../../../interface/modules/zend_modules/public/xsl/qrda.xsl');
             $proc = new XSLTProcessor();
@@ -120,7 +125,7 @@ class QrdaReportController
             chmod($zip_directory, 0777);
         }
         // local xml save directory
-        $directory = $GLOBALS['OE_SITE_DIR'] . '/documents/' . 'cat1_reports';
+        $directory = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . 'cat1_reports';
         $directory .= ($bypid ? '/all_measures' : "/measures");
         if (!is_dir($directory)) {
             if (!mkdir($directory, 0755, true) && !is_dir($directory)) {
@@ -131,7 +136,23 @@ class QrdaReportController
         $pids = is_array($pids) ? $pids : [$pids];
         if (!$bypid) {
             foreach ($measures as $measure) {
-                $dir_measure = is_array($measure) ? $measure['measure_id'] : $measure;
+                // measure_id arrives from POST and is spliced into two
+                // filesystem paths below (`$zip_directory` under
+                // `sys_get_temp_dir()` and `$directory` under
+                // `OE_SITE_DIR/documents/cat1_reports/measures`). Reject
+                // path-traversal-shaped values (empty, `.`/`..`, leading dot,
+                // or containing a path separator) so mkdir / glob-unlink /
+                // write stay inside each base directory. The validated raw
+                // value is used for both the directory name and downstream
+                // report resolution to avoid a mismatch between what gets
+                // cleared and what gets written.
+                $dir_measure = is_array($measure) ? ($measure['measure_id'] ?? '') : $measure;
+                if (!is_string($dir_measure) || $dir_measure === '') {
+                    continue;
+                }
+                if (preg_match('#[/\\\\]|^\.\.?$|^\.#', $dir_measure) === 1) {
+                    continue;
+                }
                 $measure_directory = $zip_directory . "/" . $dir_measure;
                 $local_directory = $directory . "/" . $dir_measure;
                 if (!is_dir($measure_directory)) {
@@ -182,7 +203,19 @@ class QrdaReportController
             }
             $zip_measure = 'measures';
             if (count($measures ?? []) === 1) {
-                $zip_measure = is_array($measures[0]) ? $measures[0]['measure_id'] : $measures[0];
+                // $zip_measure is spliced into $zip_name below. Only keep a
+                // single measure_id when it is not path-traversal-shaped
+                // (empty, `.`/`..`, leading dot, or containing a path
+                // separator); otherwise fall back to the generic label so the
+                // filename is always well-formed.
+                $candidate = is_array($measures[0]) ? ($measures[0]['measure_id'] ?? '') : $measures[0];
+                if (
+                    is_string($candidate)
+                    && $candidate !== ''
+                    && preg_match('#[/\\\\]|^\.\.?$|^\.#', $candidate) !== 1
+                ) {
+                    $zip_measure = $candidate;
+                }
             }
             $zip_name = "QRDA1_" . $zip_measure . "_" . time() . ".zip";
         } elseif ($bypid) {
@@ -275,7 +308,7 @@ class QrdaReportController
         }
 
         // Create local storage directory for permanent copies
-        $directory = $GLOBALS['OE_SITE_DIR'] . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'cat3_reports';
+        $directory = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'cat3_reports';
         if (!is_dir($directory)) {
             if (!mkdir($directory, 0775, true) && !is_dir($directory)) {
                 throw new \RuntimeException(sprintf('Directory "%s" was not created', $directory));
@@ -292,9 +325,32 @@ class QrdaReportController
 
         // Generate files for each measure
         foreach ($measures as $measure) {
-            $measure_id = is_array($measure) ? $measure['measure_id'] : $measure;
+            // measure_id reaches the `$filename = $measure_id . ...` sinks
+            // below (and the error-path file_put_contents) as a path
+            // component. Reject path-traversal-shaped values (empty, `.`/`..`,
+            // leading dot, or containing a path separator) so the writes stay
+            // inside $zip_directory. The validated raw value is used for both
+            // the filename and the downstream report call to avoid a mismatch
+            // between the file name and the resolved measure.
+            $measure_id = is_array($measure) ? ($measure['measure_id'] ?? '') : $measure;
+            if (!is_string($measure_id) || $measure_id === '') {
+                continue;
+            }
+            if (preg_match('#[/\\\\]|^\.\.?$|^\.#', $measure_id) === 1) {
+                continue;
+            }
 
-            $xml = $this->getCategoryIIIReport($pids, $measure_id, $options);
+            try {
+                $xml = $this->getCategoryIIIReport($pids, $measure_id, $options);
+            } catch (MeasureCalculationException $e) {
+                // Leave the measure out and say so in the zip, so the other measures still export
+                ServiceContainer::getLogger()->error('QRDA III measure not calculated', ['measure' => $e->measureId, 'exception' => $e]);
+                file_put_contents(
+                    $zip_directory . DIRECTORY_SEPARATOR . $e->measureId . '_NOT_CALCULATED.txt',
+                    $e->measureId . ': ' . xl('this measure cannot be calculated by the eCQM calculation engine') . "\n"
+                );
+                continue;
+            }
 
             if (empty($xml)) {
                 continue;
@@ -355,11 +411,12 @@ class QrdaReportController
         // Clean up temporary directory
         $this->cleanupDirectory($zip_directory);
 
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Log the event
         EventAuditLogger::getInstance()->newEvent(
             "qrda3-export",
-            $_SESSION['authUser'],
-            $_SESSION['authProvider'],
+            $session->get('authUser'),
+            $session->get('authProvider'),
             1,
             "QRDA3 download - " . count($measures) . " measures, " . count($pids) . " patients"
         );
@@ -448,23 +505,32 @@ class QrdaReportController
 
             // Save file locally. Placeholder for future use.
 
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // Log the event
             EventAuditLogger::getInstance()->newEvent(
                 "qrda3-consolidated-export",
-                $_SESSION['authUser'],
-                $_SESSION['authProvider'],
+                $session->get('authUser'),
+                $session->get('authProvider'),
                 1,
                 "QRDA III Consolidated download - " . count($measures) . " measures"
             );
 
             // Stream download to browser
             $this->streamXmlDownload($filename, $xml);
+        } catch (MeasureCalculationException $e) {
+            // A consolidated report covers every measure, so one that cannot be calculated stops it
+            ServiceContainer::getLogger()->error('Consolidated QRDA III measure not calculated', ['measure' => $e->measureId, 'exception' => $e]);
+            http_response_code(422);
+            echo text(
+                xl('Error generating consolidated QRDA III report') . ': ' . $e->measureId . ' '
+                . xl('cannot be calculated by the eCQM calculation engine. Remove it from the selection and try again.')
+            );
         } catch (\Throwable $e) {
             error_log("Consolidated QRDA III download failed: " . $e->getMessage());
 
             // Send error response
             http_response_code(500);
-            echo "Error generating consolidated QRDA III report: " . $e->getMessage();
+            echo text(xl('Error generating consolidated QRDA III report. See the error log for details.'));
             exit;
         }
     }

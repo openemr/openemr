@@ -73,19 +73,19 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
      * Reference to the organization validating information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $organization = null;
+    public $organization;
 
     /**
      * A digital identity certificate associated with the validator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $identityCertificate = null;
+    public $identityCertificate;
 
     /**
      * Signed assertion by the validator that they have validated the information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $attestationSignature = null;
+    public $attestationSignature;
 
     /**
      * @var string
@@ -208,15 +208,13 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<VerificationResultValidator xmlns="http://hl7.org/fhir"></VerificationResultValidator>');
-        }
+        $sxe ??= new \SimpleXMLElement('<VerificationResultValidator xmlns="http://hl7.org/fhir"></VerificationResultValidator>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->organization)) {
             $this->organization->xmlSerialize(true, $sxe->addChild('organization'));

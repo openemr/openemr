@@ -27,10 +27,7 @@ final class CDAPostParseEvent extends Event
 
     /**
      *
-     * @param string $componentName
      * @param string $oid The OID of the template
-     * @param array $component
-     * @param array $templateData
      */
     public function __construct(
         private string $componentName,

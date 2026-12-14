@@ -4,7 +4,7 @@
  * Access Control List Help.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ranganath Pathak <pathak01@hotmail.com>
  * @copyright Copyright (c) 2017 Ranganath Pathak <pathak01@hotmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -43,7 +43,7 @@ use OpenEMR\Core\Header;
 
                 <p><?php echo xlt("The parts of the program to which access can be controlled are called Access Control Objects (ACOs). ");?></p>
 
-                <p><?php echo xlt("These ACOs are grouped into ten broad categories that are part of the default installation. They are - Administration, Accounting, Patient Information, Encounter Information, Squads, Sensitivities, Lists, Placeholder, Nation Notes and Patient Portal. Each of these categories has one or several sub-categories that provide access to specific parts of the program."); ?></p>
+                <p><?php echo xlt("These ACOs are grouped into nine broad categories that are part of the default installation. They are - Administration, Accounting, Patient Information, Encounter Information, Sensitivities, Lists, Placeholder, Nation Notes and Patient Portal. Each of these categories has one or several sub-categories that provide access to specific parts of the program."); ?></p>
 
                 <p><?php echo xlt("These sub-categories represent the actual Access Control Objects (ACOs)."); ?></p>
 
@@ -90,7 +90,6 @@ use OpenEMR\Core\Header;
                                 <li><?php echo xlt('ACL Administration (acl)');?></li>
                                 <li><?php echo xlt('Manage modules (manage_modules)');?> <i class="fa fa-exclamation-circle" style="color:blue" aria-hidden="true"></i>&nbsp;<strong><?php echo xlt("New in ACL Ver 7"); ?></strong></li>
                                 <li><?php echo xlt('Menu (menu)');?> <i class="fa fa-exclamation-circle" style="color:magenta" aria-hidden="true"></i>&nbsp;<strong><?php echo xlt("New in ACL Ver 6"); ?></strong></li>
-                                <li><?php echo xlt('Multipledb (multipledb)');?> <i class="fa fa-exclamation-circle oe-text-green" aria-hidden="true"></i>&nbsp;<strong><?php echo xlt("New in ACL Ver 5"); ?></strong></li>
 
                             </ul>
                         <li><strong><?php echo xlt('Encounter Information (encounters)');?></strong></li>
@@ -158,7 +157,6 @@ use OpenEMR\Core\Header;
                                 <li><?php echo xlt('Normal (normal)');?></li>
                                 <li><?php echo xlt('High (high)');?></li>
                             </ul>
-                        <li><strong><?php echo xlt('Squads (squads)');?></strong></li>
                     </ul>
                 </div>
 

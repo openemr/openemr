@@ -3,7 +3,7 @@
  * It coordinates the instantiation of the edit screen and the new policy screen.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -37,8 +37,8 @@ export class InsuranceEditMainController {
 
     __csrfToken = null;
 
-    constructor(csrfToken, apiURL, insuranceProviderList, types, puuid) {
-        this.__insurancePolicyService = new InsurancePolicyService(csrfToken, apiURL, insuranceProviderList, types, puuid);
+    constructor(csrfToken, apiURL, insuranceProviderList, types, puuid, canReopenCharges = false) {
+        this.__insurancePolicyService = new InsurancePolicyService(csrfToken, apiURL, insuranceProviderList, types, puuid, canReopenCharges);
         this.__csrfToken = csrfToken;
     }
 

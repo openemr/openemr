@@ -1,8 +1,9 @@
 <?php
+
 /*
  * PlaceOfServiceEnum.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright (C) 2016 Sherwin Gaddis <sherwingaddis@gmail.com>
@@ -229,7 +230,6 @@ enum PlaceOfServiceEnum: string
      * getName() but wrapped in xl() for translation purposes.  We have the duplicates because we need the translation engine
      * to pick up the strings for translation extraction.  If we can find a better way to handle this to remove the duplicates
      * that would be ideal
-     * @return string
      */
     public function getTranslatedTitle(): string
     {

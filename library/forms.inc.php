@@ -4,8 +4,6 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\FormService;
 
-$GLOBALS['form_exit_url'] = "javascript:parent.closeTab(window.name, false)";
-
 /**
  * @deprecated Use FormService::getFormByEncounter() instead
  * @param $attendant_id
@@ -61,7 +59,7 @@ function authorizeForm($id, $authorized = "1"): void
     sqlQuery("UPDATE forms SET authorized = ? WHERE id = ? AND deleted = 0", [$authorized, $id]);
 }
 
-function getEncounters($pid, $dateStart = '', $dateEnd = '', $encounterRuleType = '')
+function getEncounters($pid, $dateStart = '', $dateEnd = '', $encounterRuleType = ''): array
 {
     $arraySqlBind = [];
 
@@ -136,7 +134,7 @@ function getFormNameByFormdir($formdir)
 
 function getDocumentsByEncounter($patientID = null, $encounterID = null)
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $allDocuments = null;
     $currentEncounter = $encounterID ?: $session->get('encounter');
     $currentPatient = $patientID ?: $session->get('pid');

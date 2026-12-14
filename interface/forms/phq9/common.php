@@ -4,7 +4,7 @@
  * phq-9 form using forms api     new.php    create a new form
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ruth Moulton <moulton ruth@muswell.me.uk>
  * @copyright Copyright (c) 2021 ruth moulton <ruth@muswell.me.uk>
  *
@@ -12,13 +12,38 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+
 require_once("phq9.inc.php"); //common strings
-require_once("$srcdir/api.inc.php");
+
+/**
+ * @var string $srcdir
+ * @var string $rootdir
+ * @var string $viewmode
+ * @var string $str_default
+ * @var string $str_not
+ * @var string $str_several
+ * @var string $str_more
+ * @var string $str_nearly
+ * @var string $str_somewhat
+ * @var string $str_very
+ * @var string $str_extremely
+ * @var string $str_nosave_confirm
+ * @var string $str_form_name
+ * @var string $str_form_title
+ * @var string $str_q10
+ * @var string $str_q10_2
+ */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 $obj = $viewmode == 'update' ? formFetch("form_phq9", $_GET["id"]) : null;
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html>
 <head>
@@ -33,7 +58,7 @@ $obj = $viewmode == 'update' ? formFetch("form_phq9", $_GET["id"]) : null;
     </script>
     <?php $qno = 0; ?>
 
-    <script src="<?php echo $rootdir; ?>/forms/phq9/phq9_javasrc.js"></script>
+    <script src="<?php echo $rootdir; ?>/forms/phq9/phq9_javasrc.js?v=<?php echo attr_url(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
     <script>
         // stuff that uses embedded php must go here, not in the include javascript file -
@@ -50,7 +75,7 @@ $obj = $viewmode == 'update' ? formFetch("form_phq9", $_GET["id"]) : null;
             question.name = "tenth";
             question.appendChild(new_line);
             question.appendChild(ital);
-// populate the   the menu
+            // populate the menu
             menu.options[0] = new Option( <?php echo js_escape($str_not); ?>, "0");
             menu.options[1] = new Option( <?php echo js_escape($str_somewhat); ?>, "1");
             menu.options[2] = new Option( <?php echo js_escape($str_very); ?>, "2");
@@ -62,7 +87,7 @@ $obj = $viewmode == 'update' ? formFetch("form_phq9", $_GET["id"]) : null;
         <h3><?php echo text($str_form_name); ?></h3>
         <form method=post action="<?php echo $rootdir; ?>/forms/phq9/save.php?mode=<?php echo attr_url($viewmode); ?>&id=<?php echo attr_url($_GET['id'] ?? 0); ?>" name="my_form"<?php if (!$obj) {
             ?> onSubmit="return(check_all());"<?php }?>>
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <div class="title"><?php echo xlt('How often have you been bothered by the following over the past 2 weeks?'); ?></div>
             <hr />
             <table>
@@ -305,7 +330,7 @@ $obj = $viewmode == 'update' ? formFetch("form_phq9", $_GET["id"]) : null;
                     var conf = confirm(<?php echo js_escape($str_nosave_confirm); ?>);
 
                     if (conf) {
-                        window.location.href = "<?php echo $GLOBALS['form_exit_url']; ?>";
+                        window.location.href = "<?php echo FormActionBarSettings::EXIT_URL; ?>";
                     }
                     return (conf);
                 }

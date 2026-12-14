@@ -73,24 +73,24 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authorReference = null;
+    public $authorReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $authorString = null;
+    public $authorString;
 
     /**
      * Indicates when this particular annotation was made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $time = null;
+    public $time;
 
     /**
      * The text of the annotation in markdown format.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $text = null;
+    public $text;
 
     /**
      * @var string
@@ -235,15 +235,13 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Annotation xmlns="http://hl7.org/fhir"></Annotation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Annotation xmlns="http://hl7.org/fhir"></Annotation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->authorReference)) {
             $this->authorReference->xmlSerialize(true, $sxe->addChild('authorReference'));

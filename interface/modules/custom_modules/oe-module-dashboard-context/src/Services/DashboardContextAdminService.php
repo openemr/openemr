@@ -7,7 +7,7 @@
  * role-based defaults, and facility-specific configurations.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -288,9 +288,6 @@ class DashboardContextAdminService
         ) !== false;
     }
 
-    /**
-     * Assign a context to a user
-     */
     public function assignContextToUser(int $userId, string $contextKey, int $assignedBy, bool $isLocked = false, ?int $contextId = null): bool
     {
         $currentContext = QueryUtils::querySingleRow(

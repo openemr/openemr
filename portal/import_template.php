@@ -6,23 +6,27 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
-use OpenEMR\Services\QuestionnaireService;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 $globalsBag = OEGlobalsBag::getInstance();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 require_once("../interface/globals.php");
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
@@ -31,11 +35,15 @@ if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
 }
 
 $authUploadTemplates = AclMain::aclCheckCore('admin', 'forms');
+if (!$authUploadTemplates) {
+    AccessDeniedHelper::deny('Not authorized to access document template management');
+}
 $templateService = new DocumentTemplateService();
 $patient = json_decode($_POST['upload_pid'] ?? '');
 $template_content = null;
 
 if (($_POST['mode'] ?? null) === 'save_profiles') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-profiles', dieOnFail: true);
     $profiles = json_decode((string)$_POST['profiles'], true);
     $rtn = $templateService->saveAllProfileTemplates($profiles);
     if ($rtn) {
@@ -71,6 +79,7 @@ if (($_POST['mode'] ?? null) === 'get') {
 }
 
 if (($_POST['mode'] ?? null) === 'send_profiles') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if (!empty($_POST['checked'])) {
         $profiles = json_decode((string)$_POST['checked']) ?: [];
         $last_id = $templateService->setProfileActiveStatus($profiles);
@@ -85,6 +94,7 @@ if (($_POST['mode'] ?? null) === 'send_profiles') {
 }
 
 if (($_POST['mode'] ?? null) === 'send') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if (!empty($_POST['docid'])) {
         $pids_array = json_decode((string)$_POST['docid']) ?: ['0'];
         // profiles are in an array with flag to indicate a group of template id's
@@ -117,12 +127,7 @@ if (($_POST['mode'] ?? null) === 'send') {
 }
 
 if (($_POST['mode'] ?? null) === 'save') {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-save', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        AccessDeniedHelper::deny('Not authorized to edit template');
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-save', dieOnFail: true);
     if ($_POST['docid']) {
         if (stripos((string)$_POST['content'], "<?php") === false) {
             $template = $templateService->updateTemplateContent($_POST['docid'], $_POST['content']);
@@ -136,18 +141,14 @@ if (($_POST['mode'] ?? null) === 'save') {
         die(xlt('Invalid File'));
     }
 } elseif (($_POST['mode'] ?? null) === 'delete') {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-delete', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        AccessDeniedHelper::deny('Not authorized to delete template');
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-delete', dieOnFail: true);
     if ($_POST['docid']) {
         $template = $templateService->deleteTemplate($_POST['docid'], ($_POST['template'] ?? null));
         exit($template);
     }
     die(xlt('Invalid File'));
 } elseif (($_POST['mode'] ?? null) === 'update_category') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if ($_POST['docid']) {
         $template = $templateService->updateTemplateCategory($_POST['docid'], $_POST['category']);
         echo xlt('Template Category successfully changed to new Category') . ' ' . text($_POST['category']);
@@ -157,13 +158,7 @@ if (($_POST['mode'] ?? null) === 'save') {
 }
 
 if (isset($_POST['blank-nav-button'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-upload', dieOnFail: true);
     $is_blank = isset($_POST['blank-nav-button']);
     $upload_name = $_POST['upload_name'] ?? '';
     $category = $_POST['template_category'] ?? '';
@@ -189,50 +184,22 @@ if (isset($_POST['blank-nav-button'])) {
     die();
 }
 
-if (isset($_REQUEST['q_mode']) && !empty($_REQUEST['q_mode'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
-    $id = 0;
-    $q = $_POST['questionnaire'] ?? '';
-    $l = $_POST['lform'] ?? '';
-    if (!empty($q)) {
-        $service = new QuestionnaireService();
-        try {
-            $id = $service->saveQuestionnaireResource($q, null, null, null, $l);
-        } catch (\Throwable $e) {
-            header('refresh:3;url= import_template_ui.php');
-            echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
-                text($e->getMessage()) . '</h4>';
-            exit;
-        }
-        if (empty($id)) {
-            header('refresh:3;url= import_template_ui.php');
-            echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
-                xlt("Import failed to save.") . '</h4>';
-            exit;
-        }
-    }
-    header("location: " . $_SERVER['HTTP_REFERER']);
-    die();
-}
-
 // templates file import
 if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['template_files']['name'][0] ?? '')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-upload', dieOnFail: true);
     // so it is a template file import. create record(s).
     $import_files = $_FILES["template_files"];
     $total = count($_FILES['template_files']['name']);
+    // Check every file before saving any, so a JSON file in the selection refuses it whole
+    // rather than leaving the templates before it saved and the ones after it not.
+    foreach (CurrentRequest::get()->files->all('template_files') as $upload) {
+        if ($upload instanceof UploadedFile && DocumentTemplateService::isJsonFile($upload->getPathname())) {
+            header('refresh:3;url= import_template_ui.php');
+            echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
+                xlt('JSON files are not templates. Use Import Questionnaires for a FHIR Questionnaire.') . '</h4>';
+            exit;
+        }
+    }
     for ($i = 0; $i < $total; $i++) {
         if ($_FILES['template_files']['error'][$i] !== UPLOAD_ERR_OK) {
             header('refresh:3;url= import_template_ui.php');
@@ -242,17 +209,17 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
         }
         // parse out what we need
         $name = preg_replace("/[^A-Z0-9.]/i", " ", (string)$_FILES['template_files']['name'][$i]);
-        if (preg_match("/(.*)\.(php|php7|php8|doc|docx)$/i", (string)$name) !== 0) {
+        $parts = pathinfo((string)$name);
+        if (in_array(strtolower($parts['extension'] ?? ''), ['php', 'php7', 'php8', 'doc', 'docx'], true)) {
             die(xlt('Invalid file type.'));
         }
-        $parts = pathinfo((string)$name);
         $name = ucwords(strtolower($parts["filename"]));
         if (empty($patient)) {
             $patient = ['-1'];
         }
         // get em and dispose
         try {
-            $success = $templateService->uploadTemplate($name, $_POST['template_category'], $_FILES['template_files']['tmp_name'][$i], $patient, isset($_POST['upload_submit_questionnaire']));
+            $success = $templateService->uploadTemplate($name, $_POST['template_category'], $_FILES['template_files']['tmp_name'][$i], $patient);
             if (!$success) {
                 echo "<p>" . xlt("Unable to save files. Use back button!") . "</p>";
                 exit;
@@ -269,13 +236,7 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
 }
 
 if (isset($_POST['repository-submit']) && !empty($_POST['upload_name'] ?? '')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-upload', dieOnFail: true);
     $selected_q = (int)($_POST['select_item'] ?? 0);
     $upload_name = $_POST['upload_name'] ?? '';
     $category = $_POST['template_category'] ?? '';
@@ -321,8 +282,6 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
     } else {
         die(xlt('Invalid File'));
     }
-} elseif (!empty($_GET['templateHtml'] ?? null)) {
-    renderEditorHtml($_REQUEST['docid'], $_GET['templateHtml']);
 }
 
 /**
@@ -332,7 +291,14 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
 function renderEditorHtml($template_id, $content): void
 {
     global $authUploadTemplates;
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+    // Purify on render as well as on write — Summernote loads the textarea
+    // value as HTML, and older rows may pre-date write-time purification.
+    // Look up the stored mime so PDF and other binary templates skip HTML sanitization.
+    $existing = QueryUtils::querySingleRow('SELECT `mime` FROM `document_templates` WHERE `id` = ?', [$template_id]);
+    $mimetype = is_array($existing) && is_string($existing['mime'] ?? null) ? $existing['mime'] : null;
+    $content = DocumentTemplateService::purifyTemplateContent((string) $content, $mimetype);
 
     $lists = [
         '{ParseAsHTML}', '{ParseAsText}', '{styleBlockStart}', '{styleBlockEnd}', '{SignaturesRequired}', '{TextInput}', '{sizedTextInput:120px}', '{smTextInput}', '{TextBox:03x080}', '{CheckMark}', '{RadioGroup:option1_many...}', '{RadioGroupInline:option1_many...}', '{ynRadioGroup}', '{TrueFalseRadioGroup}', '{DatePicker}', '{DateTimePicker}', '{StandardDatePicker}', '{CurrentDate:"global"}', '{CurrentTime}', '{DOS}', '{ReferringDOC}', '{PatientID}', '{PatientName}', '{PatientSex}', '{PatientDOB}', '{PatientPhone}', '{Address}', '{City}', '{State}', '{Zip}', '{PatientSignature}', '{AdminSignature}', '{WitnessSignature}', '{AcknowledgePdf:pdf name or id:title}', '{EncounterForm:LBF}', '{Questionnaire:name or id}', '{Medications}', '{ProblemList}', '{Allergies}', '{ChiefComplaint}', '{DEM: }', '{HIS: }', '{LBF: }', '{GRP}{/GRP}'
@@ -364,7 +330,7 @@ function renderEditorHtml($template_id, $content): void
             <div class="row">
                 <div class="col-10 px-1 sticky-top">
                     <form class="sticky-top" action='./import_template.php' method='post'>
-                        <input type="hidden" name="csrf_token_form" id="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('import-template-save', $session->getSymfonySession())); ?>" />
+                        <input type="hidden" name="csrf_token_form" id="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'import-template-save'); ?>" />
                         <input type="hidden" name="docid" value="<?php echo attr($template_id) ?>">
                         <input type='hidden' name='mode' value="save">
                         <input type='hidden' name='service' value='window'>
@@ -535,6 +501,7 @@ function renderEditorHtml($template_id, $content): void
 function renderProfileHtml(): void
 {
     global $templateService, $globalsBag;
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $category_list = $templateService->fetchDefaultCategories();
     $profile_list = $templateService->fetchDefaultProfiles();
@@ -619,6 +586,7 @@ function renderProfileHtml(): void
         });
         top.restoreSession();
 
+        // Save every profile's template list and options, then reload the opener.
         function submitProfiles() {
             top.restoreSession();
             let target = document.getElementById('edit-profiles');
@@ -645,6 +613,7 @@ function renderProfileHtml(): void
             const data = new FormData();
             data.append('profiles', JSON.stringify(profileArray));
             data.append('mode', 'save_profiles');
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-profiles')); ?>);
             fetch('./import_template.php', {
                 method: 'POST',
                 body: data,

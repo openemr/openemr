@@ -4,16 +4,22 @@
  * interface/eRxGlobals.php Functions for retrieving Ensora eRx global configurations.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Sam Likins <sam.likins@wsi-services.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Sam Likins <sam.likins@wsi-services.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Common\Crypto\CryptoGen;
+use GuzzleHttp\Psr7\Exception\MalformedUriException;
+use GuzzleHttp\Psr7\Uri;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Encryption\Plaintext;
+use OpenEMR\Rx\Ensora\ErxGlobalsInterface;
 use OpenEMR\Services\VersionService;
 
-class eRxGlobals
+class eRxGlobals implements ErxGlobalsInterface
 {
     private $configuration;
 
@@ -49,29 +55,23 @@ class eRxGlobals
         if (array_key_exists($key, $this->configuration)) {
             return $this->configuration[$key];
         }
+
+        return null;
     }
 
     /**
-     * Return the version of OpenEMR
-     * @return string OpenEMR version
+     * Return the OpenEMR site directory, or empty when unset
      */
-    public function getOpenEMRVersion()
+    public function getOpenEMRSiteDirectory(): string
     {
-        return (new VersionService())->asString();
-    }
+        $value = $this->getGlobalValue('OE_SITE_DIR');
 
-    /**
-     * Return the OpenEMR site directory
-     * @return string OpenEMR site directory
-     */
-    public function getOpenEMRSiteDirectory()
-    {
-        return $this->getGlobalValue('OE_SITE_DIR');
+        return is_string($value) ? $value : '';
     }
 
     /**
      * Return enable state for Ensora eRx service
-     * @return boolean Ensora eRx service enabled state
+     * @return bool Ensora eRx service enabled state
      */
     public function getEnabled()
     {
@@ -79,12 +79,29 @@ class eRxGlobals
     }
 
     /**
-     * Return the Ensora eRx requests URL
-     * @return string URL for Ensora eRx requests
+     * Return the Ensora eRx requests URL as https.
+     *
+     * The launch carries Ensora credentials and patient data, so an http URL
+     * is upgraded to https and any other scheme is refused.
+     *
+     * @throws UnexpectedValueException when the path is unset or is not an http or https URL with a host
      */
-    public function getPath()
+    public function getPath(): string
     {
-        return $this->getGlobalValue('erx_newcrop_path');
+        $path = $this->getGlobalValue('erx_newcrop_path');
+        if (!is_string($path) || $path === '') {
+            throw new UnexpectedValueException('The Ensora eRx path is not configured');
+        }
+        try {
+            $uri = new Uri($path);
+        } catch (MalformedUriException $e) {
+            throw new UnexpectedValueException('The Ensora eRx path is not a valid URL', 0, $e);
+        }
+        if (!in_array($uri->getScheme(), ['http', 'https'], true) || $uri->getHost() === '') {
+            throw new UnexpectedValueException('The Ensora eRx path must be an https URL with a host');
+        }
+
+        return (string) $uri->withScheme('https');
     }
 
     /**
@@ -98,7 +115,7 @@ class eRxGlobals
 
     /**
      * Return the Ensora eRx allergies time-to-live
-     * @return integer Time-to-live in seconds for Ensora eRx allergies
+     * @return int Time-to-live in seconds for Ensora eRx allergies
      */
     public function getTTLSoapAllergies()
     {
@@ -107,7 +124,7 @@ class eRxGlobals
 
     /**
      * Return the Ensora eRx medications time-to-live
-     * @return integer Time-to-live in seconds for Ensora eRx medications
+     * @return int Time-to-live in seconds for Ensora eRx medications
      */
     public function getTTLSoapMedications()
     {
@@ -115,54 +132,56 @@ class eRxGlobals
     }
 
     /**
-     * Return the Ensora eRx partner name for credentials
-     * @return string Partner name for credentials
+     * Return the Ensora eRx partner name for credentials, or empty when unset
      */
-    public function getPartnerName()
+    public function getPartnerName(): string
     {
-        return $this->getGlobalValue('erx_account_partner_name');
+        $value = $this->getGlobalValue('erx_account_partner_name');
+
+        return is_string($value) ? $value : '';
     }
 
     /**
-     * Return the Ensora eRx account name for credentials
-     * @return string Account name for credentials
+     * Return the Ensora eRx account name for credentials, or empty when unset
      */
-    public function getAccountName()
+    public function getAccountName(): string
     {
-        return $this->getGlobalValue('erx_account_name');
+        $value = $this->getGlobalValue('erx_account_name');
+
+        return is_string($value) ? $value : '';
     }
 
     /**
-     * Return the Ensora eRx password for credentials
-     * @return string Password for credentials
+     * Return the decrypted Ensora eRx password for credentials, or empty when unset
      */
-    public function getAccountPassword()
+    public function getAccountPassword(): Plaintext
     {
-        $cryptoGen = new CryptoGen();
-        return $cryptoGen->decryptStandard($this->getGlobalValue('erx_account_password'));
+        $value = $this->getGlobalValue('erx_account_password');
+
+        return new Plaintext(ServiceContainer::getCrypto()->decryptFromDatabase(is_string($value) ? $value : null));
     }
 
     /**
-     * Return the Ensora eRx account Id for credentials
-     * @return string Account Id for credentials
+     * Return the Ensora eRx account Id for credentials, or empty when unset
      */
-    public function getAccountId()
+    public function getAccountId(): string
     {
-        return $this->getGlobalValue('erx_account_id');
+        $value = $this->getGlobalValue('erx_account_id');
+
+        return is_string($value) ? $value : '';
     }
 
     /**
      * Return enable state for Ensora eRx only upload prescriptions
-     * @return boolean Ensora eRx only upload prescriptions enabled state
      */
-    public function getUploadActive()
+    public function getUploadActive(): bool
     {
-        return $this->getGlobalValue('erx_upload_active');
+        return in_array($this->getGlobalValue('erx_upload_active'), [true, 1, '1'], true);
     }
 
     /**
      * Return enable state for Ensora eRx import status message
-     * @return boolean Ensora eRx import status message enabled state
+     * @return bool Ensora eRx import status message enabled state
      */
     public function getImportStatusMessage()
     {
@@ -171,7 +190,7 @@ class eRxGlobals
 
     /**
      * Return enable state for Ensora eRx display medications uploaded
-     * @return boolean Ensora eRx display medications uploaded enabled state
+     * @return bool Ensora eRx display medications uploaded enabled state
      */
     public function getDisplayMedication()
     {
@@ -180,7 +199,7 @@ class eRxGlobals
 
     /**
      * Return enable state for Ensora eRx display allergies uploaded
-     * @return boolean Ensora eRx display allergies uploaded enabled state
+     * @return bool Ensora eRx display allergies uploaded enabled state
      */
     public function getDisplayAllergy()
     {
@@ -188,33 +207,54 @@ class eRxGlobals
     }
 
     /**
-     * Return Ensora eRx default patient country code
-     * @return string Ensora eRx default patient country code
+     * Return Ensora eRx default patient country code, or empty when unset
      */
-    public function getDefaultPatientCountry()
+    public function getDefaultPatientCountry(): string
     {
-        return $this->getGlobalValue('erx_default_patient_country');
+        $value = $this->getGlobalValue('erx_default_patient_country');
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * Return the list the site picks states from, `state` when unset
+     */
+    public function getStateListId(): string
+    {
+        $value = $this->getGlobalValue('state_list');
+
+        return is_string($value) && $value !== '' ? $value : 'state';
     }
 
     /**
      * Return array containing Ensora eRx credentials
      * @return array Ensora eRx credentials: index [ 0 = Partner Name, 1 = Account Name, 2 = Password ]
      */
-    public function getCredentials()
+    public function getCredentials(): array
     {
         return [
             $this->getPartnerName(),
             $this->getAccountName(),
-            $this->getAccountPassword(),
+            $this->getAccountPassword()->bytes,
         ];
     }
 
     /**
-     * Return Debug Ensora eRx settings
-     * @return integer Debug settings: flags [ 1 = XML, 2 = RESULT ]
+     * Return the OpenEMR version the eRx request reports
      */
-    public function getDebugSetting()
+    public function getProductVersion(): string
     {
-        return $this->getGlobalValue('erx_debug_setting');
+        return (new VersionService())->getSoftwareVersion()->full;
+    }
+
+    /**
+     * Return Debug Ensora eRx settings
+     * @return int Debug settings: flags [ 1 = XML, 2 = RESULT ]
+     */
+    public function getDebugSetting(): int
+    {
+        $value = $this->getGlobalValue('erx_debug_setting');
+
+        return is_numeric($value) ? (int) $value : 0;
     }
 }

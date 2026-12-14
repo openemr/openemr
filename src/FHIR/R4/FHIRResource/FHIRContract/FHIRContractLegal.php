@@ -72,12 +72,12 @@ class FHIRContractLegal extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $contentAttachment = null;
+    public $contentAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $contentReference = null;
+    public $contentReference;
 
     /**
      * @var string
@@ -170,15 +170,13 @@ class FHIRContractLegal extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractLegal xmlns="http://hl7.org/fhir"></ContractLegal>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractLegal xmlns="http://hl7.org/fhir"></ContractLegal>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->contentAttachment)) {
             $this->contentAttachment->xmlSerialize(true, $sxe->addChild('contentAttachment'));

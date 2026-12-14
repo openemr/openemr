@@ -15,27 +15,29 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/Viewer.php';
-require_once $GLOBALS['srcdir'] . '/ESign/ViewableIF.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
 
 abstract class Abstract_Controller implements ViewableIF
 {
     const STATUS_SUCCESS = 'success';
     const STATUS_FAILURE = 'failure';
 
-    protected $_method = null;
-    protected $_params = null;
-    protected $_viewDir = null;
-    protected $_viewScript = null;
-    protected $_viewer = null;
-    protected $_request = null;
-    protected $_view = null;
+    protected $_method;
+    protected $_params;
+    protected $_viewDir;
+    protected $_viewScript;
+    protected $_viewer;
+    protected $_request;
+    protected $_view;
 
     public function __construct(Request $request)
     {
         $this->_request = $request;
         $this->_method = $this->_request->getParam('method');
-        $this->_viewDir = $GLOBALS['srcdir'] . "/ESign/views";
+        $this->_viewDir = OEGlobalsBag::getInstance()->getSrcDir() . "/ESign/views";
         $this->_viewScript = 'esign_error.php';
         $this->_view = new Viewer();
     }

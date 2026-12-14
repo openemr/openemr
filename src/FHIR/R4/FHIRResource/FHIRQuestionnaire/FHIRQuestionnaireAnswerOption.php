@@ -72,38 +72,38 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $valueDate = null;
+    public $valueDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $valueTime = null;
+    public $valueTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $valueCoding = null;
+    public $valueCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $valueReference = null;
+    public $valueReference;
 
     /**
      * Indicates whether the answer value is selected when the list of possible answers is initially shown.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $initialSelected = null;
+    public $initialSelected;
 
     /**
      * @var string
@@ -318,15 +318,13 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<QuestionnaireAnswerOption xmlns="http://hl7.org/fhir"></QuestionnaireAnswerOption>');
-        }
+        $sxe ??= new \SimpleXMLElement('<QuestionnaireAnswerOption xmlns="http://hl7.org/fhir"></QuestionnaireAnswerOption>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->valueInteger)) {
             $this->valueInteger->xmlSerialize(true, $sxe->addChild('valueInteger'));

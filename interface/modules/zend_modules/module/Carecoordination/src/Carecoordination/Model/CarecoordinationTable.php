@@ -19,25 +19,20 @@ use Application\Plugin\CommonPlugin;
 use Documents\Model\DocumentsTable;
 use Documents\Plugin\Documents;
 use DOMDocument;
-use DOMXPath;
 use Exception;
-use Laminas\Config\Reader\ReaderInterface;
-use Laminas\Config\Reader\Xml;
-use Laminas\Db\TableGateway\AbstractTableGateway;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cda\CdaComponentParseHelpers;
+use OpenEMR\Services\Cda\CdaSocialHistoryWriter;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use OpenEMR\Services\Cda\CdaTemplateParse;
-use OpenEMR\Services\Cda\CdaComponentParseHelpers;
-use OpenEMR\Services\Cda\CdaTextParser;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
-use OpenEMR\Services\Cda\ClinicalNoteParser;
 use OpenEMR\Services\Cda\XmlExtended;
-use OpenEMR\Services\CodeTypesService;
-use Symfony\Component\Console\Style\SymfonyStyle;
+use OpenEMR\Services\SocialHistoryService;
 
-use function PHPUnit\Framework\throwException;
-
-class CarecoordinationTable extends AbstractTableGateway
+class CarecoordinationTable
 {
     use CommandLineDebugStylerTrait;
 
@@ -50,17 +45,15 @@ class CarecoordinationTable extends AbstractTableGateway
     protected $documentData;
     protected $validateDocument;
     private $parseTemplates;
-    private $codeService;
     private $importService;
     public $conditionedXmlContent;
 
-    public function __construct()
+    public function __construct(private ?CdaSocialHistoryWriter $socialHistoryWriter = null)
     {
         $this->resetData();
-        $this->codeService = new CodeTypesService();
         $this->importService = new CdaTemplateImportDispose();
         $this->validateDocument = new CdaValidateDocuments();
-        $this->validationIsDisabled = $GLOBALS['ccda_validation_disable'] ?? false;
+        $this->validationIsDisabled = OEGlobalsBag::getInstance()->getBoolean('ccda_validation_disable');
     }
 
     /**
@@ -71,6 +64,15 @@ class CarecoordinationTable extends AbstractTableGateway
         return $this->importService;
     }
 
+    /**
+     * The writer given to the constructor, or one built on first use: the history service registers missing
+     * history uuids when it's constructed, so it's built only for a document that carries social history.
+     */
+    private function getSocialHistoryWriter(): CdaSocialHistoryWriter
+    {
+        return $this->socialHistoryWriter ??= new CdaSocialHistoryWriter(new SocialHistoryService());
+    }
+
     /*
      * Fetch the category ID using category name
      *
@@ -78,22 +80,14 @@ class CarecoordinationTable extends AbstractTableGateway
      * @return      $records    Array       Category ID
      */
     /**
-     * @param $title
      * @return array
      */
     public function fetch_cat_id($title): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM categories
                    WHERE name = ?";
-        $result = $appTable->zQuery($query, [$title]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$title]);
     }
 
     /*
@@ -106,7 +100,6 @@ class CarecoordinationTable extends AbstractTableGateway
      * @return records       Array     List of documents uploaded by the user during a particular time
      */
     /**
-     * @param $data
      * @return array
      */
     public function fetch_uploaded_documents($data): array
@@ -115,14 +108,7 @@ class CarecoordinationTable extends AbstractTableGateway
                    FROM categories_to_documents AS cat_doc
                    JOIN documents AS doc
                    ON doc.id = cat_doc.document_id AND doc.owner = ? AND doc.date BETWEEN ? AND ?";
-        $appTable = new ApplicationTable();
-        $result = $appTable->zQuery($query, [$data['user'], $data['time_start'], $data['time_end']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['user'], $data['time_start'], $data['time_end']]);
     }
 
     /*
@@ -132,7 +118,6 @@ class CarecoordinationTable extends AbstractTableGateway
      * @return   records     Array   List of CCDA imported to the system, pending approval
      */
     /**
-     * @param $data
      * @return array
      */
     public function document_fetch($data): array
@@ -180,14 +165,7 @@ class CarecoordinationTable extends AbstractTableGateway
         LEFT JOIN users AS u ON u.id = d.owner
         WHERE d.audit_master_approval_status = 1 AND am.id >= 0
         ORDER BY date " . escape_sort_order($direction); // DESC is default
-        $appTable = new ApplicationTable();
-        $result = $appTable->zQuery($query, [$data['cat_title'], $data['type']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['cat_title'], $data['type']]);
     }
 
     /*
@@ -197,7 +175,6 @@ class CarecoordinationTable extends AbstractTableGateway
      * @param   $document     Path to xml document
      */
     /**
-     * @param $document
      * @return void
      * @throws Exception
      */
@@ -213,8 +190,6 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $xml_content
-     * @param $doc_id
      * @return void
      * @throws Exception
      */
@@ -282,7 +257,7 @@ class CarecoordinationTable extends AbstractTableGateway
                         $index = $i;
                     }
                 }
-                if ($iValue['given'][0]['qualifier'] ?? '' === 'BR') {
+                if (($iValue['given'][0]['qualifier'] ?? '') === 'BR') {
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_fname'] = $iValue['given'][0]['_'] ?? null;
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_lname'] = $iValue['family'] ?? null;
                 }
@@ -485,13 +460,10 @@ class CarecoordinationTable extends AbstractTableGateway
      */
 
     /**
-     * @param $audit_master_id
-     * @param $document_id
      * @return void
      */
     public function insert_patient($audit_master_id, $document_id)
     {
-        require_once(__DIR__ . "/../../../../../../../../library/patient.inc.php");
         $pid = 0;
         $a = 1;
         $b = 1;
@@ -522,15 +494,14 @@ class CarecoordinationTable extends AbstractTableGateway
         $arr_referral = [];
         $arr_observation_preformed = [];
         $arr_clinical_note = [];
+        $socialHistoryChanges = [];
 
-        $appTable = new ApplicationTable();
-
-        $pres = $appTable->zQuery("SELECT IFNULL(MAX(pid)+1,1) AS pid FROM patient_data");
+        $pres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(pid)+1,1) AS pid FROM patient_data");
         foreach ($pres as $prow) {
             $pid = $prow['pid'];
         }
         if (!empty($audit_master_id)) {
-            $res = $appTable->zQuery("SELECT DISTINCT am.is_qrda_document, am.is_unstructured_document, ad.table_name, entry_identification
+            $res = QueryUtils::fetchRecords("SELECT DISTINCT am.is_qrda_document, am.is_unstructured_document, ad.table_name, entry_identification
                                      FROM audit_master as am,audit_details as ad
                                      WHERE am.id=ad.audit_master_id AND
                                      am.approval_status = '1' AND
@@ -548,10 +519,18 @@ class CarecoordinationTable extends AbstractTableGateway
             }
         }
         foreach ($res as $row) {
+            /**
+             * @var array{
+             *   is_qrda_document: ?boolean,
+             *   is_unstructured_document: ?boolean,
+             *   table_name: string,
+             *   entry_identification: string,
+             * } $row
+             */
             $this->is_qrda_import = $row['is_qrda_document'] ?? false;
             $this->is_unstructured_import = $row['is_unstructured_document'] ?? false;
             if (!empty($audit_master_id)) {
-                $resfield = $appTable->zQuery(
+                $resfield = QueryUtils::fetchRecords(
                     "SELECT *
                              FROM audit_details
                              WHERE audit_master_id=? AND
@@ -792,7 +771,9 @@ class CarecoordinationTable extends AbstractTableGateway
                     '82581004' => 'Quit',
                     '228274009' => 'Never'
                 ];
-                $alcohol = explode("|", $newdata['social_history']['alcohol'] ?? '');
+                // note|status|date; a document may carry only one of the two.
+                $alcoholRecord = $newdata['social_history']['alcohol'] ?? '';
+                $alcohol = array_pad(explode("|", $alcoholRecord), 3, '');
                 $alcohol_date = !empty($alcohol[2]) ? $this->formatDate($alcohol[2], 1) : $alcohol[2];
 
                 $alcohol_date_value = fixDate($alcohol_date);
@@ -804,7 +785,8 @@ class CarecoordinationTable extends AbstractTableGateway
 
                 $alcohol_value = $alcohol[0] . "|" . $alcohol[1] . "|" . $alcohol_date_value;
 
-                $tobacco = explode("|", $newdata['social_history']['smoking'] ?? '');
+                $smokingRecord = $newdata['social_history']['smoking'] ?? '';
+                $tobacco = array_pad(explode("|", $smokingRecord), 3, '');
                 $smoking_date = !empty($tobacco[2]) ? $this->formatDate($tobacco[2], 1) : $tobacco[2];
 
                 $smoking_date_value = fixDate($smoking_date);
@@ -816,24 +798,15 @@ class CarecoordinationTable extends AbstractTableGateway
 
                 $smoking_value = $tobacco[0] . "|" . $tobacco[1] . "|" . $smoking_date_value;
 
-                $query_insert = "INSERT INTO history_data
-                         (
-                          pid,
-                          alcohol,
-                          tobacco,
-                          date
-                         )
-                         VALUES
-                         (
-                          ?,
-                          ?,
-                          ?,
-                          ?
-                         )";
-                $appTable->zQuery($query_insert, [$pid,
-                    $alcohol_value,
-                    $smoking_value,
-                    date('Y-m-d H:i:s')]);
+                // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
+                $changes = [];
+                if ($smokingRecord !== '') {
+                    $changes['tobacco'] = $smoking_value;
+                }
+                if ($alcoholRecord !== '') {
+                    $changes['alcohol'] = $alcohol_value;
+                }
+                $socialHistoryChanges = $changes;
             } elseif ($table == 'procedure_result') {
                 if (!empty($newdata['procedure_result']['date'])) {
                     $proc_date = $this->formatDate($newdata['procedure_result']['date'], 1);
@@ -970,6 +943,11 @@ class CarecoordinationTable extends AbstractTableGateway
             }
         }
 
+        // After the loop, as the other sections are: the patient_data entry, which comes last, can make $pid a
+        // patient imported before, and written in the loop the history went to a pid no patient had yet.
+        if ($socialHistoryChanges !== []) {
+            $this->getSocialHistoryWriter()->write($pid, $socialHistoryChanges);
+        }
         $this->importService->InsertImmunization(($arr_immunization['immunization'] ?? null), $pid, $this, 0);
         $this->importService->InsertPrescriptions(($arr_prescriptions['lists3'] ?? null), $pid, $this, 0);
         $this->importService->InsertAllergies(($arr_allergies['lists2'] ?? null), $pid, $this, 0);
@@ -988,13 +966,13 @@ class CarecoordinationTable extends AbstractTableGateway
         $this->importService->InsertImportedFiles(($arr_files['import_file'] ?? null), $pid, $this);
 
         if (!empty($audit_master_id)) {
-            $appTable->zQuery("UPDATE audit_master
+            QueryUtils::sqlStatementThrowException("UPDATE audit_master
                        SET approval_status=2
                        WHERE id=?", [$audit_master_id]);
-            $appTable->zQuery("UPDATE documents
+            QueryUtils::sqlStatementThrowException("UPDATE documents
                        SET audit_master_approval_status=2
                        WHERE audit_master_id=?", [$audit_master_id]);
-            $appTable->zQuery("UPDATE documents
+            QueryUtils::sqlStatementThrowException("UPDATE documents
                        SET foreign_id = ?
                        WHERE id =? ", [$pid,
                 $document_id]);
@@ -1002,11 +980,9 @@ class CarecoordinationTable extends AbstractTableGateway
     } // insert_patient
 
     /**
-     * @param $unformatted_date
-     * @param $ymd
      * @return string
      */
-    public function formatDate($unformatted_date, $ymd = 1)
+    public function formatDate($unformatted_date, $ymd = 1): string
     {
         $day = substr((string) $unformatted_date, 6, 2);
         $month = substr((string) $unformatted_date, 4, 2);
@@ -1024,68 +1000,56 @@ class CarecoordinationTable extends AbstractTableGateway
      */
 
     /**
-     * @param $list_id
-     * @param $title
-     * @param $codes
      * @return mixed|null
      */
     public function getOptionId($list_id, $title, $codes = null)
     {
-        $appTable = new ApplicationTable();
         $res_cur = null;
         if ($title) {
             $query = "SELECT option_id
                 FROM list_options
                 WHERE list_id=? AND title=?";
-            $result = $appTable->zQuery($query, [$list_id, $title]);
-            $res_cur = $result->current();
+            $result = QueryUtils::fetchRecords($query, [$list_id, $title]);
+            $res_cur = $result[0] ?? null;
         }
 
         if (!empty($codes && empty($res_cur))) {
             $query = "SELECT option_id
                   FROM list_options
                   WHERE list_id=? AND (codes=? || notes=?)";
-            $result = $appTable->zQuery($query, [$list_id, $codes, $codes]);
-            $res_cur = $result->current();
+            $result = QueryUtils::fetchRecords($query, [$list_id, $codes, $codes]);
+            $res_cur = $result[0] ?? null;
         }
 
         return ($res_cur['option_id'] ?? null);
     }
 
     /**
-     * @param string|null $option_id
-     * @param             $list_id
-     * @param             $codes
      * @return mixed|null
      */
     public function getListTitle(?string $option_id, $list_id, $codes = '')
     {
-        $appTable = new ApplicationTable();
         $res_cur = null;
         if ($option_id) {
             $query = "SELECT title
                   FROM list_options
                   WHERE list_id=? AND option_id=? AND activity=?";
-            $result = $appTable->zQuery($query, [$list_id, $option_id, 1]);
-            $res_cur = $result->current();
+            $result = QueryUtils::fetchRecords($query, [$list_id, $option_id, 1]);
+            $res_cur = $result[0] ?? null;
         }
 
         if (!empty($codes) && empty($res_cur)) {
             $query = "SELECT title
                   FROM list_options
                   WHERE list_id=? AND (codes=? OR option_id=?) AND activity=?";
-            $result = $appTable->zQuery($query, [$list_id, $codes, $option_id, 1]);
-            $res_cur = $result->current();
+            $result = QueryUtils::fetchRecords($query, [$list_id, $codes, $option_id, 1]);
+            $res_cur = $result[0] ?? null;
         }
 
         return ($res_cur['title'] ?? null);
     }
 
-    /**
-     * @param $lab_array
-     * @return array
-     */
-    public function buildLabArray($lab_array)
+    public function buildLabArray($lab_array): array
     {
         // nothing to build if we are empty here.
         if (empty($lab_array)) {
@@ -1094,17 +1058,14 @@ class CarecoordinationTable extends AbstractTableGateway
         $groupResults = [];
         foreach ($lab_array as $result) {
             $formattedDate = date('Y-m-d H:i:s', strtotime((string) $result['date']));
-            if (!isset($groupResults[$formattedDate])) {
-                // Initialize a new group for this date
-                $groupResults[$formattedDate] = [
-                    'date' => $formattedDate,
-                    'proc_text' => $result['proc_text'],
-                    'proc_code' => $result['proc_code'],
-                    'extension' => $result['extension'],
-                    'status' => $result['status'],
-                    'results' => []
-                ];
-            }
+            $groupResults[$formattedDate] ??= [
+                'date' => $formattedDate,
+                'proc_text' => $result['proc_text'],
+                'proc_code' => $result['proc_code'],
+                'extension' => $result['extension'],
+                'status' => $result['status'],
+                'results' => []
+            ];
             $groupResults[$formattedDate]['results'][] = [
                 'result_date' => $result['results_date'] ?? '',
                 'result_text' => $result['results_text'] ?? '',
@@ -1121,7 +1082,6 @@ class CarecoordinationTable extends AbstractTableGateway
     // hmm, can't find where this is used.
 
     /**
-     * @param      $document_id
      * @return void
      * @throws Exception
      */
@@ -1137,7 +1097,6 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $document_id
      * @return string
      */
     public static function getDocument($document_id): string
@@ -1146,22 +1105,17 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $document_id
-     * @param $audit_master_id
-     * @param $audit_master_approval_status
-     * @param $documentationOf
      * @return void
      */
     public function update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf): void
     {
-        $appTable = new ApplicationTable();
         $query = "UPDATE documents
               SET audit_master_id = ?,
                   imported = ?,
                   audit_master_approval_status=?,
                   documentationOf=?
               WHERE id = ?";
-        $appTable->zQuery($query, [$audit_master_id,
+        QueryUtils::sqlStatementThrowException($query, [$audit_master_id,
             1,
             $audit_master_approval_status,
             $documentationOf,
@@ -1178,18 +1132,6 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $pid
-     * @return mixed
-     */
-    public function getIssues($pid)
-    {
-        // @todo Beware getIssues() doesn't exist in DocumentTable()! Method not used
-        $doc_obj = new DocumentsTable();
-        $issues = $doc_obj->getIssues($pid);
-        return $issues;
-    }
-
-    /**
      * @return string
      */
     public function getCategoryIDs(): string
@@ -1199,12 +1141,10 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getDemographics($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT ad.id as adid,
                           table_name,
                           field_name,
@@ -1213,117 +1153,69 @@ class CarecoordinationTable extends AbstractTableGateway
                    JOIN audit_details ad ON ad.audit_master_id = am.id
                    WHERE am.id = ? AND ad.table_name = 'patient_data'
                    ORDER BY ad.id";
-        $result = $appTable->zQuery($query, [$data['audit_master_id']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['audit_master_id']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getDemographicsOld($data)
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM patient_data
                    WHERE pid = ?";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getProblems($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM lists
                    WHERE pid = ? AND TYPE = 'medical_problem'";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getAllergies($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM lists
                    WHERE pid = ? AND TYPE = 'allergy'";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getMedications($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM prescriptions
                    WHERE patient_id = ?";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getImmunizations($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM immunizations
                    WHERE patient_id = ?"; //removed the field 'added_erroneously' from where condition
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getLabResults($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT CONCAT_WS('',po.procedure_order_id,poc.`procedure_order_seq`) AS tcode,
                           prs.result AS result_value,
                           prs.units, prs.range,
@@ -1340,140 +1232,83 @@ class CarecoordinationTable extends AbstractTableGateway
                         AND pr.`procedure_order_seq`=poc.`procedure_order_seq`
                    JOIN procedure_result AS prs ON prs.procedure_report_id = pr.procedure_report_id
                    WHERE po.patient_id = ? AND prs.result NOT IN ('DNR','TNP')";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getVitals($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM form_vitals
                    WHERE pid = ? AND activity=?";
-        $result = $appTable->zQuery($query, [$data['pid'], 1]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getSocialHistory($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM history_data
                    WHERE pid=?
                    ORDER BY id DESC LIMIT 1";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getEncounterData($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT form_encounter.*,u.fname AS provider_name
                    FROM form_encounter
                    LEFT JOIN users AS u
                    ON form_encounter.provider_id=u.id
                    WHERE pid = ?";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getProcedure($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                  FROM billing
                  WHERE pid=? AND code_type=?";
-        $result = $appTable->zQuery($query, [$data['pid'], 'CPT4']);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid'], 'CPT4']);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getCarePlan($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM form_care_plan
                    WHERE pid = ? AND activity=?";
-        $result = $appTable->zQuery($query, [$data['pid'], 1]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getFunctionalCognitiveStatus($data): array
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM form_functional_cognitive_status
                    WHERE pid = ? AND activity=?";
-        $result = $appTable->zQuery($query, [$data['pid'], 1]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
     /**
-     * @param $am_id
-     * @param $table_name
      * @return array
      */
     public function createAuditArray($am_id, $table_name): array
     {
-        $appTable = new ApplicationTable();
         if (strpos((string) $table_name, ',')) {
             $tables = explode(',', (string) $table_name);
             $arr = [$am_id];
@@ -1491,7 +1326,7 @@ class CarecoordinationTable extends AbstractTableGateway
                      AND ad.table_name IN ($table_qry)
                      WHERE am.id = ? AND am.type = 12 AND am.approval_status = 1
                      ORDER BY ad.entry_identification,ad.field_name";
-            $result = $appTable->zQuery($query, $arr);
+            $result = QueryUtils::fetchRecords($query, $arr);
         } else {
             $query = "SELECT *
                        FROM audit_master am
@@ -1500,7 +1335,7 @@ class CarecoordinationTable extends AbstractTableGateway
                        AND ad.table_name = ?
                        WHERE am.id = ? AND am.type = 12 AND am.approval_status = 1
                        ORDER BY ad.entry_identification,ad.field_name";
-            $result = $appTable->zQuery($query, [$table_name, $am_id]);
+            $result = QueryUtils::fetchRecords($query, [$table_name, $am_id]);
         }
 
         $records = [];
@@ -1512,12 +1347,10 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $data
      * @return void
      */
     public function insertApprovedData($data)
     {
-        $appTable = new ApplicationTable();
         $patient_data_fields = '';
         $patient_data_values = [];
         $j = 1;
@@ -1652,29 +1485,21 @@ class CarecoordinationTable extends AbstractTableGateway
                                 $arr_vitals['vitals'][$q]['weight'] = $data['vital_sign-weight'][$i];
                                 $q++;
                             } elseif (substr((string) $key, 0, -4) == 'social_history') {
-                                $tobacco = $data['social_history-tobacco_note'][$i] . "|" .
-                                    $data['social_history-tobacco_status'][$i] . "|" .
-                                    ApplicationTable::fixDate($data['social_history-tobacco_date'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy') . "|" . $data['social_history-tobacco_snomed'][$i];
-                                $alcohol = $data['social_history-alcohol_note'][$i] . "|" .
-                                    $data['social_history-alcohol_status'][$i] . "|" .
-                                    ApplicationTable::fixDate($data['social_history-alcohol_date'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy');
-                                $query = "INSERT INTO history_data
-                                            ( pid,
-                                              tobacco,
-                                              alcohol,
-                                              date
-                                            )
-                                            VALUES
-                                            (
-                                              ?,
-                                              ?,
-                                              ?,
-                                              ?
-                                            )";
-                                $appTable->zQuery($query, [$data['pid'],
-                                    $tobacco,
-                                    $alcohol,
-                                    date('Y-m-d H:i:s')]);
+                                // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
+                                // The screen has no tobacco note field, and a status radio with none checked posts nothing.
+                                $changes = CdaSocialHistoryWriter::reviewedChanges([
+                                    $data['social_history-tobacco_note'][$i] ?? null,
+                                    $data['social_history-tobacco_status'][$i] ?? null,
+                                    ApplicationTable::fixDate($data['social_history-tobacco_date'][$i] ?? '', 'yyyy-mm-dd', 'dd/mm/yyyy'),
+                                    $data['social_history-tobacco_snomed'][$i] ?? null,
+                                ], [
+                                    $data['social_history-alcohol_note'][$i] ?? null,
+                                    $data['social_history-alcohol_status'][$i] ?? null,
+                                    ApplicationTable::fixDate($data['social_history-alcohol_date'][$i] ?? '', 'yyyy-mm-dd', 'dd/mm/yyyy'),
+                                ]);
+                                if ($changes !== []) {
+                                    $this->getSocialHistoryWriter()->write($data['pid'], $changes);
+                                }
                             } elseif (substr((string) $key, 0, -4) == 'encounter') {
                                 $arr_encounter['encounter'][$k]['extension'] = $data['encounter-extension'][$i];
                                 $arr_encounter['encounter'][$k]['root'] = $data['encounter-root'][$i];
@@ -1767,21 +1592,22 @@ class CarecoordinationTable extends AbstractTableGateway
                                 }
 
                                 $query_select = "SELECT * FROM list_options WHERE list_id = ? AND title = ?";
-                                $result = $appTable->zQuery($query_select, ['outcome', $data['lists1-observation_text-con'][$i]]);
-                                if ($result->count() > 0) {
+                                $result = QueryUtils::fetchRecords($query_select, ['outcome', $data['lists1-observation_text-con'][$i]]);
+                                $o_id = null;
+                                if (count($result) > 0) {
                                     $q_update = "UPDATE list_options SET activity = 1 WHERE list_id = ? AND title = ? AND codes = ?";
-                                    $appTable->zQuery($q_update, ['outcome', $data['lists1-observation_text-con'][$i], 'SNOMED-CT:' . $data['lists1-observation-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($q_update, ['outcome', $data['lists1-observation_text-con'][$i], 'SNOMED-CT:' . $data['lists1-observation-con'][$i]]);
                                     foreach ($result as $value1) {
                                         $o_id = $value1['option_id'];
                                     }
                                 } else {
-                                    $lres = $appTable->zQuery("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['outcome']);
+                                    $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['outcome']);
                                     foreach ($lres as $lrow) {
                                         $o_id = $lrow['option_id'];
                                     }
 
                                     $q_insert = "INSERT INTO list_options (list_id,option_id,title,codes,activity) VALUES (?,?,?,?,?)";
-                                    $appTable->zQuery($q_insert, ['outcome', $o_id, $data['lists1-observation_text-con'][$i], 'SNOMED-CT:' . $data['lists1-observation-con'][$i], 1]);
+                                    QueryUtils::sqlStatementThrowException($q_insert, ['outcome', $o_id, $data['lists1-observation_text-con'][$i], 'SNOMED-CT:' . $data['lists1-observation-con'][$i], 1]);
                                 }
 
                                 $query = "UPDATE lists
@@ -1791,7 +1617,7 @@ class CarecoordinationTable extends AbstractTableGateway
                             enddate = ?,
                             outcome = ?
                         WHERE pid=? AND id=?";
-                                $appTable->zQuery($query, [$data['lists1-title-con'][$i],
+                                QueryUtils::sqlStatementThrowException($query, [$data['lists1-title-con'][$i],
                                     'SNOMED-CT:' . $data['lists1-diagnosis-con'][$i],
                                     ApplicationTable::fixDate($data['lists1-begdate-con'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy'),
                                     ApplicationTable::fixDate($data['lists1-enddate-con'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy'),
@@ -1801,22 +1627,23 @@ class CarecoordinationTable extends AbstractTableGateway
 
                                 if ($p1_arr[$i] == 1) {
                                     $query7 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query7, [date('Y-m-d'), $data['pid'], $data['lists1-old-id-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query7, [date('Y-m-d'), $data['pid'], $data['lists1-old-id-con'][$i]]);
                                 } elseif ($p1_arr[$i] == 0) {
                                     $query7 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query7, [(null), $data['pid'], $data['lists1-old-id-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query7, [(null), $data['pid'], $data['lists1-old-id-con'][$i]]);
                                 }
                             }
 
                             if (substr((string) $key, 0, -4) == 'lists1_exist') {
                                 if ($p2_arr[$i] == 1) {
                                     $query4 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query4, [date('Y-m-d'), $data['pid'], $data['lists1_exist-list_id'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query4, [date('Y-m-d'), $data['pid'], $data['lists1_exist-list_id'][$i]]);
                                 } elseif ($p2_arr[$i] == 0) {
                                     $query4 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query4, [(null), $data['pid'], $data['lists1_exist-list_id'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query4, [(null), $data['pid'], $data['lists1_exist-list_id'][$i]]);
                                 }
                             } elseif (substr((string) $key, 0, -4) == 'lists2-con') {
+                                $allergy_begdate_value = null;
                                 if (!empty($data['lists2-begdate-con'][$i])) {
                                     $allergy_begdate_value = ApplicationTable::fixDate($data['lists2-begdate-con'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy');
                                 } elseif (empty($data['lists2-begdate-con'][$i])) {
@@ -1831,9 +1658,9 @@ class CarecoordinationTable extends AbstractTableGateway
                                     $q_max_option_id = "SELECT MAX(CAST(option_id AS SIGNED))+1 AS option_id
                                                     FROM list_options
                                                     WHERE list_id=?";
-                                    $res_max_option_id = $appTable->zQuery($q_max_option_id, ['severity_ccda']);
-                                    $res_max_option_id_cur = $res_max_option_id->current();
-                                    $severity_option_id = $res_max_option_id_cur['option_id'];
+                                    $res_max_option_id = QueryUtils::fetchRecords($q_max_option_id, ['severity_ccda']);
+                                    $res_max_option_id_cur = $res_max_option_id[0] ?? null;
+                                    $severity_option_id = $res_max_option_id_cur['option_id'] ?? null;
                                     $q_insert_units_option = "INSERT INTO list_options
                                                  (
                                                   list_id,
@@ -1849,7 +1676,7 @@ class CarecoordinationTable extends AbstractTableGateway
                                                   1
                                                  )";
                                     if ($severity_text) {
-                                        $appTable->zQuery($q_insert_units_option, [$severity_option_id, $severity_text]);
+                                        QueryUtils::sqlStatementThrowException($q_insert_units_option, [$severity_option_id, $severity_text]);
                                     }
                                 }
 
@@ -1858,9 +1685,9 @@ class CarecoordinationTable extends AbstractTableGateway
                                     $q_max_option_id = "SELECT MAX(CAST(option_id AS SIGNED))+1 AS option_id
                                                     FROM list_options
                                                     WHERE list_id=?";
-                                    $res_max_option_id = $appTable->zQuery($q_max_option_id, ['Reaction']);
-                                    $res_max_option_id_cur = $res_max_option_id->current();
-                                    $reaction_option_id = $res_max_option_id_cur['option_id'];
+                                    $res_max_option_id = QueryUtils::fetchRecords($q_max_option_id, ['Reaction']);
+                                    $res_max_option_id_cur = $res_max_option_id[0] ?? null;
+                                    $reaction_option_id = $res_max_option_id_cur['option_id'] ?? null;
                                     $q_insert_units_option = "INSERT INTO list_options
                                                  (
                                                   list_id,
@@ -1875,8 +1702,9 @@ class CarecoordinationTable extends AbstractTableGateway
                                                   ?,
                                                   1
                                                  )";
-                                    if ($value['reaction_text']) {
-                                        $appTable->zQuery($q_insert_units_option, [$reaction_option_id, $data['lists2-reaction_text-con'][$i]]);
+                                    $reactionText = $data['lists2-reaction_text-con'][$i] ?? '';
+                                    if ($reactionText !== '') {
+                                        QueryUtils::sqlStatementThrowException($q_insert_units_option, [$reaction_option_id, $reactionText]);
                                     }
                                 }
 
@@ -1888,7 +1716,7 @@ class CarecoordinationTable extends AbstractTableGateway
                                         severity_al=?,
                                         reaction=?
                                     WHERE pid = ? AND id=?";
-                                $appTable->zQuery($q_upd_allergies, [
+                                QueryUtils::sqlStatementThrowException($q_upd_allergies, [
                                     date('y-m-d H:i:s'),
                                     $allergy_begdate_value,
                                     $data['lists2-title-con'][$i],
@@ -1900,20 +1728,20 @@ class CarecoordinationTable extends AbstractTableGateway
 
                                 if ($a1_arr[$i] == 1) {
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query5, [date('Y-m-d'), $data['pid'], $data['lists2-list_id-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query5, [date('Y-m-d'), $data['pid'], $data['lists2-list_id-con'][$i]]);
                                 } elseif ($a1_arr[$i] == 0) {
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query5, [(null), $data['pid'], $data['lists2-list_id-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query5, [(null), $data['pid'], $data['lists2-list_id-con'][$i]]);
                                 }
                             }
 
                             if (substr((string) $key, 0, -4) == 'lists2_exist') {
                                 if ($a2_arr[$i] == 1) {
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query5, [date('Y-m-d'), $data['pid'], $data['lists2_exist-list_id'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query5, [date('Y-m-d'), $data['pid'], $data['lists2_exist-list_id'][$i]]);
                                 } elseif ($a2_arr[$i] == 0) {
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
-                                    $appTable->zQuery($query5, [(null), $data['pid'], $data['lists2_exist-list_id'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query5, [(null), $data['pid'], $data['lists2_exist-list_id'][$i]]);
                                 }
                             } elseif (substr((string) $key, 0, -4) == 'lists3-con') {
                                 $oid_route = $unit_option_id = $oidu_unit = '';
@@ -1921,8 +1749,9 @@ class CarecoordinationTable extends AbstractTableGateway
                                 $query_sel_users = "SELECT *
                                                       FROM users
                                                       WHERE npi=?";// abook_type='external_provider' AND
-                                $res_query_sel_users = $appTable->zQuery($query_sel_users, [$data['lists3-provider_npi-con'][$i]]);
-                                if ($res_query_sel_users->count() > 0) {
+                                $res_query_sel_users = QueryUtils::fetchRecords($query_sel_users, [$data['lists3-provider_npi-con'][$i]]);
+                                $provider_id = null;
+                                if (count($res_query_sel_users) > 0) {
                                     foreach ($res_query_sel_users as $value1) {
                                         $provider_id = $value1['id'];
                                     }
@@ -1942,13 +1771,13 @@ class CarecoordinationTable extends AbstractTableGateway
                                 $q1_route = "SELECT *
                                                FROM list_options
                                                WHERE list_id='drug_route' AND notes=?";
-                                $res_q1_route = $appTable->zQuery($q1_route, [$data['lists3-route-con'][$i]]);
+                                $res_q1_route = QueryUtils::fetchRecords($q1_route, [$data['lists3-route-con'][$i]]);
                                 foreach ($res_q1_route as $val1) {
                                     $oid_route = $val1['option_id'];
                                 }
 
-                                if ($res_q1_route->count() == 0) {
-                                    $lres = $appTable->zQuery("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_route']);
+                                if (count($res_q1_route) == 0) {
+                                    $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_route']);
                                     foreach ($lres as $lrow) {
                                         $oid_route = $lrow['option_id'];
                                     }
@@ -1969,27 +1798,27 @@ class CarecoordinationTable extends AbstractTableGateway
                                                     ?,
                                                     1
                                                    )";
-                                    $appTable->zQuery($q_insert_route, [$oid_route, $data['lists3-route-con'][$i],
+                                    QueryUtils::sqlStatementThrowException($q_insert_route, [$oid_route, $data['lists3-route-con'][$i],
                                         $data['lists3-route_display-con'][$i]]);
                                 }
 
                                 //drug form
                                 $query_select_form = "SELECT * FROM list_options WHERE list_id = ? AND title = ?";
-                                $result = $appTable->zQuery($query_select_form, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
-                                if ($result->count() > 0) {
+                                $result = QueryUtils::fetchRecords($query_select_form, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
+                                if (count($result) > 0) {
                                     $q_update = "UPDATE list_options SET activity = 1 WHERE list_id = ? AND title = ?";
-                                    $appTable->zQuery($q_update, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($q_update, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
                                     foreach ($result as $value2) {
                                         $oidu_unit = $value2['option_id'];
                                     }
                                 } else {
-                                    $lres = $appTable->zQuery("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_form']);
+                                    $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_form']);
                                     foreach ($lres as $lrow) {
                                         $oidu_unit = $lrow['option_id'];
                                     }
 
                                     $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
-                                    $appTable->zQuery($q_insert, ['drug_form', $oidu_unit, $data['lists3-dose_unit-con'][$i], 1]);
+                                    QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $data['lists3-dose_unit-con'][$i], 1]);
                                 }
 
                                 if (empty($data['lists3-enddate-con'][$i])) {
@@ -2011,7 +1840,7 @@ class CarecoordinationTable extends AbstractTableGateway
                                             rxnorm_drugcode=?,
                                             provider_id=?
                                         WHERE id=? AND patient_id=?";
-                                $appTable->zQuery($q_upd_pres, [
+                                QueryUtils::sqlStatementThrowException($q_upd_pres, [
                                     ApplicationTable::fixDate($data['lists3-date_added-con'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy'),
                                     $data['lists3-drug-con'][$i],
                                     $data['lists3-size-con'][$i],
@@ -2028,29 +1857,34 @@ class CarecoordinationTable extends AbstractTableGateway
                                     $data['pid']]);
                                 if ($m1_arr[$i] == 1) {
                                     $query6 = "UPDATE prescriptions SET end_date = ?,active = ? WHERE patient_id = ? AND id = ?";
-                                    $appTable->zQuery($query6, [date('Y-m-d'), '-1', $data['pid'], $data['lists3-id-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query6, [date('Y-m-d'), '-1', $data['pid'], $data['lists3-id-con'][$i]]);
                                 } elseif ($m1_arr[$i] == 0) {
                                     $query6 = "UPDATE prescriptions SET end_date = ?,active = ? WHERE patient_id = ? AND id = ?";
-                                    $appTable->zQuery($query6, [(null), '1', $data['pid'], $data['lists3-id-con'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query6, [(null), '1', $data['pid'], $data['lists3-id-con'][$i]]);
                                 }
                             }
 
                             if (substr((string) $key, 0, -4) == 'lists3_exist') {
                                 if ($m2_arr[$i] == 1) {
                                     $query6 = "UPDATE prescriptions SET end_date = ?,active = ? WHERE patient_id = ? AND id = ?";
-                                    $appTable->zQuery($query6, [date('Y-m-d'), '-1', $data['pid'], $data['lists3_exist-id'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query6, [date('Y-m-d'), '-1', $data['pid'], $data['lists3_exist-id'][$i]]);
                                 } elseif ($m2_arr[$i] == 0) {
                                     $query6 = "UPDATE prescriptions SET end_date = ?,active = ? WHERE patient_id = ? AND id = ?";
-                                    $appTable->zQuery($query6, [(null), '1', $data['pid'], $data['lists3_exist-id'][$i]]);
+                                    QueryUtils::sqlStatementThrowException($query6, [(null), '1', $data['pid'], $data['lists3_exist-id'][$i]]);
                                 }
                             }
                         }
                     }
-                } elseif (str_starts_with((string) $key, 'patient_data')) {
+                } elseif (is_string($key) && str_starts_with($key, 'patient_data')) {
                     if ($val == 'update') {
-                        $var_name = substr((string) $key, 0, -4);
+                        $var_name = substr($key, 0, -4);
                         $field_name = substr($var_name, 13);
-                        $patient_data_fields .= $field_name . '=?,';
+                        try {
+                            $escaped = escape_sql_column_name($field_name, ['patient_data'], false, true);
+                        } catch (SqlQueryException) {
+                            continue;
+                        }
+                        $patient_data_fields .= "$escaped=?,";
                         array_push($patient_data_values, $data[$var_name]);
                     }
                 }
@@ -2061,17 +1895,17 @@ class CarecoordinationTable extends AbstractTableGateway
             array_push($patient_data_values, $data['pid']);
             $patient_data_fields = substr($patient_data_fields, 0, -1);
             $query = "UPDATE patient_data SET $patient_data_fields WHERE pid=?";
-            $appTable->zQuery($query, $patient_data_values);
+            QueryUtils::sqlStatementThrowException($query, $patient_data_values);
         }
 
-        $appTable->zQuery("UPDATE documents
+        QueryUtils::sqlStatementThrowException("UPDATE documents
                        SET foreign_id = ?
                        WHERE id =? ", [$data['pid'],
             $data['document_id']]);
-        $appTable->zQuery("UPDATE audit_master
+        QueryUtils::sqlStatementThrowException("UPDATE audit_master
                        SET approval_status = '2'
                        WHERE id=?", [$data['amid']]);
-        $appTable->zQuery("UPDATE documents
+        QueryUtils::sqlStatementThrowException("UPDATE documents
                        SET audit_master_approval_status=2
                        WHERE audit_master_id=?", [$data['amid']]);
         $this->importService->InsertReconcilation($data['pid'], $data['document_id']);
@@ -2092,17 +1926,15 @@ class CarecoordinationTable extends AbstractTableGateway
     /**
      * Method for review discard. Soft delete.
      *
-     * @param $data
      * @return void
      */
     public function discardCCDAData($data)
     {
-        $appTable = new ApplicationTable();
         $query = "UPDATE audit_master
                    SET approval_status = '3'
                    WHERE id=?";
-        $appTable->zQuery($query, [$data['audit_master_id']]);
-        $appTable->zQuery("UPDATE documents
+        QueryUtils::sqlStatementThrowException($query, [$data['audit_master_id']]);
+        QueryUtils::sqlStatementThrowException("UPDATE documents
                       SET audit_master_approval_status='3'
                       WHERE audit_master_id=?", [$data['audit_master_id']]);
     }
@@ -2110,43 +1942,39 @@ class CarecoordinationTable extends AbstractTableGateway
     /**
      * Method hard delete audit data.
      *
-     * @param $data
      * @return void
      */
     public function deleteImportAuditData($data)
     {
-        $appTable = new ApplicationTable();
-        $appTable->zQuery("DELETE FROM audit_details WHERE audit_master_id=?", [$data['audit_master_id']]);
-        $appTable->zQuery("DELETE FROM audit_master WHERE id=?", [$data['audit_master_id']]);
-        $result = $appTable->zQuery("SELECT url FROM documents WHERE audit_master_id=?", [$data['audit_master_id']]);
-        $res_cur = $result->current();
-        if (is_file($res_cur['url'])) {
+        QueryUtils::sqlStatementThrowException("DELETE FROM audit_details WHERE audit_master_id=?", [$data['audit_master_id']]);
+        QueryUtils::sqlStatementThrowException("DELETE FROM audit_master WHERE id=?", [$data['audit_master_id']]);
+        $result = QueryUtils::fetchRecords("SELECT url FROM documents WHERE audit_master_id=?", [$data['audit_master_id']]);
+        $res_cur = $result[0] ?? null;
+        if ($res_cur && is_file($res_cur['url'])) {
             unlink($res_cur['url']);
         }
-        $file_c = pathinfo((string) $res_cur['url']);
-        if (is_dir($file_c['dirname'])) {
+        $file_c = pathinfo((string) ($res_cur['url'] ?? ''));
+        if (!empty($file_c['dirname']) && is_dir($file_c['dirname'])) {
             rmdir($file_c['dirname']);
         }
-        $appTable->zQuery("DELETE FROM documents WHERE audit_master_id=?", [$data['audit_master_id']]);
+        QueryUtils::sqlStatementThrowException("DELETE FROM documents WHERE audit_master_id=?", [$data['audit_master_id']]);
     }
 
     /**
-     * @param $option_id
-     * @param $list_id
      * @return mixed
      */
     public function getCodes($option_id, $list_id)
     {
-        $appTable = new ApplicationTable();
+        $res_cur = null;
         if ($option_id) {
             $query = "SELECT codes
                   FROM list_options
                   WHERE list_id=? AND option_id=?";
-            $result = $appTable->zQuery($query, [$list_id, $option_id]);
-            $res_cur = $result->current();
+            $result = QueryUtils::fetchRecords($query, [$list_id, $option_id]);
+            $res_cur = $result[0] ?? null;
         }
 
-        return $res_cur['codes'];
+        return $res_cur['codes'] ?? null;
     }
 
     /*
@@ -2156,20 +1984,12 @@ class CarecoordinationTable extends AbstractTableGateway
      * @return   records   Array  list of list details
      */
     /**
-     * @param $list
      * @return array
      */
     public function getList($list)
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT title,option_id,notes,codes FROM list_options WHERE list_id = ?";
-        $result = $appTable->zQuery($query, [$list]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$list]);
     }
 
     /*
@@ -2180,22 +2000,14 @@ class CarecoordinationTable extends AbstractTableGateway
      */
 
     /**
-     * @param $data
      * @return array
      */
     public function getReferralReason($data)
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT *
                    FROM transactions
                    WHERE pid = ?";
-        $result = $appTable->zQuery($query, [$data['pid']]);
-        $records = [];
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
     /*
@@ -2204,14 +2016,13 @@ class CarecoordinationTable extends AbstractTableGateway
  * @param audit_master_id   Integer  ID from audi_master table
  */
     /**
-     * @param $audit_master_id
      * @return mixed
      */
     public function getdocumentationOf($audit_master_id)
     {
-        $appTable = new ApplicationTable();
         $query = "SELECT documentationOf FROM documents WHERE audit_master_id = ?";
-        $result = $appTable->zQuery($query, [$audit_master_id]);
+        $result = QueryUtils::fetchRecords($query, [$audit_master_id]);
+        $documentationOf = null;
         foreach ($result as $row) {
             $documentationOf = $row['documentationOf'];
         }
@@ -2226,15 +2037,13 @@ class CarecoordinationTable extends AbstractTableGateway
      * @return   Array       $components
      */
     /**
-     * @param $type
      * @return string[]
      */
-    public function getCCDAComponents($type)
+    public function getCCDAComponents($type): array
     {
         $components = ['schematron' => 'Errors'];
         $query = "select * from ccda_components where ccda_type = ?";
-        $appTable = new ApplicationTable();
-        $result = $appTable->zQuery($query, [$type]);
+        $result = QueryUtils::fetchRecords($query, [$type]);
 
         foreach ($result as $row) {
             $components[$row['ccda_components_field']] = $row['ccda_components_name'];
@@ -2244,7 +2053,6 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $m
      * @return string|void
      */
     public function getMonthString($m)
@@ -2278,19 +2086,17 @@ class CarecoordinationTable extends AbstractTableGateway
     }
 
     /**
-     * @param $option_id
-     * @param $list_id
      * @return mixed|string
      */
     public function getListCodes($option_id, $list_id)
     {
-        $appTable = new ApplicationTable();
+        $res_cur = null;
         if ($option_id) {
             $query = "SELECT codes
                   FROM list_options
                   WHERE list_id=? AND option_id=?";
-            $result = $appTable->zQuery($query, [$list_id, $option_id]);
-            $res_cur = $result->current();
+            $result = QueryUtils::fetchRecords($query, [$list_id, $option_id]);
+            $res_cur = $result[0] ?? null;
         }
 
         return $res_cur['codes'] ?? '';
@@ -2316,7 +2122,7 @@ class CarecoordinationTable extends AbstractTableGateway
      * @return string Cleaned XML content.
      * @throws Exception If the input XML is invalid or cannot be parsed.
      */
-    function cleanCcdaXmlContent(string $xmlContent, bool $replaceBr = false): string
+    public function cleanCcdaXmlContent(string $xmlContent, bool $replaceBr = false): string
     {
         // Handle <br/> tags if required
         if ($replaceBr) {

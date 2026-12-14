@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * RM - allow multiple providers to have been chosen
  *
  *
@@ -18,6 +17,8 @@
 require_once(__DIR__ . "/encounter_events.inc.php");
 require_once(__DIR__ . "/../interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php");
 
+use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentsFilterEvent;
 use OpenEMR\Events\BoundFilter;
 
@@ -73,17 +74,12 @@ $REPEAT_ON_NUM = [
     '5' => xl('Last')
 ];
 
-$REPEAT_ON_DAY = [
-    '0' => xl('Sunday'),
-    '1' => xl('Monday'),
-    '2' => xl('Tuesday'),
-    '3' => xl('Wednesday'),
-    '4' => xl('Thursday'),
-    '5' => xl('Friday'),
-    '6' => xl('Saturday')
-];
+$REPEAT_ON_DAY = array_map(
+    static fn(DayOfWeek $d): string => $d->label(),
+    DayOfWeek::cases(),
+);
 
-function checkEvent($recurrtype, $recurrspec)
+function checkEvent($recurrtype, $recurrspec): int
 {
 
     $eFlag = 0;
@@ -106,7 +102,10 @@ function checkEvent($recurrtype, $recurrspec)
     return $eFlag;
 }
 
-function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param = null, $tracker_board = false, $nextX = 0, $bind_param = null, $query_param = null)
+/**
+ * Events in the span, including repeats that can be stepped forward.
+ */
+function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param = null, $tracker_board = false, $nextX = 0, $bind_param = null, $query_param = null): array
 {
     $sqlBindArray = [];
 
@@ -143,7 +142,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 
         // Filter out appointments based on a custom module filter
         $apptFilterEvent = new AppointmentsFilterEvent(new BoundFilter());
-        $apptFilterEvent = $GLOBALS["kernel"]->getEventDispatcher()->dispatch($apptFilterEvent, AppointmentsFilterEvent::EVENT_HANDLE, 10);
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($apptFilterEvent, AppointmentsFilterEvent::EVENT_HANDLE);
         $boundFilter = $apptFilterEvent->getBoundFilter();
         $sqlBindArray = array_merge($sqlBindArray, $boundFilter->getBoundValues());
         $where .= " AND " . $boundFilter->getFilterClause();
@@ -166,7 +165,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 
         $query = "SELECT " .
         "e.pc_eventDate, e.pc_endDate, e.pc_startTime, e.pc_endTime, e.pc_duration, e.pc_recurrtype, e.pc_recurrspec, e.pc_recurrfreq, e.pc_catid, e.pc_eid, e.pc_gid, " .
-        "e.pc_title, e.pc_hometext, e.pc_apptstatus, " .
+        "e.pc_title, e.pc_hometext, e.pc_apptstatus, e.pc_multiple, e.pc_visit_list, " .
         "p.fname, p.mname, p.lname, p.DOB, p.pid, p.pubpid, p.phone_home, p.phone_cell, " .
         "p.street AS address1, p.street_line_2 AS address2," .
         "p.hipaa_allowsms, p.phone_home, p.phone_cell, p.hipaa_voice, p.hipaa_allowemail, p.email, " .
@@ -233,11 +232,16 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 $occurrence = $event['pc_eventDate'];
 
                 while ($occurrence < $from_date) {
-                    $occurrence =& __increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurrence);
+                    $nextOccurrence = \OpenEMR\Common\Calendar\RepeatAdvance::nextDate($nd, $nm, $ny, $rfreq, $rtype, (string) $occurrence);
+                    if ($nextOccurrence === null) {
+                        $occurrence = null;
+                        break;
+                    }
+                    $occurrence = $nextOccurrence;
+                    [$ny, $nm, $nd] = explode('-', $occurrence);
                 }
 
-                while ($occurrence <= $stopDate) {
+                while ($occurrence !== null && $occurrence <= $stopDate) {
                     $excluded = false;
                     if (isset($exdate)) {
                         foreach (explode(",", (string) $exdate) as $exception) {
@@ -251,7 +255,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 
                     if ($excluded == false) {
                         $event['pc_eventDate'] = $occurrence;
-                        $event['pc_endDate'] = '0000-00-00';
+                        $event['pc_endDate'] = null;
                         $events2[] = $event;
                       //////
                         if ($nextX) {
@@ -264,8 +268,12 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                       //////
                     }
 
-                    $occurrence =& __increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurrence);
+                    $nextOccurrence = \OpenEMR\Common\Calendar\RepeatAdvance::nextDate($nd, $nm, $ny, $rfreq, $rtype, (string) $occurrence);
+                    if ($nextOccurrence === null) {
+                        break;
+                    }
+                    $occurrence = $nextOccurrence;
+                    [$ny, $nm, $nd] = explode('-', $occurrence);
                 }
                 break;
 
@@ -296,19 +304,20 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 // appointments set prior to fix $nd remains unchanged). This can be done since
                 // $nd has no influence past the mktime functions.
                 while ($occuranceYm < $from_dateYm) {
-                    $occuranceYmX = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occuranceYmX);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, $occuranceYm);
+                    if ($nextMonth === null) {
+                        $occuranceYm = null;
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                     $occuranceYm = "$ny-$nm";
                 }
 
-                while ($occuranceYm <= $stopDateYm) {
+                while ($occuranceYm !== null && $occuranceYm <= $stopDateYm) {
                     // (YYYY-mm)-dd
-                    $dnum = $rnum;
-                    do {
-                        $occurrence = Date_Calc::NWeekdayOfMonth($dnum--, $rday, $nm, $ny, $format = "%Y-%m-%d");
-                    } while ($occurrence === -1);
+                    $occurrence = \OpenEMR\Common\Calendar\RepeatAdvance::onDate($rnum, $rday, $nm, $ny);
 
-                    if ($occurrence >= $from_date && $occurrence <= $stopDate) {
+                    if (is_string($occurrence) && $occurrence >= $from_date && $occurrence <= $stopDate) {
                         $excluded = false;
                         if (isset($exdate)) {
                             foreach (explode(",", (string) $exdate) as $exception) {
@@ -322,7 +331,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 
                         if ($excluded == false) {
                             $event['pc_eventDate'] = $occurrence;
-                            $event['pc_endDate'] = '0000-00-00';
+                            $event['pc_endDate'] = null;
                             $events2[] = $event;
                             //////
                             if ($nextX) {
@@ -336,8 +345,11 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                         }
                     }
 
-                    $occuranceYmX = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occuranceYmX);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, $occuranceYm);
+                    if ($nextMonth === null) {
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                     $occuranceYm = "$ny-$nm";
                 }
                 break;
@@ -348,7 +360,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 ////////////////////// End of code inserted by epsdky
 }
 
-function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id = null)
+function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id = null): array
 {
     $sqlBindArray = [];
 
@@ -370,7 +382,7 @@ function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id 
 }
 
 //Support for therapy group appointments added by shachar z.
-function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_id = null, $facility_id = null, $pc_appstatus = null, $with_out_provider = null, $with_out_facility = null, $pc_catid = null, $tracker_board = false, $nextX = 0, $group_id = null, $patient_name = null)
+function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_id = null, $facility_id = null, $pc_appstatus = null, $with_out_provider = null, $with_out_facility = null, $pc_catid = null, $tracker_board = false, $nextX = 0, $group_id = null, $patient_name = null): array
 {
     $sqlBindArray = [];
 
@@ -396,8 +408,10 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
     }
 
     if ($patient_id) {
+        // pc_pid is a varchar: compared with text, its index finds the patient's events; compared with a
+        // number, every event is read and converted.
         $where .= " AND e.pc_pid = ?";
-        array_push($sqlBindArray, $patient_id);
+        array_push($sqlBindArray, \OpenEMR\Services\AppointmentService::calendarPidOrNull($patient_id));
     } elseif ($group_id) {
         //if $group_id this means we want only the group events
         $where .= " AND e.pc_gid = ? AND e.pc_pid = ''";
@@ -443,7 +457,7 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
 }
 
 //Support for therapy group appointments added by shachar z.
-function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null)
+function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null): array
 {
 
     $appts = [];
@@ -457,7 +471,7 @@ function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null)
     return $nextXAppts;
 }
 
-function fetchXPastAppts($pid2, $pastApptsNumber, $orderOfAppts = '1')
+function fetchXPastAppts($pid2, $pastApptsNumber, $orderOfAppts = '1'): array
 {
 
     $currentDate = date("Y-m-d");
@@ -465,7 +479,7 @@ function fetchXPastAppts($pid2, $pastApptsNumber, $orderOfAppts = '1')
     $res2 = sqlStatement("SELECT MIN(pc_eventDate) as minDate " .
         "FROM openemr_postcalendar_events " .
         "WHERE pc_pid = ? " .
-        "AND pc_eventDate < ? ;", [$pid2, $currentDate]);
+        "AND pc_eventDate < ? ;", [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid2), $currentDate]);
     $row2 = sqlFetchArray($res2);
 
     if ($row2['minDate']) {
@@ -500,14 +514,14 @@ function fetchXPastAppts($pid2, $pastApptsNumber, $orderOfAppts = '1')
 // get the event slot size in seconds
 function getSlotSize()
 {
-    if (isset($GLOBALS['calendar_interval'])) {
-        return $GLOBALS['calendar_interval'] * 60;
+    if (OEGlobalsBag::getInstance()->has('calendar_interval')) {
+        return OEGlobalsBag::getInstance()->get('calendar_interval') * 60;
     }
 
     return 15 * 60;
 }
 
-function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_id = null)
+function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_id = null): array
 {
     $appointments = fetchAllEvents($from_date, $to_date, $provider_id, $facility_id);
     $appointments = sortAppointments($appointments, "date");
@@ -553,7 +567,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
                         // which prevents the next appointment time from being set
                         // for the $same_day assignment below, so this fix...
                         if ($appointments[$i]['pc_duration'] == 0) {
-                            $next_appointment_time = $GLOBALS['schedule_end'] . ":00";
+                            $next_appointment_time = OEGlobalsBag::getInstance()->getInt('schedule_end') . ":00";
                         } else {
                             $next_appointment_time = $appointments[$i]['pc_endTime'];
                         }
@@ -566,7 +580,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
             }
         }
 
-        $same_day = ( strtotime((string) $next_appointment_date) == strtotime((string) $date) ) ? true : false;
+        $same_day = strtotime((string) $next_appointment_date) == strtotime((string) $date);
 
         if ($next_appointment_time && $same_day) {
             // check the start time of the next appointment
@@ -593,7 +607,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
     return $availableSlots;
 }
 
-function createAvailableSlot($event_date, $start_time, $provider_fname, $provider_lname, $provider_mname = "", $cat_name = "Available")
+function createAvailableSlot($event_date, $start_time, $provider_fname, $provider_lname, $provider_mname = "", $cat_name = "Available"): array
 {
     $newSlot = [];
     $newSlot['ulname'] = $provider_lname;
@@ -645,7 +659,7 @@ function compareAppointments($appointment1, $appointment2)
     return 0;
 }
 
-function compareBasic($e1, $e2)
+function compareBasic($e1, $e2): int
 {
     if ($e1 < $e2) {
         return -1;
@@ -656,7 +670,7 @@ function compareBasic($e1, $e2)
     return 0;
 }
 
-function compareAppointmentsByDate($appointment1, $appointment2)
+function compareAppointmentsByDate($appointment1, $appointment2): int
 {
     $date1 = strtotime((string) $appointment1['pc_eventDate']);
     $date2 = strtotime((string) $appointment2['pc_eventDate']);
@@ -664,7 +678,7 @@ function compareAppointmentsByDate($appointment1, $appointment2)
     return compareBasic($date1, $date2);
 }
 
-function compareAppointmentsByTime($appointment1, $appointment2)
+function compareAppointmentsByTime($appointment1, $appointment2): int
 {
     $time1 = strtotime((string) $appointment1['pc_startTime']);
     $time2 = strtotime((string) $appointment2['pc_startTime']);
@@ -672,7 +686,7 @@ function compareAppointmentsByTime($appointment1, $appointment2)
     return compareBasic($time1, $time2);
 }
 
-function compareAppointmentsByDoctorName($appointment1, $appointment2)
+function compareAppointmentsByDoctorName($appointment1, $appointment2): int
 {
     $name1 = $appointment1['ulname'];
     $name2 = $appointment2['ulname'];
@@ -686,7 +700,7 @@ function compareAppointmentsByDoctorName($appointment1, $appointment2)
     return $cmp;
 }
 
-function compareAppointmentsByPatientName($appointment1, $appointment2)
+function compareAppointmentsByPatientName($appointment1, $appointment2): int
 {
     $name1 = $appointment1['lname'];
     $name2 = $appointment2['lname'];
@@ -700,42 +714,42 @@ function compareAppointmentsByPatientName($appointment1, $appointment2)
     return $cmp;
 }
 
-function compareAppointmentsByType($appointment1, $appointment2)
+function compareAppointmentsByType($appointment1, $appointment2): int
 {
     $type1 = $appointment1['pc_catid'];
     $type2 = $appointment2['pc_catid'];
     return compareBasic($type1, $type2);
 }
 
-function compareAppointmentsByPatientId($appointment1, $appointment2)
+function compareAppointmentsByPatientId($appointment1, $appointment2): int
 {
     $id1 = $appointment1['pubpid'];
     $id2 = $appointment2['pubpid'];
     return compareBasic($id1, $id2);
 }
 
-function compareAppointmentsByComment($appointment1, $appointment2)
+function compareAppointmentsByComment($appointment1, $appointment2): int
 {
     $comment1 = $appointment1['pc_hometext'];
     $comment2 = $appointment2['pc_hometext'];
     return compareBasic($comment1, $comment2);
 }
 
-function compareAppointmentsByStatus($appointment1, $appointment2)
+function compareAppointmentsByStatus($appointment1, $appointment2): int
 {
     $status1 = $appointment1['pc_apptstatus'];
     $status2 = $appointment2['pc_apptstatus'];
     return compareBasic($status1, $status2);
 }
 
-function compareAppointmentsByTrackerStatus($appointment1, $appointment2)
+function compareAppointmentsByTrackerStatus($appointment1, $appointment2): int
 {
     $trackerstatus1 = $appointment1['status'];
     $trackerstatus2 = $appointment2['status'];
     return compareBasic($trackerstatus1, $trackerstatus2);
 }
 
-function compareAppointmentsByCompletedDrugScreen($appointment1, $appointment2)
+function compareAppointmentsByCompletedDrugScreen($appointment1, $appointment2): int
 {
     $completed1 = $appointment1['drug_screen_completed'];
     $completed2 = $appointment2['drug_screen_completed'];
@@ -746,7 +760,7 @@ function fetchAppointmentCategories()
 {
      $catSQL = " SELECT pc_catid as id, pc_catname as category "
             . " FROM openemr_postcalendar_categories WHERE pc_active=1 and pc_recurrtype=0 and pc_cattype=0";
-    if ($GLOBALS['enable_group_therapy']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
         $catSQL .= " OR pc_cattype=3";
     }
 
@@ -754,7 +768,7 @@ function fetchAppointmentCategories()
      return sqlStatement($catSQL);
 }
 
-function interpretRecurrence($recurr_freq, $recurr_type)
+function interpretRecurrence($recurr_freq, $recurr_type): string
 {
     global $REPEAT_FREQ, $REPEAT_FREQ_TYPE, $REPEAT_ON_NUM, $REPEAT_ON_DAY;
     $interpreted = "";
@@ -779,13 +793,13 @@ function interpretRecurrence($recurr_freq, $recurr_type)
     return $interpreted;
 }
 
-function fetchRecurrences($pid)
+function fetchRecurrences($pid): array
 {
     $query = "SELECT pe.pc_title, pe.pc_endDate, pe.pc_recurrtype, pe.pc_recurrspec, pc.pc_catname FROM openemr_postcalendar_events AS pe "
                     . "JOIN openemr_postcalendar_categories AS pc ON pe.pc_catid=pc.pc_catid "
                     . "WHERE pe.pc_pid = ?  AND pe.pc_recurrtype > 0;";
     $sqlBindArray = [];
-    array_push($sqlBindArray, $pid);
+    array_push($sqlBindArray, \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid));
     $res = sqlStatement($query, $sqlBindArray);
     $result_data = [];
     while ($row = sqlFetchArray($res)) {
@@ -798,7 +812,7 @@ function fetchRecurrences($pid)
     return $result_data;
 }
 
-function ends_in_a_week($end_date)
+function ends_in_a_week($end_date): bool
 {
     $timestamp_in_a_week = strtotime('+7 day');
     $timestamp_end_date = strtotime((string) $end_date);
@@ -810,7 +824,7 @@ function ends_in_a_week($end_date)
 }
 
 //Checks if recurrence is current (didn't end yet).
-function recurrence_is_current($end_date)
+function recurrence_is_current($end_date): bool
 {
     $end_date_timestamp = strtotime((string) $end_date);
     $current_timestamp = time();

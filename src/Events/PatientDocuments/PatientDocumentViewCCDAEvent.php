@@ -8,7 +8,7 @@
  * modify the contents.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -56,7 +56,7 @@ class PatientDocumentViewCCDAEvent extends Event
     private $format;
 
     /**
-     * @var boolean True if the ccda should ignore the user preferences (trimming, sort order, etc).  Default false
+     * @var bool True if the ccda should ignore the user preferences (trimming, sort order, etc). Default false
      */
     private $ignoreUserPreferences;
 
@@ -78,7 +78,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param int $ccdaId
      * @return PatientDocumentViewCCDAEvent
      */
     public function setCcdaId(int $ccdaId): PatientDocumentViewCCDAEvent
@@ -96,7 +95,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param int $documentId
      * @return PatientDocumentViewCCDAEvent
      */
     public function setDocumentId(int $documentId): PatientDocumentViewCCDAEvent
@@ -114,7 +112,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param string $stylesheetPath
      * @return PatientDocumentViewCCDAEvent
      */
     public function setStylesheetPath(string $stylesheetPath): PatientDocumentViewCCDAEvent
@@ -132,7 +129,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param string $ccdaType
      * @return PatientDocumentViewCCDAEvent
      */
     public function setCcdaType(string $ccdaType): PatientDocumentViewCCDAEvent
@@ -150,7 +146,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param string $content
      * @return PatientDocumentViewCCDAEvent
      */
     public function setContent(string $content): PatientDocumentViewCCDAEvent
@@ -168,7 +163,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param string $format
      * @return PatientDocumentViewCCDAEvent
      */
     public function setFormat(string $format): PatientDocumentViewCCDAEvent
@@ -186,7 +180,6 @@ class PatientDocumentViewCCDAEvent extends Event
     }
 
     /**
-     * @param bool $ignoreUserPreferences
      * @return PatientDocumentViewCCDAEvent
      */
     public function setIgnoreUserPreferences(bool $ignoreUserPreferences): PatientDocumentViewCCDAEvent

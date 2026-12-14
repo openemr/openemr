@@ -8,7 +8,7 @@
  * a fields array to select only those columns would like to export.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2021-2022  Sherwin Gaddis <sherwingaddis@gmail.com>
@@ -18,7 +18,6 @@
 
 namespace OpenEMR\Services;
 
-use OpenEMR\Common\Logging\SystemLogger;
 use PhpOffice\PhpSpreadsheet\{
     IOFactory,
     Spreadsheet,
@@ -46,8 +45,6 @@ class SpreadSheetService extends Spreadsheet
 
     /**
      * Build the spreadsheet
-     *
-     * @return bool
      */
     public function buildSpreadsheet(): bool
     {
@@ -84,7 +81,6 @@ class SpreadSheetService extends Spreadsheet
      * Download the spreadsheet
      *
      * @param string $format
-     * @return void
      */
     public function downloadSpreadsheet(string $format = 'Csv'): void
     {
@@ -107,8 +103,6 @@ class SpreadSheetService extends Spreadsheet
      * Check if the script is running in CLI mode
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function isCli(): bool
     {
@@ -124,7 +118,6 @@ class SpreadSheetService extends Spreadsheet
      * @codeCoverageIgnore
      *
      * @param string ...$headers Variable number of header strings to set
-     * @return void
      */
     protected function setHeaders(string ...$headers): void
     {
@@ -139,7 +132,6 @@ class SpreadSheetService extends Spreadsheet
      * @codeCoverageIgnore
      *
      * @param string $format The format to write the spreadsheet in (e.g., 'Csv', 'Xlsx')
-     * @return void
      */
     protected function writeOutput(string $format): void
     {

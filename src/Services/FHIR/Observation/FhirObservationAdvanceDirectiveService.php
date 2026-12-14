@@ -8,7 +8,7 @@
  * This class structure initial version was created by Claude A.I.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -154,9 +154,7 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      */
     public function getAdvanceDirectiveService(): PatientAdvanceDirectiveService
     {
-        if (!isset($this->advanceDirectiveService)) {
-            $this->advanceDirectiveService = new PatientAdvanceDirectiveService();
-        }
+        $this->advanceDirectiveService ??= new PatientAdvanceDirectiveService();
         return $this->advanceDirectiveService;
     }
 
@@ -171,7 +169,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
     /**
      * @param $dataRecord
      * @param $encode
-     * @return FHIRDomainResource|string
      * @throws \JsonException
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource|string
@@ -194,7 +191,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      * Search for advance directive observations
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -433,7 +429,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      *
      * @param FHIRObservation $observation
      * @param array $dataRecord
-     * @return void
      */
     protected function setObservationCode(FHIRObservation $observation, array $dataRecord): void
     {

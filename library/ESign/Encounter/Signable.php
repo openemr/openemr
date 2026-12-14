@@ -5,7 +5,7 @@
  * module.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Medical Information Integration, LLC
@@ -15,9 +15,11 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/DbRow/Signable.php';
-require_once $GLOBALS['srcdir'] . '/ESign/SignableIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Factory.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/DbRow/Signable.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Factory.php';
 
 class Encounter_Signable extends DbRow_Signable implements SignableIF
 {
@@ -32,9 +34,9 @@ class Encounter_Signable extends DbRow_Signable implements SignableIF
      * We get all forms under the encounter, and then get all the data
      * from the individual form tables.
      *
-     * @see \ESign\SignableIF::getData()
+     * @see SignableIF::getData()
      */
-    public function getData()
+    public function getData(): array
     {
         $encStatement = "SELECT F.id, F.date, F.encounter, F.form_name, F.form_id, F.pid, F.user, F.formdir FROM forms F ";
         $encStatement .= "WHERE F.encounter = ? ";
@@ -52,7 +54,7 @@ class Encounter_Signable extends DbRow_Signable implements SignableIF
     public function isLocked()
     {
         $locked = false;
-        if ($GLOBALS['lock_esign_all']) {
+        if (OEGlobalsBag::getInstance()->getBoolean('lock_esign_all')) {
             $locked = parent::isLocked();
         }
 

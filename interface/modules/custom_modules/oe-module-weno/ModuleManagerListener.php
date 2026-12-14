@@ -18,18 +18,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/*
- * Do not declare a namespace
- * If you want Laminas manager to set namespace set it in getModuleNamespace
- * otherwise uncomment below and set path.
- *
- * */
-
-/*
-    $classLoader = new \OpenEMR\Core\ModulesClassLoader($GLOBALS['fileroot']);
-    $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\WenoModule\\", __DIR__ . DIRECTORY_SEPARATOR . 'src');
-*/
-
 use OpenEMR\Core\AbstractModuleActionListener;
 use OpenEMR\Modules\WenoModule\Services\ModuleService;
 
@@ -85,7 +73,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function install($modId, $currentActionStatus): mixed
     {
@@ -102,7 +89,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function help_requested($modId, $currentActionStatus): mixed
     {
@@ -117,7 +103,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function preenable($modId, $currentActionStatus): mixed
     {
@@ -127,7 +112,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function enable($modId, $currentActionStatus): mixed
     {
@@ -143,7 +127,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function disable($modId, $currentActionStatus): mixed
     {
@@ -157,7 +140,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function unregister($modId, $currentActionStatus): mixed
     {
@@ -169,7 +151,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function reset_module($modId, $currentActionStatus): mixed
     {
@@ -208,7 +189,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function install_sql($modId, $currentActionStatus): mixed
     {
@@ -218,7 +198,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function upgrade_sql($modId, $currentActionStatus): mixed
     {
@@ -232,7 +211,7 @@ class ModuleManagerListener extends AbstractModuleActionListener
      * @param string $col
      * @return array
      */
-    function getModuleRegistry($modId, $col = '*'): array
+    public function getModuleRegistry($modId, $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ?";

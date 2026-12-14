@@ -7,7 +7,7 @@
  * Greatly expanded from a core feature by Rod Roark for portal.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -21,13 +21,17 @@ namespace OpenEMR\Services\DocumentTemplates;
 
 use HTMLPurifier;
 use HTMLPurifier_Config;
-use RuntimeException;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\VersionService;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 
-require_once($GLOBALS['srcdir'] . '/appointments.inc.php');
-require_once($GLOBALS['srcdir'] . '/options.inc.php');
+$srcDir = OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcDir . '/appointments.inc.php');
+require_once($srcDir . '/options.inc.php');
 
 class DocumentTemplateRender
 {
@@ -51,15 +55,24 @@ class DocumentTemplateRender
     private readonly mixed $encounter;
     public $version;
     private readonly DocumentTemplateService $templateService;
-    private readonly SystemLogger $logger;
+    private readonly LoggerInterface $logger;
 
-    public function __construct(private $pid, $user, $encounter = null)
+    /**
+     * The constructor $pid is loosely typed for back-compat with callers that
+     * pass it as a string or null; this is the narrowed int form used for
+     * patient-scoped template lookups.
+     */
+    private readonly int $pidInt;
+
+    public function __construct(private $pid, $user, $encounter = null, ?LoggerInterface $logger = null)
     {
-        $this->user = $user ?: $_SESSION['authUserID'] ?? 0;
-        $this->encounter = $encounter ?: $GLOBALS['encounter'];
-        $this->version = (new VersionService())->asString();
+        $this->pidInt = is_numeric($pid) ? (int) $pid : 0;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $this->user = $user ?: $session->get('authUserID', 0);
+        $this->encounter = $encounter ?: OEGlobalsBag::getInstance()->get('encounter');
+        $this->version = (string) (new VersionService())->getSoftwareVersion();
         $this->templateService = new DocumentTemplateService();
-        $this->logger = new SystemLogger();
+        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     /**
@@ -68,7 +81,6 @@ class DocumentTemplateRender
      * @param $template_id
      * @param $template_content
      * @param $json_data
-     * @return string
      */
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
@@ -88,9 +100,13 @@ class DocumentTemplateRender
                 $this->encounter
             ]);
         }
-        // From database
+        // From database — fetch scoped to the renderer's bound patient.
         if (!empty($template_id)) {
-            $template = $this->templateService->fetchTemplate($template_id)['template_content'];
+            $row = $this->templateService->fetchTemplateForPatient($template_id, $this->pidInt);
+            if (!is_array($row)) {
+                throw new RuntimeException(xlt("Template not available for this patient."));
+            }
+            $template = $row['template_content'];
         } elseif (!empty($template_content)) {
             $template = $template_content;
         } else {
@@ -111,7 +127,7 @@ class DocumentTemplateRender
         // purify html (and remove js)
         $isLegacy = stripos($template, 'portal_version') === false;
         $config = HTMLPurifier_Config::createDefault();
-        $purifyTempDir = $GLOBALS['temporary_files_dir'] . DIRECTORY_SEPARATOR . 'htmlpurifier';
+        $purifyTempDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . DIRECTORY_SEPARATOR . 'htmlpurifier';
         if (
             !is_dir($purifyTempDir)
         ) {
@@ -177,7 +193,7 @@ class DocumentTemplateRender
                 $this->keyLength = strlen($matches[0]);
                 $src = $formData['encounterForm'] ?? '';
                 $sigfld = "<script>page.isFrameForm=1;page.isQuestionnaire=1;page.encounterFormName=" . js_escape($q_id) . "</script>";
-                $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($src) . "'></iframe>";
+                $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
                 $s = $this->keyReplace($s, $sigfld);
             } elseif (preg_match('/^{(QuestionnaireURLLoinc)\|(.*)\|(.*)\|(.*)}/', substr((string) $s, $this->keyLocation), $matches)) {
                 // deprecated 09/23/2022 Unsure this directive is useful!
@@ -186,8 +202,8 @@ class DocumentTemplateRender
                 $form_name = $matches[2];
                 $this->keyLength = strlen($matches[0]);
                 $src = './../questionnaire_template.php?isPortal=1&type=loinc_form&name=' . urlencode($form_name) . '&url=' . urlencode($q_url) . '&form_code=' . urlencode($form_id);
-                $sigfld = "<script>page.isFrameForm=1;page.isQuestionnaire=1;page.encounterFormName=" . js_escape($q_id) . "</script>";
-                $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($src) . "'></iframe>";
+                $sigfld = "<script>page.isFrameForm=1;page.isQuestionnaire=1;page.encounterFormName=" . js_escape($form_name) . "</script>";
+                $sigfld .= "<iframe id='encounterForm' class='questionnaires' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
                 $s = $this->keyReplace($s, $sigfld);
             }
             if (preg_match('/^{(AcknowledgePdf):(.*):(.*)}/', substr((string) $s, $this->keyLocation), $matches)) {
@@ -199,7 +215,11 @@ class DocumentTemplateRender
                     $formname = '';
                 }
                 $formtitle = text($formname . ' ' . $matches[3]);
-                $content_fetch = $this->templateService->fetchTemplate($form_id)['template_content'];
+                $pdfRow = $this->templateService->fetchTemplateForPatient($form_id, $this->pidInt);
+                if (!is_array($pdfRow)) {
+                    throw new RuntimeException(xlt("Template not available for this patient."));
+                }
+                $content_fetch = $pdfRow['template_content'] ?? '';
                 $content = 'data:application/pdf;base64,' . base64_encode((string) $content_fetch);
                 $sigfld = '<script>page.pdfFormName=' . js_escape($formname) . '</script>';
                 $sigfld .= "<div class='d-none' id='showPdf'>\n";
@@ -224,7 +244,7 @@ class DocumentTemplateRender
                 $this->keyLength = strlen($matches[0]);
                 $src = $formData['encounterForm'] ?? '';
                 $sigfld = "<script>page.isFrameForm=1;page.encounterFormName=" . js_escape($formname) . "</script>";
-                $sigfld .= "<iframe id='encounterForm' class='lbfFrame' style='height:100vh;width:100%;border:0;' src='" . attr($src) . "'></iframe>";
+                $sigfld .= "<iframe id='encounterForm' class='lbfFrame' style='height:100vh;width:100%;border:0;' src='" . attr($this->sanitizeIframeSrc($src)) . "'></iframe>";
                 $s = $this->keyReplace($s, $sigfld);
             } elseif (preg_match('/^\{(TextBox):([0-9][0-9])x([0-9][0-9][0-9])\}/', substr((string) $s, $this->keyLocation), $matches)) {
                 $rows = $matches[2];
@@ -387,7 +407,7 @@ class DocumentTemplateRender
                 $patientid = $this->ptrow['pid'];
                 $DOS = substr((string) $this->enrow['date'], 0, 10);
                 // Prefer appointment comment if one is present.
-                $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [$patientid]);
+                $evlist = fetchEvents($DOS, $DOS, " AND pc_pid = ? ", null, false, 0, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($patientid)]);
                 foreach ($evlist as $tmp) {
                     if ($tmp['pc_pid'] == $this->pid && !empty($tmp['pc_hometext'])) {
                         $cc = $tmp['pc_hometext'];
@@ -535,7 +555,6 @@ class DocumentTemplateRender
      *
      * @param $s
      * @param $key
-     * @return bool
      */
     private function keySearch($s, $key): bool
     {
@@ -553,7 +572,6 @@ class DocumentTemplateRender
      *
      * @param $s
      * @param $data
-     * @return string
      */
     private function keyReplace($s, $data): string
     {
@@ -595,13 +613,12 @@ class DocumentTemplateRender
      * Return a string naming all issues for the specified patient and issue type.
      *
      * @param $type
-     * @return string
      */
     private function getIssues($type): string
     {
         $tmp = '';
         $lres = sqlStatement("SELECT title, comments FROM lists WHERE " . "pid = ? AND type = ? AND enddate IS NULL " . "ORDER BY begdate", [
-            $GLOBALS['pid'],
+            OEGlobalsBag::getInstance()->get('pid'),
             $type
         ]);
         while ($lrow = sqlFetchArray($lres)) {
@@ -627,13 +644,15 @@ class DocumentTemplateRender
      * @param mixed  $template_id record id or by name of template
      * @param string $source      'exists' = 'onsite_documents' or 'new' = 'document_templates'
      * @param bool   $render      false returns raw template with directives in place;
-     * @return array
      */
     public function fetchTemplateDocument(mixed $template_id, string $source = 'new', bool $render = false): array
     {
         $isFetchById = is_numeric($template_id);
         if (!empty($template_id) && $source == 'new') {
-            $return = $this->templateService->fetchTemplate($template_id);
+            $return = $this->templateService->fetchTemplateForPatient($template_id, $this->pidInt);
+            if (!is_array($return)) {
+                throw new RuntimeException(xlt("Template not available for this patient."));
+            }
             $template = $return['template_content'];
             if ($render) {
                 $template = $this->doRender(null, $return['template_content']);
@@ -644,7 +663,9 @@ class DocumentTemplateRender
                 $return = sqlQuery('SELECT * FROM `onsite_documents` WHERE `id` = ?', [$template_id]);
             } else { // by name
                 $return = sqlQuery('SELECT * FROM `onsite_documents` WHERE `file_name` = ?', [$template_id]);
-                $template = $return['full_document'];
+            }
+            if (!is_array($return)) {
+                throw new RuntimeException(xlt("No matching onsite document."));
             }
             if ($render) {
                 $template = $this->doRender(null, $return['file_content'], $return['template_data']);
@@ -655,5 +676,40 @@ class DocumentTemplateRender
         }
 
         return $return;
+    }
+
+    /**
+     * Restrict an iframe `src` to the schemes the renderer actually needs:
+     * same-origin relative paths and explicit http/https URLs. Anything else
+     * returns an empty string. `attr()` HTML-encodes the value but does not
+     * narrow the scheme, so the narrowing happens here before substitution.
+     */
+    private function sanitizeIframeSrc(mixed $src): string
+    {
+        $raw = is_string($src) ? trim($src) : '';
+        if ($raw === '') {
+            return '';
+        }
+        // Control characters (incl. tabs and newlines) can be stripped by
+        // browser URL parsers, turning e.g. "/\t/other.example" into the
+        // protocol-relative "//other.example". Reject them before matching.
+        if (preg_match('/[\x00-\x1F\x7F]/', $raw)) {
+            return '';
+        }
+        // Relative paths starting with `/`, `./`, `../` or a bare segment
+        // stay in the same origin. The lookahead rejects `//host` and
+        // `/\host`, both of which browsers resolve as protocol-relative.
+        if (preg_match('#^(?:/(?![/\\\\])|\./|\.\./)#', $raw)) {
+            return $raw;
+        }
+        if (preg_match('#^[A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)*(?:\?.*)?$#', $raw)) {
+            return $raw;
+        }
+        // Fully qualified URLs: accept http(s) only.
+        $scheme = parse_url($raw, PHP_URL_SCHEME);
+        if (is_string($scheme) && in_array(strtolower($scheme), ['http', 'https'], true)) {
+            return $raw;
+        }
+        return '';
     }
 }

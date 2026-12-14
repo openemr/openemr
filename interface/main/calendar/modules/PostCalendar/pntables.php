@@ -30,11 +30,16 @@
  * This function is called internally by the core whenever the module is
  * loaded.  It adds in the information
  */
-function postcalendar_pntables()
+function postcalendar_pntables(): array
 {
     // Initialise table array
     $pntable = [];
     $prefix = pnConfigGetVar('prefix');
+    // The variable is absent on a misconfigured site, where pnConfigGetVar
+    // returns false and the concatenations below would coerce it to '' anyway.
+    if (!is_string($prefix)) {
+        $prefix = '';
+    }
     //$prefix = 'Rogue';
 
     $pc_events = $prefix . '_postcalendar_events';

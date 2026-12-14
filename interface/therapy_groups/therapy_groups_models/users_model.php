@@ -22,7 +22,7 @@
  * @package OpenEMR
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  */
 
 class Users
@@ -32,9 +32,8 @@ class Users
 
     /**
      * Get all users' ids and full names from users table.
-     * @return array
      */
-    public function getAllUsers()
+    public function getAllUsers(): array
     {
 
         $sql = 'SELECT id, fname, lname FROM ' . self::TABLE . ' WHERE active = 1';
@@ -53,7 +52,7 @@ class Users
      * @param $uid
      * @return string
      */
-    public function getUserNameById($uid)
+    public function getUserNameById($uid): string
     {
         $sql = 'SELECT fname, lname FROM ' . self::TABLE . ' WHERE id = ?';
 
@@ -66,11 +65,11 @@ class Users
     /**
      * Get all providers of event.
      * @param $eid
-     * @return array
      */
-    public function getProvidersOfEvent($eid)
+    public function getProvidersOfEvent($eid): array
     {
 
+        $providers = [];
         $multiple = $this->checkIfMultiple($eid);
         if ($multiple > 0) {
             $sql = "SELECT pc_aid From " . self::EVENTS_TABLE . " WHERE pc_multiple = ?";

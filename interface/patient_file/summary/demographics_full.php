@@ -4,7 +4,7 @@
  * Edit demographics.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -17,31 +17,41 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/validation/LBF_Validation.php");
-require_once("$srcdir/patientvalidation.inc.php");
-require_once("$srcdir/pid.inc.php");
-require_once("$srcdir/patient.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/validation/LBF_Validation.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\UpdateEvent;
-use OpenEMR\Services\DemographicsRelatedPersonsService;
+use OpenEMR\Services\PatientService;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+
+/** @var string $date_init */
+$date_init = OEGlobalsBag::getInstance()->get('date_init', '');
+$condition_str = '';
 
 // Session pid must be right or bad things can happen when demographics are saved!
-//
-$set_pid = $_GET["set_pid"] ?? ($_GET["pid"] ?? null);
-if ($set_pid && $set_pid != $session->get("pid")) {
-    setpid($set_pid);
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$set_pid = $request->query->getInt('set_pid') ?: $request->query->getInt('pid');
+if ($set_pid > 0) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $set_pid);
+    if ($set_pid !== PatientSessionUtil::getPid()) {
+        setpid($set_pid);
+    }
 }
-$pid = $session->get("pid") ?: $set_pid;
+$pid = PatientSessionUtil::getPid() ?: $set_pid;
 if (!$pid) {
     die(xlt('No patient selected.'));
 }
@@ -52,17 +62,13 @@ $result2 = getEmployerData($pid);
 if ($pid) {
     // Create and fire the patient demographics update event
     $updateEvent = new UpdateEvent($pid);
-    $updateEvent = $GLOBALS["kernel"]->getEventDispatcher()->dispatch($updateEvent, UpdateEvent::EVENT_HANDLE, 10);
+    $updateEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($updateEvent, UpdateEvent::EVENT_HANDLE);
 
     if (
         !$updateEvent->authorized() ||
         !AclMain::aclCheckCore('patients', 'demo', '', 'write')
     ) {
         AccessDeniedHelper::deny('Updating demographics is not authorized');
-    }
-
-    if ($result['squad'] && !AclMain::aclCheckCore('squads', $result['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
 } else {
     if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
@@ -79,7 +85,7 @@ $CPR = 4; // cells per row
     ?>
     <title><?php echo xlt('Edit Current Patient'); ?></title>
 
-    <?php include_once($GLOBALS['srcdir'] . "/options.js.php"); ?>
+    <?php include_once($srcdir . "/options.js.php"); ?>
 
     <script>
 
@@ -95,7 +101,7 @@ $CPR = 4; // cells per row
                 theme: "bootstrap4",
                 dropdownAutoWidth: true,
                 width: 'resolve',
-                <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
+                <?php require($srcdir . '/js/xl/select2.js.php'); ?>
             }).on("select2:unselecting", function (e) {
                 $(this).data('state', 'unselected');
                 var data = e.params.args.data;
@@ -111,7 +117,7 @@ $CPR = 4; // cells per row
                     // delete from table.
                     const url = top.webroot_url + '/library/ajax/specialty_form_ajax.php?delete=true';
                     let doData = new FormData();
-                    doData.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>);
+                    doData.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>);
                     doData.append('id', data.id);
                     doData.append('task_name_history', 'delete');
                     fetch(url, {
@@ -142,7 +148,7 @@ $CPR = 4; // cells per row
                 theme: "bootstrap4",
                 dropdownAutoWidth: true,
                 width: 'resolve',
-                <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
+                <?php require($srcdir . '/js/xl/select2.js.php'); ?>
             });
             if (typeof error !== 'undefined') {
                 if (error) {
@@ -156,7 +162,7 @@ $CPR = 4; // cells per row
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker').datetimepicker({
@@ -165,7 +171,7 @@ $CPR = 4; // cells per row
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datepicker-past').datetimepicker({
@@ -174,7 +180,7 @@ $CPR = 4; // cells per row
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker-past').datetimepicker({
@@ -183,7 +189,7 @@ $CPR = 4; // cells per row
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datepicker-future').datetimepicker({
@@ -192,7 +198,7 @@ $CPR = 4; // cells per row
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = '-1970/01/01'; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker-future').datetimepicker({
@@ -201,7 +207,7 @@ $CPR = 4; // cells per row
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = '-1970/01/01'; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
 
@@ -222,7 +228,7 @@ $CPR = 4; // cells per row
             }
         });
 
-        var mypcc = <?php echo js_escape($GLOBALS['phone_country_code']); ?>;
+        var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code'); ?>;
 
         //code used from http://tech.irt.org/articles/js037/
         function replace(string, text, by) {
@@ -263,17 +269,41 @@ $CPR = 4; // cells per row
             }
         }
 
+        // Map USPS verify params to candidate layout field ids, in priority order.
+        // Sites with customized layouts can be accommodated by adding ids here.
+        const addressVerifyFields = {
+            address1: ['form_street'],
+            address2: ['form_street_line_2'],
+            city:     ['form_city'],
+            state:    ['form_state'],
+            postal:   ['form_postal_code']
+        };
+
+        function resolveAddressField(candidates) {
+            const f = document.demographics_form;
+            for (const name of candidates) {
+                if (f[name]) {
+                    return f[name];
+                }
+            }
+            return null;
+        }
+
         function address_verify() {
             top.restoreSession();
-            const f = document.demographics_form;
+            const val = key => {
+                const el = resolveAddressField(addressVerifyFields[key]);
+                return el ? el.value : '';
+            };
+            const postal = val('postal').replace(/\D/g, '');
 
             const params = new URLSearchParams({
-                address1: f.form_street.value,
-                address2: f.form_street_line_2.value,
-                city: f.form_city.value,
-                state: f.form_state.value,
-                zip4: f.form_postal_code.value.substring(5, 9),
-                zip5: f.form_postal_code.value.substring(0, 5)
+                address1: val('address1'),
+                address2: val('address2'),
+                city: val('city'),
+                state: val('state'),
+                zip4: postal.substring(5, 9),
+                zip5: postal.substring(0, 5)
             });
 
             dlgopen('../../practice/address_verify.php?' + params,
@@ -347,7 +377,7 @@ $CPR = 4; // cells per row
             }
 
 //Patient Data validations
-            <?php if ($GLOBALS['erx_enable']) { ?>
+            <?php if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) { ?>
             alertMsg = '';
             for (i = 0; i < f.length; i++) {
                 if (f[i].type == 'text' && f[i].value) {
@@ -393,7 +423,7 @@ $CPR = 4; // cells per row
       }
 
       <?php
-        if (!empty($GLOBALS['right_justify_labels_demographics']) && ($session->get('language_direction') == 'ltr')) { ?>
+        if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>
       div.label_custom {
         text-align: right !important;
       }
@@ -418,8 +448,8 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
 <body class="body_top">
 
         <form action='demographics_save.php' name='demographics_form' id="DEM" method='post' class='form-inline'
-        onsubmit="submitme(<?php echo $GLOBALS['new_validate'] ? 1 : 0; ?>,event,'DEM',constraints)">
-        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>" />
+        onsubmit="submitme(<?php echo OEGlobalsBag::getInstance()->getBoolean('new_validate') ? 1 : 0; ?>,event,'DEM',constraints)">
+        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
         <input type='hidden' name='mode' value='save' />
         <input type='hidden' name='db_id' value="<?php echo attr($result['id']); ?>" />
         <input type="hidden" name="isSwapClicked" value="" />
@@ -486,7 +516,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
         ];
 
         // hard code validation for old validation, in the new validation possible to add match rules
-        <?php if ($GLOBALS['new_validate'] == 0) { ?>
+        <?php if (!OEGlobalsBag::getInstance()->getBoolean('new_validate')) { ?>
         // fix inconsistently formatted phone numbers from the database
         var f = document.forms[0];
         if (f.form_phone_contact) phonekeyup(f.form_phone_contact, mypcc);
@@ -494,7 +524,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
         if (f.form_phone_biz) phonekeyup(f.form_phone_biz, mypcc);
         if (f.form_phone_cell) phonekeyup(f.form_phone_cell, mypcc);
 
-            <?php if (!$GLOBALS['simplified_demographics']) { ?>
+            <?php if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) { ?>
         phonekeyup(f.i1subscriber_phone, mypcc);
         phonekeyup(f.i2subscriber_phone, mypcc);
         phonekeyup(f.i3subscriber_phone, mypcc);
@@ -503,29 +533,29 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
         <?php }?>
 
         <?php if ($set_pid) { ?>
-        parent.left_nav.setPatient(<?php echo js_escape($result['fname'] . " " . $result['lname']) . "," . js_escape($pid) . "," . js_escape($result['pubpid']) . ",''," . js_escape(" " . xl('DOB') . ": " . oeFormatShortDate($result['DOB_YMD']) . " " . xl('Age') . ": " . getPatientAgeDisplay($result['DOB_YMD'])); ?>);
+        parent.left_nav.setPatient(<?php echo js_escape($result['fname'] . " " . $result['lname']) . "," . $pid . "," . js_escape($result['pubpid']) . ",''," . js_escape(" " . xl('DOB') . ": " . oeFormatShortDate($result['DOB_YMD']) . " " . xl('Age') . ": " . getPatientAgeDisplay($result['DOB_YMD'])) . "," . ((new PatientService())->hasPictureForPid($pid) ? 'true' : 'false'); ?>);
         <?php } ?>
 
         <?php echo $date_init; ?>
     </script>
 
     <!-- include support for the list-add selectbox feature -->
-    <?php require $GLOBALS['fileroot'] . "/library/options_listadd.inc.php"; ?>
+    <?php require OEGlobalsBag::getInstance()->getProjectDir() . "/library/options_listadd.inc.php"; ?>
 
     <?php /*Include the validation script and rules for this form*/
     $form_id = "DEM";
     //LBF forms use the new validation depending on the global value
-    $use_validate_js = $GLOBALS['new_validate'];
+    $use_validate_js = OEGlobalsBag::getInstance()->getBoolean('new_validate');
 
     ?>
-    <?php include_once("$srcdir/validation/validation_script.js.php"); ?>
+    <?php include_once($srcdir . "/validation/validation_script.js.php"); ?>
 
 
     <script>
         var duplicateFieldsArray = [];
 
         //This code deals with demographics before save action -
-        <?php if (($GLOBALS['gbl_edit_patient_form'] == '1') && (checkIfPatientValidationHookIsActive())) :?>
+        <?php if ((OEGlobalsBag::getInstance()->get('gbl_edit_patient_form') == '1') && (checkIfPatientValidationHookIsActive())) :?>
         //Use the Zend patient validation hook.
         //TODO - get the edit part of patient validation hook to work smoothly and then
         //       remove the closeBeforeOpening=1 in the url below.
@@ -534,14 +564,14 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
 
         // Use hook to open the controller and get the new patient validation .
         // when no params are sent this window will be closed from the zend controller.
-        var url = '<?php echo $GLOBALS['web_root'] . "/interface/modules/zend_modules/public/patientvalidation";?>';
+        var url = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/zend_modules/public/patientvalidation";?>';
         $("#submit_btn").attr("name", "btnSubmit");
         $("#submit_btn").attr("id", "btnSubmit");
         $("#btnSubmit").click(function (event) {
 
             top.restoreSession();
 
-            if (!submitme(<?php echo $GLOBALS['new_validate'] ? 1 : 0;?>, event, 'DEM', constraints)) {
+            if (!submitme(<?php echo OEGlobalsBag::getInstance()->getBoolean('new_validate') ? 1 : 0;?>, event, 'DEM', constraints)) {
                 event.preventDefault();
                 return;
             }
@@ -609,11 +639,15 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                 theme: "bootstrap4",
                 dropdownAutoWidth: true,
                 width: 'resolve',
-                <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
+                <?php require($srcdir . '/js/xl/select2.js.php'); ?>
             });
-            <?php if ($GLOBALS['usps_apiv3_client_id']) { ?>
-            $("#value_id_text_postal_code").append(
-                "<input type='button' class='btn btn-sm btn-secondary mb-1' onclick='address_verify()' value='<?php echo xla('Verify Address') ?>' />");
+
+            <?php if (OEGlobalsBag::getInstance()->getString('usps_apiv3_client_id')) { ?>
+            if (['address1', 'city', 'state', 'postal'].every(
+                    k => resolveAddressField(addressVerifyFields[k]))) {
+                $("#value_id_text_postal_code").append(
+                    "<input type='button' class='btn btn-sm btn-secondary mb-1' onclick='address_verify()' value='<?php echo xla('Verify Address') ?>' />");
+            }
             <?php } ?>
         })
     </script>

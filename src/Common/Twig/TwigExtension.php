@@ -21,14 +21,14 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\Types\EncounterListOptionType;
 use OpenEMR\Common\Layouts\LayoutsUtils;
-use OpenEMR\Common\Utils\CacheUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\CacheUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
-use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\LogoService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\EventDispatcher\GenericEvent;
 use Twig\Extension\AbstractExtension;
 use Twig\Extension\GlobalsInterface;
@@ -42,9 +42,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
     protected function getOemrUiInstance($oemrSettings = []): OemrUI
     {
-        if (null === $this->oemrUI) {
-            $this->oemrUI = new OemrUI($oemrSettings);
-        }
+        $this->oemrUI ??= new OemrUI($oemrSettings);
 
         return $this->oemrUI;
     }
@@ -55,9 +53,33 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
     ) {
     }
 
+    protected function getKernel(): ?Kernel
+    {
+        if ($this->kernel !== null) {
+            return $this->kernel;
+        }
+        if ($this->globals->hasKernel()) {
+            $this->kernel = $this->globals->getKernel();
+            return $this->kernel;
+        }
+        return null;
+    }
+
     public function getGlobals(): array
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $kernel = $this->getKernel();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        if ($kernel !== null) {
+            return [
+                'assets_dir' => $kernel->getAssetsRelative(),
+                'srcdir' => $kernel->getSrcDir(),
+                'rootdir' => $kernel->getRootDir(),
+                'webroot' => $kernel->getWebRoot(),
+                'assetVersion' => $this->globals->get('v_js_includes'),
+                'session' => $session->all(),
+            ];
+        }
+        // Fallback for contexts where the Kernel is not available (e.g. tests)
         return [
             'assets_dir' => $this->globals->get('assets_static_relative'),
             'srcdir' => $this->globals->get('srcdir'),
@@ -76,13 +98,28 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
         ];
     }
 
+    /**
+     * The page header for a Twig template, returned and never echoed.
+     *
+     * Header::setupHeader() echoes its markup as well as returning it, and Twig prints the
+     * return. Rendering buffers the echo, so letting it echo put every script and stylesheet
+     * in the page twice, and Bootstrap then handled each click twice. A second argument
+     * from a template, as in setupHeader([...], false), is accepted and ignored.
+     *
+     * @param array<string>|string $assets
+     */
+    public static function setupHeader(array|string $assets = []): string
+    {
+        return Header::setupHeader($assets, false);
+    }
+
     public function getFunctions(): array
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         return [
             new TwigFunction(
                 'setupHeader',
-                Header::setupHeader(...)
+                self::setupHeader(...)
             ),
 
             new TwigFunction(
@@ -110,6 +147,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
                 'selectList',
                 function ($name, $list, $value, $title, $opts = []) {
                     $empty_name = array_key_exists('empty_name', $opts) ? $opts['empty_name'] : '';
+                    $empty_name = is_string($empty_name) ? $empty_name : '';
                     $class = array_key_exists('class', $opts) ? $opts['class'] : '';
                     $onchange = array_key_exists('onchange', $opts) ? $opts['onchange'] : '';
                     $tag_id = array_key_exists('tag_id', $opts) ? $opts['tag_id'] : '';
@@ -181,12 +219,12 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
                     if (empty($subject)) {
                         $subject = 'default';
                     }
-                    return sprintf('<input type="hidden" name="%s" value="%s">', $fieldName, attr(CsrfUtils::collectCsrfToken($subject, $session->getSymfonySession())));
+                    return sprintf('<input type="hidden" name="%s" value="%s">', $fieldName, CsrfUtils::collectCsrfToken($session, is_string($subject) ? $subject : 'default'));
                 }
             ),
             new TwigFunction(
                 'csrfTokenRaw',
-                CsrfUtils::collectCsrfToken(...)
+                fn(string $subject = 'default'): string => CsrfUtils::collectCsrfToken($session, $subject)
             ),
             new TwigFunction(
                 'jqueryDateTimePicker',
@@ -195,7 +233,8 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
                     // In the event we need to pass the this objecto to the datetimepicker, we cannot use quotations because `this` would not be a string
                     $selector = ($domSelector == "this") ? $domSelector : "\"$domSelector\"";
                     echo "$($selector).datetimepicker({";
-                    require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php');
+                    $srcDir = $this->getKernel()?->getSrcDir() ?? $this->globals->getString('srcdir');
+                    require($srcDir . '/js/xl/jquery-datetimepicker-2-5-4.js.php');
                     echo "})";
                     return ob_get_clean();
                 }
@@ -204,7 +243,8 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
                 'DateToYYYYMMDD_js',
                 function () {
                     ob_start();
-                    require $GLOBALS['srcdir'] . "/formatting_DateToYYYYMMDD_js.js.php";
+                    $srcDir = $this->getKernel()?->getSrcDir() ?? $this->globals->getString('srcdir');
+                    require $srcDir . "/formatting_DateToYYYYMMDD_js.js.php";
                     return ob_get_clean();
                 }
             ),
@@ -234,7 +274,8 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
                 'oemHelpIcon',
                 function () {
                     // this setups a variable called $help_icon... strange
-                    require $GLOBALS['srcdir'] . "/display_help_icon_inc.php";
+                    $srcDir = $this->getKernel()?->getSrcDir() ?? $this->globals->getString('srcdir');
+                    require $srcDir . "/display_help_icon_inc.php";
                     return $help_icon ?? '';
                 }
             ),
@@ -272,6 +313,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             new TwigFilter('js_escape', js_escape(...)),
             new TwigFilter('attr_js', attr_js(...)),
             new TwigFilter('attr_url', attr_url(...)),
+            new TwigFilter('safe_href', safe_href(...)),
             new TwigFilter('js_url', js_url(...)),
             new TwigFilter('javascriptStringRemove', javascriptStringRemove(...)),
             new TwigFilter('xl', xl(...)),
@@ -282,7 +324,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             new TwigFilter('shortDate', oeFormatShortDate(...)),
             new TwigFilter(
                 'oeFormatDateTime',
-                fn($string, $formatTime = "global", $seconds = false) => oeFormatDateTime($string, $formatTime, $seconds)
+                fn($string, $formatTime = "global", bool $seconds = false): string => DateFormatterUtils::oeFormatDateTime($string, $formatTime, $seconds)
             ),
             new TwigFilter('xlLayoutLabel', xl_layout_label(...)),
             new TwigFilter('xlListLabel', xl_list_label(...)),
@@ -292,7 +334,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             // to pass our date filters through this dateToTime function.  Hopefully we can figure this out later.
             new TwigFilter(
                 'dateToTime',
-                fn($str): int|false => strtotime((string) $str)
+                fn($str): int|false => strtotime(is_string($str) ? $str : '')
             ),
             new TwigFilter(
                 'addCacheParam',

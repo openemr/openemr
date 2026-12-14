@@ -4,7 +4,7 @@
  * Functions to globally validate and prepare data for sql database insertion.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2010-2018 Brady Miller <brady.g.miller@gmail.com>
@@ -13,14 +13,41 @@
  */
 
 require_once("../../globals.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Core\OEGlobalsBag;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+// The dashboard needs patients/demo, and lists only active repeating LBF layouts.
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/demo: LBF fragment');
 }
 
-$lbf_form_id = $_GET['formname'];
+$lbf_form_id = CurrentRequest::get()->query->getString('formname');
+$layout = QueryUtils::querySingleRow(
+    "SELECT grp_aco_spec FROM layout_group_properties
+        WHERE grp_form_id = ?
+            AND grp_form_id LIKE 'LBF%'
+            AND grp_group_id = ''
+            AND grp_repeats > 0
+            AND grp_activity = 1",
+    [$lbf_form_id]
+);
+if (!is_array($layout)) {
+    AccessDeniedHelper::deny('LBF fragment requested for a layout the dashboard does not list');
+}
+// The layout's own permission, as the dashboard applies it to the card.
+$layoutAcoSpec = $layout['grp_aco_spec'] ?? '';
+if (is_string($layoutAcoSpec) && $layoutAcoSpec !== '' && !AclMain::aclCheckAcoSpec($layoutAcoSpec)) {
+    AccessDeniedHelper::deny('ACL check failed for the layout permission: LBF fragment');
+}
 ?>
 <div id='<?php echo attr($lbf_form_id); ?>' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'>
     <br />
@@ -51,7 +78,7 @@ $lbf_form_id = $_GET['formname'];
         <br />
         <br />
         <?php
-        include_once($GLOBALS['incdir'] . "/forms/LBF/report.php");
+        include_once(OEGlobalsBag::getInstance()->getKernel()->getIncludeRoot() . "/forms/LBF/report.php");
         lbf_report('', '', 2, $result['form_id'], $lbf_form_id);
         ?>
         <span class='text'>

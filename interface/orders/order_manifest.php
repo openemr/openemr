@@ -15,25 +15,28 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/patient.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
 if (!$thisauth) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Order Summary")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Order Summary", xl("Order Summary"));
 }
 
 function generate_order_summary($orderid): void
 {
 
   // If requested, save checkbox selections as to which procedures are not sendable.
-    if ($_POST['bn_save']) {
+    if (($_POST['bn_save'] ?? '') !== '') {
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
+            AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: Order Summary save", xl("Order Summary"));
+        }
         sqlStatement(
             "UPDATE procedure_order_code " .
             "SET do_not_send = 0 WHERE " .
@@ -161,6 +164,7 @@ function generate_order_summary($orderid): void
 </style>
 
 <form method='post' action='order_manifest.php?orderid=<?php echo attr_url($orderid); ?>'>
+<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>" />
 
 <div class='ordsum table-responsive'>
     <table class='table table-active'>

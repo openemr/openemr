@@ -21,17 +21,15 @@ namespace OpenEMR\Common\Forms;
  *
  */
 
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\BmiCategory;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Utils\MeasurementUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
+use OpenEMR\Core\OEGlobalsBag;
 
 class FormVitals extends ORDataObject
 {
     /**
-     *
      * @access public
      */
     const TABLE_NAME = "form_vitals";
@@ -44,7 +42,6 @@ class FormVitals extends ORDataObject
     const MEASUREMENT_PERSIST_IN_METRIC = 2;
     const MEASUREMENT_PERSIST_IN_USA = 1;
     /**
-     *
      * static
      */
     public $id;
@@ -102,7 +99,7 @@ class FormVitals extends ORDataObject
 
         $this->_table = self::TABLE_NAME;
         $this->activity = 1;
-        $this->pid = $GLOBALS['pid'];
+        $this->pid = OEGlobalsBag::getInstance()->get('pid');
         if (!empty($id)) {
             $this->populate();
         }
@@ -113,7 +110,7 @@ class FormVitals extends ORDataObject
         //$this->temp_methods = parent::_load_enum("temp_locations",false);
     }
 
-    public function toString($html = false)
+    public function toString($html = false): string
     {
         $string = "\n" . "ID: " . $this->id . "\n";
         return $html ? nl2br($string) : $string;
@@ -218,7 +215,7 @@ class FormVitals extends ORDataObject
         return $this->weight;
     }
 
-    public function get_weight_metric()
+    public function get_weight_metric(): string
     {
         return MeasurementUtils::lbToKg($this->get_weight());
     }
@@ -231,7 +228,7 @@ class FormVitals extends ORDataObject
     public function display_weight($pounds)
     {
         if ($pounds != 0) {
-            if ($GLOBALS['us_weight_format'] == 2) {
+            if (OEGlobalsBag::getInstance()->get('us_weight_format') == 2) {
                 $pounds_int = floor($pounds);
                 return $pounds_int . " " . xl('lb') . " " . round(($pounds - $pounds_int) * 16) . " " . xl('oz');
             }
@@ -243,7 +240,7 @@ class FormVitals extends ORDataObject
     {
         return $this->height;
     }
-    public function get_height_metric()
+    public function get_height_metric(): string
     {
         return MeasurementUtils::inchesToCm($this->get_height());
     }
@@ -257,7 +254,7 @@ class FormVitals extends ORDataObject
     {
         return $this->temperature;
     }
-    public function get_temperature_metric()
+    public function get_temperature_metric(): string
     {
         return MeasurementUtils::fhToCelsius($this->get_temperature());
     }
@@ -304,7 +301,7 @@ class FormVitals extends ORDataObject
     }
     public function set_note($n)
     {
-        if (!empty($n)) {
+        if (is_string($n)) {
             $this->note = $n;
         }
     }
@@ -340,7 +337,7 @@ class FormVitals extends ORDataObject
     {
         return $this->waist_circ;
     }
-    public function get_waist_circ_metric()
+    public function get_waist_circ_metric(): string
     {
         return MeasurementUtils::inchesToCm($this->get_waist_circ());
     }
@@ -354,7 +351,7 @@ class FormVitals extends ORDataObject
     {
         return $this->head_circ;
     }
-    public function get_head_circ_metric()
+    public function get_head_circ_metric(): string
     {
         return MeasurementUtils::inchesToCm($this->get_head_circ());
     }
@@ -441,7 +438,7 @@ class FormVitals extends ORDataObject
         }
     }
 
-    public function get_uuid_string()
+    public function get_uuid_string(): string
     {
         if (empty($this->uuid)) {
             return "";
@@ -468,17 +465,61 @@ class FormVitals extends ORDataObject
         }
     }
 
-    public function persist()
+    /**
+     * Validates all numeric vital properties against VitalsFieldRanges.
+     *
+     * @return array{errors: list<string>, warnings: list<string>}
+     */
+    public function validate(): array
+    {
+        $errors = [];
+        $warnings = [];
+
+        foreach (VitalsFieldRanges::getRanges() as $fieldName => $field) {
+            $value = $this->$fieldName;
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $label = $field['label'];
+
+            if (!is_numeric($value)) {
+                $errors[] = sprintf(xl('Field "%1$s" has a non-numeric value.'), $label);
+                continue;
+            }
+
+            $numericValue = (float) $value;
+
+            if ($numericValue < 0) {
+                $errors[] = sprintf(xl('Field "%1$s" cannot be negative.'), $label);
+                continue;
+            }
+
+            if ($numericValue < $field['min'] || $numericValue > $field['max']) {
+                $errors[] = sprintf(xl('Field "%1$s" is outside acceptable range (%2$s–%3$s).'), $label, $field['min'], $field['max']);
+                continue;
+            }
+
+            if ($numericValue < $field['warningMin'] || $numericValue > $field['warningMax']) {
+                $warnings[] = sprintf(xl('Field "%1$s" is outside typical clinical range (%2$s–%3$s).'), $label, $field['warningMin'], $field['warningMax']);
+            }
+        }
+
+        return ['errors' => $errors, 'warnings' => $warnings];
+    }
+
+    public function persist(): mixed
     {
         if (empty($this->uuid)) {
             $this->uuid = (new UuidRegistry(['table_name' => self::TABLE_NAME]))->createUuid();
         }
-        parent::persist();
+        $ret = parent::persist();
 
         foreach ($this->_vitals_details as $item) {
             $item->set_form_id($this->get_id());
             $item->persist();
         }
+        return $ret;
     }
 
     public function populate_array($results)
@@ -496,6 +537,7 @@ class FormVitals extends ORDataObject
                     }
                 }
             }
+            $this->recordLoadedFields($results);
         }
         $encounter = $results['eid'] ?? $results['encounter'] ?? null;
         $this->set_encounter($encounter);

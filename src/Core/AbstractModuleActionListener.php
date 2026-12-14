@@ -22,7 +22,7 @@
  * Do not declare a namespace in class extending this abstract class.
  * If you want Laminas manager to set namespace, set it in getModuleNamespace
  * otherwise use below at top of class to register namespace.
- * $classLoader = new \OpenEMR\Core\ModulesClassLoader($GLOBALS['fileroot']);
+ * $classLoader = new \OpenEMR\Core\ModulesClassLoader(OEGlobalsBag::getInstance()->getProjectDir());
  * $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\PortalPlugins\\", __DIR__ . DIRECTORY_SEPARATOR . 'src');
  * */
 
@@ -39,8 +39,6 @@ abstract class AbstractModuleActionListener
     private $_query;
     private $_post;
     private $_server;
-    private $_cookies;
-    private $_session;
 
     public function __construct()
     {
@@ -48,8 +46,6 @@ abstract class AbstractModuleActionListener
         $this->_query = &$_GET;
         $this->_post = &$_POST;
         $this->_server = &$_SERVER;
-        $this->_cookies = &$_COOKIE;
-        $this->_session = &$_SESSION;
     }
 
     /**
@@ -73,7 +69,7 @@ abstract class AbstractModuleActionListener
      * Required method to return this class object,
      * so it is instantiated in Laminas Manager.
      *
-     * @return
+     * @return mixed
      */
     abstract protected static function initListenerSelf();
 
@@ -144,7 +140,7 @@ abstract class AbstractModuleActionListener
      * @param string $col
      * @return array
      */
-    function getModuleRegistry($modId, $col = '*'): array
+    public function getModuleRegistry($modId, $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ?";

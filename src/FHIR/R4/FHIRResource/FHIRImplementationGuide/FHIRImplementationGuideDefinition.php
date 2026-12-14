@@ -85,7 +85,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * A page / section in the implementation guide. The root page is the implementation guide home page.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuidePage
      */
-    public $page = null;
+    public $page;
 
     /**
      * Defines how IG is built by tools.
@@ -308,15 +308,13 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuideDefinition xmlns="http://hl7.org/fhir"></ImplementationGuideDefinition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuideDefinition xmlns="http://hl7.org/fhir"></ImplementationGuideDefinition>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->grouping)) {
             foreach ($this->grouping as $grouping) {

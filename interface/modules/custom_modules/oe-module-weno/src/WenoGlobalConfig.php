@@ -4,7 +4,7 @@
  * Contains all of the Weno global settings and configuration
  *
  * @package   openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Kofi Appiah <kkappiah@medsov.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2023 Omega Systems Group <https://omegasystemsgroup.com/>
@@ -14,7 +14,6 @@
 
 namespace OpenEMR\Modules\WenoModule;
 
-use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Services\Globals\GlobalSetting;
 
 class WenoGlobalConfig
@@ -31,16 +30,6 @@ class WenoGlobalConfig
     const WENO_PROVIDER_UID = 'weno_provider_uid';
 
     const GLOBAL_SECTION_NAME = 'Weno';
-
-    /**
-     * @var CryptoGen
-     */
-    private $cryptoGen;
-
-    public function __construct()
-    {
-        $this->cryptoGen = new CryptoGen();
-    }
 
     /**
      * @return array[]

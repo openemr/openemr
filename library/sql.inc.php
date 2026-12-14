@@ -7,7 +7,7 @@
  * to interact with SQL.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Kevin Yeh <kevin.y@integralemr.com>
@@ -17,32 +17,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/sqlconf.php");
-
+use OpenEMR\BC\{
+    DatabaseConnectionFactory,
+    DatabaseConnectionOptions,
+    ServiceContainer,
+};
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+use OpenEMR\Common\System\MissingSiteException;
 
-/**
- * Variables set by sqlconf.php or SqlConfigEvent
- *
- * @var string $host
- * @var string $port
- * @var string $login
- * @var string $pass
- * @var string $dbase
- * @var bool $disable_utf8_flag
- * @var string $secure_host
- * @var string $secure_port
- * @var string $secure_login
- * @var string $secure_pass
- * @var string $secure_dbase
- */
-
-require_once(__DIR__ . "/../vendor/adodb/adodb-php/adodb.inc.php");
-require_once(__DIR__ . "/../vendor/adodb/adodb-php/drivers/adodb-mysqli.inc.php");
-require_once(__DIR__ . "/ADODB_mysqli_log.php");
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (!defined('ADODB_FETCH_ASSOC')) {
     define('ADODB_FETCH_ASSOC', 2);
@@ -55,79 +40,30 @@ $ADODB_LASTDB = 'mysqli_log';
 // Skip database connection during static analysis
 // The OPENEMR_STATIC_ANALYSIS constant can be defined in static analysis tool bootstrap files
 if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
-    $database = NewADOConnection("mysqli_log"); // Use the subclassed driver which logs execute events
-// Below optionFlags flag is telling the mysql connection to ensure local_infile setting,
-// which is needed to import data in the Administration->Other->External Data Loads feature.
-// (Note the MYSQLI_READ_DEFAULT_GROUP is just to keep the current setting hard-coded in adodb)
-    $database->setConnectionParameter(MYSQLI_READ_DEFAULT_GROUP, 0);
-    $database->setConnectionParameter(MYSQLI_OPT_LOCAL_INFILE, 1);
-// Set mysql to use ssl, if applicable.
-// Can support basic encryption by including just the mysql-ca pem (this is mandatory for ssl)
-// Can also support client based certificate if also include mysql-cert and mysql-key (this is optional for ssl)
-    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-ca")) {
-        if (defined('MYSQLI_CLIENT_SSL')) {
-            if (
-                file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-key") &&
-                file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-cert")
-            ) {
-                // with client side certificate/key
-                $database->ssl_key = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-key";
-                $database->ssl_cert = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-cert";
-                $database->ssl_ca = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-ca";
-            } else {
-                // without client side certificate/key
-                $database->ssl_ca = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-ca";
-            }
-            $database->clientFlags = MYSQLI_CLIENT_SSL;
-        }
+    // Note: too early to use OEGlobalsBag reliably here.
+    $siteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+    if (!is_string($siteDir) || $siteDir === '') {
+        throw new MissingSiteException();
     }
-    $database->port = $port;
-    if ((!empty($GLOBALS["enable_database_connection_pooling"]) || !empty($session->get("enable_database_connection_pooling"))) && empty($GLOBALS['connection_pooling_off'])) {
-        $database->PConnect($host, $login, $pass, $dbase);
-    } else {
-        $database->connect($host, $login, $pass, $dbase);
-    }
+    $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
+    $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
+    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
     $GLOBALS['adodb']['db'] = $database;
     $GLOBALS['dbh'] = $database->_connectionID;
 
 // This makes the login screen informative when no connection can be made
     if (!$GLOBALS['dbh']) {
-        if ($host === "localhost") {
+        if ($connectionOptions->host === null || $connectionOptions->host === "localhost") {
             echo "Check that mysqld is running.<p>";
         } else {
-            echo "Check that you can ping the server " . text($host) . ".<p>";
+            echo "Check that you can ping the server " . text($connectionOptions->host) . ".<p>";
         }
-        HelpfulDie("Could not connect to server!", getSqlLastError());
-    }
-
-// Modified 5/2009 by BM for UTF-8 project ---------
-    if (!$disable_utf8_flag) {
-        if (!empty($sqlconf["db_encoding"]) && ($sqlconf["db_encoding"] == "utf8mb4")) {
-            $success_flag = $database->ExecuteNoLog("SET NAMES 'utf8mb4'");
-            if (!$success_flag) {
-                error_log("PHP custom error: from openemr library/sql.inc.php  - Unable to set up UTF8MB4 encoding with mysql database: " . errorLogEscape(getSqlLastError()), 0);
-            }
-        } else {
-            $success_flag = $database->ExecuteNoLog("SET NAMES 'utf8'");
-            if (!$success_flag) {
-                error_log("PHP custom error: from openemr library/sql.inc.php  - Unable to set up UTF8 encoding with mysql database: " . errorLogEscape(getSqlLastError()), 0);
-            }
-        }
-    }
-
-// Turn off STRICT SQL
-    $sql_strict_set_success = $database->ExecuteNoLog("SET sql_mode = ''");
-    if (!$sql_strict_set_success) {
-        error_log("Unable to set strict sql setting: " . errorLogEscape(getSqlLastError()), 0);
+        HelpfulDie("Could not connect to server!", QueryUtils::getLastError());
     }
 
 // set up associations in adodb calls (not sure why above define
 //  command does not work)
     $GLOBALS['adodb']['db']->SetFetchMode(ADODB_FETCH_ASSOC);
-
-    if (!empty($GLOBALS['debug_ssl_mysql_connection'])) {
-        error_log("CHECK SSL CIPHER IN MAIN ADODB: " . errorLogEscape(print_r($GLOBALS['adodb']['db']->ExecuteNoLog("SHOW STATUS LIKE 'Ssl_cipher';")->fields, true)));
-    }
 } // End of OPENEMR_STATIC_ANALYSIS guard
 
 
@@ -144,24 +80,16 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
 *
 * @param  string  $statement  query
 * @param  array   $binds      binded variables array (optional)
-* @return recordset
+* @return ADORecordSet
 */
 function sqlStatement($statement, $binds = false)
 {
-    // Below line is to avoid a nasty bug in windows.
-    if (empty($binds)) {
-        $binds = false;
+    try {
+        return QueryUtils::sqlStatementThrowException($statement, $binds, noLog: false);
+    } catch (SqlQueryException $e) {
+        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
+        HelpfulDie("query failed: $statement", $e->sqlError);
     }
-
-    // Use adodb Execute with binding and return a recordset.
-    //   Note that the auditSQLEvent function is embedded
-    //    in the Execute command.
-    $recordset = $GLOBALS['adodb']['db']->Execute($statement, $binds);
-    if ($recordset === false) {
-        HelpfulDie("query failed: $statement", getSqlLastError());
-    }
-
-    return $recordset;
 }
 
 /**
@@ -177,7 +105,8 @@ function sqlStatement($statement, $binds = false)
  *
  * @param  string  $statement  query
  * @param  array   $binds      binded variables array (optional)
- * @return recordset
+ * @throws SqlQueryException Thrown if there is an error in the database executing the statement
+ * @return ADORecordSet
  */
 function sqlStatementThrowException($statement, $binds = false)
 {
@@ -209,21 +138,20 @@ function sqlGetLastInsertId()
 *
 * @param  string  $statement  query
 * @param  array   $binds      binded variables array (optional)
-* @return recordset
+* @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
+* @return ADORecordSet
 */
 function sqlStatementNoLog($statement, $binds = false, $throw_exception_on_error = false)
 {
-    if ($throw_exception_on_error) {
+    try {
         return QueryUtils::sqlStatementThrowException($statement, $binds, noLog: true);
+    } catch (SqlQueryException $e) {
+        if ($throw_exception_on_error) {
+            throw $e;
+        }
+        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
+        HelpfulDie("query failed: $statement", $e->sqlError);
     }
-
-    // Use adodb ExecuteNoLog with binding and return a recordset.
-    $recordset = $GLOBALS['adodb']['db']->ExecuteNoLog($statement, $binds);
-    if ($recordset === false) {
-        HelpfulDie("query failed: $statement", getSqlLastError());
-    }
-
-    return $recordset;
 }
 
 /**
@@ -233,7 +161,7 @@ function sqlStatementNoLog($statement, $binds = false, $throw_exception_on_error
 *
 * @param  string  $statement  query
 * @param  array   $binds      binded variables array (optional)
-* @return recordset/resource
+* @return ADORecordSet
 */
 function sqlStatementCdrEngine($statement, $binds = false)
 {
@@ -255,7 +183,7 @@ function sqlStatementCdrEngine($statement, $binds = false)
 * Function that will allow use of the adodb binding
 * feature to prevent sql-injection.
 * It will act upon the object returned from the
-* sqlStatement() function (and sqlQ() function).
+* sqlStatement() function.
 *
 * @param ADORecordSet|false $r
 * @return array|false
@@ -273,8 +201,8 @@ function sqlFetchArray($r)
  *
  * @param string $sql
  * @param string[] $bindvars
- * @param boolean $forceArray
- * @param boolean $first2Cols
+ * @param bool $forceArray
+ * @param bool $first2Cols
  * @return array
  */
 function sqlGetAssoc($sql, $bindvars = false, $forceArray = false, $first2Cols = false)
@@ -297,14 +225,15 @@ function sqlGetAssoc($sql, $bindvars = false, $forceArray = false, $first2Cols =
 *
 * @param  string   $statement  query
 * @param  array    $binds      binded variables array (optional)
-* @return integer  Last id generated from the sql insert command
+* @return int Last id generated from the sql insert command
 */
 function sqlInsert($statement, $binds = false)
 {
     try {
         return QueryUtils::sqlInsert($statement, $binds);
-    } catch (SqlQueryException) {
-        HelpfulDie("insert failed: $statement", getSqlLastError());
+    } catch (SqlQueryException $e) {
+        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
+        HelpfulDie("insert failed: $statement", $e->sqlError);
     }
 }
 
@@ -317,31 +246,16 @@ function sqlInsert($statement, $binds = false)
 *
 * @param  string  $statement  query
 * @param  array   $binds      binded variables array (optional)
-* @return array
+* @return array|false
 */
 function sqlQuery($statement, $binds = false)
 {
-    // Below line is to avoid a nasty bug in windows.
-    if (empty($binds)) {
-        $binds = false;
+    try {
+        return QueryUtils::querySingleRow($statement, $binds ?: []);
+    } catch (SqlQueryException $e) {
+        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
+        HelpfulDie("query failed: $statement", $e->sqlError);
     }
-
-    $recordset = $GLOBALS['adodb']['db']->Execute($statement, $binds);
-
-    if ($recordset === false) {
-        HelpfulDie("query failed: $statement", getSqlLastError());
-    }
-
-    if ($recordset->EOF) {
-        return false;
-    }
-
-    $rez = $recordset->FetchRow();
-    if ($rez == false) {
-        return false;
-    }
-
-    return $rez;
 }
 
 /**
@@ -354,81 +268,27 @@ function sqlQuery($statement, $binds = false)
 * audit engine. This function should only be used
 * in very special situations.
 *
-* Note: If you do an INSERT or UPDATE statement you will get an empty string ("") as a response
+* Note: This function is not suitable for INSERT or UPDATE statements;
+* use sqlStatementNoLog() instead.
 *
 * @param  string  $statement  query
 * @param  array   $binds      binded variables array (optional)
-* @return array|false|""
+* @param  bool    $throw_exception_on_error  if true throws SqlQueryException instead of calling HelpfulDie
+* @return array|false
 */
 function sqlQueryNoLog($statement, $binds = false, $throw_exception_on_error = false)
 {
-    // Below line is to avoid a nasty bug in windows.
-    if (empty($binds)) {
-        $binds = false;
-    }
-
-    $recordset = $GLOBALS['adodb']['db']->ExecuteNoLog($statement, $binds);
-
-    if ($recordset === false) {
+    try {
+        return QueryUtils::querySingleRow($statement, $binds ?: [], log: false);
+    } catch (SqlQueryException $e) {
         if ($throw_exception_on_error) {
-            throw new SqlQueryException($statement, "Failed to execute statement. Error: " . getSqlLastError() . " Statement: " . $statement);
-        } else {
-            HelpfulDie("query failed: $statement", getSqlLastError());
+            throw $e;
         }
+        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
+        HelpfulDie("query failed: $statement", $e->sqlError);
     }
-
-    if ($recordset->EOF) {
-        return false;
-    }
-
-    $rez = $recordset->FetchRow();
-    if ($rez == false) {
-        return false;
-    }
-
-    return $rez;
 }
 
-/**
-* Specialized sql query in OpenEMR that ignores sql errors, bypasses the
-* auditing engine and only returns the first row of query results as an
-* associative array.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. It is equivalent to the
-* sqlQuery() function, EXCEPT it skips the
-* audit engine and ignores errors. This function should only be used
-* in very special situations.
-*
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return array
-*/
-function sqlQueryNoLogIgnoreError($statement, $binds = false)
-{
-    // Below line is to avoid a nasty bug in windows.
-    if (empty($binds)) {
-        $binds = false;
-    }
-
-    $recordset = $GLOBALS['adodb']['db']->ExecuteNoLog($statement, $binds);
-
-    if ($recordset === false) {
-        // ignore the error and return FALSE
-        return false;
-    }
-
-    if ($recordset->EOF) {
-        return false;
-    }
-
-    $rez = $recordset->FetchRow();
-    if ($rez == false) {
-        return false;
-    }
-
-    return $rez;
-}
 
 /**
 * sqlQuery() function wrapper for CDR engine in OpenEMR.
@@ -437,7 +297,7 @@ function sqlQueryNoLogIgnoreError($statement, $binds = false)
 *
 * @param  string  $statement  query
 * @param  array   $binds      binded variables array (optional)
-* @return array
+* @return array|false
 */
 function sqlQueryCdrEngine($statement, $binds = false)
 {
@@ -459,42 +319,16 @@ function sqlQueryCdrEngine($statement, $binds = false)
 * This function should only be used in very special situations.
 *
 * @param  string  $statement  query
+* @param  array   $binds      binded variables array (optional)
 */
 function sqlInsertClean_audit($statement, $binds = false): void
 {
-    // Below line is to avoid a nasty bug in windows.
-    if (empty($binds)) {
-        $binds = false;
+    try {
+        QueryUtils::sqlStatementThrowException($statement, $binds, noLog: true);
+    } catch (SqlQueryException $e) {
+        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
+        HelpfulDie("insert failed: $statement", $e->sqlError);
     }
-
-    $ret = $GLOBALS['adodb']['db']->ExecuteNoLog($statement, $binds);
-    if ($ret === false) {
-        HelpfulDie("insert failed: $statement", getSqlLastError());
-    }
-}
-
-/**
-* Function that will safely return the last error,
-* and accounts for the audit engine.
-*
-* @param   string  $mode either adodb(default) or native_mysql
-* @return  string        last mysql error
-*/
-function getSqlLastError()
-{
-    return !empty($GLOBALS['last_mysql_error']) ? $GLOBALS['last_mysql_error'] : $GLOBALS['adodb']['db']->ErrorMsg();
-}
-
-/**
- * Function that will safely return the last error no,
- * and accounts for the audit engine.
- *
- * @param   string  $mode either adodb(default) or native_mysql
- * @return  string        last mysql error no
- */
-function getSqlLastErrorNo()
-{
-    return !empty($GLOBALS['last_mysql_error_no']) ? $GLOBALS['last_mysql_error_no'] : $GLOBALS['adodb']['db']->ErrorNo();
 }
 
 /**
@@ -506,21 +340,14 @@ function getSqlLastErrorNo()
 */
 function sqlListFields($table)
 {
-    $sql = "SHOW COLUMNS FROM " . add_escape_custom($table);
-    $resource = sqlStatementNoLog($sql);
-    $field_list = [];
-    while ($row = sqlFetchArray($resource)) {
-        $field_list[] = $row['Field'];
-    }
-
-    return $field_list;
+    return QueryUtils::listTableFields($table);
 }
 
 /**
 * Returns the number of sql rows
 *
-* @param recordset $r
-* @return integer Number of rows
+* @param ADORecordSet $r
+* @return int Number of rows
 */
 function sqlNumRows($r)
 {
@@ -535,39 +362,30 @@ function sqlNumRows($r)
 */
 function HelpfulDie($statement, $sqlerr = ''): never
 {
-
     echo "<h2><font color='red'>" . xlt('Query Error') . "</font></h2>";
-
     if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
         echo "<p><font color='red'>ERROR:</font> " . text($statement) . "</p>";
     }
-
     $logMsg = "SQL Error with statement:" . $statement;
-
     if ($sqlerr) {
-        if (!$GLOBALS['sql_string_no_show_screen'] ?? '') {
-             echo "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
+        if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
+            echo "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
         }
-
         $logMsg .= "--" . $sqlerr;
     }//if error
-
     $backtrace = debug_backtrace();
-
-    if (!$GLOBALS['sql_string_no_show_screen'] ?? '') {
+    if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
         for ($level = 1; $level < count($backtrace); $level++) {
             $info = $backtrace[$level];
             echo "<br />" . text($info["file"] . " at " . $info["line"] . ":" . $info["function"]);
             if ($level > 1) {
-                echo "(" . text(implode(",", $info["args"])) . ")";
+                $args = array_map(get_debug_type(...), $info["args"]);
+                echo "(" . text(implode(", ", $args)) . ")";
             }
         }
     }
-
     $logMsg .= "==>" . $backtrace[1]["file"] . " at " . $backtrace[1]["line"] . ":" . $backtrace[1]["function"];
-
     error_log(errorLogEscape($logMsg));
-
     exit(1);
 }
 
@@ -576,56 +394,11 @@ function HelpfulDie($statement, $sqlerr = ''): never
 * Increments the number in the sequences table.
 * One example of use is the counter for form_id in the forms table.
 *
-* @return integer
+* @return int
 */
-function generate_id()
+function generate_id(): int
 {
     return QueryUtils::generateId();
-}
-
-/**
-* Deprecated function. Standard sql query in OpenEMR.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. Will continue to
-* be compatible with previous function calls that do
-* not use binding.
-* It will return a recordset object.
-* The sqlFetchArray() function should be used to
-* utilize the return object.
-*
-* @deprecated
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return recordset
-*/
-function sqlQ($statement, $binds = false)
-{
-    // Below line is to avoid a nasty bug in windows.
-    if (empty($binds)) {
-        $binds = false;
-    }
-
-    $recordset = $GLOBALS['adodb']['db']->Execute($statement, $binds) or
-    HelpfulDie("query failed: $statement", getSqlLastError());
-    return $recordset;
-}
-
-
-/**
-* Sql close connection function (deprecated)
-*
-* No longer needed since PHP does this automatically.
-*
-* @deprecated
-* @return boolean
-*/
-function sqlClose()
-{
-  //----------Close our mysql connection
-    $closed = $GLOBALS['adodb']['db']->close or
-    HelpfulDie("could not disconnect from mysql server link", getSqlLastError());
-    return $closed;
 }
 
 /**
@@ -634,7 +407,7 @@ function sqlClose()
 * Do not use.
 *
 * @deprecated
-* @return connection
+* @return ADODB_mysqli_log
 */
 function get_db()
 {
@@ -670,100 +443,25 @@ function sqlRollbackTrans(): void
 }
 
 /**
- * For the 3 functions below:
- *
- * To support an optional higher level of security, queries that access password
- * related information use these functions instead of the standard functions
- * provided by sql.inc.php.
- *
- * By default, the privQuery and privStatement calls pass-through to
- * the existing ADODB instance initialized by sql.inc.php.
- *
- * If an additional configuration file is created (secure_sqlconf.php) and saved
- * in the sites/<sitename> directory (e.g. sites/default).  The MySQL login
- * information defined in that file as $secure_* will be used to create an ADODB
- * instance specifically for querying privileged information.
- *
- * By configuring a server in this way, the default MySQL user can be denied access
- * to sensitive tables (currently only "users_secure" would qualify).  Thus
- * the likelihood of unintended modification can be reduced (e.g. through SQL Injection).
- *
- * Details on how to set this up are included in Documentation/privileged_db/priv_db_HOWTO
- *
- * The trade off for this additional security is extra complexity in configuration and
- * maintenance of the database, hence it is not enabled at install time and must be
- * done manually.
- *
+ * @deprecated Use the standard DB connections instead.
+ * @return ADODB_mysqli_log
  */
 function getPrivDB()
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
-    if (!isset($GLOBALS['PRIV_DB'])) {
-        $secure_config = $GLOBALS['OE_SITE_DIR'] . "/secure_sqlconf.php";
-        if (file_exists($secure_config)) {
-            require_once($secure_config);
-            /**
-             * Variables set by secure_sqlconf.php
-             *
-             * @var string $secure_host
-             * @var string $secure_port
-             * @var string $secure_login
-             * @var string $secure_pass
-             * @var string $secure_dbase
-             */
-            $GLOBALS['PRIV_DB'] = NewADOConnection("mysqli_log"); // Use the subclassed driver which logs execute events
-            // Below optionFlags flag is telling the mysql connection to ensure local_infile setting,
-            // which is needed to import data in the Administration->Other->External Data Loads feature.
-            // (Note the MYSQLI_READ_DEFAULT_GROUP is just to keep the current setting hard-coded in adodb)
-            $GLOBALS['PRIV_DB']->setConnectionParameter(MYSQLI_READ_DEFAULT_GROUP, 0);
-            $GLOBALS['PRIV_DB']->setConnectionParameter(MYSQLI_OPT_LOCAL_INFILE, 1);
-            // Set mysql to use ssl, if applicable.
-            // Can support basic encryption by including just the mysql-ca pem (this is mandatory for ssl)
-            // Can also support client based certificate if also include mysql-cert and mysql-key (this is optional for ssl)
-            if (file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-ca")) {
-                if (defined('MYSQLI_CLIENT_SSL')) {
-                    if (
-                        file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-key") &&
-                        file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-cert")
-                    ) {
-                        // with client side certificate/key
-                        $GLOBALS['PRIV_DB']->ssl_key = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-key";
-                        $GLOBALS['PRIV_DB']->ssl_cert = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-cert";
-                        $GLOBALS['PRIV_DB']->ssl_ca = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-ca";
-                    } else {
-                        // without client side certificate/key
-                        $GLOBALS['PRIV_DB']->ssl_ca = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-ca";
-                    }
-                    $GLOBALS['PRIV_DB']->clientFlags = MYSQLI_CLIENT_SSL;
-                }
-            }
-            // $port variable is from main sqlconf.php (global scope)
-            global $port;
-            $GLOBALS['PRIV_DB']->port = $port;
-            if ((!empty($GLOBALS["enable_database_connection_pooling"]) || !empty($session->get("enable_database_connection_pooling"))) && empty($GLOBALS['connection_pooling_off'])) {
-                $GLOBALS['PRIV_DB']->PConnect($secure_host, $secure_login, $secure_pass, $secure_dbase);
-            } else {
-                $GLOBALS['PRIV_DB']->connect($secure_host, $secure_login, $secure_pass, $secure_dbase);
-            }
-            // set up associations in adodb calls
-            $GLOBALS['PRIV_DB']->SetFetchMode(ADODB_FETCH_ASSOC);
-            // debug hook for ssl stuff
-            if (!empty($GLOBALS['debug_ssl_mysql_connection'])) {
-                error_log("CHECK SSL CIPHER IN PRIV_DB ADODB: " . errorLogEscape(print_r($GLOBALS['PRIV_DB']->ExecuteNoLog("SHOW STATUS LIKE 'Ssl_cipher';")->fields, true)));
-            }
-        } else {
-            $GLOBALS['PRIV_DB'] = $GLOBALS['adodb']['db'];
-        }
+    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/secure_sqlconf.php")) {
+        ServiceContainer::getLogger()
+            ->error('secure_sqlconf.php file detected but is no longer supported.');
     }
-
-    return $GLOBALS['PRIV_DB'];
+    return get_db();
 }
 /**
  * mechanism to use "super user" for SQL queries related to password operations
  *
- * @param type $sql
- * @param type $params
- * @return type
+ * @deprecated Use the standard DB connections instead.
+ *
+ * @param string $sql
+ * @param array|null $params
+ * @return ADORecordSet
  */
 function privStatement($sql, $params = null)
 {
@@ -782,28 +480,21 @@ function privStatement($sql, $params = null)
 
     return $recordset;
 }
+
 /**
- *
  * Wrapper for privStatement that just returns the first row of a query or FALSE
  * if there were no results.
  *
- * @param type $sql
- * @param type $params
- * @return boolean
+ * @deprecated Use the standard DB connections instead.
+ *
+ * @param string $sql
+ * @param array|null $params
+ * @return array|false
  */
 function privQuery($sql, $params = null)
 {
     $recordset = privStatement($sql, $params);
-    if ($recordset->EOF) {
-        return false;
-    }
-
-    $rez = $recordset->FetchRow();
-    if ($rez == false) {
-        return false;
-    }
-
-    return $rez;
+    return QueryUtils::fetchArrayFromResultSet($recordset);
 }
 
 
@@ -812,7 +503,7 @@ function privQuery($sql, $params = null)
 * Increments the number in the edi_sequences table.
 * One example of use is the counter for batches in the 837 claims creation.
 *
-* @return integer
+* @return int
 */
 function edi_generate_id()
 {

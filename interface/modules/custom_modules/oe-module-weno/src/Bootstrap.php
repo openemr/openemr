@@ -4,7 +4,7 @@
  * Contains all of the Weno global settings and configuration
  *
  * @package   openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Kofi Appiah <kkappiah@medsov.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2023 Omega Systems Group <https://omegasystemsgroup.com/>
@@ -14,9 +14,11 @@
 
 namespace OpenEMR\Modules\WenoModule;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
 use OpenEMR\Events\Patient\PatientUpdatedEventAux;
@@ -27,15 +29,13 @@ use OpenEMR\Modules\WenoModule\Services\ModuleService;
 use OpenEMR\Modules\WenoModule\Services\SelectedPatientPharmacy;
 use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Utils\SQLUpgradeService;
-use Symfony\Component\EventDispatcher\EventDispatcher;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 
 class Bootstrap
 {
     const MODULE_MENU_NAME = "Weno";
-
-    private $moduleDirectoryName;
 
     /**
      * The OpenEMR Twig Environment
@@ -49,10 +49,7 @@ class Bootstrap
      */
     private $globalsConfig;
 
-    /**
-     * @var SystemLogger
-     */
-    private $logger;
+    private readonly LoggerInterface $logger;
 
     private readonly string $modulePath;
 
@@ -66,21 +63,25 @@ class Bootstrap
      */
     public mixed $isWenoUser;
     public bool $isAuthorized;
+    public bool $isConfigured = false;
 
     /**
      * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
      */
     public function __construct(
-        private readonly EventDispatcherInterface $eventDispatcher
+        private readonly EventDispatcherInterface $eventDispatcher,
+        ?LoggerInterface $logger = null,
     ) {
-        $this->installPath = $GLOBALS['web_root'] . "/interface/modules/custom_modules/oe-module-weno";
+        $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/custom_modules/oe-module-weno";
         $this->globalsConfig = new WenoGlobalConfig();
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
         $this->modulePath = dirname(__DIR__);
-        $this->logger = new SystemLogger();
+        $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->selectedPatientPharmacy = new SelectedPatientPharmacy();
         $this->isWenoUser = !empty($this->isWenoUser());
-        $this->isAuthorized = AclMain::aclCheckCore('patients', 'rx');
+        // Without a signed-in user (API, portal, background services) the ACL check can only
+        // deny, so skip its queries.
+        $authUser = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUser');
+        $this->isAuthorized = is_string($authUser) && $authUser !== '' && AclMain::aclCheckCore('patients', 'rx');
     }
 
     /**
@@ -91,13 +92,18 @@ class Bootstrap
         $modService = new ModuleService();
         // let Admin configure Weno if module is not configured.
         $this->addGlobalSettings();
-        if (!$modService->isWenoConfigured()) {
+        $this->isConfigured = $modService->isWenoConfigured();
+
+        // Always register demographics pharmacy hooks so the UI can render diagnostics
+        // explaining which gate is failing instead of silently hiding the selector.
+        $this->demographicsSelectorEvents();
+        $this->demographicsDisplaySelectedEvents();
+
+        if (!$this->isConfigured) {
             return;
         }
         $this->registerMenuItems();
         $this->registerDemographicsEvents();
-        $this->demographicsSelectorEvents();
-        $this->demographicsDisplaySelectedEvents();
         $this->patientSaveEvents();
         $this->patientUpdateEvents();
         $modService::setModuleState('oe-module-weno', '1', '0');
@@ -112,7 +118,6 @@ class Bootstrap
     }
 
     /**
-     * @param GlobalsInitializedEvent $event
      * @return void
      */
     public function addGlobalWenoSettings(GlobalsInitializedEvent $event): void
@@ -128,7 +133,7 @@ class Bootstrap
         $service->addUserSpecificTab(self::MODULE_MENU_NAME);
 
         foreach ($settings as $key => $config) {
-            $value = $GLOBALS[$key] ?? $config['default'];
+            $value = OEGlobalsBag::getInstance()->get($key) ?? $config['default'];
             if ($userMode) {
                 $service->appendToSection(
                     self::MODULE_MENU_NAME,
@@ -169,7 +174,6 @@ class Bootstrap
     }
 
     /**
-     * @param pRenderEvent $event
      * @return void
      */
     public function renderWenoSection(pRenderEvent $event): void
@@ -232,7 +236,6 @@ class Bootstrap
     }
 
     /**
-     * @param MenuEvent $event
      * @return MenuEvent
      */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent
@@ -332,11 +335,13 @@ class Bootstrap
      */
     public function renderWenoPharmacySelector(): void
     {
-        if (!$this->isWenoUser) {
-            return;
-        }
+        $wenoDiagnostics = [
+            'configured' => $this->isConfigured,
+            'user' => !empty($this->isWenoUser),
+            'acl' => $this->isAuthorized,
+        ];
 
-        include_once($this->modulePath) . "/templates/pharmacy_list_form.php";
+        include_once $this->modulePath . '/templates/pharmacy_list_form.php';
     }
 
     /**
@@ -353,7 +358,7 @@ class Bootstrap
     public function renderSelectedWenoPharmacies(): void
     {
         echo "<br>";
-        include_once($this->modulePath) . "/templates/pharmacy_list_display.php";
+        include_once $this->modulePath . '/templates/pharmacy_list_display.php';
     }
 
     /**
@@ -365,7 +370,6 @@ class Bootstrap
     }
 
     /**
-     * @param PatientBeforeCreatedAuxEvent $event
      * @return void
      */
     public function persistPatientWenoPharmacies(PatientBeforeCreatedAuxEvent $event): void
@@ -383,7 +387,6 @@ class Bootstrap
     }
 
     /**
-     * @param PatientUpdatedEventAux $event
      * @return void
      */
     public function updatePatientWenoPharmacies(PatientUpdatedEventAux $event): void
@@ -394,8 +397,11 @@ class Bootstrap
 
     public function isWenoUser()
     {
-        if (empty($id)) {
-            $id = $_SESSION['authUserID'] ?? '';
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $id = $session->get('authUserID') ?? '';
+        if ($id === '') {
+            // No signed-in user, so no users row can match.
+            return '';
         }
         // get the Weno User id from the user table (weno_prov_id)
         $provider = sqlQuery("SELECT weno_prov_id FROM users WHERE id = ?", [$id]);
@@ -403,20 +409,20 @@ class Bootstrap
         return $provider['weno_prov_id'] ?? '';
     }
 
-    public function moduleSqlUpgrade($installScript): string
+    public function moduleSqlUpgrade(string $installScript): bool
     {
         try {
-            $fileName = basename((string) $installScript);
-            $dir = dirname((string) $installScript);
+            $fileName = basename($installScript);
+            $dir = dirname($installScript);
             $sqlUpgradeService = new SQLUpgradeService();
             $sqlUpgradeService->setThrowExceptionOnError(true);
             $sqlUpgradeService->setRenderOutputToScreen(false);
             $sqlUpgradeService->upgradeFromSqlFile($fileName, $dir);
             return true;
         } catch (SqlQueryException $exception) {
-            (new SystemLogger())->errorLogCaller(
-                "Error: " . $exception->getMessage(),
-                ['statement' => $exception->getSqlStatement(), 'trace' => $exception->getTraceAsString()]
+            $this->logger->error(
+                'Weno module SQL upgrade failed',
+                ['exception' => $exception, 'statement' => $exception->getSqlStatement()]
             );
             return false;
         }

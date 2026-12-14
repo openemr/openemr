@@ -9,13 +9,13 @@
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
-use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaBuilder;
-use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaAllergy;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaBuilder;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaDiagnosis;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaMedicalIssue;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaMedication;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSurgery;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 
 /**
  * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaListsBuilder
@@ -25,9 +25,9 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSurgery;
 class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
 {
     /**
-     * @return RuleCriteriaType
+     * @return ?RuleCriteriaType
      */
-    function resolveRuleCriteriaType($method, $methodDetail, $value)
+    public function resolveRuleCriteriaType($method, $methodDetail, $value)
     {
         if (strpos((string) $method, "lists")) {
             if ($methodDetail == 'medical_problem') {
@@ -57,9 +57,8 @@ class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
 
     /**
      * @param RuleCriteriaType $ruleCriteriaType
-     * @return RuleCriteria
      */
-    function build($ruleCriteriaType, $value, $methodDetail)
+    public function build($ruleCriteriaType, $value, $methodDetail): ?RuleCriteria
     {
         $exploded = explode("::", (string) $value);
 
@@ -92,7 +91,7 @@ class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
      *
      * @param RuleCriteriaType $criteriaType
      */
-    function newInstance($ruleCriteriaType)
+    public function newInstance($ruleCriteriaType): ?RuleCriteria
     {
         if ($ruleCriteriaType->code == 'issue') {
             return new RuleCriteriaMedicalIssue(xl("Medical Issue"));

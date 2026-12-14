@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_2c_Numerator handles the numerator population calculation for §170.315 (g)(2) Required Test 2c which has
  * the following requirement from MIPS for Required Test 2:
  *
@@ -19,7 +18,7 @@
  * of a patient.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -27,6 +26,7 @@
  */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 
 class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 {
@@ -43,12 +43,12 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
         $this->lastTestActionData = new AmcItemizedActionData();
     }
 
-    public function getTitle()
+    public function getTitle(): string
     {
         return "AMC_315g_2c Numerator";
     }
 
-    public function isValidPatient($date_created, $prevent_portal_access, $beginDate, $endDate)
+    public function isValidPatient($date_created, $prevent_portal_access, $beginDate, $endDate): bool
     {
         if (!empty($date_created)) {
             $creationDate = strtotime((string) $date_created);
@@ -85,10 +85,10 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
      * @param $endDate The report end date
      * @return bool True if the test passes, false, if it does not
      */
-    public function test(AmcPatient $patient, $beginDate, $endDate)
+    public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
-        $fhir_api = $GLOBALS['rest_fhir_api'] ?? '0';
-        $patient_api = $GLOBALS['rest_portal_api'] ?? '0';
+        $fhir_api = OEGlobalsBag::getInstance()->get('rest_fhir_api') ?? '0';
+        $patient_api = OEGlobalsBag::getInstance()->get('rest_portal_api') ?? '0';
 
         // if either the fhir api or the patient api is disabled, then we must fail the measure as no patient
         // fhir api access is available.
@@ -150,18 +150,18 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
     /*
      * This function lets us have language translation as well as interpreting any specific rule item data that is needed.
      */
-    private function parseDetailsToString($details)
+    private function parseDetailsToString($details): string
     {
         $newDetails = '';
         $type = $details['type'] ?? '';
         if ($type == self::ACTION_DETAILS_KEY_API_DISABLED) {
             $newDetails = xl("Patient API access is disabled");
-        } else if ($type == self::ACTION_DETAILS_KEY_ACCESS_GRANTED) {
+        } elseif ($type == self::ACTION_DETAILS_KEY_ACCESS_GRANTED) {
             $newDetails = xl("Patient has automatic access to patient data since API credentials were generated on") . " "
                 . $details['date'];
-        } else if ($type == self::ACTION_DETAILS_KEY_PATIENT_OPT_OUT) {
+        } elseif ($type == self::ACTION_DETAILS_KEY_PATIENT_OPT_OUT) {
             $newDetails = xl("Patient opted out of 3rd party api access");
-        } else if ($type == self::ACTION_DETAILS_KEY_MISSING_CREDENTIALS) {
+        } elseif ($type == self::ACTION_DETAILS_KEY_MISSING_CREDENTIALS) {
             $newDetails = xl("API Credentials were not generated");
         }
         return $newDetails;

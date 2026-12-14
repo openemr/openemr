@@ -8,7 +8,7 @@
  * locations for patients in the group are included while excluding others.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2025 Discover and Change <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -16,9 +16,7 @@
 
 namespace OpenEMR\Tests\Integration\Services\FHIR;
 
-use Monolog\Level;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\Export\ExportJob;
 use OpenEMR\FHIR\Export\ExportMemoryStreamWriter;
@@ -26,6 +24,7 @@ use OpenEMR\Services\FHIR\FhirLocationService;
 use OpenEMR\Services\LocationService;
 use OpenEMR\Services\PatientService;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class FhirLocationServiceIntegrationTest extends TestCase
 {
@@ -33,11 +32,6 @@ class FhirLocationServiceIntegrationTest extends TestCase
      * @var FhirLocationService
      */
     private $fhirLocationService;
-
-    /**
-     * @var LocationService
-     */
-    private $locationService;
 
     /**
      * @var array Test data UUIDs for cleanup
@@ -54,8 +48,7 @@ class FhirLocationServiceIntegrationTest extends TestCase
         parent::setUp();
 
         $this->fhirLocationService = new FhirLocationService();
-        $this->fhirLocationService->setSystemLogger(new SystemLogger(Level::Critical));
-        $this->locationService = new LocationService();
+        $this->fhirLocationService->setSystemLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void

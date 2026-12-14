@@ -5,7 +5,7 @@
  * object that can be signed, locked and/or amended.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Medical Information Integration, LLC
@@ -15,8 +15,10 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Signable.php';
-require_once $GLOBALS['srcdir'] . '/ESign/SignableIF.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Signable.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 
 class Form_LBF_Signable extends Form_Signable implements SignableIF
 {
@@ -25,9 +27,9 @@ class Form_LBF_Signable extends Form_Signable implements SignableIF
      *
      * get the lbf form key, and all the entries associates with that key
      *
-     * @see \ESign\SignableIF::getData()
+     * @see SignableIF::getData()
      */
-    public function getData()
+    public function getData(): array
     {
         // First we have to get the form_id from the forms tagle because that's our key to the lbf_data table
         $statement = "SELECT form_id FROM forms WHERE id = ?";

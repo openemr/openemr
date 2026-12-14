@@ -2,15 +2,14 @@
 
 /**
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qrda;
 
-use OpenEMR\Services\Qdm\IndividualResult;
 use OpenEMR\Services\Qdm\Measure;
 use OpenEMR\Services\Qrda\Helpers\Cat3View;
 use OpenEMR\Services\Qrda\Helpers\Date;
@@ -93,7 +92,7 @@ class Cat3 extends \Mustache_Engine
         return $xml;
     }
 
-    protected function agg_results($measure_id, $cache_entries, $population_sets)
+    protected function agg_results($measure_id, $cache_entries, $population_sets): AggregateCount
     {
         $aggregate_count = new AggregateCount($measure_id);
         foreach ($cache_entries as $cache_entry) {
@@ -109,7 +108,7 @@ class Cat3 extends \Mustache_Engine
         return json_decode(json_encode($measure_results));
     }
 
-    public function cpcplus()
+    public function cpcplus(): bool
     {
         return $this->submission_program == 'CPCPLUS';
         /**

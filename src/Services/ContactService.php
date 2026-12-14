@@ -5,16 +5,16 @@
  * Manages Contact entities with a 1:1 relationship to foreign entities
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
-use OpenEMR\Common\ORDataObject\Contact;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\ORDataObject\Contact;
 use OpenEMR\Services\BaseService;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Validators\ProcessingResult;
 
 class ContactService extends BaseService
@@ -127,7 +127,7 @@ class ContactService extends BaseService
             $dependents = $this->getDependentRecords($contactId);
 
             if ($dependents !== []) {
-                $processingResult->addProcessingError(
+                $processingResult->addInternalError(
                     "Cannot delete contact with dependent records: " .
                     implode(", ", array_keys($dependents))
                 );
@@ -139,12 +139,12 @@ class ContactService extends BaseService
 
             $this->getLogger()->info("Contact deleted", ['id' => $contactId]);
             $processingResult->addData(['deleted' => true, 'id' => $contactId]);
-        } catch (\Throwable $e) {
+        } catch (SqlQueryException $e) {
             $this->getLogger()->error("Error deleting contact", [
                 'id' => $contactId,
                 'error' => $e->getMessage()
             ]);
-            $processingResult->addProcessingError($e->getMessage());
+            $processingResult->addInternalError($e->getMessage());
         }
 
         return $processingResult;
@@ -159,7 +159,7 @@ class ContactService extends BaseService
 
         if (!$contact instanceof \OpenEMR\Common\ORDataObject\Contact) {
             $processingResult = new ProcessingResult();
-            $processingResult->addProcessingError("No contact found for entity");
+            $processingResult->addInternalError("No contact found for entity");
             return $processingResult;
         }
 
@@ -219,7 +219,7 @@ class ContactService extends BaseService
         try {
             // Check if destination already has a contact
             if ($this->entityHasContact($newForeignTable, $newForeignId)) {
-                $processingResult->addProcessingError(
+                $processingResult->addInternalError(
                     "Destination entity already has a contact. Delete it first or merge the contacts."
                 );
                 return $processingResult;
@@ -228,7 +228,7 @@ class ContactService extends BaseService
             // Get the contact
             $contact = $this->get($contactId);
             if (!$contact instanceof \OpenEMR\Common\ORDataObject\Contact) {
-                $processingResult->addProcessingError("Contact not found");
+                $processingResult->addInternalError("Contact not found");
                 return $processingResult;
             }
 
@@ -245,7 +245,7 @@ class ContactService extends BaseService
             $processingResult->addData($contact->toArray());
         } catch (\Throwable $e) {
             $this->getLogger()->error("Error transferring contact", ['error' => $e->getMessage()]);
-            $processingResult->addProcessingError($e->getMessage());
+            $processingResult->addInternalError($e->getMessage());
         }
 
         return $processingResult;
@@ -263,7 +263,7 @@ class ContactService extends BaseService
 
         try {
             if ($sourceContactId === $targetContactId) {
-                $processingResult->addProcessingError("Cannot merge a contact with itself");
+                $processingResult->addInternalError("Cannot merge a contact with itself");
                 return $processingResult;
             }
 
@@ -295,7 +295,7 @@ class ContactService extends BaseService
             ]);
         } catch (\Throwable $e) {
             $this->getLogger()->error("Error merging contacts", ['error' => $e->getMessage()]);
-            $processingResult->addProcessingError($e->getMessage());
+            $processingResult->addInternalError($e->getMessage());
         }
 
         return $processingResult;
@@ -404,7 +404,7 @@ class ContactService extends BaseService
             }
         } catch (\Throwable $e) {
             $this->getLogger()->error("Error cleaning up orphaned contacts", ['error' => $e->getMessage()]);
-            $processingResult->addProcessingError($e->getMessage());
+            $processingResult->addInternalError($e->getMessage());
         }
 
         return $processingResult;

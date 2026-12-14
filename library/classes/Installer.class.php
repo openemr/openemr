@@ -12,14 +12,24 @@
  * @copyright Copyright (c) 2010 Andrew Moore <amoore@cpan.org>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2025-2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\DatabaseConnectionFactory;
+use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Command\RootCliGuard;
+use OpenEMR\Common\Crypto\KeyVersion;
+use OpenEMR\Common\Crypto\PasswordBasedCrypto;
+use OpenEMR\Common\Installer\InstallerInterface;
+use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
 
-class Installer
+/**
+ * @phpstan-import-type InstallParams from InstallerInterface
+ */
+class Installer implements InstallerInterface
 {
     public array $custom_globals;
     public array $dumpfiles;
@@ -60,10 +70,17 @@ class Installer
     /**
      * Initialize the Installer with configuration variables.
      *
-     * @param array $cgi_variables Configuration array containing installation parameters
-     * @param LoggerInterface $logger Logger instance for error reporting
+     * @param InstallParams $cgi_variables Configuration array containing installation parameters
      */
-    public function __construct(array $cgi_variables, private readonly LoggerInterface $logger)
+    public function __construct(array $cgi_variables, private LoggerInterface $logger)
+    {
+        $this->initializeParams($cgi_variables);
+    }
+
+    /**
+     * @param InstallParams $cgi_variables
+     */
+    protected function initializeParams(array $cgi_variables): void
     {
         // Installation variables
         // For a good explanation of these variables, see documentation in
@@ -77,7 +94,7 @@ class Installer
         $this->i2faSecret               = $cgi_variables['i2fasecret'] ?? '';
         $this->server                   = $cgi_variables['server'] ?? ''; // mysql server (usually localhost)
         $this->loginhost                = $cgi_variables['loginhost'] ?? ''; // php/apache server (usually localhost)
-        $this->port                     = $cgi_variables['port'] ?? '';
+        $this->port                     = (string) ($cgi_variables['port'] ?? '');
         $this->root                     = $cgi_variables['root'] ?? '';
         $this->rootpass                 = $cgi_variables['rootpass'] ?? '';
         $this->login                    = $cgi_variables['login'] ?? '';
@@ -216,6 +233,21 @@ class Installer
     {
         if ($this->iuname === '') {
             $this->error_message = "Initial user last name is invalid: '$this->iuname'";
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Validate if the initial group is valid.
+     *
+     * @return bool True if initial group is valid, false otherwise
+     */
+    public function igroup_is_valid(): bool
+    {
+        if ($this->igroup === '') {
+            $this->error_message = "Initial group is invalid: '$this->igroup'";
             return false;
         }
 
@@ -468,13 +500,23 @@ class Installer
         }
 
         while (!$this->atEndOfFile($fd)) {
-            $line = $this->getLine($fd, 1024);
-            $line = rtrim($line);
+            $rawLine = $this->getLine($fd);
+            if ($rawLine === false) {
+                continue;
+            }
+            $line = rtrim($rawLine);
             if ($line === "" || str_starts_with($line, "--") || str_starts_with($line, "#")) {
                 continue;
             }
 
-            $query .= $line;          // Check for full query
+            // Insert a newline separator between concatenated lines.
+            // A space would fuse a SQL "--" comment with the following line,
+            // swallowing it (see #11465). A newline terminates the comment
+            // at the line boundary as SQL requires.
+            if ($query !== "") {
+                $query .= "\n";
+            }
+            $query .= $line;
             $chr = substr($query, strlen($query) - 1, 1);
             if ($chr == ";") { // valid query, execute
                 $query = rtrim($query, ";");
@@ -510,27 +552,15 @@ class Installer
      */
     public function add_version_info(): bool
     {
-        include __DIR__ . "/../../version.php";
-        /**
-         * This annotation declares variables from the legacy include
-         * so PHPStan recognizes them.
-         *
-         * @var string $v_major
-         * @var string $v_minor
-         * @var string $v_patch
-         * @var string $v_realpatch
-         * @var string $v_tag
-         * @var string $v_database
-         * @var string $v_acl
-         */
+        $version = VersionFile::load(dirname(__DIR__, 2));
         $version_fields = array_map($this->escapeSql(...), [
-            'v_major' => $v_major,
-            'v_minor' => $v_minor,
-            'v_patch' => $v_patch,
-            'v_realpatch' => $v_realpatch,
-            'v_tag' => $v_tag,
-            'v_database' => $v_database,
-            'v_acl' => $v_acl
+            'v_major' => $version->major,
+            'v_minor' => $version->minor,
+            'v_patch' => $version->patch,
+            'v_realpatch' => $version->realpatch,
+            'v_tag' => $version->tag,
+            'v_database' => (string) $version->database,
+            'v_acl' => (string) $version->acl
         ]);
         $update_parts = array_map(fn($field): string => sprintf("%s = '%s'", $field, $version_fields[$field]), array_keys($version_fields));
 
@@ -703,7 +733,7 @@ class Installer
      *
      * @return bool True if configuration written successfully, false otherwise
      */
-    public function write_configuration_file(): bool
+    public function write_configuration_file(bool $configured = true): bool
     {
         if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
             $this->create_site_directory();
@@ -723,38 +753,51 @@ class Installer
 
         $it_died = 0;   //fmg: variable keeps running track of any errors
 
-        $this->writeToFile($fd, $string) or $it_died++;
-        $this->writeToFile($fd, "global \$disable_utf8_flag;\n") or $it_died++;
-        $this->writeToFile($fd, "\$disable_utf8_flag = false;\n\n") or $it_died++;
-        $this->writeToFile($fd, "\$host\t= '$this->server';\n") or $it_died++;
-        $this->writeToFile($fd, "\$port\t= '$this->port';\n") or $it_died++;
-        $this->writeToFile($fd, "\$login\t= '$this->login';\n") or $it_died++;
-        $this->writeToFile($fd, "\$pass\t= '$this->pass';\n") or $it_died++;
-        $this->writeToFile($fd, "\$dbase\t= '$this->dbname';\n") or $it_died++;
-        $this->writeToFile($fd, "\$db_encoding\t= 'utf8mb4';\n") or $it_died++;
+        // writeToFile returns int|false — bytes written, or false. The
+        // prior `writeToFile(...) or $it_died++` idiom only caught false
+        // (and empty-string writes); a short write (fwrite returning
+        // fewer bytes than requested, e.g. disk full mid-write) returned
+        // a truthy positive int and was silently accepted, leaving
+        // sqlconf.php truncated while quick_install reported success.
+        // Treat any return value shorter than strlen() as a failure.
+        $writeFull = fn(string $data): bool => $this->writeToFile($fd, $data) === strlen($data);
 
+        $writeFull($string) or $it_died++;
+        $writeFull("\$host\t= '$this->server';\n") or $it_died++;
+        $writeFull("\$port\t= '$this->port';\n") or $it_died++;
+        $writeFull("\$login\t= '$this->login';\n") or $it_died++;
+        $writeFull("\$pass\t= '$this->pass';\n") or $it_died++;
+        $writeFull("\$dbase\t= '$this->dbname';\n") or $it_died++;
+
+        // The $config marker tells the docker entrypoint (and setup.php
+        // web flow) whether install has fully committed. Callers writing
+        // credentials mid-install pass $configured=false — so Gacl and
+        // other helpers that read sqlconf.php can find connection
+        // details — then re-call with $configured=true after every
+        // seeding step has committed. See the two-phase write in
+        // quick_install() below.
+        $configMarker = $configured ? '1' : '0';
         $string = '
-$sqlconf = array();
+$sqlconf = [];
 global $sqlconf;
 $sqlconf["host"]= $host;
 $sqlconf["port"] = $port;
 $sqlconf["login"] = $login;
 $sqlconf["pass"] = $pass;
 $sqlconf["dbase"] = $dbase;
-$sqlconf["db_encoding"] = $db_encoding;
 
 //////////////////////////
 //////////////////////////
 //////////////////////////
 //////DO NOT TOUCH THIS///
-$config = 1; /////////////
+$config = ' . $configMarker . '; /////////////
 //////////////////////////
 //////////////////////////
 //////////////////////////
 ?>
 ';
 
-        $this->writeToFile($fd, $string) or $it_died++;
+        $writeFull($string) or $it_died++;
         $this->closeFile($fd) or $it_died++;
 
         //it's rather irresponsible to not report errors when writing this file.
@@ -882,14 +925,14 @@ $config = 1; /////////////
         // xl('Lists')
         $gacl->add_object_section('Patients', 'patients', 10, 0, 'ACO');
         // xl('Patients')
-        $gacl->add_object_section('Squads', 'squads', 10, 0, 'ACO');
-        // xl('Squads')
         $gacl->add_object_section('Sensitivities', 'sensitivities', 10, 0, 'ACO');
         // xl('Sensitivities')
         $gacl->add_object_section('Placeholder', 'placeholder', 10, 0, 'ACO');
         // xl('Placeholder')
         $gacl->add_object_section('Nation Notes', 'nationnotes', 10, 0, 'ACO');
         // xl('Nation Notes')
+        $gacl->add_object_section('CAMOS', 'camos', 10, 0, 'ACO');
+        // xl('CAMOS')
         $gacl->add_object_section('Patient Portal', 'patientportal', 10, 0, 'ACO');
         // xl('Patient Portal')
         $gacl->add_object_section('Menus', 'menus', 10, 0, 'ACO');
@@ -934,8 +977,6 @@ $config = 1; /////////////
         // xl('Inventory Administration')
         $gacl->add_object('admin', 'ACL Administration', 'acl', 10, 0, 'ACO');
         // xl('ACL Administration')
-        $gacl->add_object('admin', 'Multipledb', 'multipledb', 10, 0, 'ACO');
-        // xl('Multipledb')
         $gacl->add_object('admin', 'Menu', 'menu', 10, 0, 'ACO');
         // xl('Menu')
         $gacl->add_object('admin', 'Manage modules', 'manage_modules', 10, 0, 'ACO');
@@ -1011,6 +1052,8 @@ $config = 1; /////////////
         // xl('Lab Results (write,addonly optional)')
         $gacl->add_object('patients', 'Patient Report', 'pat_rep', 10, 0, 'ACO');
         // xl('Patient Report')
+        $gacl->add_object('patients', 'Patient Flags (write optional)', 'flags', 10, 0, 'ACO');
+        // xl('Patient Flags (write optional)')
 
 
         $gacl->add_object('groups', 'View/Add/Update groups', 'gadd', 10, 0, 'ACO');
@@ -1037,6 +1080,10 @@ $config = 1; /////////////
         // Create ACO for nationnotes.
         $gacl->add_object('nationnotes', 'Nation Notes Configure', 'nn_configure', 10, 0, 'ACO');
         // xl('Nation Notes Configure')
+
+        // Create ACO for CAMOS template curation.
+        $gacl->add_object('camos', 'CAMOS Template Curator', 'administer', 10, 0, 'ACO');
+        // xl('CAMOS Template Curator')
 
         // Create ACOs for Inventory.
         $gacl->add_object('inventory', 'Lots', 'lots', 10, 0, 'ACO');
@@ -1092,13 +1139,14 @@ $config = 1; /////////////
         $gacl->add_acl(
             [
                 'acct' => ['bill', 'disc', 'eob', 'rep', 'rep_a'],
-                'admin' => ['calendar', 'database', 'forms', 'practice', 'superbill', 'users', 'batchcom', 'language', 'super', 'drugs', 'acl','multipledb','menu','manage_modules'],
+                'admin' => ['calendar', 'database', 'forms', 'practice', 'superbill', 'users', 'batchcom', 'language', 'super', 'drugs', 'acl', 'menu', 'manage_modules'],
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
+                'camos' => ['administer'],
                 'patientportal' => ['portal'],
                 'menus' => ['modle'],
                 'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -1163,8 +1211,9 @@ $config = 1; /////////////
                 'admin' => ['drugs'],
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert',
-                    'disclosure', 'rx', 'amendment', 'lab'],
+                    'disclosure', 'rx', 'amendment', 'lab', 'flags'],
                 'sensitivities' => ['normal', 'high'],
+                'camos' => ['administer'],
                 'groups' => ['gcalendar','glog']
             ],
             null,
@@ -1196,7 +1245,7 @@ $config = 1; /////////////
         $gacl->add_acl(
             [
                 'encounters' => ['notes', 'relaxed'],
-                'patients' => ['demo', 'med', 'docs', 'notes','trans', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab'],
+                'patients' => ['demo', 'docs', 'notes','trans', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab'],
                 'sensitivities' => ['normal']
             ],
             null,
@@ -1226,8 +1275,9 @@ $config = 1; /////////////
         $gacl->add_acl(
             [
                 'admin' => ['drugs'],
+                'camos' => ['administer'],
                 'encounters' => ['auth', 'coding', 'notes'],
-                'patients' => ['appt'],
+                'patients' => ['appt', 'med', 'flags'],
                 'groups' => ['gcalendar', 'glog']
             ],
             null,
@@ -1286,7 +1336,7 @@ $config = 1; /////////////
         // xl('Things that front office can read and partly modify')
         $gacl->add_acl(
             [
-                'patients' => ['appt', 'demo'],
+                'patients' => ['appt', 'demo', 'flags'],
                 'groups' => ['gcalendar']
             ],
             null,
@@ -1303,7 +1353,7 @@ $config = 1; /////////////
         // Set permissions for back office staff.
         $gacl->add_acl(
             [
-                'patients' => ['alert']
+                'patients' => ['alert', 'flags']
             ],
             null,
             [$back],
@@ -1365,13 +1415,14 @@ $config = 1; /////////////
         $gacl->add_acl(
             [
                 'acct' => ['bill', 'disc', 'eob', 'rep', 'rep_a'],
-                'admin' => ['calendar', 'database', 'forms', 'practice', 'superbill', 'users', 'batchcom', 'language', 'super', 'drugs', 'acl','multipledb','menu','manage_modules'],
+                'admin' => ['calendar', 'database', 'forms', 'practice', 'superbill', 'users', 'batchcom', 'language', 'super', 'drugs', 'acl', 'menu', 'manage_modules'],
                 'encounters' => ['auth_a', 'auth', 'coding_a', 'coding', 'notes_a', 'notes', 'date_a', 'relaxed'],
                 'inventory' => ['lots', 'sales', 'purchases', 'transfers', 'adjustments', 'consumption', 'destruction', 'reporting'],
                 'lists' => ['default','state','country','language','ethrace'],
-                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
+                'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep', 'flags'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
+                'camos' => ['administer'],
                 'patientportal' => ['portal'],
                 'menus' => ['modle'],
                 'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -1401,9 +1452,22 @@ $config = 1; /////////////
      */
     public function quick_install(): bool
     {
+        // Refuse to run the installer as root from the CLI. The Installer
+        // does substantial filesystem writes (site directory copy, key
+        // material, generated config) and root-owned outputs would brick
+        // the web server later. CLI entry points are InstallerAuto.php
+        // (this repo) and auto_configure.php (openemr-devops); the web
+        // setup.php is also a caller but RootCliGuard short-circuits for
+        // non-CLI SAPI so web installs are unaffected. Skipped under
+        // PHPUnit so InstallerTest can construct/exercise the class.
+        if (!defined('PHPUNIT_COMPOSER_INSTALL')) {
+            RootCliGuard::assertNotRoot();
+        }
+
         // Validation of OpenEMR user settings
         //   (applicable if not cloning from another database)
         if (empty($this->clone_database)) {
+            $this->logger->debug('Validating installation parameters');
             if (! $this->login_is_valid()) {
                 return false;
             }
@@ -1415,6 +1479,10 @@ $config = 1; /////////////
             if (! $this->user_password_is_valid()) {
                 return false;
             }
+
+            if (! $this->igroup_is_valid()) {
+                return false;
+            }
         }
 
         // Validation of mysql database password
@@ -1424,6 +1492,7 @@ $config = 1; /////////////
 
         if (! $this->no_root_db_access) {
             // Connect to mysql via root user
+            $this->logger->debug('Connecting to database as root');
             if (! $this->root_database_connection()) {
                 return false;
             }
@@ -1431,6 +1500,7 @@ $config = 1; /////////////
             // Create the dumpfile
             //   (applicable if cloning from another database)
             if (! empty($this->clone_database)) {
+                $this->logger->debug('Creating database dumpfiles for cloning');
                 if (! $this->create_dumpfiles()) {
                     return false;
                 }
@@ -1439,6 +1509,7 @@ $config = 1; /////////////
             // Create the site directory
             //   (applicable if mirroring another local site)
             if (! empty($this->source_site_id)) {
+                $this->logger->debug('Creating site directory from {source}', ['source' => $this->source_site_id]);
                 if (! $this->create_site_directory()) {
                     return false;
                 }
@@ -1462,16 +1533,19 @@ $config = 1; /////////////
                 }
 
                 // Create the mysql database
+                $this->logger->debug('Creating database {dbname}', ['dbname' => $this->dbname]);
                 if (! $this->create_database()) {
                     return false;
                 }
 
                 // Create the mysql user
+                $this->logger->debug('Creating database user {login}', ['login' => $this->login]);
                 if (! $this->create_database_user()) {
                     return false;
                 }
 
                 // Grant user privileges to the mysql database
+                $this->logger->debug('Granting database privileges');
                 if (! $this->grant_privileges()) {
                     return false;
                 }
@@ -1481,17 +1555,29 @@ $config = 1; /////////////
         }
 
         // Connect to mysql via created user
+        $this->logger->debug('Connecting to database as {login}', ['login' => $this->login]);
         if (! $this->user_database_connection()) {
             return false;
         }
 
         // Build the database
+        $this->logger->debug('Loading database schema (this may take a while)');
         if (! $this->load_dumpfiles()) {
             return false;
         }
 
-        // Write the sql configuration file
-        if (! $this->write_configuration_file()) {
+        // Write the sql configuration file with $config = 0 (install
+        // not yet committed). install_gacl() instantiates GaclApi,
+        // whose constructor reads sqlconf.php to open its own DB
+        // connection, so the file must exist before the seeding block.
+        // When source_site_id is set the copied sqlconf.php from the
+        // source site already has $config = 1 baked in — this call
+        // overwrites that marker to 0 so a kubelet-killed restart
+        // doesn't see the source's "committed" state and skip install.
+        // A second call at the end of this method flips $config to 1
+        // once every seeding step has committed.
+        $this->logger->debug('Writing configuration file (uncommitted)');
+        if (! $this->write_configuration_file(configured: false)) {
             return false;
         }
 
@@ -1499,10 +1585,12 @@ $config = 1; /////////////
         // initial user, and set up gacl access controls.
         // (applicable if not cloning from another database)
         if (empty($this->clone_database)) {
+            $this->logger->debug('Adding version info');
             if (! $this->add_version_info()) {
                 return false;
             }
 
+            $this->logger->debug('Inserting global settings');
             if (! $this->insert_globals()) {
                 return false;
             }
@@ -1511,21 +1599,44 @@ $config = 1; /////////////
                 return false;
             }
 
+            $this->logger->debug('Creating initial user {iuser}', ['iuser' => $this->iuser]);
             if (! $this->add_initial_user()) {
                 return false;
             }
 
+            $this->logger->debug('Installing access controls');
             if (! $this->install_gacl()) {
                 return false;
             }
 
+            $this->logger->debug('Installing additional users');
             if (! $this->install_additional_users()) {
                 return false;
             }
 
+            $this->logger->debug('Configuring care coordination');
             if (! $this->on_care_coordination()) {
                 return false;
             }
+        }
+
+        // Second phase of the config-file write: flip $config to 1 to
+        // signal that install has fully committed. Every entrypoint
+        // reads this marker to decide whether auto_configure.php needs
+        // to run. A container killed between the uncommitted write above
+        // and this commit (e.g. a Kubernetes startup-probe timeout while
+        // quick_install is still executing) restarts with $config = 0;
+        // the entrypoint re-runs the install cleanly, and
+        // load_dumpfiles() drops+recreates every table rather than
+        // compounding on a half-seeded database. Previously sqlconf.php
+        // was written with $config = 1 right after load_dumpfiles(), so
+        // a crash between there and install_gacl() left the file
+        // advertising "configured" while gacl_groups_aro_map had no
+        // admin row — manifesting as a flaky AclMain::aclCheckCore()
+        // failure in Kubernetes CI.
+        $this->logger->debug('Committing configuration file ($config = 1)');
+        if (! $this->write_configuration_file(configured: true)) {
+            return false;
         }
 
         return true;
@@ -1606,56 +1717,25 @@ $config = 1; /////////////
 
     protected function connect_to_database(string $server, string $user, string $password, int|string $port, string $dbname = ''): mysqli|false
     {
-        $pathToCerts = __DIR__ . "/../../sites/" . $this->site . "/documents/certificates/";
-        $mysqlSsl = false;
-        $mysqli = $this->mysqliInit();
-        if (defined('MYSQLI_CLIENT_SSL') && $this->fileExists($pathToCerts . "mysql-ca")) {
-            $mysqlSsl = true;
-            if (
-                $this->fileExists($pathToCerts . "mysql-key") &&
-                $this->fileExists($pathToCerts . "mysql-cert")
-            ) {
-                // with client side certificate/key
-                $this->mysqliSslSet(
-                    $mysqli,
-                    $pathToCerts . "mysql-key",
-                    $pathToCerts . "mysql-cert",
-                    $pathToCerts . "mysql-ca",
-                    null,
-                    null
-                );
-            } else {
-                // without client side certificate/key
-                $this->mysqliSslSet(
-                    $mysqli,
-                    null,
-                    null,
-                    $pathToCerts . "mysql-ca",
-                    null,
-                    null
-                );
-            }
-        }
+        $siteDir = __DIR__ . "/../../sites/" . $this->site;
+        $ssl = DatabaseConnectionOptions::inferSslPaths($siteDir);
+
+        $options = new DatabaseConnectionOptions(
+            dbname: $dbname,
+            user: $user,
+            password: $password,
+            host: $server,
+            port: (int) $port !== 0 ? (int) $port : 3306,
+            sslCaPath: $ssl['ca'] ?? null,
+            sslClientCert: $ssl['clientCert'] ?? null,
+        );
+
         try {
-            $ok = $this->mysqliRealConnect(
-                $mysqli,
-                $server,
-                $user,
-                $password,
-                $dbname,
-                (int)$port != 0 ? (int)$port : 3306,
-                '',
-                $mysqlSsl ? MYSQLI_CLIENT_SSL : 0
-            );
-        } catch (mysqli_sql_exception $e) {
+            return DatabaseConnectionFactory::createMysqli($options, persistent: false);
+        } catch (RuntimeException $e) {
             $this->error_message = "unable to connect to sql server because of mysql error: " . $e->getMessage();
             return false;
         }
-        if (!$ok) {
-            $this->error_message = 'unable to connect to sql server because of: (' . mysqli_connect_errno() . ') ' . mysqli_connect_error();
-            return false;
-        }
-        return $mysqli;
     }
 
     /**
@@ -1779,7 +1859,7 @@ $config = 1; /////////////
         $cmd = "mysqldump -u " . escapeshellarg($login) .
         " -h " . $host .
         " -p" . escapeshellarg($pass) .
-        " --ignore-table=" . escapeshellarg($dbase . ".onsite_activity_view") . " --hex-blob --opt --skip-extended-insert --quote-names -r $backup_file " .
+        " --hex-blob --opt --skip-extended-insert --quote-names -r $backup_file " .
         escapeshellarg($dbase);
 
         $tmp1 = [];
@@ -2113,8 +2193,8 @@ SETHLP;
      */
     protected function encryptTotpSecret(string $secret, string $hash): string
     {
-        $cryptoGen = new \OpenEMR\Common\Crypto\CryptoGen();
-        return $cryptoGen->encryptStandard($secret, $hash);
+        $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
+        return $passwordCrypto->encrypt($secret, $hash);
     }
 
     /**
@@ -2149,12 +2229,11 @@ SETHLP;
      * @codeCoverageIgnore
      *
      * @param resource $stream
-     * @param int $length
      * @return string|false
      */
-    protected function getLine($stream, int $length): string|false
+    protected function getLine($stream): string|false
     {
-        return fgets($stream, $length);
+        return fgets($stream);
     }
 
     /**
@@ -2212,18 +2291,6 @@ SETHLP;
     }
 
     /**
-     * Wrapper for mysqli_init to facilitate unit testing.
-     *
-     * @codeCoverageIgnore
-     *
-     * @return mysqli|false
-     */
-    protected function mysqliInit(): mysqli|false
-    {
-        return mysqli_init();
-    }
-
-    /**
      * Wrapper for mysqli_connect to facilitate unit testing.
      *
      * @codeCoverageIgnore
@@ -2251,26 +2318,6 @@ SETHLP;
     }
 
     /**
-     * Wrapper for mysqli_real_connect to facilitate unit testing.
-     *
-     * @codeCoverageIgnore
-     *
-     * @param mysqli $link
-     * @param string $host
-     * @param string $user
-     * @param string $password
-     * @param string $database
-     * @param int $port
-     * @param string $socket
-     * @param int $flags
-     * @return bool
-     */
-    protected function mysqliRealConnect(mysqli $link, string $host, string $user, string $password, string $database = '', int $port = 0, string $socket = '', int $flags = 0): bool
-    {
-        return mysqli_real_connect($link, $host, $user, $password, $database, $port, $socket, $flags);
-    }
-
-    /**
      * Wrapper for mysqli_connect to facilitate unit testing.
      *
      * @codeCoverageIgnore
@@ -2282,24 +2329,6 @@ SETHLP;
     protected function mysqliSelectDb(mysqli $mysql, string $dbname): bool
     {
         return mysqli_select_db($mysql, $dbname);
-    }
-
-    /**
-     * Wrapper for mysqli_ssl_set to facilitate unit testing.
-     *
-     * @codeCoverageIgnore
-     *
-     * @param mysqli $link
-     * @param ?string $key
-     * @param ?string $cert
-     * @param ?string $ca
-     * @param ?string $capath
-     * @param ?string $cipher
-     * @return bool
-     */
-    protected function mysqliSslSet(mysqli $link, ?string $key, ?string $cert, ?string $ca, ?string $capath, ?string $cipher): bool
-    {
-        return mysqli_ssl_set($link, $key, $cert, $ca, $capath, $cipher);
     }
 
     /**
@@ -2394,5 +2423,23 @@ SETHLP;
     protected function writeToFile($stream, string $data, ?int $length = null): int|false
     {
         return $length !== null ? fwrite($stream, $data, $length) : fwrite($stream, $data);
+    }
+
+    // InstallerInterface implementation
+
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+    }
+
+    public function install(array $params): bool
+    {
+        $this->initializeParams($params);
+        return $this->quick_install();
+    }
+
+    public function getErrorMessage(): string
+    {
+        return $this->error_message;
     }
 }

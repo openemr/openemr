@@ -13,16 +13,17 @@
  */
 
 use OpenEMR\Common\Utils\FormatMoney;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 // TODO: look at moving all of the date functions into the DateFormatterUtils class.
 
-function oeFormatMoney($amount, $symbol = false)
+function oeFormatMoney($amount, $symbol = false): string
 {
     return FormatMoney::getFormattedMoney($amount, $symbol);
 }
 
-function oeFormatShortDate($date = 'today', $showYear = true)
+function oeFormatShortDate($date = 'today', bool $showYear = true)
 {
     return DateFormatterUtils::oeFormatShortDate($date, $showYear);
 }
@@ -34,24 +35,13 @@ function oeFormatShortDate($date = 'today', $showYear = true)
  * 1 - Time format 12 hr
  * @param $time
  * @param $format
- * @param $seconds
+ * @param bool $seconds
  * @return string
  *@deprecated use DateFormatterUtils::oeFormatTime()
  */
-function oeFormatTime($time, $format = "global", $seconds = false)
+function oeFormatTime($time, $format = "global", bool $seconds = false): string
 {
     return DateFormatterUtils::oeFormatTime($time, $format, $seconds);
-}
-
-/**
- * Returns the complete formatted datetime string according the global date and time format
- * @deprecated use DateFormatterUtils::oeFormatDateTime()
- * @param $datetime
- * @return string
- */
-function oeFormatDateTime($datetime, $formatTime = "global", $seconds = false)
-{
-    return DateFormatterUtils::oeFormatDateTime($datetime, $formatTime, $seconds);
 }
 
 /**
@@ -59,21 +49,21 @@ function oeFormatDateTime($datetime, $formatTime = "global", $seconds = false)
  * @param $timestamp
  * @return string
  */
-function oeTimestampFormatDateTime($timestamp)
+function oeTimestampFormatDateTime($timestamp): string
 {
     if (!$timestamp) {
         $timestamp = strtotime(date('Y-m-d H:i'));
     }
 
-    if ($GLOBALS['time_display_format'] == 0) {
+    if (OEGlobalsBag::getInstance()->get('time_display_format') == 0) {
         $timeFormat = 'H:i';
     } else { // $GLOBALS['time_display_format'] == 1
         $timeFormat = 'g:i a';
     }
 
-    if ($GLOBALS['date_display_format'] == 1) { // mm/dd/yyyy
+    if (OEGlobalsBag::getInstance()->get('date_display_format') == 1) { // mm/dd/yyyy
         $newDate = date('m/d/Y ' . $timeFormat, $timestamp);
-    } elseif ($GLOBALS['date_display_format'] == 2) { // dd/mm/yyyy
+    } elseif (OEGlobalsBag::getInstance()->get('date_display_format') == 2) { // dd/mm/yyyy
         $newDate = date('d/m/Y ' . $timeFormat, $timestamp);
     } else { // yyyy-mm-dd
         $newDate = date('Y-m-d ' . $timeFormat, $timestamp);
@@ -82,13 +72,20 @@ function oeTimestampFormatDateTime($timestamp)
     return $newDate;
 }
 
-// Format short date from time.
+/**
+ * Format short date from time.
+ * @return string
+ */
 function oeFormatSDFT($time)
 {
     return oeFormatShortDate(date('Y-m-d', $time));
 }
 
-// Format the body of a patient note.
+/**
+ * Format the body of a patient note.
+ * @param string $note
+ * @return string
+ */
 function oeFormatPatientNote($note)
 {
     $i = 0;
@@ -113,14 +110,17 @@ function oeFormatClientID($id)
 
     return $id;
 }
-//----------------------------------------------------
-// note this function is implemented in the javascript side in the js/xl/formatting.js file
-function DateFormatRead($mode = 'legacy')
+/**
+ * note this function is implemented in the javascript side in the js/xl/formatting.js file
+ * @param string $mode
+ * @return string
+ */
+function DateFormatRead($mode = 'legacy'): string
 {
     //For the 3 supported date format,the javascript code also should be twicked to display the date as per it.
     //Output of this function is given to 'ifFormat' parameter of the 'Calendar.setup'.
     //This will show the date as per the global settings.
-    if ($GLOBALS['date_display_format'] == 0) {
+    if (OEGlobalsBag::getInstance()->get('date_display_format') == 0) {
         if ($mode == 'legacy') {
             return "%Y-%m-%d";
         } elseif ($mode == 'validateJS') {
@@ -128,7 +128,7 @@ function DateFormatRead($mode = 'legacy')
         } else { //$mode=='jquery-datetimepicker'
             return "Y-m-d";
         }
-    } elseif ($GLOBALS['date_display_format'] == 1) {
+    } elseif (OEGlobalsBag::getInstance()->get('date_display_format') == 1) {
         if ($mode == 'legacy') {
             return "%m/%d/%Y";
         } elseif ($mode == 'validateJS') {
@@ -136,15 +136,19 @@ function DateFormatRead($mode = 'legacy')
         } else { //$mode=='jquery-datetimepicker'
             return "m/d/Y";
         }
-    } elseif ($GLOBALS['date_display_format'] == 2) {
-        if ($mode == 'legacy') {
-            return "%d/%m/%Y";
-        } elseif ($mode == 'validateJS') {
-            return "DD/MM/YYYY";
-        } else { //$mode=='jquery-datetimepicker'
-            return "d/m/Y";
-        }
     }
+
+    // date_display_format is a 3-value enum (0, 1, 2); fall through to 2 as the default.
+    if ($mode == 'legacy') {
+        return "%d/%m/%Y";
+    }
+
+    if ($mode == 'validateJS') {
+        return "DD/MM/YYYY";
+    }
+
+    //$mode=='jquery-datetimepicker'
+    return "d/m/Y";
 }
 
 function DateToYYYYMMDD($DateValue)
@@ -152,7 +156,7 @@ function DateToYYYYMMDD($DateValue)
     return DateFormatterUtils::DateToYYYYMMDD($DateValue);
 }
 
-function TimeToHHMMSS($TimeValue)
+function TimeToHHMMSS($TimeValue): string
 {
     if (trim((string) $TimeValue) == '') {
         return '';
@@ -163,7 +167,7 @@ function TimeToHHMMSS($TimeValue)
 }
 
 
-function DateTimeToYYYYMMDDHHMMSS($DateTimeValue)
+function DateTimeToYYYYMMDDHHMMSS($DateTimeValue): string
 {
     //This function accepts a timestamp in any of the selected formats, and as per the global setting, converts it to the yyyy-mm-dd hh:mm:ss format.
 

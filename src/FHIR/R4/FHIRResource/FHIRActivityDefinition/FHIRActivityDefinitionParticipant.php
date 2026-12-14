@@ -73,13 +73,13 @@ class FHIRActivityDefinitionParticipant extends FHIRBackboneElement implements \
      * The type of participant in the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionParticipantType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The role the participant should play in performing the described action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRActivityDefinitionParticipant extends FHIRBackboneElement implements \
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ActivityDefinitionParticipant xmlns="http://hl7.org/fhir"></ActivityDefinitionParticipant>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ActivityDefinitionParticipant xmlns="http://hl7.org/fhir"></ActivityDefinitionParticipant>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

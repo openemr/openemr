@@ -4,7 +4,7 @@
  * Signature class
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Medical Information Integration, LLC
@@ -14,12 +14,14 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/SignatureIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Utils/Verification.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignatureIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verification.php';
 
 class Signature implements SignatureIF
 {
-    private $_verification = null;
+    private $_verification;
 
     /**
      * @param mixed $id id of the signature
@@ -54,7 +56,7 @@ class Signature implements SignatureIF
         $this->_verification = new Utils_Verification();
     }
 
-    public function getClass()
+    public function getClass(): string
     {
         $class = "";
         if ($this->isLock() === true) {
@@ -104,7 +106,7 @@ class Signature implements SignatureIF
         return $this->datetime;
     }
 
-    public function isLock()
+    public function isLock(): bool
     {
         if ($this->isLock > 0) {
             return true;
@@ -118,7 +120,7 @@ class Signature implements SignatureIF
         return $this->amendment;
     }
 
-    public function getData()
+    public function getData(): array
     {
         $data = [ $this->tid, $this->table, $this->uid, $this->isLock, $this->hash, $this->amendment ];
         return $data;

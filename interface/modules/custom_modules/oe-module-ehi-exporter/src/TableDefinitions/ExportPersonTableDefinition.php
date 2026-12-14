@@ -6,7 +6,7 @@
  * the table must be mapped through the forms table and the form_encounter table.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com
  * @copyright Copyright (c) 2023 OpenEMR Foundation, Inc
@@ -22,7 +22,7 @@ class ExportPersonTableDefinition extends ExportTableDefinition
 {
     const TABLE_NAME = 'person';
 
-    public function getRecords()
+    public function getRecords(): array
     {
         $selectQuery = $this->getSelectClause(); // make sure we only grab the clauses we allow
 
@@ -40,7 +40,7 @@ class ExportPersonTableDefinition extends ExportTableDefinition
         return $records;
     }
 
-    private function getContactIds() {
+    private function getContactIds(): array {
         // instead of hunting down to figure where this is at, for now will just leverage
         //$this->getHashmapForKey('contact_id');
         $patientPids = $this->getHashmapForKey('pid');

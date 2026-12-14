@@ -10,50 +10,50 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace Carecoordination\Model;
 
-use Laminas\Db\TableGateway\AbstractTableGateway;
-use Application\Model\ApplicationTable;
-use Laminas\Db\Adapter\Driver\Pdo\Result;
+use OpenEMR\Common\Database\QueryUtils;
 
-class MapperTable extends AbstractTableGateway
+class MapperTable
 {
-    /*
-    * This function will return an array of CCDA components and its sections, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $sections.
-    */
-    public function getSections()
+    /**
+     * Return each CCDA component with its sections for the configuration screen.
+     *
+     * @return list<array<mixed>>
+     */
+    public function getSections(): array
     {
-        $sections   = [];
-
-        $query      = "select com.ccda_components_field, com.ccda_components_name, ccda_sections_field, ccda_sections_name, ccda_sections_req_mapping
-                        from ccda_components as com
-                        left join ccda_sections as sec on sec.ccda_components_id = com.ccda_components_id
-                        where 1=1 ORDER BY sec.ccda_components_id, sec.ccda_sections_id";
-        $appTable   = new ApplicationTable();
-        $row        = $appTable->zQuery($query, []);
-        foreach ($row as $result) {
-            $sections[] = $result;
-        }
-
-        return $sections;
+        // Components without sections sort first, because their joined
+        // sec.ccda_components_id is NULL. Break that tie on the component's own ID
+        // so they come back in the same order on every load.
+        $query = <<<'SQL'
+            SELECT
+                com.ccda_components_field,
+                com.ccda_components_name,
+                sec.ccda_sections_field,
+                sec.ccda_sections_name,
+                sec.ccda_sections_req_mapping
+            FROM ccda_components AS com
+            LEFT JOIN
+                ccda_sections AS sec
+                ON com.ccda_components_id = sec.ccda_components_id
+            ORDER BY sec.ccda_components_id, com.ccda_components_id, sec.ccda_sections_id
+            SQL;
+        return QueryUtils::fetchRecords($query, []);
     }
 
-    /*
-    * This function will return an array of all the HTML forms, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $forms.
-    */
-    public function getFormsList()
+    /**
+     * This function will return an array of all the HTML forms, which will be displayed in the configuration screen.
+     * @return array{mixed, non-falsy-string}[]
+     */
+    public function getFormsList(): array
     {
         $forms = [];
 
         $query      = "select name, directory, nickname from registry where state=? ORDER BY name";
-        $appTable   = new ApplicationTable();
-        $row        = $appTable->zQuery($query, [1]);
+        $row        = QueryUtils::fetchRecords($query, [1]);
         foreach ($row as $result) {
             $name       = $result['nickname'] ?: $result['name'];
             $directory  = "1|" . $result['directory'];
@@ -63,24 +63,21 @@ class MapperTable extends AbstractTableGateway
         return $forms;
     }
 
-    /*
-    * This function will return an array of all the LBF forms and its elements, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $lbf.
-    */
-    public function getLbfList()
+    /**
+     * This function will return an array of all the LBF forms and its elements, which will be displayed in the configuration screen.
+     * @return array<int, non-empty-array<(0 | 1 | 2), mixed>>
+     */
+    public function getLbfList(): array
     {
         $lbf = [];
 
         $query      = "select option_id, title from list_options where list_id = ? ORDER BY seq,title";
-        $appTable   = new ApplicationTable();
-        $row        = $appTable->zQuery($query, ['lbfnames']);
+        $row        = QueryUtils::fetchRecords($query, ['lbfnames']);
         $count      = 0;
         foreach ($row as $result) {
             $lbf[$count][0]     = $result['title'];
             $lbf[$count][1]     = "2|" . $result['option_id'];
-            $res_1 =  $appTable->zQuery("SELECT field_id,title FROM layout_options WHERE form_id=? ORDER BY title", [$result['option_id']]);
+            $res_1 =  QueryUtils::fetchRecords("SELECT field_id,title FROM layout_options WHERE form_id=? ORDER BY title", [$result['option_id']]);
             $count_sub      = 0;
             foreach ($res_1 as $row_1) {
                 $lbf[$count][2][$count_sub][0] = ($row_1['title'] ?: $row_1['field_id']);
@@ -94,25 +91,22 @@ class MapperTable extends AbstractTableGateway
         return $lbf;
     }
 
-    /*
-    * This function will return an array of all the tables and its fields in EMR, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $tables.
-    */
-    public function getTableList()
+    /**
+     * This function will return an array of all the tables and its fields in EMR, which will be displayed in the configuration screen.
+     * @return array<int, non-empty-array<(0 | 1 | 2), mixed>>
+     */
+    public function getTableList(): array
     {
         $tables = [];
 
         $query  = "SHOW TABLES LIKE 'form_%'";
-        $appTable   = new ApplicationTable();
-        $res        = $appTable->zQuery($query, []);
+        $res        = QueryUtils::fetchRecords($query, []);
         $count  = 0;
         foreach ($res as $row) {
             $table_name     = array_shift($row);
             $tables[$count][0]  = $table_name;
             $tables[$count][1]  = "3|" . $table_name;
-            $res_desc       = $appTable->zQuery("DESCRIBE " . $table_name);
+            $res_desc       = QueryUtils::fetchRecords("DESCRIBE " . $table_name);
             $count_sub      = 0;
             foreach ($res_desc as $row_desc) {
                 $tables[$count][2][$count_sub][0] = $row_desc['Field'];
@@ -126,19 +120,16 @@ class MapperTable extends AbstractTableGateway
         return $tables;
     }
 
-    /*
-    * This function will return an array of document categories, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $document_categories.
-    */
-    public function getDocuments()
+    /**
+     * This function will return an array of document categories, which will be displayed in the configuration screen.
+     * @return array{mixed, non-falsy-string}[]
+     */
+    public function getDocuments(): array
     {
         $document_categories = [];
 
         $query      = "SELECT * FROM categories WHERE id != ? ORDER BY NAME ASC";
-        $appTable   = new ApplicationTable();
-        $res        = $appTable->zQuery($query, [1]);
+        $res        = QueryUtils::fetchRecords($query, [1]);
         foreach ($res as $row) {
             $document_categories[] = [$row['name'], '4|' . $row['id']];
         }
@@ -146,13 +137,11 @@ class MapperTable extends AbstractTableGateway
         return $document_categories;
     }
 
-    /*
-    * Function to fetch the mapped CCDA components and forms
-
-    *  @param       None
-    *  @return      $mapped_values
-    */
-    public function getMappedFields($id)
+    /**
+     * Function to fetch the mapped CCDA components and forms
+     * @return non-empty-array<non-empty-array<int<0, max>, non-empty-array<('ccda_field' | 'class' | 'form_dir' | 'form_table' | 'form_type' | 'name'), mixed>>>[]
+     */
+    public function getMappedFields($id): array
     {
         $mapped_values  = [];
 
@@ -162,8 +151,7 @@ class MapperTable extends AbstractTableGateway
 			    LEFT JOIN list_options AS lo ON lo.list_id = ? AND tab1.form_dir=lo.option_id
                             LEFT JOIN categories AS cat ON cat.id = tab1.form_dir
 			    WHERE tab1.deleted = ?";
-        $appTable       = new ApplicationTable();
-        $res            = $appTable->zQuery($query, ['lbfnames',0]);
+        $res            = QueryUtils::fetchRecords($query, ['lbfnames', 0]);
 
         $count      = 0;
         $class      = '';
@@ -210,8 +198,7 @@ class MapperTable extends AbstractTableGateway
     public function getMaxIdCcda()
     {
         $query      = "select max(id) as id from ccda_table_mapping where user_id=?";
-        $appTable       = new ApplicationTable();
-        $res            = $appTable->zQuery($query, [1]);
+        $res            = QueryUtils::fetchRecords($query, [1]);
         foreach ($res as $row) {
             return $row['id'];
         }
@@ -226,11 +213,9 @@ class MapperTable extends AbstractTableGateway
     {
         $sql        = "insert into ccda_table_mapping (ccda_component, ccda_component_section, form_dir, form_type, form_table, user_id)
 	values (?, ?, ?, ?, ?, ?)";
-        $appTable   = new ApplicationTable();
-        $appTable->zQuery($sql, $values);
+        QueryUtils::sqlStatementThrowException($sql, $values);
         $query      = "select max(id) as id from ccda_table_mapping";
-        $appTable   = new ApplicationTable();
-        $res        = $appTable->zQuery($query, []);
+        $res        = QueryUtils::fetchRecords($query, []);
         foreach ($res as $row) {
             return $row['id'];
         }
@@ -244,8 +229,7 @@ class MapperTable extends AbstractTableGateway
     public function insertChild($values)
     {
         $sql_sub    = "insert into ccda_field_mapping (table_id, ccda_field) values (?, ?)";
-        $appTable   = new ApplicationTable();
-        $res        = $appTable->zQuery($sql_sub, $values);
+        QueryUtils::sqlStatementThrowException($sql_sub, $values);
     }
 
     /*Deleted existing CCDA mapped fields
@@ -255,7 +239,6 @@ class MapperTable extends AbstractTableGateway
     */
     public function updateExistingMappedFields($values)
     {
-        $appTable   = new ApplicationTable();
-        $res        = $appTable->zQuery("update ccda_table_mapping set deleted = 1 where id <= ? and user_id = ?", $values);
+        QueryUtils::sqlStatementThrowException("update ccda_table_mapping set deleted = 1 where id <= ? and user_id = ?", $values);
     }
 }

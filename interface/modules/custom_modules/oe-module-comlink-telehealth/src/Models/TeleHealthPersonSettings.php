@@ -2,7 +2,7 @@
 
 /**
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -110,7 +110,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param \DateTime $dateCreated
      * @return TeleHealthPersonSettings
      */
     public function setDateCreated(\DateTime $dateCreated): TeleHealthPersonSettings
@@ -128,7 +127,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param \DateTime $dateRegistered
      * @return TeleHealthPersonSettings
      */
     public function setDateRegistered(\DateTime $dateRegistered): TeleHealthPersonSettings
@@ -146,7 +144,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param \DateTime $dateUpdated
      * @return TeleHealthPersonSettings
      */
     public function setDateUpdated(\DateTime $dateUpdated): TeleHealthPersonSettings
@@ -182,7 +179,6 @@ class TeleHealthPersonSettings
     }
 
     /**
-     * @param string $appRegistrationCode
      * @return TeleHealthPersonSettings
      */
     public function setAppRegistrationCode(string $appRegistrationCode): TeleHealthPersonSettings

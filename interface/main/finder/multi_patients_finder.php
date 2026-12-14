@@ -4,7 +4,7 @@
  * Multi select patient.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Amiel Elboim <amielel@matrix.co.il>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
@@ -15,20 +15,31 @@
  */
 
 require_once('../../globals.php');
-require_once("$srcdir/patient.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Same permission as the Patient Finder (patients/demo).
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('multi_patients_finder.php: patients/demo required', xl('Patient Finder'));
+}
+
+$query = CurrentRequest::get()->query;
+$results = [];
 // for editing selected patients
-if (isset($_GET['patients'])) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+if ($query->has('patients')) {
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-    $patients = rtrim((string) $_GET['patients'], ";");
+    $patients = rtrim($query->getString('patients'), ";");
     $patients = explode(';', $patients);
-    $results = [];
     foreach ($patients as $patient) {
         $result = getPatientData($patient, 'id, pid, lname, fname, mname, pubpid, ss, DOB, phone_home');
         $results[] = $result;
@@ -140,7 +151,7 @@ if (isset($_GET['patients'])) {
             </thead>
             <tbody id="searchResults">
             <?php
-            if (isset($_GET['patients'])) {
+            if ($query->has('patients')) {
                 foreach ($results as $result) {
                     echo '<tr id="row' . attr($result['pid']) . '">' .
                             '<td>' . text($result['lname']) . ', ' . text($result['fname']) . '</td>' .
@@ -148,7 +159,7 @@ if (isset($_GET['patients'])) {
                             '<td>' . text($result['ss']) . '</td>' .
                             '<td>' . text(oeFormatShortDate($result['DOB'])) . '</td>' .
                             '<td>' . text($result['pubpid']) . '</td>' .
-                            '<td><i class="fas fa-trash-alt remove-patient" onclick="removePatient(' . attr(addslashes((string) $result['pid'])) . ')"></i></td>' .
+                            '<td><i class="fas fa-trash-alt remove-patient" onclick="removePatient(' . attr(js_escape((string) $result['pid'])) . ')"></i></td>' .
                         '<tr>';
                 }
             } ?>
@@ -161,7 +172,7 @@ if (isset($_GET['patients'])) {
 
 var currentResult;
 
-<?php if (isset($_GET['patients'])) { ?>
+<?php if ($query->has('patients')) { ?>
 var patientsList = <?php echo json_encode($results); ?>;
 <?php } else { ?>
 var patientsList = [];
@@ -178,13 +189,13 @@ $('#by-id, #by-name').select2({
             var query = {
                 search: params.term,
                 type: $(this).attr('id'),
-                csrf_token_form: "<?php echo attr(CsrfUtils::collectCsrfToken()); ?>"
+                csrf_token_form: "<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
             }
             return query;
         },
         dataType: 'json',
     },
-    <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
+    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/select2.js.php'); ?>
 });
 
 //get all the data of selected patient
@@ -195,7 +206,7 @@ $('#by-id').on('change', function () {
         data:{
             type:'patient-by-id',
             search:$('#by-id').val(),
-            csrf_token_form: "<?php echo attr(CsrfUtils::collectCsrfToken()); ?>"
+            csrf_token_form: "<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
         },
         dataType: 'json'
     }).done(function(data){
@@ -215,7 +226,7 @@ $('#by-name').on('change', function () {
         data:{
             type:'patient-by-id',
             search:$('#by-name').val(),
-            csrf_token_form: "<?php echo attr(CsrfUtils::collectCsrfToken()); ?>"
+            csrf_token_form: "<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
         },
         dataType: 'json'
     }).done(function(data){

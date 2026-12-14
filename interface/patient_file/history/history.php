@@ -4,16 +4,19 @@
  * View history of a patient.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/patient.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 require_once("history.inc.php");
-require_once("$srcdir/options.inc.php");
+require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
@@ -31,11 +34,11 @@ $(function () {
     tabbify();
 });
 <?php
-    require_once("$include_root/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal
+    require_once($webserver_root . "/interface/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal
 ?>
 </script>
 
-<?php require_once("$srcdir/options.js.php"); ?> <!-- Don't include inside of script tags. Include already have.-->
+<?php require_once($srcdir . "/options.js.php"); ?> <!-- Don't include inside of script tags. Include already have.-->
 
 <style>
 <?php
@@ -82,14 +85,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
     <div class="row">
         <div class="col-12">
             <?php
-            if (AclMain::aclCheckCore('patients', 'med')) {
-                $tmp = getPatientData($pid, "squad");
-                if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-                    echo "<p>(" . xlt('History not authorized') . ")</p>\n";
-                    echo "</body>\n</html>\n";
-                    exit();
-                }
-            } else {
+            if (!AclMain::aclCheckCore('patients', 'med')) {
                 echo "<p>(" . xlt('History not authorized') . ")</p>\n";
                 echo "</body>\n</html>\n";
                 exit();
@@ -104,16 +100,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         </div>
     </div>
     <?php
-    if (AclMain::aclCheckCore('patients', 'med', '', ['write','addonly'])) {?>
-        <div class="row">
-            <div class="col-sm-12">
-                <?php require_once("$include_root/patient_file/summary/dashboard_header.php");?>
-            </div>
-        </div>
-        <?php
-        $list_id = "history"; // to indicate nav item is active, count and give correct id
+    if (AclMain::aclCheckCore('patients', 'med', '', ['write','addonly'])) {
         $menuPatient = new PatientMenuRole();
-        $menuPatient->displayHorizNavBarMenu();
+        $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'history', $oemr_ui->screenReaderHeading());
         ?>
         <div class="row">
             <div class="col-sm-12">
@@ -142,12 +131,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
 </div><!--end of container div -->
 <?php $oemr_ui->oeBelowContainerDiv();?>
-<script>
-    var listId = '#' + <?php echo js_escape($list_id); ?>;
-    $(function () {
-        $(listId).addClass("active");
-    });
-</script>
 <script>
     // Array of skip conditions for the checkSkipConditions() function.
     var skipArray = [<?php echo !empty($condition_str) ? js_escape($condition_str) : ''; ?>];

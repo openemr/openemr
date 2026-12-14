@@ -5,35 +5,51 @@
  * Production-ready version with proper data handling, escaping, and translation
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 $srcdir = dirname(__FILE__, 4) . "/library";
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\SDOH\HistorySdohService;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 
-$pid = (int)($_GET['pid'] ?? 0);
-$rec_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$is_new = isset($_GET['new']) ? (int)$_GET['new'] : 0;
+$query = CurrentRequest::get()->query;
+$pid = $query->getInt('pid');
+$rec_id = $query->getInt('id');
+$is_new = $query->getInt('new');
 
 if (!AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to SDOH form');
 }
 
-$csrf = CsrfUtils::collectCsrfToken('default', $session->getSymfonySession());
+// Deep-linked page: align session pid with the URL patient so the wrapping
+// chart header and menu render for the same patient the queries below load.
+// Fires on bootstrap (empty session) AND on context switch (bookmark for a
+// different patient while another chart is open). Both need a CSRF token
+// in the link.
+if ($pid > 0 && $pid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $pid);
+    setpid($pid);
+}
+
+$csrf = CsrfUtils::collectCsrfToken(session: $session);
 
 // Fetch record
 if ($is_new) {

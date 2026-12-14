@@ -5,7 +5,7 @@
  * components for the Form module
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Medical Information Integration, LLC
@@ -15,12 +15,14 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/FactoryIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Configuration.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Signable.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/LBF/Signable.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Button.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Log.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/FactoryIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Configuration.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Signable.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/LBF/Signable.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Button.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Log.php';
 
 class Form_Factory implements FactoryIF
 {
@@ -28,12 +30,12 @@ class Form_Factory implements FactoryIF
     {
     }
 
-    public function createConfiguration()
+    public function createConfiguration(): ConfigurationIF
     {
         return new Form_Configuration();
     }
 
-    public function createSignable()
+    public function createSignable(): SignableIF
     {
         $signable = null;
         if (str_starts_with((string) $this->_formDir, 'LBF')) {
@@ -45,12 +47,12 @@ class Form_Factory implements FactoryIF
         return $signable;
     }
 
-    public function createButton()
+    public function createButton(): ButtonIF
     {
         return new Form_Button($this->_formId, $this->_formDir, $this->_encounterId);
     }
 
-    public function createLog()
+    public function createLog(): LogIF
     {
         return new Form_Log($this->_formId, $this->_formDir, $this->_encounterId);
     }

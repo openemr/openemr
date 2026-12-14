@@ -3,7 +3,7 @@
 /**
  * FhirObservationSocialHistoryService.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,7 +11,6 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
-use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -20,8 +19,6 @@ use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use OpenEMR\Services\FHIR\IResourceUSCIGProfileService;
 use OpenEMR\Services\FHIR\Observation\Trait\FhirObservationTrait;
-use OpenEMR\Services\FHIR\OpenEMR;
-use OpenEMR\Services\FHIR\openEMRSearchParameters;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
@@ -83,32 +80,17 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         $this->service = new SocialHistoryService();
     }
 
-    public function getResourcePathForCode($code)
+    public function getResourcePathForCode($code): string
     {
         return "category=" . self::CATEGORY . "&code=" . $code;
     }
 
-    /**
-     * @return void
-     * @deprecated Handled automatically by the UuidMappingEventsSubscriber
-     * @throws \Exception
-     */
-    public function populateResourceMappingUuidsForAll()
-    {
-        $resourcePathList = [];
-        foreach (self::COLUMN_MAPPINGS as $mapping) {
-            // TODO: @adunsulag make this a single function call so we can be more efficient
-            $resourcePath = $this->getResourcePathForCode($mapping['code']);
-            UuidMapping::createMissingResourceUuids('Observation', 'history_data', $resourcePath);
-        }
-    }
-
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         return ($category === self::CATEGORY);
     }
 
-    public function supportsCode($code)
+    public function supportsCode($code): bool
     {
         return array_search($code, array_keys(self::COLUMN_MAPPINGS)) !== false;
     }
@@ -117,7 +99,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),
@@ -238,6 +220,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
                 continue;
             }
 
+            $providerUuid = is_array($record) ? ($record['provider_uuid'] ?? null) : null;
             $observation = [
                 "code" => $mapping['fullcode']
                 ,"description" => $this->getDescriptionForCode($code)
@@ -245,7 +228,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
                 ,"ob_status" => 'final' // we always set this to final as there's no in-between state
                 ,"puuid" => $record['puuid']
                 ,"uuid" => UuidRegistry::uuidToString($uuidMappings[$code])
-                ,"user_uuid" => 'provider_uuid'
+                ,"user_uuid" => $providerUuid
                 ,"date" => $record['date']
                 ,"last_updated" => $record['date']
                 ,"profiles" => $this->getProfileForVersions(self::USCGI_PROFILE_SMOKING_STATUS, $this->getSupportedVersions())
@@ -256,7 +239,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         }
     }
 
-    private function getDescriptionForCode($code)
+    private function getDescriptionForCode($code): string
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {

@@ -20,6 +20,7 @@ socio
 # HL7/FHIR/EDI codes and terms
 denex
 denom
+iif
 inforce
 numer
 requestor
@@ -38,10 +39,10 @@ exten
 fo
 formend
 grp
+idel
 inout
 inpt
 insid
-interpretter
 keypair
 marge
 mis
@@ -52,6 +53,7 @@ oce
 ot
 parm
 parms
+plantext
 provid
 provids
 ptd
@@ -80,6 +82,9 @@ skelton
 
 # Smarty template modifier names
 spacify
+
+# Software design terminology
+wither
 
 # Third-party library terms
 afterall
@@ -110,6 +115,7 @@ cancelled
 # These require separate PRs with proper testing (see SPELLCHECK_BATCHES.md)
 cant
 collapsable
+deriver
 detatch
 durationm
 ect
@@ -117,5 +123,7 @@ esy
 hightlight
 occurance
 seperator
-uncomplete
 vlaue
+
+# Upstream CMS QRDA III schematron typo (in shipped .sch, not our source)
+asssertions

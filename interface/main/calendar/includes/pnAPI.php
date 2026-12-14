@@ -1,5 +1,8 @@
 <?php
 
+use Doctrine\DBAL\Connection;
+use OpenEMR\BC\Database;
+
 // $Id$
 // ----------------------------------------------------------------------
 // PostNuke Content Management System
@@ -86,15 +89,12 @@ define('_PN_CONFIG_MODULE', '/PNConfig');
 /**
  * get all configuration variable into $pnconfig
  * will be removed on .8
- * @param none
- * @returns true|false
- * @return none
  */
-function pnConfigInit()
+function pnConfigInit(): bool
 {
     global $pnconfig;
 
-    [$dbconn] = pnDBGetConn();
+    $conn = pnDBGetConn();
     $pntable = pnDBGetTables();
 
     $table = $pntable['module_vars'];
@@ -106,20 +106,19 @@ function pnConfigInit()
     $query = "SELECT $columns[name],
                      $columns[value]
               FROM $table
-              WHERE $columns[modname]='" . pnVarPrepForStore(_PN_CONFIG_MODULE) . "'";
-    $dbresult = $dbconn->Execute($query);
-    if ($dbconn->ErrorNo() != 0) {
+              WHERE $columns[modname]= ?";
+    try {
+        $result = $conn->executeQuery($query, [_PN_CONFIG_MODULE]);
+        $rows = $result->fetchAllNumeric();
+    } catch (Doctrine\DBAL\Exception) {
         return false;
     }
 
-    if ($dbresult->EOF) {
-        $dbresult->Close();
+    if (empty($rows)) {
         return false;
     }
 
-    while (!$dbresult->EOF) {
-        [$k, $v] = $dbresult->fields;
-        $dbresult->MoveNext();
+    foreach ($rows as [$k, $v]) {
         if (
             !in_array($k, ['dbtype', 'dbhost', 'dbuname', 'dbpass', 'dbname', 'system', 'prefix', 'encoded'])
         ) {
@@ -127,68 +126,59 @@ function pnConfigInit()
         }
     }
 
-    $dbresult->Close();
     return true;
 }
 
 /**
  * get a configuration variable
- * @param name the name of the variable
- * @returns data
- * @return value of the variable, or false on failure
+ *
+ * @param  string $name the name of the variable
+ * @return mixed  the value of the variable, or false when no such variable
+ *                exists or the query fails
  */
-function pnConfigGetVar($name)
+function pnConfigGetVar(string $name)
 {
     global $pnconfig;
-    if (isset($pnconfig[$name])) {
-        $result = $pnconfig[$name];
-    } else {
-        /*
-         * Fetch base data
-         */
-        [$dbconn] = pnDBGetConn();
-        $pntable = pnDBGetTables();
-
-        $table = $pntable['module_vars'];
-        $columns = &$pntable['module_vars_column'];
-
-        /*
-         * Make query and go
-         */
-        $query = "SELECT $columns[value]
-                  FROM $table
-                  WHERE $columns[modname]='" . pnVarPrepForStore(_PN_CONFIG_MODULE) . "'
-                    AND $columns[name]='" . pnVarPrepForStore($name) . "'";
-        $dbresult = $dbconn->Execute($query);
-
-        /*
-         * In any case of error return false
-         */
-        if ($dbconn->ErrorNo() != 0) {
-            return false;
-        }
-
-        if ($dbresult->EOF) {
-            $dbresult->Close();
-            return false;
-        }
-
-        /*
-         * Get data
-         */
-        [$result] = $dbresult->fields;
-        $result = unserialize($result, ['allowed_classes' => false]);
-
-        /*
-         * Some caching
-         */
-        $pnconfig[$name] = $result;
-
-        /*
-         * That's all folks
-         */
-        $dbresult->Close();
+    if (!is_array($pnconfig)) {
+        $pnconfig = [];
     }
+
+    // Check cache first
+    if (array_key_exists($name, $pnconfig)) {
+        return $pnconfig[$name];
+    }
+
+    /*
+     * Fetch base data
+     */
+    $conn = pnDBGetConn();
+    $pntable = pnDBGetTables();
+
+    $table = $pntable['module_vars'];
+    $columns = &$pntable['module_vars_column'];
+
+    /*
+     * Make query and go
+     */
+    $query = "SELECT $columns[value]
+              FROM $table
+              WHERE $columns[modname]= ?
+                AND $columns[name]= ?";
+    try {
+        $value = $conn->fetchOne($query, [_PN_CONFIG_MODULE, $name]);
+    } catch (Doctrine\DBAL\Exception) {
+        return false;
+    }
+
+    if ($value === false) {
+        // Cache the miss too. Without this, every lookup of a variable the
+        // table does not hold repeats the query for the life of the request.
+        $pnconfig[$name] = false;
+        return false;
+    }
+
+    $result = unserialize($value, ['allowed_classes' => false]);
+    $pnconfig[$name] = $result;
 
     return $result;
 }
@@ -201,20 +191,13 @@ function pnConfigGetVar($name)
  * running.
  * @returns void
  */
-function pnInit()
+function pnInit(): bool
 {
     // Hack for some weird PHP systems that should have the
     // LC_* constants defined, but don't
     if (!defined('LC_TIME')) {
         define('LC_TIME', 'LC_TIME');
     }
-
-    // ADODB configuration
-    if (!defined('ADODB_DIR')) {
-        define('ADODB_DIR', __DIR__ . '/../../../../vendor/adodb/adodb-php');
-    }
-
-    require_once ADODB_DIR . '/adodb.inc.php';
 
     // Initialise and load configuration
     global $pnconfig;
@@ -226,11 +209,6 @@ function pnInit()
     $pntable = [];
     require 'pntables.php';
 
-    // Connect to database
-    if (!pnDBInit()) {
-        die('Database initialisation failed');
-    }
-
     // Build up old config array
     pnConfigInit();
 
@@ -241,104 +219,9 @@ function pnInit()
     return true;
 }
 
-function pnDBInit()
+function pnDBGetConn(): Connection
 {
-    // Get database parameters
-    global $pnconfig;
-    $dbtype = $pnconfig['dbtype'];
-    $dbhost = $pnconfig['dbhost'];
-    $dbport = $pnconfig['dbport'];
-    $dbname = $pnconfig['dbname'];
-    $dbuname = $pnconfig['dbuname'];
-    $dbpass = $pnconfig['dbpass'];
-
-    // Database connection is a global (for now)
-    global $dbconn;
-
-    // Start connection
-    $dbconn = ADONewConnection($dbtype);
-    // Set mysql to use ssl, if applicable.
-    // Can support basic encryption by including just the mysql-ca pem (this is mandatory for ssl)
-    // Can also support client based certificate if also include mysql-cert and mysql-key (this is optional for ssl)
-    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-ca")) {
-        if (defined('MYSQLI_CLIENT_SSL')) {
-            if (
-                file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-key") &&
-                file_exists($GLOBALS['OE_SITE_DIR'] . "/documents/certificates/mysql-cert")
-            ) {
-                // with client side certificate/key
-                $dbconn->ssl_key = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-key";
-                $dbconn->ssl_cert = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-cert";
-                $dbconn->ssl_ca = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-ca";
-            } else {
-                // without client side certificate/key
-                $dbconn->ssl_ca = "{$GLOBALS['OE_SITE_DIR']}/documents/certificates/mysql-ca";
-            }
-            $dbconn->clientFlags = MYSQLI_CLIENT_SSL;
-        }
-    }
-    $dbconn->port = $dbport;
-
-    if ((!empty($GLOBALS["enable_database_connection_pooling"]) || !empty($_SESSION["enable_database_connection_pooling"])) && empty($GLOBALS['connection_pooling_off'])) {
-        $dbh = $dbconn->PConnect($dbhost, $dbuname, $dbpass, $dbname);
-    } else {
-        $dbh = $dbconn->connect($dbhost, $dbuname, $dbpass, $dbname);
-    }
-    if (!$dbh) {
-        //$dbpass = "";
-        //die("$dbtype://$dbuname:$dbpass@$dbhost/$dbname failed to connect" . $dbconn->ErrorMsg());
-        die("<!DOCTYPE html>\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">\n<title>PostNuke powered Website</title>\n</head>\n<body>\n<center>\n<h1>Problem in Database Connection</h1>\n<br /><br />\n<h5>This Website is powered by PostNuke</h5>\n<a href=\"http://www.postnuke.com\" rel=\"noopener\" target=\"_blank\"><img src=\"images/powered/postnuke.butn.gif\" border=\"0\" alt=\"Web site powered by PostNuke\" hspace=\"10\" /></a> <a href=\"https://php.weblogs.com/ADODB\" rel=\"noopener\" target=\"_blank\"><img src=\"images/powered/adodb2.gif\" alt=\"ADODB database library\" border=\"0\" hspace=\"10\" /></a><a href=\"https://www.php.net\" rel=\"noopener\" target=\"_blank\"><img src=\"images/powered/php2.gif\" alt=\"PHP Scripting Language\" border=\"0\" hspace=\"10\" /></a><br />\n<h5>Although this site is running the PostNuke software<br />it has no other connection to the PostNuke Developers.<br />Please refrain from sending messages about this site or its content<br />to the PostNuke team, the end will result in an ignored e-mail.</h5>\n</center>\n</body>\n</html>");
-    }
-
-    // Modified 5/2009 by BM for UTF-8 project
-    if ($pnconfig['db_encoding'] == "utf8mb4") {
-        $success_flag = $dbconn->Execute("SET NAMES 'utf8mb4'");
-        if (!$success_flag) {
-            error_log("PHP custom error: from postnuke interface/main/calendar/includes/pnAPI.php - Unable to set up UTF8MB4 encoding with mysql database", 0);
-        }
-    } elseif ($pnconfig['db_encoding'] == "utf8") {
-        $success_flag = $dbconn->Execute("SET NAMES 'utf8'");
-        if (!$success_flag) {
-            error_log("PHP custom error: from postnuke interface/main/calendar/includes/pnAPI.php - Unable to set up UTF8 encoding with mysql database", 0);
-        }
-    }
-
-    // ---------------------------------------
-
-    //Turn off STRICT SQL
-    $sql_strict_set_success = $dbconn->Execute("SET sql_mode = ''");
-    if (!$sql_strict_set_success) {
-        error_log("PHP custom error: from postnuke interface/main/calendar/includes/pnAPI.php - Unable to set strict sql setting", 0);
-    }
-
-    global $ADODB_FETCH_MODE;
-    $ADODB_FETCH_MODE = ADODB_FETCH_NUM;
-
-    // force oracle to a consistent date format for comparison methods later on
-    if (strcmp((string) $dbtype, 'oci8') == 0) {
-        $dbconn->Execute("alter session set NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI:SS'");
-    }
-
-    // Sync MySQL time zone with PHP time zone.
-    $dbconn->Execute("SET time_zone = '" . add_escape_custom((new DateTime())->format("P")) . "'");
-
-    if (!empty($GLOBALS['debug_ssl_mysql_connection'])) {
-        error_log("CHECK SSL CIPHER IN CALENDAR ADODB: " . errorLogEscape(print_r($dbconn->Execute("SHOW STATUS LIKE 'Ssl_cipher';")->fields, true)));
-    }
-
-    return true;
-}
-
-/**
- * get a list of database connections
- * @returns array
- * @return array of database connections
- */
-function pnDBGetConn()
-{
-    global $dbconn;
-
-    return [$dbconn];
+    return Database::instance()->getDbalConnection();
 }
 
 /**
@@ -358,11 +241,9 @@ function pnDBGetTables()
  * <br />
  * Gets a global variable, cleaning it up to try to ensure that
  * hack attacks don't work
- * @param var name of variable to get
- * @param ...
- * @returns string/array
- * @return prepared variable if only one variable passed
- * in, otherwise an array of prepared variables
+ * @param mixed $name of variable to get
+ * @param mixed ...$args
+ * @return mixed prepared variable if only one variable passed in, otherwise an array of prepared variables
  */
 function pnVarCleanFromInput()
 {
@@ -413,11 +294,9 @@ function pnVarCleanFromInput()
  * <br />
  * Gets a variable, cleaning it up such that the text is
  * shown exactly as expected
- * @param var variable to prepare
- * @param ...
- * @returns string/array
- * @return prepared variable if only one variable passed
- * in, otherwise an array of prepared variables
+ * @param mixed $variable to prepare
+ * @param mixed ...$args
+ * @return list<string|null>|string|null prepared variable if only one variable passed in, otherwise an array of prepared variables
  */
 function pnVarPrepForDisplay()
 {
@@ -465,11 +344,9 @@ function pnVarPrepForDisplay()
  * Gets a variable, cleaning it up such that the text is
  * shown exactly as expected, except for allowed HTML tags which
  * are allowed through
- * @param var variable to prepare
- * @param ...
- * @returns string/array
- * @return prepared variable if only one variable passed
- * in, otherwise an array of prepared variables
+ * @param mixed $variable to prepare
+ * @param mixed ...$args
+ * @return list<string|null>|string|null prepared variable if only one variable passed in, otherwise an array of prepared variables
  */
 function pnVarPrepHTMLDisplay()
 {
@@ -484,14 +361,16 @@ function pnVarPrepHTMLDisplay()
 
     static $allowedhtml;
 
-    if (!isset($allowedhtml)) {
-        $allowedhtml = [];
-    }
+    $allowedhtml ??= [];
 
     $resarray = [];
     foreach (func_get_args() as $ourvar) {
+        // \022 and \024 are internal tag markers; drop any present in the
+        // input so only the allowed-HTML preparse below can place them.
+        $ourvar = str_replace(["\022", "\024"], '', (string) $ourvar);
+
         // Preparse var to mark the HTML that we want
-        $ourvar = preg_replace($allowedhtml, "\022\\1\024", (string) $ourvar);
+        $ourvar = preg_replace($allowedhtml, "\022\\1\024", $ourvar);
 
         // Prepare var
         $ourvar = htmlspecialchars((string) $ourvar);
@@ -533,11 +412,9 @@ function pnVarPrepHTMLDisplay()
  * <br />
  * Gets a variable, cleaning it up such that the text is
  * stored in a database exactly as expected
- * @param var variable to prepare
- * @param ...
- * @returns string/array
- * @return prepared variable if only one variable passed
- * in, otherwise an array of prepared variables
+ * @param mixed $variable to prepare
+ * @param mixed ...$args
+ * @return list<string>|string prepared variable if only one variable passed in, otherwise an array of prepared variables
  */
 function pnVarPrepForStore()
 {
@@ -564,11 +441,9 @@ function pnVarPrepForStore()
  * Gets a variable, cleaning it up such that any attempts
  * to access files outside of the scope of the PostNuke
  * system is not allowed
- * @param var variable to prepare
- * @param ...
- * @returns string/array
- * @return prepared variable if only one variable passed
- * in, otherwise an array of prepared variables
+ * @param mixed $variable to prepare
+ * @param mixed ...$args
+ * @return list<string>|string prepared variable if only one variable passed in, otherwise an array of prepared variables
  */
 function pnVarPrepForOS()
 {
@@ -638,9 +513,9 @@ function pnGetBaseURI(): string
 /**
  * get base URL for PostNuke
  * @returns string
- * @return base URL for PostNuke
+ * @return string base URL for PostNuke
  */
-function pnGetBaseURL()
+function pnGetBaseURL(): string
 {
 
     // Removed majority of this function in 10/2017 to just use relative path

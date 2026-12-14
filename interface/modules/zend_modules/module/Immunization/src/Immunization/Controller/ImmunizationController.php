@@ -13,12 +13,14 @@
 namespace Immunization\Controller;
 
 use Application\Listener\Listener;
-use Application\Model\ApplicationTable;
 use Immunization\Form\ImmunizationForm;
 use Immunization\Model\ImmunizationTable;
+use Immunization\Model\PatientSelectionMarker;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
+use OpenEMR\Common\Hl7\Hl7Units;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PhoneNumberService;
 
 class ImmunizationController extends AbstractActionController
@@ -29,11 +31,8 @@ class ImmunizationController extends AbstractActionController
 
     protected $date_format;
 
-    protected $appTable;
-
     public function __construct(ImmunizationTable $table)
     {
-        $this->appTable = new ApplicationTable();
         $this->immunizationTable = $table;
         $this->listenerObject = new Listener();
     }
@@ -52,8 +51,8 @@ class ImmunizationController extends AbstractActionController
         $data = $request->getPost();
         $isFormRefresh = 'true';
         $form_code = $data['codes'] ?? [];
-        $from_date = $request->getPost('from_date', null) ? $this->CommonPlugin()->date_format($request->getPost('from_date', null), 'yyyy-mm-dd', $GLOBALS['date_display_format']) : date('Y-m-d', strtotime(date('Ymd')) - (86400 * 7));
-        $to_date = $request->getPost('to_date', null) ? $this->CommonPlugin()->date_format($request->getPost('to_date', null), 'yyyy-mm-dd', $GLOBALS['date_display_format']) : date('Y-m-d');
+        $from_date = $request->getPost('from_date', null) ? $this->CommonPlugin()->date_format($request->getPost('from_date', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d', strtotime(date('Ymd')) - (86400 * 7));
+        $to_date = $request->getPost('to_date', null) ? $this->CommonPlugin()->date_format($request->getPost('to_date', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d');
         $form_get_hl7 = '';
         $patient_id = $request->getPost('patient_id', null);
         //pagination
@@ -143,8 +142,12 @@ class ImmunizationController extends AbstractActionController
         $details = $this->getImmunizationTable()->immunizedPatientDetails($params);
         $rows = [];
         foreach ($details as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
             $rows[] = $row;
         }
+        $rows = PatientSelectionMarker::markFirstRowForEachPatient($rows);
 
         $params['res_count'] = $count;
         $params['total_pages'] = $totalpages;
@@ -169,13 +172,14 @@ class ImmunizationController extends AbstractActionController
      * function getAllCodes
      * List All Codes in the combobox
      */
-    public function getAllCodes($data)
+    public function getAllCodes($data): array
     {
         $defaultCode = $data['codes'] ?? '';
         $res = $this->getImmunizationTable()->codeslist();
         $i = 0;
+        $rows = [];
         foreach ($res as $value) {
-            $select = $value == $defaultCode ? true : false;
+            $select = $value == $defaultCode;
 
             $rows[$i] = [
                 'value' => $value['id'],
@@ -199,8 +203,8 @@ class ImmunizationController extends AbstractActionController
         $key_val = '';
         if (isset($data['hl7button'])) {
             $form_code = $data['codes'] ?? [];
-            $from_date = $request->getPost('from_date', null) ? $this->CommonPlugin()->date_format($request->getPost('from_date', null), 'yyyy-mm-dd', $GLOBALS['date_display_format']) : date('Y-m-d', strtotime(date('Ymd')) - (86400 * 7));
-            $to_date = $request->getPost('to_date', null) ? $this->CommonPlugin()->date_format($request->getPost('to_date', null), 'yyyy-mm-dd', $GLOBALS['date_display_format']) : date('Y-m-d');
+            $from_date = $request->getPost('from_date', null) ? $this->CommonPlugin()->date_format($request->getPost('from_date', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d', strtotime(date('Ymd')) - (86400 * 7));
+            $to_date = $request->getPost('to_date', null) ? $this->CommonPlugin()->date_format($request->getPost('to_date', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d');
             $form_get_hl7 = 'true';
             $patient_id = $request->getPost('patient_id', null);
             //pagination
@@ -539,7 +543,8 @@ class ImmunizationController extends AbstractActionController
                     $manufacturer_code = $this->getImmunizationTable()->getNotes($r['manufacturer'], 'Immunization_Manufacturer');
                     $immunization_info_source_code = $this->getImmunizationTable()->getNotes($r['information_source'], 'immunization_informationsource');
                     if ($administered_unit_title) {
-                        $units = $administered_unit_title . '^' . $administered_unit_title . '^UCUM^^^';
+                        // Coded as UCUM only when the Drug Units title is UCUM (mL is; mcg and mg/1cc aren't).
+                        $units = Hl7Units::rxa7(is_string($administered_unit_title) ? $administered_unit_title : '');
                     }
 
                     if ($r['manufacturer']) {
@@ -602,7 +607,7 @@ class ImmunizationController extends AbstractActionController
                     }
 
                     $imm_obs_res = $this->getImmunizationTable()->getImmunizationObservationResultsData($r['patientid'], $r['immunizationid']);
-                    if (count($imm_obs_res > 0)) {
+                    if (is_array($imm_obs_res) && $imm_obs_res !== []) {
                         $last_key = 1;
                         foreach ($imm_obs_res as $key_obs => $val_obs) {
                             $criteria_code = $criteria_notes = $obs_value_notes = $obs_value = $obs_method = $date_obs = $value_type = $criteria_value = '';
@@ -743,36 +748,31 @@ class ImmunizationController extends AbstractActionController
     }
 
     /**
-     *
-     * @param type $ethnicity
-     * @return type
+     * @param string $ethnicity
+     * @return string
      */
-    public function format_ethnicity($ethnicity)
+    public function format_ethnicity($ethnicity): string
     {
-        switch ($ethnicity) {
-            case "hisp_or_latin":
-                return ("H^Hispanic or Latino^HL70189");
-            case "not_hisp_or_latin":
-                return ("N^not Hispanic or Latino^HL70189");
-            default: // Unknown
-                return ("U^Unknown^HL70189");
-        }
+        return match ($ethnicity) {
+            "hisp_or_latin" => "H^Hispanic or Latino^HL70189",
+            "not_hisp_or_latin" => "N^not Hispanic or Latino^HL70189",
+            // Unknown
+            default => "U^Unknown^HL70189",
+        };
     }
 
     /**
-     *
-     * @param type $a
-     * @return type
+     * @param string $a
+     * @return string
      */
-    public function tr($a)
+    public function tr($a): string
     {
         return (str_replace(' ', '^', $a));
     }
 
     /**
-     *
-     * @param type $cvx_code
-     * @return type
+     * @param int|string $cvx_code
+     * @return string
      */
     public function format_cvx_code($cvx_code)
     {

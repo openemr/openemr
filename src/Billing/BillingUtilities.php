@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class BillingUtilities
@@ -1418,7 +1419,7 @@ class BillingUtilities
         'N885' => 'Alert: This claim was not processed in accordance with the No Surprises Act cost-sharing or out-of-network payment requirements. The payer disagrees with your determination that those requirements apply. You may contact the payer to find out why it disagrees. You may appeal this adverse determination on behalf of the patient through the payer’s internal appeals and external review processes.',
     ];
 
-    public static function getBillingByEncounter($pid, $encounter, $cols = "code_type, code, code_text")
+    public static function getBillingByEncounter($pid, $encounter, $cols = "code_type, code, code_text"): array
     {
         $res = sqlStatement("select " . escape_sql_column_name(process_cols_escape($cols), ['billing']) . " from billing where encounter = ? and pid=? and activity=1 order by code_type, date ASC", [$encounter, $pid]);
 
@@ -1449,7 +1450,7 @@ class BillingUtilities
         $revenue_code = "",
         $payer_id = ""
     ) {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if (!$authorized) {
             $authorized = "0";
         }
@@ -1531,7 +1532,7 @@ class BillingUtilities
         $partner_id = -1,
         $crossover = 0,
         $submitted_claim = ''
-    ) {
+    ): int {
 
         $sqlBindArray = [];
         if (!$newversion) {
@@ -1644,8 +1645,9 @@ class BillingUtilities
             $billset = substr($billset, 2);
             $sqlBindArray = $sqlBindBillset;
             array_push($sqlBindArray, $encounter_id, $patient_id);
-            sqlStatement("UPDATE billing SET $billset WHERE " .
-                "encounter = ? AND pid= ? AND activity = 1", $sqlBindArray);
+            $sql = "UPDATE billing SET " . $billset . " WHERE " .
+                "encounter = ? AND pid= ? AND activity = 1";
+            sqlStatement($sql, $sqlBindArray);
         }
 
         $claimset .= ", submitted_claim = ?";
@@ -1672,38 +1674,46 @@ class BillingUtilities
              * "target = '$target', " .
              * "x12_partner_id = '$partner_id'";
              ****/
-            sqlBeginTrans();
-            $version = sqlQuery("SELECT IFNULL(MAX(version),0) + 1 AS increment FROM claims WHERE patient_id = ? AND encounter_id = ?", [$patient_id, $encounter_id]);
+            QueryUtils::inTransaction(function () use ($patient_id, $encounter_id, $crossover, $claimset, $sqlBindClaimset, $status): void {
+                $version = sqlQuery(
+                    'SELECT IFNULL(MAX(version), 0) + 1 AS increment FROM claims WHERE patient_id = ? AND encounter_id = ?',
+                    [$patient_id, $encounter_id]
+                );
 
-            $sqlBindArray = [];
-            array_push($sqlBindArray, $patient_id, $encounter_id);
-            if ($crossover <> 1) {
-                $sql = "INSERT INTO claims SET " .
-                    "patient_id = ?, " .
-                    "encounter_id = ?, " .
-                    "bill_time = NOW() $claimset ," .
-                    "version = ?";
-                $sqlBindArray = array_merge($sqlBindArray, $sqlBindClaimset);
-                array_push($sqlBindArray, $version['increment']);
-            } else {//Claim automatic forward case.startTra
-                $sql = "INSERT INTO claims SET " .
-                    "patient_id = ?, " .
-                    "encounter_id = ?, " .
-                    "bill_time = NOW(), status=? ," .
-                    "version = ?";
-                array_push($sqlBindArray, $status, $version['increment']);
-            }
+                $sqlBindArray = [];
+                array_push($sqlBindArray, $patient_id, $encounter_id);
+                if ($crossover <> 1) {
+                    // heredoc (not nowdoc) because $claimset is a dynamic SQL fragment
+                    $sql = <<<SQL
+                    INSERT INTO claims SET
+                        patient_id = ?,
+                        encounter_id = ?,
+                        bill_time = NOW() $claimset ,
+                        version = ?
+                    SQL;
+                    $sqlBindArray = array_merge($sqlBindArray, $sqlBindClaimset);
+                    array_push($sqlBindArray, $version['increment']);
+                } else {//Claim automatic forward case.startTra
+                    $sql = <<<'SQL'
+                    INSERT INTO claims SET
+                        patient_id = ?,
+                        encounter_id = ?,
+                        bill_time = NOW(), status = ?,
+                        version = ?
+                    SQL;
+                    array_push($sqlBindArray, $status, $version['increment']);
+                }
 
-            sqlStatement($sql, $sqlBindArray);
-            sqlCommitTrans();
+                sqlStatement($sql, $sqlBindArray);
+            });
         } elseif ($claimset) { // Otherwise update the existing claim row.
             $sqlBindArray = $sqlBindClaimset;
             array_push($sqlBindArray, $patient_id, $encounter_id, $row['version']);
             $claimset = substr($claimset, 2);
-            sqlStatement("UPDATE claims SET $claimset WHERE " .
+            $sql = "UPDATE claims SET " . $claimset . " WHERE " .
                 "patient_id = ? AND encounter_id = ? AND " .
-                // "payer_id = '" . $row['payer_id'] . "' AND " .
-                "version = ?", $sqlBindArray);
+                "version = ?";
+            sqlStatement($sql, $sqlBindArray);
         }
 
         // Whenever a claim is marked billed, update A/R accordingly.
@@ -1721,7 +1731,7 @@ class BillingUtilities
     // Determine if the encounter is billed.  It is considered billed if it
     // has at least one chargeable item, and all of them are billed.
     //
-    public static function isEncounterBilled($pid, $encounter)
+    public static function isEncounterBilled($pid, $encounter): bool
     {
         $billed = -1; // no chargeable services yet
 
@@ -1786,7 +1796,7 @@ class BillingUtilities
     //
     public static function getInvoiceRefNumber()
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $trow = sqlQuery(
             "SELECT lo.notes " .
             "FROM users AS u, list_options AS lo " .
@@ -1803,7 +1813,7 @@ class BillingUtilities
     //
     public static function updateInvoiceRefNumber()
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $irnumber = self::getInvoiceRefNumber();
         // Here "?" specifies a minimal match, to get the most digits possible:
         if (preg_match('/^(.*?)(\d+)(\D*)$/', (string) $irnumber, $matches)) {
@@ -1826,7 +1836,7 @@ class BillingUtilities
     //
     public static function doVoid($patient_id, $encounter_id, $purge = false, $time = '', $reason = '', $notes = '')
     {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $what_voided = $purge ? 'checkout' : 'receipt';
         $date_original = '';
         $adjustments = 0;
@@ -1954,7 +1964,9 @@ class BillingUtilities
                 );
             }
 
-            self::reOpenEncounterForBilling($patient_id, $encounter_id);
+            // The product lines of the voided checkout are cleared above; the others keep
+            // their bill dates for a later void.
+            self::reOpenEncounterForBilling($patient_id, $encounter_id, false);
         } elseif ($usingirnpools) {
             // Non-purge means just assign a new invoice reference number.
             $new_invoice_refno = self::updateInvoiceRefNumber();
@@ -1967,20 +1979,36 @@ class BillingUtilities
         }
     }
 
-    // Common function for re-opening an encounter
-    public static function reOpenEncounterForBilling($patient_id, $encounter_id)
+    /**
+     * Re-opens an encounter for billing without voiding anything: its charges go back to
+     * unbilled and its billing levels and statement count restart. Payments and adjustments
+     * stay posted. The statements are written in one transaction, so a failure leaves the
+     * encounter as it was.
+     *
+     * @param bool $productLines also put the encounter's product lines (drug_sales) back to
+     *   unbilled: one left billed stays read-only on the fee sheet, and a visit with only
+     *   products would still read as billed. A void passes false: it has cleared the product
+     *   lines of the checkout it voids, and the bill dates of the encounter's other checkouts
+     *   are what a later void finds them by.
+     */
+    public static function reOpenEncounterForBilling($patient_id, $encounter_id, bool $productLines = true)
     {
-        sqlStatement(
-            "UPDATE billing SET billed = 0, bill_date = NULL WHERE " .
-            "pid = ? AND encounter = ? AND activity = 1",
-            [$patient_id, $encounter_id]
-        );
-
-        sqlStatement(
-            "UPDATE form_encounter SET last_level_billed = 0, " .
-            "last_level_closed = 0, stmt_count = 0, last_stmt_date = NULL " .
-            "WHERE pid = ? AND encounter = ?",
-            [$patient_id, $encounter_id]
-        );
+        QueryUtils::inTransaction(static function () use ($patient_id, $encounter_id, $productLines): void {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `billing` SET `billed` = 0, `bill_date` = NULL WHERE `pid` = ? AND `encounter` = ? AND `activity` = 1',
+                [$patient_id, $encounter_id]
+            );
+            if ($productLines) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE `drug_sales` SET `billed` = 0, `bill_date` = NULL WHERE `pid` = ? AND `encounter` = ?',
+                    [$patient_id, $encounter_id]
+                );
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `form_encounter` SET `last_level_billed` = 0, `last_level_closed` = 0, `stmt_count` = 0,'
+                . ' `last_stmt_date` = NULL WHERE `pid` = ? AND `encounter` = ?',
+                [$patient_id, $encounter_id]
+            );
+        });
     }
 }

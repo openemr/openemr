@@ -5,26 +5,42 @@
  *
  * @package OpenEMR
  * @author Brady Miller <brady.g.miller@gmail.com>
+ * @author Michael A. Smith <michael@opencoreemr.com>
  * @copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
- * @link http://www.open-emr.org
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/report_database.inc.php");
 
+use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
-use OpenEMR\Events\PatientSelect\PatientSelectFilterEvent;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\BoundFilter;
+use OpenEMR\Events\PatientSelect\PatientSelectFilterEvent;
 
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
+
+$report_id = 0;
+$itemized_test_id = 0;
+$pass_id = "all";
+$numerator_label = '';
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_REQUEST)) {
-    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"])) {
+    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
+}
+
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient Selector", xl("Patient Selector"));
 }
 
 $fstart = $_REQUEST['fstart'] ?? 0;
@@ -128,12 +144,12 @@ form {
 </style>
 
 <?php if ($popup) { ?>
-    <?php Header::setupAssets('topdialog'); ?>
+    <?php echo Header::setupAssets(['topdialog']); ?>
 <?php } ?>
 
 <script>
 <?php if ($popup) {
-    require($GLOBALS['srcdir'] . "/restoreSession.php");
+    require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php");
 } ?>
 </script>
 
@@ -141,7 +157,7 @@ form {
 <body class="body_top">
 
 <form method='post' action='patient_select.php' name='theform' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <input type='hidden' name='fstart'  value='<?php echo attr($fstart); ?>' />
 
@@ -211,23 +227,28 @@ if ($popup) {
 
     // Custom filtering which enables module developer to filter patients out of search
     $patientSelectFilterEvent = new PatientSelectFilterEvent(new BoundFilter());
-    $patientSelectFilterEvent = $GLOBALS["kernel"]->getEventDispatcher()->dispatch($patientSelectFilterEvent, PatientSelectFilterEvent::EVENT_HANDLE, 10);
+    OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($patientSelectFilterEvent, PatientSelectFilterEvent::EVENT_HANDLE);
     $boundFilter = $patientSelectFilterEvent->getBoundFilter();
     $sqlBindArray = array_merge($boundFilter->getBoundValues(), $sqlBindArray);
     $customWhere = $boundFilter->getFilterClause();
 
-    $where = empty($where) ? $customWhere : "$customWhere AND $where";
+    $where = "$customWhere AND $where";
 
     $sql = "SELECT $given FROM patient_data " .
-    "WHERE $where ORDER BY $orderby LIMIT " . escape_limit($fstart) . ", " . escape_limit($sqllimit);
+    "WHERE $where ORDER BY $orderby LIMIT ? OFFSET ?";
 
+    // snapshot for the count query, before LIMIT/OFFSET binds are added
+    $countBindArray = $sqlBindArray;
+
+    $sqlBindArray[] = $sqllimit;
+    $sqlBindArray[] = (is_numeric($fstart) ? (int) $fstart : 0);
     $rez = sqlStatement($sql, $sqlBindArray);
     $result = [];
     while ($row = sqlFetchArray($rez)) {
         $result[] = $row;
     }
 
-    _set_patient_inc_count($sqllimit, count($result), "$customWhere AND $where", $sqlBindArray);
+    _set_patient_inc_count($sqllimit, count($result), $where, $countBindArray);
 } elseif ($from_page == "cdr_report") {
   // Collect setting from cdr report
     echo "<input type='hidden' name='from_page' value='" . attr($from_page) . "' />\n";
@@ -246,11 +267,11 @@ if ($popup) {
     if ($print_patients) {
         // collect entire listing for printing
         $result = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass_id, $numerator_label);
-        $GLOBALS['PATIENT_INC_COUNT'] = count($result);
-        $MAXSHOW = $GLOBALS['PATIENT_INC_COUNT'];
+        OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', count($result));
+        $MAXSHOW = OEGlobalsBag::getInstance()->get('PATIENT_INC_COUNT');
     } else {
         // collect the total listing count
-        $GLOBALS['PATIENT_INC_COUNT'] = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass_id, $numerator_label, true);
+        OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass_id, $numerator_label, true));
         // then just collect applicable list for pagination
         $result = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass_id, $numerator_label, false, $sqllimit, $fstart);
     }
@@ -262,7 +283,7 @@ if ($popup) {
     echo "<input type='hidden' name='patient' value='" . attr($patient) . "' />\n";
     echo "<input type='hidden' name='findBy'  value='" . attr($findBy) . "' />\n";
 
-    $result = match($findBy) {
+    $result = match ($findBy) {
         "Last" => getPatientLnames($patient, $given, $orderby, $sqllimit, $fstart),
         "ID" => getPatientId($patient, $given, "id ASC, " . $orderby, $sqllimit, $fstart),
         "DOB" => getPatientDOB(DateToYYYYMMDD($patient), $given, "DOB ASC, " . $orderby, $sqllimit, $fstart),
@@ -301,7 +322,7 @@ if ($popup) {
   </td>
   <td>
     <?php if ($from_page == "cdr_report") { ?>
-        <?php echo "<a href='patient_select.php?from_page=cdr_report&pass_id=" . attr_url($pass_id) . "&report_id=" . attr_url($report_id) . "&itemized_test_id=" . attr_url($itemized_test_id) . "&numerator_label=" . attr_url($row['numerator_label'] ?? '') . "&print_patients=1&csrf_token_form=" . attr_url(CsrfUtils::collectCsrfToken()) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
+        <?php echo "<a href='patient_select.php?from_page=cdr_report&pass_id=" . attr_url($pass_id) . "&report_id=" . attr_url($report_id) . "&itemized_test_id=" . attr_url($itemized_test_id) . "&numerator_label=" . attr_url($row['numerator_label'] ?? '') . "&print_patients=1&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' class='btn btn-primary' onclick='top.restoreSession()'><span>" . xlt("Print Entire Listing") . "</span></a>"; ?>
     <?php } ?> &nbsp;
   </td>
   <td class='text' align='right'><?php
@@ -309,7 +330,7 @@ if ($popup) {
     echo $paginator->render(
         offset: $fstart,
         pageSize: $MAXSHOW,
-        totalCount: $GLOBALS['PATIENT_INC_COUNT'],
+        totalCount: OEGlobalsBag::getInstance()->get('PATIENT_INC_COUNT'),
         filename: basename(__FILE__),
         onclick: 'top.restoreSession()'
     );
@@ -341,7 +362,7 @@ if ($popup) {
 <th class="srDOB"><?php echo xlt('DOB'); ?></th>
 <th class="srID"><?php echo xlt('ID'); ?></th>
 
-<?php if (empty($GLOBALS['patient_search_results_style'])) { ?>
+<?php if (empty(OEGlobalsBag::getInstance()->get('patient_search_results_style'))) { ?>
 <th class="srPID"><?php echo xlt('PID'); ?></th>
 <th class="srNumEnc"><?php echo xlt('[Number Of Encounters]'); ?></th>
 <th class="srNumDays"><?php echo xlt('[Days Since Last Encounter]'); ?></th>
@@ -419,7 +440,7 @@ if ($result) {
             text($iter['phone_home']) . "</td>\n";
 
         echo "<td class='srSS'>" . text($iter['ss']) . "</td>";
-        if ($iter["DOB"] != "0000-00-00 00:00:00") {
+        if (!Utilities::isDateEmpty($iter["DOB"])) {
             echo "<td class='srDOB'>" . text(oeFormatShortDate($iter['DOB'])) . "</td>";
         } else {
             echo "<td class='srDOB'>&nbsp;</td>";
@@ -427,7 +448,7 @@ if ($result) {
 
         echo "<td class='srID'>" . text($iter['pubpid']) . "</td>";
 
-        if (empty($GLOBALS['patient_search_results_style'])) {
+        if (empty(OEGlobalsBag::getInstance()->get('patient_search_results_style'))) {
             echo "<td class='srPID'>" . text($iter['pid']) . "</td>";
 
           //setup for display of encounter date info
@@ -441,9 +462,9 @@ if ($result) {
             $query = "select max(form_encounter.date) as mydate," .
                   " (to_days(current_date())-to_days(max(form_encounter.date))) as day_diff," .
                   " (max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt, dayname(max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt_day from form_encounter " .
                   "join billing on billing.encounter = form_encounter.encounter and " .
                   "billing.pid = form_encounter.pid and billing.activity = 1 and " .
@@ -460,9 +481,9 @@ if ($result) {
             $query = "select max(form_encounter.date) as mydate," .
                   " (to_days(current_date())-to_days(max(form_encounter.date))) as day_diff," .
                   " (max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt, dayname(max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt_day from form_encounter " .
                   " where form_encounter.pid = ?";
             $statement = sqlStatement($query, [$iter["pid"]]);
@@ -536,7 +557,11 @@ var SelectPatient = function (eObj) {
         dlgclose("srchDone", parts[0]);
     <?php } else { ?>
         top.restoreSession();
-        document.location.href = "../../patient_file/summary/demographics.php?set_pid=" + parts[0];
+        const params = new URLSearchParams({
+            set_pid: parts[0],
+            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
+        });
+        document.location.href = "../../patient_file/summary/demographics.php?" + params;
     <?php } ?>
 
     return true;

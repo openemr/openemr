@@ -3,7 +3,7 @@
 /**
  * FhirDiagnosticReportClinicalNotesService.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -22,15 +22,11 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRDiagnosticReport\FHIRDiagnosticReportMedia;
 use OpenEMR\Services\ClinicalNotesService;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
-use OpenEMR\Services\FHIR\FhirMediaService;
 use OpenEMR\Services\FHIR\FhirOrganizationService;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
-use OpenEMR\Services\FHIR\Indicates;
+use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use OpenEMR\Services\FHIR\IResourceUSCIGProfileService;
-use OpenEMR\Services\FHIR\Observation\FhirObservationLaboratoryService;
-use OpenEMR\Services\FHIR\OpenEMR;
-use OpenEMR\Services\FHIR\openEMRSearchParameters;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
@@ -46,7 +42,7 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implements IResourceUSCIGProfileService
+class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implements IResourceUSCIGProfileService, IPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
@@ -74,7 +70,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -91,7 +87,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['last_updated']);
     }
 
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         $loincCategory = "LOINC:" . $category;
         $listService = new ListService();
@@ -105,7 +101,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         return $this->service->isValidClinicalNoteCode($code);
     }
 
-    public function parseOpenEMRRecord($dataRecord = [], $encode = false)
+    public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDiagnosticReport
     {
         $report = new FHIRDiagnosticReport();
         $this->populateMeta($report, $dataRecord);
@@ -212,11 +208,11 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
         if (isset($openEMRSearchParameters['code']) && $openEMRSearchParameters['code'] instanceof TokenSearchField) {
-            $openEMRSearchParameters['code']->transformValues($this->addLOINCPrefix(...));
+            $this->addLOINCPrefixToCodes($openEMRSearchParameters['code']);
         }
 
         if (isset($openEMRSearchParameters['category_code']) && $openEMRSearchParameters['category_code'] instanceof TokenSearchField) {
-            $openEMRSearchParameters['category_code']->transformValues($this->addLOINCPrefix(...));
+            $this->addLOINCPrefixToCodes($openEMRSearchParameters['category_code']);
         } else {
             // we need to make sure we only include things with a category code in our clinical notes
             $openEMRSearchParameters['category_code'] = new TokenSearchField('category_code', [new TokenSearchValue(false)]);
@@ -224,6 +220,14 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         }
         $result = $this->service->search($openEMRSearchParameters);
         return $result;
+    }
+
+    private function addLOINCPrefixToCodes(TokenSearchField $field): void
+    {
+        // :missing carries true or false, not a LOINC code
+        if ($field->getModifier() !== SearchModifier::MISSING) {
+            $field->transformValues($this->addLOINCPrefix(...));
+        }
     }
 
     public function addLOINCPrefix(TokenSearchValue $val)
@@ -265,9 +269,9 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId('1');
         if (!empty($dataRecordReport['last_updated'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecordReport['last_updated']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecordReport['last_updated'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         // Set profile (required, mustSupport)
         $this->addProfilesToMeta($fhirMeta, $dataRecordReport);
@@ -277,7 +281,6 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
     /**
      * @param FHIRMeta $meta
      * @param array $dataRecord
-     * @return void
      */
     protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
     {

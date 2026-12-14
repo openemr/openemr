@@ -5,13 +5,15 @@
  * rendering events.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Robert Down <robertdown@live.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
  * @copyright Copyright (c) 2023 Providence Healthtech
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -51,7 +53,7 @@ class TemplatePageEvent extends Event
      */
     private $pageName;
 
-    public function __construct(string $pageName, $context = [], $twigTemplate = "", $twigVariables = [])
+    public function __construct(string $pageName, $context = [], string $twigTemplate = "", $twigVariables = [])
     {
         $this->setContext($context);
         $this->setPageName($pageName);
@@ -68,7 +70,6 @@ class TemplatePageEvent extends Event
     }
 
     /**
-     * @param array $context
      * @return TemplatePageEvent
      */
     public function setContext(array $context): TemplatePageEvent
@@ -85,7 +86,6 @@ class TemplatePageEvent extends Event
     /**
      * Sets the context argument
      * @param $key string
-     * @param $value
      */
     public function setContextArgument(string $key, $value)
     {
@@ -109,7 +109,6 @@ class TemplatePageEvent extends Event
      * argument. use emptyTwigVariables() to completely remove all variables
      * from the stack.
      *
-     * @param array $variables
      * @return void
      */
     public function setTwigVariables(array $variables)
@@ -123,7 +122,7 @@ class TemplatePageEvent extends Event
         $this->twigVariables = [];
     }
 
-    public function setTwigTemplate(string $template)
+    public function setTwigTemplate(string $template): self
     {
         $this->twigTemplate = $template;
         return $this;
@@ -143,7 +142,6 @@ class TemplatePageEvent extends Event
     }
 
     /**
-     * @param string $pageName
      * @return TemplatePageEvent
      */
     public function setPageName(string $pageName): TemplatePageEvent

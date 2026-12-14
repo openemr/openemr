@@ -8,14 +8,17 @@
  * @package     OpenEMR
  * @subpackage  Login
  * @author      Robert Down <robertdown@live.com>
+ * @author      Brady Miller <brady.g.miller@gmail.com>
  * @copyright   Copyright (c) 2023 Robert Down
  * @copyright   Providence Healthtech
+ * @copyright   Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
 use OpenEMR\Core\ModulesApplication;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\LogoFilterEvent;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -23,6 +26,15 @@ use Symfony\Component\Finder\Finder;
 
 class LogoService
 {
+    /**
+     * Logo files already found in this request, by search. Finding one lists
+     * the logo directories, which on a network filesystem is several round
+     * trips, and a request can look up the same logo more than once.
+     *
+     * @var array<string, string>
+     */
+    private static array $found = [];
+
     /**
      * Finder class
      *
@@ -47,7 +59,7 @@ class LogoService
 
         // cleanest way to refactor for now, is to fallback to global dispatcher
         // don't like it though
-        $this->dispatcher = $dispatcher ?? $GLOBALS['kernel']->getEventDispatcher();
+        $this->dispatcher = $dispatcher ?? OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
     }
 
     private function resetFinder()
@@ -55,7 +67,7 @@ class LogoService
         $this->finder = new Finder();
     }
 
-    public function reset()
+    public function reset(): void
     {
         $this->resetFinder();
     }
@@ -69,12 +81,32 @@ class LogoService
      * all logos.
      *
      * @param string $type
-     * @return string
      */
     public function getLogo(string $type, string $filename = "logo.*"): string
     {
-        $siteDir = "{$GLOBALS['OE_SITE_DIR']}/images/logos/{$type}/";
-        $publicDir = "{$GLOBALS['images_static_absolute']}/logos/{$type}/";
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/images/logos/" . $type . "/";
+        $publicDir = OEGlobalsBag::getInstance()->getKernel()->getImagesAbsolute() . "/logos/" . $type . "/";
+        $logo = self::$found[$publicDir . "\0" . $siteDir . "\0" . $filename]
+            ??= $this->locateLogo($publicDir, $siteDir, $filename);
+
+        $webPath = $this->convertToWebPath($logo);
+        $logoFilterEvent = new LogoFilterEvent($type, $logo, $webPath);
+        $filteredEvent = $this->dispatcher->dispatch($logoFilterEvent, LogoFilterEvent::EVENT_NAME);
+        $updatedWebPath = $filteredEvent->getWebPath();
+        // make sure the web path is safe for the logo
+        if ($updatedWebPath != $webPath) {
+            $safePaths = ModulesApplication::filterSafeLocalModuleFiles([$updatedWebPath]);
+            return $safePaths[0] ?? '';
+        }
+        return $webPath;
+    }
+
+    /**
+     * Search the public and site logo directories, in that order, so a site
+     * logo wins over the stock one.
+     */
+    private function locateLogo(string $publicDir, string $siteDir, string $filename): string
+    {
         $paths = [];
 
         if ($this->fs->exists($publicDir)) {
@@ -95,29 +127,20 @@ class LogoService
         // This is critical, the finder must be completely re-instantiated to ensure the proper directories are searched next time.
         $this->resetFinder();
 
-        $webPath = $this->convertToWebPath($logo);
-        $logoFilterEvent = new LogoFilterEvent($type, $logo, $webPath);
-        $filteredEvent = $this->dispatcher->dispatch($logoFilterEvent, LogoFilterEvent::EVENT_NAME);
-        $updatedWebPath = $filteredEvent->getWebPath();
-        // make sure the web path is safe for the logo
-        if ($updatedWebPath != $webPath) {
-            $safePaths = ModulesApplication::filterSafeLocalModuleFiles([$updatedWebPath]);
-            return $safePaths[0] ?? '';
-        }
-        return $webPath;
+        return $logo;
     }
 
     /**
      * Convert a path between absolute and web-friendly paths for sites and images paths
      *
      * @param string $path
-     * @return string
      */
     private function convertToWebPath(string $path): string
     {
+        $kernel = OEGlobalsBag::getInstance()->getKernel();
         $paths = [
-            $GLOBALS['OE_SITE_DIR'] => $GLOBALS['OE_SITE_WEBROOT'],
-            $GLOBALS['images_static_absolute'] => $GLOBALS['images_static_relative'],
+            OEGlobalsBag::getInstance()->get('OE_SITE_DIR') => OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT'),
+            $kernel->getImagesAbsolute() => $kernel->getImagesRelative(),
         ];
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
             $path = str_replace('\\', '/', $path);
@@ -133,7 +156,7 @@ class LogoService
      *
      * @param array   $directory Array of directories to search
      * @param string  $filename  File to look for
-     * @param boolean $timestamp Will return with a query string of the last modified time
+     * @param bool $timestamp Will return with a query string of the last modified time
      * @return string|null String of real path or null if no file found
      */
     private function findLogo(array $directory, string $filename = 'logo.*', $timestamp = true): string
@@ -144,14 +167,12 @@ class LogoService
 
         $this->finder->files()->in($directory)->name($filename);
 
-        if ($this->finder->hasResults()) {
-            // There is at least 1 file in the sites directory for the given logo
-            foreach ($this->finder as $f) {
-                $return = $f->getRealPath();
-                $return = ($timestamp) ? $return . "?t=" . $f->getMTime() : $return;
-            }
-        } else {
-            $return = "";
+        // One pass over the directories: hasResults() would list them a
+        // second time.
+        $return = "";
+        foreach ($this->finder as $f) {
+            $return = $f->getRealPath();
+            $return = ($timestamp) ? $return . "?t=" . $f->getMTime() : $return;
         }
 
         return $return;

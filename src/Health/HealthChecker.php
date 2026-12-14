@@ -4,15 +4,15 @@
  * HealthChecker - Runs all health checks and aggregates results
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
- * @link      https://opencoreemr.com/
+ * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Health;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Health\Check\CacheCheck;
 use OpenEMR\Health\Check\DatabaseCheck;
 use OpenEMR\Health\Check\FilesystemCheck;
@@ -32,7 +32,7 @@ class HealthChecker
 
     private function registerDefaultChecks(): void
     {
-        $this->addCheck(new InstallationCheck());
+        $this->addCheck(new InstallationCheck(ServiceContainer::getSiteInstallState()));
         $this->addCheck(new DatabaseCheck());
         $this->addCheck(new FilesystemCheck());
         $this->addCheck(new SessionCheck());
@@ -61,6 +61,8 @@ class HealthChecker
 
     /**
      * Get results as an associative array suitable for JSON response
+     *
+     * @return array{status: string, checks: array<string, bool>}
      */
     public function getResultsArray(): array
     {

@@ -1,24 +1,28 @@
 <?php
+
 //First make sure user has access
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("ACL Administration")]);
-    exit;
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once("gacl_admin.inc.php");
+
+/** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api */
+/** @var \ADOConnection $db */
+/** @var \Smarty $smarty */
 
 //GET takes precedence.
 if ( isset($_GET['object_type']) AND $_GET['object_type'] != '' ) {
@@ -27,7 +31,7 @@ if ( isset($_GET['object_type']) AND $_GET['object_type'] != '' ) {
     $object_type = $_POST['object_type'];
 }
 
-switch(strtolower(trim((string) $object_type))) {
+switch (strtolower(trim((string) $object_type))) {
     case 'aco':
         $object_type = 'aco';
         $object_sections_table = $gacl_api->_db_table_prefix . 'aco_sections';
@@ -55,7 +59,7 @@ switch ($postAction) {
     case 'Delete':
 
         if (count($_POST['delete_sections']) > 0) {
-            foreach($_POST['delete_sections'] as $id) {
+            foreach ($_POST['delete_sections'] as $id) {
                 $gacl_api->del_object_section($id, $object_type, TRUE);
             }
         }
@@ -94,7 +98,7 @@ switch ($postAction) {
     default:
         $query = "select id,value,order_value,name from $object_sections_table order by order_value";
 
-        $rs = $db->pageexecute($query, $gacl_api->_items_per_page, ($_GET['page'] ?? null));
+        $rs = $db->PageExecute($query, $gacl_api->_items_per_page, ($_GET['page'] ?? null));
         $rows = $rs->GetRows();
 
         $sections = [];
@@ -112,7 +116,7 @@ switch ($postAction) {
 
         $new_sections = [];
 
-        for($i=0; $i < 5; $i++) {
+        for ($i=0; $i < 5; $i++) {
                 $new_sections[] = [
                                                 'id' => $i,
                                                 'value' => NULL,
@@ -140,7 +144,7 @@ $smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Sections');
 $smarty->assign("phpgacl_version", $gacl_api->get_version() );
 $smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
 
-$smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken());
+$smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/edit_object_sections.tpl');
 ?>

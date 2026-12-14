@@ -4,7 +4,7 @@
  * WenoPharmacyService
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Kofi Appiah <kkappiah@medsov.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2023-2024 Jerry Padgett <sjpadgett@gmail.com>
@@ -14,8 +14,6 @@
 
 namespace OpenEMR\Modules\WenoModule\Services;
 
-use Exception;
-
 class PharmacyService
 {
     public function __construct()
@@ -24,6 +22,9 @@ class PharmacyService
 
     public function createWenoPharmaciesForPatient($pid, $data)
     {
+        if (empty($data['primary_pharmacy'])) {
+            return;
+        }
         $sql = "INSERT INTO weno_assigned_pharmacy SET ";
         $sql .= "pid = ?,";
         $sql .= "primary_ncpdp = ?,";
@@ -104,11 +105,8 @@ class PharmacyService
     public function checkWenoDb(): bool
     {
         $has_data = sqlQuery("SELECT 1 FROM weno_pharmacy LIMIT 1");
-        if (!empty($has_data)) {
-            return true;
-        } else {
-            return false;
-        }
+
+        return is_array($has_data) && $has_data !== [];
     }
 
     public function getWenoPharmacy($pid)

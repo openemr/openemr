@@ -3,7 +3,7 @@
 /**
  * PatientIssuesService.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -12,6 +12,7 @@
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\Search\CompositeSearchField;
@@ -167,7 +168,7 @@ class PatientIssuesService extends BaseService
     }
 
     // TODO: @adunsulag can this be merged with the search in ConditionService or move things to a common base class?
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT lists.*
                 ,medications.lists_medication_id
@@ -271,12 +272,30 @@ class PatientIssuesService extends BaseService
      */
     public function linkIssueToEncounter(string $pid, string $encounter, string $issueId, ?int $userCreatorId = null, int $resolved = 0): string
     {
-        $uuid = QueryUtils::fetchSingleValue("SELECT uuid AS count FROM issue_encounter WHERE " .
-            "pid = ? AND encounter = ? AND list_id = ?", 'uuid', [$pid, $encounter, $issueId]);
-        if (!empty($uuid)) {
-            return $uuid; // already connected
+        $existing = QueryUtils::querySingleRow(
+            "SELECT id, uuid FROM issue_encounter WHERE pid = ? AND encounter = ? AND list_id = ?",
+            [$pid, $encounter, $issueId]
+        );
+        if (is_array($existing)) {
+            $uuid = $existing['uuid'] ?? null;
+            if (is_string($uuid) && $uuid !== '') {
+                return $uuid; // already connected
+            }
+            // Linked by code that saves no uuid (e.g. the group encounter form): give the link
+            // one, unless a concurrent request already did, and return the one stored.
+            $id = $existing['id'] ?? null;
+            if (!is_int($id) && !is_string($id)) {
+                throw new \RuntimeException('issue_encounter row has no id');
+            }
+            UuidRegistry::createMissingUuidForRow('issue_encounter', 'id', $id);
+            $uuid = QueryUtils::fetchSingleValue("SELECT uuid FROM issue_encounter WHERE id = ?", 'uuid', [$id]);
+            if (!is_string($uuid) || $uuid === '') {
+                throw new \RuntimeException('issue_encounter row has no uuid after repair');
+            }
+            return $uuid;
         }
-        $userCreatorId ??= $_SESSION['authUserID'];
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $userCreatorId ??= $session->get('authUserID');
         $uuid = UuidRegistry::getRegistryForTable("issue_encounter")->createUuid();
         $query = "INSERT INTO issue_encounter ( `uuid`, pid, list_id, encounter, resolved, created_by, updated_by) VALUES (?,?,?,?,?,?,?)";
         QueryUtils::sqlInsert($query, [$uuid, $pid, $issueId, $encounter, $resolved,$userCreatorId,$userCreatorId]);
@@ -298,7 +317,6 @@ class PatientIssuesService extends BaseService
      * @param int $pid The patient pid from patient_data.pid
      * @param array $encountersByListId An associative array where the key is the issue id and the value is an array of encounter ids that need to be linked to the issue
      * @param int|null $userCreatorId The user id of the user creating the linkages, defaults to the current user if null
-     * @return void
      */
     public function replacePatientEncounterIssues(int $pid, array $encountersByListId, ?int $userCreatorId = null): void
     {

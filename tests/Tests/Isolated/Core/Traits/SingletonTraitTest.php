@@ -3,11 +3,10 @@
 /**
  * @package   OpenEMR
  *
- * @link      http://www.open-emr.org
- * @link      https://opencoreemr.com
+ * @link      https://www.open-emr.org
  *
  * @author    Igor Mukhin <igor.mukhin@gmail.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,8 +14,6 @@ namespace OpenEMR\Tests\Isolated\Core\Traits;
 
 use LogicException;
 use OpenEMR\Core\Traits\SingletonTrait;
-use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -24,9 +21,6 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 #[Group('core')]
 #[Group('trait')]
-#[CoversClass(SingletonTrait::class)]
-#[CoversMethod(SingletonTrait::class, 'getInstance')]
-#[CoversMethod(SingletonTrait::class, 'createInstance')]
 class SingletonTraitTest extends TestCase
 {
     #[Test]
@@ -72,6 +66,7 @@ class SingletonTraitTest extends TestCase
         $this->assertInstanceOf(SingletonA::class, $a);
         $this->assertInstanceOf(SingletonB::class, $b);
         $this->assertInstanceOf(SingletonC::class, $c);
+        $this->assertSame('argument', $c->argument, 'createInstance override builds the instance');
         $this->assertNotSame($a, $b);
         $this->assertNotSame($a, $c);
         $this->assertNotSame($b, $c);
@@ -87,7 +82,7 @@ class SingletonB extends SingletonA {}
 
 class SingletonC extends SingletonB
 {
-    protected function __construct(private readonly string $argument) {}
+    protected function __construct(public readonly string $argument) {}
 
     protected static function createInstance(): static {
         return new self('argument');

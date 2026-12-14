@@ -18,20 +18,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/*
- * Do not declare a namespace
- * If you want Laminas manager to set namespace set it in getModuleNamespace
- * otherwise uncomment below and set path.
- *
- * */
-
-/*
-    $classLoader = new \OpenEMR\Core\ModulesClassLoader($GLOBALS['fileroot']);
-    $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\ClaimRevConnector\\", __DIR__ . DIRECTORY_SEPARATOR . 'src');
-*/
-
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\AbstractModuleActionListener;
-use OpenEMR\Common\Logging\SystemLogger;
 
 /* Allows maintenance of background tasks depending on Module Manager action. */
 
@@ -85,7 +73,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function help_requested($modId, $currentActionStatus): mixed
     {
@@ -100,7 +87,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function enable($modId, $currentActionStatus): mixed
     {
@@ -111,7 +97,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function disable($modId, $currentActionStatus): mixed
     {
@@ -129,7 +114,7 @@ class ModuleManagerListener extends AbstractModuleActionListener
         if (empty($records)) { // Check if the records array is empty
             $sql = "DROP TABLE `module_prior_authorizations`"; // Drop the module_prior_authorizations table if it is empty
             sqlStatement($sql); // Execute the SQL statement
-            (new SystemLogger())->error('Prior Auth table have been removed if empty else manually remove'); // Log the status of the SQL statement
+            ServiceContainer::getLogger()->error('Prior Auth table have been removed if empty else manually remove'); // Log the status of the SQL statement
         }
         return $currentActionStatus;
     }

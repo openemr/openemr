@@ -11,23 +11,25 @@ namespace OpenEMR\Modules\WenoModule\Services;
 
 require_once(dirname(__DIR__, 4) . "/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
-//ensure user has proper access
-if (!AclMain::aclCheckCore('patients', 'rx')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Weno Admin")]);
-    exit;
+// Facility mapping is a site-wide administrator function: menu `acl_req` =
+// ["admin", "super"], parent setup page requires admin/super. The subpage
+// is also reachable directly, so it must apply the same admin/super gate
+// rather than the narrower `patients/rx` scope.
+if (!AclMain::aclCheckCore('admin', 'super')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Weno Facility Setup", xl("Weno Facility Setup"));
 }
 
 $wenoLog = new WenoLogService();
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if ($_POST) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, key: 'csrf_token', dieOnFail: true);
     unset($_POST['csrf_token']);
     foreach ($_POST as $location) {
         sqlQuery("update facility set weno_id = ? where id = ?", [$location[1], $location[0]]);
@@ -73,7 +75,7 @@ while ($row = sqlFetchArray($list)) {
         <div class="container-fluid" id="facility">
             <h6 class="text-center"><small><cite><?php echo xlt("Auto Save On for Facility Weno Location."); ?></cite></small></h6>
             <form name="wenofacilityinfo" method="post" action="setup_facilities.php" onsubmit="return top.restoreSession()">
-                <input type="hidden" name="csrf_token" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>">
+                <input type="hidden" name="csrf_token" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>">
                 <table class="table table-sm table-hover table-striped table-borderless">
                     <thead>
                     <tr>

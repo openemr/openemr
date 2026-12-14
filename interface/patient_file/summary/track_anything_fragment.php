@@ -4,7 +4,7 @@
  * track_anything_fragment.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Joe Slam <joe@produnis.de>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2014 Joe Slam <joe@produnis.de>
@@ -13,11 +13,18 @@
  */
 
 require_once("../../globals.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+// Tracks are clinical measurements; the dashboard shows the card only to users with patients/med.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/med: Track Anything fragment');
 }
 
 ?>

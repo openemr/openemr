@@ -4,18 +4,21 @@
  * patient_data.php
  *
  * @package OpenEMR
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2010-2019 Brady Miller <brady.g.miller@gmail.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 ?>
 <html>
@@ -66,7 +69,7 @@ $(function () {
     <?php $datetimepicker_timepicker = true; ?>
     <?php $datetimepicker_showseconds = true; ?>
     <?php $datetimepicker_formatInput = false; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
 
@@ -87,8 +90,11 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 }
 
 if ($_POST['form_complete'] ?? null) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
+        echo "<p>(" . xlt('Not authorized') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
     }
 
     // Save that form as a row in rule_patient_data table
@@ -96,7 +102,7 @@ if ($_POST['form_complete'] ?? null) {
 
     // Collect and trim variables
     if (isset($_POST['form_entryID'])) {
-        $form_entryID = trim($_POST['form_entryID']);
+        $form_entryID = trim((string) $_POST['form_entryID']);
     }
 
     $form_date = trim((string) $_POST['form_date']);
@@ -110,10 +116,10 @@ if ($_POST['form_complete'] ?? null) {
         sqlStatement("INSERT INTO `rule_patient_data` (`date`, `pid`, `category`, `item`, `complete`, `result`) " .
         "VALUES (?,?,?,?,?,?)", [$form_date, $pid, $form_category, $form_item, $form_complete, $form_result]);
     } else { // $form_mode == "edit"
-        // Modify selected row in rule_patient_data table
+        // Modify selected row in rule_patient_data table — bind to session pid
         sqlStatement("UPDATE `rule_patient_data` " .
         "SET `date`=?, `complete`=?, `result`=? " .
-        "WHERE `id`=?", [$form_date,$form_complete,$form_result,$form_entryID]);
+        "WHERE `id`=? AND `pid`=?", [$form_date,$form_complete,$form_result,$form_entryID,$pid]);
     }
 
     // Close this window and refresh the patient summary display.
@@ -133,11 +139,16 @@ if (isset($_GET['entryID'])) {
     $entryID = trim((string) $_GET['entryID']);
 }
 
-// Collect data if a specific entry is selected
+// Collect data if a specific entry is selected — bind to session pid
 if (isset($entryID)) {
     $selectedEntry = sqlQuery("SELECT `date`, `complete`, `result` " .
     "FROM `rule_patient_data` " .
-    "WHERE `id`=?", [$entryID]);
+    "WHERE `id`=? AND `pid`=?", [$entryID, $pid]);
+    if (!is_array($selectedEntry)) {
+        echo "<p>(" . xlt('Entry not found for this patient') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
+    }
     $form_date = $selectedEntry['date'];
     $form_complete = $selectedEntry['complete'];
     $form_result = $selectedEntry['result'];
@@ -155,7 +166,7 @@ if (isset($entryID)) {
 
 <br />
 <form action='patient_data.php' name='patient_data' method='post' onsubmit='return top.restoreSession()'>
-  <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+  <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
   <table border=0 cellpadding=1 cellspacing=1>
     <?php

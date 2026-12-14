@@ -19,18 +19,18 @@
  *
  * @package OpenEMR
  * @author  Ensoftek
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  */
 
 
 class NQF_0101_DenominatorException implements CqmFilterIF
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "DenominatorException";
     }
 
-    public function test(CqmPatient $patient, $beginDate, $endDate)
+    public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
         //Risk Category Assessment not done: Medical Reasons and Risk Category Assessment: Patient Not Ambulatory with their identifying
         //SNOMEDCT(160685001) code to support a Denominator Exception in the measure when chosen for a patient.

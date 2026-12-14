@@ -5,7 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @link      https://opencoreemr.com
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Andrew Moore <amoore@cpan.org>
  * @author    Boyd Stephen Smith Jr. <bss@iguanasuicide.net>
@@ -21,7 +20,7 @@
  * @copyright Copyright (c) 2021 Robert Down <robertdown@live.com>
  * @copyright Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@open-emr.org>
- * @copyright 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * Note: there are translation wrappers for the lists and layout labels
@@ -58,25 +57,23 @@
  * NOTE: All of the magic constants for the data types here are found in library/layout.inc.php
  */
 
-require_once("user.inc.php");
-require_once("patient.inc.php");
-require_once("lists.inc.php");
 require_once(dirname(__DIR__) . "/custom/code_types.inc.php");
 
+use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Forms\Types\BillingCodeType;
 use OpenEMR\Common\Forms\Types\LocalProviderListType;
 use OpenEMR\Common\Forms\Types\SmokingStatusType;
+use OpenEMR\Common\Layouts\LayoutsUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\PatientDemographics\RenderPharmacySectionEvent;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
-use OpenEMR\Services\PatientService;
 use OpenEMR\Services\PatientNameHistoryService;
-use OpenEMR\Events\PatientDemographics\RenderPharmacySectionEvent;
-
-$facilityService = new FacilityService();
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $date_init = "";
 $membership_group_number = 0;
@@ -96,7 +93,7 @@ function get_pharmacies()
     "ORDER BY a.state, a.city, d.name, p.area_code, p.prefix, p.number");
 }
 
-function optionalAge($frow, $date, &$asof, $description = '')
+function optionalAge($frow, $date, &$asof, $description = ''): string
 {
     $asof = '';
     if (empty($date)) {
@@ -118,7 +115,7 @@ function optionalAge($frow, $date, &$asof, $description = '')
         $tmp = sqlQuery(
             "SELECT date FROM form_encounter WHERE " .
             "pid = ? AND encounter = ? ORDER BY id DESC LIMIT 1",
-            [$GLOBALS['pid'], $GLOBALS['encounter']]
+            [OEGlobalsBag::getInstance()->get('pid'), OEGlobalsBag::getInstance()->get('encounter')]
         );
         if (!empty($tmp['date'])) {
             $asof = substr((string) $tmp['date'], 0, 10);
@@ -139,7 +136,7 @@ function generate_select_list(
     $list_id,
     $currvalue,
     $title,
-    $empty_name = ' ',
+    string $empty_name = ' ',
     $class = '',
     $onchange = '',
     $tag_id = '',
@@ -149,8 +146,8 @@ function generate_select_list(
     $ignore_default = false,
     $include_inactive = false,
     $tabIndex = false
-) {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+): string {
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $attributes = [];
     $_options = [];
     $_metadata = [];
@@ -184,6 +181,10 @@ function generate_select_list(
 
     $attributes['title'] = attr($title);
 
+    // generate_select_list() previously translated $empty_name unconditionally
+    // via xlt(), so keep that behavior with xlt() rather than xl_list_label()
+    // which is gated on the translate_lists setting.
+    // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
     $selectEmptyName = xlt($empty_name);
     if ($empty_name) {
         preg_match_all('/select2/m', ($class ?? ''), $matches, PREG_SET_ORDER, 0);
@@ -211,7 +212,7 @@ function generate_select_list(
     $got_selected = false;
     $lang_id = $session->get('language_choice', '1');
     for ($active = 1; $active == 1 || ($active == 0 && $include_inactive); --$active) {
-        $_optgroup = ($include_inactive) ? true : false;
+        $_optgroup = (bool) $include_inactive;
 
         // List order depends on language translation options.
         //  (Note we do not need to worry about the list order in the algorithm
@@ -222,8 +223,8 @@ function generate_select_list(
         // This block should be migrated to the ListService but the service currently does not translate or offer a sort option.
 
         // sort by title
-        $order_by_sql = ($GLOBALS['gb_how_sort_list'] == '0') ? "seq, title" : "title, seq";
-        if (!$GLOBALS['translate_lists']) {
+        $order_by_sql = (OEGlobalsBag::getInstance()->get('gb_how_sort_list') == '0') ? "seq, title" : "title, seq";
+        if (!OEGlobalsBag::getInstance()->getBoolean('translate_lists')) {
             // do not translate
             $lres = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity = ? ORDER BY $order_by_sql", [$list_id, $active]);
         } else {
@@ -243,7 +244,8 @@ function generate_select_list(
         // Populate the options array with pertinent values
 
         while ($lrow = sqlFetchArray($lres)) {
-            $selectedValues = explode("|", $currvalue ?? '');
+            // Only a multiple select stores several values joined with "|".
+            $selectedValues = $multiple ? explode("|", $currvalue ?? '') : [$currvalue ?? ''];
             $isSelected = false;
 
             $optionValue = attr($lrow ['option_id']);
@@ -308,13 +310,17 @@ function generate_select_list(
         $list_id = $backup_list;
         $lrow = sqlQuery("SELECT title FROM list_options WHERE list_id = ? AND option_id = ?", [$list_id, $currvalue]);
 
+        // Keep the stored value selected, so saving the form doesn't replace it with the empty option.
+        if (($_options[0]['value'] ?? null) === '') {
+            $_options[0]['isSelected'] = false;
+        }
         $_options[] = [
             'value' => attr($currvalue),
-            'selected' => true,
+            'isSelected' => true,
             'label' => ($lrow > 0 && !empty($backup_list)) ? text(xl_list_label($lrow['title'])) : text($currvalue),
         ];
-        if (empty($lrow) && empty($backup_list)) {
-            $metadata['error'] = [
+        if (!is_array($lrow)) {
+            $_metadata['error'] = [
                 'title' => xlt('Please choose a valid selection from the list.'),
                 'text' => xlt('Fix this'),
             ];
@@ -361,7 +367,7 @@ function generate_select_list(
     $_parsedOptions = [];
     $_og = false;
     foreach ($_options as $o) {
-        $_isOG = (array_key_exists('optGroupOptions', $o) && count($o['optGroupOptions']) > 0) ? true : false;
+        $_isOG = array_key_exists('optGroupOptions', $o) && count($o['optGroupOptions']) > 0;
         $_currOG = $o['optgroupLabel'] ?? false;
 
         // Render only if the current optgroup label is not triple equal to the previous label
@@ -390,7 +396,7 @@ function generate_select_list(
     $output[] = $_selectString;
 
     if (array_key_exists('error', $_metadata)) {
-        $_errorString = sprintf("<span title=\"%s\">%s</span>", $_metadata['error']['title'], $metadata['error']['text']);
+        $_errorString = sprintf("<span title=\"%s\">%s</span>", $_metadata['error']['title'], $_metadata['error']['text']);
         $output[] = $_errorString;
     }
 
@@ -436,7 +442,7 @@ function parse_static_text($frow, $value_allowed = true)
     return $s;
 }
 
-function genLabResultsTextItem($name, $value, $outtype, $size, $maxlength, $disabled = '')
+function genLabResultsTextItem($name, $value, $outtype, $size, $maxlength, $disabled = ''): string
 {
     $string_maxlength = $maxlength ? ("maxlength='" . attr($maxlength) . "'") : '';
     $s = "<td align='center'>";
@@ -456,7 +462,7 @@ function genLabResultsTextItem($name, $value, $outtype, $size, $maxlength, $disa
 }
 
 // $outtype = 0 for form, 1 for print, 2 for display, 3 for plain text.
-function genLabResults($frow, $currvalue, $outtype = 0, $disabled = '')
+function genLabResults($frow, $currvalue, $outtype = 0, $disabled = ''): string
 {
     $field_id = $frow['field_id'];
     $list_id  = $frow['list_id'];
@@ -581,9 +587,11 @@ function genLabResults($frow, $currvalue, $outtype = 0, $disabled = '')
 //
 function generate_form_field($frow, $currvalue): void
 {
-    global $rootdir, $date_init, $ISSUE_TYPES, $code_types, $membership_group_number;
+    global $rootdir, $date_init, $code_types, $membership_group_number;
+    $frow = is_array($frow) ? $frow : [];
+    $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $currescaped = htmlspecialchars($currvalue ?? '', ENT_QUOTES);
 
@@ -643,7 +651,7 @@ function generate_form_field($frow, $currvalue): void
             $showEmpty = false;
             $empty_title = "Unassigned";
         } else {
-            $empty_title = $frow['empty_title'];
+            $empty_title = is_string($frow['empty_title']) ? $frow['empty_title'] : '';
         }
     } else {
         $empty_title = "Unassigned";
@@ -687,7 +695,7 @@ function generate_form_field($frow, $currvalue): void
         if ($data_type == 46) {
             // support for single-selection list with comment support
             $selectedValues = explode("|", (string) $currvalue);
-            if (!preg_match('/^comment_/', (string) $currvalue) || (count($selectedValues) == 1)) {
+            if (!str_starts_with((string) $currvalue, 'comment_') || (count($selectedValues) == 1)) {
                 $display = "display:none";
                 $comment = "";
             } else {
@@ -713,7 +721,13 @@ function generate_form_field($frow, $currvalue): void
             $string_maxlength = "maxlength='" . attr($maxlength) . "'";
         }
 
-        echo "<input type='text'
+        // Use type="email" for fields with email validation for native browser validation
+        $fieldValidation = null;
+        if (array_key_exists('validation', $frow) && is_string($frow['validation'])) {
+            $fieldValidation = $frow['validation'];
+        }
+        $inputType = ($fieldValidation === 'email') ? 'email' : 'text';
+        echo "<input type='{$inputType}'
             class='form-control{$smallform}'
             name='form_{$field_id_esc}'
             id='form_{$field_id_esc}'
@@ -733,7 +747,7 @@ function generate_form_field($frow, $currvalue): void
             echo " onchange='$tmp'";
         }
 
-        $tmp = htmlspecialchars((string) $GLOBALS['gbl_mask_patient_id'], ENT_QUOTES);
+        $tmp = htmlspecialchars(OEGlobalsBag::getInstance()->getString('gbl_mask_patient_id'), ENT_QUOTES);
         // If mask is for use at save time, treat as no mask.
         if (str_contains($tmp, '^')) {
             $tmp = '';
@@ -784,7 +798,7 @@ function generate_form_field($frow, $currvalue): void
                 $dateValue  = oeFormatShortDate(substr($currescaped, 0, 10));
                 echo "<input type='text' size='10' class='datepicker$datetimepickerclass form-control$smallform' name='form_$field_id_esc' id='form_$field_id_esc'" . " value='" .  attr($dateValue)  . "'";
             } else {
-                $dateValue  = oeFormatDateTime(substr($currescaped, 0, 20), 0);
+                $dateValue  = DateFormatterUtils::oeFormatDateTime(substr($currescaped, 0, 20), 0);
                 echo "<input type='text' size='20' class='datetimepicker$datetimepickerclass form-control$smallform' name='form_$field_id_esc' id='form_$field_id_esc'" . " value='" . attr($dateValue) . "'";
             }
         }
@@ -809,6 +823,7 @@ function generate_form_field($frow, $currvalue): void
         "AND authorized = 1 " .
         "ORDER BY lname, fname");
         echo "<select name='form_$field_id_esc' id='form_$field_id_esc' title='$description' $lbfonchange $disabled class='form-control$smallform'>";
+        // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
         echo "<option value=''>" . xlt($empty_title) . "</option>";
         $got_selected = false;
         while ($urow = sqlFetchArray($ures)) {
@@ -874,26 +889,7 @@ function generate_form_field($frow, $currvalue): void
          * if anyone wants to render something after the pharmacy section on the demographics form,
          * they would have to listen to this event.
         */
-        $GLOBALS["kernel"]->getEventDispatcher()->dispatch(new RenderPharmacySectionEvent(), RenderPharmacySectionEvent::RENDER_AFTER_PHARMACY_SECTION, 10);
-    } elseif ($data_type == 13) { // squads
-        echo "<select name='form_$field_id_esc' id='form_$field_id_esc' title='$description' class='form-control$smallform'";
-        echo " $lbfonchange $disabled>";
-        echo "<option value=''>&nbsp;</option>";
-        $squads = AclExtended::aclGetSquads();
-        if ($squads) {
-            foreach ($squads as $key => $value) {
-                $optionValue = htmlspecialchars((string) $key, ENT_QUOTES);
-                $optionLabel = htmlspecialchars((string) $value[3], ENT_NOQUOTES);
-                echo "<option value='$optionValue'";
-                if ($currvalue == $key) {
-                    echo " selected";
-                }
-
-                echo ">$optionLabel</option>\n";
-            }
-        }
-
-        echo "</select>";
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderPharmacySectionEvent(), RenderPharmacySectionEvent::RENDER_AFTER_PHARMACY_SECTION);
     } elseif ($data_type == 14) {
         // Address book, preferring organization name if it exists and is not in
         // parentheses, and excluding local users who are not providers.
@@ -958,7 +954,7 @@ function generate_form_field($frow, $currvalue): void
         echo "</select>";
     } elseif ($data_type == BillingCodeType::OPTIONS_TYPE_INDEX) { // A billing code. If description matches an existing code type then that type is used.
         $billingCodeType = new BillingCodeType();
-        echo $billingCodeType->buildFormView($frow, $currvalue);
+        echo $billingCodeType->buildFormView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
     } elseif ($data_type == 16) { // insurance company list
         echo "<select name='form_$field_id_esc' id='form_$field_id_esc' class='form-control$smallform' title='$description'>";
         echo "<option value='0'></option>";
@@ -1010,6 +1006,7 @@ function generate_form_field($frow, $currvalue): void
         $cres = sqlStatement("SELECT pc_catid, pc_catname " .
         "FROM openemr_postcalendar_categories ORDER BY pc_catname");
         echo "<select name='form_$field_id_esc' id='form_$field_id_esc' class='form-control$smallform' title='$description'" . " $lbfonchange $disabled>";
+        // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
         echo "<option value=''>" . xlt($empty_title) . "</option>";
         $got_selected = false;
         while ($crow = sqlFetchArray($cres)) {
@@ -1064,7 +1061,7 @@ function generate_form_field($frow, $currvalue): void
                 echo "<td width='" . attr($tdpct) . "%' nowrap>";
                 echo "<input type='checkbox' name='form_{$field_id_esc}[$option_id_esc]'" .
                 "id='form_{$field_id_esc}[$option_id_esc]' class='form-check-inline' value='1' $lbfonchange";
-                if (in_array($option_id, $avalue)) {
+                if (in_array($option_id, $avalue) || ($avalue === [''] && $lrow['is_default'])) {
                     echo " checked";
                 }
                 // Added 5-09 by BM - Translate label if applicable
@@ -1189,7 +1186,7 @@ function generate_form_field($frow, $currvalue): void
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
         // echo "<!-- $query -->\n"; // debugging
-        $lres = sqlStatement($query, [$GLOBALS['pid']]);
+        $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
             if ($count++) {
@@ -1347,7 +1344,7 @@ function generate_form_field($frow, $currvalue): void
     } elseif ($data_type == 28 || $data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) { // special case for history of lifestyle status; 3 radio buttons
         if ($data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) {
             $obj = new SmokingStatusType();
-            echo $obj->buildFormView($frow, $currvalue);
+            echo $obj->buildFormView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
             return;
         }
         // and a date text field:
@@ -1521,7 +1518,7 @@ function generate_form_field($frow, $currvalue): void
         if (empty($currvalue)) {
             if (preg_match('/\\bimage=([a-zA-Z0-9._-]*)/', (string) $frow['description'], $matches)) {
                 // If defined this is the filename of the default starting image.
-                $currvalue = $GLOBALS['web_root'] . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
+                $currvalue = OEGlobalsBag::getInstance()->getWebRoot() . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
             }
         }
         $mywidth  = 50 + ($canWidth  > 250 ? $canWidth  : 250);
@@ -1537,7 +1534,7 @@ function generate_form_field($frow, $currvalue): void
         $date_init .= " lbfCanvasSetup('form_$field_id_esc', $canWidth, $canHeight);\n";
     } elseif ($data_type == 41 || $data_type == 42) {
         $datatype = 'patient-signature';
-        $cpid = $GLOBALS['pid'];
+        $cpid = OEGlobalsBag::getInstance()->get('pid');
         $cuser = $session->get('authUserID');
         if ($data_type == 42) {
             $datatype = 'admin-signature';
@@ -1684,9 +1681,11 @@ function generate_form_field($frow, $currvalue): void
 
 function generate_print_field($frow, $currvalue, $value_allowed = true): void
 {
-    global $rootdir, $date_init, $ISSUE_TYPES;
+    global $rootdir, $date_init;
+    $frow = is_array($frow) ? $frow : [];
+    $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $currescaped = htmlspecialchars((string) $currvalue, ENT_QUOTES);
 
@@ -1708,7 +1707,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             $showEmpty = false;
             $empty_title = "Unassigned";
         } else {
-            $empty_title = $frow['empty_title'];
+            $empty_title = is_string($frow['empty_title']) ? $frow['empty_title'] : '';
         }
     } else {
         $empty_title = "Unassigned";
@@ -1792,7 +1791,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             if (!$modtmp) {
                 echo text(oeFormatShortDate($currvalue));
             } else {
-                echo text(oeFormatDateTime($currvalue));
+                echo text(DateFormatterUtils::oeFormatDateTime($currvalue));
             }
             if ($agestr) {
                 echo "&nbsp;(" . text($agestr) . ")";
@@ -1834,25 +1833,6 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             }
         }
         $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars($tmp, ENT_QUOTES);
-
-            echo $tmp;
-    } elseif ($data_type == 13) { // squads
-        $tmp = '';
-        if ($currvalue) {
-            $squads = AclExtended::aclGetSquads();
-            if ($squads) {
-                foreach ($squads as $key => $value) {
-                    if ($currvalue == $key) {
-                        $tmp = $value[3];
-                    }
-                }
-            }
-
-            if (empty($tmp)) {
-                $tmp = "($currvalue)";
-            }
-        }
-        $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars((string) $tmp, ENT_QUOTES);
 
             echo $tmp;
     } elseif ($data_type == 14) { // Address book.
@@ -2044,7 +2024,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
         $query = "SELECT title, comments FROM lists WHERE " .
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
-        $lres = sqlStatement($query, [$GLOBALS['pid']]);
+        $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
             if ($count++) {
@@ -2132,7 +2112,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
     } elseif ($data_type == 28 || $data_type == 32) {
         if ($data_type === SmokingStatusType::OPTIONS_TYPE_INDEX) {
             $smokingType = new SmokingStatusType();
-            echo $smokingType->buildPrintView($frow, $currvalue, $value_allowed);
+            echo $smokingType->buildPrintView($frow, is_scalar($currvalue) ? (string) $currvalue : null, $value_allowed);
             return;
         }
         $tmp = explode('|', (string) $currvalue);
@@ -2274,7 +2254,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
     } elseif ($data_type == 40) { // Image from canvas drawing
         if (empty($currvalue)) {
             if (preg_match('/\\bimage=([a-zA-Z0-9._-]*)/', (string) $frow['description'], $matches)) {
-                $currvalue = $GLOBALS['web_root'] . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
+                $currvalue = OEGlobalsBag::getInstance()->getWebRoot() . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
             }
         }
         if ($currvalue) {
@@ -2324,7 +2304,6 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 /**
  * @param $list_id
  * @param bool $translate
- * @return array
  *
  * Generate a key-value array containing each row of the specified list,
  * with the option ID as the index, and the title as the element
@@ -2333,7 +2312,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
  *
  * Use the translate flag to run the title element through the translator
  */
-function generate_list_map($list_id, $translate = false)
+function generate_list_map($list_id, $translate = false): array
 {
     $result = sqlStatement("SELECT option_id, title FROM list_options WHERE list_id = ?", [$list_id]);
     $map = [];
@@ -2345,11 +2324,12 @@ function generate_list_map($list_id, $translate = false)
     return $map;
 }
 
-function generate_display_field($frow, $currvalue)
+function generate_display_field($frow, $currvalue): string
 {
-    global $ISSUE_TYPES, $facilityService;
+    $frow = is_array($frow) ? $frow : [];
+    $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $data_type  = $frow['data_type'];
     $field_id   = $frow['field_id'] ?? null;
@@ -2357,7 +2337,7 @@ function generate_display_field($frow, $currvalue)
     $backup_list = $frow['list_backup_id'] ?? null;
     $show_unchecked_arr = [];
     getLayoutProperties($frow['form_id'] ?? null, $show_unchecked_arr, 'grp_unchecked', "1");
-    $show_unchecked = strval($show_unchecked_arr['']['grp_unchecked'] ?? null) == "0" ? false : true;
+    $show_unchecked = strval($show_unchecked_arr['']['grp_unchecked'] ?? null) != "0";
 
     $s = '';
 
@@ -2411,7 +2391,7 @@ function generate_display_field($frow, $currvalue)
             if (!$modtmp) {
                 $s .= text(oeFormatShortDate($currvalue));
             } else {
-                $s .= text(oeFormatDateTime($currvalue));
+                $s .= text(DateFormatterUtils::oeFormatDateTime($currvalue));
             }
             if ($agestr) {
                 $s .= "&nbsp;(" . text($agestr) . ")";
@@ -2440,16 +2420,7 @@ function generate_display_field($frow, $currvalue)
          * if anyone wants to render something after the pharmacy section on the patient chart/dashboard,
          * they would have to listen to this event.
         */
-        $GLOBALS["kernel"]->getEventDispatcher()->dispatch(new RenderPharmacySectionEvent(), RenderPharmacySectionEvent::RENDER_AFTER_SELECTED_PHARMACY_SECTION, 10);
-    } elseif ($data_type == 13) { // squads
-        $squads = AclExtended::aclGetSquads();
-        if ($squads) {
-            foreach ($squads as $key => $value) {
-                if ($currvalue == $key) {
-                    $s .= htmlspecialchars((string) $value[3], ENT_NOQUOTES);
-                }
-            }
-        }
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderPharmacySectionEvent(), RenderPharmacySectionEvent::RENDER_AFTER_SELECTED_PHARMACY_SECTION);
     } elseif ($data_type == 14) { // address book
         $urow = sqlQuery("SELECT fname, lname, specialty, organization FROM users " .
         "WHERE id = ?", [$currvalue]);
@@ -2466,7 +2437,7 @@ function generate_display_field($frow, $currvalue)
         $s = htmlspecialchars((string) $uname, ENT_NOQUOTES);
     } elseif ($data_type == BillingCodeType::OPTIONS_TYPE_INDEX) { // billing code
         $billingCodeType = new BillingCodeType();
-        $s = $billingCodeType->buildDisplayView($frow, $currvalue);
+        $s = $billingCodeType->buildDisplayView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
     } elseif ($data_type == 16) { // insurance company list
         $insprovs = getInsuranceProviders();
         foreach ($insprovs as $key => $ipname) {
@@ -2585,7 +2556,7 @@ function generate_display_field($frow, $currvalue)
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
         // echo "<!-- $query -->\n"; // debugging
-        $lres = sqlStatement($query, [$GLOBALS['pid']]);
+        $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
             if ($count++) {
@@ -2662,7 +2633,7 @@ function generate_display_field($frow, $currvalue)
     } elseif ($data_type == 28 || $data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) { // special case for history of lifestyle status; 3 radio buttons
         if ($data_type === SmokingStatusType::OPTIONS_TYPE_INDEX) {
             $smokingType = new SmokingStatusType();
-            $s .= $smokingType->buildDisplayView($frow, $currvalue);
+            $s .= $smokingType->buildDisplayView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
             return $s;
         }
         // and a date text field:
@@ -2744,7 +2715,7 @@ function generate_display_field($frow, $currvalue)
             $s .= $arr[$i];
         }
     } elseif ($data_type == 35) { // facility
-        $urow = $facilityService->getById($currvalue);
+        $urow = (new FacilityService())->getById($currvalue);
         $s = htmlspecialchars($urow['name'] ?? '', ENT_NOQUOTES);
     } elseif ($data_type == 36 || $data_type == 33) { // Multi select. Supports backup lists
         $values_array = explode("|", (string) $currvalue);
@@ -2770,7 +2741,7 @@ function generate_display_field($frow, $currvalue)
     } elseif ($data_type == 40) { // Image from canvas drawing
         if (empty($currvalue)) {
             if (preg_match('/\\bimage=([a-zA-Z0-9._-]*)/', (string) $frow['description'], $matches)) {
-                $currvalue = $GLOBALS['web_root'] . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
+                $currvalue = OEGlobalsBag::getInstance()->getWebRoot() . '/sites/' . $session->get('site_id') . '/images/' . $matches[1];
             }
         }
         if ($currvalue) {
@@ -2852,7 +2823,8 @@ function generate_display_field($frow, $currvalue)
 //
 function generate_plaintext_field($frow, $currvalue)
 {
-    global $ISSUE_TYPES;
+    $frow = is_array($frow) ? $frow : [];
+    $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $data_type = $frow['data_type'];
     $field_id  = $frow['field_id'] ?? null;
@@ -2896,10 +2868,10 @@ function generate_plaintext_field($frow, $currvalue)
         $s = $currvalue;
     } elseif ($data_type == BillingCodeType::OPTIONS_TYPE_INDEX) {
         $billingCodeType = new BillingCodeType();
-        $s = $billingCodeType->buildPlaintextView($frow, $currvalue);
+        $s = $billingCodeType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
     } elseif ($data_type == 4) { // date
         $modtmp = isOption($edit_options, 'F') === false ? 0 : 1;
-        $s = !$modtmp ? text(oeFormatShortDate($currvalue)) : text(oeFormatDateTime($currvalue));
+        $s = !$modtmp ? text(oeFormatShortDate($currvalue)) : text(DateFormatterUtils::oeFormatDateTime($currvalue));
         $description = (isset($frow['description']) ? htmlspecialchars(xl_layout_label($frow['description']), ENT_QUOTES) : '');
         $age_asof_date = '';
         // Optional display of age or gestational age.
@@ -3034,7 +3006,7 @@ function generate_plaintext_field($frow, $currvalue)
         $query = "SELECT title, comments FROM lists WHERE " .
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
-        $lres = sqlStatement($query, [$GLOBALS['pid']]);
+        $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
             if ($count++) {
@@ -3080,7 +3052,7 @@ function generate_plaintext_field($frow, $currvalue)
         if ($data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) {
             // support for SmokingStatusType
             $smokingType = new SmokingStatusType();
-            $s = $smokingType->buildPlaintextView($frow, $currvalue);
+            $s = $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
             return $s;
         }
 
@@ -3254,7 +3226,7 @@ function bs_disp_end_group(): void
 
 //
 
-function getPatientDescription($pid)
+function getPatientDescription($pid): string
 {
     $prow = sqlQuery("SELECT lname, fname FROM patient_data WHERE pid = ?", [$pid]);
     if ($prow) {
@@ -3294,7 +3266,7 @@ function accumActionConditions(&$frow, &$condition_str): void
         if ($frow['data_type'] == BillingCodeType::OPTIONS_TYPE_INDEX && str_contains((string) $frow['edit_options'], '2')) {
             $billingCodeType = new BillingCodeType();
             // For billing codes handle requirement to display its description.
-            $condition_str .= $billingCodeType->getAccumActionConditions($frow, $condition_str, $action);
+            $condition_str .= $billingCodeType->getAccumActionConditions(is_array($frow) ? $frow : [], is_string($condition_str) ? $condition_str : '', is_string($action) ? $action : '');
         }
         $condition_str .= "andor:" . js_escape($andor) . "}";
     }
@@ -3427,9 +3399,14 @@ function getLayoutProperties($formtype, &$grparr, $sel = "grp_title", $limit = n
     if ($sel != '*' && !str_contains((string) $sel, 'grp_group_id')) {
         $sel = "grp_group_id, $sel";
     }
+    $sqlBindArray = [$formtype];
+    $sqlLimit = "";
+    if ($limit) {
+        $sqlLimit = "LIMIT ?";
+        $sqlBindArray[] = (is_numeric($limit) ? (int) $limit : 0);
+    }
     $gres = sqlStatement("SELECT $sel FROM layout_group_properties WHERE grp_form_id = ? " .
-        " ORDER BY grp_group_id " .
-        ($limit ? "LIMIT " . escape_limit($limit) : ""), [$formtype]);
+        " ORDER BY grp_group_id " . $sqlLimit, $sqlBindArray);
     while ($grow = sqlFetchArray($gres)) {
         // TBD: Remove this after grp_init_open column is implemented.
         if ($sel == '*' && !isset($grow['grp_init_open'])) {
@@ -3449,7 +3426,7 @@ function display_layout_rows($formtype, $result1, $result2 = ''): void
 {
     global $item_count, $cell_count, $last_group, $CPR;
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     if ('HIS' == $formtype) {
         $formtype .= '%'; // TBD: DEM also?
@@ -3499,7 +3476,7 @@ function display_layout_rows($formtype, $result1, $result2 = ''): void
             if ($formtype == 'DEM') {
                 if (str_starts_with((string) $field_id, 'em_')) {
                     // Skip employer related fields, if it's disabled.
-                    if ($GLOBALS['omit_employers']) {
+                    if (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                         continue;
                     }
 
@@ -3522,7 +3499,7 @@ function display_layout_rows($formtype, $result1, $result2 = ''): void
             if (strcmp((string) $this_group, (string) $last_group) != 0) {
                 $group_name = $grparr[$this_group]['grp_title'];
                 // totally skip generating the employer category, if it's disabled.
-                if ($group_name === 'Employer' && $GLOBALS['omit_employers']) {
+                if ($group_name === 'Employer' && OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                     continue;
                 }
 
@@ -3531,7 +3508,7 @@ function display_layout_rows($formtype, $result1, $result2 = ''): void
             }
 
             // filter out all the empty field data from the patient report.
-            if (!empty($currvalue) && !($currvalue == '0000-00-00 00:00:00')) {
+            if (!Utilities::isDateEmpty($currvalue)) {
                 // Handle starting of a new row.
                 if (($titlecols > 0 && $cell_count >= $CPR) || $cell_count == 0 || $prepend_blank_row || $jump_new_row) {
                     disp_end_row();
@@ -3639,7 +3616,7 @@ function display_layout_tabs($formtype, $result1, $result2 = ''): void
             }
             $prev_group = $this_group;
             $group_name = $grparr[$this_group]['grp_title'];
-            if ($group_name === 'Employer' && $GLOBALS['omit_employers']) {
+            if ($group_name === 'Employer' && OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                 continue;
             }
             ?>
@@ -3694,7 +3671,7 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
         while ($frow = sqlFetchArray($fres)) {
             $this_group = $frow['group_id'] ?? "" ;
 
-            if ($grparr[$this_group]['grp_title'] === 'Employer' && $GLOBALS['omit_employers']) {
+            if ($grparr[$this_group]['grp_title'] === 'Employer' && OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                 continue;
             }
             $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
@@ -3732,7 +3709,7 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
                 if ($formtype == 'DEM') {
                     if (str_starts_with((string) $field_id, 'em_')) {
                         // Skip employer related fields, if it's disabled.
-                        if ($GLOBALS['omit_employers']) {
+                        if (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                             continue;
                         }
 
@@ -3764,7 +3741,7 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
                 if (strcmp($this_group, $last_group) != 0) {
                     $group_name = $grparr[$this_group]['grp_title'];
                     // totally skip generating the employer category, if it's disabled.
-                    if ($group_name === 'Employer' && $GLOBALS['omit_employers']) {
+                    if ($group_name === 'Employer' && OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                         continue;
                     }
                     $last_group = $this_group;
@@ -3945,7 +3922,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
             $group_name = $grparr[$this_group]['grp_title'];
             $group_name_esc = text($group_name);
 
-            if ($grparr[$this_group]['grp_title'] === 'Employer' && $GLOBALS['omit_employers']) {
+            if ($grparr[$this_group]['grp_title'] === 'Employer' && OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                 continue;
             }
             $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
@@ -4037,7 +4014,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
                 if ($formtype == 'DEM') {
                     if (str_starts_with((string) $field_id, 'em_')) {
                         // Skip employer related fields, if it's disabled.
-                        if ($GLOBALS['omit_employers']) {
+                        if (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                             continue;
                         }
 
@@ -4059,7 +4036,7 @@ function display_layout_tabs_data_editable($formtype, $result1, $result2 = ''): 
                 // Handle a data category (group) change.
                 if (strcmp((string) $this_group, (string) $last_group) != 0) {
                     // totally skip generating the employer category, if it's disabled.
-                    if ($group_name === 'Employer' && $GLOBALS['omit_employers']) {
+                    if ($group_name === 'Employer' && OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
                         continue;
                     }
 
@@ -4275,7 +4252,7 @@ function get_layout_form_value($frow, $prefix = 'form_')
             }
         } elseif ($data_type == 46) {
             $reslist = trim((string) $_POST["$prefix$field_id"]);
-            if (preg_match('/^comment_/', $reslist)) {
+            if (str_starts_with($reslist, 'comment_')) {
                 $res_comment = str_replace('|', ' ', $_POST["{$prefix}text_$field_id"]);
                 $value = $reslist . "|" . $res_comment;
             } else {
@@ -4361,7 +4338,6 @@ function generate_layout_validation($form_id): void
                 case 1:
                 case 11:
                 case 12:
-                case 13:
                 case 14:
                 case 26:
                     echo
@@ -4430,7 +4406,7 @@ function generate_layout_validation($form_id): void
  *                           use '0' for "unspecified facility"
  *                           use '' for "All facilities" (the default)
  * @param string $name - the name/id for select form (defaults to "form_facility")
- * @param boolean $allow_unspecified - include an option for "unspecified" facility
+ * @param bool $allow_unspecified - include an option for "unspecified" facility
  *                                     defaults to true
  * @return void - just echo the html encoded string
  *
@@ -4446,10 +4422,8 @@ function dropdown_facility(
     $multiple = false,
     $class = ''
 ): void {
-    global $facilityService;
-
     $have_selected = false;
-    $fres = $facilityService->getAllFacility();
+    $fres = (new FacilityService())->getAllFacility();
     $id = $name;
 
     if ($multiple) {
@@ -4541,22 +4515,22 @@ function dropdown_facility(
  * This forms the header and functionality component of the widget. The information that is displayed
  * then follows this function followed by a closing div tag
  *
- * @var $title is the title of the section (already translated)
- * @var $label is identifier used in the tag id's and sql columns
- * @var $buttonLabel is the button label text (already translated)
- * @var $buttonLink is the button link information
- * @var $buttonClass is any additional needed class elements for the button tag
- * @var $linkMethod is the button link method ('javascript' vs 'html')
- * @var $bodyClass is to set class(es) of the body
- * @var $auth is a flag to decide whether to show the button
- * @var $fixedWidth is to flag whether width is fixed
- * @var $forceExpandAlways is a flag to force the widget to always be expanded
+ * @param mixed $title is the title of the section (already translated)
+ * @param mixed $label is identifier used in the tag id's and sql columns
+ * @param mixed $buttonLabel is the button label text (already translated)
+ * @param mixed $buttonLink is the button link information
+ * @param mixed $buttonClass is any additional needed class elements for the button tag
+ * @param mixed $linkMethod is the button link method ('javascript' vs 'html')
+ * @param mixed $bodyClass is to set class(es) of the body
+ * @param mixed $auth is a flag to decide whether to show the button
+ * @param mixed $fixedWidth is to flag whether width is fixed
+ * @param mixed $forceExpandAlways is a flag to force the widget to always be expanded
  *
  * @todo Convert to a modern layout
  */
 function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $buttonClass, $linkMethod, $bodyClass, $auth, $fixedWidth, $forceExpandAlways = false): void
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     if ($fixedWidth) {
         echo "<div class='section-header'>";
     } else {
@@ -4632,9 +4606,7 @@ function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $butt
 //billing_facility function will give the dropdown list which contain billing facilities.
 function billing_facility($name, $select): void
 {
-    global $facilityService;
-
-    $fres = $facilityService->getAllBillingLocations();
+    $fres = (new FacilityService())->getAllBillingLocations();
         echo "   <select id='" . htmlspecialchars((string) $name, ENT_QUOTES) . "' class='form-control' name='" . htmlspecialchars((string) $name, ENT_QUOTES) . "'>";
     foreach ($fres as $facrow) {
             $selected = ( $facrow['id'] == $select ) ? 'selected="selected"' : '' ;
@@ -4648,6 +4620,13 @@ function billing_facility($name, $select): void
 //
 function getListItemTitle($list, $option)
 {
+    if (is_int($option)) {
+        $option = (string) $option;
+    }
+    // Hand back anything that cannot name a list option, as an unmatched lookup always has.
+    if (!is_string($list) || !(is_string($option) || $option === null)) {
+        return $option;
+    }
     return LayoutsUtils::getListItemTitle($list, $option);
 }
 
@@ -4663,7 +4642,7 @@ function getLayoutTitle($list, $option)
     return xl_list_label($row['grp_title']);
 }
 //Added on 5-jun-2k14 (regarding get the smoking code descriptions)
-function getSmokeCodes()
+function getSmokeCodes(): array
 {
     $smoking_codes_arr = [];
     $smoking_codes = sqlStatement("SELECT option_id,codes FROM list_options WHERE list_id='smoking_status' AND activity = 1");
@@ -4788,27 +4767,18 @@ function lbf_current_value($frow, $formid, $encounter)
     return $currvalue;
 }
 
-function signer_head()
+function signer_head(): string
 {
-    return <<<EOD
-<link href="{$GLOBALS['web_root']}/portal/sign/css/signer_modal.css?v={$GLOBALS['v_js_includes']}" rel="stylesheet"/>
-<script src="{$GLOBALS['web_root']}/portal/sign/assets/signature_pad.umd.js?v={$GLOBALS['v_js_includes']}"></script>
-<script src="{$GLOBALS['web_root']}/portal/sign/assets/signer_api.js?v={$GLOBALS['v_js_includes']}"></script>
-EOD;
+    return "<link href=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/portal/sign/css/signer_modal.css?v=" . OEGlobalsBag::getInstance()->get('v_js_includes') . "\" rel=\"stylesheet\"/>\n<script src=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/portal/sign/assets/signature_pad.umd.js?v=" . OEGlobalsBag::getInstance()->get('v_js_includes') . "\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/portal/sign/assets/signer_api.js?v=" . OEGlobalsBag::getInstance()->get('v_js_includes') . "\"></script>";
 }
 
 // This returns stuff that needs to go into the <head> section of a caller using
 // the drawable image field type in a form.
 // A TRUE argument makes the widget controls smaller.
 //
-function lbf_canvas_head($small = true)
+function lbf_canvas_head($small = true): string
 {
-    $s = <<<EOD
-<link  href="{$GLOBALS['assets_static_relative']}/literallycanvas/css/literallycanvas.css" rel="stylesheet" />
-<script src="{$GLOBALS['assets_static_relative']}/react/build/react-with-addons.min.js"></script>
-<script src="{$GLOBALS['assets_static_relative']}/react/build/react-dom.min.js"></script>
-<script src="{$GLOBALS['assets_static_relative']}/literallycanvas/js/literallycanvas.min.js"></script>
-EOD;
+    $s = "<link  href=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/literallycanvas/css/literallycanvas.css\" rel=\"stylesheet\" />\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/react/build/react-with-addons.min.js\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/react/build/react-dom.min.js\"></script>\n<script src=\"" . OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . "/literallycanvas/js/literallycanvas.min.js\"></script>";
     if ($small) {
         $s .= <<<EOD
 <style>
@@ -4855,11 +4825,11 @@ EOD;
 /**
  *  Test if modifier($test) is in array of options for data type.
  * @deprecated use LayoutsUtils::isOption
- * @param json array $options ["G","P","T"], ["G"] or could be legacy string with form "GPT", "G", "012"
+ * @param mixed $options legacy callers pass raw layout values; only a string holds options
  * @param string $test
- * @return boolean
+ * @return bool
  */
 function isOption($options, string $test): bool
 {
-    return LayoutsUtils::isOption($options, $test);
+    return LayoutsUtils::isOption(is_string($options) ? $options : null, $test);
 }

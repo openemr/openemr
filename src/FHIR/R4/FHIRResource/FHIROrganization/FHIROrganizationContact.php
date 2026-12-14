@@ -73,13 +73,13 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      * Indicates a purpose for which the contact can be reached.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A name associated with the contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName
      */
-    public $name = null;
+    public $name;
 
     /**
      * A contact detail (e.g. a telephone number or an email address) by which the party may be contacted.
@@ -91,7 +91,7 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      * Visiting or postal addresses for the contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $address = null;
+    public $address;
 
     /**
      * @var string
@@ -249,15 +249,13 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<OrganizationContact xmlns="http://hl7.org/fhir"></OrganizationContact>');
-        }
+        $sxe ??= new \SimpleXMLElement('<OrganizationContact xmlns="http://hl7.org/fhir"></OrganizationContact>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->purpose)) {
             $this->purpose->xmlSerialize(true, $sxe->addChild('purpose'));

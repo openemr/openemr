@@ -3,7 +3,7 @@
 /*
  * FhirObservationPatientServiceTest.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,19 +11,14 @@
 
 namespace OpenEMR\Tests\Services\FHIR\Observation;
 
-use Monolog\Level;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationPatientService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\UserService;
-use OpenEMR\Services\ListService;
-use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * Integration test for FhirObservationPatientService
@@ -35,13 +30,8 @@ use PHPUnit\Framework\TestCase;
  */
 class FhirObservationPatientServiceTest extends TestCase
 {
-    use SystemLoggerAwareTrait;
-
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
-    private UserService $userService;
-    private ListService $listService;
-    private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
 
@@ -49,15 +39,12 @@ class FhirObservationPatientServiceTest extends TestCase
     {
         parent::setUp();
 
-        // disable debug logs so we don't see them on unit tests
-        $systemLogger = new SystemLogger(Level::Warning);
+        $mockLogger = $this->createMock(LoggerInterface::class);
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationPatientService();
-        $this->fhirService->setSystemLogger($systemLogger);
+        $this->fhirService->setSystemLogger($mockLogger);
         $this->patientService = new PatientService();
-        $this->patientService->setLogger($systemLogger);
-        $this->userService = new UserService();
-        $this->listService = new ListService();
+        $this->patientService->setLogger($mockLogger);
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests
@@ -169,25 +156,17 @@ class FhirObservationPatientServiceTest extends TestCase
     private function cleanupTestPatientAndUser(): void
     {
         if (!empty($this->testPatientData['pid'])) {
-            try {
-                QueryUtils::sqlStatementThrowException(
-                    "DELETE FROM patient_data WHERE pid = ?",
-                    [$this->testPatientData['pid']]
-                );
-            } catch (\Throwable $e) {
-                $this->getSystemLogger()->errorLogCaller("Failed to cleanup test patient: " . $e->getMessage());
-            }
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM patient_data WHERE pid = ?",
+                [$this->testPatientData['pid']]
+            );
         }
 
         if (!empty($this->testUserData['id'])) {
-            try {
-                QueryUtils::sqlStatementThrowException(
-                    "DELETE FROM users WHERE id = ?",
-                    [$this->testUserData['id']]
-                );
-            } catch (\Throwable $e) {
-                $this->getSystemLogger()->errorLogCaller("Failed to cleanup test user: " . $e->getMessage());
-            }
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM users WHERE id = ?",
+                [$this->testUserData['id']]
+            );
         }
     }
 
@@ -200,8 +179,10 @@ class FhirObservationPatientServiceTest extends TestCase
      */
     private function updatePatientData(array $fieldValues): bool
     {
-        $updateData = array_merge(['uuid' => $this->testPatientData['uuid']], $fieldValues);
-        $updateResult = $this->patientService->update($this->testPatientData['uuid'], $updateData);
+        $uuid = $this->testPatientData['uuid'];
+        $this->assertIsString($uuid);
+        $updateData = array_merge(['uuid' => $uuid], $fieldValues);
+        $updateResult = $this->patientService->update($uuid, $updateData);
 
         if (!$updateResult->isValid()) {
             $this->fail("Failed to update patient data: " . implode(", ", $updateResult->getInternalErrors()));
@@ -360,9 +341,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering
@@ -386,8 +364,10 @@ class FhirObservationPatientServiceTest extends TestCase
             $this->updatePatientData(['occupation' => 'test_occupation']);
 
             // Update second patient with sexual orientation data
-            $updateData = ['uuid' => $secondPatientResult['uuid'], 'sexual_orientation' => 'test_heterosexual'];
-            $updateResult = $this->patientService->update($secondPatientResult['uuid'], $updateData);
+            $secondUuid = $secondPatientResult['uuid'];
+            $this->assertIsString($secondUuid);
+            $updateData = ['uuid' => $secondUuid, 'sexual_orientation' => 'test_heterosexual'];
+            $updateResult = $this->patientService->update($secondUuid, $updateData);
             $this->assertTrue($updateResult->isValid(), "Should update second patient successfully");
 
             // Search for first patient's observations only
@@ -452,9 +432,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test category filtering
-     */
     public function testCategoryFiltering(): void
     {
         // AI GENERATED CODE - START: Test category filtering
@@ -494,9 +471,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test code filtering
-     */
     public function testCodeFiltering(): void
     {
         // AI GENERATED CODE - START: Test code filtering

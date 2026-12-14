@@ -29,7 +29,6 @@ class GlobalsInitializedEvent extends Event
 
     /**
      * GlobalsInitializedEvent constructor.
-     * @param array $globalsService
      */
     public function __construct(private readonly GlobalsService $globalsService)
     {

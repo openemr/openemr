@@ -1,29 +1,39 @@
 <?php
 
- // Copyright (C) 2006-2021 Rod Roark <rod@sunsetsystems.com>
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * Edit / add drug entry.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2006-2021 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("drugs.inc.php");
 require_once("$srcdir/options.inc.php");
 
+use OpenEMR\Billing\HcpcsDrugDefaults;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 $alertmsg = '';
 $drug_id = $_REQUEST['drug'];
+// Fee sheet defaults for the related HCPCS code; blank means not set.
+$billing_units = null;
+$ndc_uom = '';
+$ndc_quantity = null;
 $info_msg = "";
 $tmpl_line_no = 0;
 
 if (!AclMain::aclCheckCore('admin', 'drugs')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Edit/Add Drug")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/drugs: Edit/Add Drug", xl("Edit/Add Drug"));
 }
 
 // Write a line of data for one template to the form.
@@ -92,13 +102,13 @@ echo ' ' . xlt('Drug'); ?></title>
 
 <style>
 
-<?php if ($GLOBALS['sell_non_drug_products'] == 2) { // "Products but no prescription drugs and no templates" ?>
+<?php if (OEGlobalsBag::getInstance()->get('sell_non_drug_products') == 2) { // "Products but no prescription drugs and no templates" ?>
 .drugsonly { display:none; }
 <?php } else { ?>
 .drugsonly { }
 <?php } ?>
 
-<?php if (empty($GLOBALS['ippf_specific'])) { ?>
+<?php if (empty(OEGlobalsBag::getInstance()->get('ippf_specific'))) { ?>
 .ippfonly { display:none; }
 <?php } else { ?>
 .ippfonly { }
@@ -108,7 +118,7 @@ echo ' ' . xlt('Drug'); ?></title>
 
 <script>
 
-<?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+<?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
 // This is for callback by the find-code popup.
 // Appends to or erases the current list of related codes.
@@ -192,12 +202,18 @@ function validate(f) {
 
 <body class="body_top">
 <?php
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If we are saving, then save and close the window.
 // First check for duplicates.
 //
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    // The page-level admin/drugs check at :32 accepts any grant including
+    // read-only `view`. Mutating drug/inventory data (name, NDC, prices,
+    // reorder points, dispensable + related inventory handlers) must require
+    // the `write` return mode.
+    if (!AclMain::aclCheckCore('admin', 'drugs', '', ['write'])) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/drugs write: Edit/Add Drug", xl("Edit/Add Drug"));
     }
 
     $drugName = trim((string) $_POST['form_name']);
@@ -225,12 +241,36 @@ if (!empty($_POST['form_save'])) {
             $alertmsg = xl('Cannot add this entry because it already exists!');
         }
     }
+
+    $request = CurrentRequest::get()->request;
+    $billingUnitsInput = trim($request->getString('form_billing_units'));
+    $ndc_uom = $request->getString('form_ndc_uom');
+    $ndcQuantityInput = trim($request->getString('form_ndc_quantity'));
+    $billing_units = $billingUnitsInput === '' ? null : filter_var(
+        $billingUnitsInput,
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1, 'max_range' => 2147483647]]
+    );
+    $ndc_quantity = $ndcQuantityInput === '' ? null : filter_var(
+        $ndcQuantityInput,
+        FILTER_VALIDATE_FLOAT,
+        ['options' => ['min_range' => 0.001, 'max_range' => 9999999.999]]
+    );
+    if ($alertmsg === '') {
+        if ($billing_units === false) {
+            $alertmsg = xl('Billing units must be a whole number greater than zero.');
+        } elseif ($ndc_uom !== '' && !array_key_exists($ndc_uom, HcpcsDrugDefaults::NDC_UOM_CHOICES)) {
+            $alertmsg = xl('Invalid NDC unit.');
+        } elseif ($ndc_quantity === false) {
+            $alertmsg = xl('NDC quantity must be a number greater than zero.');
+        } elseif (($ndc_uom === '') !== ($ndc_quantity === null)) {
+            $alertmsg = xl('NDC unit and NDC quantity must both be set or both be blank.');
+        }
+    }
 }
 
 if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $new_drug = false;
     if ($drug_id) {
@@ -249,6 +289,9 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                 "route = ?, " .
                 "cyp_factor = ?, " .
                 "related_code = ?, " .
+                "billing_units = ?, " .
+                "ndc_uom = ?, " .
+                "ndc_quantity = ?, " .
                 "dispensable = ?, " .
                 "allow_multiple = ?, " .
                 "allow_combining = ?, " .
@@ -268,6 +311,9 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                     trim((string) $_POST['form_route']),
                     trim((string) $_POST['form_cyp_factor']),
                     trim((string) $_POST['form_related_code']),
+                    $billing_units,
+                    $ndc_uom,
+                    $ndc_quantity,
                     (empty($_POST['form_dispensable'    ]) ? 0 : 1),
                     (empty($_POST['form_allow_multiple' ]) ? 0 : 1),
                     (empty($_POST['form_allow_combining']) ? 0 : 1),
@@ -291,8 +337,12 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
             "INSERT INTO drugs ( " .
             "name, ndc_number, drug_code, on_order, reorder_point, max_level, form, " .
             "size, unit, route, cyp_factor, related_code, " .
+            "billing_units, ndc_uom, ndc_quantity, " .
             "dispensable, allow_multiple, allow_combining, active, consumable " .
             ") VALUES ( " .
+            "?, " .
+            "?, " .
+            "?, " .
             "?, " .
             "?, " .
             "?, " .
@@ -323,6 +373,9 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                 trim((string) $_POST['form_route']),
                 trim((string) $_POST['form_cyp_factor']),
                 trim((string) $_POST['form_related_code']),
+                $billing_units,
+                $ndc_uom,
+                $ndc_quantity,
                 (empty($_POST['form_dispensable'    ]) ? 0 : 1),
                 (empty($_POST['form_allow_multiple' ]) ? 0 : 1),
                 (empty($_POST['form_allow_combining']) ? 0 : 1),
@@ -336,7 +389,7 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
         $tmpl = $_POST['form_tmpl'];
        // If using the simplified drug form, then force the one and only
        // selector name to be the same as the product name.
-        if ($GLOBALS['sell_non_drug_products'] == 2) {
+        if (OEGlobalsBag::getInstance()->get('sell_non_drug_products') == 2) {
             $tmpl["1"]['selector'] = $_POST['form_name'];
         }
 
@@ -400,7 +453,7 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
   //
     echo "<script>\n";
     if ($info_msg) {
-        echo " alert('" . addslashes($info_msg) . "');\n";
+        echo " alert(" . js_escape($info_msg) . ");\n";
     }
 
     echo " if (opener.refreshme) opener.refreshme();\n";
@@ -436,14 +489,23 @@ if ($drug_id) {
     'route' => '',
     'cyp_factor' => '',
     'related_code' => '',
+    'billing_units' => null,
+    'ndc_uom' => '',
+    'ndc_quantity' => null,
     ];
 }
+$drugRow = is_array($row) ? $row : [];
+$billingUnitsValue = is_numeric($drugRow['billing_units'] ?? null) ? (string) $drugRow['billing_units'] : '';
+$ndcUomValue = is_string($drugRow['ndc_uom'] ?? null) ? $drugRow['ndc_uom'] : '';
+$ndcQuantityValue = is_numeric($drugRow['ndc_quantity'] ?? null)
+    ? rtrim(rtrim(number_format((float) $drugRow['ndc_quantity'], 3, '.', ''), '0'), '.')
+    : '';
 $title = $drug_id ? xl("Update Drug") : xl("Add Drug");
 ?>
 <h3 class="ml-1"><?php echo text($title);?></h3>
 <form method='post' name='theform' action='add_edit_drug.php?drug=<?php echo attr_url($drug_id); ?>'
  onsubmit='return validate(this);'>
-    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
     <div class="form-group">
         <label><?php echo xlt('Name'); ?>:</label>
@@ -485,7 +547,7 @@ $title = $drug_id ? xl("Update Drug") : xl("Add Drug");
 
     <div class="form-group mt-3">
         <label><?php echo xlt('NDC Number'); ?>:</label>
-        <input class="form-control w-100" size="40" name="form_ndc_number" maxlength="20" value='<?php echo attr($row['ndc_number']) ?>' onkeyup='maskkeyup(this,"<?php echo attr(addslashes((string) $GLOBALS['gbl_mask_product_id'])); ?>")' onblur='maskblur(this,"<?php echo attr(addslashes((string) $GLOBALS['gbl_mask_product_id'])); ?>")' />
+        <input class="form-control w-100" size="40" name="form_ndc_number" maxlength="20" value='<?php echo attr($row['ndc_number']) ?>' onkeyup='maskkeyup(this,<?php echo attr(js_escape(OEGlobalsBag::getInstance()->getString('gbl_mask_product_id'))); ?>)' onblur='maskblur(this,<?php echo attr(js_escape(OEGlobalsBag::getInstance()->getString('gbl_mask_product_id'))); ?>)' />
     </div>
 
     <div class="form-group mt-3">
@@ -504,7 +566,7 @@ $title = $drug_id ? xl("Update Drug") : xl("Add Drug");
         <table class="table table-borderless pl-5">
             <tr>
                 <td class="align-top ">
-                    <?php echo !empty($GLOBALS['gbl_min_max_months']) ? xlt('Months') : xlt('Units'); ?>
+                    <?php echo !empty(OEGlobalsBag::getInstance()->get('gbl_min_max_months')) ? xlt('Months') : xlt('Units'); ?>
                 </td>
                 <td class="align-top"><?php echo xlt('Global'); ?></td>
 <?php
@@ -598,9 +660,32 @@ $title = $drug_id ? xl("Update Drug") : xl("Add Drug");
              onclick='sel_related("?target_element=form_related_code")' title='<?php echo xla('Click to select related code'); ?>' data-toggle="tooltip" data-placement="top" readonly />
     </div>
 
+    <div class="form-group mt-3 drugsonly">
+        <label><?php echo xlt('Billing Units'); ?>:</label>
+        <input class="form-control" type="number" min="1" step="1" name="form_billing_units" value='<?php echo attr($billingUnitsValue) ?>'
+             title='<?php echo xla('Default units when the related HCPCS code is added to a fee sheet'); ?>' data-toggle="tooltip" data-placement="top" />
+    </div>
+
+    <div class="form-group mt-3 drugsonly">
+        <label><?php echo xlt('NDC Unit'); ?>:</label>
+        <select class="form-control" name="form_ndc_uom"
+             title='<?php echo xla('NDC unit of measure for the related HCPCS code on a claim'); ?>' data-toggle="tooltip" data-placement="top">
+            <option value=''></option>
+            <?php foreach (HcpcsDrugDefaults::NDC_UOM_CHOICES as $uomKey => $uomLabel) { ?>
+                <option value='<?php echo attr($uomKey); ?>'<?php echo $uomKey === $ndcUomValue ? ' selected' : ''; ?>><?php echo text($uomLabel); ?></option>
+            <?php } ?>
+        </select>
+    </div>
+
+    <div class="form-group mt-3 drugsonly">
+        <label><?php echo xlt('NDC Quantity'); ?>:</label>
+        <input class="form-control" type="number" min="0" step="any" name="form_ndc_quantity" value='<?php echo attr($ndcQuantityValue) ?>'
+             title='<?php echo xla('NDC quantity for the related HCPCS code on a claim, in the NDC unit'); ?>' data-toggle="tooltip" data-placement="top" />
+    </div>
+
     <div class="form-group mt-3">
         <label>
-            <?php echo $GLOBALS['sell_non_drug_products'] == 2 ? xlt('Fees') : xlt('Templates'); ?>:
+            <?php echo OEGlobalsBag::getInstance()->get('sell_non_drug_products') == 2 ? xlt('Fees') : xlt('Templates'); ?>:
         </label>
         <table class='table table-borderless'>
             <thead>
@@ -636,10 +721,10 @@ $title = $drug_id ? xl("Update Drug") : xl("Add Drug");
             </thead>
             <tbody>
             <?php
-            $blank_lines = $GLOBALS['sell_non_drug_products'] == 2 ? 1 : 3;
+            $blank_lines = OEGlobalsBag::getInstance()->get('sell_non_drug_products') == 2 ? 1 : 3;
             if ($tres) {
                 while ($trow = sqlFetchArray($tres)) {
-                    $blank_lines = $GLOBALS['sell_non_drug_products'] == 2 ? 0 : 1;
+                    $blank_lines = OEGlobalsBag::getInstance()->get('sell_non_drug_products') == 2 ? 0 : 1;
                     $selector = $trow['selector'];
                 // Get array of prices.
                     $prices = [];
@@ -669,7 +754,7 @@ $title = $drug_id ? xl("Update Drug") : xl("Add Drug");
             }
 
             for ($i = 0; $i < $blank_lines; ++$i) {
-                $selector = $GLOBALS['sell_non_drug_products'] == 2 ? $row['name'] : '';
+                $selector = OEGlobalsBag::getInstance()->get('sell_non_drug_products') == 2 ? $row['name'] : '';
                 writeTemplateLine($selector, '', '', '', '', $emptyPrices, '', '1');
             }
             ?>
@@ -701,7 +786,7 @@ dispensable_changed();
 
 <?php
 if ($alertmsg) {
-    echo "alert('" . addslashes($alertmsg) . "');\n";
+    echo "alert(" . js_escape($alertmsg) . ");\n";
 }
 ?>
 

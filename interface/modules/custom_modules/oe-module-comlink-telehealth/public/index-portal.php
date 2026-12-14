@@ -4,7 +4,7 @@
  * Handles API requests for patient portal.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -29,15 +29,22 @@ $skipLandingPageError = true;
 require_once "../../../../../portal/verify_session.php";
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Bootstrap;
+use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleconferenceRoomController;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
-$kernel = $GLOBALS['kernel'];
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$kernel = OEGlobalsBag::getInstance()->getKernel();
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $roomController = $bootstrap->getTeleconferenceRoomController(true);
-if (!empty($_SERVER['HTTP_APICSRFTOKEN'])) {
-    $queryVars['csrf_token'] = $_SERVER['HTTP_APICSRFTOKEN'];
-}
-$action = $_GET['action'] ?? '';
-$queryVars = $_GET ?? [];
-$queryVars['pid'] = $_SESSION['pid']; // we overwrite any pid value to make sure we only grab this patient.
+$request = CurrentRequest::get();
+$sessionPid = $session->get('pid');
+$queryVars = TeleconferenceRoomController::portalQueryVars(
+    $request->query->all(),
+    is_int($sessionPid) || is_string($sessionPid) ? $sessionPid : null,
+    $request->headers->get('apicsrftoken')
+);
+$action = $queryVars['action'] ?? '';
 $roomController->dispatch($action, $queryVars);
 exit;

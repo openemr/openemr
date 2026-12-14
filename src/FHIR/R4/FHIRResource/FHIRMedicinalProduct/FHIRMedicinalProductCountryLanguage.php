@@ -73,19 +73,19 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
      * Country code for where this name applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $country = null;
+    public $country;
 
     /**
      * Jurisdiction code for where this name applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $jurisdiction = null;
+    public $jurisdiction;
 
     /**
      * Language code for this name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $language = null;
+    public $language;
 
     /**
      * @var string
@@ -208,15 +208,13 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductCountryLanguage xmlns="http://hl7.org/fhir"></MedicinalProductCountryLanguage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductCountryLanguage xmlns="http://hl7.org/fhir"></MedicinalProductCountryLanguage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->country)) {
             $this->country->xmlSerialize(true, $sxe->addChild('country'));

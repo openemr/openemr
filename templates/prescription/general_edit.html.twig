@@ -2,7 +2,7 @@
  * Prescription edit
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -437,7 +437,8 @@
             encounter: f.dispense_encounter_id.value,
             fee: f.disp_fee.value,
             prescription: prescriptionId,
-            quantity: f.disp_quantity.value
+            quantity: f.disp_quantity.value,
+            csrf_token_form: {{ CSRF_TOKEN_FORM|json_encode }}
         });
         const promise = dlgopen('interface/drugs/dispense_drug.php?' + params.toString(),
             '_blank', 400, 200, false, {{ "Dispense Drug"|xlj }}, {

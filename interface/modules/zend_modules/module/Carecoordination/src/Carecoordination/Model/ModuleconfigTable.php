@@ -25,19 +25,9 @@
 // +------------------------------------------------------------------------------+
 namespace Carecoordination\Model;
 
-use Laminas\Db\TableGateway\TableGateway;
-use Laminas\Db\TableGateway\AbstractTableGateway;
-use Laminas\Db\Adapter\Adapter;
-use Laminas\Db\ResultSet\ResultSet;
-use Laminas\Db\Sql\Select;
-use Laminas\InputFilter\Factory as InputFactory;
-use Laminas\InputFilter\InputFilter;
-use Laminas\InputFilter\InputFilterAwareInterface;
-use Laminas\InputFilter\InputFilterInterface;
-
-class ModuleconfigTable extends AbstractTableGateway
+class ModuleconfigTable
 {
-    public function getUsers()
+    public function getUsers(): array
     {
         $users = ['0' => ''];
         $res = $this->applicationTable->zQuery(("SELECT id, fname, lname, street, city, state, zip  FROM users WHERE abook_type='ccda'"));

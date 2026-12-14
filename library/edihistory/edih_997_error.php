@@ -20,51 +20,25 @@
  *  <http://opensource.org/licenses/gpl-license.php>
  *
  *
- * @author Kevin McCormick
- * @link: https://www.open-emr.org
- * @package OpenEMR
+ * @author     Kevin McCormick
+ * @link       https://www.open-emr.org
+ * @package    OpenEMR
  * @subpackage ediHistory
+  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 // codes used in 997/999 files;
 //require_once './codes/edih_997_codes.php';
 
 /**
- * Look up file name by control number
- *
- * @param string
- * @param string
- *
- * @return string
- */
-function edih_997_sbmtfile($icn, $filetype)
-{
-    //
-    if (strlen((string) $icn) == 13) {
-        $bticn = substr((string) $icn, 0, 9);
-        $stn = substr((string) $icn, -4);
-    } else {
-        $bticn = $icn;
-    }
-
-    $ftp = is_numeric($filetype) ? 'f' . $filetype : $filetype;
-
-    //
-    $btfn = csv_file_by_controlnum($ftp, $bticn);
-    $bfullpath = ($btfn) ? csv_check_filepath($btfn, $ftp) : '';
-    //
-    return $bfullpath;
-}
-
-/**
  * Extract information on rejected files or transactions
  *
- * @param object
- * @return array
+ * @param mixed $obj997
  */
-function edih_997_errdata($obj997)
+function edih_997_errdata($obj997): array
 {
     //
     $segments = $obj997->edih_segments();
@@ -80,6 +54,15 @@ function edih_997_errdata($obj997)
     $iserr = false;
     $batchfile = '';
     $idx = -1;
+    $sub_icn = '';
+    $subdate = '';
+    $subtime = '';
+    $ackcode = '';
+    $acknote = '';
+    $fg_type = '';
+    $fg_id = '';
+    $subtype = '';
+    $substn = '';
     //
     foreach ($segments as $seg) {
         $sar = [];
@@ -214,10 +197,9 @@ function edih_997_errdata($obj997)
  * @uses edih_997_code_text()
  * @uses edih_rsp_st_match()
  *
- * @param object
- * @return array
+ * @param mixed $err_array
  */
-function edih_997_err_report($err_array)
+function edih_997_err_report($err_array): string
 {
     //
     if (!is_array($err_array) || !count($err_array)) {
@@ -232,15 +214,16 @@ function edih_997_err_report($err_array)
     //
     if (isset($err_array['summary'])) {
         extract($err_array['summary'], EXTR_OVERWRITE);
+        $escapeValue = static fn(mixed $value): string => is_string($value) ? text($value) : '';
         //
         $str_html .= "<p class='rpt997'>" . PHP_EOL;
         $str_html .= (isset($sub_icn)) ? "<em>Submitted ICN</em>" . text($sub_icn) : "Submitted file unknown";
         $str_html .= (isset($subdate)) ? " <em>Date</em> " . text(edih_format_date($subdate)) : "";
         $str_html .= (isset($subtime)) ? " <em>Time</em> " . text($subtime) . "<br />" : "<br />";
-        $str_html .= (isset($ackcode)) ? " TA1 $ackcode : " . text(edih_997_ta1_code($ackcode)) . " <br />" : "";
-        $str_html .= (isset($acknote)) ? " TA1 $acknote : " . text(edih_997_ta1_code($acknote)) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
+        $str_html .= (isset($ackcode)) ? " TA1 " . $escapeValue($ackcode) . " : " . text(edih_997_ta1_code($ackcode)) . " <br />" : "";
+        $str_html .= (isset($acknote)) ? " TA1 " . $escapeValue($acknote) . " : " . text(edih_997_ta1_code($acknote)) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         if (isset($fg_type)) {
-            $fgtp = csv_file_type($fg_type);
+            $fgtp = is_string($fg_type) ? csv_file_type($fg_type) : '';
             $str_html .= " <em>Functional Group Type</em> " . text($fg_type) . " (" . text($fgtp) . ")";
             $str_html .= (isset($fg_id)) ? " <em>GS06</em> " . text($fg_id) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         }
@@ -248,19 +231,20 @@ function edih_997_err_report($err_array)
         //
         //$str_html .= "</p>".PHP_EOL;
         //
-        $str_html .= (isset($ak901)) ? "999/997 $ak901 " . text(edih_997_code_text('ak501', $ak901)) . "<br />" : "";
-        $str_html .= (isset($ak902)) ? " Transactions: submitted $ak902" : " ";
-        $str_html .= (isset($ak903)) ? " received $ak903" : "";
-        $str_html .= (isset($ak904)) ? " accepted $ak904" : "";
-        $str_html .= (isset($ak905) && $ak905) ? "<br />$ak905 " . text(edih_997_code_text('ak502', $ak905)) . "<br />" : "";
-        $str_html .= (isset($ak906) && $ak906) ? $ak906 . " " . text(edih_997_code_text('ak502', $ak906)) . "<br />" : "";
-        $str_html .= (isset($ak907) && $ak907) ? $ak907 . " " . text(edih_997_code_text('ak502', $ak907)) . "<br />" : "";
-        $str_html .= (isset($ak908) && $ak908) ? $ak908 . " " . text(edih_997_code_text('ak502', $ak908)) . "<br />" : "";
-        $str_html .= (isset($ak909) && $ak909) ? $ak909 . " " . text(edih_997_code_text('ak502', $ak909)) . "<br />" : "";
+        $str_html .= (isset($ak901)) ? "999/997 " . $escapeValue($ak901) . " " . text(edih_997_code_text('ak501', $ak901)) . "<br />" : "";
+        $str_html .= (isset($ak902)) ? " Transactions: submitted " . $escapeValue($ak902) : " ";
+        $str_html .= (isset($ak903)) ? " received " . $escapeValue($ak903) : "";
+        $str_html .= (isset($ak904)) ? " accepted " . $escapeValue($ak904) : "";
+        $str_html .= (isset($ak905) && $ak905) ? "<br />" . $escapeValue($ak905) . " " . text(edih_997_code_text('ak502', $ak905)) . "<br />" : "";
+        $str_html .= (isset($ak906) && $ak906) ? $escapeValue($ak906) . " " . text(edih_997_code_text('ak502', $ak906)) . "<br />" : "";
+        $str_html .= (isset($ak907) && $ak907) ? $escapeValue($ak907) . " " . text(edih_997_code_text('ak502', $ak907)) . "<br />" : "";
+        $str_html .= (isset($ak908) && $ak908) ? $escapeValue($ak908) . " " . text(edih_997_code_text('ak502', $ak908)) . "<br />" : "";
+        $str_html .= (isset($ak909) && $ak909) ? $escapeValue($ak909) . " " . text(edih_997_code_text('ak502', $ak909)) . "<br />" : "";
         //
         $str_html .= "</p>" . PHP_EOL;
     }
 
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     //
     foreach ($err_array['err'] as $k => $v) {
         //
@@ -286,7 +270,7 @@ function edih_997_err_report($err_array)
                 $clm01 = ($rtp == 'f837') ? $trn_ar[0][2] : $trn_ar[0][4]; // $trn_ar['CLM01'] : $trn_ar['BHT03'];
                 $svcdate = $trn_ar[0][1]; // ($rtp == 'f270') ? $trn_ar['ReqDate'] : $trn_ar['SvcDate'];
                 $btfn = $trn_ar[0][5]; // $trn_ar['FileName'];
-                $str_html .= text($pt_name) . " " . text($svcdate) . " <em>Trace</em> <a class='rpt' href='edih_main.php?gtbl=claim&fname=" . attr_url($btfn) . "&ftype=" . attr_url($rtp) . "&pid=" . attr_url($clm01) . "&fmt=seg&csrf_token_form=" . attr_url(CsrfUtils::collectCsrfToken()) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;
+                $str_html .= text($pt_name) . " " . text($svcdate) . " <em>Trace</em> <a class='rpt' href='edih_main.php?gtbl=claim&fname=" . attr_url($btfn) . "&ftype=" . attr_url($rtp) . "&pid=" . attr_url($clm01) . "&fmt=seg&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;
             } else {
                 $str_html .= "Unable to locate transaction  <em>Trace</em> " . text($trc) . " <br />" . PHP_EOL;
             }
@@ -330,16 +314,16 @@ function edih_997_err_report($err_array)
  * @uses edih_997_errdata()
  * @uses edih_997_err_report()
  *
- * @param string
+ * @param string $filepath
  * @return string
  */
-function edih_997_error($filepath)
+function edih_997_error($filepath): string
 {
     //
     $html_str = '';
     //
     $obj997 = csv_check_x12_obj($filepath, 'f997');
-    if ($obj997 && ('edih_x12_file' == $obj997::class)) {
+    if ($obj997 !== false) {
         $data = edih_997_errdata($obj997);
         $html_str .= edih_997_err_report($data);
     } else {

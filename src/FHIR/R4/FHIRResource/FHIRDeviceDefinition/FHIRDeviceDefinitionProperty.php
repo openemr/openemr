@@ -73,7 +73,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      * Code that specifies the property DeviceDefinitionPropetyCode (Extensible).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Property value as a quantity.
@@ -226,15 +226,13 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceDefinitionProperty xmlns="http://hl7.org/fhir"></DeviceDefinitionProperty>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceDefinitionProperty xmlns="http://hl7.org/fhir"></DeviceDefinitionProperty>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

@@ -19,13 +19,10 @@
  */
 namespace Patientvalidation\Controller;
 
-use Patientvalidation\Model\PatientData;
-use Laminas\Json\Server\Exception\ErrorException;
-use Laminas\Mvc\Controller\AbstractActionController;
-use Laminas\View\Model\ViewModel;
 use Application\Listener\Listener;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use Patientvalidation\Model\PatientDataTable;
-use Error;
 
 class PatientvalidationController extends BaseController
 {
@@ -38,7 +35,6 @@ class PatientvalidationController extends BaseController
     {
         parent::__construct();
         $this->listenerObject = new Listener();
-        //todo add permission of admin
     }
 
     private function getAllRealatedPatients()
@@ -74,6 +70,9 @@ class PatientvalidationController extends BaseController
 
     public function indexAction()
     {
+        if (!AclMain::aclCheckCore('patients', 'demo')) {
+            AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient validation", $this->listenerObject->z_xlt("Patient validation"));
+        }
 
         $this->getJsFiles();
         $this->getCssFiles();

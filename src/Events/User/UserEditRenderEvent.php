@@ -6,7 +6,7 @@
  * will be contained inside a div.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
@@ -28,7 +28,6 @@ class UserEditRenderEvent extends TemplatePageEvent
 
     /**
      * UserEditRenderEvent constructor.
-     * @param string $pageName
      * @param int|null $userId The userid that is being edited, null if this is a brand new user
      * @param array $context
      */

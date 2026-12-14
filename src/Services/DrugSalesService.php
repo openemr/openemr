@@ -3,7 +3,7 @@
 /*
  * DrugSalesService.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,13 +11,15 @@
 
 namespace OpenEMR\Services;
 
-use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
-use OpenEMR\Validators\ProcessingResult;
-use PHPMailer\PHPMailer\PHPMailer;
 use Exception;
 use InvalidArgumentException;
+use MyMailer;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
+use OpenEMR\Validators\ProcessingResult;
 
 class DrugSalesService extends BaseService
 {
@@ -36,7 +38,6 @@ class DrugSalesService extends BaseService
     /**
      * @param $search
      * @param $isAndCondition
-     * @return ProcessingResult
      */
     public function search($search, $isAndCondition = true): ProcessingResult
     {
@@ -218,8 +219,10 @@ class DrugSalesService extends BaseService
         $selector = ''
     ) {
 
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
         if (empty($patient_id)) {
-            $patient_id   = $GLOBALS['pid'];
+            $patient_id   = OEGlobalsBag::getInstance()->get('pid');
         }
 
         if (empty($sale_date)) {
@@ -227,8 +230,8 @@ class DrugSalesService extends BaseService
         }
 
         if (empty($user)) {
-            $user         = $_SESSION['authUser'];
-            $userId       = $_SESSION['authUserID'];
+            $user         = $session->get('authUser');
+            $userId       = $session->get('authUserID');
         } else {
             $userService = new UserService();
             $userRecord = $userService->getUserByUsername($user);
@@ -300,9 +303,14 @@ class DrugSalesService extends BaseService
         $total_on_hand = 0;
         $gotexpired = false;
 
-        // If the user has a default warehouse, sort those lots first.
+        // If the user has a default warehouse, sort those lots first.  The
+        // warehouse value is attacker-controllable (it originates from Fee Sheet
+        // POST data), so it must be bound as a parameter rather than interpolated
+        // into the ORDER BY clause.  Its placeholder is appended to $sqlarr below,
+        // after any WHERE-clause warehouse filter, so the parameter order matches
+        // the placeholder order in the final SQL string.
         $orderby = ($default_warehouse === '') ?
-            "" : "di.warehouse_id != '$default_warehouse', ";
+            "" : "di.warehouse_id != ?, ";
         $orderby .= "lo.seq, di.expiration, di.lot_number, di.inventory_id";
 
         // Retrieve lots in order of expiration date within warehouse preference.
@@ -313,12 +321,15 @@ class DrugSalesService extends BaseService
             "WHERE " .
             "di.drug_id = ? AND di.destroy_date IS NULL AND di.on_hand != 0 ";
         $sqlarr = [$drug_id];
-        if ($GLOBALS['SELL_FROM_ONE_WAREHOUSE'] && $default_warehouse) {
+        if (OEGlobalsBag::getInstance()->get('SELL_FROM_ONE_WAREHOUSE') && $default_warehouse) {
             $query .= "AND di.warehouse_id = ? ";
             $sqlarr[] = $default_warehouse;
         }
 
         $query .= "ORDER BY $orderby";
+        if ($default_warehouse !== '') {
+            $sqlarr[] = $default_warehouse;
+        }
         $res = QueryUtils::sqlStatementThrowException($query, $sqlarr);
 
         // First pass.  Pick out lots to be used in filling this order, figure out
@@ -449,7 +460,7 @@ class DrugSalesService extends BaseService
             );
 
             // If this sale exhausted the lot then auto-destroy it if that is wanted.
-            if ($row['on_hand'] == $thisqty && !empty($GLOBALS['gbl_auto_destroy_lots'])) {
+            if ($row['on_hand'] == $thisqty && !empty(OEGlobalsBag::getInstance()->get('gbl_auto_destroy_lots'))) {
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE drug_inventory SET " .
                     "destroy_date = ?, destroy_method = ?, destroy_witness = ?, destroy_notes = ? "  .
@@ -479,17 +490,14 @@ class DrugSalesService extends BaseService
 
     public function send_drug_email($subject, $body): void
     {
-        $recipient = $GLOBALS['practice_return_email_path'];
+        $recipient = OEGlobalsBag::getInstance()->getString('practice_return_email_path');
         if (empty($recipient)) {
             return;
         }
 
-        $mail = new PHPMailer();
+        $mail = new MyMailer();
         $mail->From = $recipient;
         $mail->FromName = 'In-House Pharmacy';
-        $mail->isMail();
-        $mail->Host = "localhost";
-        $mail->Mailer = "mail";
         $mail->Body = $body;
         $mail->Subject = $subject;
         $mail->AddAddress($recipient);

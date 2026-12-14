@@ -5,7 +5,7 @@
  * service.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Vinish K <vinish@zhservices.com>
  * @author    Riju K P <rijukp@zhservices.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -18,6 +18,7 @@
 
 namespace Carecoordination\Model;
 
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Validators\ProcessingResult;
@@ -48,7 +49,7 @@ class CcdaServiceRequestModelGenerator
         return $this->createdtime;
     }
 
-    private function getServiceStartDates($pid, $encounter, $document_type, $date_options)
+    private function getServiceStartDates($pid, $encounter, $document_type, $date_options): array
     {
         $start = $date_options['date_start'];
         $end = $date_options['date_end'];
@@ -125,8 +126,8 @@ class CcdaServiceRequestModelGenerator
         $components_list = explode('|', (string) $components);
         $this->createdtime = time();
         $this->data .= "<CCDA>";
-        $this->data .= "<serverRoot>" . $GLOBALS['webroot'] . "</serverRoot>";
-        $this->data .= "<document_location>" . $GLOBALS['OE_SITE_DIR'] . "</document_location>";
+        $this->data .= "<serverRoot>" . OEGlobalsBag::getInstance()->getWebRoot() . "</serverRoot>";
+        $this->data .= "<document_location>" . OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "</document_location>";
         $this->data .= "<username></username>";
         $this->data .= "<password></password>";
         $this->data .= "<hie>MyHealth</hie>";
@@ -220,7 +221,7 @@ class CcdaServiceRequestModelGenerator
         $this->data .= "</CCDA>";
     }
 
-    public function getContinuityCareDocument($pid, $components_list, $encounter)
+    public function getContinuityCareDocument($pid, $components_list, $encounter): string
     {
         $ccd = '';
         if (in_array('allergies', $components_list)) {
@@ -279,7 +280,7 @@ class CcdaServiceRequestModelGenerator
     }
 
 
-    public function getDischargeSummary($pid, $encounter)
+    public function getDischargeSummary($pid, $encounter): string
     {
         $discharge_summary = '';
 
@@ -306,7 +307,7 @@ class CcdaServiceRequestModelGenerator
 
     * $return   string  $procedure_notes      XML which contains the details collected from the patient.
     */
-    public function getProcedureNotes($pid, $encounter)
+    public function getProcedureNotes($pid, $encounter): string
     {
         $procedure_notes = '<procedure_notes>';
         $procedure_notes .= $this->getEncounterccdadispatchTable()->getComplications($pid, $encounter);
@@ -337,7 +338,7 @@ class CcdaServiceRequestModelGenerator
 
     * $return   string  $operative_notes      XML which contains the details collected from the patient.
     */
-    public function getOperativeNotes($pid, $encounter)
+    public function getOperativeNotes($pid, $encounter): string
     {
         $operative_notes = '<operative_notes>';
         $operative_notes .= $this->getEncounterccdadispatchTable()->getAnesthesia($pid, $encounter);
@@ -363,7 +364,7 @@ class CcdaServiceRequestModelGenerator
 
     * $return   string  $consultation_notes      XML which contains the details collected from the patient.
     */
-    public function getConsultationNote($pid, $encounter)
+    public function getConsultationNote($pid, $encounter): string
     {
         $consultation_notes = '';
         $consultation_notes .= "<consultation_notes>";
@@ -392,7 +393,7 @@ class CcdaServiceRequestModelGenerator
     * $return   string  $history_and_physical_notes      XML which contains the details collected from the patient.
     */
 
-    public function getHistoryAndPhysicalNotes($pid, $encounter, $components_list)
+    public function getHistoryAndPhysicalNotes($pid, $encounter, $components_list): string
     {
         $history_and_physical_notes = '';
         $history_and_physical_notes .= "<history_physical>";

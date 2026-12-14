@@ -2,7 +2,7 @@
  * Javascript Controller for the Add Patient Dialog window in the telehealth conference room.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2023 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -123,6 +123,7 @@ export class AddPatientDialog
                 method: 'POST'
                 ,headers: {
                     'Content-Type': 'application/json'
+                    ,'apicsrftoken': this.__apiCSRFToken
                 }
                 ,body: JSON.stringify(postData)
                 ,redirect: 'manual'
@@ -611,6 +612,7 @@ export class AddPatientDialog
                 method: 'POST'
                 ,headers: {
                     'Content-Type': 'application/json'
+                    ,'apicsrftoken': this.__apiCSRFToken
                 }
                 ,body: JSON.stringify(postData)
                 ,redirect: 'manual'

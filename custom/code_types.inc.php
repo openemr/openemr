@@ -53,7 +53,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
+use OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 $isStaticAnalysis = defined('OPENEMR_STATIC_ANALYSIS') && OPENEMR_STATIC_ANALYSIS;
@@ -61,8 +64,6 @@ $isStaticAnalysis = defined('OPENEMR_STATIC_ANALYSIS') && OPENEMR_STATIC_ANALYSI
 if ($isStaticAnalysis) {
     require_once(__DIR__ . "/../library/sql.inc.php");
 }
-
-require_once(__DIR__ . "/../library/csv_like_join.php");
 
 $code_types = [];
 global $code_types;
@@ -91,8 +92,8 @@ if (!$isStaticAnalysis) {
             'problem' => $ctrow['ct_problem'],
             'drug' => $ctrow['ct_drug']
         ];
-        if (!array_key_exists($GLOBALS['default_search_code_type'], $code_types)) {
-            $GLOBALS['default_search_code_type'] = array_key_first($code_types);
+        if (!array_key_exists(OEGlobalsBag::getInstance()->getString('default_search_code_type'), $code_types)) {
+            OEGlobalsBag::getInstance()->set('default_search_code_type', array_key_first($code_types));
         }
     }
 }
@@ -121,16 +122,17 @@ define('SKIP_TOTAL_TABLE_COUNT', 'skip_total_table_count');
 /**
  * This is a helper function for defining the metadata that describes the tables
  *
- * @param type $results             A reference to the global array which stores all the metadata
- * @param int $index               The external table ID.  This corresponds to the value in the code_types table in the ct_external column
- * @param type $table_name          The name of the table which stores the code informattion (e.g. icd9_dx_code
- * @param type $col_code            The name of the column which is the code
- * @param type $col_description     The name of the column which is the description
- * @param type $col_description_brief The name of the column which is the brief description
- * @param type $filter_clauses      An array of clauses to be included in the search "WHERE" clause that limits results
- * @param type $version_order       How to choose between different revisions of codes
- * @param type $joins               An array which describes additional tables to join as part of a code search.
- * @param array $extraColumns       An array of extra columns to be included in the table definition
+ * @param array $results A reference to the global array which stores all the metadata
+ * @param int $index The external table ID. This corresponds to the value in the code_types table in the ct_external column
+ * @param string $table_name The name of the table which stores the code information (e.g. icd9_dx_code)
+ * @param string $col_code The name of the column which is the code
+ * @param string $col_description The name of the column which is the description
+ * @param string $col_description_brief The name of the column which is the brief description
+ * @param array $filter_clauses An array of clauses to be included in the search "WHERE" clause that limits results
+ * @param string $version_order How to choose between different revisions of codes
+ * @param array $joins An array which describes additional tables to join as part of a code search.
+ * @param string $display_desc
+ * @param array $extraColumns An array of extra columns to be included in the table definition
  */
 function define_external_table(&$results, int $index, $table_name, $col_code, $col_description, $col_description_brief, $filter_clauses = [], $version_order = "", $joins = [], $display_desc = "", $extraColumns = []): void
 {
@@ -237,7 +239,7 @@ if (!$isStaticAnalysis) {
     /**
      * @var EventDispatcher
      */
-    $eventDispatcher = $GLOBALS['kernel']->getEventDispatcher();
+    $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
     $externalCodesEvent = new ExternalCodesCreatedEvent($ct_external_options);
     $eventDispatcher->dispatch($externalCodesEvent, ExternalCodesCreatedEvent::EVENT_HANDLE);
     $ct_external_options = $externalCodesEvent->getExternalCodeData();
@@ -366,9 +368,9 @@ function check_is_code_type_justify(bool $key): bool
  *
  * @param   string   $key
  * @param   array    $filter (array of elements that can include 'active','fee','rel','nofs','diag','claim','proc','term','problem')
- * @return  boolean
+ * @return bool
  */
-function check_code_set_filters($key, $filters = [])
+function check_code_set_filters($key, $filters = []): bool
 {
     global $code_types;
 
@@ -400,7 +402,7 @@ function check_code_set_filters($key, $filters = [])
  * @param  string       $category       category of code types('diagnosis', 'procedure', 'clinical_term', 'active' or 'medical_problem')
  * @param  string       $return_format  format or returned code types ('array' or 'csv')
  * @deprecated use CodeTypesService::collectCodeTypes()
- * @return string/array
+ * @return string|array
  */
 function collect_codetypes($category, $return_format = "array")
 {
@@ -460,7 +462,7 @@ function collect_codetypes($category, $return_format = "array")
  *
  * @param  string    $form_code_type  code set key
  * @param  string    $code            code
- * @param  boolean   $active          if true, then will only return active entries (not pertinent for PROD code sets)
+ * @param bool $active if true, then will only return active entries (not pertinent for PROD code sets)
  * @return mixed recordset                  - will contain only one item (row).
  */
 function return_code_information($form_code_type, $code, $active = true)
@@ -475,15 +477,15 @@ function return_code_information($form_code_type, $code, $active = true)
  * Note that when searching numerous code sets, you CAN NOT search the PROD
  * codes; the PROD codes can only be searched by itself.
  *
- * @param string/array  $form_code_type   code set key(s) (can either be one key in a string or multiple/one key(s) in an array
+ * @param string|array $form_code_type code set key(s) (can either be one key in a string or multiple/one key(s) in an array
  * @param string        $search_term      search term
- * @param integer       $limit            Number of results to return (NULL means return all)
+ * @param int $limit Number of results to return (NULL means return all)
  * @param string        $category         Category of code sets. This WILL OVERRIDE the $form_code_type setting (category options can be found in the collect_codetypes() function above)
- * @param boolean       $active           if true, then will only return active entries
+ * @param bool $active if true, then will only return active entries
  * @param array         $modes            Holds the search modes to process along with the order of processing (if NULL, then default behavior is sequential code then description search)
- * @param boolean       $count            if true, then will only return the number of entries
- * @param integer       $start            Query start limit (for pagination) (Note this setting will override the above $limit parameter)
- * @param integer       $number           Query number returned (for pagination) (Note this setting will override the above $limit parameter)
+ * @param bool $count if true, then will only return the number of entries
+ * @param int $start Query start limit (for pagination) (Note this setting will override the above $limit parameter)
+ * @param int $number Query number returned (for pagination) (Note this setting will override the above $limit parameter)
  * @param array         $filter_elements  Array that contains elements to filter
  * @return mixed recordset/integer              - Will contain either a integer(if counting) or the results (recordset)
  */
@@ -510,6 +512,8 @@ function main_code_set_search($form_code_type, $search_term, $limit = null, $cat
         // run the non-multiple code set search
         return sequential_code_set_search($form_code_type, $search_term, $limit, $modes, $count, $active, $start, $number, $filter_elements);
     }
+
+    return null;
 }
 
 /**
@@ -521,13 +525,13 @@ function main_code_set_search($form_code_type, $search_term, $limit = null, $cat
  *
  * @param  string    $form_code_type  code set key (special keywords are PROD) (Note --ALL-- has been deprecated and should be run through the multiple_code_set_search() function instead)
  * @param  string    $search_term     search term
- * @param  boolean   $count           if true, then will only return the number of entries
- * @param  boolean   $active          if true, then will only return active entries (not pertinent for PROD code sets)
- * @param  boolean   $return_only_one if true, then will only return one perfect matching item
- * @param  integer   $start           Query start limit
- * @param  integer   $number          Query number returned
+ * @param bool $count if true, then will only return the number of entries
+ * @param bool $active if true, then will only return active entries (not pertinent for PROD code sets)
+ * @param bool $return_only_one if true, then will only return one perfect matching item
+ * @param int $start Query start limit
+ * @param int $number Query number returned
  * @param  array     $filter_elements Array that contains elements to filter
- * @param  integer   $limit           Number of results to return (NULL means return all); note this is ignored if set $start/number
+ * @param int $limit Number of results to return (NULL means return all); note this is ignored if set $start/number
  * @param  array     $mode            'default' mode searches code and description, 'code' mode only searches code, 'description' mode searches description (and separates words); note this is ignored if set $return_only_one to TRUE
  * @param  array     $return_query    This is a mode that will only return the query (everything except for the LIMIT is included) (returned as an array to include the query string and binding array)
  * @return mixed recordset/integer/array
@@ -536,10 +540,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
 {
     global $code_types, $code_external_tables;
 
-    // limit the number of results we have
-    if ($limit === null) {
-        $limit = 250;
-    }
+    $limit ??= 250;
     // Figure out the appropriate limit clause
     $limit_query = limit_query_string($limit, $start, $number, $return_only_one);
 
@@ -685,32 +686,31 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
                     $sql_bind_array[] = $search_term . "%";
                 }
             } elseif ($mode == "description") {
-                $description_keywords = preg_split("/ /", $search_term, -1, PREG_SPLIT_NO_EMPTY);
-                $query .= "(1=1 ";
-                if (strlen($search_term) >= 3) {
-                    $result = sqlQuery("SHOW INDEX FROM " . $table . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'", [$code_text_col]);
-                    if (!empty($result)) {
-                        // Use FULLTEXT search
-                        $query .= "AND MATCH(" . $table_dot . $code_text_col . ") AGAINST (? IN BOOLEAN MODE)";
-                        if (str_starts_with($search_term, "") && str_ends_with($search_term, '"')) {
-                            $sql_bind_array[] = $search_term; // Exact match
-                        } else {
-                            // we believe people don't want OR conditions in their search, so we will use AND
-                            $sql_bind_array[] = '"' . $search_term . '*"'; // Add wildcard for partial matches
-                        }
-                    } else {
-                        foreach ($description_keywords as $keyword) {
-                            $query .= " AND " . $table_dot . $code_text_col . " LIKE ? ";
-                            $sql_bind_array[] = "%" . $keyword . "%";
-                        }
-                    }
-                } else if (!empty($code_text_col)) {
-                    // do only a prefix search on small character codes
-                    $query .= " AND " . $table_dot . $code_text_col . " LIKE ? ";
-                    $sql_bind_array[] = $search_term . "%";
+                // Description search is built by the isolated, unit-tested query builder
+                // (OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder). It turns the
+                // raw term into a FULLTEXT boolean-mode prefix match ("+dia*", so "dia"
+                // matches "diabetes"), an explicit phrase match when the user quoted the
+                // whole term, or a LIKE fallback when the column has no FULLTEXT index.
+                // The caller still owns the one thing the builder cannot do without a
+                // database: detect whether the description column has a FULLTEXT index.
+                // $table comes from the legacy, untyped $table_info array; narrow it to a
+                // string before using it as an identifier. A non-string value (never
+                // expected) degrades safely to the LIKE path below.
+                $hasFulltextIndex = is_string($table) && QueryUtils::fetchRecords(
+                    "SHOW INDEX FROM " . QueryUtils::escapeTableName($table)
+                        . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'",
+                    [$code_text_col]
+                ) !== [];
+                $descriptionWhere = (new CodeSearchQueryBuilder())
+                    ->buildDescriptionWhere(
+                        (string) $search_term,
+                        $table_dot . $code_text_col,
+                        $hasFulltextIndex
+                    );
+                $query .= $descriptionWhere->sql . " ";
+                foreach ($descriptionWhere->binds as $descriptionBind) {
+                    $sql_bind_array[] = $descriptionBind;
                 }
-
-                $query .= ")";
             } else { // $mode == "default"
                 $query .= "(" . $table_dot . $code_text_col . " LIKE ? OR " . $table_dot . $code_col . " LIKE ?) ";
                 array_push($sql_bind_array, "%" . $search_term . "%", "%" . $search_term . "%");
@@ -769,7 +769,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
  * @param  string $desc_detail Can choose either the normal description('code_text') or the brief description('code_text_short').
  * @return string         Is of the form "description;description; etc.".
  */
-function lookup_code_descriptions($codes, $desc_detail = "code_text")
+function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
 {
     global $code_types, $code_external_tables;
 
@@ -892,12 +892,12 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text")
  *
  * @param string $form_code_type code set key (special keyword is PROD) (Note --ALL-- has been deprecated and should be run through the multiple_code_set_search() function instead)
  * @param string $search_term search term
- * @param integer $limit Number of results to return (NULL means return all)
+ * @param int $limit Number of results to return (NULL means return all)
  * @param array $modes Holds the search modes to process along with the order of processing (default behavior is described in above function comment)
- * @param boolean $count if true, then will only return the number of entries
- * @param boolean $active if true, then will only return active entries
- * @param integer $start Query start limit (for pagination)
- * @param integer $number Query number returned (for pagination)
+ * @param bool $count if true, then will only return the number of entries
+ * @param bool $active if true, then will only return active entries
+ * @param int $start Query start limit (for pagination)
+ * @param int $number Query number returned (for pagination)
  * @param array $filter_elements Array that contains elements to filter
  * @param string $is_hit_mode This is a mode that simply returns the name of the mode if results were found
  * @return mixed recordset/integer/string
@@ -922,6 +922,8 @@ function sequential_code_set_search($form_code_type, $search_term, $limit = null
             }
         }
     }
+
+    return null;
 }
 
 /**
@@ -932,12 +934,12 @@ function sequential_code_set_search($form_code_type, $search_term, $limit = null
  *
  * @param ?array $form_code_types code set keys (will default to checking all active code types if blank)
  * @param string $search_term search term
- * @param integer $limit Number of results to return (NULL means return all)
+ * @param int $limit Number of results to return (NULL means return all)
  * @param array $modes Holds the search modes to process along with the order of processing (default behavior is described in above function comment)
- * @param boolean $count if true, then will only return the number of entries
- * @param boolean $active if true, then will only return active entries
- * @param integer $start Query start limit (for pagination)
- * @param integer $number Query number returned (for pagination)
+ * @param bool $count if true, then will only return the number of entries
+ * @param bool $active if true, then will only return active entries
+ * @param int $start Query start limit (for pagination)
+ * @param int $number Query number returned (for pagination)
  * @param array $filter_elements Array that contains elements to filter
  * @return mixed recordset/integer
  */
@@ -1010,24 +1012,27 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
             return sqlStatement($query, $sql_bind_array);
         }
     }
+
+    return null;
 }
 
 /**
  * Returns the limit to be used in the sql query for code set searches.
  *
- * @param  integer  $limit            Number of results to return (NULL means return all)
- * @param  integer  $start            Query start limit (for pagination)
- * @param  integer  $number           Query number returned (for pagination)
- * @param  boolean  $return_only_one  if true, then will only return one perfect matching item
- * @return mixed recordset/integer
+ * @param int $limit Number of results to return (NULL means return all)
+ * @param int $start Query start limit (for pagination)
+ * @param int $number Query number returned (for pagination)
+ * @param bool $return_only_one if true, then will only return one perfect matching item
  */
-function limit_query_string($limit = null, $start = null, $number = null, $return_only_one = false)
+function limit_query_string($limit = null, $start = null, $number = null, $return_only_one = false): string
 {
     if (!is_null($start) && !is_null($number)) {
         // For pagination of results
-        $limit_query = " LIMIT " . escape_limit($start) . ", " . escape_limit($number) . " ";
+        // The @param int docblocks are not enforced at every call site, so clamp
+        // rather than trust them: MySQL rejects a negative LIMIT or OFFSET.
+        $limit_query = " LIMIT " . max(0, (int)$number) . " OFFSET " . max(0, (int)$start) . " ";
     } elseif (!is_null($limit)) {
-        $limit_query = " LIMIT " . escape_limit($limit) . " ";
+        $limit_query = " LIMIT " . max(0, (int)$limit) . " ";
     } else {
         // No pagination and no limit
         $limit_query = '';

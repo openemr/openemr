@@ -4,7 +4,7 @@
  * SearchQueryConfig represents a configuration for a search query.  It handles both the pagination and the search field order
  * for a given search query request.
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2023 Discover and Change, Inc. <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -25,17 +25,11 @@ class SearchQueryConfig
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;
     }
 
-    /**
-     * @return array
-     */
     public function getSearchFieldOrders(): array
     {
         return $this->searchFieldOrders;
@@ -46,7 +40,7 @@ class SearchQueryConfig
         $this->searchFieldOrders[] = $searchFieldOrder;
     }
 
-    public static function createFhirConfigFromSearchParams($queryParams)
+    public static function createFhirConfigFromSearchParams($queryParams): SearchQueryConfig
     {
         $config = new SearchQueryConfig();
         $config->pagination = new QueryPagination(intval($queryParams['_count'] ?? 0), intval($queryParams['_offset'] ?? 0));
@@ -61,7 +55,7 @@ class SearchQueryConfig
         return $config;
     }
 
-    public static function createConfigFromQueryParams($queryParams)
+    public static function createConfigFromQueryParams($queryParams): SearchQueryConfig
     {
         $config = new SearchQueryConfig();
         // some clients use _limit, but currently FHIR TU uses _maxresults for the same purpose, so we will handle both

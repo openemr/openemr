@@ -3,7 +3,7 @@
 /*
  * ScopeValidatorFactory.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -17,8 +17,8 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 class ScopeValidatorFactory
 {
     /**
-     * @param String[]|ScopeEntity[] $currentServerScopes
-     * @return ResourceScopeEntityList[]
+     * @param array<array-key, string|ScopeEntity> $currentServerScopes
+     * @return array<string, ResourceScopeEntityList> keyed by ScopeEntity::getScopeLookupKey()
      */
     public function buildScopeValidatorArray(array $currentServerScopes): array
     {

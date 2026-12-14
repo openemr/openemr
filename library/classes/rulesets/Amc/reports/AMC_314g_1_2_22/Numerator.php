@@ -19,16 +19,16 @@
  *
  * @package OpenEMR
  * @author  Ensoftek
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  */
 class AMC_314g_1_2_22_Numerator implements AmcFilterIF
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "AMC_314g_1_2_22 Numerator";
     }
 
-    public function test(AmcPatient $patient, $beginDate, $endDate)
+    public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
         $encQry = "SELECT * FROM forms f " .
                   "INNER JOIN form_encounter fe ON f.encounter = fe.encounter " .

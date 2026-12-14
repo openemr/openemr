@@ -41,16 +41,14 @@ class RenderFormFieldHelper
     ];
 
     /**
-     * shouldDisplayFormField
-     *
      * Static function returning a boolean if the given field should be displayed
      * based on the current mode of the form.
      *
      * @param string $option The condition to test
      * @param string $mode The current state of the form field
-     * @return boolean
+     * @return bool
      */
-    public static function shouldDisplayFormField($option, $mode)
+    public static function shouldDisplayFormField($option, $mode): bool
     {
         if ($option === self::SHOW_ALL) {
             return true;

@@ -3,7 +3,7 @@
 /*
  * FhirObservationHistorySdohServiceTest.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    AI Assistant (GitHub Claude.Ai)
  * @copyright Elements marked with AI GENERATED CODE - are in the public domain
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -25,8 +25,6 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationHistorySdohService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\SDOH\HistorySdohService;
-use OpenEMR\Services\UserService;
-use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -41,7 +39,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
 {
     private FhirObservationHistorySdohService $fhirService;
     private PatientService $patientService;
-    private UserService $userService;
     private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
@@ -53,7 +50,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationHistorySdohService();
         $this->patientService = new PatientService();
-        $this->userService = new UserService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests
@@ -483,9 +479,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test observation metadata and references
-     */
     public function testObservationMetadataAndReferences(): void
     {
         // AI GENERATED CODE - START: Test observation metadata
@@ -551,9 +544,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering

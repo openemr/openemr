@@ -3,7 +3,7 @@
 /**
  * VitalsService.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
@@ -14,18 +14,15 @@
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Forms\FormVitalDetails;
 use OpenEMR\Common\Forms\FormVitals;
 use OpenEMR\Common\Utils\MeasurementUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
-use OpenEMR\Services\Search\NumberSearchField;
 use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\StringSearchField;
-use OpenEMR\Services\Search\TokenSearchField;
-use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Services\Traits\ServiceEventTrait;
 use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -43,7 +40,7 @@ class VitalsService extends BaseService
     public const TABLE_VITALS = "form_vitals";
 
     /**
-     * @var boolean whether vital measurement for records retrieved should be converted based upon global settings.
+     * @var bool whether vital measurement for records retrieved should be converted based upon global settings.
      */
     private $shouldConvertVitalMeasurements;
 
@@ -55,9 +52,10 @@ class VitalsService extends BaseService
         parent::__construct(self::TABLE_VITALS);
         UuidRegistry::createMissingUuidsForTables([self::TABLE_VITALS]);
         $this->shouldConvertVitalMeasurements = true;
-        $this->units_of_measurement = $units_of_measurement ?? $GLOBALS['units_of_measurement'];
-        if (!empty($GLOBALS['kernel'])) {
-            $this->dispatcher = $GLOBALS['kernel']->getEventDispatcher();
+        $this->units_of_measurement = $units_of_measurement ?? OEGlobalsBag::getInstance()->get('units_of_measurement');
+        $globalsBag = OEGlobalsBag::getInstance();
+        if ($globalsBag->hasKernel()) {
+            $this->dispatcher = $globalsBag->getKernel()->getEventDispatcher();
         } else {
             $this->dispatcher = new EventDispatcher();
         }
@@ -84,7 +82,7 @@ class VitalsService extends BaseService
         $this->shouldConvertVitalMeasurements = $shouldConvert;
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sqlSelect = "
                     SELECT patients.pid
@@ -177,6 +175,9 @@ class VitalsService extends BaseService
                         ,npi AS user_npi
                         ,id AS uid
                         FROM users
+                        -- Address book entries have no username; vitals a patient entered have
+                        -- no user, and must not match one of them as their performer.
+                        WHERE username <> ''
                 ) users ON vitals.`user` = users.username
                 LEFT JOIN
                 (
@@ -333,6 +334,11 @@ class VitalsService extends BaseService
     {
         $vitalsData = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_PRE_SAVE, $vitalsData);
 
+        // an empty uuid can't be converted below; treat it as "not sent" so an update keeps the stored one
+        if (($vitalsData['uuid'] ?? null) === '') {
+            unset($vitalsData['uuid']);
+        }
+
         // convert any uuids to their proper format for insertion
         foreach ($this->getUuidFields() as $field) {
             if (isset($vitalsData[$field])) {
@@ -355,6 +361,10 @@ class VitalsService extends BaseService
             $vitalsData['uuid'] = UuidRegistry::getRegistryForTable(self::TABLE_VITALS)->createUuid();
         } else {
             unset($vitalsData['id']);
+            // never blank out an existing row's uuid; FHIR Observation ids hang off it
+            if (!isset($vitalsData['uuid'])) {
+                unset($vitalsData['uuid']);
+            }
         }
         // save in temp vars then clear out encounter and other new form settings
         $eid = $vitalsData['eid'];
@@ -427,6 +437,44 @@ class VitalsService extends BaseService
         // note the uuid here is the uuid_mapping table's uuid since each column in the table has its own distinct uuid
         // in the system.
         return ['puuid', 'euuid', 'uuid', 'user_uuid'];
+    }
+
+    /**
+     * Finds the vitals form row for an encounter taken at a given time.
+     *
+     * `form_vitals` has no encounter column -- the link is through `forms` -- so the
+     * lookup joins there. The date is part of the key because an encounter can legitimately
+     * carry more than one Vitals form (triage then reassessment, pre- and post-op), and
+     * collapsing those onto a single row would overwrite the earlier reading.
+     *
+     * @param int $encounterId The encounter (forms.encounter) the form belongs to.
+     * @param int $pid The patient the encounter belongs to.
+     * @param string $date The vitals date as stored in form_vitals.date (Y-m-d H:i:s).
+     * @return array{id: int, uuid: string}|null The matching row, or null when there is none.
+     */
+    public function getVitalsFormForEncounterDate(int $encounterId, int $pid, string $date): ?array
+    {
+        $sql = "SELECT vitals.`id`, vitals.`uuid`
+                  FROM `" . self::TABLE_VITALS . "` vitals
+                  JOIN `forms` ON `forms`.`form_id` = vitals.`id` AND `forms`.`formdir` = 'vitals'
+                 WHERE `forms`.`encounter` = ? AND `forms`.`pid` = ? AND vitals.`date` = ?
+                   AND (`forms`.`deleted` IS NULL OR `forms`.`deleted` = 0)
+              ORDER BY vitals.`id` ASC
+                 LIMIT 1";
+        $record = QueryUtils::querySingleRow($sql, [$encounterId, $pid, $date]);
+        if (!is_array($record)) {
+            return null;
+        }
+        $id = $record['id'] ?? null;
+        $uuid = $record['uuid'] ?? null;
+        if (!is_numeric($id) || !is_string($uuid) || $uuid === '') {
+            return null;
+        }
+
+        return [
+            'id' => (int) $id,
+            'uuid' => UuidRegistry::uuidToString($uuid),
+        ];
     }
 
     /**

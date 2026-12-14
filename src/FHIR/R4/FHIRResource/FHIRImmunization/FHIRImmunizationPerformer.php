@@ -73,13 +73,13 @@ class FHIRImmunizationPerformer extends FHIRBackboneElement implements \JsonSeri
      * Describes the type of performance (e.g. ordering provider, administering provider, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * The practitioner or organization who performed the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRImmunizationPerformer extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationPerformer xmlns="http://hl7.org/fhir"></ImmunizationPerformer>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationPerformer xmlns="http://hl7.org/fhir"></ImmunizationPerformer>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->function)) {
             $this->function->xmlSerialize(true, $sxe->addChild('function'));

@@ -4,14 +4,17 @@
  * SDOH (USCDI v3) SDOH list page (all assessments for a patient)
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 /**
- *
  * Renders the SDOH assessment list.
  *
  *  This file has been enhanced with assistance from ChatGPT to ensure code quality and maintainability.
@@ -24,14 +27,26 @@ require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$pid = (int)($_GET['pid'] ?? 0);
-if (!$pid) {
-    die(xlt("Missing patient id.")); }
+$pid = CurrentRequest::get()->query->getInt('pid');
+if ($pid <= 0) {
+    die(xlt("Missing patient id."));
+}
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::deny('Unauthorized access to SDOH list');
+}
+
+// Deep-linked page: align session pid with the URL patient so the wrapping
+// chart header and menu render for the same patient (local $pid drives the
+// list query below). Early die above already rejects $pid <= 0.
+if ($pid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $pid);
+    setpid($pid);
 }
 
 // Pull rows newest first
@@ -54,7 +69,7 @@ $res = sqlStatement(
         <div class="d-flex align-items-center justify-content-between mt-2 mb-3">
             <h4 class="m-0"><?php echo xlt("SDOH Assessments"); ?></h4>
             <a class="btn btn-primary btn-sm"
-                href="<?php echo attr($GLOBALS['webroot'] . "/interface/patient_file/history/history_sdoh.php?pid=" . urlencode((string) $pid) . "&new=1"); ?>">
+                href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh.php?pid=" . urlencode((string) $pid) . "&new=1"); ?>">
                 <?php echo xlt("New Assessment"); ?>
             </a>
         </div>
@@ -78,7 +93,7 @@ $res = sqlStatement(
                     <td><?php echo text($r['updated_at'] ?: ''); ?></td>
                     <td class="text-right">
                         <a class="btn btn-sm btn-secondary"
-                            href="<?php echo attr($GLOBALS['webroot'] . "/interface/patient_file/history/history_sdoh.php?pid=" . urlencode((string) $pid) . "&id=" . (int)$r['id']); ?>">
+                            href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh.php?pid=" . urlencode((string) $pid) . "&id=" . (int)$r['id']); ?>">
                             <?php echo xlt("Edit"); ?>
                         </a>
                     </td>
@@ -89,7 +104,7 @@ $res = sqlStatement(
 
         <div class="mt-3">
             <a class="btn btn-link"
-                href="<?php echo attr($GLOBALS['webroot'] . "/interface/patient_file/history/history_sdoh_widget.php?pid=" . urlencode((string) $pid)); ?>">
+                href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_widget.php?pid=" . urlencode((string) $pid)); ?>">
                 &larr; <?php echo xlt("Back to Summary"); ?>
             </a>
         </div>

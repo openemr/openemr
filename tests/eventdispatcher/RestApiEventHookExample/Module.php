@@ -9,15 +9,14 @@
 
 namespace RestApiEventHookExample;
 
-use OpenEMR\Events\RestApiExtend\RestApiCreateEvent;
-use RestConfig;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Laminas\ModuleManager\ModuleManager;
 use Laminas\Mvc\MvcEvent;
+use OpenEMR\Events\RestApiExtend\RestApiCreateEvent;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         return [
             'Llaminas\Loader\ClassMapAutoloader' => [

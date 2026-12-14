@@ -4,7 +4,7 @@
  * add or edit a medical problem.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Thomas Pantelis <tompantelis@gmail.com>
@@ -15,52 +15,52 @@
  */
 
 require_once '../../globals.php';
-require_once $GLOBALS['srcdir'] . '/lists.inc.php';
-require_once $GLOBALS['srcdir'] . '/patient.inc.php';
-require_once $GLOBALS['srcdir'] . '/options.inc.php';
-require_once $GLOBALS['fileroot'] . '/custom/code_types.inc.php';
-require_once $GLOBALS['srcdir'] . '/csv_like_join.php';
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+require_once $srcdir . '/options.inc.php';
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
-
-// TBD - Resolve functional issues if opener is included in Header
-?>
-<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
-<script>
-    <?php require $GLOBALS['srcdir'] . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
-</script>
-<?php
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$codeTypesService = new CodeTypesService();
+$pid = $session->get('pid', 0);
+$webroot = OEGlobalsBag::getInstance()->getWebRoot();
+$v_js_includes = OEGlobalsBag::getInstance()->getString('v_js_includes');
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+$ISSUE_CLASSIFICATIONS = IssueTypeRegistry::issueClassifications();
 
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     // Following hidden field received in the form will be used to ensure integrity of form values
     // 'issue', 'thispid', 'thisenc'
     $issue = $_POST['issue'];
     $thispid = $_POST['thispid'];
     $thisenc = $_POST['thisenc'];
+    $isSave = true;
 } else {
+    $isSave = false;
     $issue = $_REQUEST['issue'] ?? null;
     $thispid = (int) (empty($_REQUEST['thispid']) ? $pid : $_REQUEST['thispid']);
     // A nonempty thisenc means we are to link the issue to the encounter.
     $thisenc = 0 + (empty($_REQUEST['thisenc']) ? 0 : $_REQUEST['thisenc']);
 }
-// NOTE: $ISSUE_TYPES is defined in lists.inc.php
 if (isset($ISSUE_TYPES['ippf_gcac'])) {
     if ($ISSUE_TYPES['ippf_gcac']) {
         // Similarly for IPPF issues.
-        require_once $GLOBALS['srcdir'] . '/ippf_issues.inc.php';
+        require_once $srcdir . '/ippf_issues.inc.php';
     }
 }
 
@@ -69,19 +69,65 @@ $info_msg = "";
 // A nonempty thistype is an issue type to be forced for a new issue.
 $thistype = empty($_REQUEST['thistype']) ? '' : $_REQUEST['thistype'];
 
-if ($thistype && !$issue && !AclMain::aclCheckIssue($thistype, '', ['write', 'addonly'])) {
-    AccessDeniedHelper::deny('Not authorized to add issue of this type');
+// Access checks. They all run before any output.
+
+// The form works on the session patient only.
+$sessionPid = PatientSessionUtil::getPid();
+$isSessionPatient = static fn(mixed $value): bool => (is_int($value) || is_string($value)) && (string) $value === (string) $sessionPid;
+if (!$isSessionPatient($thispid)) {
+    AccessDeniedHelper::deny('Issue form requested for a patient other than the session patient');
 }
 
-$tmp = getPatientData($thispid, "squad");
-if ($tmp['squad'] && !AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
+$irow = [];
+$text_type = "unknown";
+if ($issue) {
+    // An existing issue must belong to that patient, and editing needs write access to its type.
+    $irow = (new PatientIssuesService())->getOneById($issue);
+    if (!is_array($irow) || !$isSessionPatient($irow['pid'] ?? null)) {
+        AccessDeniedHelper::deny('Issue not found for the session patient');
+    }
+    $issueType = $irow['type'] ?? null;
+    if (!is_string($issueType) || !isset($ISSUE_TYPES[$issueType]) || !AclMain::aclCheckIssue($issueType, '', 'write')) {
+        AccessDeniedHelper::deny('Not authorized to edit issue of this type');
+    }
 }
 
-function QuotedOrNull($fld)
-{
-    return ($fld) ? "'" . add_escape_custom($fld) . "'" : "NULL";
+if ($isSave) {
+    // The type being saved comes from the posted index into the issue types.
+    $i = 0;
+    foreach ($ISSUE_TYPES as $key => $value) {
+        if ($i++ == $_POST['form_type']) {
+            $text_type = $key;
+        }
+    }
+    if (!isset($ISSUE_TYPES[$text_type]) || !AclMain::aclCheckIssue($text_type, '', $issue ? 'write' : ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Not authorized to save issue of this type');
+    }
+} elseif ($thistype && !$issue) {
+    if (!is_string($thistype) || !isset($ISSUE_TYPES[$thistype]) || !AclMain::aclCheckIssue($thistype, '', ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Not authorized to add issue of this type');
+    }
+} elseif (!$issue) {
+    // No type chosen yet: the user must be able to add at least one type of issue.
+    $canAddIssue = false;
+    foreach ($ISSUE_TYPES as $key => $value) {
+        if (AclMain::aclCheckIssue($key, '', ['write', 'addonly'])) {
+            $canAddIssue = true;
+            break;
+        }
+    }
+    if (!$canAddIssue) {
+        AccessDeniedHelper::deny('Not authorized to add issues');
+    }
 }
+
+// TBD - Resolve functional issues if opener is included in Header
+?>
+<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
+<script>
+    <?php require $srcdir . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
+</script>
+<?php
 
 function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
 {
@@ -202,17 +248,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
 // If we are saving, then save and close the window.
 //
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
-
-    $i = 0;
-    $text_type = "unknown";
-    foreach ($ISSUE_TYPES as $key => $value) {
-        if ($i++ == $_POST['form_type']) {
-            $text_type = $key;
-        }
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $form_begin = !empty($_POST['form_begin']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_begin']) : null;
     $form_end   = !empty($_POST['form_end']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_end']) : null;
@@ -311,14 +347,7 @@ if (!empty($_POST['form_save'])) {
     exit();
 }
 
-$irow = [];
-if ($issue) {
-    $patientIssuesService = new PatientIssuesService();
-    $irow = $patientIssuesService->getOneById($issue);
-    if (!AclMain::aclCheckIssue($irow['type'], '', 'write')) {
-        die(xlt("Edit is not authorized!"));
-    }
-} elseif ($thistype) {
+if (!$issue && $thistype) {
     $irow['type'] = $thistype;
 }
 
@@ -410,7 +439,7 @@ function getCodeText($code)
     ///////////
     ?>
 
-    <?php require $GLOBALS['srcdir'] . "/restoreSession.php"; ?>
+    <?php require $srcdir . "/restoreSession.php"; ?>
 
     ///////////////////////////
     function onActiveCodeSelected() {
@@ -433,6 +462,8 @@ function getCodeText($code)
             theopts[i] = aopts[index][i];
         }
         document.getElementById('row_titles').style.display = i ? '' : 'none';
+        issueMedicationSearch.showFor(index);
+
         //
         ///////////////////////
         var listBoxOpts2 = f.form_active_codes.options;
@@ -508,6 +539,10 @@ function getCodeText($code)
         }
     }
 
+    // Medication issues search the configured drug and clinical terminology code systems:
+    // library/js/issue_medication_search.js wires the widget that medication_search.html.twig renders.
+    let issueMedicationSearchPage = null;
+
     function closeme() {
         dlgclose();
     }
@@ -540,13 +575,7 @@ function getCodeText($code)
     // This is for callback by the select codes popup.
     // Appends to or erases the current list of diagnoses.
     function OnCodeSelected(codetype, code, selector, codedesc) {
-        var codeKey = codetype + ':' + code
-        addSelectedCode(codeKey, codeKey + ' (' + codedesc + ')')
-
-        var f = document.forms[0]
-        if (f.form_title.value == '') {
-            f.form_title.value = codedesc;
-        }
+        issueMedicationSearchPage.onCodeSelected(codetype, code, codedesc);
     }
 
     function addSelectedCode(codeKey, codeText) {
@@ -607,7 +636,8 @@ function getCodeText($code)
                         $pos = strpos($url, $item);
                         if ($pos === false) {
                             $item = urlencode($item);
-                            $url .= ",$item&default=$item";
+                            // Keep every medication code type inside the codetype query parameter.
+                            $url .= ",$item";
                         }
                     }
                 }
@@ -657,7 +687,7 @@ function getCodeText($code)
         param.innerHTML = "<i class='fa fa-circle-notch fa-spin'></i> " + jsText(<?php echo xlj('Processing'); ?>);
 
         top.restoreSession();
-        let url = '../../../library/ajax/udi.php?udi=' + encodeURIComponent(udi) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken('udi', $session->getSymfonySession())); ?>;
+        let url = '../../../library/ajax/udi.php?udi=' + encodeURIComponent(udi) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken($session, 'udi')); ?>;
         fetch(url, {
             credentials: 'same-origin',
             method: 'GET',
@@ -727,7 +757,7 @@ function getCodeText($code)
             <?php $datetimepicker_timepicker = true; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = true; ?>
-            <?php require $GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+            <?php require $srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma
             ?>
         });
@@ -772,7 +802,7 @@ function getCodeText($code)
                     <div class="container-fluid">
                         <div class="row">
                             <div class='col-sm-6'>
-                                <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>" />
+                                <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                                 <?php
                                 // action setting not required in html5.  By default form will submit to itself.
                                 // Provide key values previously passed as part of action string.
@@ -812,15 +842,33 @@ function getCodeText($code)
                         </div>
                         <div class="row">
                             <div class="form-group col" id='row_titles'>
-                                <label for="form_titles" class=""><?php echo xlt('Select from list or type your own in Title'); ?></label>
-                                <select name='form_titles' id='form_titles' class="form-control select2" multiple onchange='set_text()'><option></option></select>
+                                <div id="standard_issue_titles">
+                                    <label for="form_titles" class=""><?php echo xlt('Select from list or type your own in Title'); ?></label>
+                                    <select name='form_titles' id='form_titles' class="form-control select2" multiple onchange='set_text()'><option></option></select>
+                                </div>
+
+                                <?php
+                                echo ServiceContainer::getTwig()->render('patient/issues/medication_search.html.twig', [
+                                    'medicationIssueTypeIndex' => issueTypeIndex('medication'),
+                                    'medicationCodeTypes' => $codeTypesService->getMedicationSearchCodeTypes(),
+                                    'allMedicationCodeTypes' => $codeTypesService->getAllMedicationCodeTypes(),
+                                    'allSelectableCodeTypes' => $codeTypesService->getIssueSelectableCodeTypes(),
+                                    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
+                                    'ajaxUrl' => '../encounter/find_code_dynamic_ajax.php',
+                                    'selectCodesUrl' => '../encounter/select_codes.php?codetype=',
+                                    'messages' => [
+                                        'noResults' => xl('No matching medications found'),
+                                        'selectCodes' => xl('Select Codes'),
+                                    ],
+                                ]);
+                                ?>
                             </div>
                             <div class="form-group col">
                                 <label for="title_diagnosis"><?php echo xlt('Title'); ?>:</label>
                                 <div class="input-group">
                                     <input type='text' class="form-control" name='form_title' id='form_title' value='<?php echo attr($irow['title'] ?? '') ?>' />
                                     <div class="input-group-append">
-                                        <button type="button" id="btnCodeSearch" class="btn btn-outline-secondary" onclick="onAddCode()" title="<?php echo xla("Select a Code"); ?>"><i class="fa fa-sm fa-magnifying-glass"></i></button>
+                                        <button type="button" id="btnCodeSearch" class="btn btn-outline-secondary" onclick="issueMedicationSearchPage.openCodeSelector()" title="<?php echo xla("Select a Code"); ?>"><i class="fa fa-sm fa-magnifying-glass"></i></button>
                                     </div>
                                 </div>
                                 <input type='hidden' name='form_title_id' value='<?php echo attr($irow['list_option_id'] ?? '') ?>'>
@@ -917,7 +965,7 @@ function getCodeText($code)
                                     generate_form_field(['data_type' => 1, 'field_id' => 'occur', 'list_id' => 'occurrence', 'empty_title' => 'SKIP'], ($irow['occurrence'] ?? null));
                                     ?>
                                 </div>
-                                <div class="form-group col-sm-12 col-md-4 <?php echo ($GLOBALS['ippf_specific']) ? 'd-none' : '';?>">
+                                <div class="form-group col-sm-12 col-md-4 <?php echo (OEGlobalsBag::getInstance()->get('ippf_specific')) ? 'd-none' : '';?>">
                                     <label for="form_outcome"><?php echo xlt('Outcome'); ?>:</label>
                                     <?php
                                     echo generate_select_list('form_outcome', 'outcome', ($irow['outcome'] ?? null), '', '', '', 'outcomeClicked(this);');
@@ -960,7 +1008,7 @@ function getCodeText($code)
                                     <label class="col-form-label" for="form_referredby"><?php echo xlt('Referred by'); ?>:</label>
                                     <input type='text' name='form_referredby' id='form_referredby' class='form-control' value='<?php echo attr($irow['referredby'] ?? '') ?>' title='<?php echo xla('Referring physician and practice'); ?>' />
                                 </div>
-                                <div class="form-group col-sm-12 col-md-4 <?php echo ($GLOBALS['ippf_specific']) ? 'd-none' : ''; ?>">
+                                <div class="form-group col-sm-12 col-md-4 <?php echo (OEGlobalsBag::getInstance()->get('ippf_specific')) ? 'd-none' : ''; ?>">
                                     <label class="col-form-label" for="form_destination"><?php echo xlt('Destination'); ?>:</label>
                                     <?php if (true) { ?>
                                         <input type='text' class='form-control' name='form_destination' id='form_destination' value='<?php echo attr($irow['destination'] ?? '') ?>' style='width:100%' title='GP, Secondary care specialist, etc.' />
@@ -1055,6 +1103,13 @@ function getCodeText($code)
         // Include bs3 / bs4 classes here.  Keep html tags functional.
         $('table').addClass('table table-sm');
         $('.select2').select2({theme: 'bootstrap4'});
+        issueMedicationSearchPage = issueMedicationSearch.init({
+            form: document.forms[0],
+            addSelectedCode: addSelectedCode,
+            updateDiagnosisFromSelectedCodes: updateDiagnosisFromSelectedCodes,
+            onAddCode: onAddCode,
+            dlgopen: dlgopen
+        });
         $('#expanded_options').on('shown.bs.collapse hidden.bs.collapse', toggleBtnExpOpts);
 
         onCodeSelectionChange()

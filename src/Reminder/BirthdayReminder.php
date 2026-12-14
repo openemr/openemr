@@ -4,7 +4,7 @@
  * BirthdayReminder class.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Sharon Cohen <sharonco@matrix.co.il>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017 Sharon Cohen <sharonco@matrix.co.il>
@@ -13,6 +13,8 @@
  */
 
 namespace OpenEMR\Reminder;
+
+use OpenEMR\Core\OEGlobalsBag;
 
 class BirthdayReminder
 {
@@ -28,7 +30,7 @@ class BirthdayReminder
         $res = sqlStatement($sql, [$this->pid, $this->user_id, $date]);
     }
 
-    public function isDisplayBirthdayAlert()
+    public function isDisplayBirthdayAlert(): bool
     {
         //Collect dob and if deceased for the patient
         $sql = "SELECT `DOB` FROM `patient_data` WHERE `pid` = ?";
@@ -47,17 +49,17 @@ class BirthdayReminder
         if (
             // on and up to 28 days
             (
-                $GLOBALS['patient_birthday_alert'] == 3 &&
+                OEGlobalsBag::getInstance()->get('patient_birthday_alert') == 3 &&
                 $today >= $dobStr &&
                 $today <= date('m-d', strtotime('+28 days', strtotime((string) $res['DOB'])))
             ) ||
             // on and after
             (
-                $GLOBALS['patient_birthday_alert'] == 2 &&
+                OEGlobalsBag::getInstance()->get('patient_birthday_alert') == 2 &&
                 $today >= $dobStr
             ) ||
             (
-                $GLOBALS['patient_birthday_alert'] == 1 &&
+                OEGlobalsBag::getInstance()->get('patient_birthday_alert') == 1 &&
                 $today == $dobStr
             )
         ) {
@@ -69,7 +71,7 @@ class BirthdayReminder
         return false;
     }
 
-    private function isBirthdayAlertOff()
+    private function isBirthdayAlertOff(): bool
     {
         $sql = "SELECT `turned_off_on` FROM `patient_birthday_alert` WHERE pid = ? AND user_id = ?";
         $res = sqlQuery($sql, [$this->pid, $this->user_id]);

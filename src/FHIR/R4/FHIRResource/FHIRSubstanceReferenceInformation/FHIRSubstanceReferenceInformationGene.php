@@ -73,13 +73,13 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $geneSequenceOrigin = null;
+    public $geneSequenceOrigin;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $gene = null;
+    public $gene;
 
     /**
      * Todo.
@@ -217,15 +217,13 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceReferenceInformationGene xmlns="http://hl7.org/fhir"></SubstanceReferenceInformationGene>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceReferenceInformationGene xmlns="http://hl7.org/fhir"></SubstanceReferenceInformationGene>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->geneSequenceOrigin)) {
             $this->geneSequenceOrigin->xmlSerialize(true, $sxe->addChild('geneSequenceOrigin'));

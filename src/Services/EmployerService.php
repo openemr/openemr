@@ -4,7 +4,7 @@
  * EmployerService handles the data retrieval for the employer data for a patient
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -14,9 +14,9 @@ namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
-use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Validators\ProcessingResult;
 
 class EmployerService extends BaseService
@@ -57,7 +57,6 @@ class EmployerService extends BaseService
     /**
      * @param $openEMRSearchParameters
      * @param $isAndCondition
-     * @return \OpenEMR\Validators\ProcessingResult
      */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
@@ -122,12 +121,17 @@ class EmployerService extends BaseService
             $new['industry'] = empty($patientData['industry']) ? '' : $patientData['industry'];
         }
 
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $new['pid'] = $pid;
-        $createdBy = $_SESSION['authUserID'] ?? null; // we don't let anyone else but the current user be the createdBy
+        $createdBy = $session->get('authUserID'); // we don't let anyone else but the current user be the createdBy
         $new['created_by'] = $createdBy;
 
-        if (!$create) {
-            $old = $this->getMostRecentEmployerData($pid);
+        // A patient can have no employer_data row yet: imported, or created
+        // outside the Add New Patient form. Merging into nothing used to
+        // discard every submitted value, so save them as the first row, as a
+        // create does.
+        $old = $create ? false : $this->getMostRecentEmployerData($pid);
+        if ($old !== false) {
             $valuesToSave = [];
             foreach ($old as $key => $oldValue) {
                 $newValue = empty($new[$key]) ? '' : $new[$key];
@@ -166,9 +170,7 @@ class EmployerService extends BaseService
 
     public function getUuidRegistry(): UuidRegistry
     {
-        if (!isset($this->uuidRegistry)) {
-            $this->uuidRegistry = new UuidRegistry(['table_name' => self::TABLE_NAME]);
-        }
+        $this->uuidRegistry ??= new UuidRegistry(['table_name' => self::TABLE_NAME]);
         return $this->uuidRegistry;
     }
 

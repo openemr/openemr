@@ -4,7 +4,7 @@
  * GenerateAccessTokenTestCommand is a command that generates an access token for a test client
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2023 Discover and Change, Inc. <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -12,6 +12,8 @@
 
 namespace OpenEMR\Common\Command;
 
+use DateInterval;
+use DateTimeImmutable;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException;
@@ -28,18 +30,17 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
-use OpenEMR\FHIR\Config\ServerConfig;
-use OpenEMR\Services\Trait\GlobalInterfaceTrait;
 use OpenEMR\Common\Http\Psr17Factory;
-use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Services\IGlobalsAware;
+use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
+use OpenEMR\Services\IGlobalsAware;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\TokenSearchField;
+use OpenEMR\Services\Trait\GlobalInterfaceTrait;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
 use Random\RandomException;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
@@ -49,10 +50,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
-use Exception;
-use DateTimeImmutable;
-use DateInterval;
-use RuntimeException;
 
 class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 {
@@ -85,7 +82,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
      * Execute the command and spit any output to STDOUT and errors to STDERR
      * @param InputInterface $input
      * @param OutputInterface $output
-     * @return int
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -226,7 +222,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
      * @param ClientEntity $client
      * @param array $scopeIdentifiers
      * @param SessionInterface $session
-     * @return RefreshTokenEntity|RefreshTokenEntityInterface
      * @throws UniqueTokenIdentifierConstraintViolationException
      * @throws RandomException
      */
@@ -253,7 +248,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @return string
      * @throws RandomException
      */
     private function generateUniqueIdentifier(): string
@@ -273,7 +267,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
         if (!empty($input->getOption('scopes'))) {
             $requestedScopes = array_map(trim(...), explode(',', (string) $input->getOption('scopes')));
             $scopeIdentifiers = array_unique($requestedScopes);
-        } else if (!empty($input->getOption('resources'))) {
+        } elseif (!empty($input->getOption('resources'))) {
             if (!empty($input->getOption('contexts'))) {
                 $requestedContexts = array_map(trim(...), explode(',', (string) $input->getOption('contexts')));
             }

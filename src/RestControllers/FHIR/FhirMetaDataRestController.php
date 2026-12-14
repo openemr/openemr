@@ -5,31 +5,37 @@
  * TODO: @adunsulag we should probably rename this to be FhirCapabilityStatementRestController
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\RestControllers\FHIR;
 
+use OpenApi\Attributes as OA;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCapabilityStatementKind;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRExtension;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRVersion;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRUri;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRUrl;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementImplementation;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementRest;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSecurity;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSoftware;
 use OpenEMR\FHIR\SMART\Capability;
 use OpenEMR\RestControllers\RestControllerHelper;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
-use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSoftware;
-use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementImplementation;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRUrl;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRVersion;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWritePolicy;
 
 /**
  * Supports REST interactions with the FHIR METADATA
@@ -38,17 +44,33 @@ class FhirMetaDataRestController
 {
     private readonly RestControllerHelper $restHelper;
     private readonly ServerConfig $config;
+    private readonly PatientWritePolicy $patientWritePolicy;
 
-    public function __construct()
+    /**
+     * Documentation on the create and update of a type a site opened to patient apps.
+     */
+    public const PATIENT_WRITE_DOCUMENTATION = 'A patient app\'s create or update is held for staff review and is not written to the chart until staff approve it. Until then only the app that sent it can read it back, for the same patient, tagged held-for-review; once staff deny it or the app withdraws it (entered-in-error), it is gone (410). Other writes by a patient app are refused with 403.';
+
+    public function __construct(?PatientWritePolicy $patientWritePolicy = null)
     {
         $this->config = new ServerConfig();
         $this->restHelper = new RestControllerHelper($this->config->getFhirUrl());
+        $this->patientWritePolicy = $patientWritePolicy ?? PatientWritePolicy::fromGlobals(OEGlobalsBag::getInstance());
     }
 
     protected function buildCapabilityStatement(): FHIRCapabilityStatement
     {
         // TODO: @adunsulag we need to centralize the route inclusion and figure out how to handle the profiles...
-        $routes = include $this->config->getWebServerRoot() . "/apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php";
+        $includedRoutes = include $this->config->getWebServerRoot() . "/apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php";
+        if (!is_array($includedRoutes)) {
+            throw new \RuntimeException('FHIR route map could not be loaded');
+        }
+        // The route map is keyed by "<METHOD> /path"; re-key so the declared string
+        // keys survive the include, which PHPStan can only see as mixed.
+        $routes = [];
+        foreach ($includedRoutes as $key => $handler) {
+            $routes[(string) $key] = $handler;
+        }
         $capabilityStatement = new FHIRCapabilityStatement();
         // TODO: @adunsulag we need to figure out capability statements for different FHIR versions/profiles
         $capabilityStatement->addInstantiates('http://hl7.org/fhir/us/core/CapabilityStatement/us-core-server');
@@ -75,6 +97,7 @@ class FhirMetaDataRestController
         // we build our rest object with our helpers here
         $restObj = $this->restHelper->getCapabilityRESTObject($routes);
         $restObj->setSecurity($this->getRestSecurity());
+        $this->documentPatientWrites($restObj);
 
         $capabilityStatement->addRest($restObj);
         $composerStr = file_get_contents($this->config->getWebServerRoot() . "/composer.json");
@@ -90,6 +113,31 @@ class FhirMetaDataRestController
         return $capabilityStatement;
     }
 
+
+    /**
+     * Says on the create and update of each type a site opened to patient apps that a patient
+     * app's write is held for review. Nothing changes while the mode is Off.
+     */
+    private function documentPatientWrites(FHIRCapabilityStatementRest $restObj): void
+    {
+        $opened = array_map(
+            static fn (PatientWritableType $type): string => $type->fhirResourceType()->value,
+            $this->patientWritePolicy->advertisedTypes(),
+        );
+        if ($opened === []) {
+            return;
+        }
+        foreach ($restObj->getResource() as $resource) {
+            if (!in_array($resource->getType()->getValue(), $opened, true)) {
+                continue;
+            }
+            foreach ($resource->getInteraction() as $interaction) {
+                if (in_array($interaction->getCode()->getValue(), ['create', 'update'], true)) {
+                    $interaction->setDocumentation(new FHIRMarkdown(self::PATIENT_WRITE_DOCUMENTATION));
+                }
+            }
+        }
+    }
 
     /**
      * Creates the Security Capability Statement and returns it.
@@ -133,8 +181,18 @@ class FhirMetaDataRestController
 
     /**
      * Returns Metadata in CapabilityStatement FHIR resource format
-     *
      */
+    #[OA\Get(
+        path: '/fhir/metadata',
+        description: 'Returns metadata (ie. CapabilityStatement resource) of the fhir server.',
+        tags: ['fhir'],
+        responses: [
+            new OA\Response(
+                response: '200',
+                description: 'Return CapabilityStatement resource of the fhir server'
+            ),
+        ]
+    )]
     public function getMetaData(): FHIRCapabilityStatement
     {
         return $this->buildCapabilityStatement();

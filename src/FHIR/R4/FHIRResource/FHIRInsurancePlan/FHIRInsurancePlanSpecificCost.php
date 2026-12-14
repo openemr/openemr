@@ -73,7 +73,7 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
      * General category of benefit (Medical; Dental; Vision; Drug; Mental Health; Substance Abuse; Hospice, Home Health).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * List of the specific benefits under this category of benefit.
@@ -185,15 +185,13 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanSpecificCost xmlns="http://hl7.org/fhir"></InsurancePlanSpecificCost>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanSpecificCost xmlns="http://hl7.org/fhir"></InsurancePlanSpecificCost>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));

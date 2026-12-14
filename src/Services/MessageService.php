@@ -4,7 +4,7 @@
  * MessageService
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -38,7 +38,7 @@ class MessageService
         return $validator->validate($message);
     }
 
-    public function getFormattedMessageBody($from, $to, $body)
+    public function getFormattedMessageBody($from, $to, $body): string
     {
         return "\n" . date("Y-m-d H:i") . " (" . $from . " to " . $to . ") " . $body;
     }

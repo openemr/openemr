@@ -73,13 +73,13 @@ class FHIRCapabilityStatementSupportedMessage extends FHIRBackboneElement implem
      * The mode of this event declaration - whether application is sender or receiver.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREventCapabilityMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * Points to a message definition that identifies the messaging event, message structure, allowed responses, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRCapabilityStatementSupportedMessage extends FHIRBackboneElement implem
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementSupportedMessage xmlns="http://hl7.org/fhir"></CapabilityStatementSupportedMessage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementSupportedMessage xmlns="http://hl7.org/fhir"></CapabilityStatementSupportedMessage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));

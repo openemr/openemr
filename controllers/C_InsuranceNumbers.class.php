@@ -4,34 +4,35 @@
  * C_InsuranceNumbers class
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Core\OEGlobalsBag;
 
 class C_InsuranceNumbers extends Controller
 {
         public $providers;
         public $insurance_numbers;
 
-    function __construct(public $template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
         $this->providers = [];
         $this->insurance_numbers = [];
-        $this->assign("FORM_ACTION", $GLOBALS['webroot'] . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", $GLOBALS['webroot'] . "/controller.php?" . "practice_settings&insurance_numbers&");
-        $this->assign("STYLE", $GLOBALS['style']);
+        $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&");
+        $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
-    function default_action()
+    public function default_action(): string
     {
         return $this->list_action();
     }
 
-    function edit_action($id = "", $provider_id = "")
+    public function edit_action($id = "", $provider_id = "")
     {
 
         //case where a direct id is provided, doesn't matter if a provider id is available get it from the insurance_numbers record
@@ -97,19 +98,19 @@ class C_InsuranceNumbers extends Controller
             $this->assign("show_edit_gui", false);
         }
 
-        return $this->fetch($GLOBALS['template_dir'] . "insurance_numbers/" . $this->template_mod . "_edit.html");
+        return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "insurance_numbers/" . $this->template_mod . "_edit.html");
     }
 
-    function list_action()
+    public function list_action(): string
     {
 
         $p = new Provider();
         $this->assign("providers", $p->providers_factory());
-        return $this->fetch($GLOBALS['template_dir'] . "insurance_numbers/" . $this->template_mod . "_list.html");
+        return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "insurance_numbers/" . $this->template_mod . "_list.html");
     }
 
 
-    function edit_action_process()
+    public function edit_action_process()
     {
         if ($_POST['process'] != "true") {
                 return;
@@ -128,7 +129,7 @@ class C_InsuranceNumbers extends Controller
         $_POST['process'] = "";
 
         if (!is_numeric($_POST['id'])) {//Z&H
-            header('Location:' . $GLOBALS['webroot'] . "/controller.php?" . "practice_settings&insurance_numbers&action=list");//Z&H
+            header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&action=list");//Z&H
         }//Z&H
     }
 }

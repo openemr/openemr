@@ -7,26 +7,26 @@
  * @see http://hl7.org/fhir/smart-app-launch/scopes-and-launch-context/index.html
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Common\Auth\OpenIDConnect;
 
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use OpenEMR\RestControllers\SMART\SMARTAuthorizationController;
 use OpenEMR\Services\FHIR\UtilsService;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
-use League\OAuth2\Server\Entities\ScopeEntityInterface;
-use Exception;
 
 class SMARTSessionTokenContextBuilder
 {
@@ -37,7 +37,6 @@ class SMARTSessionTokenContextBuilder
     }
 
     /**
-     * @return array
      * @throws OAuthServerException
      */
     public function getEHRLaunchContext(): array
@@ -55,6 +54,8 @@ class SMARTSessionTokenContextBuilder
                 ['patient' => $launchToken->getPatient(), 'encounter' => $launchToken->getEncounter(), 'intent' => $launchToken->getIntent()]
             );
 
+            $this->assertLaunchMatchesLogin($launchToken);
+
             // we assume that if a patient is provided we are already displaying the patient
             // we may in the future need to adjust the need_patient_banner depending on the 'intent' chosen.
             if (!empty($launchToken->getPatient())) {
@@ -67,16 +68,53 @@ class SMARTSessionTokenContextBuilder
             if (!empty($launchToken->getIntent())) {
                 $context['intent'] = $launchToken->getIntent();
             }
+            $fhirContext = [];
             if (!empty($launchToken->getAppointmentUuid())) {
-                $context['fhirContext'] = [UtilsService::createRelativeReference('Appointment', $launchToken->getAppointmentUuid())];
+                // Preserve the existing appointment launch context while allowing additional FHIR references.
+                $fhirContext[] = UtilsService::createRelativeReference('Appointment', $launchToken->getAppointmentUuid());
+            }
+            foreach ($launchToken->getFhirContext() as $fhirContextReference) {
+                $fhirContext[] = $fhirContextReference;
+            }
+            if ($fhirContext !== []) {
+                $context['fhirContext'] = $fhirContext;
+            }
+            $appContext = $launchToken->getAppContext();
+            if ($appContext !== null && $appContext !== '') {
+                $context['appContext'] = $appContext;
             }
             $context['smart_style_url'] = $this->getSmartStyleURL();
-        } catch (\Throwable $ex) {
-            $this->getSystemLogger()->error("SMARTSessionTokenContextBuilder->getAccessTokenContextParameters() Failed to decode launch context parameter", ['error' => $ex->getMessage()]);
+        } catch (\JsonException | \InvalidArgumentException $ex) {
+            $this->getSystemLogger()->error("SMARTSessionTokenContextBuilder->getEHRLaunchContext() Failed to decode launch context parameter", ['exception' => $ex]);
             throw new OAuthServerException("Invalid launch parameter", 0, 'invalid_launch_context');
         }
         $this->getSystemLogger()->debug("SMARTSessionTokenContextBuilder->getEHRLaunchContext() ehr launch context is ", $context);
         return $context;
+    }
+
+    /**
+     * A patient may only use a launch for themselves, and a portal launch only by that patient.
+     *
+     * A patient login sets the session's user_id to the patient's uuid and its puuid to the same value; a staff login
+     * (with or without a selected patient) never does. A launch naming another patient, or a portal launch used by
+     * anyone but its patient, is refused rather than handed to the app as its context.
+     *
+     * @throws OAuthServerException
+     */
+    private function assertLaunchMatchesLogin(SMARTLaunchToken $launchToken): void
+    {
+        $userId = $this->session->get('user_id');
+        $loggedInPatient = $this->session->get('puuid');
+        $isPatientLogin = is_string($userId) && $userId !== '' && $userId === $loggedInPatient;
+        $launchPatient = $launchToken->getPatient();
+        $isPortalLaunch = $launchToken->getIntent() === SMARTLaunchToken::INTENT_PATIENT_PORTAL;
+
+        if ($isPatientLogin && $launchPatient !== $loggedInPatient) {
+            throw new OAuthServerException("Launch context is not for the logged in patient", 0, 'invalid_launch_context');
+        }
+        if ($isPortalLaunch && !$isPatientLogin) {
+            throw new OAuthServerException("A patient portal launch must be used by its patient", 0, 'invalid_launch_context');
+        }
     }
 
     public function getContextForScopesWithExistingContext(array $context, array $scopes): array
@@ -95,6 +133,8 @@ class SMARTSessionTokenContextBuilder
             ];
             $populateKeys[] = 'encounter';
             $populateKeys[] = 'intent';
+            $populateKeys[] = 'fhirContext';
+            $populateKeys[] = 'appContext';
         }
 
         // populate any values we have from our orig context into our return array
@@ -108,10 +148,9 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param $scopes
-     * @return array
      * @throws OAuthServerException
      */
-    public function getContextForScopes($scopes): array
+    public function getContextForScopes(array $scopes): array
     {
         $context = [];
         $this->getSystemLogger()->debug("SMARTSessionTokenContextBuilder->getContextForScopes()");
@@ -150,7 +189,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntityInterface[] $scopes
-     * @return bool
      */
     public function isStandaloneLaunchPatientRequest(array $scopes): bool
     {
@@ -159,7 +197,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntityInterface[] $scopes
-     * @return bool
      */
     public function isEHRLaunchRequest(array $scopes): bool
     {
@@ -169,7 +206,6 @@ class SMARTSessionTokenContextBuilder
     /**
      * @param ScopeEntity[] $scopes
      * @param string $searchScope
-     * @return bool
      */
     private function hasScope(array $scopes, string $searchScope): bool
     {

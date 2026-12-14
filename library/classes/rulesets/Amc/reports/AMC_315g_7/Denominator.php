@@ -1,13 +1,12 @@
 <?php
 
 /**
- *
  * AMC_315g_7_Denominator handles the denominator population calculation for §170.315 (g)(2) Required Test 7 which is
  * all of the referrals or transitions of care records created by an Eligible Clinician (EC) or Eligible Clinician
  * Group (ECG) during the report period.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -23,12 +22,12 @@ class AMC_315g_7_Denominator implements AmcFilterIF, IAmcItemizedReport
         $this->actionData = new AmcItemizedActionData();
     }
 
-    public function getTitle()
+    public function getTitle(): string
     {
         return "AMC_315g_7 Denominator";
     }
 
-    public function test(AmcPatient $patient, $beginDate, $endDate)
+    public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
         // this filtering is done in AbstractAmcReport::collectObjects().  See the transitions-out option
 

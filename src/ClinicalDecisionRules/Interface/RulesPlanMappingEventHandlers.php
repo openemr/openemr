@@ -23,14 +23,14 @@
  * @package OpenEMR
  * @author  Jan Jajalla <jajalla23@gmail.com>
  * @author  Roberto Vasquez <roberto.gagliotta@gmail.com>
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  */
 
 namespace OpenEMR\ClinicalDecisionRules\Interface;
 
 class RulesPlanMappingEventHandlers
 {
-    public static function getNonCQMPlans()
+    public static function getNonCQMPlans(): array
     {
         $plans = [];
 
@@ -55,7 +55,7 @@ class RulesPlanMappingEventHandlers
         return $plans;
     }
 
-    public static function getRulesInPlan($plan_id)
+    public static function getRulesInPlan($plan_id): array
     {
         $rules = [];
 
@@ -72,7 +72,7 @@ class RulesPlanMappingEventHandlers
         return $rules;
     }
 
-    public static function getRulesNotInPlan($plan_id)
+    public static function getRulesNotInPlan($plan_id): array
     {
         $rules = [];
 
@@ -95,7 +95,7 @@ class RulesPlanMappingEventHandlers
         return $rules;
     }
 
-    public static function addNewPlan($plan_name, $plan_rules)
+    public static function addNewPlan($plan_name, $plan_rules): string
     {
         //Validate if plan name already exists
         $sql_st = "SELECT `option_id` " .
@@ -132,7 +132,7 @@ class RulesPlanMappingEventHandlers
         $sql_st = "SELECT MAX(`seq`) AS max_seq " .
             "FROM `list_options` " .
             "WHERE `list_id` = 'clinical_plans'; ";
-        $res = sqlStatement($sql_st, null);
+        $res = sqlStatement($sql_st);
         $max_seq = 0;
 
         if ($res != null) {
@@ -230,13 +230,13 @@ class RulesPlanMappingEventHandlers
         }
     }
 
-    public static function generatePlanID()
+    public static function generatePlanID(): string
     {
         $plan_id = 1;
         $sql_st = "SELECT MAX(SUBSTR(clin_plans.id, 1, LOCATE('_plan', clin_plans.id)-1)) as max_planid " .
             "FROM `clinical_plans` clin_plans " .
             "WHERE clin_plans.id like '%_plan' AND SUBSTR(clin_plans.id, 1, LOCATE('_plan', clin_plans.id)) REGEXP '[0-9]+'; ";
-        $res = sqlStatement($sql_st, null);
+        $res = sqlStatement($sql_st);
 
         if ($res != null) {
             while ($row = sqlFetchArray($res)) {
@@ -251,7 +251,7 @@ class RulesPlanMappingEventHandlers
         return $plan_id;
     }
 
-    public static function isPlanActive($plan_id)
+    public static function isPlanActive($plan_id): bool
     {
         $sql_st = "SELECT `normal_flag` " .
             "FROM `clinical_plans` " .

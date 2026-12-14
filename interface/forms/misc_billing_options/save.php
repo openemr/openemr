@@ -4,7 +4,7 @@
  * This program saves data from the misc_billing_form
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -12,39 +12,50 @@
  * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (C) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General P
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
+use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$webroot = OEGlobalsBag::getInstance()->getWebRoot();
+$pid = PatientSessionUtil::getPid();
+$encounter = EncounterSessionUtil::getEncounter();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 // From billing manager so do stuff
-if (isset($_SESSION['billencounter'])) {
-    $pid = $_SESSION['billpid'];
-    $encounter = $_SESSION['billencounter'];
-    echo "<script src='" . $webroot . "/interface/main/tabs/js/include_opener.js'></script>";
+if ($session->has('billencounter')) {
+    $pid = $session->get('billpid');
+    $encounter = $session->get('billencounter');
+    echo "<script src='" . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . "'></script>";
 }
 if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-if ($_POST["off_work_from"] == "0000-00-00" || $_POST["off_work_from"] == "") {
+if (Utilities::isDateEmpty($_POST["off_work_from"])) {
     $_POST["is_unable_to_work"] = "0";
     $_POST["off_work_to"] = "";
 } else {
     $_POST["is_unable_to_work"] = "1";
 }
 
-if ($_POST["hospitalization_date_from"] == "0000-00-00" || $_POST["hospitalization_date_from"] == "") {
+if (Utilities::isDateEmpty($_POST["hospitalization_date_from"])) {
     $_POST["is_hospitalized"] = "0";
     $_POST["hospitalization_date_to"] = "";
 } else {
@@ -52,6 +63,7 @@ if ($_POST["hospitalization_date_from"] == "0000-00-00" || $_POST["hospitalizati
 }
 
 $id = (int)($_GET['id'] ?? '');
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'misc_billing_options');
 
 $sets = "pid = ?,
     groupname = ?,
@@ -77,8 +89,8 @@ $sets = "pid = ?,
     is_hospitalized = ?,
     hospitalization_date_from = ?,
     hospitalization_date_to = ?,
-    medicaid_resubmission_code = ?,
-    medicaid_original_reference = ?,
+    resubmission_code = ?,
+    original_reference_number = ?,
     prior_auth_number = ?,
     replacement_claim = ?,
     icn_resubmission_number = ?,
@@ -92,8 +104,8 @@ if (empty($id)) {
         "INSERT INTO form_misc_billing_options SET $sets",
         [
             $pid,
-            $_SESSION["authProvider"],
-            $_SESSION["authUser"],
+            $session->get('authProvider'),
+            $session->get('authUser'),
             $userauthorized,
             ($_POST["employment_related"] ?? ''),
             ($_POST["auto_accident"] ?? ''),
@@ -113,8 +125,8 @@ if (empty($id)) {
             ($_POST["is_hospitalized"] ?? ''),
             ($_POST["hospitalization_date_from"] ?? ''),
             ($_POST["hospitalization_date_to"] ?? ''),
-            ($_POST["medicaid_resubmission_code"] ?? ''),
-            ($_POST["medicaid_original_reference"] ?? ''),
+            ($_POST["resubmission_code"] ?? ''),
+            ($_POST["original_reference_number"] ?? ''),
             ($_POST["prior_auth_number"] ?? ''),
             ($_POST["replacement_claim"] ?? ''),
             ($_POST["icn_resubmission_number"] ?? ''),
@@ -131,8 +143,8 @@ if (empty($id)) {
         "UPDATE form_misc_billing_options SET $sets WHERE id = ?",
         [
             $pid,
-            $_SESSION["authProvider"],
-            $_SESSION["authUser"],
+            $session->get('authProvider'),
+            $session->get('authUser'),
             $userauthorized,
             ($_POST["employment_related"] ?? ''),
             ($_POST["auto_accident"] ?? ''),
@@ -152,8 +164,8 @@ if (empty($id)) {
             ($_POST["is_hospitalized"] ?? ''),
             ($_POST["hospitalization_date_from"] ?? ''),
             ($_POST["hospitalization_date_to"] ?? ''),
-            ($_POST["medicaid_resubmission_code"] ?? ''),
-            ($_POST["medicaid_original_reference"] ?? ''),
+            ($_POST["resubmission_code"] ?? ''),
+            ($_POST["original_reference_number"] ?? ''),
             ($_POST["prior_auth_number"] ?? ''),
             ($_POST["replacement_claim"] ?? ''),
             ($_POST["icn_resubmission_number"] ?? ''),
@@ -166,7 +178,7 @@ if (empty($id)) {
     );
 }
 
-if (isset($_SESSION['billencounter'])) {
+if ($session->has('billencounter')) {
     SessionUtil::unsetSession(['billpid', 'billencounter']);
     echo "<script>dlgclose('SubmitTheScreen')</script>";
 } else {

@@ -30,12 +30,13 @@ $ignoreAuth = true;
 require_once __DIR__ . "/../../../interface/globals.php";
 
 use League\Csv\Reader;
+use OpenEMR\Core\OEGlobalsBag;
 
 // setup a csv file with a header consisting of type, code and modifier
 // at the specified location
 $filename = DIRECTORY_SEPARATOR . $argv[2];
-$filepath = $GLOBALS['temporary_files_dir'];
-$reader = Reader::createFromPath($filepath . $filename);
+$filepath = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
+$reader = Reader::from($filepath . $filename);
 $reader->setDelimiter("\t");
 
 $start_record = $argv[3];

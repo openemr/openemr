@@ -17,6 +17,7 @@ namespace OpenEMR\Billing;
 
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\HCFAInfo;
+use OpenEMR\Core\OEGlobalsBag;
 
 class Hcfa1500
 {
@@ -24,13 +25,6 @@ class Hcfa1500
     protected $hcfa_curr_col;
     protected $hcfa_data;
     protected $hcfa_proc_index;
-    /**
-     * Hcfa1500 constructor.
-     * @param int $hcfa_curr_line
-     * @param int $hcfa_curr_col
-     * @param type $hcfa_data
-     * @param int $hcfa_proc_index
-     */
     public function __construct()
     {
         $this->hcfa_curr_line = 1;
@@ -42,14 +36,11 @@ class Hcfa1500
     /**
      * take the data element and place it at the correct coordinates on the page
      *
-     * @global int $hcfa_curr_line
-     * @global int $hcfa_curr_col
-     * @global type $hcfa_data
-     * @param type $line
-     * @param type $col
-     * @param type $maxlen
-     * @param type $data
-     * @param type $strip   regular expression for what to strip from the data. period and has are the defaults
+     * @param int $line
+     * @param int $col
+     * @param int $maxlen
+     * @param string $data
+     * @param string $strip regular expression for what to strip from the data. period and hash are the defaults.
      *                      02/12 version needs to include periods in the diagnoses hence the need to override
      */
     private function putHcfa($line, $col, $maxlen, $data, $strip = '/[.#]/')
@@ -82,7 +73,7 @@ class Hcfa1500
     /**
      * Process the diagnoses for a given claim. log any errors
      *
-     * @param type $claim
+     * @param Claim $claim
      * @param string $log
      */
     private function processDiagnoses0212($claim, &$log)
@@ -94,8 +85,8 @@ class Hcfa1500
         $hcfa_entries[] = new HCFAInfo(37, 42, 1, $icd_indicator);
 
         // Box 22. Medicaid Resubmission Code and Original Ref. No.
-        $hcfa_entries[] = new HCFAInfo(38, 50, 10, $claim->medicaidResubmissionCode());
-        $hcfa_entries[] = new HCFAInfo(38, 62, 15, $claim->medicaidOriginalReference());
+        $hcfa_entries[] = new HCFAInfo(38, 50, 10, $claim->resubmissionCode());
+        $hcfa_entries[] = new HCFAInfo(38, 62, 15, $claim->originalReferenceNumber());
 
         // Box 23. Prior Authorization Number
         $hcfa_entries[] = new HCFAInfo(40, 50, 28, $claim->priorAuth());
@@ -126,9 +117,9 @@ class Hcfa1500
     /**
      * calculate where on the form a given diagnosis belongs and add it to the entries
      *
-     * @param array $hcfa_entries
-     * @param type $number
-     * @param type $diag
+     * @param HCFAInfo[] $hcfa_entries
+     * @param int $number
+     * @param string $diag
      */
     private function addDiagnosis(&$hcfa_entries, $number, $diag)
     {
@@ -152,14 +143,14 @@ class Hcfa1500
         $hcfa_entries[] = new HCFAInfo($row_pos, $col_pos, 8, $diag);
     }
 
-    public function genHcfa1500($pid, $encounter, &$log)
+    public function genHcfa1500($pid, $encounter, &$log, ?string $payerId = null): string
     {
         $this->hcfa_data = '';
         $this->hcfa_proc_index = 0;
 
         $today = time();
 
-        $claim = new Claim($pid, $encounter, false);
+        $claim = new Claim($pid, $encounter, false, $payerId);
 
         $log .= "Generating HCFA claim $pid-$encounter for " .
             $claim->patientFirstName() . ' ' .
@@ -179,6 +170,9 @@ class Hcfa1500
         return $this->hcfa_data;
     }
 
+    /**
+     * @param Claim $claim
+     */
     private function genHcfa1500Page($pid, $encounter, &$log, $claim)
     {
 
@@ -455,8 +449,8 @@ class Hcfa1500
         // Medicare forbids an entry here and other payers require one.
         // There is still confusion over this.
         if (
-            $claim->referrerLastName() || $claim->billingProviderLastName() &&
-            (empty($GLOBALS['MedicareReferrerIsRenderer']) || $claim->claimType() != 'MB')
+            ($claim->referrerLastName() || $claim->billingProviderLastName())
+            && (!OEGlobalsBag::getInstance()->getBoolean('MedicareReferrerIsRenderer') || $claim->claimType() != 'MB')
         ) {
             // Box 17a. Referring Provider Alternate Identifier
             // Commented this out because UPINs are obsolete, leaving the code as an
@@ -537,7 +531,7 @@ class Hcfa1500
         for ($svccount = 0; $svccount < 6 && $this->hcfa_proc_index < $proccount; ++$this->hcfa_proc_index) {
             $dia = $claim->diagIndexArray($this->hcfa_proc_index);
 
-            if (!$claim->cptCharges($this->hcfa_proc_index)) {
+            if (is_int($this->hcfa_proc_index) && $claim->cptLacksCharge($this->hcfa_proc_index)) {
                 $log .= "*** Procedure '" . $claim->cptKey($this->hcfa_proc_index) .
                     "' has no charges!\n";
             }
@@ -595,7 +589,7 @@ class Hcfa1500
                 $this->putHcfa($lino, 68, 10, $claim->providerNumber($this->hcfa_proc_index));
             } elseif ($claim->claimType() == 'MC') {
                 $this->putHcfa($lino, 65, 2, 'ZZ');
-                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy());
+                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy($this->hcfa_proc_index));
             }
 
             ++$lino;
@@ -705,9 +699,9 @@ class Hcfa1500
 
         // 31. Signature of Physician or Supplier
 
-        if ($GLOBALS['cms_1500_box_31_format'] == 0) {
+        if (OEGlobalsBag::getInstance()->get('cms_1500_box_31_format') == 0) {
             $this->putHcfa(60, 1, 20, 'Signature on File');
-        } elseif ($GLOBALS['cms_1500_box_31_format'] == 1) {
+        } elseif (OEGlobalsBag::getInstance()->get('cms_1500_box_31_format') == 1) {
             $this->putHcfa(60, 1, 22, $claim->providerFirstName() . " " . $claim->providerLastName());
         }
 
@@ -722,13 +716,13 @@ class Hcfa1500
             $claim->billingFacilityZip());
 
         // 31. Signature of Physician or Supplier: Date
-        if ($GLOBALS['cms_1500_box_31_date'] > 0) {
-            if ($GLOBALS['cms_1500_box_31_date'] == 1) {
+        if (OEGlobalsBag::getInstance()->get('cms_1500_box_31_date') > 0) {
+            if (OEGlobalsBag::getInstance()->get('cms_1500_box_31_date') == 1) {
                 $date_of_service = $claim->serviceDate();
                 $MDY = substr((string) $date_of_service, 4, 2) .
                     " " . substr((string) $date_of_service, 6, 2) .
                     " " . substr((string) $date_of_service, 2, 2);
-            } elseif ($GLOBALS['cms_1500_box_31_date'] == 2) {
+            } elseif (OEGlobalsBag::getInstance()->get('cms_1500_box_31_date') == 2) {
                 $MDY = date("m/d/y");
             }
 

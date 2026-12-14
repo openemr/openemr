@@ -5,7 +5,7 @@
  * existing transactions.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
@@ -13,24 +13,36 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/transactions.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/amc.php");
-require_once("$srcdir/patient.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+$userauthorized = $session->get('userauthorized', 0);
+require_once($srcdir . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\ReferralDisplay;
+use OpenEMR\Services\ReferralFormLoaded;
+use OpenEMR\Services\ReferralTaskService;
+use OpenEMR\Services\TransactionDisplay;
+use OpenEMR\Services\UserService;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+
+/** @var string $date_init */
+$date_init = OEGlobalsBag::getInstance()->get('date_init', '');
 
 // This can come from the URL if it's an Add.
-$title   = empty($_REQUEST['title']) ? 'LBTref' : $_REQUEST['title'];
+$title   = CurrentRequest::get()->request->getString('title') ?: CurrentRequest::get()->query->getString('title') ?: 'LBTref';
 $form_id = $title;
 
 // Plugin support.
-$fname = $GLOBALS['OE_SITE_DIR'] . "/LBF/" . convert_safe_file_dir_name($form_id) . ".plugin.php";
+$fname = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/LBF/" . convert_safe_file_dir_name($form_id) . ".plugin.php";
 if (file_exists($fname)) {
     include_once($fname);
 }
@@ -40,14 +52,35 @@ $mode    = empty($_POST['mode' ]) ? '' : $_POST['mode' ];
 // $inmode    = $_GET['inmode'];
 $body_onload_code = "";
 
+// Transaction read/write surface; align the permission check with the
+// `patients/trans` ACO. Writes additionally require `write` (or `addonly`
+// when inserting a new form).
+$aclReturn = $mode ? ['write', 'addonly'] : '';
+if (!AclMain::aclCheckCore('patients', 'trans', '', $aclReturn)) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/trans: Transactions", xl("Transactions"));
+}
+// Bind the request `transid` to the open chart. `$pid` is the session-scoped
+// chart id (switching the chart goes through the normal demographics path).
+$sessionPidInt = is_numeric($pid) ? (int) $pid : 0;
+if ($transid > 0) {
+    $owner = QueryUtils::querySingleRow("SELECT pid FROM transactions WHERE id = ?", [$transid]);
+    $ownerPid = is_array($owner) && isset($owner['pid']) && is_numeric($owner['pid'])
+        ? (int) $owner['pid']
+        : 0;
+    // transactions.pid is nullable; a NULL-owned row with no open chart
+    // would otherwise normalize to 0 === 0 and pass the match. Require
+    // both sides to be positive before comparing.
+    if ($sessionPidInt <= 0 || $ownerPid <= 0 || $ownerPid !== $sessionPidInt) {
+        AccessDeniedHelper::deny('add_transaction: transid does not belong to the open chart');
+    }
+}
+
 // Load array of properties for this layout and its groups.
 $grparr = [];
 getLayoutProperties($form_id, $grparr);
 
 if ($mode) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $sets = "title = ?, user = ?, groupname = ?, authorized = ?, date = NOW()";
     $sqlBindArray = [$form_id, $session->get('authUser'), $session->get('authProvider'), $userauthorized];
@@ -95,6 +128,16 @@ if ($mode) {
         $transid = $newid;
     }
 
+    // The referral's FHIR Task and its reply, when the fhir_referral_tasks global is on (#14710). What the
+    // form showed tells a Reply Date the user cleared from one this save deleted as a stale form's blank, or
+    // as a read-only field's, which isn't posted, and whose reply it was.
+    (new ReferralTaskService(new UserService()))->createForSavedTransaction(
+        $form_id,
+        $transid,
+        $session->get('authUserID'),
+        ReferralFormLoaded::fromRequest(CurrentRequest::get())
+    );
+
   // Set the AMC sent records flag
     if (!(empty($_POST['send_sum_flag']))) {
         // add the sent records flag
@@ -122,7 +165,7 @@ if ($mode) {
 
 $CPR = 4; // cells per row
 
-function end_cell(): void
+function transaction_end_cell(): void
 {
     global $item_count, $cell_count;
     if ($item_count > 0) {
@@ -131,10 +174,10 @@ function end_cell(): void
     }
 }
 
-function end_row(): void
+function transaction_end_row(): void
 {
     global $cell_count, $CPR;
-    end_cell();
+    transaction_end_cell();
     if ($cell_count > 0) {
         for (; $cell_count < $CPR; ++$cell_count) {
             echo "<td></td>";
@@ -145,11 +188,11 @@ function end_row(): void
     }
 }
 
-function end_group(): void
+function transaction_end_group(): void
 {
     global $last_group;
     if (strlen((string) $last_group) > 0) {
-        end_row();
+        transaction_end_row();
         echo " </table>\n";
         echo "</div>\n";
     }
@@ -165,7 +208,7 @@ $trow = $transid ? getTransById($transid) : [];
 
 <?php Header::setupHeader(['common','datetime-picker','select2']); ?>
 
-<?php include_once("{$GLOBALS['srcdir']}/options.js.php"); ?>
+<?php include_once($srcdir . "/options.js.php"); ?>
 
 <script>
 $(function () {
@@ -177,7 +220,7 @@ $(function () {
   }
 });
 
-var mypcc = <?php echo js_escape($GLOBALS['phone_country_code']); ?>;
+var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code'); ?>;
 
 $(function () {
   $("#send_sum_flag").click(function() {
@@ -197,7 +240,7 @@ $(function () {
 
   $(".select-dropdown").select2({
     theme: "bootstrap4",
-    <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
+    <?php require($srcdir . '/js/xl/select2.js.php'); ?>
   });
   if (typeof error !== 'undefined') {
     if (error) {
@@ -211,7 +254,7 @@ $(function () {
     <?php $datetimepicker_formatInput = true; ?>
     <?php $datetimepicker_minDate = false; ?>
     <?php $datetimepicker_maxDate = false; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   $('.datetimepicker').datetimepicker({
@@ -220,7 +263,7 @@ $(function () {
     <?php $datetimepicker_formatInput = true; ?>
     <?php $datetimepicker_minDate = false; ?>
     <?php $datetimepicker_maxDate = false; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   $('.datepicker-past').datetimepicker({
@@ -229,7 +272,7 @@ $(function () {
     <?php $datetimepicker_formatInput = true; ?>
     <?php $datetimepicker_minDate = false; ?>
     <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   $('.datetimepicker-past').datetimepicker({
@@ -238,7 +281,7 @@ $(function () {
     <?php $datetimepicker_formatInput = true; ?>
     <?php $datetimepicker_minDate = false; ?>
     <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   $('.datepicker-future').datetimepicker({
@@ -247,7 +290,7 @@ $(function () {
     <?php $datetimepicker_formatInput = true; ?>
     <?php $datetimepicker_minDate = '-1970/01/01'; ?>
     <?php $datetimepicker_maxDate = false; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   $('.datetimepicker-future').datetimepicker({
@@ -256,7 +299,7 @@ $(function () {
     <?php $datetimepicker_formatInput = true; ?>
     <?php $datetimepicker_minDate = '-1970/01/01'; ?>
     <?php $datetimepicker_maxDate = false; ?>
-    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
 });
@@ -300,7 +343,7 @@ function set_related(codetype, code, selector, codedesc) {
 function sel_related(e) {
     current_sel_name = e.name;
     dlgopen('../encounter/find_code_popup.php<?php
-    if ($GLOBALS['ippf_specific']) {
+    if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
         echo '?codetype=REF';
     } ?>', '_blank', 500, 400);
 }
@@ -310,8 +353,8 @@ function sel_related(e) {
 function deleteme() {
 // onclick='return deleteme()'
  const params = new URLSearchParams({
-  transaction: <?php echo js_escape($transid); ?>,
-  csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>
+  transaction: <?php echo js_escape((string) $transid); ?>,
+  csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
  });
  dlgopen('../deleter.php?' + params.toString(), '_blank', 500, 450);
  return false;
@@ -398,12 +441,14 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 </head>
 <body onload="<?php echo $body_onload_code; ?>" >
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
-        <form name='new_transaction' method='post' action='add_transaction.php?transid=<?php echo attr_url($transid); ?>' onsubmit='return validate(this)'>
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>" />
+        <form name='new_transaction' method='post' action='add_transaction.php?transid=<?php echo attr_url((string) $transid); ?>' onsubmit='return validate(this)'>
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <input type='hidden' name='mode' value='add' />
+            <input type='hidden' name='<?php echo attr(ReferralFormLoaded::REPLY_DATE_FIELD); ?>' value='<?php echo attr(is_array($trow) && is_string($trow['reply_date'] ?? null) ? $trow['reply_date'] : ''); ?>' />
+            <input type='hidden' name='<?php echo attr(ReferralFormLoaded::REFER_TO_FIELD); ?>' value='<?php echo attr(is_array($trow) && is_string($trow['refer_to'] ?? null) ? $trow['refer_to'] : ''); ?>' />
             <div class="row">
                 <div class="col-sm-12">
-                    <?php require_once("$include_root/patient_file/summary/dashboard_header.php"); ?>
+                    <?php require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/interface/patient_file/summary/dashboard_header.php"); ?>
                 </div>
                 <br />
                 <br />
@@ -417,30 +462,26 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         </a>
                     </div>
                 </div>
+                <?php
+                // Where a saved referral stands (#14710), and its Re-send button for someone who can write here (#15137).
+                $referralDisplay = new ReferralDisplay();
+                $referralId = is_numeric($transid) ? intval($transid) : 0;
+                $resendTask = AclMain::aclCheckCore('patients', 'trans', '', 'write') ? $referralDisplay->resendableTask($form_id, $referralId) : null;
+                echo $referralDisplay->forTransactionPage($form_id, $referralId, $resendTask !== null);
+                // How its recipient was told, failed Direct deliveries, and Direct replies to confirm.
+                $confirmTask = AclMain::aclCheckCore('patients', 'trans', '', 'write') ? $referralDisplay->confirmableTask($form_id, $referralId) : null;
+                echo $referralDisplay->communicationForTransactionPage($form_id, $referralId, $confirmTask !== null);
+                ?>
                 <div class="col-sm-12 mt-3">
                     <fieldset>
                         <legend><?php echo xlt('Select Transaction Type'); ?></legend>
                         <div class="forms col-sm-7">
                             <label class="control-label" for="title"><?php echo xlt('Transaction Type'); ?>:</label>
-                            <?php
-                            $ttres = sqlStatement("SELECT grp_form_id, grp_title " .
-                              "FROM layout_group_properties WHERE " .
-                              "grp_form_id LIKE 'LBT%' AND grp_group_id = '' ORDER BY grp_seq, grp_title");
-                            echo "<select name='title' id='title' class='form-control' onchange='titleChanged()'>\n";
-                            while ($ttrow = sqlFetchArray($ttres)) {
-                                $thisid = $ttrow['grp_form_id'];
-                                echo "<option value='" . attr($thisid) . "'";
-                                if ($thisid == $form_id) {
-                                    echo ' selected';
-                                }
-                                echo ">" . text($ttrow['grp_title']) . "</option>\n";
-                            }
-                            echo "</select>\n";
-                            ?>
+                            <?php echo (new TransactionDisplay())->typeSelect(TransactionDisplay::types(), $form_id); ?>
                         </div>
                         <div class="forms col-sm-5">
                             <?php
-                            if ($GLOBALS['enable_amc_prompting'] && 'LBTref' == $form_id) { ?>
+                            if (OEGlobalsBag::getInstance()->getBoolean('enable_amc_prompting') && 'LBTref' == $form_id) { ?>
                                 <div class='oe-pull-away' style='margin-right:25px;border-style:solid;border-width:1px;'>
                                     <div style='margin:5px 5px 5px 5px;'>
 
@@ -543,18 +584,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             if (!$currvalue && !$transid && $form_id == 'LBTref') {
                                 if ($field_id == 'refer_date') {
                                     $currvalue = date('Y-m-d');
-                                } elseif ($field_id == 'body' && $transid > 0) {
-                                     $tmp = sqlQuery("SELECT reason FROM form_encounter WHERE " .
-                                      "pid = ? ORDER BY date DESC LIMIT 1", [$pid]);
-                                    if (!empty($tmp)) {
-                                        $currvalue = $tmp['reason'];
-                                    }
                                 }
                             }
 
                             // Handle a data category (group) change.
                             if (strcmp((string) $this_group, (string) $last_group) != 0) {
-                                end_group();
+                                transaction_end_group();
                                 $group_seq  = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
                                 $last_group = $this_group;
@@ -570,7 +605,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                             // Handle starting of a new row.
                             if (($titlecols > 0 && $cell_count >= $CPR) || $cell_count == 0) {
-                                end_row();
+                                transaction_end_row();
                                 echo " <tr>";
                             }
 
@@ -580,7 +615,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                             // Handle starting of a new label cell.
                             if ($titlecols > 0) {
-                                end_cell();
+                                transaction_end_cell();
                                 echo "<td width='70' valign='top' colspan='" . attr($titlecols) . "'";
                                 echo ($frow['uor'] == 2) ? " class='required'" : " class='bold'";
                                 if ($cell_count == 2) {
@@ -608,7 +643,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                             // Handle starting of a new data cell.
                             if ($datacols > 0) {
-                                end_cell();
+                                transaction_end_cell();
                                 echo "<td valign='top' colspan='" . attr($datacols) . "' class='text'";
                                 // This ID is used by action conditions.
                                 echo " id='value_id_" . attr($field_id) . "'";
@@ -625,15 +660,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             echo "</div>";
                         }
 
-                        end_group();
+                        transaction_end_group();
                         ?>
                     </div><!-- end of tabContainer div -->
                 </div><!-- end of DEM div -->
             </div><!-- end of referdiv -->
         </form>
+        <?php if ($resendTask !== null) {
+            echo $referralDisplay->resendForm($referralId, $resendTask, CsrfUtils::collectCsrfToken(session: $session));
+        }
+        if ($confirmTask !== null) {
+            echo $referralDisplay->replyConfirmForm($referralId, $confirmTask, CsrfUtils::collectCsrfToken(session: $session));
+        } ?>
 
         <!-- include support for the list-add selectbox feature -->
-        <?php require $GLOBALS['fileroot'] . "/library/options_listadd.inc.php"; ?>
+        <?php require OEGlobalsBag::getInstance()->getProjectDir() . "/library/options_listadd.inc.php"; ?>
     </div> <!--end of container div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
 </body>

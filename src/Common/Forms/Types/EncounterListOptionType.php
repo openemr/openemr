@@ -4,7 +4,7 @@
  * Provider List Type represents a user selector widget for displaying local users that can be used in the LBF forms or independently in the system.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
@@ -13,7 +13,6 @@
 
 namespace OpenEMR\Common\Forms\Types;
 
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Services\EncounterService;
 
@@ -25,14 +24,9 @@ class EncounterListOptionType implements IOptionFormType
     {
     }
 
-    /**
-     * @return EncounterService
-     */
     public function getEncounterService(): EncounterService
     {
-        if (!isset($this->encounterService)) {
-            $this->encounterService = new EncounterService();
-        }
+        $this->encounterService ??= new EncounterService();
         return $this->encounterService;
     }
 
@@ -52,13 +46,14 @@ class EncounterListOptionType implements IOptionFormType
     }
     public function buildDisplayView($frow, $currvalue): string
     {
-        return $this->buildPlaintextView($frow, $currvalue);
+        return $this->buildPlaintextView($frow, $currvalue) ?? '';
     }
 
     public function buildFormView($frow, $currvalue): string
     {
         $field_id = $frow['field_id'];
         $edit_options = $frow['edit_options'] ?? null;
+        $edit_options = is_string($edit_options) ? $edit_options : null;
         $title = $frow['title'] ?? null;
 
         // 'smallform' can be 'true' if we want a smaller form field, otherwise

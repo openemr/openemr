@@ -4,7 +4,7 @@
  * Dashboard Context Manager Module Bootstrap Class
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -12,7 +12,8 @@
 
 namespace OpenEMR\Modules\DashboardContext;
 
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\RenderEvent;
 use OpenEMR\Events\PatientDemographics\RenderEvent as pRenderEvent;
 use OpenEMR\Events\UserInterface\PageHeadingRenderEvent;
@@ -20,18 +21,13 @@ use OpenEMR\Menu\MenuEvent;
 use OpenEMR\Modules\DashboardContext\Controller\ContextWidgetController;
 use stdClass;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use OpenEMR\Core\OEGlobalsBag;
 
 class Bootstrap
 {
     const MODULE_INSTALLATION_PATH = "/interface/modules/custom_modules/oe-module-dashboard-context";
     const MODULE_NAME = "oe-module-dashboard-context";
 
-    private readonly string $moduleDirectoryName;
-
     private $logger;
-
-    private readonly string $modulePath;
 
     public string $installPath;
 
@@ -41,10 +37,8 @@ class Bootstrap
          */
         private readonly EventDispatcherInterface $eventDispatcher
     ) {
-        $this->installPath = OEGlobalsBag::getInstance()->get('web_root') . self::MODULE_INSTALLATION_PATH;
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
-        $this->modulePath = dirname(__DIR__);
-        $this->logger = new SystemLogger();
+        $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . self::MODULE_INSTALLATION_PATH;
+        $this->logger = ServiceContainer::getLogger();
     }
 
     /**
@@ -87,7 +81,6 @@ class Bootstrap
     /**
      * Render the context manager widget on the patient dashboard
      * Reserved for future as option of where to locate the widget
-     * @param RenderEvent $event
      * @return void
      */
     public function renderDashboardWidget(RenderEvent $event): void
@@ -115,7 +108,6 @@ class Bootstrap
      * This adds a compact dropdown to the title nav area on the demographics page
      * (between the page title and the action buttons)
      *
-     * @param PageHeadingRenderEvent $event
      * @return PageHeadingRenderEvent
      */
     public function renderPageHeadingWidget(PageHeadingRenderEvent $event): PageHeadingRenderEvent
@@ -153,7 +145,6 @@ class Bootstrap
     }
 
     /**
-     * @param MenuEvent $event
      * @return MenuEvent
      */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent

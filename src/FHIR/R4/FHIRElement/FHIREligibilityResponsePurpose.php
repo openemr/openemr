@@ -73,7 +73,7 @@ class FHIREligibilityResponsePurpose extends FHIRElement implements \JsonSeriali
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -138,15 +138,13 @@ class FHIREligibilityResponsePurpose extends FHIRElement implements \JsonSeriali
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EligibilityResponsePurpose xmlns="http://hl7.org/fhir"></EligibilityResponsePurpose>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EligibilityResponsePurpose xmlns="http://hl7.org/fhir"></EligibilityResponsePurpose>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

@@ -21,6 +21,9 @@
  * MA 02110-1301, USA.
  *
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //
@@ -63,8 +66,15 @@ function edih_278_transaction_html($obj278, $bht03)
     $rcv_html = "";
     $sbr_nm1_html = "";
     $dep_nm1_html = "";
+    $sbr_eb_html = "";
+    $dep_eb_html = "";
     $evt_html = "";
     $svc_html = "";
+    $loopid = '';
+    $elem03 = '';
+    $elem05 = '';
+    $ar01 = [];
+    $dtp03 = '';
     //
     $trns_ct = count($trans);
     for ($i = 0; $i < $trns_ct; $i++) {
@@ -770,7 +780,7 @@ function edih_278_transaction_html($obj278, $bht03)
                 //
                 $svc_html .= ($elem01) ? "<tr class='" . attr($cls) . "'><td><em>Professional Svc</em></td><td colspan=3>" . text($elem01 . " " . $elem02) . "</td></tr>" . PHP_EOL : "";
                 $svc_html .= ($elem03 || $elem04 || $elem11) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem03 . " " . $elem04 . " " . $elem11) . "</td></tr>" . PHP_EOL : "";
-                $svc_html .= ($elem20) ? "<tr class='$cls'><td>&gt;</td><td colspan=3>$elem20</td></tr>" . PHP_EOL : "";
+                $svc_html .= ($elem20) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . (is_string($elem20) ? text($elem20) : '') . "</td></tr>" . PHP_EOL : "";
                 //
                 continue;
             }
@@ -845,7 +855,7 @@ function edih_278_transaction_html($obj278, $bht03)
  *
  * @return string  either an error message or an html table
  */
-function edih_278_html($filename, $bht03 = '')
+function edih_278_html($filename, $bht03 = ''): string
 {
     // create a display for an individual 277 response
     $html_str = '';
@@ -856,7 +866,7 @@ function edih_278_html($filename, $bht03 = '')
         return $html_str;
     } else {
         $obj278 = csv_check_x12_obj($filename, 'f278');
-        if ($obj278 && 'edih_x12_file' == $obj278::class) {
+        if ($obj278 !== false) {
             if ($bht03) {
                 // particular transaction
                 $html_str .= edih_278_transaction_html($obj278, $bht03);

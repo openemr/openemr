@@ -8,7 +8,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -30,7 +30,7 @@ class ValidationUtilsIsolatedTest extends TestCase
      * - 'input': Various input formats for the same number
      * - 'e164': Expected E.164 format
      * - 'national': Expected national digits (10 digits for NANP)
-     * - 'formatted': Expected formatLocal() output
+     * - 'formatted': Array with 'local' (formatLocal) and 'global' (formatGlobal) expected output
      * - 'hl7': Expected HL7 format (for NANP numbers)
      * - 'parts': Expected toParts() output (for NANP numbers)
      * - 'region': Default region for parsing (defaults to 'US')
@@ -40,7 +40,10 @@ class ValidationUtilsIsolatedTest extends TestCase
             'input' => ['2125551234', '212-555-1234', '(212) 555-1234', '212.555.1234', '212 555 1234', '+1 212 555 1234', '+12125551234', '1-212-555-1234'],
             'e164' => '+12125551234',
             'national' => '2125551234',
-            'formatted' => '212-555-1234',
+            'formatted' => [
+                'local' => '(212) 555-1234',
+                'global' => '+1 212-555-1234'
+            ],
             'hl7' => '212^5551234',
             'parts' => ['area_code' => '212', 'prefix' => '555', 'number' => '1234'],
         ],
@@ -48,7 +51,10 @@ class ValidationUtilsIsolatedTest extends TestCase
             'input' => ['3105551234', '310-555-1234', '(310) 555-1234', '310.555.1234', '310   555   1234', '+1 (310) 555-1234'],
             'e164' => '+13105551234',
             'national' => '3105551234',
-            'formatted' => '310-555-1234',
+            'formatted' => [
+                'local' => '(310) 555-1234',
+                'global' => '+1 310-555-1234'
+            ],
             'hl7' => '310^5551234',
             'parts' => ['area_code' => '310', 'prefix' => '555', 'number' => '1234'],
         ],
@@ -57,7 +63,10 @@ class ValidationUtilsIsolatedTest extends TestCase
             'input' => ['2128675309', '212-867-5309', '(212) 867-5309', '+1-212-867-5309'],
             'e164' => '+12128675309',
             'national' => '2128675309',
-            'formatted' => '212-867-5309',
+            'formatted' => [
+                'local' => '(212) 867-5309',
+                'global' => '+1 212-867-5309'
+            ],
             'hl7' => '212^8675309',
             'parts' => ['area_code' => '212', 'prefix' => '867', 'number' => '5309'],
         ],
@@ -66,32 +75,47 @@ class ValidationUtilsIsolatedTest extends TestCase
             'input' => ['5551234567', '555-123-4567', '(555) 123-4567'],
             'e164' => '+15551234567',
             'national' => '5551234567',
-            'formatted' => '555-123-4567',
+            'formatted' => [
+                'local' => '(555) 123-4567',
+                'global' => '+1 555-123-4567'
+            ],
             'valid' => false,
             'possible' => true,
         ],
         'uk_london' => [
             'input' => ['+44 20 7946 0958', '+442079460958'],
             'e164' => '+442079460958',
-            'formatted' => '020 7946 0958',
+            'formatted' => [
+                'local' => '020 7946 0958',
+                'global' => '+44 20 7946 0958'
+            ],
             'region' => 'GB',
         ],
         'de_berlin' => [
             'input' => ['+49 30 12345678', '+493012345678'],
             'e164' => '+493012345678',
-            'formatted' => '030 12345678',
+            'formatted' => [
+                'local' => '030 12345678',
+                'global' => '+49 30 12345678'
+            ],
             'region' => 'DE',
         ],
         'au_sydney' => [
             'input' => ['+61 2 1234 5678', '+61212345678'],
             'e164' => '+61212345678',
-            'formatted' => '(02) 1234 5678',
+            'formatted' => [
+                'local' => '(02) 1234 5678',
+                'global' => '+61 2 1234 5678'
+            ],
             'region' => 'AU',
         ],
         'fr_paris' => [
             'input' => ['+33 1 23 45 67 89', '+33123456789'],
             'e164' => '+33123456789',
-            'formatted' => '01 23 45 67 89',
+            'formatted' => [
+                'local' => '01 23 45 67 89',
+                'global' => '+33 1 23 45 67 89'
+            ],
             'region' => 'FR',
         ],
     ];
@@ -315,6 +339,120 @@ class ValidationUtilsIsolatedTest extends TestCase
         $this->assertSame(10.0, ValidationUtils::validateFloat(10.0, min: 1.0, max: 10.0));
         $this->assertFalse(ValidationUtils::validateFloat(0.5, min: 1.0, max: 10.0));
         $this->assertFalse(ValidationUtils::validateFloat(10.5, min: 1.0, max: 10.0));
+    }
+
+    #[DataProvider('positiveAmountProvider')]
+    public function testParsePositiveAmountAcceptsPositiveValues(mixed $input, float $expected): void
+    {
+        $this->assertSame($expected, ValidationUtils::parsePositiveAmount($input));
+    }
+
+    /**
+     * @return array<string, array{mixed, float}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function positiveAmountProvider(): array
+    {
+        return [
+            'float' => [42.5, 42.5],
+            'numeric string' => ['42.5', 42.5],
+            'integer' => [42, 42.0],
+            'integer string' => ['42', 42.0],
+            'scientific notation' => ['1e3', 1000.0],
+            'smallest positive cent' => ['0.01', 0.01],
+            'leading whitespace' => [' 42.5', 42.5],
+        ];
+    }
+
+    #[DataProvider('nonPositiveAmountProvider')]
+    public function testParsePositiveAmountRejectsEverythingElse(mixed $input): void
+    {
+        $this->assertNull(ValidationUtils::parsePositiveAmount($input));
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nonPositiveAmountProvider(): array
+    {
+        return [
+            // Zero is not a payment, and the inclusive min_range of
+            // validateFloat() cannot exclude it -- this is the whole reason
+            // parsePositiveAmount() exists.
+            'zero float' => [0.0],
+            'zero string' => ['0'],
+            'zero with decimals' => ['0.00'],
+            'negative float' => [-10.5],
+            'negative string' => ['-0.01'],
+            // Tampered or mistyped request input.
+            'non-numeric' => ['not a number'],
+            'empty string' => [''],
+            'null' => [null],
+            'array' => [[]],
+            'trailing garbage' => ['42.5abc'],
+            'currency symbol' => ['$42.50'],
+            'thousands separator' => ['1,000'],
+            'hex' => ['0x1A'],
+        ];
+    }
+
+    #[DataProvider('positiveIntProvider')]
+    public function testParsePositiveIntAcceptsPositiveIntegers(mixed $input, int $expected): void
+    {
+        $this->assertSame($expected, ValidationUtils::parsePositiveInt($input));
+    }
+
+    /**
+     * @return array<string, array{mixed, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function positiveIntProvider(): array
+    {
+        return [
+            'one' => [1, 1],
+            'integer' => [42, 42],
+            'digit string' => ['42', 42],
+            'largest int' => [PHP_INT_MAX, PHP_INT_MAX],
+            'largest int string' => [(string) PHP_INT_MAX, PHP_INT_MAX],
+        ];
+    }
+
+    #[DataProvider('nonPositiveIntProvider')]
+    public function testParsePositiveIntRejectsEverythingElse(mixed $input): void
+    {
+        $this->assertNull(ValidationUtils::parsePositiveInt($input));
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nonPositiveIntProvider(): array
+    {
+        return [
+            'zero' => [0],
+            'zero string' => ['0'],
+            'negative' => [-1],
+            'negative string' => ['-1'],
+            'plus sign' => ['+1'],
+            'leading zero' => ['007'],
+            'leading whitespace' => [' 42'],
+            'trailing whitespace' => ['42 '],
+            'decimal string' => ['4.2'],
+            'float' => [4.0],
+            'scientific notation' => ['1e3'],
+            'hex' => ['0x1A'],
+            'past PHP_INT_MAX' => ['9223372036854775808'],
+            'empty string' => [''],
+            'null' => [null],
+            'bool' => [true],
+            'array' => [[]],
+        ];
     }
 
     public function testNpiValidationWithValidNpis(): void
@@ -565,7 +703,28 @@ class ValidationUtilsIsolatedTest extends TestCase
             if (!isset($data['formatted'])) {
                 continue;
             }
-            yield $name => [$data['input'][0], $data['region'] ?? 'US', $data['formatted']];
+            if (!isset($data['formatted']['local'])) {
+                continue;
+            }
+            yield $name => [$data['input'][0], $data['region'] ?? 'US', $data['formatted']['local']];
+        }
+    }
+
+    /**
+     * Provides phone numbers with expected formatGlobal() output.
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function formatGlobalProvider(): iterable
+    {
+        foreach (self::PHONE_NUMBERS as $name => $data) {
+            if (!isset($data['formatted'])) {
+                continue;
+            }
+            if (!isset($data['formatted']['global'])) {
+                continue;
+            }
+            yield $name => [$data['input'][0], $data['region'] ?? 'US', $data['formatted']['global']];
         }
     }
 
@@ -654,6 +813,13 @@ class ValidationUtilsIsolatedTest extends TestCase
     {
         $phone = PhoneNumber::parse($input, $region);
         $this->assertSame($expectedFormatted, $phone->formatLocal());
+    }
+
+    #[DataProvider('formatGlobalProvider')]
+    public function testPhoneNumberFormatGlobal(string $input, string $region, string $expectedFormatted): void
+    {
+        $phone = PhoneNumber::parse($input, $region);
+        $this->assertSame($expectedFormatted, $phone->formatGlobal());
     }
 
     #[DataProvider('hl7Provider')]

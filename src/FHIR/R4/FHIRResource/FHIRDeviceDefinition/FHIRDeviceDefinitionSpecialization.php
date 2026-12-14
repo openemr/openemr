@@ -73,13 +73,13 @@ class FHIRDeviceDefinitionSpecialization extends FHIRBackboneElement implements 
      * The standard that is used to operate and communicate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $systemType = null;
+    public $systemType;
 
     /**
      * The version of the standard that is used to operate and communicate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRDeviceDefinitionSpecialization extends FHIRBackboneElement implements 
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceDefinitionSpecialization xmlns="http://hl7.org/fhir"></DeviceDefinitionSpecialization>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceDefinitionSpecialization xmlns="http://hl7.org/fhir"></DeviceDefinitionSpecialization>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->systemType)) {
             $this->systemType->xmlSerialize(true, $sxe->addChild('systemType'));

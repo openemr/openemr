@@ -16,13 +16,15 @@
  *
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  */
-
 
 /**
  * Class ThumbnailGenerator
  */
+
+use OpenEMR\Core\OEGlobalsBag;
+
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
@@ -34,7 +36,7 @@ class ThumbnailGenerator
      */
     public function __construct()
     {
-        $thumb_size = ($GLOBALS['thumb_doc_max_size'] > 0) ? $GLOBALS['thumb_doc_max_size'] : null;
+        $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
         $this->thumb_obj = new Thumbnail($thumb_size);
     }
 
@@ -50,7 +52,7 @@ class ThumbnailGenerator
         return $types_support;
     }
 
-    static function count_not_generated()
+    public static function count_not_generated()
     {
         $sql = "SELECT COUNT(*) AS c FROM documents
         WHERE mimetype IN (" . implode(',', self::get_types_support()) . ") AND thumb_url IS NULL";
@@ -65,7 +67,7 @@ class ThumbnailGenerator
      * Generating all files with match format that still isn't generated
      * @return array $result (count failed/success)
      */
-    public function generate_all()
+    public function generate_all(): array
     {
 
         $feedback = ['sum_success' => 0, 'sum_failed' => 0, 'success' => [], 'failed' => []];
@@ -134,7 +136,7 @@ class ThumbnailGenerator
         $from_pathname_array = array_reverse($from_pathname_array);
         $from_pathname = implode("/", $from_pathname_array);
 
-        $temp_url = $GLOBALS['OE_SITE_DIR'] . '/documents/' . $from_pathname . '/' . $from_filename;
+        $temp_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
 
         if (file_exists($temp_url)) {
             $url = $temp_url;
@@ -164,9 +166,7 @@ class ThumbnailGenerator
      */
     private function generate_couch_file($doc_id, $file_name)
     {
-        if (is_null($this->couch_obj)) {
-            $this->couch_obj = new CouchDB();
-        }
+        $this->couch_obj ??= new CouchDB();
 
         $resp = $this->couch_obj->retrieve_doc($doc_id);
 
@@ -199,7 +199,7 @@ class ThumbnailGenerator
      * Return file name for thumbnail (adding 'th_')
      * @param $file_name
      */
-    private function get_thumb_name($file_name)
+    private function get_thumb_name($file_name): string
     {
         return 'th_' . $file_name;
     }

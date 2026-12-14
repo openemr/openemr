@@ -4,7 +4,7 @@
  * FhirDiagnosticReportLaboratoryService.php
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Services\FHIR\DiagnosticReport;
 
+use BadMethodCallException;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDiagnosticReport;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
@@ -25,6 +26,7 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirOrganizationService;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
+use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use OpenEMR\Services\FHIR\IResourceUSCIGProfileService;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
@@ -39,9 +41,8 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
-use BadMethodCallException;
 
-class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements IResourceUSCIGProfileService
+class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements IResourceUSCIGProfileService, IPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
@@ -141,8 +142,10 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
         if (!empty($dataRecordReport['results'])) {
             foreach ($dataRecordReport['results'] as $result) {
                 $obsReference = UtilsService::createRelativeReference("Observation", $result['uuid']);
-                if (!empty($result['text'])) {
-                    $obsReference->setDisplay(xlt($result['text']));
+                $resultText = is_string($result['text'] ?? null) ? $result['text'] : '';
+                if ($resultText !== '') {
+                    // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
+                    $obsReference->setDisplay(xl($resultText));
                 }
                 $report->addResult($obsReference);
             }
@@ -218,7 +221,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
                     $values = [new TokenSearchValue(true)];
                     $modifier = SearchModifier::MISSING;
                     break;
-                } else if ($value->getSystem() == FhirCodeSystemConstants::LOINC) {
+                } elseif ($value->getSystem() == FhirCodeSystemConstants::LOINC) {
                     // remove the system as procedure service only cares about the code itself
                     $values[] = new TokenSearchValue($value->getCode());
                 } else {
@@ -246,13 +249,22 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
         if (!($dataRecord instanceof FHIRDiagnosticReport)) {
             throw new BadMethodCallException("Data record should be correct instance class");
         }
-        $fhirProvenanceService = new FhirProvenanceService();
-        $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
-        if ($encode) {
-            return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
+        $fhirProvenance = $this->getFhirProvenanceService()->createProvenanceForDomainResource($dataRecord);
+        if ($fhirProvenance === null) {
+            // Provenance can legitimately be unavailable (e.g. no resolvable organization/author
+            // reference); FhirServiceBase::getAll() treats a falsy return as "no provenance
+            // available" and continues (see issue #13054).
+            return false;
         }
+        return $encode ? json_encode($fhirProvenance) : $fhirProvenance;
+    }
+
+    /**
+     * Seam so unit tests can substitute the provenance factory.
+     */
+    protected function getFhirProvenanceService(): FhirProvenanceService
+    {
+        return new FhirProvenanceService();
     }
 
     protected function populateMeta(FHIRDiagnosticReport $report, array $dataRecordReport): void
@@ -260,9 +272,9 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId('1');
         if (!empty($dataRecordReport['date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecordReport['date']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecordReport['date'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         // Set profile (required, mustSupport)
         $this->addProfilesToMeta($fhirMeta, $dataRecordReport);
@@ -272,7 +284,6 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @param FHIRMeta $meta
      * @param array $dataRecord
-     * @return void
      */
     protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
     {

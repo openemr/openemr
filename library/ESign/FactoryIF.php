@@ -8,7 +8,7 @@
  * @see \Esign\Api::createESign( FactoryIF $factory )
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Medical Information Integration, LLC
@@ -20,23 +20,11 @@ namespace ESign;
 
 interface FactoryIF
 {
-    /**
-     * Returns an instance of ConfigurationIF
-     */
-    public function createConfiguration();
+    public function createConfiguration(): ConfigurationIF;
 
-    /**
-     * Returns an instance of SignableIF
-     */
-    public function createSignable();
+    public function createSignable(): SignableIF;
 
-    /**
-     * Returns an instance of ButtonIF
-     */
-    public function createButton();
+    public function createButton(): ButtonIF;
 
-    /**
-     * Returns an instance of LogIF
-     */
-    public function createLog();
+    public function createLog(): LogIF;
 }

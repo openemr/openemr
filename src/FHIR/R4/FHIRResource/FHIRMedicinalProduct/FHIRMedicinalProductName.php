@@ -73,7 +73,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      * The full product name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $productName = null;
+    public $productName;
 
     /**
      * Coding words or phrases of the name.
@@ -226,15 +226,13 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductName xmlns="http://hl7.org/fhir"></MedicinalProductName>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductName xmlns="http://hl7.org/fhir"></MedicinalProductName>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->productName)) {
             $this->productName->xmlSerialize(true, $sxe->addChild('productName'));

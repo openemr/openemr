@@ -3,7 +3,7 @@
 /**
  * Reference Search Value contains a reference id and
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -46,9 +46,8 @@ class ReferenceSearchValue implements \Stringable
      * Parses a relative URL to create the reference search value.  For example for a relative url such as Patient/23
      * return a reference search value with Patient as the resource and 23 as the id.
      * @param $relativeUri string the URI to parse
-     * @return ReferenceSearchValue
      */
-    public static function createFromRelativeUri($relativeUri, $isUuid = false)
+    public static function createFromRelativeUri($relativeUri, $isUuid = false): ReferenceSearchValue
     {
         $id = $relativeUri;
         $resource = null;

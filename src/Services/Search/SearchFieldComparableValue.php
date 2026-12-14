@@ -6,7 +6,7 @@
  *
  * @see \OpenEMR\Services\Search\SearchComparator for the types of comparators supported.
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -27,9 +27,6 @@ class SearchFieldComparableValue implements \Stringable
         }
     }
 
-    /**
-     * @return string
-     */
     public function getComparator(): string
     {
         return $this->comparator;
@@ -45,11 +42,12 @@ class SearchFieldComparableValue implements \Stringable
 
     public function __toString(): string
     {
-        $value = $this->getValue() || "";
+        $value = $this->getValue();
         if (is_object($value)) {
             $value = method_exists($value, '__toString') ? $value->__toString() : $value::class;
         }
-        return "(value=" . $value . ",comparator=" . $this->getComparator() ?? "" . ")";
+        $valueString = is_scalar($value) || $value === null ? (string) $value : get_debug_type($value);
+        return "(value=" . $valueString . ",comparator=" . $this->getComparator() . ")";
     }
 
     public function __clone()

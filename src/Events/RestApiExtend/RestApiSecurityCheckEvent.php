@@ -7,7 +7,7 @@
  * or enhancing it with additional checks.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2023 Discover and Change <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -45,9 +45,6 @@ class RestApiSecurityCheckEvent extends Event
      */
     private string $permission;
 
-    /**
-     * @param HttpRestRequest|null $restRequest
-     */
     public function __construct(private ?HttpRestRequest $restRequest = null)
     {
         $this->permission = "";
@@ -57,9 +54,6 @@ class RestApiSecurityCheckEvent extends Event
         $this->skipSecurityCheck = false;
     }
 
-    /**
-     * @param HttpRestRequest $restRequest
-     */
     public function setRestRequest(HttpRestRequest $restRequest): void
     {
         $this->restRequest = $restRequest;

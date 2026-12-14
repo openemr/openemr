@@ -4,17 +4,27 @@
  * interface/eRxStore.php Functions for interacting with Ensora eRx database.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Sam Likins <sam.likins@wsi-services.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013-2015 Sam Likins <sam.likins@wsi-services.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../library/api.inc.php");
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Rx\Ensora\ErxIssueStore;
+use OpenEMR\Rx\Ensora\ErxStoreInterface;
+use OpenEMR\Rx\Ensora\SentAllergy;
+use OpenEMR\Rx\Ensora\SentMedication;
 
-class eRxStore
+class eRxStore implements ErxStoreInterface
 {
+    public function __construct(private readonly ErxIssueStore $issues = new ErxIssueStore())
+    {
+    }
+
     /**
      * Strip away any non numerical characters
      * @param  string $value Value to sanitize
@@ -34,13 +44,13 @@ class eRxStore
      * Return the primary business entity
      * @return array Primary business entity
      */
-    public function getFacilityPrimary()
+    public function getFacilityPrimary(): array
     {
-        $return = sqlQuery('SELECT `name`, `federal_ein`, `street`, `city`, `state`, `postal_code`, `country_code`, `phone`, `fax`
+        $return = QueryUtils::querySingleRow('SELECT `name`, `federal_ein`, `street`, `city`, `state`, `postal_code`, `country_code`, `phone`, `fax`
 			FROM `facility`
 			WHERE `primary_business_entity` = \'1\';');
 
-        return $return;
+        return is_array($return) ? $return : [];
     }
 
     /**
@@ -56,51 +66,68 @@ class eRxStore
 
     /**
      * Return user information using user Id
-     * @param  integer $id Id of user to return
+     * @param int $id Id of user to return
      * @return array       Specified user information: index [id, username, lname, fname, mname, title, license, federaldrugid, upin, state_license_number, npi, newcrop_user_role]
      */
-    public function getUserById($id)
+    public function getUserById($id): array
     {
-        return sqlQuery(
+        $return = QueryUtils::querySingleRow(
             'SELECT id, username, lname, fname, mname, title, federaldrugid, upin, state_license_number, npi, newcrop_user_role
 			FROM users
 			WHERE id = ?;',
             [$id]
         );
+
+        return is_array($return) ? $return : [];
     }
 
     /**
      * Return user facility business entity
-     * @param  integer $id Id of user to return
+     * @param int $id Id of user to return
      * @return array       User facility business entity
      */
-    public function getUserFacility($id)
+    public function getUserFacility($id): array
     {
-        return sqlQuery(
+        $return = QueryUtils::querySingleRow(
             'SELECT facility.id, facility.name, facility.street, facility.city, facility.state, facility.postal_code, facility.country_code, facility.phone, facility.fax
 			FROM users
 				LEFT JOIN facility ON facility.id = users.facility_id
 			WHERE users.id = ?;',
             [$id]
         );
+
+        return is_array($return) ? $return : [];
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    public function getListOptions(string $listId): array
+    {
+        return QueryUtils::fetchRecords(
+            'SELECT option_id, title FROM list_options WHERE list_id = ? AND activity = 1',
+            [$listId]
+        );
     }
 
     /**
      * Return patient information using patient Id
-     * @param  integer $patientId Id of patient
-     * @return array              Specified patient information: index [pid, fname, mname, lname, street, city, state, postal_code, country_code, phone_home, date_of_birth, sex]
+     * @param int $patientId Id of patient
+     * @return array              Specified patient information: index [pid, fname, mname, lname, street, city, state, postal_code, country_code, phone_home, phone_cell, date_of_birth, sex]
      */
-    public function getPatientByPatientId($patientId)
+    public function getPatientByPatientId($patientId): array
     {
-        return sqlQuery(
-            'SELECT pid, fname, mname, lname, street, city, state, postal_code, country_code, phone_home, DATE_FORMAT(DOB,\'%Y%m%d\') AS date_of_birth, sex
+        $return = QueryUtils::querySingleRow(
+            'SELECT pid, fname, mname, lname, street, city, state, postal_code, country_code, phone_home, phone_cell, DATE_FORMAT(DOB,\'%Y%m%d\') AS date_of_birth, sex
 			FROM patient_data
 			WHERE pid = ?;',
             [$patientId]
         );
+
+        return is_array($return) ? $return : [];
     }
 
-    public function getPatientVitalsByPatientId($patientId)
+    public function getPatientVitalsByPatientId($patientId): array
     {
         $result = sqlQuery(
             "SELECT FORM_VITALS.date, FORM_VITALS.id
@@ -123,9 +150,12 @@ class eRxStore
         ];
     }
 
-    public function getPatientHealthplansByPatientId($patientId)
+    /**
+     * @return list<array<mixed>>
+     */
+    public function getPatientHealthplansByPatientId(int $patientId): array
     {
-        return sqlStatement(
+        return QueryUtils::fetchRecords(
             'SELECT `ins`.`name`
 			FROM (
 				SELECT
@@ -143,33 +173,34 @@ class eRxStore
         );
     }
 
-    public function getPatientAllergiesByPatientId($patientId)
+    /**
+     * @return list<array<mixed>>
+     */
+    public function getPatientAllergiesByPatientId(int $patientId): array
     {
-        return sqlStatement(
-            'SELECT id, lists.title as title1, list_options.title as title2, comments
-			FROM lists
-				LEFT JOIN list_options ON lists.outcome = list_options.option_id
-					AND list_options.list_id = \'outcome\'
-			WHERE `type` = \'allergy\'
-				AND pid = ?
-				AND erx_source = \'0\'
-				AND erx_uploaded = \'0\'
-				AND (
-					enddate is NULL
-					OR enddate = \'0000-00-00\'
-				);',
-            [$patientId]
-        );
+        return $this->issues->getPatientAllergiesByPatientId($patientId);
     }
 
-    public function getPatientDiagnosisByPatientId($patientId)
+    /**
+     * @return list<array<mixed>>
+     */
+    public function getPatientDiagnosisByPatientId(int $patientId): array
     {
-        return sqlStatement(
-            'SELECT diagnosis, begdate, enddate, title, date
+        // Newest onset first: PatientDiagnosisList keeps the first row per code.
+        return QueryUtils::fetchRecords(
+            <<<'SQL'
+            SELECT
+                diagnosis,
+                begdate,
+                enddate,
+                title,
+                date
             FROM lists
-            WHERE `type` = \'medical_problem\'
+            WHERE
+                `type` = 'medical_problem'
                 AND pid = ?
-                ;',
+            ORDER BY begdate DESC, id DESC
+            SQL,
             [$patientId]
         );
     }
@@ -177,7 +208,7 @@ class eRxStore
     /**
      * Return TTL timestamp for provided patient Id and process
      * @param  string         $process   SOAP process to check
-     * @param  integer        $patientId Patient Id to check
+     * @param int $patientId Patient Id to check
      * @return string|boolean            TTL timestamp of last SOAP call for provided patient Id and process
      */
     public function getLastSOAP($process, $patientId)
@@ -202,7 +233,7 @@ class eRxStore
     /**
      * Set TTL timestamp for provided patient Id and process
      * @param  string  $process   SOAP process to update
-     * @param  integer $patientId Patient Id to update
+     * @param int $patientId Patient Id to update
      */
     public function setLastSOAP($process, $patientId)
     {
@@ -220,8 +251,8 @@ class eRxStore
 
     /**
      * Update external sourced prescripts active status for provided patient Id
-     * @param  integer $patientId Patient Id to update
-     * @param  integer $active    Active status to set for provided patient
+     * @param int $patientId Patient Id to update
+     * @param int $active Active status to set for provided patient
      */
     public function updatePrescriptionsActiveByPatientId($patientId, $active = 0)
     {
@@ -237,7 +268,7 @@ class eRxStore
         );
     }
 
-    public function updatePrescriptionsUploadActiveByPatientIdPrescriptionId($upload, $active, $patientId, $prescriptionId)
+    public function updatePrescriptionsUploadActiveByPatientIdPrescriptionId($upload, $active, $patientId, $prescriptionId): void
     {
         sqlQuery(
             'UPDATE prescriptions
@@ -255,36 +286,68 @@ class eRxStore
     }
 
     /**
-     * Return prescription specified
-     * @param  integer $prescriptionId Id of the prescription to return
-     * @return array                   Prescription information specified
+     * Return the prescription when it belongs to the patient
+     *
+     * @return array<mixed> no columns when it is not the patient's
      */
-    public function getPrescriptionById($prescriptionId)
+    public function getPrescriptionById(int $prescriptionId, int $patientId): array
     {
-        return sqlQuery(
-            'SELECT p.note, p.dosage, p.substitute, p.per_refill, p.form, p.route, p.size, p.interval, p.drug, p.quantity,
-			p.id AS prescid, l1.title AS title1, l2.title AS title2, l3.title AS title3, l4.title AS title4,
-			DATE_FORMAT(date_added,\'%Y%m%d\') AS date_added, CONCAT_WS(fname, \' \', mname, \' \', lname) AS docname
-			FROM prescriptions AS p
-			LEFT JOIN users AS u ON p.provider_id = u.id
-			LEFT JOIN list_options AS l1 ON l1.list_id = \'drug_form\'
-				AND l1.option_id = p.form
-			LEFT JOIN list_options AS l2 ON l2.list_id = \'drug_route\'
-				AND l2.option_id = p.route
-			LEFT JOIN list_options AS l3 ON l3.list_id = \'drug_interval\'
-				AND l3.option_id = p.interval
-			LEFT JOIN list_options AS l4 ON l4.list_id = \'drug_units\'
-				AND l4.option_id = p.unit
-			WHERE p.drug <> \'\'
-				AND p.id = ?;',
-            [$prescriptionId]
+        $return = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT
+                p.note,
+                p.dosage,
+                p.substitute,
+                p.per_refill,
+                p.form,
+                p.route,
+                p.size,
+                p.`interval`,
+                p.drug,
+                p.quantity,
+                p.id AS prescid,
+                l1.title AS title1,
+                l2.title AS title2,
+                l3.title AS title3,
+                l4.title AS title4,
+                DATE_FORMAT(p.date_added, '%Y%m%d') AS date_added,
+                CONCAT_WS(' ', u.fname, u.mname, u.lname) AS docname
+            FROM prescriptions AS p
+            LEFT JOIN users AS u ON p.provider_id = u.id
+            LEFT JOIN list_options AS l1
+                ON
+                    l1.list_id = 'drug_form'
+                    AND l1.option_id = p.form
+            LEFT JOIN list_options AS l2
+                ON
+                    l2.list_id = 'drug_route'
+                    AND l2.option_id = p.route
+            LEFT JOIN list_options AS l3
+                ON
+                    l3.list_id = 'drug_interval'
+                    AND l3.option_id = p.`interval`
+            LEFT JOIN list_options AS l4
+                ON
+                    l4.list_id = 'drug_units'
+                    AND l4.option_id = p.unit
+            WHERE
+                p.drug <> ''
+                AND p.id = ?
+                AND p.patient_id = ?
+            SQL,
+            [$prescriptionId, $patientId]
         );
+
+        return is_array($return) ? $return : [];
     }
 
 
-    public function selectMedicationsNotUploadedByPatientId($patientId, $uploadActive, $limit)
+    /**
+     * @return list<array<mixed>>
+     */
+    public function selectMedicationsNotUploadedByPatientId(int $patientId, int $uploadActive, int $limit): array
     {
-        return sqlStatement(
+        return QueryUtils::fetchRecords(
             'SELECT id, begdate, title
 			FROM lists
 			WHERE type = \'medication\'
@@ -306,9 +369,12 @@ class eRxStore
         );
     }
 
-    public function selectPrescriptionIdsNotUploadedByPatientId($patientId, $uploadActive, $limit)
+    /**
+     * @return list<array<mixed>>
+     */
+    public function selectPrescriptionIdsNotUploadedByPatientId(int $patientId, int $uploadActive, int $limit): array
     {
-        return sqlStatement(
+        return QueryUtils::fetchRecords(
             'SELECT id
 			FROM prescriptions
 			WHERE patient_id = ?
@@ -354,7 +420,7 @@ class eRxStore
     /**
      * Return highest option Id for provided list Id
      * @param  string $listId  Id of list to reference
-     * @return integer         Highest option Id for provided list Id
+     * @return int Highest option Id for provided list Id
      */
     public function selectOptionIdsByListId($listId)
     {
@@ -377,7 +443,7 @@ class eRxStore
     /**
      * Return user Id by user name
      * @param  string  $name Name of user to reference
-     * @return integer       Id of provided user name
+     * @return int Id of provided user name
      */
     public function selectUserIdByUserName($name)
     {
@@ -416,7 +482,7 @@ class eRxStore
     /**
      * Return Id of prescription selected by GUID and patient Id
      * @param  string   $prescriptionGuid GUID of prescription
-     * @param  integer  $patientId        Id of patient
+     * @param int $patientId Id of patient
      * @return resource                   Prescription Id of specified GUID for selected patient, this resource comes from a call to mysql_query()
      */
     public function selectPrescriptionIdByGuidPatientId($prescriptionGuid, $patientId)
@@ -437,14 +503,14 @@ class eRxStore
     /**
      * Insert new prescription as external sourced
      * @param  array   $prescriptionData Information for creating prescription: [PrescriptionDate, DrugName, DrugID, DrugInfo, DosageNumberDescription, Strength, Refills, PrescriptionNotes, SiteID, rxcui, PrescriptionGuid, ExternalPatientID]
-     * @param  integer $encounter        Id of encounter for prescription
-     * @param  integer $providerId       Id of provider for prescription
+     * @param int $encounter Id of encounter for prescription
+     * @param int $providerId Id of provider for prescription
      * @param  string  $authUserId       Id of user creating prescription
-     * @param  integer $formOptionId     Option Id for prescription form
-     * @param  integer $routeOptionId    Option Id for prescription route
-     * @param  integer $unitsOptionId    Option Id for prescription units
-     * @param  integer $intervalOptionId Option Id for prescription interval
-     * @return integer                   Id of newly created prescription
+     * @param int $formOptionId Option Id for prescription form
+     * @param int $routeOptionId Option Id for prescription route
+     * @param int $unitsOptionId Option Id for prescription units
+     * @param int $intervalOptionId Option Id for prescription interval
+     * @return int Id of newly created prescription
      */
     public function insertPrescriptions($prescriptionData, $encounter, $providerId, $authUserId, $formOptionId, $routeOptionId, $unitsOptionId, $intervalOptionId)
     {
@@ -506,12 +572,12 @@ class eRxStore
     /**
      * Update prescription information as external sourced
      * @param  array   $prescriptionData Information for creating prescription: [DrugName, DrugID, DrugInfo, DosageNumberDescription, Strength, Refills, PrescriptionNotes, SiteID, rxcui, PrescriptionGuid, ExternalPatientID]
-     * @param  integer $providerId       Id of provider for prescription
+     * @param int $providerId Id of provider for prescription
      * @param  string  $authUserId       Id of user creating prescription
-     * @param  integer $formOptionId     Option Id for prescription form
-     * @param  integer $routeOptionId    Option Id for prescription route
-     * @param  integer $unitsOptionId    Option Id for prescription units
-     * @param  integer $intervalOptionId Option Id for prescription interval
+     * @param int $formOptionId Option Id for prescription form
+     * @param int $routeOptionId Option Id for prescription route
+     * @param int $unitsOptionId Option Id for prescription units
+     * @param int $intervalOptionId Option Id for prescription interval
      */
     public function updatePrescriptions($prescriptionData, $providerId, $authUserId, $formOptionId, $routeOptionId, $unitsOptionId, $intervalOptionId)
     {
@@ -561,9 +627,9 @@ class eRxStore
 
     /**
      * Return eRx source of specified active allergy for selected patient
-     * @param  integer $patientId Id of patient to select
+     * @param int $patientId Id of patient to select
      * @param  string  $name      Name of active allergy to return
-     * @return integer            eRx source flag of specified allergy for selected patient: [0 = OpenEMR, 1 = External]
+     * @return int eRx source flag of specified allergy for selected patient: [0 = OpenEMR, 1 = External]
      */
     public function selectAllergyErxSourceByPatientIdName($patientId, $name)
     {
@@ -593,10 +659,10 @@ class eRxStore
     /**
      * Insert new allergy as external sourced
      * @param  string  $name       Allergy name to insert
-     * @param  integer $allergyId  External allergy Id
-     * @param  integer $patientId  Patient Id
-     * @param  integer $authUserId User Id
-     * @param  integer $outcome    Allergy option Id
+     * @param int $allergyId External allergy Id
+     * @param int $patientId Patient Id
+     * @param int $authUserId User Id
+     * @param int $outcome Allergy option Id
      */
     public function insertAllergy($name, $allergyId, $patientId, $authUserId, $outcome)
     {
@@ -625,9 +691,9 @@ class eRxStore
 
     /**
      * Update allergy outcome and external Id as external sourced using patient Id and allergy name
-     * @param  integer $outcome    Allergy outcome Id to set
-     * @param  integer $externalId External allergy Id to set
-     * @param  integer $patientId  Patient Id to select
+     * @param int $outcome Allergy outcome Id to set
+     * @param int $externalId External allergy Id to set
+     * @param int $patientId Patient Id to select
      * @param  string  $name       Allergy name to select
      */
     public function updateAllergyOutcomeExternalIdByPatientIdName($outcome, $externalId, $patientId, $name)
@@ -650,9 +716,9 @@ class eRxStore
 
     /**
      * Update external sourced allergy outcome using patient Id, external Id, and allergy name
-     * @param  integer $outcome    Allergy outcome Id to set
-     * @param  integer $patientId  Patient Id to select
-     * @param  integer $externalId External allergy Id to select
+     * @param int $outcome Allergy outcome Id to set
+     * @param int $patientId Patient Id to select
+     * @param int $externalId External allergy Id to select
      * @param  string  $name       Allergy name to select
      */
     public function updateAllergyOutcomeByPatientIdExternalIdName($outcome, $patientId, $externalId, $name)
@@ -673,25 +739,14 @@ class eRxStore
         );
     }
 
-    public function updateAllergyUploadedByPatientIdAllergyId($uploaded, $patientId, $allergyId)
+    public function markAllergyUploaded(int $patientId, SentAllergy $allergy): void
     {
-        sqlQuery(
-            'UPDATE lists
-			SET erx_uploaded = ?
-			WHERE type = \'allergy\'
-				AND pid = ?
-				AND id = ?;',
-            [
-                $uploaded,
-                $patientId,
-                $allergyId
-            ]
-        );
+        $this->issues->markAllergyUploaded($patientId, $allergy);
     }
 
     /**
      * Return all external sourced active allergies for patient using patient Id
-     * @param  integer  $patientId Patient Id to select
+     * @param int $patientId Patient Id to select
      * @return resource            Patients active allergies, this resource comes from a call to mysql_query()
      */
     public function selectActiveAllergiesByPatientId($patientId)
@@ -712,8 +767,8 @@ class eRxStore
 
     /**
      * Update allergy end date for specified patient Id and list Id
-     * @param  integer $patientId Id of patient to lookup
-     * @param  integer $listId    Id of allergy to update
+     * @param int $patientId Id of patient to lookup
+     * @param int $listId Id of allergy to update
      */
     public function updateAllergyEndDateByPatientIdListId($patientId, $listId)
     {
@@ -730,12 +785,17 @@ class eRxStore
         );
     }
 
+    public function markMedicationUploaded(SentMedication $medication): void
+    {
+        $this->issues->markMedicationUploaded($medication);
+    }
+
     /**
      * Update eRx uploaded status using list Id
-     * @param  integer $listId Id of list item
-     * @param  integer $erx    [optional - defaults to 0] Upload status to set: [0 = Pending NewCrop upload, 1 = Uploaded TO NewCrop]
+     * @param int $listId Id of list item
+     * @param int $erx [optional - defaults to 0] Upload status to set: [0 = Pending NewCrop upload, 1 = Uploaded TO NewCrop]
      */
-    public function updateErxUploadedByListId($listId, $erx = 0)
+    public function updateErxUploadedByListId($listId, $erx = 0): void
     {
         sqlQuery(
             'UPDATE lists
@@ -750,8 +810,8 @@ class eRxStore
 
     /**
      * Return patient import status using patient Id
-     * @param  integer $patientId Id of patient
-     * @return integer            Import status for specified patient: [1 = Prescription Press, 2 = Prescription Import, 3 = Allergy Press, 4 = Allergy Import]
+     * @param int $patientId Id of patient
+     * @return int Import status for specified patient: [1 = Prescription Press, 2 = Prescription Import, 3 = Allergy Press, 4 = Allergy Import]
      */
     public function getPatientImportStatusByPatientId($patientId)
     {
@@ -766,10 +826,10 @@ class eRxStore
 
     /**
      * Update patient import status using patient Id
-     * @param  integer $patientId Id of patient to update
-     * @param  integer $status    Import status to update specified patient: [1 = Prescription Press, 2 = Prescription Import, 3 = Allergy Press, 4 = Allergy Import]
+     * @param int $patientId Id of patient to update
+     * @param int $status Import status to update specified patient: [1 = Prescription Press, 2 = Prescription Import, 3 = Allergy Press, 4 = Allergy Import]
      */
-    public function updatePatientImportStatusByPatientId($patientId, $status)
+    public function updatePatientImportStatusByPatientId($patientId, $status): void
     {
         sqlQuery(
             'UPDATE patient_data

@@ -1,6 +1,8 @@
 <?php
 
-require_once $GLOBALS['OE_SITE_DIR'] . "/config.php";
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
 /**
  * class OFX
@@ -12,12 +14,12 @@ class OFX
     /**
      * Constructor sets all OFX attributes to their default value
      */
-    function __construct(public $billing_array = [])
+    public function __construct(public $billing_array = [])
     {
-        $this->config = $GLOBALS['oer_config']['ofx'];
+        $this->config = OEGlobalsBag::getInstance()->get('oer_config')['ofx'];
     }
 
-    function get_OFX()
+    public function get_OFX(): string
     {
         $string = $this->_ofx_header() . "\n";
         $trns = [];
@@ -67,7 +69,7 @@ class OFX
         return $string;
     }
 
-    function _ofx_header()
+    public function _ofx_header(): string
     {
         $string .= "OFXHEADER:100\n";
         $string .= "DATA:OFXSGML\n";
@@ -121,7 +123,7 @@ class OFX
         return $string;
     }
 
-    function _ofx_footer($sum)
+    public function _ofx_footer($sum): string
     {
         $string = "</BANKTRANLIST>\n";
         $string .= "<LEDGERBAL>\n";

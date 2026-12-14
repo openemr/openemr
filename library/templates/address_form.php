@@ -14,9 +14,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Services\ContactService;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ContactAddressService;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Services\ContactService;
 
 // Initialize services
 $contactService = new ContactService();
@@ -96,10 +97,9 @@ $templateVars = [
     'widget_constants' => $widgetConstants,
     'edit_options' => $edit_options ?? null,
     'contact_id' => $contact ? $contact->get_id() : null,
-    'srcdir' => $GLOBALS['srcdir']
+    'srcdir' => OEGlobalsBag::getInstance()->getSrcDir()
 ];
 
 // Render Twig template
-$twigContainer = new TwigContainer(null, $GLOBALS['kernel']);
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 echo $twig->render('patient/demographics/address_form.html.twig', $templateVars);

@@ -73,7 +73,7 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
      * A number to uniquely reference the claim sub-detail entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $subDetailSequence = null;
+    public $subDetailSequence;
 
     /**
      * The numbers associated with notes below which apply to the adjudication of this item.
@@ -226,15 +226,13 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimResponseSubDetail xmlns="http://hl7.org/fhir"></ClaimResponseSubDetail>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimResponseSubDetail xmlns="http://hl7.org/fhir"></ClaimResponseSubDetail>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->subDetailSequence)) {
             $this->subDetailSequence->xmlSerialize(true, $sxe->addChild('subDetailSequence'));

@@ -21,7 +21,7 @@
  *
  *
  *
- * @link: http://www.open-emr.org
+ * @link    https://www.open-emr.org
  * @package ediHistory
  */
 
@@ -30,11 +30,11 @@
 /**
  * error code values in AK or IK segments
  *
- * @param string  the segment field ak304, ak403, ak501
- * @param string  the code
+ * @param string $ak_seg_field the segment field ak304, ak403, ak501
+ * @param string $ak_code the code
  * @return string
  */
-function edih_997_code_text($ak_seg_field, $ak_code)
+function edih_997_code_text($ak_seg_field, $ak_code): string
 {
     // the Availity 997 file has codes with certain errors
     // which correspond to the messages in these arrays
@@ -124,10 +124,10 @@ function edih_997_code_text($ak_seg_field, $ak_code)
 /**
  * code values for TA1 segment
  *
- * @param string  the code
+ * @param string $code the code
  * @return string
  */
-function edih_997_ta1_code($code)
+function edih_997_ta1_code($code): string
 {
     // codes in TA1 segment elements 4 and 5, since codes are distinct form, all values in one array
 

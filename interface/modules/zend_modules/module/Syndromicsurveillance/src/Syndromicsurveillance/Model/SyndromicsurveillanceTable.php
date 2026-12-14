@@ -12,36 +12,20 @@
 
 namespace Syndromicsurveillance\Model;
 
-use Laminas\Db\TableGateway\TableGateway;
-use Laminas\Db\TableGateway\AbstractTableGateway;
-use Laminas\Db\Adapter\Adapter;
-use Laminas\Db\ResultSet\ResultSet;
-use Laminas\Db\Sql\Select;
-use Laminas\InputFilter\Factory as InputFactory;
-use Laminas\InputFilter\InputFilter;
-use Laminas\InputFilter\InputFilterAwareInterface;
-use Laminas\InputFilter\InputFilterInterface;
-use Application\Model\ApplicationTable;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Units;
 
-class SyndromicsurveillanceTable extends AbstractTableGateway
+class SyndromicsurveillanceTable
 {
     /*
     * Fetch the reportable ICD9 codes
     *
     * @return   codes       array       list of replrtable ICD9 codes
     */
-    function non_reported_codes()
+    public function non_reported_codes()
     {
-        $query      = "select id, concat('ICD9:',code) as name from codes where reportable = 1 ORDER BY name";
-        $appTable   = new ApplicationTable();
-        $result     = $appTable->zQuery($query);
-
-        $codes      = [];
-        foreach ($result as $row) {
-            $codes[] = $row;
-        }
-
-        return $codes;
+        $query = "select id, concat('ICD9:',code) as name from codes where reportable = 1 ORDER BY name";
+        return QueryUtils::fetchRecords($query);
     }
 
     /*
@@ -49,14 +33,13 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
     *
     * @return   rows    Array   List of providers
     */
-    function getProviderList()
+    public function getProviderList()
     {
         global $encounter;
         global $pid;
-        $appTable   = new ApplicationTable();
 
-        $sqlSelctProvider       = "SELECT * FROM form_encounter WHERE encounter = ? AND pid = ?";
-        $resultSelctProvider    = $appTable->zQuery($sqlSelctProvider, [$encounter, $pid]);
+        $sqlSelctProvider = "SELECT * FROM form_encounter WHERE encounter = ? AND pid = ?";
+        $resultSelctProvider = QueryUtils::fetchRecords($sqlSelctProvider, [$encounter, $pid]);
         foreach ($resultSelctProvider as $resultSelctProvider_row) {
             $provider = $resultSelctProvider_row['provider_id'];
         }
@@ -66,7 +49,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
 			AND authorized = 1
 			ORDER BY lname, fname";
 
-        $result = $appTable->zQuery($query, []);
+        $result = QueryUtils::fetchRecords($query, []);
         $rows[0] =  [
             'value' => '',
             'label' => 'Unassigned',
@@ -75,7 +58,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
         ];
         $i = 1;
         foreach ($result as $row) {
-            $select = $row['id'] == ($provider ?? '') ? true : false;
+            $select = $row['id'] == ($provider ?? '');
 
             $rows[$i] =  [
                 'value' => $row['id'],
@@ -102,7 +85,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
     * @return   records         array       return the list of patients having the reportable ICD9 codes
     * @return   count           integer     return the count of patients having the reportable ICD9 codes
     */
-    function fetch_result($fromDate, $toDate, $code_selected, $provider_selected, $start, $end, $get_count = null)
+    public function fetch_result($fromDate, $toDate, $code_selected, $provider_selected, $start, $end, $get_count = null)
     {
         $records = [];
         $query_string = [];
@@ -127,7 +110,10 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
         $query_string[] = $toDate;
 
         if ($code_selected) {
-            $query .= add_escape_custom(" AND c.id IN (" . implode(',', $code_selected) . ") ");
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND l.diagnosis LIKE 'ICD9:%'
@@ -141,7 +127,10 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
 					AND b.code_type = 'ICD9' AND b.activity = '1' AND b.pid = p.pid AND fe.encounter = b.encounter ";
 
         if ($code_selected) {
-            $query .= add_escape_custom(" AND c.id IN (" . implode(',', $code_selected) . ") ");
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND c.code = b.code
@@ -162,24 +151,15 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
         $query_string[] = $toDate;
 
         if ($get_count) {
-            $appTable   = new ApplicationTable();
-            $result     = $appTable->zQuery($query, $query_string);
-            foreach ($result as $row) {
-                $records[] = $row;
-            }
-
-            return count($records);
+            $result = QueryUtils::fetchRecords($query, $query_string);
+            return count($result);
         }
 
-        $query      .= " LIMIT " . \Application\Plugin\CommonPlugin::escapeLimit($start) . "," . \Application\Plugin\CommonPlugin::escapeLimit($end);
+        $query .= " LIMIT ? OFFSET ?";
+        $query_string[] = is_numeric($end) ? (int) $end : 0;
+        $query_string[] = is_numeric($start) ? (int) $start : 0;
 
-        $appTable   = new ApplicationTable();
-        $result     = $appTable->zQuery($query, $query_string);
-        foreach ($result as $row) {
-            $records[] = $row;
-        }
-
-        return $records;
+        return QueryUtils::fetchRecords($query, $query_string);
     }
 
     /*
@@ -194,7 +174,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
     *
     * @return   download the generated HL7
     */
-    function generate_hl7($fromDate, $toDate, $code_selected, $provider_selected, $start, $end)
+    public function generate_hl7($fromDate, $toDate, $code_selected, $provider_selected, $start, $end)
     {
         $records = [];
         $query_string = [];
@@ -223,8 +203,10 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
         $query_string[] = $toDate;
 
         if ($code_selected) {
-            $query .= " AND c.id IN (?) ";
-            $query_string[] = implode(',', $code_selected);
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND l.diagnosis LIKE 'ICD9:%'
@@ -242,8 +224,10 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
 				AND b.code_type = 'ICD9' AND b.activity = '1' AND b.pid = p.pid AND fe.encounter = b.encounter ";
 
         if ($code_selected) {
-            $query .= " AND c.id IN (?) ";
-            $query_string[] = implode(',', $code_selected);
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND c.code = b.code
@@ -265,8 +249,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
 
         $content = '';
 
-        $appTable   = new ApplicationTable();
-        $result     = $appTable->zQuery($query, $query_string);
+        $result = QueryUtils::fetchRecords($query, $query_string);
 
         $D = "\r";
         $nowdate    = date('YmdHis');
@@ -277,7 +260,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
         foreach ($result as $r) {
             $fac_name = $race_code = $ethnicity_code = $county_code = '';
             $o_query        = "SELECT * FROM `form_observation` WHERE `encounter` =  ? AND `pid` = ? AND `activity` = ?" ;
-            $o_result       = $appTable->zQuery($o_query, [$r['encounter'],$r['patientid'],1]);
+            $o_result       = QueryUtils::fetchRecords($o_query, [$r['encounter'], $r['patientid'], 1]);
             $fac_name       = preg_replace('/\s+/', '', (string) $r['name']);
             $race_code      = $this->getCodes($r['race'], 'race');
             $ethnicity_code = $this->getCodes($r['ethnicity'], 'ethnicity');
@@ -416,6 +399,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
             foreach ($o_result as $row) {
                     $i++;
                 if ($row['code'] == 'SS003') {
+                    $text = '';
                     if ($row['ob_value'] == '261QE0002X') {
                         $text = 'Emergency Care';
                     } elseif ($row['ob_value'] == '261QM2500X') {
@@ -446,7 +430,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
                     $row['code'] . "^^" . $row['table_code'] . "|" .    //3. Observation Identifier
                     "|" .    //4.
                     $row['ob_value'] . "|" .    //5. Observation Value
-                    $row['ob_unit'] . "^^UCUM|" .    //6. Units
+                    Hl7Units::obx6(is_string($row['ob_unit']) ? $row['ob_unit'] : '') . "|" .    //6. Units, coded as UCUM only when they are
                     "|" .    //7.
                     "|" .    //8.
                     "|" .    //9.
@@ -496,7 +480,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
 
             //mark if issues generated/sent
             $query_insert = "insert into syndromic_surveillance(lists_id,submission_date,filename) values (?, ?, ?)";
-            $appTable->zQuery($query_insert, [$r['issueid'], $now1, $filename]);
+            QueryUtils::sqlStatementThrowException($query_insert, [$r['issueid'], $now1, $filename]);
         }
 
         //send the header here
@@ -511,7 +495,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
     /*
     * date format conversion
     */
-    public function convert_to_yyyymmdd($date)
+    public function convert_to_yyyymmdd($date): string
     {
         $date   = str_replace('/', '-', $date);
         $arr    = explode('-', $date);
@@ -539,6 +523,7 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
         $date   = str_replace('/', '-', $date);
         $arr    = explode('-', $date);
 
+        $formatted_date = $date;
         if ($format == 'm/d/y') {
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
         }
@@ -551,21 +536,20 @@ class SyndromicsurveillanceTable extends AbstractTableGateway
     * param     string      Content in HL7 format
     * return    string      Formatted HL7 string
     */
-    function tr($a)
+    public function tr($a)
     {
         return (str_replace(' ', '^', $a));
     }
+
     public function getCodes($option_id, $list_id)
     {
-        $appTable  = new ApplicationTable();
         if ($option_id) {
             $query   = "SELECT notes
                     FROM list_options
                     WHERE list_id=? AND option_id=?";
-            $result  = $appTable->zQuery($query, [$list_id,$option_id]);
-            $res_cur = $result->current();
+            $res_cur = QueryUtils::querySingleRow($query, [$list_id, $option_id]);
         }
 
-        return $res_cur['notes'];
+        return $res_cur['notes'] ?? null;
     }
 }

@@ -3,7 +3,7 @@
 /**
  * RestApiScopeEvent.php
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,8 +11,8 @@
 
 namespace OpenEMR\Events\RestApiExtend;
 
-use Symfony\Contracts\EventDispatcher\Event;
 use InvalidArgumentException;
+use Symfony\Contracts\EventDispatcher\Event;
 
 class RestApiScopeEvent extends Event
 {
@@ -41,7 +41,6 @@ class RestApiScopeEvent extends Event
     }
 
     /**
-     * @param array $scopes
      * @return RestApiScopeEvent
      */
     public function setScopes(array $scopes): RestApiScopeEvent
@@ -64,7 +63,6 @@ class RestApiScopeEvent extends Event
     }
 
     /**
-     * @param string $apiType
      * @return RestApiScopeEvent
      */
     public function setApiType(string $apiType): RestApiScopeEvent
