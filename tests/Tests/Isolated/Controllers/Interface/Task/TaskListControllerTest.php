@@ -44,6 +44,7 @@ use OpenEMR\Task\TaskStatusFilter;
 use OpenEMR\Task\TaskSummary;
 use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Task\TaskWriteOutcome;
+use OpenEMR\Tests\Isolated\Task\FakeTaskSettingsLock;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -79,6 +80,8 @@ final class TaskListControllerTest extends TestCase
 
     private TaskSourceQueries&MockObject $sources;
 
+    private FakeTaskSettingsLock $settingsLock;
+
     /** The signed-in user 7 with a queue, and a session holding a CSRF key. */
     protected function setUp(): void
     {
@@ -98,6 +101,7 @@ final class TaskListControllerTest extends TestCase
         $this->queueAdmin = $this->createMock(TaskQueueAdmin::class);
         $this->sources = $this->createMock(TaskSourceQueries::class);
         $this->settings = $this->createMock(TaskSettings::class);
+        $this->settingsLock = new FakeTaskSettingsLock();
         $this->session = new Session(new MockArraySessionStorage());
         $this->session->set('csrf_private_key', 'controller-test-key');
         $this->session->set('authUserID', '7');
@@ -122,7 +126,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $enabled);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, new NullLogger(), $this->settingsLock, $enabled);
     }
 
     private static function task(?int $patientId = 3, int $version = 1): TaskSummary
@@ -559,6 +563,31 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('saved', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'patient-request', 'enabled' => '1', 'queue' => 'records']), $this->me));
         self::assertSame('not-allowed', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'faxes', 'enabled' => '1']), $this->me));
         self::assertSame('not-allowed', $this->controller(new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::Change))->change(new InputBag(['action' => 'source_setup', 'source' => 'result', 'enabled' => '1']), $this->me));
+    }
+
+    /**
+     * A change to what the sweep reads is saved under the settings lock, waiting for a sweep that is
+     * running; one that can't wait any longer saves nothing and says the sweep is busy.
+     */
+    #[Test]
+    public function aSettingsChangeWaitsForTheSweep(): void
+    {
+        $this->sources->expects(self::once())->method('saveSourceSetup')
+            ->willReturnCallback(function (): void {
+                self::assertTrue($this->settingsLock->held, 'saved under the lock');
+            });
+        $this->queueAdmin->expects(self::once())->method('saveQueueSetup');
+        $admin = $this->controller(TaskAccess::everything());
+        $source = new InputBag(['action' => 'source_setup', 'source' => 'patient-request', 'enabled' => '1', 'queue' => 'records']);
+        $queue = new InputBag(['action' => 'queue_setup', 'queue' => 'nursing', 'escalate_after_hours' => '4']);
+
+        self::assertSame('saved', $admin->change($source, $this->me));
+        self::assertSame('saved', $admin->change($queue, $this->me));
+        self::assertSame(['acquire:15', 'release', 'acquire:15', 'release'], $this->settingsLock->calls);
+
+        $this->settingsLock->heldElsewhere = true;
+        self::assertSame('busy', $admin->change($source, $this->me));
+        self::assertSame('busy', $admin->change($queue, $this->me));
     }
 
     /** An administrator with no task access reaches the queues page. (The denial elsewhere logs to the database, so isn't run here.) */
