@@ -153,6 +153,7 @@ You will need a "local" version of OpenEMR to make changes to the source code. T
       openemr_1  | Starting apache!
       ```
 4. Navigate to `http://localhost:8300/` or `https://localhost:9300/` to login as `admin`. Password is `pass`.
+    - The stack publishes its ports on `127.0.0.1` only, so other machines on your network can't reach it. If you run Docker on one machine and browse from another (a VM, a remote dev server), start the stack with `HOST_BIND_ADDRESS=0.0.0.0 openemr-cmd up`.
 5. If you wish to connect to the sql database, this docker environment provides the following 2 options:
     - Navigate to `http://localhost:8310/` where you can login into phpMyAdmin.
     - Or you can directly connect to port 8320 via your favorite sql tool (Mysql Workbench etc.).
