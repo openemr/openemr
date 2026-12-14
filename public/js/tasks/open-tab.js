@@ -26,12 +26,46 @@ export function openInTab(url, name, win) {
     if (typeof top.restoreSession === 'function') {
         top.restoreSession();
     }
+    // Already showing that page: bring the tab forward as it is. Reloading it would drop what the
+    // user has open there, such as a portal message they are still writing.
+    if (showsPage(top, name, url, win) && typeof top.activateTabByName === 'function') {
+        top.activateTabByName(name, true);
+        return true;
+    }
     top.navigateTab(url, name, () => {
         if (typeof top.activateTabByName === 'function') {
             top.activateTabByName(name, true);
         }
     });
     return true;
+}
+
+/**
+ * Whether the named tab is open on the page a link goes to (the same address, apart from any #).
+ *
+ * @param {Window} top the tabbed layout's window
+ * @param {string} name the tab's name
+ * @param {string} url the link's address
+ * @param {Window} win the page's window, to resolve a relative address
+ * @returns {boolean} false when there's no such tab, or its page can't be read
+ */
+export function showsPage(top, name, url, win) {
+    try {
+        const frame = top.frames ? top.frames[name] : undefined;
+        if (!frame || !frame.location || !frame.location.href) {
+            return false;
+        }
+        const base = (win.location && win.location.href) || undefined;
+        const wanted = new URL(url, base);
+        const shown = new URL(frame.location.href, base);
+        return shown.origin === wanted.origin && shown.pathname === wanted.pathname && shown.search === wanted.search;
+    } catch (e) {
+        // A page from another origin can't be read, and an address that won't parse isn't the same page.
+        if (e instanceof TypeError || (e && e.name === 'SecurityError')) {
+            return false;
+        }
+        throw e;
+    }
 }
 
 /**

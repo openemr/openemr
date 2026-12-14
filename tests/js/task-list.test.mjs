@@ -897,6 +897,39 @@ describe('links to other pages', () => {
         expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/main/patient_app_submissions.php', 'pas', expect.any(Function));
     });
 
+    test('a tab already on that page comes forward without reloading', () => {
+        const navigateTab = jest.fn();
+        const activateTabByName = jest.fn();
+        const frames = { por: { location: { href: 'http://localhost/openemr/portal/messaging/messages.php' } } };
+        const win = fakeWindow({ navigateTab, activateTabByName, frames });
+
+        expect(openInTab('http://localhost/openemr/portal/messaging/messages.php#inbox', 'por', win)).toBe(true);
+
+        expect(navigateTab).not.toHaveBeenCalled();
+        expect(activateTabByName).toHaveBeenCalledWith('por', true);
+    });
+
+    test('a tab on another page loads the new one', () => {
+        const navigateTab = jest.fn();
+        const frames = { res: { location: { href: 'http://localhost/openemr/interface/orders/single_order_results.php?orderid=3' } } };
+        const win = fakeWindow({ navigateTab, activateTabByName: jest.fn(), frames });
+
+        openInTab('http://localhost/openemr/interface/orders/single_order_results.php?orderid=4', 'res', win);
+
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/orders/single_order_results.php?orderid=4', 'res', expect.any(Function));
+    });
+
+    test("a tab whose page can't be read loads the link", () => {
+        const navigateTab = jest.fn();
+        const frame = {};
+        Object.defineProperty(frame, 'location', { get() { const e = new Error('blocked'); e.name = 'SecurityError'; throw e; } });
+        const win = fakeWindow({ navigateTab, frames: { por: frame } });
+
+        openInTab('http://localhost/openemr/portal/messaging/messages.php', 'por', win);
+
+        expect(navigateTab).toHaveBeenCalled();
+    });
+
     test('outside the tabs the link opens as its markup says', () => {
         const win = fakeWindow();
         expect(openInTab('/openemr/portal/patient/provider', 'por', win)).toBe(false);
