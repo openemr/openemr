@@ -14994,7 +14994,8 @@ DROP TABLE IF EXISTS `task_seen`;
 CREATE TABLE `task_seen` (
   `task_id` bigint(20) NOT NULL COMMENT 'task.id',
   `user_id` bigint(20) NOT NULL COMMENT 'users.id',
-  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw',
+  `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen',
   `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark',
   PRIMARY KEY (`task_id`, `user_id`)
 ) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
