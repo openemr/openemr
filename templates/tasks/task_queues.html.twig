@@ -41,7 +41,7 @@
 
 <h3 class="h5 mt-3">{{ 'Automatic tasks'|xlt }}</h3>
 <p class="text-muted">
-    {{ 'OpenEMR can open a task for each result that arrives waiting for review, for each thing a patient sends for staff to review from the portal or an app, for each portal message a patient sends to a staff member, and for patient flag answers that call for action or are about to lapse. Turned on, only what arrives after gets a task, except that renew tasks are for every answer about to lapse, including answers given before; each task closes itself once the result is marked reviewed, the request is approved, denied or withdrawn, the message is read, answered or deleted, or the flag is changed or answered again.'|xlt }}
+    {{ 'OpenEMR can open a task for each result that arrives waiting for review, for each thing a patient sends for staff to review from the portal or an app, for each portal message a patient sends to a staff member, and for patient flag answers that call for action or are about to lapse. Turned on, only what arrives after gets a task, except that renew tasks are for every answer about to lapse or lapsed in the last 30 days, including answers given before; each task closes itself once the result is marked reviewed, the request is approved, denied or withdrawn, the message is read, answered or deleted, or the flag is changed or answered again.'|xlt }}
     {{ 'Modules can open tasks too, such as for refill requests.'|xlt }}
 </p>
 <div class="row">
