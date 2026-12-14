@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Rector\Rules;
 
+use Composer\Pcre\Preg;
 use PhpParser\Comment;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
@@ -468,14 +469,14 @@ CODE_SAMPLE
                 return false;
             }
         } elseif (
-            preg_match('/@(?:package|copyright|license)\b/', $text) === 1
-            || preg_match('/^copyright\h+(?:\(c\)|©|\d{4}\b)/', $heading) === 1
+            Preg::isMatch('/@(?:package|copyright|license)\b/', $text)
+            || Preg::isMatch('/^copyright\h+(?:\(c\)|©|\d{4}\b)/', $heading)
             || str_starts_with($heading, 'spdx-license-identifier:')
             || str_starts_with($heading, 'licensed under ')
         ) {
             return true;
         }
 
-        return preg_match('/^[\w.-]+\.php\h*(?:\R|$)/', $heading) === 1;
+        return Preg::isMatch('/^[\w.-]+\.php\h*(?:\R|$)/', $heading);
     }
 }
