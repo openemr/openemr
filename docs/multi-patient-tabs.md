@@ -36,6 +36,26 @@ plan … lets start plugging away."
   - [ ] Slice B: the stamp on page loads (same-origin link clicks, GET
         forms, `navigateTab()`/frame loads, script navigations where the
         Navigation API allows), so a data-changing GET carries it too.
+        **Rethought 2026-12-14, waiting for Brady's pick** (the cover
+        changed what it buys):
+        - A shown frame's link click or GET form names the active tab, so
+          it passes either way; a misplaced page is covered and `inert`,
+          so it cannot be clicked. Query parameters on clicks would add
+          little.
+        - A hidden frame cannot be clicked. Its page loads come from
+          script (timers, `location.href =`, `reload()`), which a click
+          handler never sees.
+        - Parameters in URLs get copied by legacy code (`REQUEST_URI` in
+          return links, `location.href` handed to `navigateTab()` or
+          `dlgopen()`, forms with no action), so patient A's tag could
+          ride into a shared tab or B's frame and refuse a good page
+          load. Mitigations would be stripping them client side
+          (`history.replaceState`) and server side after the guard.
+        - Alternative: the Navigation API's `navigate` event fires for
+          every navigation in a frame, script ones included. A frame whose
+          patient tab is hidden refuses to navigate (and marks its tab),
+          with nothing added to URLs. The server side for browsers without
+          it, and for anything else, is step 3's database write check.
   - [ ] Slice C, in two parts:
     - [x] The mismatch cover (2026-12-14, brought forward from CodeRabbit's
           review of slice A: the 409 alone marked the wrong tab and showed
@@ -84,7 +104,10 @@ plan … lets start plugging away."
   etc.), which this branch retired. The flags card's own "patient changed"
   refusal (`DashboardHeaderSync`) stays as master has it; on this branch the
   guard refuses a hidden patient's flag change first. If CI stops running
-  again, check for a merge conflict first.
+  again, check for a merge conflict first. Both sides had taken
+  `v_database` 596 and git merged that silently; the Database Version Check
+  caught it, and the branch is now on 597 (c46e3177f3). Check the number
+  again right before merge.
 
 ## Goal
 
