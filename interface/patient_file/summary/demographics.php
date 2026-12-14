@@ -1043,12 +1043,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Short term fix. This ensures the problem list, allergies, medications, and immunization cards handle long lists without interrupting
-         the UI. This should be configurable and should go in a more appropriate place
+      /* The allergies, medical problems and medications cards share the top row: a long list
+         scrolls inside its card instead of stretching the row and pushing the rest of the
+         dashboard down. */
       .pami-list {
-          max-height: 200px;
-          overflow-y: scroll;
-      } */
+          max-height: 15rem;
+          overflow-y: auto;
+      }
 
       <?php
         if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>

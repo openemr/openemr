@@ -13,6 +13,20 @@
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  #}
 {% extends "core/base.html.twig" %}
+
+{# OpenEMR's page heading, with the icon that widens the page or centers it, remembered across the task pages (user setting tasks_xpd). #}
+{% set oemrUiSettings = {
+    'page_id': 'core.tasks',
+    'heading_title': 'Tasks'|xl,
+    'include_patient_name': false,
+    'expandable': true,
+    'expandable_files': ['tasks_xpd'],
+    'action': '',
+    'action_title': '',
+    'action_href': '',
+    'show_help_icon': false,
+    'help_file_name': '',
+} %}
 {% import "tasks/task_macros.html.twig" as task %}
 
 {% block pagetitle %}{{ 'Tasks'|xlt }}{% endblock %}
@@ -24,8 +38,7 @@
 {% block content %}
 <div id="task-list" data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|attr }}" data-today="{{ today|attr }}">
 
-<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
-    <h2 class="mb-0 mr-3">{{ 'Tasks'|xlt }}</h2>
+<div class="d-flex align-items-center flex-wrap mt-2 mb-2">
     <span class="mr-2">{{ 'In your inbox'|xlt }}: <span class="badge badge-primary">{{ counts.open|text }}</span></span>
     {% if counts.overdue > 0 %}
         <span class="mr-2">{{ 'Overdue'|xlt }}: <span class="badge badge-danger">{{ counts.overdue|text }}</span></span>
