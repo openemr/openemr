@@ -336,7 +336,7 @@ final class PatientFinderQueryBuilder
         $clauses = [];
         $binds = [];
         if ($last !== '') {
-            $clauses[] = 'lname' . self::LIKE;
+            $clauses[] = 'TRIM(lname)' . self::LIKE;
             $binds[] = $pattern($last);
         }
         if ($given !== '') {
@@ -344,11 +344,11 @@ final class PatientFinderQueryBuilder
             // "Mary Ann" can be a compound first name or a first and middle name.
             $names = Preg::split('/\s+/', $given, 2);
             if (isset($names[1])) {
-                $clauses[] = '( fname' . self::LIKE . ' OR ( fname' . self::LIKE . ' AND mname' . self::LIKE . ' ) )';
+                $clauses[] = '( TRIM(fname)' . self::LIKE . ' OR ( TRIM(fname)' . self::LIKE . ' AND TRIM(mname)' . self::LIKE . ' ) )';
                 $binds[] = $pattern($names[0]);
                 $binds[] = $pattern($names[1]);
             } else {
-                $clauses[] = 'fname' . self::LIKE;
+                $clauses[] = 'TRIM(fname)' . self::LIKE;
             }
         }
         return ['( ' . implode(' AND ', $clauses) . ' )', $binds];
