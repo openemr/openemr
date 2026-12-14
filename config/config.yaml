@@ -148,6 +148,13 @@ assets:
     script:
     - src: collections_report.js
       type: module
+  usergroup-admin-dialogs:
+    # async, so it runs while the user list is still loading instead of after it.
+    basePath: '%webroot%/public/js/'
+    script:
+    - src: usergroup_admin_dialogs.js
+      type: module
+      async: async
   opener:
     basePath: '%webroot%/interface/main/tabs/js/'
     script: include_opener.js

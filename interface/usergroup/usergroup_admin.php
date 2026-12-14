@@ -16,7 +16,9 @@
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Rod Roark <rod@sunsetsystems.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022-2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -625,21 +627,13 @@ $form_inactive = !empty($_POST['form_inactive']);
 <head>
 <title><?php echo xlt('User / Groups');?></title>
 
-<?php Header::setupHeader(['common']); ?>
+<?php Header::setupHeader(['common', 'usergroup-admin-dialogs']); ?>
 
 <script>
 
 $(function () {
 
     tabbify();
-
-    $(".medium_modal").on('click', function(e) {
-        e.preventDefault();e.stopPropagation();
-        dlgopen('', '', 'modal-mlg', 450, '', '', {
-            type: 'iframe',
-            url: $(this).attr('href')
-        });
-    });
 
 });
 
