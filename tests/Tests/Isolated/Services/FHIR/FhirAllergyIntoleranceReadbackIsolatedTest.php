@@ -12,9 +12,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR;
 
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAllergyIntolerance;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceSeverity;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction;
 use OpenEMR\Services\FHIR\FhirAllergyIntoleranceService;
+use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
 class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
@@ -66,5 +71,44 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         $json = json_encode($resource, JSON_THROW_ON_ERROR);
         $this->assertStringContainsString('"reaction":[{"manifestation":[{"coding":[', $json);
         $this->assertStringNotContainsString('"text":"Unassigned"', $json);
+    }
+
+    public function testObjectBuiltReactionIsParsedAndUnsupportedSeverityIsRejected(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $resource = new FHIRAllergyIntolerance();
+        $concept = new FHIRCodeableConcept();
+        $concept->setText(new FHIRString('Rash'));
+        $reaction = new FHIRAllergyIntoleranceReaction();
+        $reaction->addManifestation($concept);
+        $resource->addReaction($reaction);
+
+        $this->assertSame('Rash', $service->parseFhirResource($resource)['reaction']);
+
+        $reaction->setSeverity(new FHIRAllergyIntoleranceSeverity(['value' => 'severe']));
+        $result = $service->insert($resource);
+        $this->assertArrayHasKey('reaction.severity', $result->getValidationMessages());
+    }
+
+    public function testTextReactionLengthIsCheckedInCharacters(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $validate = new \ReflectionMethod($service, 'validateReactionInput');
+        $valid = new FHIRAllergyIntolerance([
+            'reaction' => [['manifestation' => [['text' => str_repeat('é', 255)]]]],
+        ]);
+        $tooLong = new FHIRAllergyIntolerance([
+            'reaction' => [['manifestation' => [['text' => str_repeat('é', 256)]]]],
+        ]);
+
+        $this->assertNull($validate->invoke($service, $valid));
+        $result = $validate->invoke($service, $tooLong);
+        $this->assertInstanceOf(ProcessingResult::class, $result);
+        $this->assertArrayHasKey('reaction.manifestation.text', $result->getValidationMessages());
+        $this->assertArrayHasKey('reaction.manifestation.text', $service->insert($tooLong)->getValidationMessages());
+        $this->assertArrayHasKey(
+            'reaction.manifestation.text',
+            $service->update('00000000-0000-4000-8000-000000000001', $tooLong)->getValidationMessages()
+        );
     }
 }

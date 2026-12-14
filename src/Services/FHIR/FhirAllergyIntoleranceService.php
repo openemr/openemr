@@ -297,9 +297,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             );
         }
 
-        // Use jsonSerialize() to get a normalized array representation since
-        // the FHIR R4 library does not deeply hydrate nested objects
-        $json = $fhirResource->jsonSerialize();
+        $json = $this->resourcePayload($fhirResource);
         $data = [];
 
         $resourceId = $json['id'] ?? null;
@@ -563,7 +561,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
     private function validateReactionInput(FHIRDomainResource $fhirResource): ?ProcessingResult
     {
-        $resource = $fhirResource->jsonSerialize();
+        $resource = $this->resourcePayload($fhirResource);
         $reactions = $resource['reaction'] ?? [];
         if (!is_array($reactions)) {
             return null;
@@ -594,9 +592,27 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
                     'Only one AllergyIntolerance.reaction.manifestation can be stored'
                 );
             }
+            $manifestation = is_array($manifestations) ? ($manifestations[0] ?? null) : null;
+            $text = FhirPayloadReader::getString($manifestation, 'text');
+            if ($text !== null && FhirPayloadReader::codings($manifestation) === [] && mb_strlen($text) > 255) {
+                return $this->unsupportedReactionResult(
+                    'reaction.manifestation.text',
+                    'AllergyIntolerance.reaction.manifestation.text exceeds the 255-character storage limit'
+                );
+            }
         }
 
         return null;
+    }
+
+    /** @return array<array-key, mixed> */
+    private function resourcePayload(FHIRDomainResource $resource): array
+    {
+        $payload = json_decode(json_encode($resource, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($payload)) {
+            throw new \UnexpectedValueException('FHIR resource must serialize to an object');
+        }
+        return $payload;
     }
 
     private function unsupportedReactionResult(string $field, string $message): ProcessingResult
