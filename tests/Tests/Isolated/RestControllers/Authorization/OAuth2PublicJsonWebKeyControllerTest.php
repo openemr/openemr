@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for the public JSON Web Key endpoint.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\RestControllers\Authorization;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -36,7 +46,11 @@ class OAuth2PublicJsonWebKeyControllerTest extends TestCase
 
         $jsonData = json_decode($content, true);
         $this->assertArrayHasKey('keys', $jsonData, 'Response should contain "keys" key');
+        $this->assertIsArray($jsonData['keys']);
         $this->assertCount(1, $jsonData['keys'], 'There should be one key in the response');
+        $this->assertArrayHasKey(0, $jsonData['keys']);
+        $this->assertIsArray($jsonData['keys'][0]);
+        $this->assertArrayHasKey('kid', $jsonData['keys'][0]);
         $privateKeyContents = file_get_contents(self::PRIVATE_KEY_PATH);
         $this->assertIsString($privateKeyContents);
         $this->assertSame(

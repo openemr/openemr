@@ -258,6 +258,7 @@ class OEIdTokenResponseTest extends TestCase
 
         // The signed id_token is in the response but must not reach the log.
         $this->assertIsString($params['id_token']);
+        $this->assertNotSame('', $params['id_token']);
         $parsedIdToken = (new Parser(new JoseEncoder()))->parse($params['id_token']);
         self::assertInstanceOf(UnencryptedToken::class, $parsedIdToken);
         $privateKeyContents = file_get_contents(self::KEY_PATH_PRIVATE);
