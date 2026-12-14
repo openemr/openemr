@@ -300,6 +300,7 @@ final class TaskRepositoryTest extends TestCase
         $all = static fn(?string $q, TaskSort $sort = TaskSort::Priority): TaskFilter => new TaskFilter(TaskScope::All, queue: self::QUEUE, search: $q, sort: $sort);
 
         self::assertSame([$mri], $this->shown($all('mri report')));
+        self::assertSame([$mri], $this->shown($all("mri\u{00A0}report")), 'a pasted non-breaking space separates words too');
         self::assertSame([$mri], $this->shown($all('100%')));
         self::assertSame([], $this->shown($all('1_0')), 'an underscore is not a wildcard');
         self::assertEqualsCanonicalizing([$mri, $call, $supplies], $this->shown($all($patient)), "the patient's name");
@@ -348,10 +349,8 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$other, $this->otherUserId]);
             $madeMember = true;
             $norasQueue = $this->task(['queue' => $other]);
-            $inbox = fn(): array => array_values(array_intersect(
-                array_map(static fn($row): string => $row->uuid, $this->repository->tasks(new TaskFilter(), $this->admin, TaskAccess::everything(), $this->now, 500)->rows),
-                [$norasOwn, $norasQueue]
-            ));
+            // shown() reads every page, so tasks the admin already had can't push these off one.
+            $inbox = fn(): array => array_values(array_intersect($this->shown(new TaskFilter()), [$norasOwn, $norasQueue]));
             self::assertSame([], $inbox(), 'not covering');
 
             $today = new \DateTimeImmutable($this->now->format('Y-m-d'));
@@ -455,14 +454,17 @@ final class TaskRepositoryTest extends TestCase
         self::assertTrue($this->service->update($done, ['status' => 'completed'], $this->admin->userId));
         // Recorded as already completed (an API client can): done, by its created entry.
         $this->task(['status' => 'completed']);
+        // Completed now, with an authoredOn a day ahead: done, but no negative time in the average.
+        $this->task(['status' => 'completed', 'authored_on' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
 
         $after = $figure();
         self::assertNotNull($after);
         self::assertSame(($before->open ?? 0) + 2, $after->open);
         self::assertSame(($before->waiting ?? 0) + 1, $after->waiting);
         self::assertSame(($before->overdue ?? 0) + 1, $after->overdue);
-        self::assertSame(($before->done ?? 0) + 2, $after->done);
+        self::assertSame(($before->done ?? 0) + 3, $after->done);
         self::assertNotNull($after->hoursToDone);
+        self::assertGreaterThanOrEqual(0, $after->hoursToDone);
         self::assertSame('Test queue', $after->title);
     }
 

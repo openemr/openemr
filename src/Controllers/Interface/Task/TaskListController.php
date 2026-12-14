@@ -283,7 +283,7 @@ final readonly class TaskListController
                 $reason
             ),
             'seen' => $this->markSeen($uuid, $actor, true, $version),
-            'unseen' => $this->markSeen($uuid, $actor, false),
+            'unseen' => $this->markSeen($uuid, $actor, false, $version),
             default => TaskWriteOutcome::NotAllowed,
         };
     }
@@ -495,6 +495,11 @@ final readonly class TaskListController
         if ($task === null || !$this->access->allows($task->patientId)) {
             return TaskWriteOutcome::NotFound;
         }
+        // Marked new from a list showing an older version: someone changed it since, and the user
+        // may have seen that change already, so it is left alone as every bulk change is.
+        if (!$seen && $version !== null && $task->version !== $version) {
+            return TaskWriteOutcome::Conflict;
+        }
         try {
             if ($seen) {
                 $this->list->markSeen($uuid, $actor->userId, $version);
@@ -633,12 +638,13 @@ final readonly class TaskListController
      */
     private function day(string $value, int $hour, int $minute, int $second): ?\DateTimeImmutable
     {
-        if (trim($value) === '') {
-            return null;
-        }
-        // PHP's date parsing throws a ValueError on a NUL byte rather than failing.
+        // PHP's date parsing throws a ValueError on a NUL byte rather than failing. Checked before
+        // blank, since trim() takes NUL bytes off: "\0" would otherwise read as no date at all.
         if (str_contains($value, "\0")) {
             throw new \DomainException('A date is a date, as YYYY-MM-DD');
+        }
+        if (trim($value) === '') {
+            return null;
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($value), $this->clock->now()->getTimezone());
         if ($date === false || $date->format('Y-m-d') !== trim($value)) {

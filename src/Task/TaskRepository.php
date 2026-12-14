@@ -368,8 +368,11 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         );
         // Done: the change to completed in its history, within the window; how long from made to then.
         // A task an API client recorded as already completed has that on its created entry instead.
+        // One completed before the authoredOn its client gave counts as done, but has no duration
+        // to average: AVG() skips the NULL.
+        $elapsed = "TIMESTAMPDIFF(MINUTE, $madeAt, n.created)";
         $doneRecords = QueryUtils::fetchRecords(
-            "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(TIMESTAMPDIFF(MINUTE, $madeAt, n.created)) AS minutes"
+            "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(CASE WHEN $elapsed >= 0 THEN $elapsed END) AS minutes"
             . " FROM task AS t INNER JOIN task_note AS n ON n.task_id = t.id AND n.kind IN ('status', 'created') AND n.new_value = 'completed'"
             // Still completed: one an API client later marked entered-in-error was not work done.
             . $join . " WHERE n.created >= ? AND t.status = 'completed'" . $scopeSql . " GROUP BY $queueOf",
@@ -1175,7 +1178,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         if ($filter->search !== null) {
             // Each word must be in what it asks for or in its patient's name or ID; LIKE's wildcards are taken literally.
-            foreach (preg_split('/\s+/', $filter->search) ?: [] as $word) {
+            // Split at any Unicode space, a pasted non-breaking one too; text that isn't valid UTF-8
+            // makes the /u split fail, and is split at ASCII spaces instead.
+            foreach (preg_split('/\s+/u', $filter->search) ?: preg_split('/\s+/', $filter->search) ?: [] as $word) {
                 if ($word === '') {
                     continue;
                 }

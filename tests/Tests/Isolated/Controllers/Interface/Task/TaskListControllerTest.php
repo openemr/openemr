@@ -281,6 +281,8 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('saved', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => '2026-12-10']), $this->me));
         self::assertSame('saved', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => '']), $this->me));
         self::assertSame('invalid', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => 'soon']), $this->me));
+        // trim() takes NUL bytes off, so a NUL alone mustn't pass for the empty date that wakes a task.
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => "\0"]), $this->me));
         self::assertSame('saved', $controller->change(new InputBag(['action' => 'describe', 'uuid' => self::TASK, 'version' => '4', 'description' => 'Call back']), $this->me));
         self::assertSame(['2026-12-10 00:00:00', null], $snoozed);
     }
@@ -332,6 +334,18 @@ final class TaskListControllerTest extends TestCase
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
 
         self::assertSame(['done' => 1, 'skipped' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
+    }
+
+    /** Marking checked tasks new leaves one changed since the list showed it alone, as every bulk change does. */
+    #[Test]
+    public function aBulkMarkAsNewLeavesATaskChangedSinceAlone(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3, 3));
+        $this->list->expects(self::once())->method('markUnseen')->with(self::TASK, 7);
+        $controller = $this->controller();
+
+        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':2']]), $this->me), 'shown at 2, now 3');
+        self::assertSame(['done' => 1, 'skipped' => 0], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':3']]), $this->me), 'shown at 3');
     }
 
     /** Past the limit, checked tasks are left as they are and counted as skipped, not dropped. */

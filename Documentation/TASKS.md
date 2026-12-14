@@ -220,8 +220,8 @@ month's last day stays on the last day.
 - A task someone else made or changed since you last saw it is **New** to you. It shows in bold
   with a *New* badge, is counted at the top, and is listed by the *New to me* filter. Opening it, or
   changing it yourself, marks it seen. **Mark as new** undoes that.
-- **Updates** are tasks you asked for that someone else completed or cancelled in the last 14
-  days, which you haven't seen since. They are counted at the top, linked to a list of their own,
+- **Updates** are tasks you asked for that someone else completed, cancelled, refused or marked
+  failed in the last 14 days, which you haven't seen since. They are counted at the top, linked to a list of their own,
   and added to the tab bar's count.
 
 ### Bulk changes
