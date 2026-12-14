@@ -437,8 +437,10 @@ ALTER TABLE `task_note` ADD COLUMN `revision` int(11) DEFAULT NULL COMMENT 'the 
 
 #IfMissingColumn task_seen marked
 ALTER TABLE `task_seen` ADD COLUMN `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen';
-UPDATE `task_seen` SET `marked` = 1, `version` = 0 WHERE `version` < 0;
 #EndIf
+
+-- Outside the guard, so an upgrade stopped after the ALTER still converts the old marks (-1) when rerun.
+UPDATE `task_seen` SET `marked` = 1, `version` = 0 WHERE `version` < 0;
 
 #IfMissingColumn task_seen marks
 ALTER TABLE `task_seen` ADD COLUMN `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark';
