@@ -46,12 +46,13 @@ beforeEach(() => {
     window.includeScript = () => Promise.resolve();
 
     // The calling page's jQuery, on a page still loading: it holds every
-    // DOM-ready callback instead of running it.
+    // DOM-ready callback instead of running it, and returns the document
+    // wrapper as real jQuery does.
     pendingReady = [];
     const callingJQuery = Object.assign(function (selector, context) {
         if (typeof selector === 'function') {
             pendingReady.push(selector);
-            return undefined;
+            return jQuery(document);
         }
         return jQuery(selector, context);
     }, jQuery);
