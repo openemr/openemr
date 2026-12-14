@@ -198,6 +198,7 @@ function portal_PrintCreditDetail(array $detail, $pat, bool $unassigned = false)
         $type = portal_List_Look($pmt['payment_type'], 'payment_type');
         $print .= "<td class='detail'>" . text($type) . "</td>";
         if ($unassigned) {
+            $adj_amt = 0;
             $pmt_amt = $pmt['pay_total'] - $pmt['applied'];
             $uac_bal = oeFormatMoney($pmt_amt * -1);
             $uac_appl = oeFormatMoney($pmt['applied']);

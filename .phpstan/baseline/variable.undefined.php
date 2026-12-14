@@ -1662,11 +1662,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/portal_payment.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$adj_amt might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$last_year might not be defined\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
