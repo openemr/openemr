@@ -118,7 +118,7 @@ class JWTClientAuthenticationService
         private readonly ?CacheInterface $jwksCache = null,
         /**
          * Lets one worker at a time refetch a cached key set for an unknown kid.
-         * Without it, the cooldown lives in $jwksCache.
+         * Without it, an unknown kid never refetches a cached set.
          */
         private readonly ?ClaimStoreInterface $jwksRefreshClaims = null,
     ) {

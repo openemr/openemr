@@ -19,6 +19,7 @@ use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\Cache\CacheClaimStore;
 use OpenEMR\Services\Cache\ClaimStoreInterface;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -406,7 +407,7 @@ final class JsonWebKeySetCacheTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')
             ->with('JWKS refresh cooldown unavailable; not refetching', $this->anything());
-        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache, refreshClaims: new CacheClaimStore($cache));
 
         $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
 
@@ -420,7 +421,18 @@ final class JsonWebKeySetCacheTest extends TestCase
         $cache = $this->delegatingCache();
         $cache->method('has')->willReturn(false);
         $cache->method('set')->willReturn(false);
-        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: new CacheClaimStore($cache));
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testAnUnknownKidNeverRefetchesWithoutAClaimStore(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $this->cache);
 
         $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
 
@@ -734,7 +746,8 @@ final class JsonWebKeySetCacheTest extends TestCase
 
     private function uriSet(?CacheInterface $cache): JsonWebKeySet
     {
-        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache);
+        $claims = $cache instanceof CacheInterface ? new CacheClaimStore($cache) : null;
+        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: $claims);
     }
 
     /**
