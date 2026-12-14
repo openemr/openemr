@@ -54,6 +54,27 @@ final class UpgradeSignInTest extends TestCase
         $this->assertNotSame($oldToken, $signIn->formToken($this->session), 'signing in replaces the form key');
     }
 
+    public function testASessionThatCannotTakeANewIdIsNotSignedIn(): void
+    {
+        $this->checks->addUser('admin', 'pass', administrator: true);
+        $this->session = new Session(new class extends MockArraySessionStorage {
+            public function regenerate(bool $destroy = false, ?int $lifetime = null): bool
+            {
+                return false;
+            }
+        });
+        $this->session->start();
+        $signIn = $this->signIn();
+        $form = $this->form(['username' => 'admin', 'password' => 'pass']);
+
+        try {
+            $signIn->attempt($form, $this->session);
+            $this->fail('the sign-in must stop when the session keeps its old ID');
+        } catch (\RuntimeException) {
+            $this->assertFalse($signIn->isSignedIn($this->session));
+        }
+    }
+
     public function testASignedInSessionSkipsTheChecks(): void
     {
         $this->checks->addUser('admin', 'pass', administrator: true);

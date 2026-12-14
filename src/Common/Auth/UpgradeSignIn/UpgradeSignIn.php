@@ -87,7 +87,10 @@ final readonly class UpgradeSignIn
             return SignInResult::SecondFactorUnsupported;
         }
 
-        $session->migrate(true);
+        // Keep the grant off any session ID that existed before the sign-in.
+        if (!$session->migrate(true)) {
+            throw new \RuntimeException('The session could not start a new ID after the upgrade sign-in.');
+        }
         $session->set(self::SESSION_KEY, ['site' => $this->siteId, 'release' => $this->release, 'user' => $username]);
         CsrfUtils::setupCsrfKey($session);
         return SignInResult::SignedIn;
