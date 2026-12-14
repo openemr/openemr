@@ -31,6 +31,9 @@ final class TaskServiceAtomicallyTest extends TestCase
     /** @var list<string> uuids of the tasks a test made, removed afterwards */
     private array $made = [];
 
+    /** @var list<int> ids of the tasks a test made, so history left behind is found without the task row */
+    private array $madeIds = [];
+
     protected function setUp(): void
     {
         $this->service = new TaskService();
@@ -39,6 +42,9 @@ final class TaskServiceAtomicallyTest extends TestCase
     /** Removes what a test left: its tasks, their history and uuid registrations. */
     protected function tearDown(): void
     {
+        foreach ($this->madeIds as $id) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_note WHERE task_id = ?', [$id]);
+        }
         foreach ($this->made as $uuid) {
             $bytes = UuidRegistry::uuidToBytes($uuid);
             QueryUtils::sqlStatementThrowException('DELETE n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?', [$bytes]);
@@ -57,6 +63,8 @@ final class TaskServiceAtomicallyTest extends TestCase
             $this->service->atomically(function () use (&$uuid): void {
                 $uuid = $this->service->insert(['status' => 'requested', 'intent' => 'order', 'description' => self::MARK], null, null);
                 $this->made[] = $uuid;
+                // Taken inside the work: after the rollback the task row is gone, and its id with it.
+                $this->madeIds[] = $this->taskId($uuid);
                 throw new TaskOvertakenException('The clear missed');
             });
         } catch (TaskOvertakenException $e) {
@@ -65,7 +73,8 @@ final class TaskServiceAtomicallyTest extends TestCase
 
         self::assertSame('The clear missed', $caught, 'the exception reaches the caller');
         self::assertIsString($uuid);
-        self::assertSame([0, 0, 0], $this->counts($uuid), 'task, history and uuid registration are rolled back');
+        self::assertCount(1, $this->madeIds);
+        self::assertSame([0, 0, 0], $this->counts($uuid, $this->madeIds[0]), 'task, history and uuid registration are rolled back');
     }
 
     /** Work that finishes commits the task and what was written with it. */
@@ -79,28 +88,40 @@ final class TaskServiceAtomicallyTest extends TestCase
             return $uuid;
         });
 
-        self::assertSame(1, $this->counts($uuid)[0]);
-        self::assertSame(1, $this->counts($uuid)[2]);
+        $this->madeIds[] = $this->taskId($uuid);
+        $counts = $this->counts($uuid, $this->madeIds[0]);
+        self::assertSame(1, $counts[0]);
+        self::assertGreaterThan(0, $counts[1], 'its history went in with it');
+        self::assertSame(1, $counts[2]);
         self::assertSame('2', $this->version($uuid), 'the update went in with it');
     }
 
     /**
-     * The task's rows, history rows and uuid registrations for a uuid.
+     * The task's rows and uuid registrations for its uuid, and history rows for its id. History is
+     * counted by the id, not through the task, so history that outlived a rolled-back task still shows.
      *
      * @return array{int, int, int}
      */
-    private function counts(string $uuid): array
+    private function counts(string $uuid, int $taskId): array
     {
         $bytes = UuidRegistry::uuidToBytes($uuid);
-        $count = static function (string $sql) use ($bytes): int {
-            $n = QueryUtils::fetchSingleValue($sql, 'n', [$bytes]);
+        $count = static function (string $sql, int|string $bind): int {
+            $n = QueryUtils::fetchSingleValue($sql, 'n', [$bind]);
             return is_numeric($n) ? (int)$n : -1;
         };
         return [
-            $count('SELECT COUNT(*) AS n FROM task WHERE uuid = ?'),
-            $count('SELECT COUNT(*) AS n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?'),
-            $count('SELECT COUNT(*) AS n FROM uuid_registry WHERE uuid = ?'),
+            $count('SELECT COUNT(*) AS n FROM task WHERE uuid = ?', $bytes),
+            $count('SELECT COUNT(*) AS n FROM task_note WHERE task_id = ?', $taskId),
+            $count('SELECT COUNT(*) AS n FROM uuid_registry WHERE uuid = ?', $bytes),
         ];
+    }
+
+    /** The id of the task with this uuid, as stored now. */
+    private function taskId(string $uuid): int
+    {
+        $id = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ?', 'id', [UuidRegistry::uuidToBytes($uuid)]);
+        self::assertIsNumeric($id, 'the task is stored');
+        return (int)$id;
     }
 
     /** The task's version as stored. */
