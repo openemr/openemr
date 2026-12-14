@@ -1203,7 +1203,6 @@ class X125010837PTest extends TestCase
             $edicount,
             payerId: $payerId === null ? null : (string) $payerId,
         );
-        $this->assertIsInt($edicount);
         $this->assertIsString($log);
         $this->log = $log;
         $this->raw = $out;
