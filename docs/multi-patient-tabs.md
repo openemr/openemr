@@ -143,6 +143,30 @@ plan … lets start plugging away."
     now drops such an entry and goes on.
 - Master merged again 2026-12-14 (184d0db761), no conflicts; master's FHIR
   Task work (#16205) took `v_database` 597, so the branch is on 598.
+- CodeRabbit on 72e4083a70 (2026-12-14), all six fixed:
+  - **The Billing Manager's insurance link closed the patient shown**
+    (`toInsurance()` in `interface/billing/billing_report.php` still called
+    `clearPatient(false)`, which now closes the patient's tab and its pages
+    without asking about unsaved work). It now opens the claim's patient
+    with `openPatientTab()` (their own tab, or theirs shown), stops if the
+    limit dialog came up instead, and only then loads the insurance page.
+    E2E `testTheBillingManagersInsuranceLinkOpensItsPatientWithoutClosingTheOneShown`
+    (fails on the old code). The edit keeps the file's line count, so the
+    inline-HTML baseline for that file is unchanged.
+  - **A late report from a hidden patient while the server switched to a
+    third patient** (`followPatientChangeNow()`): the third patient was
+    shown with the previous patient's bar, and the hidden page's held
+    encounter pages were opened in the third patient's chart. Now the third
+    patient is shown as their own tab knows them and the call resolves
+    false, so the held pages stay unopened. Jest test.
+  - The guard let a window not in use through on the claim header alone;
+    now only the claim itself (`mode=patient_tabs`, `action=claim_window`)
+    gets through (`PatientTabGuard::isWindowClaim()`; guard test cases for
+    the header on another request and on a page).
+  - Tests: the held-navigation Jest test now really switches to the third
+    patient (max 3) before checking nothing replayed; the limit E2E test
+    waits until the frame has stepped back off the limit page; E2E teardown
+    quits the browser even if the settling wait throws.
 
 ## Goal
 

@@ -581,12 +581,14 @@ describe('a hidden patient\'s page going to another page', () => {
     });
 
     test('is dropped when its page changed meanwhile, and is not made for another patient', async () => {
+        server.max = 3;
         await pt.openPatientTab(10);
         const philsFrame = frameOf('tab1');
         await pt.openPatientTab(20);
         pt.holdPatientTabNavigation(philsFrame, '/openemr/next.php', 'push');
 
         await pt.openPatientTab(30);
+        expect(pt.activePatientTab().pid()).toBe(30);
         expect(philsFrame.location.assign).not.toHaveBeenCalled();
 
         philsFrame.document = {};
@@ -689,6 +691,34 @@ describe('a hidden patient\'s page that finishes loading after the switch', () =
         expect(shown.pid()).toBe(10);
         expect(shown.encounterArray().map((encounter) => encounter.id)).toEqual([5]);
         expect(window.navigateTab).toHaveBeenLastCalledWith(expect.stringContaining('set_encounter=5'), 'enc', expect.any(Function));
+    });
+
+    test('a hidden patient reporting while the server switched to a third patient stays on its own tab', async () => {
+        server.max = 3;
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        await pt.openPatientTab(30);
+        dashboardLoaded(30);
+        await pt.openPatientTab(20);
+        dashboardLoaded(20);
+        const carl = pt.findPatientTab('tab2').patient;
+        expect(carl.pid()).toBe(30);
+        const wanda = window.app_view_model.application_data.patient();
+        // Wanda's page linked to Carl's dashboard; Carl's page has not reported yet.
+        server.active = 'tab2';
+
+        // Phil's hidden page finishes loading meanwhile.
+        pt.left_nav.setPatient('Phil Belford', 10, 'P10', '', ' DOB: 1972-02-09', false);
+        pt.left_nav.loadFrame('enc2', 'enc', 'patient_file/encounter/encounter_top.php?set_encounter=5');
+        await flush();
+
+        // Carl is shown as his tab knows him, not with Wanda's bar or Phil's.
+        expect(pt.activePatientTab().pid()).toBe(30);
+        expect(window.app_view_model.application_data.patient()).toBe(carl);
+        expect(window.app_view_model.application_data.patient()).not.toBe(wanda);
+        expect(pt.findPatientTab('tab1').patient.pid()).toBe(10);
+        // Phil's encounter page does not open in Carl's chart.
+        expect(window.navigateTab).not.toHaveBeenCalledWith(expect.stringContaining('set_encounter=5'), 'enc', expect.any(Function));
     });
 
     test('the patient shown still updates its own bar', async () => {

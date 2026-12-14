@@ -87,7 +87,7 @@ final readonly class PatientTabGuard
             $window !== null
             && $windowInUse !== null
             && $window !== $windowInUse
-            && !$request->headers->has(self::WINDOW_CLAIM_HEADER)
+            && !self::isWindowClaim($request)
         ) {
             $headers = [self::REFUSED_WINDOW_HEADER => '1'];
             if (self::isScriptRequest($request)) {
@@ -148,6 +148,17 @@ final readonly class PatientTabGuard
         }
         $page = $this->twig->render('patient_tabs/not_saved.html.twig', ['patientTab' => $tab, 'windowNotInUse' => false]);
         return new Response($page, Response::HTTP_CONFLICT, $headers + ['Content-Type' => 'text/html; charset=utf-8']);
+    }
+
+    /**
+     * The window taking over claiming the login (window-lock.js). Only that request is let
+     * through from a window not in use; the header alone lets nothing else through.
+     */
+    private static function isWindowClaim(Request $request): bool
+    {
+        return $request->headers->has(self::WINDOW_CLAIM_HEADER)
+            && $request->request->getString('mode') === 'patient_tabs'
+            && $request->request->getString('action') === 'claim_window';
     }
 
     private static function named(Request $request, string $header, string $field): ?string

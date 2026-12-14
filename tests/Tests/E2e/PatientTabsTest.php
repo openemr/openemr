@@ -240,6 +240,17 @@ class PatientTabsTest extends PantherTestCase
                 fn(): bool => $this->client->executeScript('return !!document.querySelector("#patient-tab-limit.show");') === true
             );
             $this->waitForShownPatient($second);
+            // The frame steps back to the dashboard it showed: the limit page, whose address is
+            // also demographics.php, is gone.
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                <<<'JS'
+                const frame = activeChartFrame();
+                return !!frame && frame.document.readyState === 'complete' && !!frame.document.body
+                    && !frame.document.body.hasAttribute('data-patient-tab-refusal')
+                    && new URLSearchParams(frame.location.search).get('set_pid') !== String(arguments[0]);
+                JS,
+                [$third]
+            ) === true);
             $this->assertSame([$first, $second], $this->openPids(), 'No patient should open over the max');
             $this->assertSame($second, $this->sessionPid(), 'The session patient should not change');
         } finally {
@@ -444,6 +455,41 @@ class PatientTabsTest extends PantherTestCase
             // A claim pair that does not belong together is refused.
             $this->assertSame(403, $this->postStatus('/interface/forms/misc_billing_options/save.php?' . http_build_query(['bill_pid' => $first, 'bill_encounter' => $secondEncounter]), ['comments' => 'e2e mixed']));
             $this->assertSame([], $this->miscBillingRows('e2e mixed'));
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testTheBillingManagersInsuranceLinkOpensItsPatientWithoutClosingTheOneShown(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first, $second] = $this->pids;
+            $this->openPatient($first);
+
+            // The Billing Manager's insurance link for a claim of the second patient.
+            $this->client->executeScript('navigateTab(webroot_url + "/interface/billing/billing_report.php", "bil1", function () { activateTabByName("bil1", true); });');
+            $frame = 'app_view_model.application_data.tabs.tabsList().find((t) => t.name() === "bil1").window';
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const w = ' . $frame . '; return !!w && w.location.pathname.endsWith("/billing_report.php") && w.document.readyState === "complete" && typeof w.toInsurance === "function";'
+            ) === true);
+            $this->client->executeScript('const w = ' . $frame . '; w.toInsurance("ins", String(arguments[0]), "", "Bea Tabsecond", 0, "", "", [], [], []);', [$second]);
+
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                <<<'JS'
+                const shown = activePatientTab();
+                const tab = app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === 'pat' && !t.parked());
+                return !!shown && shown.pid() === arguments[0] && !!tab && !!tab.window
+                    && tab.window.location.pathname.endsWith('/insurance_edit.php') && tab.window.document.readyState === 'complete';
+                JS,
+                [$second]
+            ) === true);
+            $this->assertSame([$first, $second], $this->openPids(), 'The patient shown before stays open');
+            $this->assertSame($second, $this->sessionPid());
         } finally {
             $this->tearDownSession();
         }
@@ -654,8 +700,11 @@ class PatientTabsTest extends PantherTestCase
     {
         try {
             if (isset($this->client)) {
-                $this->waitForPageLoadsToFinish();
-                $this->client->quit();
+                try {
+                    $this->waitForPageLoadsToFinish();
+                } finally {
+                    $this->client->quit();
+                }
             }
         } finally {
             $this->cleanUpFixtureData();

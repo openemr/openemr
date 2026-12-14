@@ -58,6 +58,10 @@ class PatientTabGuardTest extends TestCase
             array_map(static fn(string $k): string => 'HTTP_' . strtoupper(str_replace('-', '_', $k)), array_keys($h)),
             array_values($h),
         ));
+        $claim = static fn(array $post): Request => Request::create('/x', 'POST', $post, server: [
+            'HTTP_X_OPENEMR_WINDOW' => 'w2',
+            'HTTP_X_OPENEMR_WINDOW_CLAIM' => '1',
+        ]);
         return [
             'names nothing' => [Request::create('/x', 'POST'), null],
             'active tab by header' => [$headers(['X-OpenEMR-Patient-Tab' => 'b']), null],
@@ -67,7 +71,9 @@ class PatientTabGuardTest extends TestCase
             'window in use' => [$headers(['X-OpenEMR-Window' => 'w1']), null],
             'other window' => [$headers(['X-OpenEMR-Window' => 'w2']), 409],
             'other window by form field' => [Request::create('/x', 'POST', ['oe_window' => 'w2']), 409],
-            'other window taking over' => [$headers(['X-OpenEMR-Window' => 'w2', 'X-OpenEMR-Window-Claim' => '1']), null],
+            'other window taking over' => [$claim(['mode' => 'patient_tabs', 'action' => 'claim_window']), null],
+            'other window, claim header on another request' => [$claim(['mode' => 'patient_tabs', 'action' => 'open', 'pid' => '10']), 409],
+            'other window, claim header on a page' => [$claim([]), 409],
         ];
     }
 

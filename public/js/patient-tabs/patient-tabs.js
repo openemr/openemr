@@ -915,6 +915,16 @@ async function followPatientChangeNow(reportedTab)
     // it. This tab's dashboard now shows that patient, so it is reloaded when
     // the user returns to its own patient.
     const stale = activePatientTab();
+    if (reportedTab !== null && reportedTab !== serverActive) {
+        // A hidden patient's page reported while something else switched the server to a
+        // third patient: show that patient as their tab knows them. The report stays on its
+        // own tab, and the pages it asked to open don't open in the third patient's chart.
+        showPatientTab(serverActive);
+        if (stale) {
+            stale.patient = null;
+        }
+        return false;
+    }
     // The patient as the page reported it: on its tab when it wasn't the one shown
     // (left_nav.setPatient()), else in the bar.
     const reportedPatient = reportedTab === serverActive && serverActive.patient ? serverActive.patient : app_view_model.application_data.patient();
