@@ -131,12 +131,16 @@ final readonly class TaskAutomation
         }
     }
 
-    /** Opens a task for each new record of a source, then moves its cursor past them. */
+    /**
+     * Opens a task for each new record of a source, then moves its cursor past them. A record the
+     * database refuses is logged and left for the next sweep, and the rest go on.
+     */
     private function open(TaskSourceSetup $setup): int
     {
         $opened = 0;
         $lastId = null;
         $waits = false;
+        $failed = false;
         foreach ($this->sources->newSourceRecords($setup->kind, self::BATCH) as $record) {
             $before = $lastId;
             $lastId = $record->id;
@@ -165,12 +169,17 @@ final readonly class TaskAutomation
                 }
                 // Its patient is gone since: it is skipped, not retried forever.
                 $this->logger->warning('Tasks: no task could be opened for a source', ['source' => $record->key, 'exception' => $e]);
+            } catch (SqlQueryException $e) {
+                // The insert rolled back, so nothing of it is stored. The others go on, and this one
+                // is read again by the next sweep, since the cursor keeps the rows to read again.
+                $this->logger->warning('Tasks: the database refused a task for a source; the next sweep tries again', ['source' => $record->key, 'exception' => $e]);
+                $failed = true;
             }
         }
         // Every sweep moves the cursor, even past nothing, so the rows read again are only those
-        // since the sweep before. One that waits for a queue keeps its place, and the rows it had
-        // yet to read again stay to be read.
-        if (!$waits) {
+        // since the sweep before. One that waits for a queue, or that the database refused a task
+        // for, keeps the rows it had to read again, so they are read again next time.
+        if (!$waits && !$failed) {
             $this->sources->advanceSource($setup->kind, $lastId ?? 0);
         } elseif ($lastId !== null) {
             $this->sources->advanceSource($setup->kind, $lastId, false);

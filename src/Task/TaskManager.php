@@ -103,6 +103,7 @@ final readonly class TaskManager implements TaskCommands
      * one task, or finds the one the key has. It has no requester.
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
+     * @throws SqlQueryException when the database refuses it and no task holds the source
      */
     public function createFor(NewTask $task, string $source): string
     {

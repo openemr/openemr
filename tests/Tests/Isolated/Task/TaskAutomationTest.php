@@ -458,6 +458,49 @@ final class TaskAutomationTest extends TestCase
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $automation->run());
     }
 
+    /**
+     * A record the database refuses doesn't stop the run: the other records and the other source
+     * get their tasks, closures and raises still run, and the refused source's cursor keeps the
+     * rows to read again, so the next sweep tries that record once more.
+     */
+    #[Test]
+    public function aRecordTheDatabaseRefusesDoesNotStopTheRun(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([
+            new TaskSourceSetup(TaskSourceKind::Result, true, 'providers'),
+            new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'records'),
+        ]);
+        $this->sources->method('newSourceRecords')->willReturnCallback(static fn(TaskSourceKind $kind): array => match ($kind) {
+            TaskSourceKind::Result => [
+                new TaskSourceRecord(30, 'result:30', 7, null, 'Review a result'),
+                new TaskSourceRecord(31, 'result:31', 7, null, 'Review another result'),
+            ],
+            TaskSourceKind::PatientRequest => [new TaskSourceRecord(40, 'patient-request:40', 7, null, 'Review a document')],
+        });
+        $this->sources->method('taskForSource')->willReturn(null);
+        $this->sources->expects(self::exactly(2))->method('resolvedSourceTasks')->willReturn([]);
+        $this->sources->expects(self::once())->method('abnormalRoutineResultTasks')->willReturn([]);
+        $inserted = [];
+        $this->tasks->method('insert')->willReturnCallback(static function (array $fields) use (&$inserted): string {
+            if ($fields['description'] === 'Review a result') {
+                throw new SqlQueryException('INSERT INTO task', 'Lock wait timeout exceeded');
+            }
+            $inserted[] = $fields['description'];
+            return 'a1b2c3d4-0000-4000-8000-0000000000' . count($inserted);
+        });
+        $advanced = [];
+        $this->sources->method('advanceSource')->willReturnCallback(static function (TaskSourceKind $kind, int $lastId, bool $finished = true) use (&$advanced): void {
+            $advanced[] = [$kind, $lastId, $finished];
+        });
+
+        self::assertSame(['opened' => 2, 'closed' => 0, 'raised' => 0], $this->automation->run());
+        self::assertSame(['Review another result', 'Review a document'], $inserted);
+        self::assertEquals([
+            [TaskSourceKind::Result, 31, false],
+            [TaskSourceKind::PatientRequest, 40, true],
+        ], $advanced, 'the refused source keeps the rows to read again; the other moves on');
+    }
+
     /** A queue Lists renamed only in case (Providers to providers) keeps its source opening tasks. */
     #[Test]
     public function aSourceWhoseQueueWasRenamedInCaseKeepsOpening(): void
