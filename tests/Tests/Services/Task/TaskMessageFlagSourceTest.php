@@ -253,9 +253,9 @@ final class TaskMessageFlagSourceTest extends TestCase
         self::assertContains($yes, $offered);
         self::assertNotContains($restrictedYes, $offered, 'a flag limited to some users is not offered');
 
-        $this->sources->saveFlagAnswers([$yes, $restrictedYes]);
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 14), [$yes, $restrictedYes]);
+        self::assertFalse(QueryUtils::fetchSingleValue('SELECT option_id FROM task_flag_answer WHERE option_id = ?', 'option_id', [$restrictedYes]) !== null, 'an answer not offered is not saved');
         QueryUtils::sqlStatementThrowException('INSERT IGNORE INTO task_flag_answer (option_id) VALUES (?)', [$restrictedYes]);
-        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 14));
         self::assertTrue(array_find($this->sources->flagAnswerChoices(), static fn(TaskFlagAnswerChoice $c): bool => $c->optionId === $yes)?->opensTask === true);
 
         $this->answer($restricted, $restrictedYes);

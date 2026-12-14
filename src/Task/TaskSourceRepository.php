@@ -443,8 +443,11 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         return $setups;
     }
 
-    /** Stores a source's setup; turning it on starts its cursor at the newest row now. */
-    public function saveSourceSetup(TaskSourceSetup $setup): void
+    /**
+     * Stores a source's setup, and for patient flags the answers that open a task, in one
+     * transaction; turning it on starts its cursor at the newest row now.
+     */
+    public function saveSourceSetup(TaskSourceSetup $setup, ?array $flagAnswers = null): void
     {
         // A task no one in particular gets waits in the queue; with none, it would reach no inbox.
         if ($setup->enabled && $setup->queue === null) {
@@ -462,7 +465,11 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             TaskSourceKind::PortalMessage => 'SELECT COALESCE(MAX(id), 0) AS n FROM onsite_mail',
             TaskSourceKind::PatientFlag => 'SELECT COALESCE(MAX(id), 0) AS n FROM patient_flag_history',
         };
-        QueryUtils::inTransaction(static function () use ($setup, $newest): void {
+        // Answers of flags the page doesn't offer (retired, or limited to some users) are left as they are.
+        $offered = $setup->kind === TaskSourceKind::PatientFlag && $flagAnswers !== null
+            ? array_map(static fn(TaskFlagAnswerChoice $choice): int => $choice->optionId, $this->flagAnswerChoices())
+            : null;
+        QueryUtils::inTransaction(static function () use ($setup, $newest, $offered, $flagAnswers): void {
             $was = QueryUtils::querySingleRow('SELECT enabled FROM task_source WHERE source = ? FOR UPDATE', [$setup->kind->value]);
             $wasOn = is_array($was) && is_numeric($was['enabled'] ?? null) && (int)$was['enabled'] === 1;
             if (!is_array($was)) {
@@ -478,6 +485,15 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                     'UPDATE task_source SET last_id = ?, prev_id = ? WHERE source = ?',
                     [is_numeric($last) ? (int)$last : 0, is_numeric($last) ? (int)$last : 0, $setup->kind->value]
                 );
+            }
+            if ($offered !== null && $offered !== []) {
+                QueryUtils::sqlStatementThrowException(
+                    'DELETE FROM task_flag_answer WHERE option_id IN (' . implode(', ', array_fill(0, count($offered), '?')) . ')',
+                    $offered
+                );
+                foreach (array_intersect($offered, $flagAnswers) as $optionId) {
+                    QueryUtils::sqlStatementThrowException('INSERT INTO task_flag_answer (option_id) VALUES (?)', [$optionId]);
+                }
             }
         });
     }
@@ -619,27 +635,6 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             );
         }
         return $choices;
-    }
-
-    /**
-     * Makes these answers, and no others, open a task. Answers of flags tasks may not name (retired,
-     * or limited to some users) are left as they are, since the page doesn't offer them.
-     */
-    public function saveFlagAnswers(array $optionIds): void
-    {
-        $offered = array_map(static fn(TaskFlagAnswerChoice $choice): int => $choice->optionId, $this->flagAnswerChoices());
-        $ticked = array_values(array_intersect($offered, $optionIds));
-        QueryUtils::inTransaction(static function () use ($offered, $ticked): void {
-            if ($offered !== []) {
-                QueryUtils::sqlStatementThrowException(
-                    'DELETE FROM task_flag_answer WHERE option_id IN (' . implode(', ', array_fill(0, count($offered), '?')) . ')',
-                    $offered
-                );
-            }
-            foreach ($ticked as $optionId) {
-                QueryUtils::sqlStatementThrowException('INSERT INTO task_flag_answer (option_id) VALUES (?)', [$optionId]);
-            }
-        });
     }
 
     /**

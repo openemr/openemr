@@ -669,12 +669,8 @@ final readonly class TaskListController
             }
         }
         $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')), $leadDays);
-        $this->whileSweepWaits(function () use ($setup, $answers): void {
-            $this->sources->saveSourceSetup($setup);
-            if ($answers !== null) {
-                $this->sources->saveFlagAnswers($answers);
-            }
-        });
+        // One save, under the settings lock: the setup and its answers together.
+        $this->whileSweepWaits(fn() => $this->sources->saveSourceSetup($setup, $answers));
         return TaskWriteOutcome::Done;
     }
 
