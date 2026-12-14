@@ -25,6 +25,7 @@ use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskCommands;
 use OpenEMR\Task\TaskCoverage;
+use OpenEMR\Task\TaskCreated;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskList;
@@ -204,14 +205,30 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('tasks.php?scope=mine&queue=nursing&notice=conflict', $response->getTargetUrl());
     }
 
+    /**
+     * Saved, but a listener failed after it: the page says so, so the person doesn't make it again,
+     * and the change is still one they've seen.
+     */
+    #[Test]
+    public function aListenersFailureAfterASaveIsShownAsSavedWithAWarning(): void
+    {
+        $this->commands->method('create')->willReturn(new TaskCreated(self::TASK, TaskWriteOutcome::DoneListenerFailed));
+        $this->commands->method('note')->willReturn(TaskWriteOutcome::DoneListenerFailed);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 0);
+        $controller = $this->controller();
+
+        self::assertSame('created-warned', $controller->change(new InputBag(['action' => 'create', 'description' => 'Call']), $this->me));
+        self::assertSame('saved-warned', $controller->change(new InputBag(['action' => 'note', 'uuid' => self::TASK, 'text' => 'Called']), $this->me));
+    }
+
     #[Test]
     public function aNewTaskGivenToNoOneAndNoQueueIsTheCreators(): void
     {
         $created = [];
         $this->commands->expects(self::exactly(2))->method('create')
-            ->willReturnCallback(static function (NewTask $task) use (&$created): string {
+            ->willReturnCallback(static function (NewTask $task) use (&$created): TaskCreated {
                 $created[] = $task;
-                return self::TASK;
+                return new TaskCreated(self::TASK, TaskWriteOutcome::Done);
             });
         $controller = $this->controller();
 
