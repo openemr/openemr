@@ -1,14 +1,16 @@
 <?php
 
-declare(strict_types=1);
-
-/*
+/**
  * FHIR allergy reaction and note readback.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR;
 
@@ -115,5 +117,37 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         $messages = $service->update('00000000-0000-4000-8000-000000000001', $tooLong)->getValidationMessages();
         $this->assertIsArray($messages);
         $this->assertArrayHasKey('reaction.manifestation.text', $messages);
+    }
+
+    public function testAmbiguousTextReactionsAreRejectedOnInsertAndUpdate(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        foreach (['unassigned', 'Rash:itchy'] as $text) {
+            $resource = new FHIRAllergyIntolerance([
+                'reaction' => [['manifestation' => [['text' => $text]]]],
+            ]);
+            foreach ([$service->insert($resource), $service->update('test-id', $resource)] as $result) {
+                $messages = $result->getValidationMessages();
+                $this->assertIsArray($messages);
+                $this->assertArrayHasKey('reaction.manifestation.text', $messages);
+            }
+        }
+    }
+
+    public function testEncodedReactionLengthIsCheckedBeforeInsertAndUpdate(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $validate = new \ReflectionMethod($service, 'validateStoredReaction');
+        $this->assertNull($validate->invoke($service, ['reaction' => str_repeat('x', 255)]));
+
+        $record = ['reaction' => str_repeat('x', 256)];
+        $insert = new \ReflectionMethod($service, 'insertOpenEMRRecord');
+        $update = new \ReflectionMethod($service, 'updateOpenEMRRecord');
+        foreach ([$insert->invoke($service, $record), $update->invoke($service, 'test-id', $record)] as $result) {
+            $this->assertInstanceOf(ProcessingResult::class, $result);
+            $messages = $result->getValidationMessages();
+            $this->assertIsArray($messages);
+            $this->assertArrayHasKey('reaction.manifestation', $messages);
+        }
     }
 }
