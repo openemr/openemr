@@ -28,6 +28,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Procedure\LatestResultSelector;
+use OpenEMR\Services\Procedure\ResultSourceDocumentLink;
 
 // Check if the given string already exists in the $aNotes array.
 // If not, stores it as a new entry.
@@ -207,6 +208,18 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         echo "  <td colspan='5'>&nbsp;</td>\n";
     }
 
+    // A result that has a value shows it even when a source document is attached;
+    // the document is then linked beside the value (not in print or the portal).
+    $result_has_value = ($result_result !== '' || $result_range !== '');
+    $source_link = '';
+    if (
+        $result_document_id && $result_has_value
+        && !OEGlobalsBag::getInstance()->getBoolean('PATIENT_REPORT_ACTIVE')
+        && AclMain::aclCheckCore('patients', 'docs')
+    ) {
+        $source_link = ResultSourceDocumentLink::html($result_document_id);
+    }
+
     if ($result_code !== '' || $result_document_id) {
         $tmp = myCellText($result_code);
         if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE')) && !empty($result_code)) {
@@ -228,7 +241,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
 
         echo "</td>\n";
 
-        if ($result_document_id) {
+        if ($result_document_id && !$result_has_value) {
             $d = new Document($result_document_id);
             echo "  <td colspan='3'>";
             if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
@@ -265,7 +278,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
             }
         } else {
             echo "  <td>";
-            echo myCellText($result_result);
+            echo myCellText($result_result) . $source_link;
             echo "</td>\n";
             echo "  <td>";
             echo myCellText($result_range);
