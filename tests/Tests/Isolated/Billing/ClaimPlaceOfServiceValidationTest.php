@@ -61,6 +61,10 @@ class ClaimPlaceOfServiceValidationTest extends TestCase
         $this->assertSame($missing, Claim::buildPlaceOfServiceValidationMessages('00', 0, 123));
         $this->assertSame([], Claim::buildPlaceOfServiceValidationMessages('1', '01', 123));
         $this->assertSame([], Claim::buildPlaceOfServiceValidationMessages('0', '21', 123));
+        $this->assertStringContainsString(
+            'clear its placeholder',
+            Claim::buildPlaceOfServiceValidationMessages('00', '21', 123)[0]
+        );
     }
 
     public function testMatchingPlaceOfServiceAndFacilityFallbackDoNotLogWarnings(): void

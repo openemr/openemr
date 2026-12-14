@@ -1195,6 +1195,7 @@ class Claim
         mixed $facilityPOS,
         int|string $encounterId
     ): array {
+        $rawEncounterPOS = $encounterPOS;
         $encounterPOS = self::normalizePlaceOfService($encounterPOS);
         $facilityPOS = self::normalizePlaceOfService($facilityPOS);
 
@@ -1202,6 +1203,18 @@ class Claim
             return [
                 "*** Error: Encounter $encounterId POS is not set and service facility POS is not set; "
                 . "set POS on the encounter or for the service facility under Admin > Facilities."
+            ];
+        }
+
+        if (
+            $encounterPOS === null
+            && $facilityPOS !== null
+            && (is_string($rawEncounterPOS) || is_int($rawEncounterPOS))
+            && (bool) $rawEncounterPOS
+        ) {
+            return [
+                "*** Error: Encounter $encounterId POS is not set; clear its placeholder "
+                . "to use the service facility POS, or set a valid encounter POS."
             ];
         }
 
