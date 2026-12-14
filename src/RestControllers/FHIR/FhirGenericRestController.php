@@ -24,7 +24,7 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue;
 use OpenEMR\FHIR\SMART\ResourceConstraintFilterer;
 use OpenEMR\RestControllers\Config\RestConfig;
 use OpenEMR\RestControllers\RestControllerHelper;
-use OpenEMR\Services\FHIR\FhirAllergyReactionValidationResult;
+use OpenEMR\Services\FHIR\FhirAllergyValidationResult;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\FhirValidationService;
@@ -386,7 +386,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     private function handleWriteResult(ProcessingResult $result, int $successStatus): Response
     {
-        if (!$result instanceof FhirAllergyReactionValidationResult) {
+        if (!$result instanceof FhirAllergyValidationResult) {
             return RestControllerHelper::handleFhirProcessingResult($result, $successStatus);
         }
 

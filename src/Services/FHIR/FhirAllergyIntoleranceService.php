@@ -553,8 +553,8 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
     public function insert(FHIRDomainResource $fhirResource): ProcessingResult
     {
-        $unsupportedReactionInput = $this->validateReactionInput($fhirResource);
-        return $unsupportedReactionInput ?? parent::insert($fhirResource);
+        $unsupportedInput = $this->validateAllergyWriteInput($fhirResource);
+        return $unsupportedInput ?? parent::insert($fhirResource);
     }
 
     /** @param mixed $fhirResourceId */
@@ -563,20 +563,40 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         if (!is_string($fhirResourceId)) {
             throw new \InvalidArgumentException('FHIR resource ID must be a string');
         }
-        $unsupportedReactionInput = $this->validateReactionInput($fhirResource);
-        return $unsupportedReactionInput ?? parent::update($fhirResourceId, $fhirResource);
+        $unsupportedInput = $this->validateAllergyWriteInput($fhirResource);
+        return $unsupportedInput ?? parent::update($fhirResourceId, $fhirResource);
     }
 
-    private function validateReactionInput(FHIRDomainResource $fhirResource): ?ProcessingResult
+    private function validateAllergyWriteInput(FHIRDomainResource $fhirResource): ?ProcessingResult
     {
         $resource = $this->resourcePayload($fhirResource);
+        $notes = $resource['note'] ?? [];
+        if (is_array($notes)) {
+            if (count($notes) > 1) {
+                return $this->unsupportedAllergyResult(
+                    'note',
+                    'Only one AllergyIntolerance.note can be stored'
+                );
+            }
+            $note = $notes[0] ?? null;
+            if (is_array($note)) {
+                foreach ($note as $field => $value) {
+                    if ($field !== 'text' && $value !== null && $value !== '' && $value !== []) {
+                        return $this->unsupportedAllergyResult(
+                            'note',
+                            'AllergyIntolerance.note metadata cannot be stored'
+                        );
+                    }
+                }
+            }
+        }
         $reactions = $resource['reaction'] ?? [];
         if (!is_array($reactions)) {
             return null;
         }
 
         if (count($reactions) > 1) {
-            return $this->unsupportedReactionResult(
+            return $this->unsupportedAllergyResult(
                 'reaction',
                 'Only one AllergyIntolerance.reaction can be stored'
             );
@@ -589,7 +609,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             foreach (['substance', 'description', 'onset', 'severity', 'exposureRoute', 'note'] as $field) {
                 $value = $reaction[$field] ?? null;
                 if ($value !== null && $value !== '' && $value !== []) {
-                    return $this->unsupportedReactionResult(
+                    return $this->unsupportedAllergyResult(
                         'reaction.' . $field,
                         'AllergyIntolerance.reaction.' . $field . ' is not supported'
                     );
@@ -597,7 +617,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             }
             $manifestations = $reaction['manifestation'] ?? [];
             if (is_array($manifestations) && count($manifestations) > 1) {
-                return $this->unsupportedReactionResult(
+                return $this->unsupportedAllergyResult(
                     'reaction.manifestation',
                     'Only one AllergyIntolerance.reaction.manifestation can be stored'
                 );
@@ -612,13 +632,13 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
                 }
             } elseif ($text !== null) {
                 if ($text === 'unassigned' || str_contains($text, ':')) {
-                    return $this->unsupportedReactionResult(
+                    return $this->unsupportedAllergyResult(
                         'reaction.manifestation.text',
                         'AllergyIntolerance.reaction.manifestation.text cannot be stored unambiguously'
                     );
                 }
                 if (mb_strlen($text, 'UTF-8') > 255) {
-                    return $this->unsupportedReactionResult(
+                    return $this->unsupportedAllergyResult(
                         'reaction.manifestation.text',
                         'AllergyIntolerance.reaction.manifestation.text exceeds the 255-character storage limit'
                     );
@@ -647,7 +667,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
                 || str_contains($code, ';')
                 || in_array($code, $seenCodes, true)
             ) {
-                return $this->unsupportedReactionResult(
+                return $this->unsupportedAllergyResult(
                     'reaction.manifestation.coding',
                     'AllergyIntolerance.reaction.manifestation.coding cannot be stored without losing information'
                 );
@@ -662,7 +682,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     {
         $reaction = $record['reaction'] ?? null;
         if (is_string($reaction) && mb_strlen($reaction, 'UTF-8') > 255) {
-            return $this->unsupportedReactionResult(
+            return $this->unsupportedAllergyResult(
                 'reaction.manifestation',
                 'The encoded allergy reaction exceeds the 255-character storage limit'
             );
@@ -680,8 +700,8 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         return $payload;
     }
 
-    private function unsupportedReactionResult(string $field, string $message): ProcessingResult
+    private function unsupportedAllergyResult(string $field, string $message): ProcessingResult
     {
-        return new FhirAllergyReactionValidationResult($field, $message);
+        return new FhirAllergyValidationResult($field, $message);
     }
 }

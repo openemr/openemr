@@ -1,7 +1,7 @@
 <?php
 
 /**
- * An allergy reaction that cannot be represented in OpenEMR storage.
+ * Allergy data that cannot be represented in OpenEMR storage.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -16,7 +16,7 @@ namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\Validators\ProcessingResult;
 
-final class FhirAllergyReactionValidationResult extends ProcessingResult
+final class FhirAllergyValidationResult extends ProcessingResult
 {
     public function __construct(public readonly string $field, public readonly string $message)
     {
