@@ -25,11 +25,9 @@ final class AuthUtilsPasswordStrengthTest extends TestCase
 
     protected function setUp(): void
     {
-        $globals = OEGlobalsBag::getInstance();
-        $this->hadSecurePassword = $globals->has('secure_password');
+        $this->hadSecurePassword = array_key_exists('secure_password', $GLOBALS);
         if ($this->hadSecurePassword) {
-            // Preserve the original value and type for the rest of the test suite.
-            $this->securePasswordBefore = $globals->all()['secure_password'];
+            $this->securePasswordBefore = $GLOBALS['secure_password'];
         }
     }
 
