@@ -131,6 +131,24 @@ jobs:
         fi
         echo "Pinned release ${pinned} is before ${FIRST_WITHOUT_NODE}: skipping ${NEEDS_NODE}"
         echo "filter=${NEEDS_NODE}" >> "$GITHUB_OUTPUT"
+    - name: Pick the build target for the PHPUnit runs
+      # The shipped stage, `final`, leaves out tests/ and the phpunit
+      # configs, like the release tarball. A Dockerfile that has a `test`
+      # stage adds them back there, so build that one. Rel branches cut
+      # before a Dockerfile gained the stage ship their tests in `final`;
+      # the compose file builds `final` when this sets nothing. For release
+      # and binary, the export-ignore check below fails on any other branch
+      # whose Dockerfile lacks the stage, so this cannot quietly test
+      # `final`. Flex fetches OpenEMR at run time and has no test stage.
+      env:
+        DOCKERFILE: docker/${{ matrix.docker_dir }}/Dockerfile
+      run: |
+        if grep -Eqi '^[[:space:]]*FROM[[:space:]]+[^[:space:]]+[[:space:]]+AS[[:space:]]+test[[:space:]]*$' "$DOCKERFILE"; then
+          echo "OPENEMR_BUILD_TARGET=test" >> "$GITHUB_ENV"
+          echo "${DOCKERFILE} has a test stage: building it for PHPUnit"
+        else
+          echo "${DOCKERFILE} has no test stage: building final"
+        fi
     - uses: ./.github/actions/test-actions-core
       with:
         is_production_docker: ${{ inputs.is_production_docker }}
@@ -150,6 +168,24 @@ jobs:
         IMAGE: openemr-release-final
         BUILD_CONTEXT: docker/release
       run: .github/scripts/check-release-image-export-ignore.sh
+    - name: Check the binary image leaves out the export-ignored files
+      # The binary image runs a PHAR built from the pinned release tag, so
+      # the export-ignore list comes from that tag. The PHAR trims docs and
+      # other files the tarball carries, so only version.php and the build
+      # outputs must be present; no export-ignored path may be.
+      if: ${{ matrix.docker_dir == 'binary' }}
+      env:
+        IMAGE: openemr-binary-final
+        BUILD_CONTEXT: docker/binary
+        DOCKERFILE: docker/binary/Dockerfile
+        CHECK_ARCHIVED: 'false'
+      run: |
+        pinned=$(sed -n 's/^ARG OPENEMR_VERSION=\([0-9][0-9_]*\)$/\1/p' "$DOCKERFILE")
+        if [[ ! "$pinned" =~ ^[0-9]+(_[0-9]+)+$ ]]; then
+          echo "::error file=${DOCKERFILE}::Could not read the ARG OPENEMR_VERSION pin (got '${pinned}')"
+          exit 1
+        fi
+        SOURCE_REF="refs/tags/v${pinned}" .github/scripts/check-release-image-export-ignore.sh
 
   development-test:
     name: "Development Docker Alpine-${{ inputs.alpine_version }} (PHP ${{ matrix.php_version }}, ${{ matrix.mode }})"
