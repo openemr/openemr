@@ -1567,10 +1567,16 @@ runs on rel-800 too), each with a bats suite in
 `test-byte-identical-scripts.yml`. They decide for themselves when
 to skip:
 
-- The export-ignore check skips only rel-800 through rel-860, and
-  only while that branch's Dockerfile has no `test` stage. On master
-  or any later branch, a missing or renamed stage fails the check.
-- The parity check skips when `version.php` is below 8.7.0.
+- The export-ignore check skips when the checkout's `version.php`
+  is below 8.7.0 *and* its Dockerfile has no `test` stage. That
+  covers rel-800 through rel-860 and any feature branch cut from
+  them. At 8.7.0 or later, a missing or renamed stage fails the
+  check.
+- The parity check skips when the checkout's `version.php` is below
+  8.7.0.
+
+Neither looks at the branch name, so a PR based on a legacy rel
+branch gets the notice and no check.
 
 So 8.7.0 is the first release whose image ships without test files
 and is checked against its tarball. Nothing was backported.
@@ -1599,11 +1605,13 @@ that's acceptable because nobody does that in production.
 
 **Remaining risk.** A runtime dependency on an export-ignored file
 would now break the shipped image. Phase 2's acceptance suite and
-`docker-test-release` catch install and login regressions, and the
-in-image PHPUnit suites still run against `test`, which is
-`production` plus test files only; a hidden runtime path that needs
+`docker-test-release` catch install and login regressions against
+`final`. The in-image PHPUnit suites don't help here: they run
+against `test`, which puts `tools/` and `phpunit*.xml` back as well
+as `tests/`, so a test can pass by reaching something under
+`tools/` that `final` doesn't have. A hidden runtime path that needs
 a stripped file (an admin page reading something under `tools/`,
-say) can't be proven absent without exercising it.
+say) can't be proven absent without exercising it against `final`.
 
 ### Phase 6 — Full-fidelity PR-image testing (source-mode indirection)
 
