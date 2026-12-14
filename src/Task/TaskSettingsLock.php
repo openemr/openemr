@@ -23,6 +23,6 @@ interface TaskSettingsLock
     /** Takes the lock, waiting up to that many seconds (0: not at all); false when it is held elsewhere. */
     public function acquire(int $waitSeconds): bool;
 
-    /** Lets it go, so a change or the next sweep can take it. */
+    /** Lets it go, so a change or the next sweep can take it. Never throws: a lock not held is left as it is. */
     public function release(): void;
 }

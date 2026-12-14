@@ -36,10 +36,24 @@ final class NamedTaskSettingsLockTest extends TestCase
         self::assertNull($this->holder(), 'free once let go');
     }
 
+    /** Letting go a lock this connection doesn't hold does nothing, as the page's end does after an explicit release. */
+    #[Test]
+    public function lettingGoALockNotHeldDoesNothing(): void
+    {
+        $lock = new NamedTaskSettingsLock();
+        self::assertTrue($lock->acquire(0));
+        $lock->release();
+        $lock->release();
+        self::assertNull($this->holder());
+        self::assertTrue($lock->acquire(0), 'still free to take');
+        $lock->release();
+    }
+
     /** The connection holding the lock, or null when it is free. */
     private function holder(): ?string
     {
-        $holder = QueryUtils::fetchSingleValue("SELECT IS_USED_LOCK(CONCAT(DATABASE(), ':openemr-task-settings')) AS holder", 'holder');
+        // Named as NamedTaskSettingsLock names it, cut to 64 characters for a long database name.
+        $holder = QueryUtils::fetchSingleValue("SELECT IS_USED_LOCK(LEFT(CONCAT(DATABASE(), ':openemr-task-settings'), 64)) AS holder", 'holder');
         return is_scalar($holder) ? (string)$holder : null;
     }
 
