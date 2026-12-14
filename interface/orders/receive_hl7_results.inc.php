@@ -1319,35 +1319,35 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     // might be done here to make sure the patient seems to match.
                 }
 
-                // Save the lab's control ID if there is one.
+                // Save the lab's control ID if there is one. Do not backfill
+                // existing rows from a results-only feed: the columns are set
+                // when the order is created, and older rows keep them NULL.
                 $control_id = $obrIdentifiers->fillerOrderNumber ?? '';
-                if ($in_orderid && !$dryrun) {
-                    if ($direction == 'R') {
-                        // Do not backfill existing rows from a results-only
-                        // feed: the columns are set when the order is created,
-                        // and older rows keep them NULL.
-                        $existing_control_id = $porow['control_id'] ?? null;
-                        if ($control_id !== '' && ($existing_control_id === null || $existing_control_id === '')) {
-                            QueryUtils::sqlStatementThrowException(
-                                'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
-                                [$control_id, $in_orderid]
-                            );
-                        }
-                    } else {
-                        // A bidirectional order is ours, so the lab's
-                        // identifiers are new information. Write each one once:
-                        // a later report must not replace what the first one
-                        // reported.
-                        $orderIdentifierService->recordBidirectionalIdentifiers(
-                            $in_orderid,
-                            $control_id,
-                            $obrIdentifiers,
-                            $patientAccountNumber
-                        );
-                    }
+                $existing_control_id = $porow['control_id'] ?? null;
+                if (
+                    $direction == 'R' && $in_orderid && !$dryrun && $control_id !== ''
+                    && ($existing_control_id === null || $existing_control_id === '')
+                ) {
+                    QueryUtils::sqlStatementThrowException(
+                        'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
+                        [$control_id, $in_orderid]
+                    );
                 }
 
                 $code_seq_array = [];
+            }
+
+            // A bidirectional order is ours, so the lab's identifiers are new
+            // information. Write each one once: a later report must not replace
+            // what the first one reported. Record them for every OBR, including
+            // one without OBR-2 that reuses the previous OBR's order.
+            if ($direction != 'R' && $in_orderid && !$dryrun) {
+                $orderIdentifierService->recordBidirectionalIdentifiers(
+                    $in_orderid,
+                    $obrIdentifiers->fillerOrderNumber ?? '',
+                    $obrIdentifiers,
+                    $patientAccountNumber
+                );
             }
 
             $code_seq_array[$in_procedure_code] ??= 0;

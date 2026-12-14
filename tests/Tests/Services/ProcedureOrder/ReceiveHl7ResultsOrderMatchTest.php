@@ -711,6 +711,27 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
             'missing a field or component separator',
             $this->messageText($response)
         );
+
+        $hl7 = 'MSH';
+        $this->assertFalse(match_lab($hl7, ''), 'A lab file without a field separator matches no lab');
+    }
+
+    #[Test]
+    public function bidirectionalObrWithoutPlacerRecordsItsFiller(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        // The first OBR names the order but has no filler. The second leaves
+        // OBR-2 empty, so it reuses the first OBR's order, and sends the filler.
+        $hl7 = self::messageHeader()
+            . $this->patientGroup('Firstaccession', '19700101', 'M', '110', (string) $orderId, '', orderId: $orderId)
+            . self::segment('OBR', [1 => '2', 3 => 'FILL-SECOND-OBR', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '111', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame('FILL-SECOND-OBR', $this->orderRow($orderId)['filler_order_number']);
+        $this->assertSame(['110', '111'], $this->resultsOnOrder($orderId));
     }
 
     #[Test]
