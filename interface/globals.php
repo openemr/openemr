@@ -776,6 +776,10 @@ if (!$ignoreAuth) {
         exit;
     }
 }
+// The fields that name the window, patient tab and page stamp are for the guard alone: many
+// pages save their whole post, one column per field (formSubmit()), so they go now, from the
+// request and from the superglobals legacy pages read.
+CurrentRequest::get()->removeFields(PatientTabGuard::ROUTING_FIELDS);
 $globalsBag->set('userauthorized', $userauthorized);
 $globalsBag->set('groupname', $groupname);
 $globalsBag->set('attendant_type', $attendant_type);

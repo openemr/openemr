@@ -376,6 +376,38 @@ class PatientTabsTest extends PantherTestCase
 
     #[Test]
     #[Depends('testLoginAuthorized')]
+    public function testAFormThatSavesEveryPostedFieldStillSaves(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first] = $this->pids;
+            $encounter = $this->insertEncounter($first);
+            $this->client->executeScript('openPatientTab(arguments[0], arguments[1]);', [$first, $encounter]);
+            $this->waitForShownPatient($first);
+
+            // Dictation's save, like GAD-7's and others, hands formSubmit() the whole post, one
+            // column per field: the fields request-tagging.js adds to a form post must not reach it.
+            $this->client->executeScript('navigateTab(webroot_url + "/interface/forms/dictation/new.php", "enc"); activateTabByName("enc", true);');
+            $frame = 'app_view_model.application_data.tabs.tabsList().find((t) => t.name() === "enc").window';
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const w = ' . $frame . '; return w.location.pathname.endsWith("/dictation/new.php") && w.document.readyState === "complete" && w.document.forms.my_form !== undefined;'
+            ) === true);
+            $this->client->executeScript(
+                'const w = ' . $frame . '; const form = w.document.forms.my_form;'
+                . ' form.elements.dictation.value = "Saved from a patient tab";'
+                . ' form.querySelector("button[type=submit]").click();'
+            );
+            $this->client->wait(30)->until(fn(): bool => $this->dictationRows($first) > 0);
+            $this->assertSame(1, $this->dictationRows($first));
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
     public function testTheMiscBillingFormSavesToItsOwnPatientAndEncounter(): void
     {
         try {
@@ -415,6 +447,11 @@ class PatientTabsTest extends PantherTestCase
         } finally {
             $this->tearDownSession();
         }
+    }
+
+    private function dictationRows(int $pid): int
+    {
+        return $this->toInt(QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM form_dictation WHERE pid = ?', 'n', [$pid]));
     }
 
     private function insertEncounter(int $pid): int
@@ -678,6 +715,7 @@ class PatientTabsTest extends PantherTestCase
             $this->maxOpenSaved = false;
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM form_dictation WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid IN (SELECT pid FROM patient_data WHERE pubpid = ?)', [self::FIXTURE_MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pubpid = ?', [self::FIXTURE_MARKER]);

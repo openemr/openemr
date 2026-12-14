@@ -556,6 +556,30 @@ describe('a hidden patient\'s page going to another page', () => {
         expect(pt.holdPatientTabNavigation(calendar, '/openemr/next.php', 'push')).toBe(false);
     });
 
+    test('is dropped when its frame went to another site meanwhile, and the switch goes on', async () => {
+        await pt.openPatientTab(10);
+        const elsewhere = frameOf('tab1');
+        const philsFrame = frameOf('tab1');
+        await pt.openPatientTab(20);
+        pt.holdPatientTabNavigation(elsewhere, '/openemr/first.php', 'push');
+        pt.holdPatientTabNavigation(philsFrame, '/openemr/next.php', 'push');
+        // Another site's page: the browser refuses to let this window read it.
+        Object.defineProperty(elsewhere, 'document', { get() {
+            throw new DOMException('Blocked a frame from accessing a cross-origin frame.', 'SecurityError');
+        } });
+
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+
+        expect(pt.activePatientTab().id).toBe('tab1');
+        expect(philsFrame.location.assign).toHaveBeenCalledWith('/openemr/next.php');
+        expect(elsewhere.location.assign).not.toHaveBeenCalled();
+
+        // Gone for good: a later switch back does not trip on it either.
+        await pt.patientTabClicked(pt.findPatientTab('tab2'));
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+        expect(pt.activePatientTab().id).toBe('tab1');
+    });
+
     test('is dropped when its page changed meanwhile, and is not made for another patient', async () => {
         await pt.openPatientTab(10);
         const philsFrame = frameOf('tab1');

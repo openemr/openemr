@@ -420,21 +420,27 @@ function holdPatientTabNavigation(win, url, type)
 function replayHeldNavigations(patientTab)
 {
     for (const [win, held] of heldNavigations) {
-        if (win.closed || win.document !== held.doc) {
-            // The frame closed, or went to another page since.
+        try {
+            if (win.closed || win.document !== held.doc) {
+                // The frame closed, or went to another page since.
+                heldNavigations.delete(win);
+                continue;
+            }
+            if (patientTabIdForWindow(win) !== patientTab.id) {
+                continue;
+            }
             heldNavigations.delete(win);
-            continue;
-        }
-        if (patientTabIdForWindow(win) !== patientTab.id) {
-            continue;
-        }
-        heldNavigations.delete(win);
-        if (held.type === 'reload') {
-            win.location.reload();
-        } else if (held.type === 'replace') {
-            win.location.replace(held.url);
-        } else {
-            win.location.assign(held.url);
+            if (held.type === 'reload') {
+                win.location.reload();
+            } else if (held.type === 'replace') {
+                win.location.replace(held.url);
+            } else {
+                win.location.assign(held.url);
+            }
+        } catch (e) {
+            // The frame went to another site since, so its page can't be read: the held
+            // navigation is stale. The switch goes on with the other frames.
+            heldNavigations.delete(win);
         }
     }
 }

@@ -51,6 +51,13 @@ final readonly class PatientTabGuard
     public const WINDOW_FIELD = 'oe_window';
     /** Sent by the window taking over; its own window ID is not the one in use yet. */
     public const WINDOW_CLAIM_HEADER = 'X-OpenEMR-Window-Claim';
+
+    /**
+     * The fields request-tagging.js adds to a form post. They are for this guard alone:
+     * interface/globals.php takes them out of the request once it has run, because many
+     * pages save their whole post, one column per field (formSubmit()).
+     */
+    public const ROUTING_FIELDS = [self::WINDOW_FIELD, self::TAB_FIELD, PatientPageStamp::FIELD];
     /** On a refusal for a patient tab that is not active: that tab's ID. */
     public const REFUSED_TAB_HEADER = 'X-OpenEMR-Patient-Tab-Refused';
     /** On a refusal for a window that is not the one in use; that window then locks itself. */
