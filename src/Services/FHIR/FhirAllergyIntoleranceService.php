@@ -481,6 +481,10 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             throw new \InvalidArgumentException('Expected a parsed OpenEMR AllergyIntolerance record array');
         }
 
+        $unsupportedReaction = $this->validateStoredReaction($openEmrRecord);
+        if ($unsupportedReaction !== null) {
+            return $unsupportedReaction;
+        }
         return $this->allergyIntoleranceService->insert($openEmrRecord);
     }
 
@@ -493,6 +497,10 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
+        $unsupportedReaction = $this->validateStoredReaction($updatedOpenEMRRecord);
+        if ($unsupportedReaction !== null) {
+            return $unsupportedReaction;
+        }
         // The patient the caller asserts has to be the allergy's actual owner. parseFhirResource()
         // sets puuid only when AllergyIntolerance.patient resolves, and without it update() has
         // nothing to compare the stored row against. AllergyIntolerance.patient is 1..1 in R4, so
@@ -590,14 +598,35 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             }
             $manifestation = is_array($manifestations) ? ($manifestations[0] ?? null) : null;
             $text = FhirPayloadReader::getString($manifestation, 'text');
-            if ($text !== null && FhirPayloadReader::codings($manifestation) === [] && mb_strlen($text) > 255) {
-                return $this->unsupportedReactionResult(
-                    'reaction.manifestation.text',
-                    'AllergyIntolerance.reaction.manifestation.text exceeds the 255-character storage limit'
-                );
+            if ($text !== null && FhirPayloadReader::codings($manifestation) === []) {
+                if ($text === 'unassigned' || str_contains($text, ':')) {
+                    return $this->unsupportedReactionResult(
+                        'reaction.manifestation.text',
+                        'AllergyIntolerance.reaction.manifestation.text cannot be stored unambiguously'
+                    );
+                }
+                if (mb_strlen($text, 'UTF-8') > 255) {
+                    return $this->unsupportedReactionResult(
+                        'reaction.manifestation.text',
+                        'AllergyIntolerance.reaction.manifestation.text exceeds the 255-character storage limit'
+                    );
+                }
             }
         }
 
+        return null;
+    }
+
+    /** @param array<array-key, mixed> $record */
+    private function validateStoredReaction(array $record): ?ProcessingResult
+    {
+        $reaction = $record['reaction'] ?? null;
+        if (is_string($reaction) && mb_strlen($reaction, 'UTF-8') > 255) {
+            return $this->unsupportedReactionResult(
+                'reaction.manifestation',
+                'The encoded allergy reaction exceeds the 255-character storage limit'
+            );
+        }
         return null;
     }
 
