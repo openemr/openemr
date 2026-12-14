@@ -695,8 +695,17 @@ PHPStan runs at level 10 (`max`). Key principles:
   update its callers in the same change. This comes before keeping the diff
   small. The out-of-scope rule under "Avoid baselines" limits baseline cleanup;
   it does not decide where a fix belongs. A method whose native type is already
-  right is not a sink: when it returns `false|string` and `false` means "not
-  found", handle that case at the call.
+  right is not a sink: when it returns `?string` and `null` means "not found",
+  handle that case at the call.
+- **Avoid `false`-on-error functions.** Many PHP functions signal failure by
+  returning `false` instead of throwing: `json_decode()`, `preg_split()`,
+  `file_get_contents()`, `fopen()`, and others. Don't call them directly. Use a
+  library with honest types instead: Symfony's `Filesystem` or Flysystem for
+  files, and the `Request` object's input bags for request data. When no
+  library fits, call the function only inside a small wrapper in `src/` that
+  returns the success type and throws on failure, as
+  `OpenEMR\Common\Utils\Json` does for `json_encode()` and `json_decode()`.
+  Use or extend an existing wrapper before writing a new one.
 - **Narrow, don't cast.** When a value is `mixed` or a union type, narrow with
   `is_string()`, `instanceof`, etc. — do not cast with `(string)`, `(int)`.
   Casts silently coerce invalid data.
