@@ -20,14 +20,12 @@ use OpenEMR\Core\OEGlobalsBag;
 class FormPriorAuth extends ORDataObject implements \Stringable
 {
     /**
-     *
      * @access public
      */
 
 
 
     /**
-     *
      * @access private
      */
 

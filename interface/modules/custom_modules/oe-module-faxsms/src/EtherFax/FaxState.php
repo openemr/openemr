@@ -20,7 +20,7 @@ use ReflectionClass;
 class FaxState
 {
     // private data
-    private static $_constants = null;
+    private static $_constants;
 
     // OpenEMR\Modules\FaxSMS\EtherFax\FaxState constants
     const Idle = 0;
@@ -34,7 +34,6 @@ class FaxState
     const Disconnecting = 8;
 
     /**
-     * @param $result
      * @return int|string|null
      */
     public static function getFaxState($result): int|string|null

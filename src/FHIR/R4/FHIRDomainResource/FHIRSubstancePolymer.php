@@ -74,13 +74,13 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $class = null;
+    public $class;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $geometry = null;
+    public $geometry;
 
     /**
      * Todo.

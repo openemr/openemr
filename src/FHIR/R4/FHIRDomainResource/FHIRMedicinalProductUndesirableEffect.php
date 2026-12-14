@@ -80,19 +80,19 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * The symptom, condition or undesirable effect.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $symptomConditionEffect = null;
+    public $symptomConditionEffect;
 
     /**
      * Classification of the effect.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $classification = null;
+    public $classification;
 
     /**
      * The frequency of occurrence of the effect.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $frequencyOfOccurrence = null;
+    public $frequencyOfOccurrence;
 
     /**
      * The population group to which this applies.

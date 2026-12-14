@@ -73,25 +73,25 @@ class FHIRMedicinalProductIngredientReferenceStrength extends FHIRBackboneElemen
      * Relevant reference substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substance = null;
+    public $substance;
 
     /**
      * Strength expressed in terms of a reference substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $strength = null;
+    public $strength;
 
     /**
      * Strength expressed in terms of a reference substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $strengthLowLimit = null;
+    public $strengthLowLimit;
 
     /**
      * For when strength is measured at a particular point or distance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $measurementPoint = null;
+    public $measurementPoint;
 
     /**
      * The country or countries for which the strength range applies.

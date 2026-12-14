@@ -80,55 +80,55 @@ class FHIRList extends FHIRDomainResource implements \JsonSerializable
      * Indicates the current state of this list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRListStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * How this list was prepared - whether it is a working list that is suitable for being maintained on an ongoing basis, or if it represents a snapshot of a list of items from another source, or whether it is a prepared list where items may be marked as added, modified or deleted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRListMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * A label for the list assigned by the author.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * This code defines the purpose of the list - why it was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The common subject (or patient) of the resources that are in the list if there is one.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter that is the context in which this list was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The date that the list was prepared.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The entity responsible for deciding what the contents of the list were. Where the list was created by a human, this is the same as the author of the list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $source = null;
+    public $source;
 
     /**
      * What order applies to the items in the list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $orderedBy = null;
+    public $orderedBy;
 
     /**
      * Comments that apply to the overall list.
@@ -146,7 +146,7 @@ class FHIRList extends FHIRDomainResource implements \JsonSerializable
      * If the list is empty, why the list is empty.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $emptyReason = null;
+    public $emptyReason;
 
     /**
      * @var string

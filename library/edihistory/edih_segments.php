@@ -911,7 +911,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
             $sar = explode($de, (string) $seg);
             $nm101 = $sar[1];
             if ($loopid == '2000A') {
-                $loopid == '2010A';  // Source
+                $loopid = '2010A';  // Source
             } elseif ($loopid == '2000B') {
                 $loopid = '2010B';   // Receiver
             } elseif ($loopid == '2000C') {

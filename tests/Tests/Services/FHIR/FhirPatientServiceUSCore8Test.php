@@ -20,7 +20,6 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRExtension;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirPatientService;
-use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,14 +27,12 @@ use PHPUnit\Framework\TestCase;
 class FhirPatientServiceUSCore8Test extends TestCase
 {
     // AI Generated code
-    private FixtureManager $fixtureManager;
     private FhirPatientService $fhirPatientService;
     private array $compliantPatientData;
     private array $minimalPatientData;
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
         $this->fhirPatientService = new FhirPatientService();
 
         // US Core compliant patient data

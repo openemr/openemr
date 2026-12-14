@@ -80,35 +80,35 @@ class FHIRSupplyRequest extends FHIRDomainResource implements \JsonSerializable
      * Status of the supply request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSupplyRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Category of supply, e.g.  central, non-stock, etc. This is used to support work flows associated with the supply process.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * Indicates how quickly this SupplyRequest should be addressed with respect to other requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $itemCodeableConcept = null;
+    public $itemCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $itemReference = null;
+    public $itemReference;
 
     /**
      * The amount that is being ordered of the indicated item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Specific parameters for the ordered item.  For example, the size of the indicated item.
@@ -119,29 +119,29 @@ class FHIRSupplyRequest extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * When the request was made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The device, practitioner, etc. who initiated the request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * Who is intended to fulfill the request.
@@ -165,13 +165,13 @@ class FHIRSupplyRequest extends FHIRDomainResource implements \JsonSerializable
      * Where the supply is expected to come from.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $deliverFrom = null;
+    public $deliverFrom;
 
     /**
      * Where the supply is destined to go.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $deliverTo = null;
+    public $deliverTo;
 
     /**
      * @var string

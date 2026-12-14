@@ -43,11 +43,7 @@ class TaskInputOutputFhirApiTest extends TestCase
 
     private string $patientUuid;
 
-    private int $patientId;
-
     private string $otherPatientUuid;
-
-    private int $otherPatientId;
 
     private string $questionnaireUuid;
 
@@ -107,13 +103,13 @@ class TaskInputOutputFhirApiTest extends TestCase
         $this->assertIsString($order['puuid']);
         $this->assertIsNumeric($order['pid']);
         $this->patientUuid = UuidRegistry::uuidToString($order['puuid']);
-        $this->patientId = (int)$order['pid'];
-        $other = QueryUtils::querySingleRow("SELECT uuid, pid FROM patient_data WHERE pubpid LIKE 'test-fixture%' AND pid <> ? LIMIT 1", [$this->patientId]);
+        $patientId = (int)$order['pid'];
+        $other = QueryUtils::querySingleRow("SELECT uuid, pid FROM patient_data WHERE pubpid LIKE 'test-fixture%' AND pid <> ? LIMIT 1", [$patientId]);
         $this->assertIsArray($other, 'a second fixture patient');
         $this->assertIsString($other['uuid']);
         $this->assertIsNumeric($other['pid']);
         $this->otherPatientUuid = UuidRegistry::uuidToString($other['uuid']);
-        $this->otherPatientId = (int)$other['pid'];
+        $otherPatientId = (int)$other['pid'];
         // The fixture orders have no uuid until the Procedure read gives them one.
         $procedures = $this->testClient->get('/apis/default/fhir/Procedure', ['patient' => $this->patientUuid]);
         $bundle = json_decode((string)$procedures->getBody()->getContents(), true);
@@ -140,8 +136,8 @@ class TaskInputOutputFhirApiTest extends TestCase
         $this->hadDocumentStorageMethod = array_key_exists('document_storage_method', $GLOBALS);
         $this->previousDocumentStorageMethod = $GLOBALS['document_storage_method'] ?? null;
         $GLOBALS['document_storage_method'] = Document::STORAGE_METHOD_FILESYSTEM;
-        $this->pdfUuid = $this->fileDocument($this->patientId);
-        $this->otherPdfUuid = $this->fileDocument($this->otherPatientId);
+        $this->pdfUuid = $this->fileDocument($patientId);
+        $this->otherPdfUuid = $this->fileDocument($otherPatientId);
     }
 
     protected function tearDown(): void
@@ -300,6 +296,10 @@ class TaskInputOutputFhirApiTest extends TestCase
         [$status, $result] = $this->create($this->questionnaireTask($referral));
         $this->assertSame(Response::HTTP_CREATED, $status, (string)json_encode($result));
         $this->assertSame('ServiceRequest/' . $this->serviceRequestUuid, self::at($result, 'focus', 'reference'));
+        // Only a referral's Task keeps its owner (#15137): this one is on a lab order.
+        $this->assertNotNull($this->references);
+        [$status, $moved] = $this->update(self::text(self::at($result, 'id')), $this->questionnaireTask(['owner' => ['reference' => 'Organization/' . $this->references->organization()]] + $referral));
+        $this->assertSame(Response::HTTP_OK, $status, (string)json_encode($moved));
         $forOther = ['for' => ['reference' => 'Patient/' . $this->otherPatientUuid], 'owner' => ['reference' => 'Patient/' . $this->otherPatientUuid]];
         [$status, $result] = $this->create($this->questionnaireTask($forOther + ['requester' => ['reference' => 'Patient/' . $this->otherPatientUuid]] + $referral));
         $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s task with this patient\'s order');

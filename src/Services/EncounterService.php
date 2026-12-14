@@ -36,7 +36,7 @@ use OpenEMR\Validators\ProcessingResult;
 use Particle\Validator\Validator;
 use OpenEMR\BC\ServiceContainer;
 
-class EncounterService extends BaseService
+class EncounterService extends BaseService implements EncounterSensitivityLookupInterface
 {
     use ServiceEventTrait;
 
@@ -256,6 +256,7 @@ class EncounterService extends BaseService
                        fe.provider_id,
                        fe.referring_provider_id,
                        fe.ordering_provider_id,
+                       fe.provider_taxonomy,
                        providers.provider_uuid,
                        providers.provider_username,
                        referrers.referrer_uuid,
@@ -291,6 +292,7 @@ class EncounterService extends BaseService
                                pid as encounter_pid,
                                referring_provider_id,
                                ordering_provider_id,
+                               provider_taxonomy,
                                last_update
                            FROM form_encounter
                        ) fe
@@ -414,6 +416,9 @@ class EncounterService extends BaseService
         $puuidBytes = UuidRegistry::uuidToBytes($puuid);
         $data['pid'] = $this->getIdByUuid($puuidBytes, self::PATIENT_TABLE, "pid");
 
+        if (is_array($data) && array_key_exists('provider_taxonomy', $data)) {
+            $data['provider_taxonomy'] = $this->resolveEncounterTaxonomy($data['provider_id'] ?? null, $data['provider_taxonomy']);
+        }
         $data = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_PRE_SAVE, $data);
         $query = $this->buildInsertColumns($data);
         $sql = " INSERT INTO form_encounter SET ";
@@ -451,6 +456,28 @@ class EncounterService extends BaseService
         }
 
         return $processingResult;
+    }
+
+    /**
+     * The taxonomy code to store for an encounter: the chosen code when it is one of the encounter provider's
+     * codes, otherwise an empty string, which means the provider's primary taxonomy applies. The empty string
+     * (not null) is deliberate: the update builder skips null values, so null could not clear an earlier choice.
+     * When the data does not name a provider (an update), the encounter's current provider is used.
+     */
+    private function resolveEncounterTaxonomy(mixed $providerId, mixed $chosen, mixed $encounter = null, mixed $pid = null): string
+    {
+        if ($providerId === null && $encounter !== null) {
+            $providerId = QueryUtils::fetchSingleValue(
+                'SELECT `provider_id` FROM `form_encounter` WHERE `encounter` = ? AND `pid` = ?',
+                'provider_id',
+                [$encounter, $pid]
+            );
+        }
+        $userId = filter_var($providerId, FILTER_VALIDATE_INT);
+        if ($userId === false || !is_string($chosen)) {
+            return '';
+        }
+        return (new UserTaxonomyService())->resolveChoice($userId, $chosen) ?? '';
     }
 
     /**
@@ -493,6 +520,20 @@ class EncounterService extends BaseService
         }
 
         $data['facility'] = $facility;
+        if (is_array($data) && array_key_exists('provider_taxonomy', $data)) {
+            $data['provider_taxonomy'] = $this->resolveEncounterTaxonomy($data['provider_id'] ?? null, $data['provider_taxonomy'], $encounter, $pid);
+        } elseif (is_array($data) && isset($data['provider_id'])) {
+            // The provider changed and no taxonomy was submitted: the stored code was chosen for the previous
+            // provider, so clear it (empty means the new provider's primary applies).
+            $storedProvider = QueryUtils::fetchSingleValue(
+                'SELECT `provider_id` FROM `form_encounter` WHERE `encounter` = ? AND `pid` = ?',
+                'provider_id',
+                [$encounter, $pid]
+            );
+            if (UserTaxonomyService::providerChanged($storedProvider, $data['provider_id'])) {
+                $data['provider_taxonomy'] = '';
+            }
+        }
         $data = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_PRE_SAVE, $data);
 
         $query = $this->buildUpdateColumns($data);
@@ -763,8 +804,12 @@ class EncounterService extends BaseService
     }
 
     /**
-     * Returns the sensitivity level for the encounter matching the patient and encounter identifier.
-     * Returns null when no matching encounter row exists.
+     * Returns the sensitivity level for the encounter matching the patient and encounter identifier:
+     * an empty string when the encounter has none, and null only when no matching encounter row
+     * exists, so a caller can tell an unknown patient and encounter pair from an unrestricted one.
+     *
+     * @throws \RuntimeException when the lookup fails or returns an unexpected value, so access checks
+     *         fail closed
      */
     public function getSensitivity(mixed $pid, mixed $encounter_id): ?string
     {
@@ -774,11 +819,54 @@ class EncounterService extends BaseService
             ['pid' => is_int($pid) ? (string) $pid : $pid, 'eid' => is_int($encounter_id) ? (string) $encounter_id : $encounter_id],
             options: ['limit' => 1],
         );
+        // search() turns a failed query into an error result with no data, which would otherwise
+        // read as an encounter with no sensitivity.
+        if ($encounterResult->hasErrors()) {
+            throw new \RuntimeException('Encounter sensitivity lookup failed');
+        }
         if (!$encounterResult->hasData()) {
             return null;
         }
-        $sensitivity = $encounterResult->getData()[0]['sensitivity'] ?? null;
-        return is_string($sensitivity) ? $sensitivity : null;
+        return self::sensitivityOf($encounterResult->getData()[0] ?? null);
+    }
+
+    /**
+     * Returns the sensitivity level for the therapy group's encounter: an empty string when the
+     * encounter has none, and null only when the group has no such encounter.
+     *
+     * @throws \RuntimeException when the lookup fails or returns an unexpected value, so access checks
+     *         fail closed
+     */
+    public function getGroupSensitivity(int $groupId, int $encounter): ?string
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `sensitivity` FROM `form_groups_encounter` WHERE `group_id` = ? AND `encounter` = ?',
+            [$groupId, $encounter],
+        );
+        if ($row === false) {
+            return null;
+        }
+        return self::sensitivityOf($row);
+    }
+
+    /**
+     * The sensitivity column of an encounter row, with a NULL column read as none ('').
+     *
+     * @throws \RuntimeException when the row has no sensitivity column or holds a non-string
+     */
+    private static function sensitivityOf(mixed $row): string
+    {
+        if (!is_array($row) || !array_key_exists('sensitivity', $row)) {
+            throw new \RuntimeException('Encounter sensitivity lookup returned no sensitivity column');
+        }
+        $sensitivity = $row['sensitivity'];
+        if ($sensitivity === null) {
+            return '';
+        }
+        if (is_string($sensitivity)) {
+            return $sensitivity;
+        }
+        throw new \RuntimeException('Encounter sensitivity has an unexpected type');
     }
 
     /**

@@ -210,22 +210,23 @@ class FhirObservationObservationFormServiceTest extends TestCase
         // Test required derivedFrom field (mustSupport)
         $derivedFromRefs = $observation->getDerivedFrom();
         $expectedDerivedFromCount = 0;
-        // TODO: @adunsulag re-enable when questionnaire responses are supported validating via inferno
-//        if (!empty($record['questionnaire_response_uuid'])) {
-//            $expectedDerivedFromCount++;
-//        }
+        $questionnaireResponseUuid = $record['questionnaire_response_uuid'] ?? null;
+        $hasQuestionnaireResponse = is_string($questionnaireResponseUuid) && $questionnaireResponseUuid !== '';
+        if ($hasQuestionnaireResponse) {
+            $expectedDerivedFromCount++;
+        }
         if (!empty($record['parent_observation_uuid'])) {
             $expectedDerivedFromCount++;
         }
 
         $this->assertCount($expectedDerivedFromCount, $derivedFromRefs);
 
-//        if (!empty($record['questionnaire_response_uuid'])) {
-//            $this->assertEquals(
-//                'QuestionnaireResponse/' . $record['questionnaire_response_uuid'],
-//                $derivedFromRefs[0]->getReference()->getValue()
-//            );
-//        }
+        if ($hasQuestionnaireResponse) {
+            $this->assertEquals(
+                'QuestionnaireResponse/' . $questionnaireResponseUuid,
+                $derivedFromRefs[0]->getReference()->getValue()
+            );
+        }
         if (!empty($record['parent_observation_uuid'])) {
             $this->assertEquals(
                 'Observation/' . $record['parent_observation_uuid'],

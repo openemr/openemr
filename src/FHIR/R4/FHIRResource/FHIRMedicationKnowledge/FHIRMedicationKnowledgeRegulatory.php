@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * The authority that is specifying the regulations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $regulatoryAuthority = null;
+    public $regulatoryAuthority;
 
     /**
      * Specifies if changes are allowed when dispensing a medication from a regulatory perspective.
@@ -91,7 +91,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * The maximum number of units of the medication that can be dispensed in a period.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeMaxDispense
      */
-    public $maxDispense = null;
+    public $maxDispense;
 
     /**
      * @var string

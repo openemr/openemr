@@ -73,17 +73,17 @@ class FHIRExplanationOfBenefitDiagnosis extends FHIRBackboneElement implements \
      * A number to uniquely identify diagnosis entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diagnosisCodeableConcept = null;
+    public $diagnosisCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $diagnosisReference = null;
+    public $diagnosisReference;
 
     /**
      * When the condition was observed or the relative ranking.
@@ -95,13 +95,13 @@ class FHIRExplanationOfBenefitDiagnosis extends FHIRBackboneElement implements \
      * Indication of whether the diagnosis was present on admission to a facility.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $onAdmission = null;
+    public $onAdmission;
 
     /**
      * A package billing code or bundle code used to group products and services to a particular health condition (such as heart attack) which is based on a predetermined grouping code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $packageCode = null;
+    public $packageCode;
 
     /**
      * @var string

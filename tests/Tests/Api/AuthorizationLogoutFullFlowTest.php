@@ -136,7 +136,7 @@ class AuthorizationLogoutFullFlowTest extends TestCase
                 'scope' => 'openid fhirUser offline_access',
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
@@ -294,6 +294,9 @@ class AuthorizationLogoutFullFlowTest extends TestCase
         }
     }
 
+    /**
+     * An HTTP client that does not send the authorize URL as the Referer.
+     */
     private function buildClient(): Client
     {
         return new Client([
@@ -303,7 +306,8 @@ class AuthorizationLogoutFullFlowTest extends TestCase
             'allow_redirects' => [
                 'max' => 10,
                 'strict' => true,
-                'referer' => true,
+                // A random client id in the Referer trips the nginx word filter.
+                'referer' => false,
                 'protocols' => ['http', 'https'],
             ],
             'timeout' => 15,

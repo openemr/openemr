@@ -73,37 +73,37 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * The name of used to identify the parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $name = null;
+    public $name;
 
     /**
      * Whether this is an input or an output parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIROperationParameterUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * The minimum number of times this parameter SHALL appear in the request or response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $min = null;
+    public $min;
 
     /**
      * The maximum number of times this element is permitted to appear in the request or response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * Describes the meaning or use of this parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * The type for this parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * Used when the type is "Reference" or "canonical", and identifies a profile structure or implementation Guide that applies to the target of the reference this parameter refers to. If any profiles are specified, then the content must conform to at least one of them. The URL can be a local reference - to a contained StructureDefinition, or a reference to another StructureDefinition or Implementation Guide by a canonical URL. When an implementation guide is specified, the target resource SHALL conform to at least one profile defined in the implementation guide.
@@ -115,13 +115,13 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * How the parameter is understood as a search parameter. This is only used if the parameter type is 'string'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchParamType
      */
-    public $searchType = null;
+    public $searchType;
 
     /**
      * Binds to a value set if this parameter is coded (code, Coding, CodeableConcept).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIROperationDefinition\FHIROperationDefinitionBinding
      */
-    public $binding = null;
+    public $binding;
 
     /**
      * Identifies other resource parameters within the operation invocation that are expected to resolve to this resource.

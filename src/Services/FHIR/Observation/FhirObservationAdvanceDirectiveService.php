@@ -169,7 +169,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
     /**
      * @param $dataRecord
      * @param $encode
-     * @return FHIRDomainResource|string
      * @throws \JsonException
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource|string
@@ -192,7 +191,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      * Search for advance directive observations
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -431,7 +429,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      *
      * @param FHIRObservation $observation
      * @param array $dataRecord
-     * @return void
      */
     protected function setObservationCode(FHIRObservation $observation, array $dataRecord): void
     {

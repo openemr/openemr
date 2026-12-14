@@ -73,25 +73,25 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * A unique name for the group for the convenience of human readers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Another group that this group adds rules to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $extends = null;
+    public $extends;
 
     /**
      * If this is the default rule set to apply for the source type or this combination of types.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapGroupTypeMode
      */
-    public $typeMode = null;
+    public $typeMode;
 
     /**
      * Additional supporting documentation that explains the purpose of the group and the types of mappings within it.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * A name assigned to an instance of data. The instance must be provided when the mapping is invoked.

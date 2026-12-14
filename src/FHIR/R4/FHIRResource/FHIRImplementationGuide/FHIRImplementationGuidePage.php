@@ -72,24 +72,24 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $nameUrl = null;
+    public $nameUrl;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $nameReference = null;
+    public $nameReference;
 
     /**
      * A short title used to represent this page in navigational structures such as table of contents, bread crumbs, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A code that indicates how the page is generated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGuidePageGeneration
      */
-    public $generation = null;
+    public $generation;
 
     /**
      * Nested Pages/Sections under this page.

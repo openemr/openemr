@@ -20,48 +20,60 @@
 
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Lists\DatabaseListItemAddLookup;
+use OpenEMR\Services\Lists\ListItemAddPolicy;
+use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$query = CurrentRequest::get()->query;
 //verify csrf
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], session: $session)) {
+if (!CsrfUtils::verifyCsrfToken($query->getString('csrf_token_form'), session: $session)) {
     echo json_encode(["error" => xl('Authentication Error') ]);
     CsrfUtils::csrfNotVerified(false);
 }
 
+// set the values for the new list item
+$is_default = 0;
+$list_id = $query->getString('listid');
+$title = trim($query->getString('newitem'));
+$option_id = trim($query->getString('newitem_abbr'));
+$option_value = 0;
+
 // check for required values
-if ($_GET['listid'] == "" || trim((string) $_GET['newitem']) == "" || trim((string) $_GET['newitem_abbr']) == "") {
+if ($list_id === "" || $title === "" || $option_id === "") {
     exit;
 }
 
-// set the values for the new list item
-$is_default = 0;
-$list_id = $_GET['listid'];
-$title = trim((string) $_GET['newitem']);
-$option_id = trim((string) $_GET['newitem_abbr']);
-$option_value = 0;
+// Only lists shown with an Add button, and only for users the button is shown to.
+$listItemAddPolicy = new ListItemAddPolicy(new DatabaseListItemAddLookup(), OEGlobalsBag::getInstance());
+if (!$listItemAddPolicy->allows($list_id)) {
+    AccessDeniedHelper::deny('addlistitem.php: list add permission required', format: AccessDeniedResponseFormat::Json);
+}
 
-// The `recent_patient_columns` list stores `option_id` values that
-// `interface/main/finder/dynamic_finder.php` later concatenates into a
-// SELECT column list from `patient_data`. Validate the identifier at the
-// write seam so stored rows always resolve to a real `patient_data`
-// column. `escape_sql_column_name()` short-circuits `*` without checking
-// the schema, so reject that explicitly before the schema check.
-if ($list_id === 'recent_patient_columns') {
-    $validOptionId = true;
-    if ($option_id === '*') {
-        $validOptionId = false;
-    } else {
+// The Patient Finder's column lists store `option_id` values the finder turns into
+// SQL: its Name column, a combined column it builds itself, or a `patient_data`
+// column. Validate the identifier at the write seam so stored rows always resolve.
+// `escape_sql_column_name()` short-circuits `*` without checking the schema, so
+// isValidColumnId() rejects that before the schema check.
+if (PatientFinderColumnList::isColumnList($list_id)) {
+    $isPatientDataField = static function (string $field): bool {
         try {
-            escape_sql_column_name($option_id, ['patient_data'], false, true);
+            escape_sql_column_name($field, ['patient_data'], false, true);
+            return true;
         } catch (SqlQueryException) {
-            $validOptionId = false;
+            return false;
         }
-    }
-    if (!$validOptionId) {
+    };
+    $moduleColumnKeys = PatientFinderColumnList::tryFrom($list_id)
+        ?->moduleColumnKeys(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()) ?? [];
+    if (!PatientFinderColumnList::isValidColumnId($option_id, $isPatientDataField, $moduleColumnKeys)) {
         echo json_encode(["error" => xl('Invalid column name')]);
         exit;
     }

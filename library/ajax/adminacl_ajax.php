@@ -21,6 +21,7 @@ require_once("../../interface/globals.php");
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\UserService;
@@ -39,8 +40,10 @@ if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
     CsrfUtils::csrfNotVerified(false);
 }
 
-//ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
+//ensure user has proper access: listing takes any admin/acl return value, while adding and
+//removing memberships, groups and permissions takes the write return value
+$requiredReturnValue = in_array(CurrentRequest::get()->request->getString('action'), ['add', 'remove'], true) ? 'write' : '';
+if (!AclMain::aclCheckCore('admin', 'acl', '', $requiredReturnValue)) {
     echo error_xml(xl('ACL Administration Not Authorized'));
     CsrfUtils::csrfNotVerified(false);
 }

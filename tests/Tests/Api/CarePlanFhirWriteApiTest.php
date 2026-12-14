@@ -25,6 +25,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter;
 use OpenEMR\Services\FHIR\FhirEncounterService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -37,7 +38,6 @@ class CarePlanFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
     private string $encounterUuid;
 
     protected function setUp(): void
@@ -56,7 +56,7 @@ class CarePlanFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Create an encounter to host the care plan.
         $encounterFixtureData = json_decode(
@@ -66,7 +66,7 @@ class CarePlanFhirWriteApiTest extends TestCase
         $this->assertIsArray($encounterFixtureData);
         $encounterFixture = $encounterFixtureData[0];
         $this->assertIsArray($encounterFixture);
-        $encounterFixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $encounterFixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $encounterResource = new FHIREncounter($encounterFixture);
 
         $encounterService = new FhirEncounterService();
@@ -89,7 +89,7 @@ class CarePlanFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $fixture['encounter'] = ['reference' => 'Encounter/' . $this->encounterUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];
@@ -112,12 +112,10 @@ class CarePlanFhirWriteApiTest extends TestCase
         }
         // This run's encounter only. A reason LIKE 'test-fixture%' sweep also deletes the
         // encounters of any other worker running this suite concurrently; setUp() already
-        // captured the uuid.
+        // captured the uuid. Helper also sweeps the companion `forms.newpatient` row and
+        // the uuid_registry entry.
         if (isset($this->encounterUuid)) {
-            QueryUtils::sqlStatementThrowException(
-                "DELETE FROM form_encounter WHERE uuid = ?",
-                [UuidRegistry::uuidToBytes($this->encounterUuid)]
-            );
+            UuidRegistryCleanup::deleteEncounterAndCompanions($this->encounterUuid);
         }
         if (isset($this->fixtureManager)) {
             $this->fixtureManager->removePatientFixtures();

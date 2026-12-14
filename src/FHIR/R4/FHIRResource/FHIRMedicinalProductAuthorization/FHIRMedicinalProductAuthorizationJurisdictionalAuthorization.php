@@ -79,7 +79,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * Country of authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $country = null;
+    public $country;
 
     /**
      * Jurisdiction within a country.
@@ -91,13 +91,13 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * The legal status of supply in a jurisdiction or region.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * The start and expected end date of the authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * @var string

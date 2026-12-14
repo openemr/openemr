@@ -135,7 +135,6 @@ class HttpRestRouteHandler
      * @param OEHttpKernel $kernel
      * @param HttpRestRequest $restRequest
      * @param HttpRestParsedRoute $parsedRoute
-     * @return ResponseInterface|null
      * @throws AccessDeniedException
      */
     public function checkSecurity(OEHttpKernel $kernel, HttpRestRequest $restRequest, HttpRestParsedRoute $parsedRoute): ?ResponseInterface

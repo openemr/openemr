@@ -80,7 +80,7 @@ class FHIRFlag extends FHIRDomainResource implements \JsonSerializable
      * Supports basic workflow.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFlagStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Allows a flag to be divided into different categories like clinical, administrative etc. Intended to be used as a means of filtering which flags are displayed to particular user or in a given context.
@@ -92,31 +92,31 @@ class FHIRFlag extends FHIRDomainResource implements \JsonSerializable
      * The coded value or textual component of the flag to display to the user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The patient, location, group, organization, or practitioner etc. this is about record this flag is associated with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The period of time from the activation of the flag to inactivation of the flag. If the flag is active, the end of the period should be unspecified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * This alert is only relevant during the encounter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The person, organization or device that created the flag.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * @var string

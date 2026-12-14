@@ -30,8 +30,6 @@ class PersonPatientLinkService extends BaseService
     }
 
     /**
-     * Link a person to a patient
-     *
      * @param int|null $userId User creating the link
      * @param string $linkMethod How the link was created
      * @param string|null $notes Optional notes

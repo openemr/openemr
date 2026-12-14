@@ -80,25 +80,25 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * Whether this organization affiliation record is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The period during which the participatingOrganization is affiliated with the primary organization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Organization where the role is available (primary organization/has members).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $organization = null;
+    public $organization;
 
     /**
      * The Participating Organization provides/performs the role(s) defined by the code to the Primary Organization (e.g. providing services or is a member of).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $participatingOrganization = null;
+    public $participatingOrganization;
 
     /**
      * Health insurance provider network in which the participatingOrganization provides the role's services (if defined) at the indicated locations (if defined).

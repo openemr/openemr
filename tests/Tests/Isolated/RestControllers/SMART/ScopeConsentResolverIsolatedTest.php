@@ -17,7 +17,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestControllers\SMART;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\SMART\ScopeConsentResolver;
@@ -60,7 +59,7 @@ class ScopeConsentResolverIsolatedTest extends TestCase
      */
     private function cards(array $requested): array
     {
-        return (new ScopePermissionParser($this->createMock(ScopeRepository::class)))->parseScopes($requested);
+        return (new ScopePermissionParser())->parseScopes($requested);
     }
 
     /**

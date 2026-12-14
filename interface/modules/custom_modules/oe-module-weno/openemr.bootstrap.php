@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package     OpenEMR Weno Module
  *
  * @author      Jerry Padgett <sjpadgett@gmail.com>

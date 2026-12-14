@@ -49,9 +49,6 @@ class TeleHealthParticipantInvitationMailerService
     /**
      * Returns the data that for the mailer invitation that can be used to manually send the invitation outside of
      * the OpenEMR mailer system. IE a user could take the html or link properties and send them via their own email.
-     * @param $patient
-     * @param $session
-     * @param $thirdPartyLaunchAction
      * @return array
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError

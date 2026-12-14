@@ -324,7 +324,7 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
     {
         $outcome = $this->post([
             'action' => 'save_grid',
-            'rendered' => ['50|dashboard', '50|portal', '50|encounter', '56|portal', '57|dashboard'],
+            'rendered' => ['50|dashboard' => '1', '50|portal' => '0', '50|encounter' => '0', '56|portal' => '1', '57|dashboard' => '0'],
             'offer' => [
                 '50' => ['dashboard' => '1', 'portal' => '1'],
             ],
@@ -339,17 +339,114 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
     }
 
     #[Test]
+    public function gridSaveTurnsRecordingObservationsOnAndOffForTheRowsDrawn(): void
+    {
+        // PHQ-9 (on) unticked, AUDIT-C (off) ticked, Back Pain (on) left on; 99 is not a
+        // questionnaire here and an id never drawn is ignored.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => [],
+            'observations_rendered' => ['50' => '1', '56' => '0', '57' => '1', '99' => '0'],
+            'observations' => ['56' => '1', '57' => '1', '99' => '1'],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([[50, false], [56, true]], $this->service->observationChanges);
+        $this->assertSame(['Saved 2 change(s)'], $outcome->notices);
+        $this->assertSame(1, $this->service->transactions, 'the whole grid saves in one transaction');
+    }
+
+    #[Test]
+    public function gridSaveLeavesBoxesTheAdministratorDidNotChange(): void
+    {
+        // The page loaded before another administrator's save: then, PHQ-9 was off on the
+        // dashboard, AUDIT-C off on the portal, and PHQ-9 not recording. Since then all three
+        // were turned on. This administrator changed none of them, so none is written back.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => ['50|dashboard' => '0', '56|portal' => '0'],
+            'offer' => [],
+            'observations_rendered' => ['50' => '0'],
+            'observations' => [],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([], $this->service->assigned);
+        $this->assertSame([], $this->service->activeChanges, 'the portal offer someone else turned on stays on');
+        $this->assertSame([], $this->service->observationChanges, 'the recording someone else turned on stays on');
+        $this->assertSame(['No changes to save'], $outcome->notices);
+    }
+
+    #[Test]
+    public function gridSaveWritesABoxTheAdministratorChangedFromAnOldPage(): void
+    {
+        // Loaded with AUDIT-C on the portal and Back Pain recording; this administrator
+        // unticks both. Their own change is written even though the page is old.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => ['56|portal' => '1'],
+            'offer' => [],
+            'observations_rendered' => ['57' => '1'],
+            'observations' => [],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([[6, false]], $this->service->activeChanges);
+        $this->assertSame([[57, false]], $this->service->observationChanges);
+        $this->assertSame(['Saved 2 change(s)'], $outcome->notices);
+    }
+
+    #[Test]
+    public function gridSaveWritesABoxPostedUnderTwoSpellingsOnce(): void
+    {
+        // The page never sends this, but 056 and 56 name the same questionnaire.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => ['56|portal' => '1', '056|portal' => '1'],
+            'offer' => [],
+            'observations_rendered' => ['57' => '1', '057' => '1'],
+            'observations' => [],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([[6, false]], $this->service->activeChanges);
+        $this->assertSame([[57, false]], $this->service->observationChanges);
+        $this->assertSame(['Saved 2 change(s)'], $outcome->notices);
+    }
+
+    #[Test]
+    public function gridSaveFromAPageDrawnBeforeLoadedStatesSavesNothing(): void
+    {
+        // A page drawn by the previous version posts plain lists, with no loaded state.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => ['56|portal'],
+            'offer' => [],
+            'observations_rendered' => ['50'],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([], $this->service->activeChanges);
+        $this->assertSame([], $this->service->observationChanges);
+        $this->assertSame(0, $this->service->transactions);
+        $this->assertCount(1, $outcome->errors);
+        $this->assertStringContainsString('out of date', $outcome->errors[0]);
+    }
+
+    #[Test]
     public function gridSaveWithoutTheEndMarkerSavesNothing(): void
     {
         // What a post cut short at max_input_vars looks like: the marker after the table
         // never arrived, and neither did 50's dashboard tick.
         $outcome = $this->post([
             'action' => 'save_grid',
-            'rendered' => ['50|dashboard', '50|portal', '50|encounter', '56|portal', '57|dashboard'],
+            'rendered' => ['50|dashboard' => '1', '50|portal' => '0', '50|encounter' => '0', '56|portal' => '1', '57|dashboard' => '0'],
             'offer' => [],
+            'observations_rendered' => ['50' => '1'],
         ]);
 
         $this->assertSame([], $this->service->assigned);
+        $this->assertSame([], $this->service->observationChanges, 'a missing Observations box must not read as unticked');
         $this->assertSame([], $this->service->activeChanges, 'missing boxes must not read as unticked');
         $this->assertSame([], $outcome->notices);
         $this->assertCount(1, $outcome->errors);
@@ -365,6 +462,39 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
 
         $this->assertSame([[3, false]], $this->service->activeChanges);
         $this->assertSame([8], $this->service->deleted, 'an empty id deletes nothing');
+    }
+
+    #[Test]
+    public function limitsPanelOffersOnlyListedCategoriesAndShowsTheCurrentOne(): void
+    {
+        $view = $this->controller->buildView(57, null, new PostOutcome());
+
+        $this->assertSame('legacy_cat', $view['selectedCategory']);
+        $this->assertSame(['assessment' => 'Assessment', 'sdoh' => 'SDOH'], $view['categoryChoices']);
+        $this->assertIsArray($view['categories']);
+        $this->assertArrayHasKey('legacy_cat', $view['categories'], 'the grid still names a legacy category');
+    }
+
+    #[Test]
+    public function savingACategoryFilesTheQuestionnaireUnderIt(): void
+    {
+        $outcome = $this->post(['action' => 'save_category', 'questionnaire_id' => '57', 'category' => 'sdoh']);
+
+        $this->assertSame([[57, 'sdoh']], $this->service->categoryChanges);
+        $this->assertSame(['Category saved'], $outcome->notices);
+    }
+
+    #[Test]
+    public function aCategoryNotInTheListIsRefused(): void
+    {
+        $unknown = $this->post(['action' => 'save_category', 'questionnaire_id' => '57', 'category' => 'legacy_cat']);
+        $empty = $this->post(['action' => 'save_category', 'questionnaire_id' => '57', 'category' => '']);
+        $noQuestionnaire = $this->post(['action' => 'save_category', 'questionnaire_id' => '', 'category' => 'sdoh']);
+
+        $this->assertSame([], $this->service->categoryChanges);
+        $this->assertSame(['Choose a category from the list'], $unknown->errors);
+        $this->assertSame(['Choose a category from the list'], $empty->errors);
+        $this->assertSame([], $noQuestionnaire->errors, 'no questionnaire named, nothing to do');
     }
 
     /**

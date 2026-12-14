@@ -24,7 +24,7 @@ class PortalCard extends CardModel
 {
     private const TEMPLATE_FILE = 'patient/partials/portal.html.twig';
 
-    private const CARD_ID = 'patient_portal';
+    public const CARD_ID = 'patient_portal';
 
     private $opts = [];
 

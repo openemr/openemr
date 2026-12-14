@@ -73,7 +73,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * Specification of the participation type the user plays when performing the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The security role that the user was acting under, that come from local codes defined by the access control security system (e.g. RBAC, ABAC) used in the local context.
@@ -85,31 +85,31 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * Reference to who this agent is that was involved in the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $who = null;
+    public $who;
 
     /**
      * Alternative agent Identifier. For a human, this should be a user identifier text string from authentication system. This identifier would be one known to a common authentication system (e.g. single sign-on), if available.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $altId = null;
+    public $altId;
 
     /**
      * Human-meaningful name for the agent.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Indicator that the user is or is not the requestor, or initiator, for the event being audited.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $requestor = null;
+    public $requestor;
 
     /**
      * Where the event occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * The policy or plan that authorized the activity being recorded. Typically, a single activity may have multiple applicable policies, such as patient consent, guarantor funding, etc. The policy would also indicate the security token used.
@@ -121,13 +121,13 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * Type of media involved. Used when the event is about exporting/importing onto media.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $media = null;
+    public $media;
 
     /**
      * Logical network location for application activity, if the activity has a network location.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventNetwork
      */
-    public $network = null;
+    public $network;
 
     /**
      * The reason (purpose of use), specific to this agent, that was used during the event being recorded.

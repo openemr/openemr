@@ -73,7 +73,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      * Code that specifies the property DeviceDefinitionPropetyCode (Extensible).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Property value as a quantity.

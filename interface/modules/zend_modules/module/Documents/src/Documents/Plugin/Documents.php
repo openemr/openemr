@@ -24,7 +24,6 @@ class Documents extends AbstractPlugin
     protected $documentsTable;
 
   /**
-   *
    * Documents Table Object
    **/
     public function __construct()

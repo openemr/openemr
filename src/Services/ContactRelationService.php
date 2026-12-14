@@ -678,7 +678,6 @@ class ContactRelationService extends BaseService
      * TODO: @adunsulag should this be moved to its own class? Need to balance cohesion vs single responsibility principles
      * @param array<string, ISearchField> $searchParameters
      * @param bool $isAndCondition
-     * @return ProcessingResult
      */
     public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult {
         $processingResult = new ProcessingResult();

@@ -103,7 +103,6 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

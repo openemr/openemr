@@ -63,7 +63,6 @@ class FHIRSearchFieldFactory
     /**
      * Checks whethere the factory has a search definition for the passed in search field name
      * @param $fhirSearchField
-     * @return bool
      */
     public function hasSearchField($fhirSearchField): bool
     {
@@ -139,7 +138,6 @@ class FHIRSearchFieldFactory
     /**
      * Given a user provided search field that may contain search modifiers we extract the search name from the field.
      * @param $fhirSearchField
-     * @return string
      */
     private function extractSearchFieldName($fhirSearchField): string
     {
@@ -248,7 +246,8 @@ class FHIRSearchFieldFactory
      */
     private function createTokenSearchField(string $fieldName, array $fhirSearchValues, ?string $modifier, bool $isUUID): TokenSearchField
     {
-        $token = new TokenSearchField($fieldName, $fhirSearchValues, $isUUID);
+        // a :missing value is true or false, not a uuid
+        $token = new TokenSearchField($fieldName, $fhirSearchValues, $isUUID && $modifier !== SearchModifier::MISSING);
         if (!empty($modifier)) {
             $token->setModifier($modifier);
         }
@@ -283,7 +282,6 @@ class FHIRSearchFieldFactory
      * Returns the relative url
      * @throws \BadMethodCallException if the FhirUrlResolver is not setup for this class
      * @throws \InvalidArgumentException if the URL does not match the server base URL
-     * @return string
      */
     private function resolveReferenceRelativeUrl(string $urlToResolve): string
     {
@@ -309,8 +307,13 @@ class FHIRSearchFieldFactory
         $isAnd = false; // when we are building our composite field here we want the UNION of values since the internal
         // we want to search across all of the mapped OpenEMR columns which is an intersection(logical OR) rather than
         // the logical AND of everything.
-        $composite = new CompositeSearchField($definition->getName(), $fhirSearchValues, $isAnd);
         $modifiers = $this->extractFieldModifiers($fhirSearchField);
+        if (in_array(SearchModifier::MISSING, $modifiers, true)) {
+            // :missing=true means that none of the mapped columns has a value
+            $missingValue = reset($fhirSearchValues);
+            $isAnd = SearchFieldStatementResolver::isMissingRequested($definition->getName(), $missingValue);
+        }
+        $composite = new CompositeSearchField($definition->getName(), $fhirSearchValues, $isAnd);
         foreach ($definition->getMappedFields() as $field) {
             // for token types we want to make if we have a system we are only going to the key
 

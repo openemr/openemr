@@ -18,6 +18,7 @@
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . "/library/options.inc.php");
 
+use GuzzleHttp\Exception\GuzzleException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -205,22 +206,32 @@ class C_Prescription extends Controller
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
                     $rxcui_list = implode("+", array_filter($nameList));
-                    // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                    $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
-                    $data = $response->body();
-                    $json = json_decode((string) $data, true);
-                    if (!empty($json['fullInteractionTypeGroup'][0]['fullInteractionType'])) {
-                        foreach ($json['fullInteractionTypeGroup'][0]['fullInteractionType'] as $item) {
-                            $interaction .= '<div class="alert alert-danger">';
-                            $interaction .= xlt('Comment') . ":" . text($item['comment']) . "<br />";
-                            $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item['minConcept'][0]['name']) . "<br />";
-                            $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item['minConcept'][1]['name']) . "<br />";
-                            $interaction .= xlt('Severity') . ":" . text($item['interactionPair'][0]['severity']) . "<br />";
-                            $interaction .= xlt('Description') . ":" . text($item['interactionPair'][0]['description']);
-                            $interaction .= '</div>';
+                    $interactionFailureMessage = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
+                    try {
+                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
+                        $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        if ($response->status() < 200 || $response->status() >= 300) {
+                            $interaction = $interactionFailureMessage;
+                        } else {
+                            $interactionTypes = $this->getDrugInteractionTypes($response->body());
+                            if ($interactionTypes === null) {
+                                $interaction = $interactionFailureMessage;
+                            } elseif ($interactionTypes === []) {
+                                $interaction = xlt('No interactions found');
+                            } else {
+                                foreach ($interactionTypes as $displayValues) {
+                                    $interaction .= '<div class="alert alert-danger">';
+                                    $interaction .= xlt('Comment') . ":" . text($displayValues['comment']) . "<br />";
+                                    $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($displayValues['drug1Name']) . "<br />";
+                                    $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($displayValues['drug2Name']) . "<br />";
+                                    $interaction .= xlt('Severity') . ":" . text($displayValues['severity']) . "<br />";
+                                    $interaction .= xlt('Description') . ":" . text($displayValues['description']);
+                                    $interaction .= '</div>';
+                                }
+                            }
                         }
-                    } else {
-                        $interaction = xlt('No interactions found');
+                    } catch (GuzzleException) {
+                        $interaction = $interactionFailureMessage;
                     }
                 }
             }
@@ -250,6 +261,102 @@ class C_Prescription extends Controller
         // Pass prescription ID to auto-print on page load (used by Save and Print workflow)
         $vars['printPrescriptionId'] = $printPrescriptionId;
         echo $this->twig->render("prescription/" . $this->template_mod . "_list.html.twig", $vars);
+    }
+
+    /**
+     * @return list<array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}>|null
+     */
+    private function getDrugInteractionTypes(string $responseBody): ?array
+    {
+        $json = json_decode($responseBody);
+        if (
+            json_last_error() !== JSON_ERROR_NONE
+            || !($json instanceof \stdClass)
+            || !isset($json->fullInteractionTypeGroup)
+            || !is_array($json->fullInteractionTypeGroup)
+        ) {
+            return null;
+        }
+
+        if ($json->fullInteractionTypeGroup === []) {
+            return [];
+        }
+
+        $firstGroup = $json->fullInteractionTypeGroup[0] ?? null;
+        if (
+            !($firstGroup instanceof \stdClass)
+            || !isset($firstGroup->fullInteractionType)
+            || !is_array($firstGroup->fullInteractionType)
+        ) {
+            return null;
+        }
+
+        $displayItems = [];
+        foreach ($firstGroup->fullInteractionType as $item) {
+            $displayValues = $this->getDrugInteractionDisplayValues($item);
+            if ($displayValues === null) {
+                return null;
+            }
+            $displayItems[] = $displayValues;
+        }
+
+        return $displayItems;
+    }
+
+    /**
+     * @return array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}|null
+     */
+    private function getDrugInteractionDisplayValues(mixed $item): ?array
+    {
+        if (!($item instanceof \stdClass)) {
+            return null;
+        }
+
+        $comment = $item->comment ?? null;
+        if (!is_string($comment)) {
+            return null;
+        }
+
+        $minConcept = $item->minConcept ?? null;
+        if (!is_array($minConcept)) {
+            return null;
+        }
+
+        $firstConcept = $minConcept[0] ?? null;
+        $secondConcept = $minConcept[1] ?? null;
+        if (!($firstConcept instanceof \stdClass) || !($secondConcept instanceof \stdClass)) {
+            return null;
+        }
+
+        $firstDrugName = $firstConcept->name ?? null;
+        $secondDrugName = $secondConcept->name ?? null;
+        if (!is_string($firstDrugName) || !is_string($secondDrugName)) {
+            return null;
+        }
+
+        $interactionPair = $item->interactionPair ?? null;
+        if (!is_array($interactionPair)) {
+            return null;
+        }
+
+        $firstInteraction = $interactionPair[0] ?? null;
+        if (!($firstInteraction instanceof \stdClass)) {
+            return null;
+        }
+
+        $severity = $firstInteraction->severity ?? null;
+        $description = $firstInteraction->description ?? null;
+        if (!is_string($severity) || !is_string($description)) {
+            return null;
+        }
+
+        return [
+            'comment' => $comment,
+            'drug1Name' => $firstDrugName,
+            'drug2Name' => $secondDrugName,
+            'severity' => $severity,
+            'description' => $description,
+        ];
     }
 
     public function block_action($id, $sort = "")
@@ -1222,7 +1329,6 @@ class C_Prescription extends Controller
     }
 
     /**
-     * @param mixed $id
      * @return array
      */
     private function generatePdfObjectForPrescriptionIds(mixed $id): array

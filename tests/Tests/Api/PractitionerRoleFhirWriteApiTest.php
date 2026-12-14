@@ -39,8 +39,6 @@ class PractitionerRoleFhirWriteApiTest extends TestCase
     private FacilityFixtureManager $facilityFixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $practitionerUuid;
-    private string $facilityUuid;
 
     protected function setUp(): void
     {
@@ -59,7 +57,7 @@ class PractitionerRoleFhirWriteApiTest extends TestCase
             []
         );
         $this->assertIsArray($practitionerRow);
-        $this->practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
+        $practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
 
         $this->facilityFixtureManager->installFacilityFixtures();
         $facilityRow = QueryUtils::querySingleRow(
@@ -67,7 +65,7 @@ class PractitionerRoleFhirWriteApiTest extends TestCase
             []
         );
         $this->assertIsArray($facilityRow);
-        $this->facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
+        $facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/practitioner-role.json'),
@@ -76,8 +74,8 @@ class PractitionerRoleFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['practitioner'] = ['reference' => 'Practitioner/' . $this->practitionerUuid];
-        $fixture['organization'] = ['reference' => 'Organization/' . $this->facilityUuid];
+        $fixture['practitioner'] = ['reference' => 'Practitioner/' . $practitionerUuid];
+        $fixture['organization'] = ['reference' => 'Organization/' . $facilityUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];
         foreach ($fixture as $key => $value) {

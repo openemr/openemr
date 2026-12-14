@@ -73,13 +73,13 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
      * Indicates the number of times the requested action should occur.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $repetitions = null;
+    public $repetitions;
 
     /**
      * Over what time-period is fulfillment sought.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * For requests that are targeted to more than on potential recipient/target, for whom is fulfillment sought?

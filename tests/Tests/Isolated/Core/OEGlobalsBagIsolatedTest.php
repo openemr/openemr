@@ -6,7 +6,8 @@
  * @link      https://www.open-emr.org
  *
  * @author    Igor Mukhin <igor.mukhin@gmail.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025-2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -163,6 +164,19 @@ class OEGlobalsBagIsolatedTest extends TestCase
 
         $this->assertArrayHasKey($key, $GLOBALS);
         $this->assertSame($value, $GLOBALS[$key]);
+    }
+
+    public function testGlobalsBagRemovesFromGlobalsOnRemove(): void
+    {
+        $key = 'dummy-remove-key';
+
+        $globalsBag = OEGlobalsBag::getInstance();
+        $globalsBag->set($key, 'dummy-value');
+        $globalsBag->remove($key);
+
+        $this->assertFalse($globalsBag->has($key));
+        $this->assertNull($globalsBag->get($key));
+        $this->assertArrayNotHasKey($key, $GLOBALS);
     }
 
     /**

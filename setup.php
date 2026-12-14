@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Installation script.
  *
  *   To make this script a bit more simpler to figure out, here is a listing of the "state"(s)
@@ -269,7 +268,6 @@ if (is_dir($OE_SITE_DIR)) {
 }
 
 // Include the sqlconf file if it exists yet.
-$config = 0;
 if (file_exists($installer->conffile)) {
     require_once($installer->conffile);
 } elseif ($state > 3) {
@@ -279,9 +277,8 @@ if (file_exists($installer->conffile)) {
     die("Internal error, site directory is missing.");
 }
 
-// Should never have $config set when state less than 4
-//  (this means already installed)
-if (!empty($config) && (($state ?? 0) < 4)) {
+// Should never be installed when state less than 4
+if (ServiceContainer::getSiteInstallState()->isInstalled && (($state ?? 0) < 4)) {
     SessionUtil::setupScriptSessionStart();
     SessionUtil::setupScriptSessionCookieDestroy();
     error_log("OpenEMR has already been installed. If you wish to force re-installation, then edit " . errorLogEscape($installer->conffile) . " (change the 'config' variable to 0), and re-run the setup.php script.");
@@ -295,7 +292,7 @@ if (!empty($config) && (($state ?? 0) < 4)) {
 //   - only the next state csrf is handed out in the form
 if (empty($state)) {
     // ensure not already installed
-    if (!empty($config)) {
+    if (ServiceContainer::getSiteInstallState()->isInstalled) {
         SessionUtil::setupScriptSessionStart();
         SessionUtil::setupScriptSessionCookieDestroy();
         error_log("OpenEMR has already been installed. If you wish to force re-installation, then edit " . errorLogEscape($installer->conffile) . " (change the 'config' variable to 0), and re-run the setup.php script.");
@@ -954,7 +951,7 @@ SOURCESITEBOT;
                     // App Based TOTP secret
                     // Shared key (per rfc6238 and rfc4226) should be 20 bytes (160 bits) and encoded in base32, which should
                     //   be 32 characters in base32
-                    // Would be nice to use the OpenEMR\Common\Utils\RandomGenUtils\produceRandomBytes() function and then encode to base32,
+                    // Would be nice to use random_bytes() and then encode to base32,
                     //   but does not appear to be a standard way to encode binary to base32 in php.
                     $randomsecret = RandomGenUtils::produceRandomString(32, "234567ABCDEFGHIJKLMNOPQRSTUVWXYZ");
                     if (empty($randomsecret) || empty($randomusernamepre) || empty($randomusernamepost)) {

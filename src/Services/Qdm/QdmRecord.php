@@ -29,9 +29,6 @@ class QdmRecord
         $this->entityCount = $entityCount;
     }
 
-    /**
-     * @return array
-     */
     public function getData(): array
     {
         return $this->data;
@@ -61,9 +58,6 @@ class QdmRecord
         $this->pid = $pid;
     }
 
-    /**
-     * @return int
-     */
     public function getEntityCount(): int
     {
         return $this->entityCount;

@@ -73,13 +73,13 @@ class FHIRConsentPolicy extends FHIRBackboneElement implements \JsonSerializable
      * Entity or Organization having regulatory jurisdiction or accountability for  enforcing policies pertaining to Consent Directives.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * The references to the policies that are included in this consent scope. Policies may be organizational, but are often defined jurisdictionally, or in law.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $uri = null;
+    public $uri;
 
     /**
      * @var string

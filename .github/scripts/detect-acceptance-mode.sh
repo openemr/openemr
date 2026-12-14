@@ -51,6 +51,9 @@
 #   build_locally=<true|false>
 #   to_version=<X.Y.Z>
 #   from_version=<X.Y.Z>
+#   run_upgrade=<true|false>   false only for the rel-820 case in
+#                              emit_run_upgrade (openemr/openemr#15930);
+#                              drops the upgrade matrix cells.
 #   expected_version=<X.Y.Z>   version the running artifact will
 #                              self-report post-install/post-upgrade.
 #                              Equals to_version on the shipped-tarball
@@ -400,6 +403,54 @@ emit_from_version() {
     fi
     echo "from_version=${candidate}" >> "${GITHUB_OUTPUT}"
     echo "==> resolved from_version=${candidate}"
+    local derived=false
+    [[ -z "${DISPATCH_FROM_VERSION}" ]] && derived=true
+    emit_run_upgrade "${candidate}" "${derived}"
+}
+
+# emit_run_upgrade <from_version> <derived> — writes run_upgrade=<bool>,
+# which acceptance-package.yml uses to keep or drop the upgrade and
+# wizard-upgrade matrix cells.
+#
+# Always true except for ONE known case: the 8.2.x line (rel-820) with
+# an auto-derived from_version of 8.0.0. rel-820's upgrade files offer
+# 7.0.4, 8.0.0, 8.1.0 and 8.1.1; 8.1.x never shipped, so the newest
+# shipped choice is 8.0.0. But 8.0.0 predates automated releases and
+# has no v8_0_0 GitHub Release to download (only v8_0_0_2 and
+# v8_0_0_3), so those cells could only 404. See openemr/openemr#15930
+# (G58 in docs/release-mechanism-gaps.md).
+#
+# Deliberately an exact (line, from_version) match, not "skip when the
+# tarball is missing": on every other line a missing from-tarball is a
+# real problem and the upgrade cells must still run and fail loudly.
+# An explicit DISPATCH_FROM_VERSION is never skipped either -- the
+# operator asked for that upgrade. rel-800 does not carry
+# acceptance-package.yml, so it never reaches this.
+REL820_LINE="8.2"
+REL820_UNDOWNLOADABLE_FROM="8.0.0"
+emit_run_upgrade() {
+    local from_version="$1"
+    local derived="$2"
+    local run_upgrade=true
+    if [[ "${derived}" == "true" && "${from_version}" == "${REL820_UNDOWNLOADABLE_FROM}" ]]; then
+        local tree_version
+        # Same SC2310 pattern as emit_expected_version: read_tree_version
+        # emits its own ::error:: and returns 1, which we propagate.
+        # shellcheck disable=SC2310
+        if ! tree_version=$(read_tree_version); then
+            exit 1
+        fi
+        if [[ "${tree_version%.*}" == "${REL820_LINE}" ]]; then
+            run_upgrade=false
+            local msg="Skipping the upgrade and wizard-upgrade cells on the ${REL820_LINE}.x line: the derived from_version ${from_version} has no GitHub Release tarball (openemr/openemr#15930)."
+            echo "::notice::${msg}"
+            if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+                echo "${msg}" >> "${GITHUB_STEP_SUMMARY}"
+            fi
+        fi
+    fi
+    echo "run_upgrade=${run_upgrade}" >> "${GITHUB_OUTPUT}"
+    echo "==> resolved run_upgrade=${run_upgrade}"
 }
 
 # Phase 7c workflow_call gate — caller (build-release.yml)

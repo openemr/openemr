@@ -51,7 +51,6 @@ class CDADocumentService extends BaseService
 
     /**
      * @param int|string $pid
-     * @return array|false|null
      */
     public function getLastCdaMeta($pid): false|array|null
     {
@@ -65,7 +64,6 @@ class CDADocumentService extends BaseService
 
     /**
      * @param string $id UUID
-     * @return false|string
      */
     public function getFile(string $id): false|string
     {

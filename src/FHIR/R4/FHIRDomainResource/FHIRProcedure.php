@@ -104,74 +104,74 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      * A code specifying the state of the procedure. Generally, this will be the in-progress or completed state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREventStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * A code that classifies the procedure for searching, sorting and display purposes (e.g. "Surgical Procedure").
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * The specific procedure that is performed. Use text if the exact nature of the procedure cannot be coded (e.g. "Laparoscopic Appendectomy").
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The person, animal or group on which the procedure was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this Procedure was created or performed or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $performedDateTime = null;
+    public $performedDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $performedPeriod = null;
+    public $performedPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $performedString = null;
+    public $performedString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $performedAge = null;
+    public $performedAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $performedRange = null;
+    public $performedRange;
 
     /**
      * Individual who recorded the record and takes responsibility for its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * Individual who is making the procedure statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $asserter = null;
+    public $asserter;
 
     /**
      * Limited to "real" people rather than equipment.
@@ -183,7 +183,7 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      * The location where the procedure actually happened.  E.g. a newborn at home, a tracheostomy at a restaurant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * The coded reason why the procedure was performed. This may be a coded entity of some type, or may simply be present as text.
@@ -207,7 +207,7 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      * The outcome of the procedure - did it resolve the reasons for the procedure being performed?
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * This could be a histology result, pathology report, surgical report, etc.

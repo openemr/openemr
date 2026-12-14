@@ -14,6 +14,7 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -59,6 +60,21 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
         header('Location: ' . $landingpage);
         exit;
     }
+    // Staff reach this library from the portal dashboard pages, which take the portal permission.
+    if (!AclMain::aclCheckCore('patientportal', 'portal')) {
+        AccessDeniedHelper::deny('Portal document library used without the portal permission');
+    }
+    $staffHandler = CurrentRequest::get()->request->getString('handler');
+    if (!in_array($staffHandler, ['audit_delete', 'chart', 'download', 'fetch_pdf'], true)) {
+        AccessDeniedHelper::deny('Unknown handler in the portal document library');
+    }
+    if ($staffHandler === 'audit_delete' && !AclMain::aclCheckCore('patients', 'demo')) {
+        // The same permissions the review list takes for its other actions.
+        AccessDeniedHelper::deny('Portal review request removed without the demographics permission');
+    }
+    if ($staffHandler === 'chart' && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Portal document charted without the documents permission');
+    }
 }
 require_once(__DIR__ . "/appsql.class.php");
 
@@ -78,7 +94,7 @@ $cpid = $_POST['cpid'] ?: $globalsBag->get('pid');
 $category = $_POST['catid'] ?? 0;
 
 
-if ($dispose == $_POST['audit_delete'] ?? null) {
+if ($dispose === 'audit_delete') {
     // Staff remove a row from the review list: its review request is cancelled, and for a
     // document the un-charted document is removed with it, in one transaction. The list sends
     // the row's tableArgs as delete_id, which is the document id for a document and invoice or

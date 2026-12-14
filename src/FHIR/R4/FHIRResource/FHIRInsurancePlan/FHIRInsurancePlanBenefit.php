@@ -73,13 +73,13 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
      * Type of benefit (primary care; speciality care; inpatient; outpatient).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The referral requirements to have access/coverage for this benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $requirement = null;
+    public $requirement;
 
     /**
      * The specific limits on the benefit.

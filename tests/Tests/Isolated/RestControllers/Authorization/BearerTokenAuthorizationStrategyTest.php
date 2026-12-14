@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Tests of the bearer token authorization strategy.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\RestControllers\Authorization;
 
 use Lcobucci\JWT\Configuration;
@@ -15,7 +26,6 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
@@ -139,7 +149,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         // TODO: @adunsulag do we want to assert any of the audit logger events?
         $auditLogger = $this->createMock(EventAuditLogger::class);
         $mockLogger = $this->createMock(LoggerInterface::class);
-        $strategy = new BearerTokenAuthorizationStrategy(new OEGlobalsBag(), $auditLogger, $mockLogger);
+        $strategy = new BearerTokenAuthorizationStrategy($auditLogger, $mockLogger);
         $strategy->setClientRepository($this->clientRepositoryReturning($this->enabledClient(true)));
         return $strategy;
     }
@@ -163,6 +173,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
      * Mints a signed access token whose iat/nbf are offset from now, mirroring the claim set
      * OpenEMR's AccessTokenEntity::convertToJWT() produces.
      *
+     * @param non-empty-string $tokenId
+     * @param non-empty-string $userUuid
+     * @param non-empty-string $clientId
      * @param list<string> $scopes
      */
     private function mintTokenIssuedAt(
@@ -212,7 +225,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     {
         $userUuid = '123e4567-e89b-12d3-a456-426614174000';
         $tokenId = 'clock-skew-token-id';
-        $user = ['id' => 1, 'username' => 'testuser', 'role' => 'users'];
+        $user = ['id' => 1, 'username' => 'testuser', 'active' => 1, 'role' => 'users'];
 
         $jwt = $this->mintTokenIssuedAt($issuedAt, $tokenId, $userUuid, self::TEST_CLIENT_ID, $scopes);
         $request = $this->requestForRawToken($jwt, '/apis/default/api/patient');
@@ -350,6 +363,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
      * test pin the claim it wants to probe without the "nbf = iat, exp = iat + 1h"
      * coupling that `mintTokenIssuedAt()` applies.
      *
+     * @param non-empty-string $tokenId
+     * @param non-empty-string $userUuid
+     * @param non-empty-string $clientId
      * @param list<string> $scopes
      */
     private function mintTokenWithClaimTimes(
@@ -395,7 +411,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     ): bool {
         $userUuid = '123e4567-e89b-12d3-a456-426614174000';
         $tokenId = 'claim-boundary-token-id';
-        $user = ['id' => 1, 'username' => 'testuser', 'role' => 'users'];
+        $user = ['id' => 1, 'username' => 'testuser', 'active' => 1, 'role' => 'users'];
 
         $jwt = $this->mintTokenWithClaimTimes($iat, $nbf, $exp, $tokenId, $userUuid, self::TEST_CLIENT_ID, $scopes);
         $request = $this->requestForRawToken($jwt, '/apis/default/api/patient');
@@ -450,6 +466,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $user = [
             'id' => 1,
             'username' => 'testuser',
+            'active' => 1,
             'role' => 'users',
         ];
         $userUuid = '123e4567-e89b-12d3-a456-426614174000';
@@ -492,6 +509,7 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         $user = [
             'id' => 1,
             'username' => 'testuser',
+            'active' => 1,
             'uuid' => '123e4567-e89b-12d3-a456-426614174000',
             'role' => 'users',
         ];
@@ -524,6 +542,106 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
 
         // Simulating a request with a valid token
         $this->assertTrue($strategy->authorizeRequest($request));
+    }
+
+    /**
+     * The use-time gate on `users.active` must only apply to interactive
+     * staff accounts (USER_ROLE_USERS). An admin flipping an interactive
+     * user to inactive has to close their API side too, even though the
+     * access-token row itself may still be unrevoked.
+     */
+    public function testAuthorizeRequestRejectsDeactivatedStaffUser(): void
+    {
+        $user = [
+            'id' => 1,
+            'username' => 'testuser',
+            'active' => 0,
+            'role' => 'users',
+        ];
+        $userUuid = '123e4567-e89b-12d3-a456-426614174000';
+        $testClient = $this->getTestClientEntityForUser($userUuid);
+        $tokenId = 'deactivated-staff-token-id';
+        $accessToken = $this->getAccessTokenForUser($tokenId, $userUuid, $testClient);
+        $accessToken->addScope(ScopeEntity::createFromString("api:oemr"));
+        $request = $this->getAuthorizeHttpRestRequestForUrlAndToken($accessToken, '/apis/default/api/patient');
+        $strategy = $this->getBearerTokenAuthorizationStrategy($request);
+        $strategy->setAccessTokenRepository(
+            $this->getMockAccessTokenRepository($accessToken, ['openid', 'profile', 'email', 'api:oemr'])
+        );
+        $strategy->setPublicKey(new CryptKey(self::KEY_PATH_PUBLIC, null, false));
+
+        $trustedUserService = $this->createMock(TrustedUserService::class);
+        $trustedUserService->method('isTrustedUser')->willReturn(true);
+        $strategy->setTrustedUserService($trustedUserService);
+
+        $strategy->setUuidUserAccountFactory(function () use ($user) {
+            $mock = $this->createMock(UuidUserAccount::class);
+            $mock->method('getUserAccount')->willReturn($user);
+            $mock->method('getUserRole')->willReturn('users');
+            return $mock;
+        });
+        // Plain mock, no expects(once): the gate throws before the role
+        // path reaches getAuthGroupForUser, so the strict-call helper
+        // used elsewhere would fail the expectation.
+        $strategy->setUserService($this->createMock(UserService::class));
+
+        $this->expectException(OAuthServerException::class);
+        $strategy->authorizeRequest($request);
+    }
+
+    /**
+     * USER_ROLE_SYSTEM is the non-interactive `oe-system` account that
+     * backs the client_credentials grant. It ships from the installer
+     * with `active = 0` by design and is intentionally excluded from the
+     * interactive-staff `users.active` gate — otherwise every backend
+     * API consumer would stop working the moment this PR lands.
+     *
+     * This test pins that exemption so a future "simplify this check"
+     * refactor cannot silently fold SYSTEM back into the gate.
+     *
+     * Uses a FHIR request path because `isValidRequestForUserRole()`
+     * admits USER_ROLE_SYSTEM only for FHIR resources — a /api/ path
+     * would throw a role-scope 403 before the test could observe
+     * whether the active-flag gate passed or not.
+     */
+    public function testAuthorizeRequestAcceptsSystemUserWithInactiveFlag(): void
+    {
+        $user = [
+            'id' => 1,
+            'username' => 'oe-system',
+            'active' => 0,
+            'role' => 'system',
+        ];
+        $userUuid = '123e4567-e89b-12d3-a456-426614174000';
+        $testClient = $this->getTestClientEntityForUser($userUuid);
+        $tokenId = 'system-user-token-id';
+        $accessToken = $this->getAccessTokenForUser($tokenId, $userUuid, $testClient);
+        $accessToken->addScope(ScopeEntity::createFromString("system/*.read"));
+        $request = $this->getAuthorizeHttpRestRequestForUrlAndToken($accessToken, '/apis/default/fhir/Patient');
+        $strategy = $this->getBearerTokenAuthorizationStrategy($request);
+        $strategy->setAccessTokenRepository(
+            $this->getMockAccessTokenRepository($accessToken, ['system/*.read'])
+        );
+        $strategy->setPublicKey(new CryptKey(self::KEY_PATH_PUBLIC, null, false));
+
+        $trustedUserService = $this->createMock(TrustedUserService::class);
+        $trustedUserService->method('isTrustedUser')->willReturn(true);
+        $strategy->setTrustedUserService($trustedUserService);
+
+        $strategy->setUuidUserAccountFactory(function () use ($user) {
+            $mock = $this->createMock(UuidUserAccount::class);
+            $mock->method('getUserAccount')->willReturn($user);
+            $mock->method('getUserRole')->willReturn(UuidUserAccount::USER_ROLE_SYSTEM);
+            return $mock;
+        });
+        // Plain mock, no expects: the SYSTEM-role session setup path
+        // does not call getAuthGroupForUser.
+        $strategy->setUserService($this->createMock(UserService::class));
+
+        $this->assertTrue(
+            $strategy->authorizeRequest($request),
+            'Bearer tokens for the oe-system account must authorize even when users.active = 0'
+        );
     }
 
     public function testGetUuidUserAccountFactory(): void
@@ -567,5 +685,45 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
 
         $this->assertSame([], $notices);
         $this->assertSame('file://' . $keyPath, $strategy->getPublicKey()->getKeyPath());
+    }
+
+    /**
+     * Anchored, so a route that only starts or ends like an allowed one isn't let through.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('addressBookClientRoutes')]
+    public function testWhatAClientLimitedToAnAddressBookEntryMayCall(?string $method, ?string $path, bool $allowed): void
+    {
+        $this->assertSame($allowed, BearerTokenAuthorizationStrategy::addressBookClientMayCall($method, $path));
+    }
+
+    /**
+     * @return array<string, array{?string, ?string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function addressBookClientRoutes(): array
+    {
+        return [
+            'Task search' => ['GET', '/fhir/Task', true],
+            'Task read' => ['GET', '/fhir/Task/abc', true],
+            'Task update' => ['PUT', '/fhir/Task/abc', true],
+            'ServiceRequest search' => ['GET', '/fhir/ServiceRequest', true],
+            'ServiceRequest read' => ['GET', '/fhir/ServiceRequest/abc', true],
+            'Task create' => ['POST', '/fhir/Task', false],
+            'Task delete' => ['DELETE', '/fhir/Task/abc', false],
+            'Task PUT with no id' => ['PUT', '/fhir/Task', false],
+            'ServiceRequest update' => ['PUT', '/fhir/ServiceRequest/abc', false],
+            'ServiceRequest create' => ['POST', '/fhir/ServiceRequest', false],
+            'a Task sub-route' => ['GET', '/fhir/Task/abc/history', false],
+            'a name that starts the same' => ['GET', '/fhir/TaskList', false],
+            'a prefix before it' => ['GET', '/x/fhir/Task', false],
+            'a line break after it' => ['GET', "/fhir/Task
+", false],
+            'the patient' => ['GET', '/fhir/Patient', false],
+            'the standard API' => ['GET', '/api/patient', false],
+            'no method' => [null, '/fhir/Task', false],
+            'no path' => ['GET', null, false],
+            'a HEAD' => ['HEAD', '/fhir/Task', false],
+        ];
     }
 }

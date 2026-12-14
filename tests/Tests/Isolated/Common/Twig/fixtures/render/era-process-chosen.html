@@ -1,0 +1,42 @@
+<div class="form-group clearfix">
+    <div class="form-row text-left position-override oe-show-hide" id="era-process">
+        <div class="form-group col-sm-4">
+            <label class="control-label" for="form_era_payer">Insurance Company to Post For:</label>
+            <select name="form_era_payer" id="form_era_payer" class="form-control">
+                <option value="">Choose an insurance company</option>
+                                <option value="12">PLAN &lt;B&gt; &amp; "SONS" (12)</option>
+                                <option value="40" selected>OTHER PAYER (40)</option>
+                            </select>
+        </div>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-secondary btn-save" name="Submit" onclick='processERA()' value="Process ERA File">
+                Process ERA File</button>
+            <label class="radio-inline btn">Without Update
+                <input type='checkbox' name='form_without' value='1'/>
+            </label>
+        </div>
+    </div>
+</div>
+<script>
+    function processERA() {
+        var f = document.forms[0];
+        var debug = f.form_without.checked ? '1' : '0';
+        var paydate = f.form_paydate.value;
+        // A check or claim payment already posted is recognized only under its insurance company.
+        if (f.form_era_payer.value === '') {
+            alert("Choose the insurance company the ERA is posted for.");
+            f.form_era_payer.focus();
+            return false;
+        }
+        const params = new URLSearchParams({
+            csrf_token_form: "token\"1",
+            debug: debug,
+            eraname: "20261021_77_60054'x",
+            original: 'original',
+            paydate: paydate,
+            InsId: f.form_era_payer.value
+        });
+        window.open('sl_eob_process.php?' + params, '_blank');
+        return false;
+    }
+</script>

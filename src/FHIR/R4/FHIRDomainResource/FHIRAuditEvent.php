@@ -74,7 +74,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * Identifier for a family of the event.  For example, a menu item, program, rule, policy, function code, application name or URL. It identifies the performed function.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * Identifier for the category of event.
@@ -86,31 +86,31 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * Indicator for type of action performed during the event that generated the audit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventAction
      */
-    public $action = null;
+    public $action;
 
     /**
      * The period during which the activity occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The time when the event was recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $recorded = null;
+    public $recorded;
 
     /**
      * Indicates whether the event succeeded or failed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventOutcome
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A free text description of the outcome of the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $outcomeDesc = null;
+    public $outcomeDesc;
 
     /**
      * The purposeOfUse (reason) that was used during the event being recorded.
@@ -128,7 +128,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * The system that is reporting the event.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventSource
      */
-    public $source = null;
+    public $source;
 
     /**
      * Specific instances of data or objects that have been accessed.

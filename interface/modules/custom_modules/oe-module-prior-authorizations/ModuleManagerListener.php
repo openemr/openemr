@@ -73,7 +73,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function help_requested($modId, $currentActionStatus): mixed
     {
@@ -88,7 +87,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function enable($modId, $currentActionStatus): mixed
     {
@@ -99,7 +97,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function disable($modId, $currentActionStatus): mixed
     {

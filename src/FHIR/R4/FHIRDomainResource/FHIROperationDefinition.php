@@ -74,55 +74,55 @@ class FHIROperationDefinition extends FHIRDomainResource implements \JsonSeriali
      * An absolute URI that is used to identify this operation definition when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this operation definition is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the operation definition is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * The identifier that is used to identify this version of the operation definition when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the operation definition author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the operation definition. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the operation definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The status of this operation definition. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Whether this is an operation or a named query.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIROperationKind
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * A Boolean value to indicate that this operation definition is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * The date  (and optionally time) when the operation definition was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the operation definition changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the operation definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -134,7 +134,7 @@ class FHIROperationDefinition extends FHIRDomainResource implements \JsonSeriali
      * A free text natural language description of the operation definition from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate operation definition instances.
@@ -152,31 +152,31 @@ class FHIROperationDefinition extends FHIRDomainResource implements \JsonSeriali
      * Explanation of why this operation definition is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * Whether the operation affects state. Side effects such as producing audit trail entries do not count as 'affecting  state'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $affectsState = null;
+    public $affectsState;
 
     /**
      * The name used to invoke the operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * Additional information about how to use this operation or named query.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Indicates that this operation definition is a constraining profile on the base.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $base = null;
+    public $base;
 
     /**
      * The types on which this operation can be executed.
@@ -188,31 +188,31 @@ class FHIROperationDefinition extends FHIRDomainResource implements \JsonSeriali
      * Indicates whether this operation or named query can be invoked at the system level (e.g. without needing to choose a resource type for the context).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $system = null;
+    public $system;
 
     /**
      * Indicates whether this operation or named query can be invoked at the resource type level for any given resource type level (e.g. without needing to choose a specific resource id for the context).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $type = null;
+    public $type;
 
     /**
      * Indicates whether this operation can be invoked on a particular instance of one of the given types.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $instance = null;
+    public $instance;
 
     /**
      * Additional validation information for the in parameters - a single profile that covers all the parameters. The profile is a constraint on the parameters resource as a whole.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $inputProfile = null;
+    public $inputProfile;
 
     /**
      * Additional validation information for the out parameters - a single profile that covers all the parameters. The profile is a constraint on the parameters resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $outputProfile = null;
+    public $outputProfile;
 
     /**
      * The parameters for the operation/query.

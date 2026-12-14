@@ -52,15 +52,6 @@ $insarray = [];
 /**
  * Render a line item for the receipts by method html table.
  *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $memo
- * @param string $transdate
- * @param string $rowmethod
- * @param float $rowpayamount
- * @param float $rowadjamount
- * @param int $payer_type
- * @param string $irnumber
  * @return void
  */
 function receiptsByMethodLineItem(

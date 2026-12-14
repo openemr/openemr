@@ -594,8 +594,14 @@ class CarecoordinationController extends AbstractActionController
 
         switch ($component) {
             case 'schematron':
+                // Reject a missing or malformed audit id instead of reporting it as error-free
+                if (!is_string($amid) || !ctype_digit($amid)) {
+                    http_response_code(400);
+                    echo xlt('Missing or invalid validation report id.');
+                    exit;
+                }
                 $validate = new CdaValidateDocuments();
-                $temp .= $validate->createSchematronHtml($amid);
+                $temp .= $validate->createSchematronHtml(intval($amid));
                 break;
             case 'allergies':
                 $allergies_audit = $this->getCarecoordinationTable()->createAuditArray($amid, 'lists2');
@@ -1013,8 +1019,6 @@ class CarecoordinationController extends AbstractActionController
      * PHP 7 requires foreach iterables to not be null / undefined.  There's a ton of code in the revandapprove.phtml file that assumes
      * the arrays are not empty... so to skip over the foreach's we are giving them empty values.
      *
-     * @param $audit_master_id
-     * @param $table_name
      * @return array
      */
     private function getRevAndApproveAuditArray($audit_master_id, $table_name)

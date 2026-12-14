@@ -92,7 +92,8 @@ function set_category() {
     if (s.selectedIndex >= 0) {
         var catid = s.options[s.selectedIndex].value;
         f.form_title.value = s.options[s.selectedIndex].text;
-        var minutes = addEditEventConfig.durations[catid];
+        // A Visit List patient has no duration, whatever the category's.
+        var minutes = addEditEventConfig.visitList ? 0 : addEditEventConfig.durations[catid];
         f.form_duration.value = minutes;
         var allDay = String(minutes) === '1440';
         var allDayRadio = document.getElementById('rballday1');
@@ -275,6 +276,12 @@ function find_available(extra) {
         s = document.forms[0].form_provider.value;
         f = document.forms[0].facility.value;
     } else {
+        // With no active provider the list is empty and selectedIndex is -1,
+        // so say so instead of throwing.
+        if (s.selectedIndex === -1) {
+            alert(addEditEventConfig.translations.noProvider);
+            return;
+        }
         s = document.forms[0].form_provider.options[s.selectedIndex].value;
         f = document.forms[0].facility.options[f.selectedIndex].value;
     }

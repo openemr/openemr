@@ -74,7 +74,7 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      * Document identifier as assigned by the source of the document. This identifier is specific to this version of the document. This unique identifier may be used elsewhere to identify this version of the document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $masterIdentifier = null;
+    public $masterIdentifier;
 
     /**
      * Other identifiers associated with the document, including version independent identifiers.
@@ -86,19 +86,19 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      * The status of this document reference.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentReferenceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The status of the underlying document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCompositionStatus
      */
-    public $docStatus = null;
+    public $docStatus;
 
     /**
      * Specifies the particular kind of document referenced  (e.g. History and Physical, Discharge Summary, Progress Note). This usually equates to the purpose of making the document referenced.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A categorization for the type of document referenced - helps for indexing and searching. This may be implied by or derived from the code specified in the DocumentReference.type.
@@ -110,13 +110,13 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      * Who or what the document is about. The document can be about a person, (patient or healthcare practitioner), a device (e.g. a machine) or even a group of subjects (such as a document about a herd of farm animals, or a set of patients that share a common exposure).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * When the document reference was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $date = null;
+    public $date;
 
     /**
      * Identifies who is responsible for adding the information to the document.
@@ -128,13 +128,13 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      * Which person or organization authenticates that this document is valid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authenticator = null;
+    public $authenticator;
 
     /**
      * Identifies the organization or group who is responsible for ongoing maintenance of and access to the document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $custodian = null;
+    public $custodian;
 
     /**
      * Relationships that this document has with other document references that already exist.
@@ -146,7 +146,7 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      * Human-readable description of the source document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A set of Security-Tag codes specifying the level of privacy/security of the Document. Note that DocumentReference.meta.security contains the security labels of the "reference" to the document, while DocumentReference.securityLabel contains a snapshot of the security labels on the document the reference refers to.
@@ -164,7 +164,7 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      * The clinical context in which the document was prepared.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRDocumentReference\FHIRDocumentReferenceContext
      */
-    public $context = null;
+    public $context;
 
     /**
      * @var string

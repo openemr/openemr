@@ -35,17 +35,11 @@ class AccessDeniedException extends \Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @return string
-     */
     public function getRequiredSection(): string
     {
         return $this->requiredSection;
     }
 
-    /**
-     * @return string
-     */
     public function getSubCategory(): string
     {
         return $this->subCategory;

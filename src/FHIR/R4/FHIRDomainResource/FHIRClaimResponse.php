@@ -80,85 +80,85 @@ class FHIRClaimResponse extends FHIRDomainResource implements \JsonSerializable
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * A finer grained suite of claim type codes which may convey additional information such as Inpatient vs Outpatient and/or a specialty service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A finer grained suite of claim type codes which may convey additional information such as Inpatient vs Outpatient and/or a specialty service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subType = null;
+    public $subType;
 
     /**
      * A code to indicate whether the nature of the request is: to request adjudication of products and services previously rendered; or requesting authorization and adjudication for provision in the future; or requesting the non-binding adjudication of the listed products and services which could be provided in the future.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * The party to whom the professional services and/or products have been supplied or are being considered and for whom actual for facast reimbursement is sought.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The date this resource was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * The party responsible for authorization, adjudication and reimbursement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $insurer = null;
+    public $insurer;
 
     /**
      * The provider which is responsible for the claim, predetermination or preauthorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requestor = null;
+    public $requestor;
 
     /**
      * Original request resource reference.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * The outcome of the claim, predetermination, or preauthorization processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRClaimProcessingCodes
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A human readable description of the status of the adjudication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $disposition = null;
+    public $disposition;
 
     /**
      * Reference from the Insurer which is used in later communications which refers to this adjudication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $preAuthRef = null;
+    public $preAuthRef;
 
     /**
      * The time frame during which this authorization is effective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $preAuthPeriod = null;
+    public $preAuthPeriod;
 
     /**
      * Type of Party to be reimbursed: subscriber, provider, other.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $payeeType = null;
+    public $payeeType;
 
     /**
      * A claim line. Either a simple (a product or service) or a 'group' of details which can also be a simple items or groups of sub-details.
@@ -188,25 +188,25 @@ class FHIRClaimResponse extends FHIRDomainResource implements \JsonSerializable
      * Payment details for the adjudication of the claim.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRClaimResponse\FHIRClaimResponsePayment
      */
-    public $payment = null;
+    public $payment;
 
     /**
      * A code, used only on a response to a preauthorization, to indicate whether the benefits payable have been reserved and for whom.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $fundsReserve = null;
+    public $fundsReserve;
 
     /**
      * A code for the form to be used for printing the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $formCode = null;
+    public $formCode;
 
     /**
      * The actual form, by reference or inclusion, for printing the content or an EOB.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $form = null;
+    public $form;
 
     /**
      * A note that describes or explains adjudication results in a human readable form.

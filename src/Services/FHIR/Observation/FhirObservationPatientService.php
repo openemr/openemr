@@ -145,7 +145,6 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
     // sexual_orientation
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
 
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult

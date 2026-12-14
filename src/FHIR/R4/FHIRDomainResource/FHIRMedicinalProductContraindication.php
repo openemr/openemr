@@ -80,13 +80,13 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * The disease, symptom or procedure for the contraindication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $disease = null;
+    public $disease;
 
     /**
      * The status of the disease or symptom for the contraindication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diseaseStatus = null;
+    public $diseaseStatus;
 
     /**
      * A comorbidity (concurrent condition) or coinfection.

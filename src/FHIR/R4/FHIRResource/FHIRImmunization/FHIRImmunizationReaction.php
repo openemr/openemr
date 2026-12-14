@@ -73,19 +73,19 @@ class FHIRImmunizationReaction extends FHIRBackboneElement implements \JsonSeria
      * Date of reaction to the immunization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Details of the reaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $detail = null;
+    public $detail;
 
     /**
      * Self-reported indicator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $reported = null;
+    public $reported;
 
     /**
      * @var string

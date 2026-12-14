@@ -73,19 +73,19 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * For version-less code systems, there should be a single version with no identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $code = null;
+    public $code;
 
     /**
      * If this is the default version for this code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isDefault = null;
+    public $isDefault;
 
     /**
      * If the compositional grammar defined by the code system is supported.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $compositional = null;
+    public $compositional;
 
     /**
      * Language Displays supported.

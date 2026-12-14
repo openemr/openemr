@@ -110,13 +110,13 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
      * Indicates whether the plan is currently being acted upon, represents future intentions or is now a historical record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Indicates the level of authority/intentionality associated with the care plan and where the care plan fits into the workflow chain.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCarePlanIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Identifies what "kind" of plan this is to support differentiation between multiple co-existing plans; e.g. "Home health", "psychiatric", "asthma", "disease management", "wellness plan", etc.
@@ -128,43 +128,43 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
      * Human-friendly name for the care plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A description of the scope and nature of the plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Identifies the patient or group whose intended care is described by the plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this CarePlan was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Indicates when the plan did (or is intended to) come into effect and end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Represents when this particular CarePlan record was created in the system, which is often a system-generated date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * When populated, the author is responsible for the care plan.  The care plan is attributed to the author.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * Identifies the individual(s) or organization who provided the contents of the care plan.

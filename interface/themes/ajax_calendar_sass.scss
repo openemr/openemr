@@ -1,6 +1,10 @@
-/* ====================================
+/**
  * the style sheet for the ajax_template calendar
- * ====================================*/
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 
 $side-calendar-date-padding: 0.3rem !default;
@@ -496,6 +500,239 @@ $side-calendar-date-padding: 0.3rem !default;
         color: $danger;
       }
     }
+
+    // A Visit List block. It keeps its time span, like any appointment, so it never
+    // covers what comes after it. When its patients don't fit, calendarVisitList.js
+    // shows the rows that do and "+N more" (the scroll is for when the script hasn't
+    // run, or the block is too short even for its header); "+N more" opens the whole
+    // list over the grid, above everything, scrolling inside if taller than the grid.
+    // Layered like a timed appointment, so its header and rows, not what lies under
+    // them, get the pointer.
+    &_visit_list {
+      background-color: $white;
+      border: 1px solid $primary;
+      border-radius: 0.25rem;
+      overflow-y: auto;
+      padding: 0.125rem;
+      z-index: 2;
+
+      &.visit-list-fitted {
+        overflow: hidden;
+      }
+
+      &.visit-list-expanded {
+        box-shadow: 0 0.25rem 0.75rem rgba($black, 0.25);
+        overflow-y: auto;
+        z-index: 10;
+      }
+    }
+  }
+
+  /* the patients on a Visit List block, in list order */
+  .visit-list {
+    &-header {
+      align-items: baseline;
+      border-bottom: 1px solid $gray-300;
+      display: flex;
+      gap: 0.375rem;
+      overflow: hidden;
+      padding: 0 0.25rem 0.125rem;
+      white-space: nowrap;
+    }
+
+    &-add {
+      line-height: 1;
+      margin-#{$left}: auto;
+      padding: 0.125rem 0.375rem;
+    }
+
+    // A button, so the block can be opened from the keyboard as well as by a click
+    // anywhere on the header.
+    &-title {
+      background: none;
+      border: 0;
+      color: $primary;
+      cursor: pointer;
+      font: inherit;
+      font-weight: bold;
+      padding: 0;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 1px solid $primary;
+      }
+    }
+
+    &-summary {
+      color: $gray-600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &-entries {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    // Rows sit on appointment-status colors, some of them strong (the default
+    // "@ Arrived" is bright red), in every theme. All their text uses one literal
+    // dark color that no theme redefines (as .month_daylink does), so it reads on
+    // any of them.
+    &-entry {
+      align-items: baseline;
+      border-radius: 0.25rem;
+      color: #111827;
+      display: flex;
+      gap: 0.375rem;
+      margin-top: 0.125rem;
+      overflow: hidden;
+      padding: 0 0.25rem;
+      white-space: nowrap;
+
+      &:hover {
+        outline: 1px solid #4b5563;
+      }
+    }
+
+    // The number edits the appointment and the name opens the chart, as a timed
+    // appointment's time and name do. A button and a link, so keyboard users can
+    // reach both.
+    &-sequence,
+    &-patient {
+      color: inherit;
+      cursor: pointer;
+
+      &:hover {
+        color: inherit;
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 1px solid #4b5563;
+      }
+    }
+
+    &-sequence {
+      background: none;
+      border: 0;
+      flex-shrink: 0;
+      font: inherit;
+      font-weight: bold;
+      min-width: 1.75rem;
+      padding: 0;
+      text-align: start;
+    }
+
+    // The name keeps its full width while the row has room for it; only the name
+    // shrinks, once nothing else is left. The category and status start at no width
+    // and grow into the room left over, up to their text: the category first, then the
+    // status. Each one cut short ends in an ellipsis.
+    &-patient,
+    &-category,
+    &-status {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &-patient {
+      flex: 0 1 auto;
+    }
+
+    &-category {
+      flex: 1000000 1 0;
+      font-style: italic;
+      max-width: max-content;
+    }
+
+    &-status {
+      flex: 1 1 0;
+      margin-#{$left}: auto;
+      max-width: max-content;
+    }
+
+    // Rows that don't fit in the block, until "+N more" opens it.
+    &-overflow {
+      display: none;
+
+      .visit-list-expanded & {
+        display: flex;
+      }
+    }
+
+    &-more {
+      margin-top: 0.125rem;
+      padding: 0 0.25rem;
+
+      // In a fitted block it sits at the bottom, below any gap; an opened list keeps it
+      // after the last row.
+      .visit-list-fitted:not(.visit-list-expanded) & {
+        bottom: 0.125rem;
+        left: 0.125rem;
+        position: absolute;
+        right: 0.125rem;
+      }
+    }
+
+    // In the header when the block is too short for even one row beside it.
+    &-more-in-header {
+      flex-shrink: 0;
+    }
+
+    &-more-button {
+      background: none;
+      border: 0;
+      color: $primary;
+      cursor: pointer;
+      font: inherit;
+      padding: 0;
+      white-space: nowrap;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 1px solid $primary;
+      }
+    }
+
+    // The week and month views have narrow blocks: their rows show only the number and
+    // the name, and the header gives up the title and summary text, not the + button.
+    &-compact {
+      .visit-list-header {
+        gap: 0.25rem;
+        padding: 0 0.125rem 0.125rem;
+      }
+
+      .visit-list-title,
+      .visit-list-summary {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      // The title keeps its room; the time range and count get what is left.
+      .visit-list-summary {
+        flex: 1 1 0;
+      }
+
+      .visit-list-add {
+        flex-shrink: 0;
+      }
+
+      .visit-list-entry {
+        gap: 0.25rem;
+      }
+
+      .visit-list-sequence {
+        min-width: 1.5rem;
+      }
+    }
   }
 
   .userClose {
@@ -632,4 +869,606 @@ $side-calendar-date-padding: 0.3rem !default;
       margin-#{$left}: 0;
     }
   }
+}
+
+// The hover box of a calendar event (library/js/calendarHoverCard.js): details of an
+// appointment, a Visit List patient or a block, and buttons to edit it and open the chart.
+// Outside the theme check above, so compact themes get it too.
+.pc-hover-card {
+  position: fixed;
+  z-index: 1060;
+  width: max-content;
+  min-width: 14rem;
+  max-width: min(24rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  overflow-y: auto;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--dark);
+  text-align: left;
+  background-color: var(--white);
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 0.625rem;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 16%), 0 0.125rem 0.375rem rgb(0 0 0 / 8%);
+  animation: pc-hover-in 0.12s ease-out;
+
+  &[hidden] {
+    display: none;
+  }
+
+  // The heading: the chart icon, the name (which also opens the chart), and undo.
+  .pc-hover-header {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: -0.125rem -0.25rem 0.375rem;
+  }
+
+  .pc-hover-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .pc-hover-heading-link {
+    padding: 0.125rem 0.25rem;
+    color: var(--primary);
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0.375rem;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // The chart icon beside the name, colored with it, the size of the name, and raised a little
+  // by the bottom padding to sit level with its capitals.
+  .pc-hover-header > .pc-hover-icon[data-pc-hover-action="patient"],
+  .pc-hover-header > .pc-hover-icon[data-pc-hover-action="group"] {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0 0.3rem;
+    font-size: 1.5rem;
+    color: var(--primary);
+  }
+
+  .pc-hover-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    font-size: 1rem;
+    color: var(--gray);
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.12s, color 0.12s;
+
+    &:hover {
+      color: var(--primary);
+      background-color: rgb(0 0 0 / 6%);
+    }
+  }
+
+  .pc-hover-fields {
+    margin: 0;
+  }
+
+  .pc-hover-field {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    column-gap: 0.5rem;
+
+    dt {
+      font-weight: 400;
+      color: var(--gray);
+    }
+
+    dd {
+      margin: 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // A line the box can change: the whole value is a button, with a pencil on hover.
+  .pc-hover-changeable {
+    align-items: center;
+  }
+
+  .pc-hover-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: calc(100% + 0.5rem);
+    margin: 0 -0.25rem;
+    padding: 0.0625rem 0.25rem;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0.3125rem;
+    cursor: pointer;
+    transition: background-color 0.12s;
+
+    .fa {
+      font-size: 0.6875rem;
+      color: var(--gray);
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgb(0 0 0 / 5%);
+
+      .fa {
+        opacity: 1;
+      }
+    }
+  }
+
+  .pc-hover-note {
+    margin-top: 0.25rem;
+    font-style: italic;
+    color: var(--gray);
+  }
+
+  // Reschedule on the left, Edit appointment on the right (also when it is alone).
+  // The patient's lines, set apart from the appointment's as the buttons are.
+  .pc-hover-divider {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgb(0 0 0 / 50%);
+  }
+
+  .pc-hover-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    border-top: 1px solid rgb(0 0 0 / 50%);
+  }
+
+  .pc-hover-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s, box-shadow 0.12s, filter 0.12s;
+
+    &:focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 0.1875rem rgb(0 123 255 / 35%);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .pc-hover-btn-end {
+    margin-inline-start: auto;
+  }
+
+  .pc-hover-btn-primary {
+    color: var(--white);
+    background-color: var(--primary);
+    box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 15%);
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 20%);
+    }
+  }
+
+  .pc-hover-btn-secondary {
+    color: var(--dark);
+    background-color: var(--white);
+    border-color: rgb(0 0 0 / 50%);
+
+    &:hover:not(:disabled) {
+      background-color: rgb(0 0 0 / 4%);
+      border-color: rgb(0 0 0 / 65%);
+    }
+  }
+
+  // A list or picker in the box's place, at the box's size: the list scrolls below the title.
+  &.pc-hover-holding {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .pc-hover-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .pc-hover-menu {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  .pc-hover-panel-header {
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid rgb(0 0 0 / 15%);
+  }
+
+  .pc-hover-panel-header {
+    flex: none;
+  }
+
+  .pc-hover-panel-title {
+    flex: 1 1 auto;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .pc-hover-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .pc-hover-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: background-color 0.12s;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgb(0 0 0 / 5%);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+
+    .fa {
+      color: var(--gray);
+    }
+  }
+
+  .pc-hover-choice-detail {
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    color: var(--gray);
+  }
+
+  .pc-hover-current {
+    font-weight: 600;
+    color: var(--primary);
+    cursor: default;
+
+    .fa {
+      color: var(--primary);
+    }
+  }
+
+  .pc-hover-search {
+    margin-bottom: 0.375rem;
+  }
+
+  .pc-hover-none {
+    padding: 0.375rem 0.5rem;
+    color: var(--gray);
+  }
+
+  .pc-hover-question,
+  .pc-hover-error {
+    padding: 0.25rem 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pc-hover-error {
+    color: var(--danger);
+  }
+
+  .pc-hover-panel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+  }
+
+  // The date picker, centered across the box, a little below the title, without the picker's
+  // own border: the box is its frame.
+  .pc-hover-picker {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.625rem;
+
+    .xdsoft_datetimepicker {
+      border: 0;
+    }
+  }
+
+  // A typed line (the comment) edited in its own place.
+  .pc-hover-editing dd {
+    white-space: normal;
+  }
+
+  .pc-hover-inline-input {
+    display: block;
+    width: 100%;
+    padding: 0.25rem 0.375rem;
+    line-height: 1.4;
+    font: inherit;
+    color: inherit;
+    resize: vertical;
+    background-color: var(--white);
+    border: 1px solid var(--primary);
+    border-radius: 0.375rem;
+    box-shadow: 0 0 0 0.125rem rgb(0 123 255 / 20%);
+
+    &:focus {
+      outline: 0;
+    }
+  }
+
+  .pc-hover-inline-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+  }
+
+  .pc-hover-btn-small {
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.75rem;
+  }
+}
+
+@keyframes pc-hover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-hover-card {
+    animation: none;
+  }
+}
+
+// Drag and drop (library/js/calendarDragDrop.js): the appointment being dragged, the label by
+// the pointer, where it would go (a slot of the grid, a place on a Visit List, a day of the
+// month), and the message after a move with its Undo.
+
+// What can be dragged (marked by the script as the pointer comes over it) shows the hand over
+// all of it; while dragging, the grabbing hand.
+.pc-draggable {
+  cursor: pointer;
+}
+
+.pc-drag-active,
+.pc-drag-active * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.pc-dragging {
+  opacity: 0.5;
+}
+
+// The new-appointment marker that follows the mouse over an empty slot
+// (calendarDirectSelect.js) isn't a drop place. That script shows it again on every mouse
+// move (an inline display), so hide it without display.
+.pc-drag-active .apptMarker {
+  visibility: hidden;
+}
+
+.visit-list-entry[data-hover],
+.event[data-hover],
+.month_event[data-hover] {
+  -webkit-touch-callout: none;
+}
+
+.pc-drag-ghost {
+  position: fixed;
+  z-index: 1070;
+  max-width: 24rem;
+  padding: 0.25rem 0.5rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--dark);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: var(--white);
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 0.375rem;
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 16%);
+}
+
+.pc-drop-slot {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding-left: 0.25rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--dark);
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: rgb(0 123 255 / 12%);
+  border: 2px dashed var(--primary);
+  border-radius: 0.25rem;
+}
+
+.pc-drop-list,
+td.pc-drop-day {
+  outline: 2px dashed var(--primary);
+  outline-offset: -2px;
+}
+
+.visit-list-entry.pc-drop-before {
+  box-shadow: inset 0 3px 0 var(--primary);
+}
+
+.visit-list-entry.pc-drop-after {
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+
+.pc-drag-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 1070;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: max-content;
+  min-width: min(20rem, calc(100vw - 2rem));
+  max-width: min(40rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--dark);
+  background-color: var(--white);
+  border: 1px solid rgb(0 0 0 / 10%);
+  border-left: 4px solid var(--success);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 18%);
+  transform: translateX(-50%);
+  animation: pc-drag-toast-in 0.15s ease-out;
+}
+
+@keyframes pc-drag-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-drag-toast {
+    animation: none;
+  }
+}
+
+// The tone's colour, on the edge and the mark.
+.pc-drag-toast-working {
+  border-left-color: var(--secondary);
+}
+
+.pc-drag-toast-question {
+  border-left-color: var(--primary);
+}
+
+.pc-drag-toast-warning {
+  border-left-color: var(--warning);
+}
+
+.pc-drag-toast-failed {
+  border-left-color: var(--danger);
+}
+
+.pc-drag-toast-icon {
+  flex: none;
+  font-size: 1.25rem;
+  color: var(--success);
+}
+
+.pc-drag-toast-working .pc-drag-toast-icon {
+  color: var(--secondary);
+}
+
+.pc-drag-toast-question .pc-drag-toast-icon {
+  color: var(--primary);
+}
+
+.pc-drag-toast-warning .pc-drag-toast-icon {
+  color: var(--warning);
+}
+
+.pc-drag-toast-failed .pc-drag-toast-icon {
+  color: var(--danger);
+}
+
+// The name of the appointment's patient (or block) above the message.
+.pc-drag-toast-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.pc-drag-toast-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-drag-toast-text {
+  color: var(--gray-dark, #343a40);
+}
+
+// The question's answers stay on one line each; the message wraps instead.
+.pc-drag-toast-actions {
+  display: flex;
+  flex: none;
+  gap: 0.375rem;
+}
+
+.pc-drag-toast .btn {
+  white-space: nowrap;
+}
+
+.pc-drag-toast-close {
+  flex: none;
+  align-self: flex-start;
+  padding: 0 0.25rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--secondary);
+  background: transparent;
+  border: 0;
+}
+
+.pc-drag-toast-close:hover {
+  color: var(--dark);
 }

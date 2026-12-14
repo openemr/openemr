@@ -72,78 +72,78 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $entityCodeableConcept = null;
+    public $entityCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $entityReference = null;
+    public $entityReference;
 
     /**
      * Identifies a Contract Valued Item instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Indicates the time during which this Contract ValuedItem information is effective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveTime = null;
+    public $effectiveTime;
 
     /**
      * Specifies the units by which the Contract Valued Item is measured or counted, and quantifies the countable or measurable Contract Valued Item instances.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * A Contract Valued Item unit valuation measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $unitPrice = null;
+    public $unitPrice;
 
     /**
      * A real number that represents a multiplier used in determining the overall value of the Contract Valued Item delivered. The concept of a Factor allows for a discount or surcharge multiplier to be applied to a monetary amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * An amount that expresses the weighting (based on difficulty, cost and/or resource intensiveness) associated with the Contract Valued Item delivered. The concept of Points allows for assignment of point values for a Contract Valued Item, such that a monetary amount can be assigned to each point.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $points = null;
+    public $points;
 
     /**
      * Expresses the product of the Contract Valued Item unitQuantity and the unitPriceAmt. For example, the formula: unit Quantity * unit Price (Cost per Point) * factor Number  * points = net Amount. Quantity, factor and points are assumed to be 1 if not supplied.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $net = null;
+    public $net;
 
     /**
      * Terms of valuation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $payment = null;
+    public $payment;
 
     /**
      * When payment is due.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $paymentDate = null;
+    public $paymentDate;
 
     /**
      * Who will make payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $responsible = null;
+    public $responsible;
 
     /**
      * Who will receive payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recipient = null;
+    public $recipient;
 
     /**
      * Id  of the clause or question text related to the context of this valuedItem in the referenced form or QuestionnaireResponse.

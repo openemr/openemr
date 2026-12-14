@@ -102,8 +102,6 @@ class BaseService implements BaseServiceInterface
 
     /**
      * Get the fields/column-names on the database table
-     *
-     * @return array
      */
     public function getFields(): array
     {
@@ -114,7 +112,6 @@ class BaseService implements BaseServiceInterface
      * Return the fields that should be used in a standard select clause.  Can be overwritten by inheriting classes
      * @param string $alias if the field should be prefixed with a table alias
      * @param string $columnPrefix prefix to add to each field, used if there is a possibility of column name conflicts in select statement, prefix's can only be ascii alphabetic and the underscore characters
-     * @return array
      */
     public function getSelectFields(string $tableAlias = '', string $columnPrefix = ""): array
     {
@@ -156,8 +153,6 @@ class BaseService implements BaseServiceInterface
      * An example of a join on the users table joining against list_options like so:
      * ['table' => 'list_options', 'alias' => 'abook', 'type' => 'LEFT JOIN',
      *     'column' => 'abook_type', 'join_column' => 'option_id']
-     *
-     * @return array
      */
     public function getSelectJoinTables(): array
     {
@@ -165,7 +160,6 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * queryFields
      * Build SQL Query for Selecting Fields
      *
      * @param array $map
@@ -189,7 +183,6 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * buildInsertColumns
      * Build an insert set and bindings
      *
      * @param array $passed_in
@@ -240,12 +233,12 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * buildUpdateColumns
      * Build an update set and bindings
      *
      * @param array $passed_in
      * @param array $options configuration options for building.
      *                       null_value defines what NULL should be stored as in the table, default is empty string ''
+     * @return array{set: string, bind: list<mixed>}
      */
     protected function buildUpdateColumns($passed_in = [], $options = []): array
     {
@@ -340,7 +333,6 @@ class BaseService implements BaseServiceInterface
      * Validate Date and Time
      *
      * @param $dateString              - The Date string which is to be verified
-     * @return bool
      */
     public static function isValidDate($dateString): bool
     {

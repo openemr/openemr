@@ -79,7 +79,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * Type of plan. For example, "Platinum" or "High Deductible".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The geographic region in which a health insurance plan's benefits apply.

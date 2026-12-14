@@ -269,6 +269,74 @@
         return left === right;
     }
 
+    // Recursively drop FHIR element metadata from a value at every depth: the
+    // `extension` and `id` elements, and the primitive-element companion properties
+    // (`_value`, `_display`, ...). In FHIR JSON a `_x` sibling of a primitive `x`
+    // carries only that primitive's `id`/`extension`, so none of these are part of a
+    // value's logical identity and they must not influence enableWhen answer matching:
+    // a selected answerOption can carry an ordinalValue extension on its Coding for SDC
+    // scoring (see getAnswerOptionValue), while the enableWhen answerCoding that targets
+    // it omits that extension. This is used only on the enableWhen matching path; equalPrimitive
+    // (and therefore FHIRPath `=` via itemsEqual) is not changed by this PR.
+    function stripElementMetadata(value) {
+        if (Array.isArray(value)) {
+            return value.map(stripElementMetadata);
+        }
+        if (!value || typeof value !== 'object') {
+            return value;
+        }
+        const stripped = {};
+        for (const key of Object.keys(value)) {
+            if (key === 'extension' || key === 'id' || key.startsWith('_')) {
+                continue;
+            }
+            stripped[key] = stripElementMetadata(value[key]);
+        }
+        return stripped;
+    }
+
+    // A Coding that has a display but no code: its logical identity is system + display.
+    // A Reference also carries a display, so exclude objects bearing Reference-only
+    // identity fields (reference, identifier, type — none of which a Coding has);
+    // those go through the recursive strip + equalPrimitive path, which keeps their
+    // reference/identifier significant rather than matching on display alone.
+    function isCodelessCoding(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value)
+            && typeof value.display === 'string' && value.code === undefined
+            && value.reference === undefined && value.identifier === undefined
+            && value.type === undefined;
+    }
+
+    // A display-only Coding reduced to its text, when the other operand is a string.
+    // getAnswerOptionValue stores a scored string option (one with an ordinalValue) as such a
+    // Coding, so an authored answerString must still match it by its display.
+    function codelessCodingText(value) {
+        return isCodelessCoding(value) && value.system === undefined ? value.display : value;
+    }
+
+    // enableWhen `=`/`!=` compares a stored answer against an authored answer[x]. The stored
+    // value can carry element metadata the authored value omits (e.g. a scored Coding's nested
+    // ordinalValue), so the comparison is on logical value only:
+    //   - string vs display-only Coding: a scored string option is stored as a Coding, matched
+    //     by its display;
+    //   - codeless Coding vs codeless Coding: compared on its value properties (system, version,
+    //     display), which ignores extensions, element metadata, and property order (a Coding is
+    //     the only object enableWhen nests an extension into);
+    //   - everything else (coded Codings, References, ...): element metadata is stripped
+    //     recursively and value equality is delegated to equalPrimitive, so FHIRPath `=` is
+    //     unchanged.
+    function enableWhenEqual(actual, expected) {
+        if (typeof actual === 'string' || typeof expected === 'string') {
+            return codelessCodingText(actual) === codelessCodingText(expected);
+        }
+        if (isCodelessCoding(actual) && isCodelessCoding(expected)) {
+            return (actual.system ?? '') === (expected.system ?? '')
+                && (actual.version ?? '') === (expected.version ?? '')
+                && actual.display === expected.display;
+        }
+        return equalPrimitive(stripElementMetadata(actual), stripElementMetadata(expected));
+    }
+
     // FHIRPath = on two collections: true, false, or null (empty) when either is empty or an
     // item's comparison is unknown. Items are compared in order, and collections of different
     // sizes are unequal.
@@ -784,6 +852,16 @@
     // (answerOption.valueString) as a Coding holding only the text, valueCoding { display: 'Yes' }.
     // Read it as the string option it stands for, so it shows as chosen and enableWhen on
     // answerString matches it.
+    //
+    // Whether the saved Coding converts back to a string is decided by the shape the matching option
+    // renders with, not by the Coding: getAnswerOptionValue stores a string option as a Coding
+    // { display, extension: [...] } only when it carries an ordinalValue (a scored option), so keep
+    // the saved Coding when the option renders as a Coding to preserve the score and that valueKey.
+    // An option that renders as a valueString (a plain string option, or one weighted only by
+    // itemWeight — which getAnswerOptionValue does not nest into a Coding) reads back as the string
+    // it stands for and stays selected, regardless of any (non-scoring) extension the Coding carries.
+    // Keying off getAnswerOptionValue's valueKey (rather than getOrdinalValue, which is true for
+    // itemWeight too) keeps this decision in lockstep with how the option actually renders.
     function fromLhcFormsAnswer(item, value) {
         const coding = value?.valueKey === 'valueCoding' ? value.value : null;
         if (coding === null || typeof coding !== 'object' || typeof coding.display !== 'string'
@@ -791,8 +869,11 @@
             || (item?.type !== 'choice' && item?.type !== 'open-choice')) {
             return value;
         }
-        const isOption = (item.answerOption ?? []).some((option) => option?.valueString === coding.display);
-        return isOption ? { valueKey: 'valueString', value: coding.display } : value;
+        const option = (item.answerOption ?? []).find((candidate) => candidate?.valueString === coding.display);
+        if (!option || getAnswerOptionValue(option)?.valueKey !== 'valueString') {
+            return value;
+        }
+        return { valueKey: 'valueString', value: coding.display };
     }
 
     function answerDisplay(answer) {
@@ -3542,10 +3623,10 @@
                 return operator === '!=' ? !anyHolds : anyHolds;
             }
             if (operator === '=') {
-                return actualValues.some((actual) => equalPrimitive(actual, expected));
+                return actualValues.some((actual) => enableWhenEqual(actual, expected));
             }
             if (operator === '!=') {
-                return !actualValues.some((actual) => equalPrimitive(actual, expected));
+                return !actualValues.some((actual) => enableWhenEqual(actual, expected));
             }
 
             return actualValues.some((actual) => {

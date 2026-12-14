@@ -33,9 +33,25 @@ class FhirTaskRestController
 {
     private readonly FhirTaskService $service;
 
-    public function __construct(private readonly HttpRestRequest $request, private readonly OEGlobalsBag $globalsBag)
-    {
-        $this->service = new FhirTaskService(referralTaskService: new ReferralTaskService(new UserService()));
+    /**
+     * Holds a client limited to an address book entry to that entry's Tasks, and keeps staff notes
+     * from it and from patients' apps.
+     *
+     * @param ?FhirTaskService $service the Task service to restrict; the routes leave it out and get the standard one
+     */
+    public function __construct(
+        private readonly HttpRestRequest $request,
+        private readonly OEGlobalsBag $globalsBag,
+        ?FhirTaskService $service = null,
+    ) {
+        $this->service = $service ?? new FhirTaskService(referralTaskService: new ReferralTaskService(new UserService()));
+        $addressBookUuid = $request->getClientAddressBookUuid();
+        if ($addressBookUuid !== null) {
+            $this->service->restrictToOwner($addressBookUuid);
+        }
+        if ($addressBookUuid !== null || $request->isPatientRequest()) {
+            $this->service->withoutStaffNotes();
+        }
     }
 
     private function controller(): FhirGenericRestController
@@ -314,6 +330,10 @@ class FhirTaskRestController
     )]
     public function post(): Response
     {
+        // A patient token is handled by the generic controller's own patient write rules.
+        if (!$this->request->isPatientRequest()) {
+            RestConfig::request_authorization_check($this->request, 'patients', 'med', ['write', 'addonly']);
+        }
         $data = RestControllerHelper::parseJsonRequestBody($this->request, true);
         if ($data instanceof Response) {
             return $data;
@@ -323,7 +343,7 @@ class FhirTaskRestController
 
     #[OA\Put(
         path: '/fhir/Task/{uuid}',
-        description: "Updates a Task. Task.for can't change, and the inputs and outputs in the body replace the task's. A Practitioner must be a user on this server, and an Organization one this server serves as an Organization: a facility, insurance company, procedure provider or address book organization. Input and output take at most 50 entries each; a string, markdown, url or canonical value, a CodeableConcept's text, or description, at most 10,000 characters; a coding's system or display, a type's text, a valueReference's display, or statusReason or businessStatus, at most 255; and a code at most 63. A task that is completed, cancelled, failed or rejected can only become entered-in-error, and an entered-in-error task can't change status. Send the version from the ETag as If-Match to have the update refused (412) if the task changed since you read it.",
+        description: "Updates a Task. Task.for can't change, nor can the code, focus, owner or partOf of a referral's own Task, and the inputs and outputs in the body replace the task's. A Practitioner must be a user on this server, and an Organization one this server serves as an Organization: a facility, insurance company, procedure provider or address book organization. Input and output take at most 50 entries each; a string, markdown, url or canonical value, a CodeableConcept's text, or description, at most 10,000 characters; a coding's system or display, a type's text, a valueReference's display, or statusReason or businessStatus, at most 255; and a code at most 63. A task that is completed, cancelled, failed or rejected can only become entered-in-error, and an entered-in-error task can't change status. Send the version from the ETag as If-Match to have the update refused (412) if the task changed since you read it.",
         tags: ['fhir'],
         parameters: [
             new OA\Parameter(name: 'uuid', in: 'path', description: 'The uuid for the Task resource.', required: true, schema: new OA\Schema(type: 'string')),
@@ -368,7 +388,7 @@ class FhirTaskRestController
     {
         // A patient token is refused by the generic controller (403) before anything is read.
         if (!$this->request->isPatientRequest()) {
-            RestConfig::request_authorization_check($this->request, 'patients', 'med');
+            RestConfig::request_authorization_check($this->request, 'patients', 'med', 'write');
             $expected = self::ifMatchVersion($this->request->headers->get('If-Match'));
             if ($expected === false) {
                 return self::outcome('invalid', 'If-Match must be a version as W/"{versionId}"', 400);

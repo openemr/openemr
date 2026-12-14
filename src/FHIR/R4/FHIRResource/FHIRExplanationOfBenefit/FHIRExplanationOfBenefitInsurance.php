@@ -73,13 +73,13 @@ class FHIRExplanationOfBenefitInsurance extends FHIRBackboneElement implements \
      * A flag to indicate that this Coverage is to be used for adjudication of this claim when set to true.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $focal = null;
+    public $focal;
 
     /**
      * Reference to the insurance card level information contained in the Coverage resource. The coverage issuing insurer will use these details to locate the patient's actual coverage within the insurer's information system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * Reference numbers previously provided by the insurer to the provider to be quoted on subsequent claims containing services or products related to the prior authorization.

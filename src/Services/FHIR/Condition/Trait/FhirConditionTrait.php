@@ -108,8 +108,9 @@ trait FhirConditionTrait
             return 'inactive';
         }
 
-        // Check occurrence and outcome for additional status
-        if ($dataRecord['occurrence'] == 1 || $dataRecord['outcome'] == 1) {
+        // Outcome 1 is "Resolved". Occurrence 1 is "First", not a status; the
+        // occurrence values above it are the recurrence kinds.
+        if ($dataRecord['outcome'] == 1) {
             return 'resolved';
         } elseif ($dataRecord['occurrence'] > 1) {
             return 'recurrence';
@@ -197,7 +198,6 @@ trait FhirConditionTrait
      *  AI Generated
      * @param $dataRecord
      * @param FHIRCondition $conditionResource
-     * @return void
      */
     protected function populateRecordedDate($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -244,9 +244,6 @@ trait FhirConditionTrait
         }
     }
 
-    /**
-     * Compute verification status
-     */
     protected function computeVerificationStatus($dataRecord): string
     {
         // For encounter diagnoses, default to confirmed unless specified otherwise

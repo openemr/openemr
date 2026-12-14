@@ -78,12 +78,12 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $indicationCodeableConcept = null;
+    public $indicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $indicationReference = null;
+    public $indicationReference;
 
     /**
      * Characteristics of the patient that are relevant to the administration guidelines (for example, height, weight, gender, etc.).

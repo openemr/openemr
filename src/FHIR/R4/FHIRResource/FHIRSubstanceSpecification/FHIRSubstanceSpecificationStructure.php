@@ -73,25 +73,25 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
      * Stereochemistry type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $stereochemistry = null;
+    public $stereochemistry;
 
     /**
      * Optical activity type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $opticalActivity = null;
+    public $opticalActivity;
 
     /**
      * Molecular formula.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $molecularFormula = null;
+    public $molecularFormula;
 
     /**
      * Specified per moiety according to the Hill system, i.e. first C, then H, then alphabetical, each moiety separated by a dot.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $molecularFormulaByMoiety = null;
+    public $molecularFormulaByMoiety;
 
     /**
      * Applicable for single substances that contain a radionuclide or a non-natural isotopic ratio.
@@ -103,7 +103,7 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
      * The molecular weight or weight range (for proteins, polymers or nucleic acids).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMolecularWeight
      */
-    public $molecularWeight = null;
+    public $molecularWeight;
 
     /**
      * Supporting literature.

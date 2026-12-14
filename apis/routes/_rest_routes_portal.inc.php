@@ -31,11 +31,11 @@ return [
         return $return;
     },
     "GET /portal/patient/encounter" => function (HttpRestRequest $request) {
-        $return = (new EncounterRestController($request->getSession()))->getAll($request->getPatientUUIDString());
+        $return = (new EncounterRestController())->getAll($request->getPatientUUIDString());
         return $return;
     },
     "GET /portal/patient/encounter/:euuid" => function ($euuid, HttpRestRequest $request) {
-        $return = (new EncounterRestController($request->getSession()))->getOne($request->getPatientUUIDString(), $euuid);
+        $return = (new EncounterRestController())->getOne($request->getPatientUUIDString(), $euuid);
         return $return;
     },
     "GET /portal/patient/appointment" => function (HttpRestRequest $request) {

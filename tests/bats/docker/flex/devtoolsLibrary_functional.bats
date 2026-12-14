@@ -30,3 +30,83 @@ setup() {
     [[ $output == *"CUSER=openemr"* ]]
     [[ $output == *"CPORT=3306"* ]]
 }
+
+@test "flex devtoolsLibrary: run_tool_as_apache runs the tool as apache with a writable HOME" {
+    # su-exec resets HOME to apache's passwd home (/var/www, root-owned), so
+    # the helper prepares DEVTOOLS_APACHE_HOME and passes it through env.
+    # Each argument must reach the tool verbatim.
+    local stub_dir="${BATS_TEST_TMPDIR}/stubs"
+    local log="${BATS_TEST_TMPDIR}/calls.log"
+    create_stub_command "$stub_dir" mkdir "printf 'mkdir %s\n' \"\$*\" >> '$log'"
+    create_stub_command "$stub_dir" chown "printf 'chown %s\n' \"\$*\" >> '$log'"
+    create_stub_command "$stub_dir" su-exec "printf 'su-exec' >> '$log'; printf ' <%s>' \"\$@\" >> '$log'; printf '\n' >> '$log'"
+    run_with_stubbed_path "$stub_dir" bash -c "source '$LIB'; DEVTOOLS_SHARED_CACHES=''; run_tool_as_apache composer phpcs -- --standard='PSR12 \$x' 'a b'"
+    [[ $status -eq 0 ]]
+    run cat "$log"
+    [[ ${lines[0]} == "mkdir -p /var/cache/devtools-apache-home" ]]
+    [[ ${lines[1]} == "chown apache:apache /var/cache/devtools-apache-home" ]]
+    [[ ${lines[2]} == 'su-exec <apache> <env> <HOME=/var/cache/devtools-apache-home> <composer> <phpcs> <--> <--standard=PSR12 $x> <a b>' ]]
+}
+
+@test "flex devtoolsLibrary: run_tool_as_apache does not run the tool when the home cannot be prepared" {
+    local stub_dir="${BATS_TEST_TMPDIR}/stubs"
+    local log="${BATS_TEST_TMPDIR}/calls.log"
+    create_stub_command "$stub_dir" mkdir 'exit 0'
+    create_stub_command "$stub_dir" chown 'exit 1'
+    create_stub_command "$stub_dir" su-exec "echo su-exec >> '$log'"
+    run_with_stubbed_path "$stub_dir" bash -c "source '$LIB'; DEVTOOLS_SHARED_CACHES=''; run_tool_as_apache composer phpstan"
+    [[ $status -eq 1 ]]
+    [[ ! -e "$log" ]]
+}
+
+@test "flex devtoolsLibrary: run_tool_as_apache hands root-owned shared caches back to apache" {
+    # The commit hooks run as root and can leave root-owned files in the
+    # phpstan/rector caches; only caches holding such a file get chowned,
+    # and a missing cache is skipped.
+    local stub_dir="${BATS_TEST_TMPDIR}/stubs"
+    local log="${BATS_TEST_TMPDIR}/calls.log"
+    local dirty="${BATS_TEST_TMPDIR}/dirty" clean="${BATS_TEST_TMPDIR}/clean"
+    mkdir -p "$dirty" "$clean"
+    create_stub_command "$stub_dir" mkdir 'exit 0'
+    create_stub_command "$stub_dir" find "[ \"\$1\" = '$dirty' ] && echo '$dirty/resultCache.php'; exit 0"
+    create_stub_command "$stub_dir" chown "printf 'chown %s\n' \"\$*\" >> '$log'"
+    create_stub_command "$stub_dir" su-exec "echo su-exec >> '$log'"
+    run_with_stubbed_path "$stub_dir" bash -c "source '$LIB'; DEVTOOLS_SHARED_CACHES='$dirty $clean ${BATS_TEST_TMPDIR}/missing'; run_tool_as_apache composer rector-check"
+    [[ $status -eq 0 ]]
+    run cat "$log"
+    [[ ${#lines[@]} -eq 3 ]]
+    [[ ${lines[0]} == "chown apache:apache /var/cache/devtools-apache-home" ]]
+    [[ ${lines[1]} == "chown -R apache:apache $dirty" ]]
+    [[ ${lines[2]} == "su-exec" ]]
+}
+
+@test "flex devtoolsLibrary: run_tool_as_apache does not run the tool when a shared cache cannot be repaired" {
+    local stub_dir="${BATS_TEST_TMPDIR}/stubs"
+    local log="${BATS_TEST_TMPDIR}/calls.log"
+    local dirty="${BATS_TEST_TMPDIR}/dirty"
+    mkdir -p "$dirty"
+    create_stub_command "$stub_dir" mkdir 'exit 0'
+    create_stub_command "$stub_dir" find "echo '$dirty/resultCache.php'"
+    create_stub_command "$stub_dir" chown '[ "$1" = "-R" ] && exit 1; exit 0'
+    create_stub_command "$stub_dir" su-exec "echo su-exec >> '$log'"
+    run_with_stubbed_path "$stub_dir" bash -c "source '$LIB'; DEVTOOLS_SHARED_CACHES='$dirty'; run_tool_as_apache composer phpstan"
+    [[ $status -eq 1 ]]
+    [[ ! -e "$log" ]]
+}
+
+@test "flex devtoolsLibrary: run_tool_as_apache does not run the tool when a shared cache scan fails" {
+    # A failed find is not proof the cache is clean.
+    local stub_dir="${BATS_TEST_TMPDIR}/stubs"
+    local log="${BATS_TEST_TMPDIR}/calls.log"
+    local cache="${BATS_TEST_TMPDIR}/cache"
+    mkdir -p "$cache"
+    create_stub_command "$stub_dir" mkdir 'exit 0'
+    create_stub_command "$stub_dir" find 'exit 1'
+    create_stub_command "$stub_dir" chown "printf 'chown %s\n' \"\$*\" >> '$log'"
+    create_stub_command "$stub_dir" su-exec "echo su-exec >> '$log'"
+    run_with_stubbed_path "$stub_dir" bash -c "source '$LIB'; DEVTOOLS_SHARED_CACHES='$cache'; run_tool_as_apache composer rector-check"
+    [[ $status -eq 1 ]]
+    run cat "$log"
+    [[ ${#lines[@]} -eq 1 ]]
+    [[ ${lines[0]} == "chown apache:apache /var/cache/devtools-apache-home" ]]
+}

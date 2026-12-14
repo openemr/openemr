@@ -45,7 +45,6 @@ class RegisterApiTestClientCommand extends Command
      * Execute the command and spit any output to STDOUT and errors to STDERR
      * @param InputInterface $input
      * @param OutputInterface $output
-     * @return int
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {

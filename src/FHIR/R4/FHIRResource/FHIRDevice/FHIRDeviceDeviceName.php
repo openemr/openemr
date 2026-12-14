@@ -73,14 +73,14 @@ class FHIRDeviceDeviceName extends FHIRBackboneElement implements \JsonSerializa
      * The name of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The type of deviceName.
 UDILabelName | UserFriendlyName | PatientReportedName | ManufactureDeviceName | ModelName.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceNameType
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string

@@ -545,8 +545,11 @@ function toencounter(enc, datestr, topframe) {
                             <bold class="bg-color"><?php echo text($frow['name']) ?></bold> <br /> <br />
                             <?php echo text($frow['street']) ?><br />
                             <?php echo text($frow['city'] . ', ' . $frow['state']) . ' ' . text($frow['postal_code']) ?><br />
-                            <?php echo text("[Phone]" . $frow['phone']) ?><br />
-                            <?php echo text("[Email] " . $frow['email']) ?><br />
+                            <?php foreach ([$frow['phone'] ?? '', $frow['email'] ?? ''] as $facilityContact) { ?>
+                                <?php if (is_string($facilityContact) && $facilityContact !== '') { ?>
+                                    <?php echo text($facilityContact) ?><br />
+                                <?php } ?>
+                            <?php } ?>
 
                             <br />
                             <?php echo xlt('Patient'); ?>:
@@ -729,7 +732,7 @@ function toencounter(enc, datestr, topframe) {
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
-    var publicKey = <?php echo json_encode($cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key'))); ?>;
+    var [publicKey, stripeAppVersion] = <?php echo json_encode([$cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key')), \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 $(function() {
     $('#openPayModal').on('show.bs.modal', function () {
         // The amount charged is the amount the save records: the prepayment when Pre Pay is
@@ -1839,7 +1842,7 @@ function make_insurance() {
                 const waitValidate = async (state = false) => {
                     return await validate(state);
                 }
-                const stripe = Stripe(publicKey);
+                const stripe = Stripe(publicKey); stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
                 const elements = stripe.elements();
                 const style = {
                     base: {

@@ -11,7 +11,8 @@
  *  - Questionnaires: "where is this offered?" One tick per surface, meaning offered
  *    everywhere on that surface. This is the common case and needs nothing else.
  *  - Limits for one questionnaire: "only at this facility / for this kind of visit / for
- *    this SMART app", and who may see it. Opened from the questionnaire's row.
+ *    this SMART app", and who may see it, plus which category it is filed under. Opened
+ *    from the questionnaire's row.
  *  - Category rules: "every questionnaire in this category", including ones imported
  *    later. A separate list, because it targets a category rather than a questionnaire.
  *
@@ -44,6 +45,7 @@ use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\RuleDescriber;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\RuleForm;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\SurfaceOption;
+use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\Questionnaire\AssignmentRecord;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityLookups;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
@@ -59,15 +61,27 @@ class QuestionnaireAvailabilityController
 {
     public const TEMPLATE = 'super/questionnaire_availability.html.twig';
 
+    /** Parts of the screen that fold away and stay that way for the user. */
+    public const SECTIONS = [
+        'questionnaire_availability_grid_expand',
+        'questionnaire_availability_category_rules_expand',
+    ];
+
     public function __construct(
         private readonly QuestionnaireAvailabilityService $service,
         private readonly QuestionnaireAvailabilityLookups $lookups,
         private readonly Environment $twig,
         private readonly SessionInterface $session,
         private readonly LoggerInterface $logger,
+        private readonly CollapsedSections $sections = new CollapsedSections(),
     ) {
     }
 
+    /**
+     * Show the availability manager, applying a posted change first.
+     *
+     * Requires admin/super, and a valid CSRF token for any POST.
+     */
     public function dispatchAction(Request $request): Response
     {
         if (!AclMain::aclCheckCore('admin', 'super')) {
@@ -114,6 +128,7 @@ class QuestionnaireAvailabilityController
                 'save_rule' => $this->saveRule($request->request),
                 'toggle_rule' => $this->toggleRule($request->request),
                 'delete_rule' => $this->deleteRule($request->request),
+                'save_category' => $this->saveCategory($request->request),
                 default => new PostOutcome(),
             };
         } catch (InvalidArgumentException $e) {
@@ -146,8 +161,10 @@ class QuestionnaireAvailabilityController
         $assignments = $this->service->listAssignments();
 
         $questionnaireNames = [];
+        $questionnaireCategories = [];
         foreach ($questionnaires as $questionnaire) {
             $questionnaireNames[$questionnaire['id']] = $questionnaire['name'];
+            $questionnaireCategories[$questionnaire['id']] = $questionnaire['category'];
         }
 
         $editing = null;
@@ -172,6 +189,8 @@ class QuestionnaireAvailabilityController
         $visitCategories = $this->lookups->visitCategories();
         $smartApps = $this->lookups->smartApps();
         $categoryTitles = $this->lookups->categoryTitles();
+        // What a questionnaire can be filed under, before the list below picks up legacy values.
+        $categoryChoices = $categoryTitles;
         $permissionChoices = $this->lookups->permissionChoices();
         $encounterFormIds = $this->lookups->encounterFormIds();
 
@@ -287,6 +306,7 @@ class QuestionnaireAvailabilityController
                 selected: $questionnaireId === $selectedId,
                 extraRules: $ruleCounts[$questionnaireId] ?? 0,
                 cells: $cells,
+                recordObservations: $questionnaire['recordObservations'],
             );
         }
 
@@ -320,6 +340,7 @@ class QuestionnaireAvailabilityController
             'gridRows' => $gridRows,
             'selectedId' => $selectedId,
             'selectedName' => $selectedId !== null ? $questionnaireNames[$selectedId] : '',
+            'selectedCategory' => $selectedId !== null ? $questionnaireCategories[$selectedId] : '',
             'selectedRules' => $selectedRules,
             'categoryRules' => $categoryRules,
             'limitForm' => self::ruleForm('limit', $editingLimit, $permissionLabels),
@@ -329,14 +350,21 @@ class QuestionnaireAvailabilityController
             'visitCategories' => $visitCategories,
             'smartApps' => $smartApps,
             'categories' => $categoryTitles,
+            'categoryChoices' => $categoryChoices,
             'permissionChoices' => $permissionChoices,
+            'sections' => $this->sections,
         ];
     }
 
     /**
      * The grid posts a checkbox per questionnaire per surface. An unchecked box sends
-     * nothing, so the authority is the full set of boxes rendered, not the keys that came
+     * nothing, so the boxes rendered decide which boxes can be written, not the keys that came
      * back. Only unscoped questionnaire rules are touched: a tick cannot express a limit.
+     *
+     * Each rendered box also posts whether it was ticked when the page loaded, and that decides
+     * which are written: only a box the administrator changed. A box left as it loaded keeps whatever the
+     * database has now, so saving a page loaded before another administrator's save doesn't
+     * undo their change.
      *
      * That only holds if every rendered box arrived. PHP drops fields past max_input_vars
      * with nothing but a log warning, and the grid posts two fields per box, so a large
@@ -356,6 +384,12 @@ class QuestionnaireAvailabilityController
             ]);
         }
 
+        if (self::isOutOfDatePage($post->all('rendered')) || self::isOutOfDatePage($post->all('observations_rendered'))) {
+            return new PostOutcome(errors: [
+                xl('This page is out of date, so nothing was saved. Reload it and make your changes again.'),
+            ]);
+        }
+
         $checked = [];
         foreach ($post->all('offer') as $questionnaireKey => $surfaces) {
             if (!is_array($surfaces) || !is_numeric($questionnaireKey)) {
@@ -368,6 +402,21 @@ class QuestionnaireAvailabilityController
             }
         }
 
+        // One transaction for the whole grid: a failure part way through saves nothing, rather
+        // than leaving some boxes saved and the rest not.
+        $changes = $this->service->inTransaction(fn(): int => $this->saveGridChanges($post, $checked));
+
+        return new PostOutcome(notices: [
+            $changes === 0 ? xl('No changes to save') : sprintf(xl('Saved %d change(s)'), $changes),
+        ]);
+    }
+
+    /**
+     * @param InputBag<string> $post
+     * @param array<string, true> $checked the ticked boxes, by questionnaire id and surface
+     */
+    private function saveGridChanges(InputBag $post, array $checked): int
+    {
         $unscopedByKey = [];
         foreach ($this->service->listAssignments() as $existing) {
             if ($existing->isCategoryWide() || $existing->isScoped() || $existing->resourceId === null) {
@@ -377,7 +426,8 @@ class QuestionnaireAvailabilityController
         }
 
         $changes = 0;
-        foreach ($post->all('rendered') as $key) {
+        $handled = [];
+        foreach ($post->all('rendered') as $key => $loaded) {
             if (!is_string($key) || !str_contains($key, '|')) {
                 continue;
             }
@@ -389,7 +439,16 @@ class QuestionnaireAvailabilityController
             }
 
             $canonicalKey = $questionnaireId . '|' . $surface->value;
+            if (isset($handled[$canonicalKey])) {
+                // Another spelling of a box already handled, such as 050 for 50.
+                continue;
+            }
+            $handled[$canonicalKey] = true;
             $wanted = isset($checked[$canonicalKey]);
+            if ($wanted === ($loaded === '1')) {
+                // Left as it loaded: not this administrator's change.
+                continue;
+            }
             $existing = $unscopedByKey[$canonicalKey] ?? null;
 
             if ($existing === null) {
@@ -405,9 +464,7 @@ class QuestionnaireAvailabilityController
             }
         }
 
-        return new PostOutcome(notices: [
-            $changes === 0 ? xl('No changes to save') : sprintf(xl('Saved %d change(s)'), $changes),
-        ]);
+        return $changes + $this->saveRecordObservations($post);
     }
 
     /**
@@ -482,6 +539,76 @@ class QuestionnaireAvailabilityController
         }
 
         return new PostOutcome(notices: $notices, ruleSaved: true);
+    }
+
+    /**
+     * File the open questionnaire under another category. Only a category from the list is
+     * accepted: category rules match on it, so a free-typed value would match nothing.
+     *
+     * @param InputBag<string> $post
+     */
+    private function saveCategory(InputBag $post): PostOutcome
+    {
+        $id = self::positiveId($post, 'questionnaire_id');
+        $category = self::text($post, 'category');
+        if ($id === null) {
+            return new PostOutcome();
+        }
+        if ($category === null || !isset($this->lookups->categoryTitles()[$category])) {
+            return new PostOutcome(errors: [xl('Choose a category from the list')]);
+        }
+        $this->service->setQuestionnaireCategory($id, $category);
+
+        return new PostOutcome(notices: [xl('Category saved')]);
+    }
+
+    /**
+     * A page drawn before each box posted its loaded state sends a plain list instead. Its
+     * boxes can't be told apart from another administrator's later save, so it saves nothing.
+     *
+     * @param array<array-key, mixed> $rendered
+     */
+    private static function isOutOfDatePage(array $rendered): bool
+    {
+        return $rendered !== [] && array_is_list($rendered);
+    }
+
+    /**
+     * Saves the grid's Observations boxes the administrator changed, for the rows the form
+     * drew. A box left as it loaded is not written, as in saveGridChanges().
+     *
+     * @param InputBag<string> $post
+     * @return int how many changed
+     */
+    private function saveRecordObservations(InputBag $post): int
+    {
+        $wanted = [];
+        foreach (array_keys($post->all('observations')) as $rawId) {
+            if (is_int($rawId) || preg_match('/^\d+$/', $rawId) === 1) {
+                $wanted[(int) $rawId] = true;
+            }
+        }
+        $current = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
+
+        $changes = 0;
+        $handled = [];
+        foreach ($post->all('observations_rendered') as $rawId => $loaded) {
+            $questionnaireId = is_int($rawId) || preg_match('/^\d+$/', $rawId) === 1 ? (int) $rawId : 0;
+            if (!isset($current[$questionnaireId]) || isset($handled[$questionnaireId])) {
+                continue;
+            }
+            $handled[$questionnaireId] = true;
+            $record = isset($wanted[$questionnaireId]);
+            if ($record === ($loaded === '1')) {
+                // Left as it loaded: not this administrator's change.
+                continue;
+            }
+            if ($current[$questionnaireId] !== $record && $this->service->setRecordObservations($questionnaireId, $record)) {
+                $changes++;
+            }
+        }
+
+        return $changes;
     }
 
     /**
@@ -577,6 +704,9 @@ class QuestionnaireAvailabilityController
             : sprintf(xl('%s can be limited by %s.'), $label, implode(', ', $names));
     }
 
+    /**
+     * The message shown for an error code from QuestionnaireAvailabilityService.
+     */
     private static function refusalMessage(mixed $code): string
     {
         return match ($code) {

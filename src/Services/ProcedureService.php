@@ -1236,7 +1236,6 @@ class ProcedureService extends BaseService
 
     /**
      * @param $data
-     * @return array
      */
     public function addDiagnosis($data): array
     {
@@ -1624,7 +1623,6 @@ class ProcedureService extends BaseService
     }
 
     /**
-     * Get relationship statistics
      * Useful for monitoring and debugging
      *
      * @return array Statistics about relationships

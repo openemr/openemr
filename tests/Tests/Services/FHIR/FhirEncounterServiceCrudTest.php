@@ -33,7 +33,6 @@ class FhirEncounterServiceCrudTest extends TestCase
     private FixtureManager $fixtureManager;
     private FHIREncounter $fhirEncounterFixture;
     private FhirEncounterService $fhirEncounterService;
-    private string $patientUuid;
 
     /** @var list<string> uuid strings of encounters created by individual tests, cleaned in tearDown */
     private array $createdEncounterUuids = [];
@@ -52,7 +51,7 @@ class FhirEncounterServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Load FHIR fixture and set patient reference
         $raw = file_get_contents(__DIR__ . '/../../Fixtures/FHIR/encounter.json');
@@ -62,7 +61,7 @@ class FhirEncounterServiceCrudTest extends TestCase
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
         $fixture['subject'] = [
-            'reference' => 'Patient/' . $this->patientUuid
+            'reference' => 'Patient/' . $patientUuid
         ];
         $this->fhirEncounterFixture = new FHIREncounter($fixture);
 

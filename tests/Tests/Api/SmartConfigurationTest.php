@@ -27,12 +27,6 @@ class SmartConfigurationTest extends TestCase
      */
     private $baseUrl;
 
-    /**
-     * Base url endpoint for oauth2 capability uris
-     * @var string
-     */
-    private $oauthBaseUrl;
-
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";

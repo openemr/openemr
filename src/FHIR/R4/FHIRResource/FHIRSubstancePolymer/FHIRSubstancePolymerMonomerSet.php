@@ -73,7 +73,7 @@ class FHIRSubstancePolymerMonomerSet extends FHIRBackboneElement implements \Jso
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $ratioType = null;
+    public $ratioType;
 
     /**
      * Todo.

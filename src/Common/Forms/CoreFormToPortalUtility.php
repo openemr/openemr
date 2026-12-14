@@ -21,7 +21,6 @@ class CoreFormToPortalUtility
 {
     /**
      * @param array|null $get
-     * @return bool
      */
     public static function isPatientPortalSession(?array $get): bool
     {
@@ -44,7 +43,6 @@ class CoreFormToPortalUtility
 
     /**
      * @param array|null $get
-     * @return bool
      */
     public static function isPatientPortalOther(?array $get): bool
     {
@@ -129,7 +127,6 @@ class CoreFormToPortalUtility
      * @param int    $formid
      * @param string $formdir
      * @param int    $patientId
-     * @return void
      */
     public static function confirmFormBootstrapPatient(bool $patientPortalSession, int $formid, string $formdir, int $patientId): void
     {
@@ -151,7 +148,6 @@ class CoreFormToPortalUtility
      * @param bool     $patientPortalOther
      * @param string   $mode
      * @param int|null $formid
-     * @return string
      */
     public static function javascriptSupportPortal(bool $patientPortalSession, bool $patientPortalOther, string $mode, ?int $formid): string
     {
@@ -182,7 +178,6 @@ class CoreFormToPortalUtility
 
     /**
      * @param int $formid
-     * @return string
      */
     public static function formPatientPortalPostSave(int $formid): string
     {
@@ -194,7 +189,6 @@ class CoreFormToPortalUtility
 
     /**
      * @param int $formid
-     * @return string
      */
     public static function formQuestionnairePortalPostSave(int $formid, $qId = '', $qrId = '', $encounter = 0): string
     {
@@ -210,7 +204,6 @@ class CoreFormToPortalUtility
 
     /**
      * @param int $id
-     * @return void
      */
     public static function insertPatientPortalTemplate(int $id): void
     {
@@ -225,9 +218,6 @@ class CoreFormToPortalUtility
         }
     }
 
-    /**
-     * @return array
-     */
     public static function getListPortalCompliantEncounterForms(): array
     {
         // first get list of form directory names that are patient portal compliant

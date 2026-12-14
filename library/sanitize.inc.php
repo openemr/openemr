@@ -14,11 +14,19 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\ClientIpResolver;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\Sanitize\IsAcceptedFileFilterEvent;
 
 /**
  * Function to collect ip address(es)
+ *
+ * `ip_string` is the display identifier for the audit log: REMOTE_ADDR,
+ * plus the raw X-Forwarded-For header when one was sent. `ip` is the key
+ * for per-IP throttles and manual IP blocks: REMOTE_ADDR, or the client
+ * address from X-Forwarded-For when REMOTE_ADDR is in the trusted_proxies
+ * global. Never key a throttle on `ip_string`; any client can set the
+ * header.
  *
  * @return array{
  *   ip_string: string,
@@ -38,9 +46,11 @@ function collectIpAddresses(): array
         $stringIp .= " (" . $forwardIp . ")";
     }
 
+    $resolver = new ClientIpResolver(OEGlobalsBag::getInstance()->getString('trusted_proxies'));
+
     return [
         'ip_string' => $stringIp,
-        'ip' => $mainIp,
+        'ip' => $resolver->resolve($mainIp, $forwardIp ?? ''),
         'forward_ip' => $forwardIp ?? ''
     ];
 }

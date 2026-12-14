@@ -244,7 +244,7 @@ final class BranchCutReleaseTargetsMutatorTest extends TestCase
     {
         $this->copyFixture('canonical_input.yml');
         $context = MutatorContext::fromVersionString($this->tmpDir, '8.2.0');
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/--rel-branch/');
         (new BranchCutReleaseTargetsMutator())->apply($context);
     }

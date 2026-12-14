@@ -73,7 +73,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * The participation the agent had with respect to the activity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The function of the agent with respect to the activity. The security role enabling the agent with respect to the activity.
@@ -85,13 +85,13 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * The individual, device or organization that participated in the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $who = null;
+    public $who;
 
     /**
      * The individual, device, or organization for whom the change was made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $onBehalfOf = null;
+    public $onBehalfOf;
 
     /**
      * @var string

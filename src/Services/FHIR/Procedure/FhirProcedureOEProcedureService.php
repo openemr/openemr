@@ -90,9 +90,6 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         ];
     }
 
-    /**
-     * @return FhirSearchParameterDefinition|null
-     */
     public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['report_date']);
@@ -353,7 +350,6 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
     /**
      * @param string|null $hint
-     * @return string|null
      */
     private function normalizeProcedureCodingSystem(?string $hint): ?string
     {

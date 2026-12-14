@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Acceptance\OAuth;
 
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
+use OpenEMR\Tests\Acceptance\Support\OAuth2\DcrStatus;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -137,10 +138,10 @@ final class OAuth2ApiEnabledTest extends TestCase
         );
         $response = $browser->getResponse();
 
-        self::assertSame(
-            200,
+        self::assertContains(
             $response->getStatusCode(),
-            'DCR must return 200 when API is enabled per RFC 7591 — a 404 with "API is disabled" means the api-enable.php bootstrap did not run',
+            DcrStatus::expected(),
+            DcrStatus::describe() . ' when API is enabled — a 404 with "API is disabled" means the api-enable.php bootstrap did not run',
         );
         self::assertStringStartsWith(
             'application/json',

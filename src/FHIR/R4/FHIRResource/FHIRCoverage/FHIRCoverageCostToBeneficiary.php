@@ -73,17 +73,17 @@ class FHIRCoverageCostToBeneficiary extends FHIRBackboneElement implements \Json
      * The category of patient centric costs associated with treatment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $valueMoney = null;
+    public $valueMoney;
 
     /**
      * A suite of codes indicating exceptions or reductions to patient costs and their effective periods.

@@ -250,10 +250,11 @@ final class AuthCodeFlow
             ['CONTENT_TYPE' => 'application/json'],
             $regBody,
         );
-        Assert::assertSame(
-            200,
+        // 200 before 8.6.0, 201 from 8.6.0 on; see DcrStatus.
+        Assert::assertContains(
             $browser->getResponse()->getStatusCode(),
-            'DCR should return 200 — 404 means the OAuth server is unreachable, 400 means the registration body was rejected',
+            DcrStatus::expected(),
+            DcrStatus::describe() . ' — 404 means the OAuth server is unreachable, 400 means the registration body was rejected',
         );
         $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         Assert::assertIsArray($client);
@@ -276,7 +277,7 @@ final class AuthCodeFlow
      * JWT assertions — reusing it means no per-test key generation and
      * keeps the "what's this key?" answer in one place.
      *
-     * @return array{string, Key, Key} [client_id, private key, public key]
+     * @return array{non-empty-string, Key, Key} [client_id, private key, public key]
      */
     private static function registerJwtClient(string $baseUrl, string $clientName, string $scope): array
     {
@@ -304,17 +305,23 @@ final class AuthCodeFlow
             ['CONTENT_TYPE' => 'application/json'],
             $regBody,
         );
-        Assert::assertSame(
-            200,
+        Assert::assertContains(
             $browser->getResponse()->getStatusCode(),
-            'DCR (private_key_jwt) should return 200 — 400 usually means the JWKS payload was rejected or token_endpoint_auth_method is not accepted',
+            DcrStatus::expected(),
+            '(private_key_jwt) ' . DcrStatus::describe() . ' — 400 usually means the JWKS payload was rejected or token_endpoint_auth_method is not accepted',
         );
         $client = json_decode($browser->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
-        Assert::assertIsString($client['client_id']);
+        $clientId = $client['client_id'];
+        if (!is_string($clientId) || $clientId === '') {
+            // @codeCoverageIgnoreStart
+            // Defensive: a working DCR endpoint always returns a non-empty client_id.
+            Assert::fail('DCR response must include a non-empty client_id');
+            // @codeCoverageIgnoreEnd
+        }
 
-        return [$client['client_id'], $privateKey, $publicKey];
+        return [$clientId, $privateKey, $publicKey];
     }
 
     private static function enableClient(string $baseUrl, string $clientId, string $clientName): void

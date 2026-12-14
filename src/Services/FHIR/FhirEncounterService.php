@@ -441,8 +441,6 @@ class FhirEncounterService extends FhirServiceBase implements
     /**
      * Resolves the default encounter category id from the database rather than
      * hardcoding a site-specific numeric value.
-     *
-     * @return int
      */
     private function getDefaultEncounterCategoryId(): int
     {
@@ -625,7 +623,6 @@ class FhirEncounterService extends FhirServiceBase implements
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($searchParam): ProcessingResult
     {

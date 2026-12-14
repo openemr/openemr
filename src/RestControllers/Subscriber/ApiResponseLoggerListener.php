@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * Writes an api_log entry for each REST API request when it terminates.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -111,7 +125,7 @@ class ApiResponseLoggerListener implements EventSubscriberInterface
                 'patient_id' => $patientId,
                 'method' => $method,
                 'request' => $request->getResource() ?? '',
-                'request_url' => $url,
+                'request_url' => $this->getRedactor()->redactUrl($url),
                 'request_body' => $logRequestBody,
                 'response' => $logResponse
             ];
@@ -164,8 +178,9 @@ class ApiResponseLoggerListener implements EventSubscriberInterface
         if (!is_string($contentType)) {
             return false;
         }
-        // Strip any ";charset=…" suffix a client may have added.
-        $mediaType = trim(strtok($contentType, ';') ?: '');
+        // Strip any ";charset=…" suffix a client may have added, and
+        // lowercase it, because media types are case-insensitive.
+        $mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
         return in_array($mediaType, [
             'application/json',
             'application/fhir+json',

@@ -137,7 +137,7 @@ for ($TPSCriteriaIndex = 0; $TPSCriteriaIndex < count($TPSCriteriaDataType); $TP
                             <option value="<?php echo attr($TPSCriteriaQueryDropDownDefaultKey[$TPSCriteriaIndex]) ?>" ><?php echo text($TPSCriteriaQueryDropDownDefault[$TPSCriteriaIndex]) ?></option>
                             <?php
                             foreach ($array_query_drop_down as $array_query_drop_down_key => $array_query_drop_down_value) {
-                                if ($_REQUEST["query_drop_down_master_" . $QueryDropDownNamePart] == $array_query_drop_down_key) {
+                                if (($_REQUEST["query_drop_down_master_" . $QueryDropDownNamePart] ?? '') == $array_query_drop_down_key) {
                                     $Selected = ' selected ';
                                 } else {
                                     $Selected = '';

@@ -825,7 +825,7 @@ $(function () {
     <?php } ?>
 
     $('#search').click(function() { searchme(); });
-    $('#create').click(function() { check()});
+    $('#create').click(function(e) { check(e); });
 
     var check = function(e) {
         var f = document.forms[0];
@@ -882,11 +882,8 @@ $(function () {
                 url += 'mf_' + flds[i] + '=' + encodeURIComponent(fval);
             }
         }
-        if (flds == '') {
-            url += "?close";
-        } else {
-            url+="&close";
-        }
+        // The separator is still "?" when no duplicate-check field had a value.
+        url += separator + "close";
         dlgopen(url, '_blank', 875, 500);
         } // end function
     } // end function

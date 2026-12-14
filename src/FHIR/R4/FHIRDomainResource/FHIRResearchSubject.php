@@ -80,43 +80,43 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * The current state of the subject.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRResearchSubjectStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The dates the subject began and ended their participation in the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Reference to the study the subject is participating in.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $study = null;
+    public $study;
 
     /**
      * The record of the person or animal who is involved in the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $individual = null;
+    public $individual;
 
     /**
      * The name of the arm in the study the subject is expected to follow as part of this study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $assignedArm = null;
+    public $assignedArm;
 
     /**
      * The name of the arm in the study the subject actually followed as part of this study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $actualArm = null;
+    public $actualArm;
 
     /**
      * A record of the patient's informed agreement to participate in the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $consent = null;
+    public $consent;
 
     /**
      * @var string

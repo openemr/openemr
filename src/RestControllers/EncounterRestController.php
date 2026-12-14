@@ -20,7 +20,6 @@ use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 #[OA\Schema(
     schema: 'api_encounter_request',
@@ -39,6 +38,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
         new OA\Property(property: 'pos_code', description: 'The pos_code of encounter.', type: 'string'),
         new OA\Property(property: 'external_id', description: 'The external id of encounter.', type: 'string'),
         new OA\Property(property: 'provider_id', description: 'The provider id of encounter.', type: 'string'),
+        new OA\Property(property: 'provider_taxonomy', description: 'The taxonomy code the visit was done under, one of the provider codes; empty means the primary.', type: 'string'),
         new OA\Property(property: 'class_code', description: 'The class_code of encounter.', type: 'string'),
     ],
     example: [
@@ -81,6 +81,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
                 new OA\Property(property: 'last_stmt_date', description: 'encounter last_stmt_date', type: 'string'),
                 new OA\Property(property: 'stmt_count', description: 'encounter stmt_count', type: 'string'),
                 new OA\Property(property: 'provider_id', description: 'provider id', type: 'string'),
+                new OA\Property(property: 'provider_taxonomy', description: 'taxonomy code the visit was done under, one of the provider codes; empty means the provider primary', type: 'string'),
                 new OA\Property(property: 'supervisor_id', description: 'encounter supervisor id', type: 'string'),
                 new OA\Property(property: 'invoice_refno', description: 'encounter invoice_refno', type: 'string'),
                 new OA\Property(property: 'referral_source', description: 'encounter referral source', type: 'string'),
@@ -178,7 +179,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 )]
 class EncounterRestController
 {
-    public function __construct(private readonly SessionInterface $session, private readonly EncounterService $encounterService = new EncounterService())
+    public function __construct(private readonly EncounterService $encounterService = new EncounterService())
     {
     }
 

@@ -74,49 +74,49 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * Identifies the type of the data in the attachment and allows a method to be chosen to interpret or render the data. Includes mime type parameters such as charset where appropriate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $contentType = null;
+    public $contentType;
 
     /**
      * The human language of the content. The value can be any valid value according to BCP 47.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * The actual data of the attachment - a sequence of bytes, base64 encoded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $data = null;
+    public $data;
 
     /**
      * A location where the data can be accessed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $url = null;
+    public $url;
 
     /**
      * The number of bytes of data that make up this attachment (before base64 encoding, if that is done).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $size = null;
+    public $size;
 
     /**
      * The calculated hash of the data using SHA-1. Represented using base64.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $hash = null;
+    public $hash;
 
     /**
      * A label or set of text to display in place of the data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The date that the attachment was first created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $creation = null;
+    public $creation;
 
     /**
      * @var string

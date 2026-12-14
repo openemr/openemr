@@ -8,6 +8,11 @@
 
 /** @type {import('jest').Config} */
 const config = {
+    // Jest's defaults plus .mjs, so a test can import ES modules statically.
+    testMatch: [
+        '**/__tests__/**/*.?(m)[jt]s?(x)',
+        '**/?(*.)+(spec|test).?(m)[jt]s?(x)'
+    ],
     modulePathIgnorePatterns: [
         'public/assets',
         'vendor'

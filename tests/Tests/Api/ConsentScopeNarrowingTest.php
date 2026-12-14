@@ -180,7 +180,7 @@ class ConsentScopeNarrowingTest extends TestCase
         // Request three resource scopes; grant only Patient.read at
         // consent. Note: api:* scopes are intentionally stripped
         // from the response-body `scope` field by
-        // IdTokenSMARTResponse::getScopeString (ONC-cert
+        // OEIdTokenResponse::getScopeString (ONC-cert
         // workaround), so the test uses user/* scopes which surface
         // normally.
         $scope = 'openid user/Patient.read user/Encounter.read user/Observation.read';

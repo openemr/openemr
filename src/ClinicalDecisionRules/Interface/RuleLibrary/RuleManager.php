@@ -561,7 +561,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param ReminderIntervals $intervals
      */
@@ -585,7 +584,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteria $criteria
      */
@@ -617,7 +615,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteria $criteria
      */
@@ -706,7 +703,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteriaType $criteriaType
      * @return ?RuleCriteria
@@ -717,7 +713,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteriaType $criteriaType
      * @return ?RuleCriteria
@@ -728,8 +723,6 @@ class RuleManager
     }
 
     /**
-     *
-     *
      * @param RuleAction $action
      */
     public function updateRuleAction($action)

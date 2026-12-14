@@ -86,7 +86,7 @@ class EhiExporter
 
     private ?Session $session = null;
 
-    public function __construct(private $modulePublicDir, private $modulePublicUrl, private $xmlConfigPath, private Environment $twig, ?LoggerInterface $logger = null)
+    public function __construct(private readonly string $xmlConfigPath, private Environment $twig, ?LoggerInterface $logger = null)
     {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->taskService = new EhiExportJobTaskService();
@@ -187,8 +187,6 @@ class EhiExporter
     }
 
     /**
-     * @param array $patientPids
-     * @param bool $includePatientDocuments
      * @param int $defaultZipSize
      * @return EhiExportJob
      * @throws \Exception
@@ -224,8 +222,6 @@ class EhiExporter
     }
 
     /**
-     * @param $job
-     * @param $patientPids
      * @return mixed
      * @throws \Exception
      */
@@ -249,7 +245,6 @@ class EhiExporter
     }
 
     /**
-     * @param EhiExportJob $job
      * @param array $patientPids
      * @throws \Exception
      */

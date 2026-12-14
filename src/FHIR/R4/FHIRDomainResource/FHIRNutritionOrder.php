@@ -98,37 +98,37 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * The workflow status of the nutrition order/request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Indicates the level of authority/intentionality associated with the NutrionOrder and where the request fits into the workflow chain.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * The person (patient) who needs the nutrition order for an oral diet, nutritional supplement and/or enteral or formula feeding.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * An encounter that provides additional information about the healthcare context in which this request is made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The date and time that this nutrition order was requested.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateTime = null;
+    public $dateTime;
 
     /**
      * The practitioner that holds legal responsibility for ordering the diet, nutritional supplement, or formula feedings.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $orderer = null;
+    public $orderer;
 
     /**
      * A link to a record of allergies or intolerances  which should be included in the nutrition order.
@@ -152,7 +152,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * Diet given orally in contrast to enteral (tube) feeding.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderOralDiet
      */
-    public $oralDiet = null;
+    public $oralDiet;
 
     /**
      * Oral nutritional products given in order to add further nutritional value to the patient's diet.
@@ -164,7 +164,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * Feeding provided through the gastrointestinal tract via a tube, catheter, or stoma that delivers nutrition distal to the oral cavity.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderEnteralFormula
      */
-    public $enteralFormula = null;
+    public $enteralFormula;
 
     /**
      * Comments made about the {{title}} by the requester, performer, subject or other participants.

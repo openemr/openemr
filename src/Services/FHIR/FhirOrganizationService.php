@@ -173,7 +173,6 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     /**
      * @param $fhirResourceId string
      * @param $fhirResource FHIROrganization
-     * @return ProcessingResult
      */
     public function update($fhirResourceId, $fhirResource): ProcessingResult
     {

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package OpenEMR
  * @author Eldho Chacko <eldho@zhservices.com>
  * @author Paul Simon K <paul@zhservices.com>

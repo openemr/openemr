@@ -35,6 +35,7 @@ class AuthorizationLogoutTest extends TestCase
     private const LOGOUT_URI_WITH_QUERY = 'https://has-query.example?extra=1';
 
     private Client $http;
+    /** @var non-empty-string */
     private string $jwtIssuer;
 
     protected function setUp(): void
@@ -78,7 +79,7 @@ class AuthorizationLogoutTest extends TestCase
             (string) $this->http->get('/oauth2/default/.well-known/openid-configuration')->getBody(),
             true
         );
-        $this->jwtIssuer = (is_array($discovery) && is_string($discovery['issuer'] ?? null))
+        $this->jwtIssuer = (is_array($discovery) && is_string($discovery['issuer'] ?? null) && $discovery['issuer'] !== '')
             ? $discovery['issuer']
             : 'https://localhost/oauth2/default';
 
@@ -270,10 +271,11 @@ class AuthorizationLogoutTest extends TestCase
                 $dcrClientId = $clientData['client_id'];
             }
 
-            $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+            $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
             $this->assertIsArray($clientData);
             $this->assertArrayHasKey('client_id', $clientData);
             $this->assertIsString($clientData['client_id']);
+            $this->assertNotSame('', $clientData['client_id']);
             $verifiedClientId = $clientData['client_id'];
 
             foreach ([$uriA, $uriB] as $uri) {
@@ -407,7 +409,7 @@ class AuthorizationLogoutTest extends TestCase
         // sharing the same key material would otherwise be honored here.
         [$signer, $privateKey, $_realIssuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
-        $wrongIssuerToken = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $wrongIssuerToken = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy('https://not-this-server.example/oauth2/default')
             ->permittedFor(self::TEST_CLIENT_ID)
             ->relatedTo('nobody')
@@ -455,7 +457,7 @@ class AuthorizationLogoutTest extends TestCase
         // claim validation.
         [$signer, $privateKey, $realIssuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
-        $validToken = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $validToken = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($realIssuer)
             ->permittedFor(self::TEST_CLIENT_ID)
             ->relatedTo('nobody')
@@ -509,12 +511,15 @@ class AuthorizationLogoutTest extends TestCase
      * Called `makeUnsignedJwt` historically; preserved as the common
      * fixture helper for all happy-path logout tests, now actually signed
      * so the controller's signature-verification path accepts it.
+     *
+     * @param non-empty-string $sub
+     * @param non-empty-string $aud
      */
     private function makeUnsignedJwt(string $sub = 'nobody', string $nonce = '', string $aud = self::TEST_CLIENT_ID): string
     {
         [$signer, $privateKey, $issuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
-        return (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        return (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($issuer)
             ->permittedFor($aud)
             ->relatedTo($sub)
@@ -535,7 +540,7 @@ class AuthorizationLogoutTest extends TestCase
      * decides state is inconsistent, which invalidates any state built
      * by earlier tests in the same process.
      *
-     * @return array{0: RsaSha256Signer, 1: InMemory, 2: string}
+     * @return array{0: RsaSha256Signer, 1: InMemory, 2: non-empty-string}
      */
     private function loadLogoutJwtMaterial(): array
     {

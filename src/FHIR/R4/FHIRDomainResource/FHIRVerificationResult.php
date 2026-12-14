@@ -86,25 +86,25 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * The frequency with which the target must be validated (none; initial; periodic).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $need = null;
+    public $need;
 
     /**
      * The validation status of the target (attested; validated; in process; requires revalidation; validation failed; revalidation failed).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * When the validation status was updated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * What the target is validated against (nothing; primary source; multiple sources).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $validationType = null;
+    public $validationType;
 
     /**
      * The primary process by which the target is validated (edit check; value set; primary source; multiple sources; standalone; in context).
@@ -116,25 +116,25 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * Frequency of revalidation.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * The date/time validation was last completed (including failed validations).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $lastPerformed = null;
+    public $lastPerformed;
 
     /**
      * The date when target is next validated, if appropriate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $nextScheduled = null;
+    public $nextScheduled;
 
     /**
      * The result if validation fails (fatal; warning; record only; none).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $failureAction = null;
+    public $failureAction;
 
     /**
      * Information about the primary source(s) involved in validation.
@@ -146,7 +146,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * Information about the entity attesting to information.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRVerificationResult\FHIRVerificationResultAttestation
      */
-    public $attestation = null;
+    public $attestation;
 
     /**
      * Information about the entity validating information.

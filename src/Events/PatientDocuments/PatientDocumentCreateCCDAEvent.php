@@ -97,7 +97,6 @@ class PatientDocumentCreateCCDAEvent extends Event
     }
 
     /**
-     * @param int $pid
      * @return PatientDocumentCreateCCDAEvent
      */
     public function setPid(int $pid): PatientDocumentCreateCCDAEvent
@@ -106,9 +105,6 @@ class PatientDocumentCreateCCDAEvent extends Event
         return $this;
     }
 
-    /**
-     * @param string $component
-     */
     public function addComponent(string $component)
     {
         $this->components[] = $component;
@@ -159,7 +155,6 @@ class PatientDocumentCreateCCDAEvent extends Event
     }
 
     /**
-     * @param string $recipient
      * @return PatientDocumentCreateCCDAEvent
      */
     public function setRecipient(string $recipient): PatientDocumentCreateCCDAEvent
@@ -177,7 +172,6 @@ class PatientDocumentCreateCCDAEvent extends Event
     }
 
     /**
-     * @param int $ccdaId
      * @return PatientDocumentCreateCCDAEvent
      */
     public function setCcdaId(int $ccdaId): PatientDocumentCreateCCDAEvent
@@ -195,7 +189,6 @@ class PatientDocumentCreateCCDAEvent extends Event
     }
 
     /**
-     * @param string $fileUrl
      * @return PatientDocumentCreateCCDAEvent
      */
     public function setFileUrl(string $fileUrl): PatientDocumentCreateCCDAEvent
@@ -231,7 +224,6 @@ class PatientDocumentCreateCCDAEvent extends Event
     }
 
     /**
-     * @param DateTime|null $dateTo
      * @return PatientDocumentCreateCCDAEvent
      */
     public function setDateTo(?DateTime $dateTo): PatientDocumentCreateCCDAEvent

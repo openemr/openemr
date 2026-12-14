@@ -73,67 +73,67 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * Server interaction or operation type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * The type of the resource.  See http://build.fhir.org/resourcelist.html.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * The label would be used for tracking/logging purposes by test engines.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $label = null;
+    public $label;
 
     /**
      * The description would be used by test engines for tracking and reporting purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The mime-type to use for RESTful operation in the 'Accept' header.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $accept = null;
+    public $accept;
 
     /**
      * The mime-type to use for RESTful operation in the 'Content-Type' header.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $contentType = null;
+    public $contentType;
 
     /**
      * The server where the request message is destined for.  Must be one of the server numbers listed in TestScript.destination section.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Whether or not to implicitly send the request url in encoded format. The default is true to match the standard RESTful client behavior. Set to false when communicating with a server that does not support encoded url paths.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $encodeRequestUrl = null;
+    public $encodeRequestUrl;
 
     /**
      * The HTTP method the test engine MUST use for this operation regardless of any other operation details.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestScriptRequestMethodCode
      */
-    public $method = null;
+    public $method;
 
     /**
      * The server where the request message originates from.  Must be one of the server numbers listed in TestScript.origin section.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $origin = null;
+    public $origin;
 
     /**
      * Path plus parameters after [type].  Used to set parts of the request URL explicitly.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $params = null;
+    public $params;
 
     /**
      * Header elements would be used to set HTTP headers.
@@ -145,31 +145,31 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * The fixture id (maybe new) to map to the request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $requestId = null;
+    public $requestId;
 
     /**
      * The fixture id (maybe new) to map to the response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $responseId = null;
+    public $responseId;
 
     /**
      * The id of the fixture used as the body of a PUT or POST request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $sourceId = null;
+    public $sourceId;
 
     /**
      * Id of fixture used for extracting the [id],  [type], and [vid] for GET requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $targetId = null;
+    public $targetId;
 
     /**
      * Complete request URL.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $url = null;
+    public $url;
 
     /**
      * @var string

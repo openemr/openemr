@@ -73,13 +73,13 @@ class FHIRSubstanceReferenceInformationClassification extends FHIRBackboneElemen
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $domain = null;
+    public $domain;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $classification = null;
+    public $classification;
 
     /**
      * Todo.

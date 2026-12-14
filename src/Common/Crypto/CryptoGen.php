@@ -136,7 +136,6 @@ class CryptoGen implements CryptoInterface
      * @param string     $trimmedValue
      * @param KeySource  $keySourceEnum
      * @param KeyVersion $encryptionVersion
-     * @return false|string
      */
     protected function legacyDecrypt(string $trimmedValue, KeySource $keySourceEnum, KeyVersion $encryptionVersion): false|string
     {
@@ -501,8 +500,6 @@ class CryptoGen implements CryptoInterface
      * This is a wrapper to enable better testing.
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function isOpenSSLExtensionLoaded(): bool
     {
@@ -516,7 +513,6 @@ class CryptoGen implements CryptoInterface
      * @codeCoverageIgnore
      *
      * @param int<1, max> $length
-     * @return string
      */
     protected function getRandomBytes(int $length): string
     {

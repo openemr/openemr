@@ -33,9 +33,6 @@ $facilityService = new FacilityService();
 /**
  * Render a line item for the pending follow-up html table.
  *
- * @param array $row
- * @param string $codetype
- * @param string $code
  * @return void
  */
 function pendingFollowupLineItem(array $row, string $codetype, string $code): void

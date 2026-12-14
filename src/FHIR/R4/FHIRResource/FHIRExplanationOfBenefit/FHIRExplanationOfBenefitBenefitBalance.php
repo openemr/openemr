@@ -73,43 +73,43 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * Code to identify the general type of benefits under which products and services are provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * True if the indicated class of service is excluded from the plan, missing or False indicates the product or service is included in the coverage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $excluded = null;
+    public $excluded;
 
     /**
      * A short name or tag for the benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A richer description of the benefit or services covered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Is a flag to indicate whether the benefits refer to in-network providers or out-of-network providers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $network = null;
+    public $network;
 
     /**
      * Indicates if the benefits apply to an individual or to the family.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unit = null;
+    public $unit;
 
     /**
      * The term or period of the values such as 'maximum lifetime benefit' or 'maximum annual visits'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $term = null;
+    public $term;
 
     /**
      * Benefits Used to date.

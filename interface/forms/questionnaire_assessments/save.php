@@ -14,15 +14,20 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormQuestionnaireAssessment;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
+use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use OpenEMR\Services\QuestionnaireResponseService;
 use OpenEMR\Services\QuestionnaireService;
@@ -106,6 +111,18 @@ if (!$isPortal && $formid > 0) {
         $encounter = $auditForm->encounter;
     }
 }
+// Staff auditing a portal questionnaire that is in no encounter may file it into one of the
+// patient's encounters. The answers are saved where the form is (in no encounter); filing then
+// moves the form and its response together, or neither when the form was filed meanwhile.
+$fileInEncounter = null;
+$auditEncounterInput = CurrentRequest::get()->request->all()['audit_encounter'] ?? null;
+if ($auditForm !== null && $auditForm->encounter === 0 && is_string($auditEncounterInput) && $auditEncounterInput !== '') {
+    $chosenEncounter = $nonNegativeInt($auditEncounterInput) ?? 0;
+    if ($chosenEncounter <= 0 || !(new QuestionnaireEncounterFiling())->canFileIn($auditForm->pid, $chosenEncounter)) {
+        die(xlt('That encounter could not be found.'));
+    }
+    $fileInEncounter = $chosenEncounter;
+}
 
 if ($mode !== 'new' && !$isRegistering) {
     $responseService = new QuestionnaireResponseService();
@@ -162,7 +179,8 @@ if ($isRegistering) {
     );
 
     if (empty($check['id'])) {
-        $questionnaireService = new QuestionnaireService();
+        $availability = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
+        $questionnaireService = new QuestionnaireService(null, $availability);
         try {
             $formForeignId = $questionnaireService->saveQuestionnaireResource(
                 $questionnaireJson,
@@ -197,8 +215,7 @@ if ($isRegistering) {
         // registered and then immediately filtered back out of the encounter form menu.
         $registeredQuestionnaireId = is_numeric($formForeignId) ? (int)$formForeignId : 0;
         if ($registeredQuestionnaireId > 0) {
-            (new QuestionnaireAvailabilityService())
-                ->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
+            $availability->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
         }
     } else {
         $msg = "<br /><br /><div><h3 style='color: red;font-weight: normal;'>"
@@ -249,10 +266,31 @@ if ($formid === 0) {
         $nonNegativeInt($session->get('pid', 0)) ?? 0
     );
     $formUpdateData = filter_input_array(INPUT_POST, FILTER_UNSAFE_RAW);
-    unset($formUpdateData['select_item'], $formUpdateData['save_registry']);
+    unset($formUpdateData['select_item'], $formUpdateData['save_registry'], $formUpdateData['audit_encounter']);
     $formUpdateData['response_id'] = $qrid;
     $formUpdateData['response_meta'] = $responseMeta;
     formUpdate('form_questionnaire_assessments', $formUpdateData, $formid, $userauthorized, $auditForm?->pid);
+    if ($fileInEncounter !== null) {
+        // The encounter was checked above and the form is the document's own, waiting for one;
+        // a failure here (the form filed by another save meanwhile) changes nothing and is left
+        // to the global error handler to log.
+        (new QuestionnaireEncounterFiling())->fileForm($formid, $auditForm->pid, $fileInEncounter);
+        $encounter = $fileInEncounter;
+    }
+}
+
+// Staff saving answers, or charting or auditing a portal questionnaire, accept them into the
+// chart, so the observations the questionnaire asks for are recorded. A patient's own portal
+// save records nothing until staff audit it.
+$savedResponseId = is_array($savedResponse ?? null) ? $nonNegativeInt($savedResponse['id'] ?? null) : null;
+if (!$isPortal && $savedResponseId !== null && $savedResponseId > 0) {
+    $recordedPid = $auditForm->pid ?? $nonNegativeInt($pid) ?? 0;
+    $recordedBy = $session->get('authUser');
+    // In a transaction of its own, after the answers are saved. A failure is not caught: it
+    // rolls back only the recording and reaches the global handler, which logs it and shows an
+    // error, so staff know the chart did not take the answers. Saving again records them.
+    QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())
+        ->record($savedResponseId, $recordedPid, is_string($recordedBy) ? $recordedBy : ''));
 }
 
 if ($isPortal || $patientPortalOther) {

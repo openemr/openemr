@@ -21,18 +21,15 @@ use OpenEMR\Core\OEGlobalsBag;
 class FormROS extends ORDataObject
 {
     /**
-     *
      * @access public
      */
 
 
     /**
-     *
      * static
      */
 
     /**
-     *
      * @access private
      */
 

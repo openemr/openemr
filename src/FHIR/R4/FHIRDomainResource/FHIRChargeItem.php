@@ -92,7 +92,7 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * The current state of the ChargeItem.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRChargeItemStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * ChargeItems can be grouped to larger ChargeItems covering the whole set.
@@ -104,34 +104,34 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * A code that identifies the charge, like a billing code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The individual or set of individuals the action is being or was performed on.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter or episode of care that establishes the context for this event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * Indicates who or what performed or participated in the charged service.
@@ -143,25 +143,25 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * The organization requesting the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performingOrganization = null;
+    public $performingOrganization;
 
     /**
      * The organization performing the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requestingOrganization = null;
+    public $requestingOrganization;
 
     /**
      * The financial cost center permits the tracking of charge attribution.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $costCenter = null;
+    public $costCenter;
 
     /**
      * Quantity of which the charge item has been serviced.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The anatomical location where the related service has been applied.
@@ -173,31 +173,31 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * Factor overriding the factor determined by the rules associated with the code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factorOverride = null;
+    public $factorOverride;
 
     /**
      * Total price of the charge overriding the list price associated with the code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $priceOverride = null;
+    public $priceOverride;
 
     /**
      * If the list price or the rule-based factor associated with the code is overridden, this attribute can capture a text to indicate the  reason for this action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $overrideReason = null;
+    public $overrideReason;
 
     /**
      * The device, practitioner, etc. who entered the charge item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $enterer = null;
+    public $enterer;
 
     /**
      * Date the charge item was entered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $enteredDate = null;
+    public $enteredDate;
 
     /**
      * Describes why the event occurred in coded or textual form.
@@ -214,12 +214,12 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $productReference = null;
+    public $productReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productCodeableConcept = null;
+    public $productCodeableConcept;
 
     /**
      * Account into which this ChargeItems belongs.

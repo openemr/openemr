@@ -73,13 +73,13 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      * Relative path to the page.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Label for the page intended for human display.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The name of an anchor available on the page.

@@ -8,7 +8,9 @@
  * @link      https://www.open-emr.org
  *
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * Portions of this code were developed with assistance from Claude (Anthropic)
@@ -204,20 +206,6 @@ $templateVars = [
     'srcdir' => OEGlobalsBag::getInstance()->getSrcDir(),
     'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
 ];
-
-// TODO: @adunsulag - Remove debug log after testing
-$logger->debug("Sending to TWIG", [
-                    'relatedPersons' => $relatedPersons,
-                    'name_field_id' => $name_field_id,
-                    'field_id_esc' => $field_id_esc,
-                    'smallform' => $smallform,
-                    'widget_constants' => $widgetConstants,
-                    'edit_options' => $edit_options ?? null,
-                    'owner_table' => $foreign_table,
-                    'owner_id' => $foreign_id,
-                    'owner_contact_id' => $ownerContactId,
-                    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
-                ]);
 
 // Render Twig template
 $twig = ServiceContainer::getTwig();

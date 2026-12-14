@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Creates the ADODB, mysqli and DBAL connections OpenEMR opens.
+ *
+ * @package   openemr
+ * @link      https://www.open-emr.org
+ * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 declare(strict_types=1);
 
 namespace OpenEMR\BC;
@@ -21,6 +34,16 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  */
 class DatabaseConnectionFactory
 {
+    /**
+     * Session setup for the ADODB and mysqli connections: turn off strict SQL,
+     * and turn off MariaDB's innodb_snapshot_isolation in the same statement.
+     * The executable comment runs only on MariaDB 11.6.2 and later; see
+     * DatabaseConnectionOptions::SNAPSHOT_ISOLATION_OFF_SQL for why. DBAL
+     * connections get the snapshot isolation setting from the init command in
+     * DatabaseConnectionOptions::toDbalParams().
+     */
+    private const LEGACY_SESSION_SQL = "SET sql_mode = '' /*M!110602 , innodb_snapshot_isolation = OFF */";
+
     public static function createAdodb(
         DatabaseConnectionOptions $config,
         bool $persistent = false,
@@ -66,8 +89,7 @@ class DatabaseConnectionFactory
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
-        // "Turn off STRICT SQL"
-        $conn->ExecuteNoLog("SET sql_mode = ''");
+        $conn->ExecuteNoLog(self::LEGACY_SESSION_SQL);
 
         // Other paths may end up customizing this further.
 
@@ -130,7 +152,7 @@ class DatabaseConnectionFactory
 
         // This is preferred over SET NAMES since it also influences escaping
         $mysqli->set_charset($config->charset);
-        $mysqli->query("SET sql_mode = ''");
+        $mysqli->query(self::LEGACY_SESSION_SQL);
         return $mysqli;
     }
 

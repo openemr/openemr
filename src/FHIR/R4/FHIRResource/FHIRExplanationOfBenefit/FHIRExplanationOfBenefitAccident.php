@@ -73,23 +73,23 @@ class FHIRExplanationOfBenefitAccident extends FHIRBackboneElement implements \J
      * Date of an accident event  related to the products and services contained in the claim.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $date = null;
+    public $date;
 
     /**
      * The type or context of the accident event for the purposes of selection of potential insurance coverages and determination of coordination between insurers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $locationAddress = null;
+    public $locationAddress;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $locationReference = null;
+    public $locationReference;
 
     /**
      * @var string
