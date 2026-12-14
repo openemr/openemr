@@ -586,12 +586,14 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             if (!is_array($reaction)) {
                 continue;
             }
-            $severity = $reaction['severity'] ?? null;
-            if ($severity !== null && $severity !== '') {
-                return $this->unsupportedReactionResult(
-                    'reaction.severity',
-                    'AllergyIntolerance.reaction.severity is not supported'
-                );
+            foreach (['substance', 'description', 'onset', 'severity', 'exposureRoute', 'note'] as $field) {
+                $value = $reaction[$field] ?? null;
+                if ($value !== null && $value !== '' && $value !== []) {
+                    return $this->unsupportedReactionResult(
+                        'reaction.' . $field,
+                        'AllergyIntolerance.reaction.' . $field . ' is not supported'
+                    );
+                }
             }
             $manifestations = $reaction['manifestation'] ?? [];
             if (is_array($manifestations) && count($manifestations) > 1) {
