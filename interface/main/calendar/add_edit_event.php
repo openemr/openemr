@@ -1340,7 +1340,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";

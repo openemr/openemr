@@ -34,7 +34,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private $renderOutputToScreen = true;
     private $throwExceptionOnError = false;
     private $outputBuffer = [];
-    private $failureCount = 0;
+    private int $failureCount = 0;
 
     public function __construct()
     {
@@ -75,6 +75,14 @@ class SQLUpgradeService implements ISQLUpgradeService
         return $this;
     }
 
+    /**
+     * Statements that failed across every file this instance has run.
+     * Upgrading continues past a failure unless exceptions are on.
+     */
+    public function getFailureCount(): int
+    {
+        return $this->failureCount;
+    }
 
     private function flush()
     {
@@ -599,6 +607,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                     if ($res === true) {
                         printf('<p class="text-success">Table %s migrated to InnoDB.</p>', $t);
                     } else {
+                        $this->failureCount++;
                         printf('<p class="text-danger">Error migrating table %s to InnoDB</p>', $t);
                         error_log(sprintf('Error migrating table %s to InnoDB', errorLogEscape($t)));
                     }
@@ -690,6 +699,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         $this->echo("<p class='text-success'>Completed linking encounters to misc billing options forms.</p>\n");
                     } catch (\Throwable) {
                         QueryUtils::rollbackTransaction();
+                        $this->failureCount++;
                         $this->echo("<p class='text-danger'>Failed linking encounters to misc billing options forms.</p>\n");
                     }
                     $this->flush_echo();
@@ -1493,6 +1503,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             QueryUtils::commitTransaction();
             $committed = true;
         } catch (\Throwable $exception) {
+            $this->failureCount++;
             $this->echo("<p class='text-danger'>Care Teams v1 to v2 migration failed: " .
                 text($exception->getMessage()) . "<br />Upgrading will continue.<br /></p>\n");
             $this->flush_echo();

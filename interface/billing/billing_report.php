@@ -10,6 +10,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    sjiang20 <sjiang086@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2017-2020 Brady Miller <brady.g.miller@gmail.com>
@@ -648,101 +649,88 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                         $TPSCriteriaQueryDropDownMasterDefaultKey = [];
                         $TPSCriteriaIncludeMaster = [];
 
-                    if ($daysheet) {
-                        $TPSCriteriaDisplayMaster = [
-                            xl("Date of Service"),
-                            xl("Date of Entry"),
-                            xl("Date of Billing"),
-                            xl("Claim Type"),
-                            xl("Patient Name"),
-                            xl("Patient Id"),
-                            xl("Insurance Company"),
-                            xl("Primary Insurance"),
-                            xl("Encounter"),
-                            xl("Whether Insured"),
-                            xl("Charge Coded"),
-                            xl("Billing Status"),
-                            xl("Authorization Status"),
-                            xl("Last Level Billed"),
-                            xl("X12 Partner"),
-                            xl("User")
+                        // criteria.tab.php numbers the radio, query_drop_down and include
+                        // option sets by the order their criteria come in $TPSCriteriaDataTypeMaster.
+                        // Each set is kept on its criterion, so it is numbered after sorting and stays with it.
+                        // For a radio, the key value 'all' means no filtering on that criterion.
+                        // An include names a function; its file must be included by this page.
+                        $criteriaList = [
+                            ['display' => xl("Date of Service"), 'key' => 'form_encounter.date', 'type' => 'datetime'],
+                            ['display' => xl("Date of Entry"), 'key' => 'billing.date', 'type' => 'datetime'],
+                            ['display' => xl("Date of Billing"), 'key' => 'claims.process_time', 'type' => 'datetime'],
+                            [
+                                'display' => xl("Claim Type"), 'key' => 'claims.target', 'type' => 'radio',
+                                'radio' => ['display' => [xl("All"), xl("eClaims"), xl("Paper")], 'keys' => "all,standard,hcfa"],
+                            ],
+                            ['display' => xl("Patient Name"), 'key' => 'patient_data.fname', 'type' => 'text_like'],
+                            ['display' => xl("Patient Id"), 'key' => 'form_encounter.pid', 'type' => 'text'],
+                            [
+                                'display' => xl("Insurance Company"), 'key' => 'claims.payer_id', 'type' => 'include',
+                                'function' => "OpenEMR\Billing\BillingReport::insuranceCompanyDisplay",
+                            ],
+                            [
+                                'display' => xl("Primary Insurance"), 'key' => BillingReport::PRIMARY_INSURANCE_KEY, 'type' => 'query_drop_down',
+                                'query' => BillingReport::PRIMARY_INSURANCE_OPTIONS_QUERY,
+                            ],
+                            ['display' => xl("Encounter"), 'key' => 'form_encounter.encounter', 'type' => 'text'],
+                            [
+                                'display' => xl("Whether Insured"), 'key' => 'insurance_data.provider', 'type' => 'radio',
+                                'radio' => ['display' => [xl("All"), xl("Insured"), xl("Non-Insured")], 'keys' => "all,1,0"],
+                            ],
+                            [
+                                'display' => xl("Charge Coded"), 'key' => 'billing.id', 'type' => 'radio',
+                                'radio' => ['display' => [xl("All"), xl("Coded"), xl("Not Coded")], 'keys' => "all,not null,null"],
+                            ],
+                            [
+                                'display' => xl("Billing Status"), 'key' => 'billing.billed', 'type' => 'radio',
+                                'radio' => ['display' => [xl("All"), xl("Unbilled"), xl("Billed"), xl("Denied")], 'keys' => "all,0,1,7"],
+                            ],
+                            [
+                                'display' => xl("Authorization Status"), 'key' => 'billing.authorized', 'type' => 'radio_like',
+                                'radio' => ['display' => [xl("All"), xl("Authorized"), xl("Unauthorized")], 'keys' => "%,1,0"],
+                            ],
+                            [
+                                'display' => xl("Last Level Billed"), 'key' => 'form_encounter.last_level_billed', 'type' => 'radio',
+                                'radio' => ['display' => [xl("All"), xl("None{{Insurance}}"), xl("Ins 1"), xl("Ins 2 or Ins 3")], 'keys' => "all,0,1,2"],
+                            ],
+                            [
+                                'display' => xl("X12 Partner"), 'key' => 'billing.x12_partner_id', 'type' => 'query_drop_down',
+                                'query' => "SELECT name,id FROM x12_partners;",
+                            ],
                         ];
-                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id," . BillingReport::PRIMARY_INSURANCE_KEY . ",form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id,billing.user";
-                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,query_drop_down,text,radio,radio,radio," . "radio_like,radio,query_drop_down,text";
-                    } else {
-                        $TPSCriteriaDisplayMaster = [
-                            xl("Date of Service"),
-                            xl("Date of Entry"),
-                            xl("Date of Billing"),
-                            xl("Claim Type"),
-                            xl("Patient Name"),
-                            xl("Patient Id"),
-                            xl("Insurance Company"),
-                            xl("Primary Insurance"),
-                            xl("Encounter"),
-                            xl("Whether Insured"),
-                            xl("Charge Coded"),
-                            xl("Billing Status"),
-                            xl("Authorization Status"),
-                            xl("Last Level Billed"),
-                            xl("X12 Partner")
-                        ];
-                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id," . BillingReport::PRIMARY_INSURANCE_KEY . ",form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id";
-                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,query_drop_down,text,radio,radio,radio," . "radio_like,radio,query_drop_down";
-                    }
-                        // The below section is needed if there is any 'radio' or 'radio_like' type in the $TPSCriteriaDataTypeMaster
-                        // $TPSCriteriaDisplayRadioMaster,$TPSCriteriaRadioKeyMaster ==>For each radio data type this pair comes.
-                        // The key value 'all' indicates that no action need to be taken based on this.For that the key must be 'all'.Display value can be any thing.
-                        $TPSCriteriaDisplayRadioMaster[1] = [
-                            xl("All"),
-                            xl("eClaims"),
-                            xl("Paper")
-                        ]; // Display Value
-                        $TPSCriteriaRadioKeyMaster[1] = "all,standard,hcfa"; // Key
-                        $TPSCriteriaDisplayRadioMaster[2] = [
-                            xl("All"),
-                            xl("Insured"),
-                            xl("Non-Insured")
-                        ]; // Display Value
-                        $TPSCriteriaRadioKeyMaster[2] = "all,1,0"; // Key
-                        $TPSCriteriaDisplayRadioMaster[3] = [
-                            xl("All"),
-                            xl("Coded"),
-                            xl("Not Coded")
-                        ]; // Display Value
-                        $TPSCriteriaRadioKeyMaster[3] = "all,not null,null"; // Key
-                        $TPSCriteriaDisplayRadioMaster[4] = [
-                            xl("All"),
-                            xl("Unbilled"),
-                            xl("Billed"),
-                            xl("Denied")
-                        ]; // Display Value
-                        $TPSCriteriaRadioKeyMaster[4] = "all,0,1,7"; // Key
-                        $TPSCriteriaDisplayRadioMaster[5] = [
-                            xl("All"),
-                            xl("Authorized"),
-                            xl("Unauthorized")
-                        ];
-                        $TPSCriteriaRadioKeyMaster[5] = "%,1,0";
-                        $TPSCriteriaDisplayRadioMaster[6] = [
-                            xl("All"),
-                            xl("None{{Insurance}}"),
-                            xl("Ins 1"),
-                            xl("Ins 2 or Ins 3")
-                        ];
-                        $TPSCriteriaRadioKeyMaster[6] = "all,0,1,2";
-                        // The below section is needed if there is any 'query_drop_down' type in the $TPSCriteriaDataTypeMaster
-                        // One set per 'query_drop_down' type, numbered in the order they come in $TPSCriteriaDataTypeMaster.
-                        $TPSCriteriaQueryDropDownMaster[1] = BillingReport::PRIMARY_INSURANCE_OPTIONS_QUERY;
-                        $TPSCriteriaQueryDropDownMasterDefault[1] = xl("All"); // Only one item will be here
-                        $TPSCriteriaQueryDropDownMasterDefaultKey[1] = "all"; // Only one item will be here
-                        $TPSCriteriaQueryDropDownMaster[2] = "SELECT name,id FROM x12_partners;";
-                        $TPSCriteriaQueryDropDownMasterDefault[2] = xl("All"); // Only one item will be here
-                        $TPSCriteriaQueryDropDownMasterDefaultKey[2] = "all"; // Only one item will be here
-                        // The below section is needed if there is any 'include' type in the $TPSCriteriaDataTypeMaster
-                        // Function name is added here.Corresponding include files need to be included in the respective pages as done in this page.
-                        // It is labeled(Included for Insurance ajax criteria)(Line:-279-299).
-                        $TPSCriteriaIncludeMaster[1] = "OpenEMR\Billing\BillingReport::insuranceCompanyDisplay";
+                        if ($daysheet) {
+                            $criteriaList[] = ['display' => xl("User"), 'key' => 'billing.user', 'type' => 'text'];
+                        }
+
+                        // Sort by the translated label, with the Unicode collation so accented labels sort by letter.
+                        $collator = new \Collator('root');
+                        usort(
+                            $criteriaList,
+                            static fn(array $a, array $b): int => $collator->compare($a['display'], $b['display']) ?: 0
+                        );
+
+                        $TPSCriteriaDisplayMaster = array_column($criteriaList, 'display');
+                        $TPSCriteriaKeyMaster = implode(',', array_column($criteriaList, 'key'));
+                        $TPSCriteriaDataTypeMaster = implode(',', array_column($criteriaList, 'type'));
+
+                        $radioIndex = 1;
+                        $queryDropDownIndex = 1;
+                        $includeIndex = 1;
+                        foreach ($criteriaList as $criterion) {
+                            if (isset($criterion['radio'])) {
+                                $TPSCriteriaDisplayRadioMaster[$radioIndex] = $criterion['radio']['display'];
+                                $TPSCriteriaRadioKeyMaster[$radioIndex] = $criterion['radio']['keys'];
+                                $radioIndex++;
+                            } elseif (isset($criterion['query'])) {
+                                $TPSCriteriaQueryDropDownMaster[$queryDropDownIndex] = $criterion['query'];
+                                $TPSCriteriaQueryDropDownMasterDefault[$queryDropDownIndex] = xl("All");
+                                $TPSCriteriaQueryDropDownMasterDefaultKey[$queryDropDownIndex] = "all";
+                                $queryDropDownIndex++;
+                            } elseif (isset($criterion['function'])) {
+                                $TPSCriteriaIncludeMaster[$includeIndex] = $criterion['function'];
+                                $includeIndex++;
+                            }
+                        }
                         if (!isset($_REQUEST['mode'])) {// default case
                             $_REQUEST['final_this_page_criteria'][0] = "form_encounter.date|between|" . date("Y-m-d 00:00:00") . "|" . date("Y-m-d 23:59:59");
                             $_REQUEST['final_this_page_criteria_text'][0] = xl("Date of Service = Today");

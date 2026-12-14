@@ -186,6 +186,256 @@ INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_r
 ('JWT_Grant_History_Purge', 'Purge Expired JWT Grant History', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
 #EndIf
 
+-- v_database 596: patient flags. Practices define flags (patient_flag_definition) and their
+-- answers (patient_flag_option); each patient's current answer is in patient_flag, and every
+-- change in patient_flag_history.
+#IfNotTable patient_flag_definition
+CREATE TABLE `patient_flag_definition` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the definition outside OpenEMR; issued through uuid_registry',
+  `title` varchar(255) NOT NULL COMMENT 'Name staff see, e.g. Controlled substance; translated for display like list labels',
+  `description` text COMMENT 'What the flag means and when to set it, for staff and administrators',
+  `abbreviation` varchar(10) NOT NULL DEFAULT '' COMMENT 'Short badge label, 3 to 5 letters, e.g. CS',
+  `code_system` varchar(64) DEFAULT NULL COMMENT 'Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code naming the flag within code_system; NULL when not coded',
+  `aco_spec` varchar(63) NOT NULL DEFAULT '' COMMENT 'section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags',
+  `requires_reason` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when a note must be entered whenever the flag is set',
+  `valid_for_days` int(11) DEFAULT NULL COMMENT 'Days an answer lasts before it lapses to unanswered; NULL never lapses',
+  `show_in_header` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge near the patient name on patient screens',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Display order and badge priority, lowest first',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the flag: kept for history, no longer offered or shown',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `code_system_code` (`code_system`,`code`),
+  KEY `active_seq` (`active`,`seq`)
+) ENGINE=InnoDB COMMENT='Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine';
+#EndIf
+
+#IfNotTable patient_flag_option
+CREATE TABLE `patient_flag_option` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id of the flag this answer belongs to',
+  `title` varchar(255) NOT NULL COMMENT 'Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Order of the answers within the flag, lowest first',
+  `is_default` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 for the answer preselected when staff set the flag; at most one per flag',
+  `shows_badge` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when this answer calls for a badge; the definition decides where it shows',
+  `badge_style` varchar(16) NOT NULL DEFAULT '' COMMENT 'Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge',
+  `action_text` varchar(255) NOT NULL DEFAULT '' COMMENT 'What staff should do, shown when hovering over the badge',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the answer: kept for patients and history that use it, no longer offered',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `flag_definition_code` (`flag_definition_id`,`code`),
+  KEY `flag_definition_seq` (`flag_definition_id`,`seq`),
+  CONSTRAINT `fk_flag_option_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Possible answers for each patient flag, e.g. Yes, No and Unknown';
+#EndIf
+
+#IfNotTable patient_flag
+CREATE TABLE `patient_flag` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag this is',
+  `flag_option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id: the current answer, one of the definition''s options',
+  `note` text COMMENT 'Why the answer was set; required when the definition has requires_reason',
+  `updated_by` bigint(20) NOT NULL COMMENT 'users.id of the user who set the current answer',
+  `updated_at` datetime NOT NULL COMMENT 'When the current answer was set',
+  `expires_at` datetime DEFAULT NULL COMMENT 'When the answer lapses and the flag counts as unanswered again; NULL never lapses',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `pid_flag_definition` (`pid`,`flag_definition_id`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `flag_option_id` (`flag_option_id`),
+  CONSTRAINT `fk_flag_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_option` FOREIGN KEY (`flag_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Each patient''s current answer to a patient flag; no row (or an expired one) means not answered';
+#EndIf
+
+#IfNotTable patient_flag_history
+CREATE TABLE `patient_flag_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
+  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer',
+  `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
+  `note` text COMMENT 'Reason given with the change',
+  `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',
+  `changed_at` datetime NOT NULL COMMENT 'When the change was made',
+  `source` varchar(16) NOT NULL DEFAULT 'staff' COMMENT 'What started the change: staff, rule or questionnaire',
+  `source_id` bigint(20) DEFAULT NULL COMMENT 'questionnaire_response.id when source is questionnaire; NULL otherwise',
+  PRIMARY KEY (`id`),
+  KEY `pid_flag_definition` (`pid`,`flag_definition_id`,`changed_at`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `old_option_id` (`old_option_id`),
+  KEY `new_option_id` (`new_option_id`),
+  CONSTRAINT `fk_flag_history_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_old_option` FOREIGN KEY (`old_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_new_option` FOREIGN KEY (`new_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Append-only record of every change to a patient flag: who, when, from what answer to what, and why';
+#EndIf
+
+-- v_database 597: the clinical task list (#15721). A task gets a due date and can wait in a work
+-- queue; its notes and the history of its changes are kept in task_note; task_queue_member says
+-- who works each queue, from the Task Queues list.
+#IfMissingColumn task due_date
+ALTER TABLE `task` ADD `due_date` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.end: when the work is due';
+#EndIf
+
+#IfMissingColumn task queue
+ALTER TABLE `task` ADD `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it';
+#EndIf
+
+#IfNotIndex task queue
+CREATE INDEX `queue` ON `task` (`queue`, `status`);
+#EndIf
+
+#IfNotIndex task due_date
+CREATE INDEX `due_date` ON `task` (`due_date`);
+#EndIf
+
+#IfNotTable task_note
+CREATE TABLE `task_note` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the note was written or the change made',
+  `author_id` bigint(20) DEFAULT NULL COMMENT 'users.id of who wrote it or made the change; NULL when an API client or OpenEMR itself did',
+  `kind` varchar(15) NOT NULL DEFAULT 'note' COMMENT 'note (FHIR Task.note), or the change it records: created, status, owner, queue, priority or due',
+  `old_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value before',
+  `new_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value after',
+  `text` text COMMENT 'the note, or why the change was made',
+  PRIMARY KEY (`id`),
+  KEY `task_id` (`task_id`, `id`)
+) ENGINE=InnoDB COMMENT='A task''s notes and the history of its changes, oldest first';
+#EndIf
+
+#IfNotTable task_queue_member
+CREATE TABLE `task_queue_member` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of a user who works the queue',
+  PRIMARY KEY (`queue`, `user_id`),
+  KEY `user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Who works each task queue: their task list shows the queue''s tasks';
+#EndIf
+
+-- Each option on its own, so an upgrade stopped part way adds the rest when run again.
+#IfNotRow2D list_options list_id lists option_id task\_queue
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'task_queue', 'Task Queues', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task\_queue option_id front\_desk
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'front_desk', 'Front Desk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task\_queue option_id nursing
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'nursing', 'Nursing', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task\_queue option_id providers
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'providers', 'Providers', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task\_queue option_id records
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'records', 'Medical Records', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task\_queue option_id billing
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
+#EndIf
+
+-- v_database 598: tasks that repeat, escalate and open on their own (#15721). Closing a repeating
+-- task makes the next one; task_queue_setting says when a queue's overdue tasks escalate; the
+-- Task_Sweep background service escalates them and opens tasks for the task_source rows turned on.
+#IfMissingColumn task recurrence
+ALTER TABLE `task` ADD `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one';
+#EndIf
+
+#IfNotTable task_queue_setting
+CREATE TABLE `task_queue_setting` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `escalate_after_hours` int(11) DEFAULT NULL COMMENT 'how long a task in the queue may be overdue before it is escalated; NULL: never',
+  `escalate_to` varchar(63) DEFAULT NULL COMMENT 'the queue a task still overdue at STAT moves to; NULL: it stays',
+  PRIMARY KEY (`queue`)
+) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
+#EndIf
+
+#IfMissingColumn task escalated_at
+ALTER TABLE `task` ADD `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then';
+#EndIf
+
+#IfMissingColumn task source
+ALTER TABLE `task` ADD `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source';
+#EndIf
+
+#IfNotIndex task source
+CREATE UNIQUE INDEX `source` ON `task` (`source`);
+#EndIf
+
+-- The sweep looks for closed repeating tasks every five minutes.
+#IfNotIndex task recurrence
+CREATE INDEX `recurrence` ON `task` (`recurrence`, `status`);
+#EndIf
+
+-- Every user's badge poll counts the tasks they asked for, by requester or, with none, by maker.
+#IfNotIndex task requester
+CREATE INDEX `requester` ON `task` (`requester_uuid`, `created_by`);
+#EndIf
+
+#IfNotTable task_source
+CREATE TABLE `task_source` (
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',
+  `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
+  `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
+  `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
+  PRIMARY KEY (`source`)
+) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
+#EndIf
+
+#IfMissingColumn task snoozed_until
+ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task';
+#EndIf
+
+#IfNotTable task_seen
+CREATE TABLE `task_seen` (
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  PRIMARY KEY (`task_id`, `user_id`)
+) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
+#EndIf
+
+#IfNotTable task_coverage
+CREATE TABLE `task_coverage` (
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of who is away',
+  `covered_by` bigint(20) NOT NULL COMMENT 'users.id of who works their tasks and queues meanwhile',
+  `starts_on` date NOT NULL COMMENT 'the first day away',
+  `ends_on` date NOT NULL COMMENT 'the last day away',
+  PRIMARY KEY (`user_id`),
+  KEY `covered_by` (`covered_by`, `starts_on`, `ends_on`)
+) ENGINE=InnoDB COMMENT='Who covers each user''s tasks while they are away, and when';
+#EndIf
+
+#IfNotTable task_template
+CREATE TABLE `task_template` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(63) NOT NULL COMMENT 'the name staff choose it by',
+  `description` text COMMENT 'what a task made from it asks for',
+  `priority` varchar(31) NOT NULL DEFAULT 'routine' COMMENT 'FHIR Task.priority code',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait',
+  `due_days` int(11) DEFAULT NULL COMMENT 'a task made from it is due this many days later; NULL: no due date',
+  `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often its tasks repeat, as task.recurrence',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether it is offered',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
+#EndIf
+
+-- Registered after every task table and column it reads, so a background run can't start the sweep before them.
+#IfNotRow background_services name Task\_Sweep
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
+#EndIf
+
 -- Full-length lab identifiers and the patient account number (#16092). Historical
 -- rows keep NULL here; the receiver falls back to control_id and external_id.
 #IfMissingColumn procedure_order placer_order_number

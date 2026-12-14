@@ -691,7 +691,7 @@ foreach ($ar as $key => $val) {
                 $dcodes = explode(";", (string) $diagnosis);
                 foreach ($dcodes as $dcode) {
                     echo "<span class='italic'>" . text($dcode) . "</span>: ";
-                    echo lookup_code_descriptions($dcode) . "<br />\n";
+                    echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                 }
 
                 //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
