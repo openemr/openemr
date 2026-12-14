@@ -165,6 +165,10 @@ files:
 - path: .github/scripts/dockerhub-delete-tag.sh
   exclude-branches: [rel-800]
 - .github/workflows/docker-test-core.yml
+# check-release-image-export-ignore.sh is called from docker-test-core.yml
+# (every branch, rel-800 included) and docker-build-release.yml. It decides
+# per branch whether to skip, so one copy is right everywhere.
+- .github/scripts/check-release-image-export-ignore.sh
 - .github/workflows/docker-test-release.yml
 - .github/actions/test-actions-core/action.yml
 - .github/docker/compose.yml
