@@ -239,7 +239,7 @@ image_add() {
     write_dockerfile ''
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"has no 'FROM production AS test' stage"* ]]
+    [[ "${output}" == *"has no 'FROM <stage> AS test' stage"* ]]
     [[ ! -s "${MOCK_DOCKER_LOG}" ]]
 }
 
@@ -248,7 +248,7 @@ image_add() {
     write_dockerfile 'FROM production AS tests'
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"has no 'FROM production AS test' stage"* ]]
+    [[ "${output}" == *"has no 'FROM <stage> AS test' stage"* ]]
 }
 
 @test "a commented-out test stage on master fails" {
@@ -277,7 +277,7 @@ image_add() {
         : > "${MOCK_DOCKER_LOG}"
         run bash "${CHECK_SCRIPT}"
         [[ ${status} -eq 0 ]] || { echo "failed on ${version}"; return 1; }
-        [[ "${output}" == *"::notice::OpenEMR ${version} predates the release Dockerfile's test stage"* ]]
+        [[ "${output}" == *"::notice::OpenEMR ${version} predates ${DOCKERFILE}'s test stage"* ]]
         [[ ! -s "${MOCK_DOCKER_LOG}" ]]
         rm -rf "${CWD}/source"
     done
@@ -334,6 +334,94 @@ image_add() {
     write_dockerfile '  from Production as TEST  '
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 0 ]]
+}
+
+@test "a test stage built from any stage counts" {
+    standard_fixture
+    write_dockerfile 'FROM base AS test'
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+}
+
+# --- SOURCE_REF: an image built from a named ref (binary) ---
+
+@test "SOURCE_REF checks an image that records no commit against that ref" {
+    standard_fixture
+    git -C "${SOURCE_REPO}" tag v1_0_0
+    local tagged
+    tagged=$(git -C "${SOURCE_REPO}" rev-parse HEAD)
+    add_source_file docs/later.txt
+    export MOCK_SOURCE_COMMIT=ABSENT SOURCE_REF=refs/tags/v1_0_0
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"of ${tagged} and none of"* ]]
+}
+
+@test "SOURCE_REF still fails on a leaked export-ignored file" {
+    standard_fixture
+    git -C "${SOURCE_REPO}" tag v1_0_0
+    export MOCK_SOURCE_COMMIT=ABSENT SOURCE_REF=refs/tags/v1_0_0
+    image_add tests/bootstrap.php
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  tests"* ]]
+}
+
+@test "a SOURCE_REF the repo does not have fails" {
+    standard_fixture
+    export MOCK_SOURCE_COMMIT=ABSENT SOURCE_REF=refs/tags/v9_9_9
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"cannot fetch refs/tags/v9_9_9"* ]]
+}
+
+# --- CHECK_ARCHIVED=false: an image that trims archived files (binary) ---
+
+@test "CHECK_ARCHIVED=false lets the image miss an archived file" {
+    standard_fixture
+    rm "${MOCK_IMAGE_ROOT}/docs/café.txt"
+    export CHECK_ARCHIVED=false
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"carries version.php and the build outputs (archived-file check off)"* ]]
+}
+
+@test "the same missing archived file fails with the default CHECK_ARCHIVED" {
+    standard_fixture
+    rm "${MOCK_IMAGE_ROOT}/docs/café.txt"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  docs/café.txt"* ]]
+}
+
+@test "CHECK_ARCHIVED=false still requires version.php and the build outputs" {
+    for gone in version.php vendor/autoload.php public; do
+        standard_fixture
+        rm -r "${MOCK_IMAGE_ROOT}/${gone}"
+        export CHECK_ARCHIVED=false
+        run bash "${CHECK_SCRIPT}"
+        [[ ${status} -eq 1 ]] || { echo "passed without ${gone}"; return 1; }
+        [[ "${output}" == *"  ${gone}"* ]]
+        rm -rf "${CWD}/source"
+    done
+}
+
+@test "CHECK_ARCHIVED=false still fails on a leaked export-ignored file" {
+    standard_fixture
+    image_add phpunit.xml
+    export CHECK_ARCHIVED=false
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  phpunit.xml"* ]]
+}
+
+@test "CHECK_ARCHIVED other than true or false fails before docker runs" {
+    standard_fixture
+    export CHECK_ARCHIVED=no
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"CHECK_ARCHIVED must be true or false, not 'no'"* ]]
+    [[ ! -s "${MOCK_DOCKER_LOG}" ]]
 }
 
 # --- sanity guards on the computed lists ---
