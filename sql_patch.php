@@ -62,12 +62,14 @@ if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
     return;
 }
 
-$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())->respond(
-    CurrentRequest::get(),
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$request = CurrentRequest::get();
+$signInResponse = $upgradePage->respond(
+    $request,
     $session,
     'sql_patch.php',
     $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
-);
+) ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'));
 if ($signInResponse instanceof Response) {
     $signInResponse->send();
     return;

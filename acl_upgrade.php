@@ -92,14 +92,20 @@ if (!$aclPendingUpgrades->acl && $duplicateAclMerger->pending('Clinicians', 'wri
     return;
 }
 
-// sql_upgrade.php includes this file only after its own sign-in.
+// sql_upgrade.php includes this file only after its own sign-in, from the
+// post of its own form.
 $aclSession = SessionWrapperFactory::getInstance()->getActiveSession();
-$aclSignInResponse = UpgradeSignInPage::forSession($aclSession, $aclVersionService->getSoftwareVersion())->respond(
-    CurrentRequest::get(),
+$aclRequest = CurrentRequest::get();
+$aclUpgradePage = UpgradeSignInPage::forSession($aclSession, $aclVersionService->getSoftwareVersion());
+$aclSignInResponse = $aclUpgradePage->respond(
+    $aclRequest,
     $aclSession,
     'acl_upgrade.php',
     $aclInstalledVersion['v_major'] . '.' . $aclInstalledVersion['v_minor'] . '.' . $aclInstalledVersion['v_patch'],
 );
+if ($aclSignInResponse === null && get_included_files()[0] === __FILE__) {
+    $aclSignInResponse = $aclUpgradePage->confirmRun($aclRequest, $aclSession, 'acl_upgrade.php', xl('Upgrade Access Controls'));
+}
 if ($aclSignInResponse instanceof Response) {
     $aclSignInResponse->send();
     return;
