@@ -19,6 +19,7 @@ use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
 use const E_USER_DEPRECATED;
 
@@ -50,6 +51,35 @@ class DeprecationTest extends TestCase
         Deprecation::configureMode('error');
 
         self::assertSame(DeprecationMode::Error, Deprecation::$mode);
+    }
+
+    public function testFrontControllerReadsProcessEnvironmentWhenEnvIsUnavailable(): void
+    {
+        $script = <<<'PHP'
+            $_ENV['ENVIRONMENT'] = 'development';
+            if ($argv[1] === 'override') {
+                $_ENV['OPENEMR_DEPRECATION_MODE'] = 'warning';
+            }
+            require 'src/BC/DeprecationMode.php';
+            require 'src/BC/Deprecation.php';
+            $_SERVER['REQUEST_URI'] = '/__no_such_resource__';
+            try {
+                require 'public/index.php';
+            } catch (Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e) {
+                echo OpenEMR\BC\Deprecation::$mode->name;
+            }
+            PHP;
+
+        foreach (['fallback' => 'Error', 'override' => 'Warning'] as $input => $expected) {
+            $process = new Process(
+                [PHP_BINARY, '-d', 'variables_order=GPCS', '-r', $script, $input],
+                dirname(__DIR__, 4),
+                ['OPENEMR_DEPRECATION_MODE' => 'error']
+            );
+            $process->mustRun();
+
+            self::assertSame($expected, $process->getOutput(), $input);
+        }
     }
 
     #[WithoutErrorHandler]
