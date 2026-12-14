@@ -1207,13 +1207,13 @@ class TwigTemplateRenderTest extends TestCase
 
         yield 'billing/invoice_statement_history' => [
             'billing/invoice_statement_history.html.twig',
-            ['history' => $statementHistory, 'pid' => 42],
+            ['history' => $statementHistory, 'pid' => 42, 'webroot' => ''],
             $fixtureDir . '/invoice-statement-history.html',
         ];
 
         yield 'billing/invoice_statement_history none logged' => [
             'billing/invoice_statement_history.html.twig',
-            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42],
+            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42, 'webroot' => ''],
             $fixtureDir . '/invoice-statement-history-empty.html',
         ];
 

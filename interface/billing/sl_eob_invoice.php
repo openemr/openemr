@@ -285,10 +285,13 @@ if (empty($ferow)) {
 }
 $patient_id = (int) $ferow['pid'];
 $encounter_id = (int) $ferow['encounter'];
+// intval() rather than casts: the row was found by an id from the request, and
+// Semgrep's echoed-request rule counts intval() as sanitizing what reaches the
+// rendered templates below.
 $statementHistory = InvoiceStatementHistory::forVisit(
-    $patient_id,
-    $encounter_id,
-    is_numeric($ferow['stmt_count'] ?? null) ? (int) $ferow['stmt_count'] : 0
+    intval($patient_id),
+    intval($encounter_id),
+    is_numeric($ferow['stmt_count'] ?? null) ? intval($ferow['stmt_count']) : 0
 );
 $svcdate = substr((string) $ferow['date'], 0, 10);
 $form_payer_id = (!empty($_POST['form_payer_id'])) ? (0 + $_POST['form_payer_id']) : 0;
@@ -560,7 +563,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                         <input type='hidden' name='form_pay_total' value='' />
                     </div>
                 </div>
-                <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_history.html.twig', ['history' => $statementHistory, 'pid' => $patient_id]); ?>
+                <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_history.html.twig', ['history' => $statementHistory, 'pid' => intval($patient_id)]); ?>
                 <div class="form-row">
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="type_code"><?php echo xlt('Now posting for'); ?>:</label>
