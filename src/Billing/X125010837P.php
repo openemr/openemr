@@ -56,9 +56,9 @@ class X125010837P
      * @param mixed $log
      * @param bool  $encounter_claim
      * @param mixed $SEFLAG
-     * @param mixed $HLcount
+     * @param int $HLcount
      * @param mixed $edicount
-     * @param mixed $patSegmentCount
+     * @param int $patSegmentCount
      * @param ?int $billingProviderHL
      * @param bool $emitBillingProvider
      * @return string
@@ -269,7 +269,7 @@ bool $emitBillingProvider = true
             if ($generateByInsuranceCompany && $billingProviderHL !== null) {
                 ++$HLcount;
             }
-            $billingProviderHL = (int) $HLcount;
+            $billingProviderHL = $HLcount;
             ++$edicount;
 
             $out .= "HL" . // Loop 2000A Billing/Pay-To Provider HL Loop
