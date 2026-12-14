@@ -465,11 +465,12 @@ CODE_SAMPLE
                 return true;
             }
 
-            if ($stmt->getStartLine() <= $comment->getEndLine() + 1) {
-                return false;
-            }
+            // A detached filename by itself is a legacy header. Keep any
+            // description or tags on the declaration they document.
+            return $stmt->getStartLine() > $comment->getEndLine() + 1
+                && Preg::isMatch('/^[\\w.-]+\\.php$/D', $heading);
         } elseif (
-            Preg::isMatch('/@(?:package|copyright|license)\b/', $text)
+            Preg::isMatch('/^\h*\*?\h*@(?:package|copyright|license)\b/m', $heading)
             || Preg::isMatch('/^copyright\h+(?:\(c\)|©|\d{4}\b)/', $heading)
             || str_starts_with($heading, 'spdx-license-identifier:')
             || str_starts_with($heading, 'licensed under ')
