@@ -216,6 +216,27 @@ final class TaskRepositoryTest extends TestCase
         self::assertGreaterThanOrEqual(1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['new']);
     }
 
+    /**
+     * Marked new at the version the list showed, checked in the write: a task changed since, whose
+     * change the user has already seen, keeps that read mark and isn't counted as marked.
+     */
+    #[Test]
+    public function markingNewAtAVersionLeavesATaskChangedSinceAlone(): void
+    {
+        $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $unread = fn(): array => $this->repository->tasks(new TaskFilter(TaskScope::All, queue: self::QUEUE), $this->admin, TaskAccess::everything(), $this->now, 100)->unread;
+        // Version 2 by someone else, and the user has read it.
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
+        $this->repository->markSeen($uuid, $this->admin->userId);
+        self::assertSame([], $unread());
+
+        self::assertFalse($this->repository->markUnseen($uuid, $this->admin->userId, 1), 'shown at version 1');
+        self::assertSame([], $unread(), 'the read mark on version 2 is kept');
+        self::assertTrue($this->repository->markUnseen($uuid, $this->admin->userId, 2), 'shown at version 2');
+        self::assertSame([$uuid], $unread());
+        self::assertTrue($this->repository->markUnseen($uuid, $this->admin->userId, 2), 'already new at version 2');
+    }
+
     /** Seen at the version shown, never lowered by a late write; a change OpenEMR made is new even to the task's creator. */
     #[Test]
     public function theVersionSeenIsTheOneShownAndOpenEMRsChangesAreNew(): void

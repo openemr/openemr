@@ -922,10 +922,13 @@ export function initTaskList(doc, win) {
         const target = new URL(form.getAttribute('action') || '', win.location.href).href;
         latest++;
         sending++;
+        // Marks the form on its way, so controls that would change it hold off until it's back.
+        form.setAttribute('data-task-sending', '');
         const paused = holdButtons(root, form);
         refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form })
             .finally(() => {
                 sending--;
+                form.removeAttribute('data-task-sending');
                 // The redraw brings new buttons; a list left in place gets its own back.
                 paused();
             })
@@ -965,12 +968,12 @@ export function initTaskList(doc, win) {
             openChart(patient.dataset.taskPatient, root.dataset.csrf || '', webroot, win);
             return;
         }
-        // While a change is on its way, its form is sent as it stood: the shortcuts and the patient
-        // buttons don't change it under the request, and the redraw would undo them anyway.
-        const busy = root.getAttribute('aria-busy') === 'true';
+        // A form on its way is sent as it stood: its snooze shortcuts and the new task's patient
+        // buttons don't change it under the request, and the redraw would undo them anyway. Other
+        // forms' controls work as usual.
         const snooze = target.closest('[data-task-snooze-days]');
         if (snooze) {
-            if (busy) {
+            if (snooze.closest('form')?.hasAttribute('data-task-sending')) {
                 return;
             }
             // Snooze shortcuts fill the date for the person to confirm.
@@ -980,7 +983,7 @@ export function initTaskList(doc, win) {
             }
             return;
         }
-        if (busy && target.closest('[data-task-choose-patient], [data-task-clear-patient]')) {
+        if (creating() && target.closest('[data-task-choose-patient], [data-task-clear-patient]')) {
             return;
         }
         if (target.closest('[data-task-choose-patient]') && typeof win.dlgopen === 'function') {
@@ -1025,10 +1028,13 @@ export function initTaskList(doc, win) {
         }
     });
 
+    /** Whether the new-task form, which holds the patient chosen, is on its way. */
+    const creating = () => doc.getElementById('task-pid')?.closest('form')?.hasAttribute('data-task-sending') === true;
+
     // find_patient_popup.php hands the patient chosen to its opener's setpatient().
     win.setpatient = (chosenPid, lname, fname) => {
         // A patient chosen while a new task is on its way doesn't change the one sent.
-        if (root.getAttribute('aria-busy') === 'true') {
+        if (creating()) {
             return;
         }
         const pid = doc.getElementById('task-pid');

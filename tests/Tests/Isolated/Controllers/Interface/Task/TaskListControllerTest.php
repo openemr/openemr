@@ -341,7 +341,9 @@ final class TaskListControllerTest extends TestCase
     public function aBulkMarkAsNewLeavesATaskChangedSinceAlone(): void
     {
         $this->list->method('task')->willReturn(self::task(3, 3));
-        $this->list->expects(self::once())->method('markUnseen')->with(self::TASK, 7);
+        // The store checks the version in the write itself: only version 3 is still current.
+        $this->list->expects(self::exactly(2))->method('markUnseen')
+            ->willReturnCallback(static fn(string $uuid, int $userId, ?int $version): bool => $version === 3);
         $controller = $this->controller();
 
         self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':2']]), $this->me), 'shown at 2, now 3');
@@ -507,7 +509,7 @@ final class TaskListControllerTest extends TestCase
     {
         $this->list->method('task')->willReturn(self::task(3));
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
-        $this->list->expects(self::once())->method('markUnseen')->with(self::TASK, 7);
+        $this->list->expects(self::once())->method('markUnseen')->with(self::TASK, 7)->willReturn(true);
 
         self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'seen', 'uuid' => self::TASK]), $this->me));
         self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'unseen', 'uuid' => self::TASK]), $this->me));

@@ -370,9 +370,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         // A task an API client recorded as already completed has that on its created entry instead.
         // One completed before the authoredOn its client gave counts as done, but has no duration
         // to average: AVG() skips the NULL.
+        // Compared as times, not minutes: TIMESTAMPDIFF rounds a completion seconds before it to 0.
         $elapsed = "TIMESTAMPDIFF(MINUTE, $madeAt, n.created)";
         $doneRecords = QueryUtils::fetchRecords(
-            "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(CASE WHEN $elapsed >= 0 THEN $elapsed END) AS minutes"
+            "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(CASE WHEN n.created >= $madeAt THEN $elapsed END) AS minutes"
             . " FROM task AS t INNER JOIN task_note AS n ON n.task_id = t.id AND n.kind IN ('status', 'created') AND n.new_value = 'completed'"
             // Still completed: one an API client later marked entered-in-error was not work done.
             . $join . " WHERE n.created >= ? AND t.status = 'completed'" . $scopeSql . " GROUP BY $queueOf",
@@ -433,10 +434,33 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $this->writeSeen($uuid, $userId, false, $version);
     }
 
-    /** Marks the task unread for the user until they next see it. */
-    public function markUnseen(string $uuid, int $userId): void
+    /**
+     * Marks the task unread for the user until they next see it; given a version, only while the
+     * task is still at it. False when it has moved on, so the caller counts it as left alone.
+     */
+    public function markUnseen(string $uuid, int $userId, ?int $version = null): bool
     {
-        $this->writeSeen($uuid, $userId, true);
+        if ($version === null) {
+            $this->writeSeen($uuid, $userId, true);
+            return true;
+        }
+        if (!UuidRegistry::isValidStringUUID($uuid) || $userId <= 0) {
+            return false;
+        }
+        // The version is checked in the write itself, so a change landing between a check and the
+        // write, and a read of that change, can't be replaced by the unread mark.
+        $bytes = UuidRegistry::uuidToBytes($uuid);
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO task_seen (task_id, user_id, version) SELECT t.id, ?, -1 FROM task AS t WHERE t.uuid = ? AND t.version = ?'
+            . ' ON DUPLICATE KEY UPDATE task_seen.version = -1',
+            [$userId, $bytes, $version]
+        );
+        if (QueryUtils::affectedRows() > 0) {
+            return true;
+        }
+        // Nothing written: either it was already marked unread at this version, or it moved on.
+        $current = QueryUtils::fetchSingleValue('SELECT version FROM task WHERE uuid = ?', 'version', [$bytes]);
+        return is_numeric($current) && (int)$current === $version;
     }
 
     /**

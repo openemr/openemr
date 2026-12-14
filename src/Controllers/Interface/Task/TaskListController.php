@@ -495,16 +495,13 @@ final readonly class TaskListController
         if ($task === null || !$this->access->allows($task->patientId)) {
             return TaskWriteOutcome::NotFound;
         }
-        // Marked new from a list showing an older version: someone changed it since, and the user
-        // may have seen that change already, so it is left alone as every bulk change is.
-        if (!$seen && $version !== null && $task->version !== $version) {
-            return TaskWriteOutcome::Conflict;
-        }
         try {
             if ($seen) {
                 $this->list->markSeen($uuid, $actor->userId, $version);
-            } else {
-                $this->list->markUnseen($uuid, $actor->userId);
+            } elseif (!$this->list->markUnseen($uuid, $actor->userId, $version)) {
+                // Marked new from a list showing an older version: someone changed it since, and the
+                // user may have seen that change already, so it is left alone as every bulk change is.
+                return TaskWriteOutcome::Conflict;
             }
         } catch (SqlQueryException $e) {
             $this->logger->warning('Tasks: a task could not be marked as read or new', ['task' => $uuid, 'exception' => $e]);

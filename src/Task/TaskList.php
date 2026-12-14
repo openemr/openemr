@@ -116,6 +116,9 @@ interface TaskList
      */
     public function markSeen(string $uuid, int $userId, ?int $version = null): void;
 
-    /** Marks the task new to the user again, until they next see it. */
-    public function markUnseen(string $uuid, int $userId): void;
+    /**
+     * Marks the task new to the user again, until they next see it. Given a version, only while the
+     * task is still at it, checked in the same statement as the write: false when it isn't.
+     */
+    public function markUnseen(string $uuid, int $userId, ?int $version = null): bool;
 }

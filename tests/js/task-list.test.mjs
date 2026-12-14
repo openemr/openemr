@@ -631,32 +631,40 @@ describe('task list', () => {
         expect(awayBy.selectedIndex).toBe(-1);
     });
 
-    test('while a change is on its way, the snooze shortcuts and the patient buttons leave its form alone', () => {
-        page();
-        document.getElementById('task-list').insertAdjacentHTML('beforeend', `<form method="post">
-            <input type="hidden" name="action" value="snooze" /><input type="date" name="until" value="2026-12-07" />
-            <button type="button" data-task-snooze-days="7">Next week</button></form>`);
+    test('a form on its way keeps its snooze date and patient; other forms\' controls still work', () => {
+        document.body.innerHTML = `<div id="task-list" data-webroot="/openemr" data-csrf="tok" data-today="2026-12-06">
+            <form method="post" id="create"><input type="hidden" name="action" value="create" />
+                <input type="hidden" id="task-pid" name="pid" value="12" /><input type="text" id="task-patient-name" value="Lovelace, Ada" />
+                <button type="button" data-task-choose-patient>Choose</button><button type="button" data-task-clear-patient>x</button></form>
+            <form method="post" id="note"><input type="hidden" name="action" value="note" /><textarea name="text"></textarea></form>
+            <form method="post" id="snooze"><input type="hidden" name="action" value="snooze" /><input type="date" name="until" value="2026-12-07" />
+                <button type="button" data-task-snooze-days="7">Next week</button></form></div>`;
         const win = fakeWindow();
         initTaskList(document, win);
-        const root = document.getElementById('task-list');
         const pid = document.getElementById('task-pid');
-        const until = root.querySelector('input[name="until"]');
-        pid.value = '12';
-        root.setAttribute('aria-busy', 'true');
+        const until = document.querySelector('input[name="until"]');
 
-        root.querySelector('[data-task-snooze-days]').click();
+        // Only the new task is on its way: its patient is held, the snooze shortcut works.
+        document.getElementById('create').setAttribute('data-task-sending', '');
+        win.setpatient('13', 'Hopper', 'Grace');
         document.querySelector('[data-task-clear-patient]').click();
         document.querySelector('[data-task-choose-patient]').click();
-        win.setpatient('13', 'Hopper', 'Grace');
-        expect(until.value).toBe('2026-12-07');
         expect(pid.value).toBe('12');
         expect(win.dlgopen).not.toHaveBeenCalled();
+        document.querySelector('[data-task-snooze-days]').click();
+        expect(until.value).toBe('2026-12-13');
 
-        root.removeAttribute('aria-busy');
-        root.querySelector('[data-task-snooze-days]').click();
-        expect(until.value).not.toBe('2026-12-07');
+        // A note on its way holds nothing of the others: the patient can still be chosen.
+        document.getElementById('create').removeAttribute('data-task-sending');
+        document.getElementById('note').setAttribute('data-task-sending', '');
         win.setpatient('13', 'Hopper', 'Grace');
         expect(pid.value).toBe('13');
+
+        // The snooze on its way keeps the date it sent.
+        document.getElementById('snooze').setAttribute('data-task-sending', '');
+        until.value = '2026-12-07';
+        document.querySelector('[data-task-snooze-days]').click();
+        expect(until.value).toBe('2026-12-07');
     });
 
     test('a Select2 list clears its choose-again state on its jQuery change event', () => {
