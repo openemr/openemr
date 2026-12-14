@@ -152,8 +152,10 @@ final readonly class PackageAssembler
         }
         $this->run(['rm', '-rf', $composerHome]);
 
-        // Drop node_modules and regenerate the optimized production autoloader.
-        $this->run(['rm', '-rf', "{$stageDir}/node_modules"]);
+        // Drop node_modules and the webpack build cache (npm run build leaves
+        // .webpack-cache/ behind; it is gitignored and the image doesn't ship
+        // it), then regenerate the optimized production autoloader.
+        $this->run(['rm', '-rf', "{$stageDir}/node_modules", "{$stageDir}/.webpack-cache"]);
         $this->run(['composer', 'dump-autoload', '--optimize', '--no-dev'], $stageDir);
 
         // Standardize permissions; make the install-writable paths writable.
