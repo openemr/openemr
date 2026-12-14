@@ -143,11 +143,10 @@ jobs:
       # exports, like the release tarball. The script builds `final` from
       # the cached layers above, takes the export-ignored file list from a
       # clone of the source ref, and fails on any of them in the image.
-      # Only the rel branches cut before the test stage existed may skip;
+      # Only releases older than the test stage (by version.php) may skip;
       # see the script header.
       if: ${{ matrix.docker_dir == 'release' }}
       env:
-        BRANCH: ${{ github.base_ref || github.ref_name }}
         IMAGE: openemr-release-final
         BUILD_CONTEXT: docker/release
       run: .github/scripts/check-release-image-export-ignore.sh

@@ -22,30 +22,35 @@
 #                                                image before any user-facing
 #                                                tag points at it)
 #
-# Branches cut before the release Dockerfile gained its `test` stage still
-# ship their tests, and they publish from their own Dockerfile. Only the
-# branches in LEGACY_BRANCHES may skip, and only while their Dockerfile has
-# no `test` stage. Every other branch, master included, fails when the stage
-# is missing, so renaming or dropping it cannot turn the check off quietly.
+# Releases before FIRST_VERSION_WITH_TEST_STAGE were cut before the release
+# Dockerfile gained its `test` stage; their images still ship their tests,
+# and they publish from their own Dockerfile. The version comes from the
+# checked-out version.php, not the branch name, so a sync branch, a fork or
+# a push event can't misidentify the code. Only an older version may skip,
+# and only while its Dockerfile has no `test` stage. Master and every later
+# release fail when the stage is missing, so renaming or dropping it cannot
+# turn the check off quietly.
 #
 # Inputs (env)
-#   BRANCH          required. The branch whose Dockerfile built the image.
 #   IMAGE           required. Image ref to check. Pulled if not present.
 #   SOURCE_REPO     git URL to fetch the recorded commit from
 #                   (default https://github.com/openemr/openemr.git)
 #   DOCKERFILE      default docker/release/Dockerfile
+#   VERSION_FILE    default version.php. The checkout's version, which
+#                   decides whether a missing test stage may skip.
 #   BUILD_CONTEXT   optional. When set, `docker build --target final` from
 #                   this context and tag it IMAGE before checking.
 #
 # Exit codes
-#   0   the image passed, or a legacy branch skipped
+#   0   the image passed, or a release before the test stage skipped
 #   1   the image ships an export-ignored path or misses a shipped one, it
-#       records no source commit, a non-legacy branch has no test stage, an
-#       input is missing, or a sanity guard tripped
+#       records no source commit, a release that should have a test stage
+#       has none, an input is missing, version.php can't be read, or a
+#       sanity guard tripped
 
 set -euo pipefail
 
-LEGACY_BRANCHES=(rel-800 rel-820 rel-830 rel-840 rel-850 rel-860)
+FIRST_VERSION_WITH_TEST_STAGE=8.7.0
 WEB_ROOT=/var/www/localhost/htdocs/openemr
 COMMIT_FILE=/root/openemr-source-commit
 # Build outputs the archive doesn't contain but every shipped image must.
@@ -61,23 +66,35 @@ fail() {
     exit 1
 }
 
-[[ -n "${BRANCH:-}" ]] || fail "BRANCH is required"
 [[ -n "${IMAGE:-}" ]] || fail "IMAGE is required"
 DOCKERFILE="${DOCKERFILE:-docker/release/Dockerfile}"
+VERSION_FILE="${VERSION_FILE:-version.php}"
 SOURCE_REPO="${SOURCE_REPO:-https://github.com/openemr/openemr.git}"
 [[ -f "${DOCKERFILE}" ]] || fail "Dockerfile not found: ${DOCKERFILE}"
 
+[[ -f "${VERSION_FILE}" ]] || fail "version file not found: ${VERSION_FILE}"
+# version.php sets each part as: $v_major = '8';
+version_part() {
+    sed -n "s/^[[:space:]]*\\\$v_$1[[:space:]]*=[[:space:]]*'\\([0-9][0-9]*\\)';.*/\\1/p" "${VERSION_FILE}" | head -n 1
+}
+major=$(version_part major)
+minor=$(version_part minor)
+patch=$(version_part patch)
+version="${major}.${minor}.${patch}"
+[[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+    || fail "cannot read the version from ${VERSION_FILE} (got '${version}')"
+oldest=$(printf '%s\n' "${version}" "${FIRST_VERSION_WITH_TEST_STAGE}" | sort -V | head -n 1)
 is_legacy=false
-for legacy in "${LEGACY_BRANCHES[@]}"; do
-    [[ "${BRANCH}" == "${legacy}" ]] && is_legacy=true
-done
+if [[ "${version}" != "${FIRST_VERSION_WITH_TEST_STAGE}" && "${oldest}" == "${version}" ]]; then
+    is_legacy=true
+fi
 
 if ! grep -Eqi '^[[:space:]]*FROM[[:space:]]+production[[:space:]]+AS[[:space:]]+test[[:space:]]*$' "${DOCKERFILE}"; then
     if [[ "${is_legacy}" == "true" ]]; then
-        echo "::notice::${BRANCH} predates the release Dockerfile's test stage, so its image still ships the test files; skipping the check"
+        echo "::notice::OpenEMR ${version} predates the release Dockerfile's test stage, so its image still ships the test files; skipping the check"
         exit 0
     fi
-    fail "${DOCKERFILE} on ${BRANCH} has no 'FROM production AS test' stage. Only ${LEGACY_BRANCHES[*]} may ship test files; restore the stage or this check."
+    fail "${DOCKERFILE} for OpenEMR ${version} has no 'FROM production AS test' stage. Only releases before ${FIRST_VERSION_WITH_TEST_STAGE} may ship test files; restore the stage or this check."
 fi
 
 if [[ -n "${BUILD_CONTEXT:-}" ]]; then
