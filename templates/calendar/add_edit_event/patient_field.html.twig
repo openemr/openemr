@@ -1,0 +1,24 @@
+{# The appointment editor's Patient box: type a name, DOB, phone number or ID and choose from the
+   patients listed (public/js/patient-lookup/appointment-patient.js), or open the Patient Finder
+   with the search button.
+
+   Input: patientName (the chosen patient's name, '' for none), patientId ('' for none), webroot,
+   csrfToken, assetVersion
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<label for="form_patient">{{ 'Patient'|xlt }}:</label>
+<div class="input-group patient-lookup" data-patient-lookup="appointment" {% include 'patient/lookup/lookup_attributes.html.twig' %}>
+    <input class="form-control" type="text" name="form_patient" id="form_patient" value="{{ patientName|attr }}"
+        placeholder="{{ 'Name, DOB, phone or ID'|xla }}" title="{{ 'Type a name, DOB, phone number or ID, then choose the patient'|xla }}" />
+    <div class="input-group-append">
+        <button type="button" class="btn btn-secondary btn-search" id="form_patient_finder" title="{{ 'Open the Patient Finder'|xla }}">
+            <span class="sr-only">{{ 'Open the Patient Finder'|xlt }}</span>
+        </button>
+    </div>
+</div>
+<input type="hidden" name="form_pid" value="{{ patientId|attr }}" />
+<script type="module" src="{{ webroot|attr }}/public/js/patient-lookup/appointment-patient.js?v={{ assetVersion|attr_url }}"></script>

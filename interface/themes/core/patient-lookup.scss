@@ -1,0 +1,78 @@
+/**
+ * Live patient search (public/js/patient-lookup/patient-lookup.js): the list of patients under
+ * the appointment dialog's Patient box, and in the Patient Finder popup.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+// The box's form group holds the list, which drops down over the fields below it.
+#patient_details .form-group {
+  position: relative;
+}
+
+.patient-lookup-list {
+  margin: 0;
+  max-height: 18rem;
+  overflow-y: auto;
+  background-color: $white;
+  border: 1px solid var(--gray300, #dee2e6);
+  border-radius: $border-radius;
+
+  &:not(.patient-lookup-inline) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: $zindex-dropdown;
+    box-shadow: $box-shadow-sm;
+  }
+
+  &.patient-lookup-inline {
+    max-height: none;
+    margin-top: 0.5rem;
+  }
+}
+
+.patient-lookup-name {
+  font-weight: 600;
+}
+
+.patient-lookup-details {
+  display: block;
+  font-size: 0.85em;
+  color: $gray-600;
+}
+
+// An inactive or deceased patient: listed last, in lighter text.
+.patient-lookup-unavailable .patient-lookup-name {
+  color: $gray-600;
+}
+
+.patient-lookup-option,
+.patient-lookup-note {
+  padding: 0.25rem 0.5rem;
+}
+
+.patient-lookup-option {
+  cursor: pointer;
+  border-bottom: 1px solid var(--gray200, #e9ecef);
+
+  &:hover,
+  &.active {
+    background-color: $primary;
+    color: $white;
+
+    .patient-lookup-name,
+    .patient-lookup-details {
+      color: inherit;
+    }
+  }
+}
+
+.patient-lookup-note {
+  font-style: italic;
+  color: $gray-600;
+}

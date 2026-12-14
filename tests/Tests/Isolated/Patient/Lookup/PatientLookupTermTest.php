@@ -1,0 +1,80 @@
+<?php
+
+/**
+ * Isolated tests for how a live patient search reads what was typed.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Patient\Lookup;
+
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
+use OpenEMR\Services\PatientFinder\PatientFinderSearchMode as Mode;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+#[Group('isolated')]
+final class PatientLookupTermTest extends TestCase
+{
+    #[Test]
+    public function aTermShorterThanTwoCharactersIsNotSearched(): void
+    {
+        $this->assertNull(PatientLookupTerm::parse(''));
+        $this->assertNull(PatientLookupTerm::parse('  s '));
+        $this->assertNull(PatientLookupTerm::parse('é'));
+    }
+
+    #[Test]
+    public function theTermIsTrimmed(): void
+    {
+        $term = PatientLookupTerm::parse('  Smith ');
+        $this->assertNotNull($term);
+        $this->assertSame('Smith', $term->text);
+        $this->assertFalse($term->ssn);
+    }
+
+    /**
+     * @param list<Mode> $expected
+     */
+    #[Test]
+    #[DataProvider('terms')]
+    public function theTermIsSearchedTheWaysItCanBeRead(string $text, bool $ssn, array $expected): void
+    {
+        $term = PatientLookupTerm::parse($text, $ssn);
+        $this->assertNotNull($term);
+        $this->assertSame($expected, $term->modes());
+    }
+
+    /**
+     * @return array<string, array{string, bool, list<Mode>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function terms(): array
+    {
+        return [
+            'a last name' => ['Smi', false, [Mode::Name, Mode::ExternalId]],
+            'last, first' => ['Smith, Jo', false, [Mode::Name, Mode::ExternalId]],
+            'an ID with letters' => ['AB123', false, [Mode::Name, Mode::ExternalId]],
+            'a slashed date' => ['3/14/1980', false, [Mode::Dob]],
+            'a partial date' => ['3/14', false, [Mode::Dob]],
+            'an ISO date' => ['1980-03-14', false, [Mode::Dob]],
+            'a dotted date' => ['14.03.1980', false, [Mode::Dob]],
+            'a phone number' => ['(555) 444-3333', false, [Mode::Phone, Mode::ExternalId]],
+            'four digits' => ['3333', false, [Mode::Phone, Mode::ExternalId]],
+            'a short number is only an ID' => ['123', false, [Mode::ExternalId]],
+            'the last digits of an SSN' => ['6789', true, [Mode::Ssn]],
+            'a dashed SSN' => ['123-45-6789', true, [Mode::Ssn]],
+            'too few SSN digits' => ['678', true, []],
+            'an SSN search of letters' => ['Smith', true, []],
+        ];
+    }
+}
