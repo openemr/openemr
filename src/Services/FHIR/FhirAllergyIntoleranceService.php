@@ -13,8 +13,10 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\AllergyIntoleranceService;
@@ -176,6 +178,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             $reaction = new FHIRAllergyIntoleranceReaction();
             $reactionConcept = new FHIRCodeableConcept();
             $reactionTitle = $dataRecord['reaction_title'] ?? '';
+            if (!is_string($reactionTitle)) {
+                throw new \UnexpectedValueException('Allergy reaction title must be a string');
+            }
 
             foreach ($reactionCodings as $code => $codeValues) {
                 $reactionCoding = new FHIRCoding();
@@ -196,15 +201,22 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
                 $reactionConcept->addCoding($reactionCoding);
             }
             if ($reactionTitle !== '') {
-                $reactionConcept->setText($reactionTitle);
+                $reactionConcept->setText(new FHIRString($reactionTitle));
             }
             $reaction->addManifestation($reactionConcept);
             $allergyIntoleranceResource->addReaction($reaction);
-        } elseif (is_string($dataRecord['reaction'] ?? null) && $dataRecord['reaction'] !== '') {
+        } elseif (
+            is_string($dataRecord['reaction'] ?? null)
+            && $dataRecord['reaction'] !== ''
+            && $dataRecord['reaction'] !== 'unassigned'
+        ) {
             $reaction = new FHIRAllergyIntoleranceReaction();
             $reactionConcept = new FHIRCodeableConcept();
             $reactionTitle = $dataRecord['reaction_title'] ?? $dataRecord['reaction'];
-            $reactionConcept->setText((string) $reactionTitle);
+            if (!is_string($reactionTitle)) {
+                throw new \UnexpectedValueException('Allergy reaction title must be a string');
+            }
+            $reactionConcept->setText(new FHIRString($reactionTitle));
             $reaction->addManifestation($reactionConcept);
             $allergyIntoleranceResource->addReaction($reaction);
         } else {
@@ -215,7 +227,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
         if (is_string($dataRecord['comments'] ?? null) && $dataRecord['comments'] !== '') {
             $note = new FHIRAnnotation();
-            $note->setText($dataRecord['comments']);
+            $note->setText(new FHIRMarkdown($dataRecord['comments']));
             $allergyIntoleranceResource->addNote($note);
         }
 
@@ -535,8 +547,12 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         return $unsupportedReactionInput ?? parent::insert($fhirResource);
     }
 
+    /** @param mixed $fhirResourceId */
     public function update($fhirResourceId, FHIRDomainResource $fhirResource): ProcessingResult
     {
+        if (!is_string($fhirResourceId)) {
+            throw new \InvalidArgumentException('FHIR resource ID must be a string');
+        }
         $unsupportedReactionInput = $this->validateReactionInput($fhirResource);
         return $unsupportedReactionInput ?? parent::update($fhirResourceId, $fhirResource);
     }
@@ -544,7 +560,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     private function validateReactionInput(FHIRDomainResource $fhirResource): ?ProcessingResult
     {
         $resource = $fhirResource->jsonSerialize();
-        $reactions = is_array($resource) ? ($resource['reaction'] ?? []) : [];
+        $reactions = $resource['reaction'] ?? [];
         if (!is_array($reactions)) {
             return null;
         }
@@ -560,7 +576,8 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
             if (!is_array($reaction)) {
                 continue;
             }
-            if (!empty($reaction['severity'])) {
+            $severity = $reaction['severity'] ?? null;
+            if ($severity !== null && $severity !== '') {
                 return $this->unsupportedReactionResult(
                     'reaction.severity',
                     'AllergyIntolerance.reaction.severity is not supported'
