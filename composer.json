@@ -51,6 +51,7 @@
         "bacon/bacon-qr-code": "^3.0.3",
         "claimrevolution/oe-module-claimrev-connect": "^2.1",
         "claimrevolution/oe-module-dorn": "^2.0.1",
+        "composer/pcre": "^3.4",
         "digitickets/lalit": "^3.4.0",
         "doctrine/dbal": "^4.4",
         "doctrine/migrations": "^3.9",
