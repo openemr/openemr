@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
+use Composer\Pcre\Preg;
 use GuzzleHttp\Client;
 use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
@@ -73,7 +74,9 @@ final class EyeMagProviderAddressTest extends TestCase
         $row = (new Crawler((string)$list->getBody()))->filterXPath('//tr[contains(@class, "address_names")]');
         self::assertCount(1, $row);
         self::assertStringContainsString($lastName, $row->text());
-        self::assertSame(1, preg_match('/^doedclick_edit\(["\']?(\d+)["\']?\)$/', $row->attr('onclick') ?? '', $match));
-        return $match[1];
+        self::assertSame(1, Preg::match('/^doedclick_edit\(["\']?(\d+)["\']?\)$/', $row->attr('onclick') ?? '', $match));
+        $providerId = $match[1] ?? null;
+        self::assertIsString($providerId);
+        return $providerId;
     }
 }
