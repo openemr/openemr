@@ -628,6 +628,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['starttime'] = $starttime;
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
+                        $args['followup_interval'] = $keptFollowup;
                         $new_eid = InsertEvent($args);
                     }
                 }
@@ -1351,7 +1352,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";

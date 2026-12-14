@@ -7,6 +7,8 @@
  * assigned to a patient. Its inputs, in task_input, are what the work needs
  * (the questionnaire to fill in, whom to contact); its outputs, in task_output,
  * what it produced (the filled-in questionnaire, a result, a service delivered).
+ * Its notes, and the history of its changes, are in task_note; its due date
+ * and the work queue it waits in serve the clinical task list (#15721).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,9 +30,11 @@ use OpenEMR\Services\Search\SearchConfigClauseBuilder;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Services\Search\TokenSearchField;
+use OpenEMR\Task\TaskChanges;
+use OpenEMR\Task\TaskStore;
 use OpenEMR\Validators\ProcessingResult;
 
-class TaskService extends BaseService
+class TaskService extends BaseService implements TaskStore
 {
     public const TABLE_NAME = 'task';
 
@@ -47,9 +51,27 @@ class TaskService extends BaseService
             task.intent, task.priority, task.code, task.code_system, task.description, task.patient_id, patients.uuid AS puuid,
             task.focus_type, task.focus_uuid, task.owner_type, task.owner_uuid,
             task.requester_type, task.requester_uuid, task.part_of_uuid,
-            task.authored_on, task.last_modified, task.created_by, task.updated_by, task.version
+            task.authored_on, task.last_modified, task.created_by, task.updated_by, task.version, task.due_date, task.queue
         FROM task
         LEFT JOIN patient_data AS patients ON patients.pid = task.patient_id";
+
+    /** Each note or change with its author's uuid and name. */
+    private const NOTE_SELECT = <<<'SQL'
+        SELECT
+            n.id,
+            n.task_id,
+            n.created,
+            n.kind,
+            n.old_value,
+            n.new_value,
+            n.text,
+            n.author_id,
+            u.uuid AS author_uuid,
+            TRIM(CONCAT(COALESCE(u.fname, ''), ' ', COALESCE(u.lname, '')))
+                AS author_name
+        FROM task_note AS n
+        LEFT JOIN users AS u ON n.author_id = u.id
+        SQL;
 
     public function __construct()
     {
@@ -79,7 +101,7 @@ class TaskService extends BaseService
         }
         try {
             $where = FhirSearchWhereClauseBuilder::build($search, $isAndCondition !== false);
-            // The tasks, then their inputs, then their outputs: three statements, read in one
+            // The tasks, then their inputs, outputs and notes: four statements, read in one
             // transaction so they see one snapshot. Read apart, an update committing between them
             // would pair one version of a task with another version's inputs and outputs. The
             // snapshot needs REPEATABLE READ, so it's asked for here rather than left to the server's
@@ -88,14 +110,14 @@ class TaskService extends BaseService
             // an error, where ADODB's BEGIN would otherwise commit the caller's transaction (ADODB's
             // transactions don't nest).
             QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ', [], true);
-            [$records, $parameters] = QueryUtils::inTransaction(static function () use ($where, $pagination): array {
+            [$records, $parameters, $notes] = QueryUtils::inTransaction(static function () use ($where, $pagination): array {
                 $records = QueryUtils::fetchRecords(
                     'SELECT tasks.* FROM (' . self::SELECT . ') AS tasks ' . $where->getFragment() . ' ORDER BY tasks.id '
                         . self::pagingClause($pagination),
                     $where->getBoundValues()
                 );
                 $ids = array_map(static fn(array $row): mixed => $row['id'] ?? null, $records);
-                return [$records, array_map(static fn(string $table): array => self::parametersOf($table, $ids), self::PARAMETER_TABLES)];
+                return [$records, array_map(static fn(string $table): array => self::parametersOf($table, $ids), self::PARAMETER_TABLES), self::notesOf($ids)];
             });
             foreach ($records as $row) {
                 $record = [];
@@ -109,6 +131,7 @@ class TaskService extends BaseService
                 foreach ($parameters as $key => $byTask) {
                     $record[$key] = is_numeric($id) ? ($byTask[(int)$id] ?? []) : [];
                 }
+                $record['notes'] = is_numeric($id) ? ($notes[(int)$id] ?? []) : [];
                 $processingResult->addData($record);
             }
         } catch (SearchFieldException $exception) {
@@ -171,17 +194,19 @@ class TaskService extends BaseService
      * @param list<array<string, string|null>> $inputs task_input rows in order, value_uuid as a string
      * @param list<array<string, string|null>> $outputs task_output rows in order, value_uuid as a string
      */
-    public function insert(array $fields, int $patientId, ?int $userId, array $inputs = [], array $outputs = []): string
+    public function insert(array $fields, ?int $patientId, ?int $userId, array $inputs = [], array $outputs = []): string
     {
         $uuid = (new UuidRegistry(['table_name' => self::TABLE_NAME]))->createUuid();
         $columns = self::columns($fields);
         $sql = 'INSERT INTO task (uuid, patient_id, created_by, updated_by, version'
             . implode('', array_map(static fn(string $c): string => ", `$c`", array_keys($columns)))
             . ') VALUES (?, ?, ?, ?, 1' . str_repeat(', ?', count($columns)) . ')';
-        QueryUtils::inTransaction(static function () use ($sql, $uuid, $patientId, $userId, $columns, $inputs, $outputs): void {
+        $status = $fields['status'] ?? 'requested';
+        QueryUtils::inTransaction(static function () use ($sql, $uuid, $patientId, $userId, $columns, $inputs, $outputs, $status): void {
             $taskId = QueryUtils::sqlInsert($sql, array_merge([$uuid, $patientId, $userId, $userId], array_values($columns)));
             self::insertParameters(self::PARAMETER_TABLES['inputs'], $taskId, $inputs);
             self::insertParameters(self::PARAMETER_TABLES['outputs'], $taskId, $outputs);
+            self::insertNote($taskId, $userId, 'created', null, $status, null);
         });
         return UuidRegistry::uuidToString($uuid);
     }
@@ -190,12 +215,15 @@ class TaskService extends BaseService
      * Updates a task and raises its version, only while its version is still the one expected
      * (If-Match) when one is given. False when no row matched: the task is gone, or changed since.
      * Inputs and outputs, when given, replace the task's own in the same transaction; null leaves them.
+     * Each change TaskChanges::between() finds is kept in task_note, in the same transaction, so
+     * the history holds every writer's changes: the task list's, the FHIR API's and referrals'.
      *
      * @param array<string, string|null> $fields the task's columns, uuids as strings
      * @param ?list<array<string, string|null>> $inputs task_input rows in order, value_uuid as a string
      * @param ?list<array<string, string|null>> $outputs task_output rows in order, value_uuid as a string
+     * @param ?string $reason why the change was made, kept with each change it records
      */
-    public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+    public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
     {
         $columns = self::columns($fields);
         $sql = 'UPDATE task SET updated_by = ?, version = version + 1'
@@ -205,26 +233,103 @@ class TaskService extends BaseService
         if ($expectedVersion !== null) {
             $binds[] = $expectedVersion;
         }
-        return QueryUtils::inTransaction(static function () use ($sql, $binds, $uuid, $inputs, $outputs): bool {
+        return QueryUtils::inTransaction(static function () use ($sql, $binds, $uuid, $fields, $userId, $inputs, $outputs, $reason): bool {
+            // Read before the write, and locked, so the history compares with the values this update replaces.
+            $before = QueryUtils::querySingleRow(
+                'SELECT id, ' . implode(', ', TaskChanges::COLUMNS) . ' FROM task WHERE uuid = ? FOR UPDATE',
+                [UuidRegistry::uuidToBytes($uuid)]
+            );
             QueryUtils::sqlStatementThrowException($sql, $binds);
             // The UPDATE holds the task's row until the transaction ends, so a rival update waits
             // and then finds the version moved on, rather than mixing its inputs and outputs with these.
-            if (QueryUtils::affectedRows() < 1) {
+            if (QueryUtils::affectedRows() < 1 || !is_array($before) || !is_numeric($before['id'] ?? null)) {
                 return false;
             }
-            $taskId = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ?', 'id', [UuidRegistry::uuidToBytes($uuid)]);
-            if (!is_numeric($taskId)) {
-                throw new \RuntimeException('The task just updated has no id: ' . $uuid);
-            }
+            $taskId = (int)$before['id'];
             foreach (['inputs' => $inputs, 'outputs' => $outputs] as $key => $rows) {
                 if ($rows !== null) {
                     $table = self::PARAMETER_TABLES[$key];
                     QueryUtils::sqlStatementThrowException("DELETE FROM `$table` WHERE task_id = ?", [$taskId]);
-                    self::insertParameters($table, (int)$taskId, $rows);
+                    self::insertParameters($table, $taskId, $rows);
                 }
+            }
+            foreach (TaskChanges::between($before, $fields) as $kind => [$old, $new]) {
+                self::insertNote($taskId, $userId, $kind, $old, $new, $reason);
             }
             return true;
         });
+    }
+
+    /**
+     * Adds a note to a task (FHIR Task.note), returning the task's status as the note was saved;
+     * null when there is no such task.
+     */
+    public function addNote(string $uuid, string $text, ?int $userId): ?string
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return null;
+        }
+        $bytes = UuidRegistry::uuidToBytes($uuid);
+        // The note changes what Task.note returns, so the task's version and last_modified move with
+        // it, for ETag and _lastUpdated readers; together, so a failed insert moves neither.
+        // The status is read under the same lock, so it is the one the task had when the note went on.
+        return QueryUtils::inTransaction(static function () use ($bytes, $text, $userId): ?string {
+            $row = QueryUtils::querySingleRow('SELECT id, status FROM task WHERE uuid = ? FOR UPDATE', [$bytes]);
+            if (!is_array($row) || !is_numeric($row['id'] ?? null) || !is_string($row['status'] ?? null)) {
+                return null;
+            }
+            QueryUtils::sqlStatementThrowException('UPDATE task SET version = version + 1, updated_by = ? WHERE id = ?', [$userId, (int)$row['id']]);
+            self::insertNote((int)$row['id'], $userId, 'note', null, null, $text);
+            return $row['status'];
+        });
+    }
+
+    /**
+     * The notes and changes of these tasks, oldest first, by task id, each with its author's uuid and name.
+     *
+     * @param array<mixed> $taskIds
+     * @return array<int, list<array{id: int, created: string, kind: string, old_value: ?string, new_value: ?string, text: ?string, author_id: ?int, author_uuid: ?string, author_name: ?string}>>
+     */
+    public static function notesOf(array $taskIds): array
+    {
+        $ids = array_values(array_unique(array_map(intval(...), array_filter($taskIds, is_numeric(...)))));
+        if ($ids === []) {
+            return [];
+        }
+        $records = QueryUtils::fetchRecords(
+            self::NOTE_SELECT . ' WHERE n.task_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY n.task_id, n.id',
+            $ids
+        );
+        $text = static fn(mixed $value): ?string => is_string($value) && $value !== '' ? $value : null;
+        $byTask = [];
+        foreach ($records as $record) {
+            if (!is_numeric($record['task_id'] ?? null) || !is_numeric($record['id'] ?? null)) {
+                continue;
+            }
+            $authorUuid = $text($record['author_uuid'] ?? null);
+            $byTask[(int)$record['task_id']][] = [
+                'id' => (int)$record['id'],
+                'created' => $text($record['created'] ?? null) ?? '',
+                'kind' => $text($record['kind'] ?? null) ?? 'note',
+                'old_value' => $text($record['old_value'] ?? null),
+                'new_value' => $text($record['new_value'] ?? null),
+                'text' => $text($record['text'] ?? null),
+                'author_id' => is_numeric($record['author_id'] ?? null) ? (int)$record['author_id'] : null,
+                'author_uuid' => $authorUuid === null ? null : UuidRegistry::uuidToString($authorUuid),
+                'author_name' => $text($record['author_name'] ?? null),
+            ];
+        }
+        return $byTask;
+    }
+
+    /** One row of a task's notes and history. Values longer than their column are cut, as a note's text never is. */
+    private static function insertNote(int $taskId, ?int $userId, string $kind, ?string $old, ?string $new, ?string $text): void
+    {
+        $cut = static fn(?string $value): ?string => $value === null ? null : mb_substr($value, 0, 255);
+        QueryUtils::sqlInsert(
+            'INSERT INTO task_note (task_id, author_id, kind, old_value, new_value, `text`) VALUES (?, ?, ?, ?, ?, ?)',
+            [$taskId, $userId, $kind, $cut($old), $cut($new), $text]
+        );
     }
 
     /**
@@ -289,7 +394,8 @@ class TaskService extends BaseService
     private static function columns(array $fields): array
     {
         $writable = ['status', 'status_reason', 'business_status', 'intent', 'priority', 'code', 'code_system', 'description',
-            'focus_type', 'focus_uuid', 'owner_type', 'owner_uuid', 'requester_type', 'requester_uuid', 'part_of_uuid', 'authored_on'];
+            'focus_type', 'focus_uuid', 'owner_type', 'owner_uuid', 'requester_type', 'requester_uuid', 'part_of_uuid', 'authored_on',
+            'due_date', 'queue'];
         $columns = [];
         foreach ($writable as $column) {
             if (array_key_exists($column, $fields)) {

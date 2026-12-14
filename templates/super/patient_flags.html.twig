@@ -1,0 +1,184 @@
+{#
+  Patient Flags administration (Admin > Practice > Patient Flags). Rendered by
+  OpenEMR\Controllers\Interface\Super\PatientFlagsAdminController.
+
+  The list of flags. The pencil next to a flag's name opens its settings
+  (patient_flags_editor.html.twig), and the pencil next to one of its answers opens that answer
+  (patient_flags_answer_editor.html.twig), each in a row just below the flag; a new flag opens
+  below the list. Flag and answer
+  titles are shown as the administrator typed them; patient screens translate them like list
+  labels. Autoescape is off in OpenEMR, so every value goes through |text, |attr or a
+  translation filter.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% set colorNames = {
+    'danger': 'Red'|xl,
+    'warning': 'Yellow'|xl,
+    'info': 'Teal'|xl,
+    'success': 'Green'|xl,
+    'primary': 'Blue'|xl,
+    'secondary': 'Gray'|xl,
+    'dark': 'Black'|xl,
+} %}
+{% import "super/patient_flags_macros.html.twig" as m %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ 'Patient Flags'|xlt }}</title>
+    {{ setupHeader([], false) }}
+</head>
+<body class="body_top">
+<div class="container-fluid">
+    <h2 class="h5 mt-3">{{ 'Patient Flags'|xlt }}</h2>
+    <p class="text-muted mb-3">
+        {{ 'Flags tell staff what a patient needs, such as checking the PDMP for a patient on a controlled substance. Each flag has answers; an answer can show a badge near the patient name, with an instruction for staff.'|xlt }}
+    </p>
+
+    {% if saved %}
+        <div class="alert alert-success alert-dismissible fade show" role="status">
+            {{ 'Saved.'|xlt }}
+            <button type="button" class="close" data-dismiss="alert" aria-label="{{ 'Dismiss'|xla }}">&times;</button>
+        </div>
+    {% endif %}
+    {% if error is not null %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ error|text }}
+            <button type="button" class="close" data-dismiss="alert" aria-label="{{ 'Dismiss'|xla }}">&times;</button>
+        </div>
+    {% endif %}
+
+    <div class="card mb-3" id="flags">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>{{ 'Flags'|xlt }}</span>
+            {% if canWrite %}
+                <a class="btn btn-sm btn-primary" href="./{{ page|attr }}?def=new#definition" onclick="top.restoreSession()">{{ 'Add flag'|xlt }}</a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            {% if definitions is empty %}
+                <p class="mb-0 text-muted">{{ canWrite ? 'No flags yet. Add one to get started.'|xlt : 'No flags yet.'|xlt }}</p>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0 patient-flags-admin-table">
+                        <thead>
+                        <tr>
+                            <th>{{ 'Badge'|xlt }}</th>
+                            <th>{{ 'Flag'|xlt }}</th>
+                            <th>{{ 'Answers'|xlt }}</th>
+                            <th>{{ 'Badge shows in'|xlt }}</th>
+                            <th class="text-right">{{ 'Patients'|xlt }}</th>
+                            <th>{{ 'Status'|xlt }}</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for flag in definitions %}
+                            <tr id="flag-{{ flag.id|attr }}" class="{{ flag.selected ? 'table-active' : '' }}{{ flag.active ? '' : ' text-muted' }}">
+                                <td>{{ m.badge(flag.abbreviation, flag.badgeStyle) }}</td>
+                                <td class="text-nowrap">
+                                    {{ flag.title|text }}
+                                    {% if canWrite %}{{ m.pencil(page ~ '?def=' ~ flag.id ~ '#flag-' ~ flag.id, 'Edit flag'|xl, flag.title) }}{% endif %}
+                                </td>
+                                <td>
+                                    {% for answer in flag.answers %}
+                                        <span class="text-nowrap mr-2{{ answer.active ? '' : ' text-muted' }}">
+                                            {{- answer.title|text -}}
+                                            {% if not answer.active %} <span class="small">({{ 'retired'|xlt }})</span>{% endif %}
+                                            {% if canWrite %}{{ m.pencil(page ~ '?def=' ~ flag.id ~ '&option=' ~ answer.id ~ '#flag-' ~ flag.id, 'Edit answer'|xl, answer.title) }}{% endif %}
+                                        </span>
+                                    {% endfor %}
+                                    {% if canWrite %}
+                                        <a class="btn btn-link btn-sm p-0 text-nowrap" href="./{{ page|attr }}?def={{ flag.id|attr_url }}&amp;option=new#flag-{{ flag.id|attr_url }}"
+                                           onclick="top.restoreSession()" title="{{ 'Add an answer'|xla }}">
+                                            <i class="fa fa-plus" aria-hidden="true"></i><span class="sr-only">{{ 'Add an answer'|xlt }}: {{ flag.title|text }}</span>
+                                        </a>
+                                    {% endif %}
+                                </td>
+                                <td>{{ flag.showInHeader ? 'Header'|xlt : 'Patient Flags card only'|xlt }}</td>
+                                <td class="text-right">{{ flag.patients|text }}</td>
+                                <td>
+                                    {% if flag.active %}
+                                        <span class="badge badge-success">{{ 'Active'|xlt }}</span>
+                                    {% else %}
+                                        <span class="badge badge-secondary">{{ 'Retired'|xlt }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap text-right">
+                                    {% if canWrite %}
+                                        <form method="post" action="{{ page|attr }}" class="d-inline" onsubmit="return top.restoreSession()">
+                                            {{ m.hidden(csrfToken, 'set_definition_active', flag.id) }}
+                                            <input type="hidden" name="active" value="{{ flag.active ? '0' : '1' }}" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                {{ flag.active ? 'Retire'|xlt : 'Restore'|xlt }}
+                                            </button>
+                                        </form>
+                                        {% if not flag.inUse %}
+                                            <form method="post" action="{{ page|attr }}" class="d-inline"
+                                                  data-confirm="{{ 'Delete this flag and its answers?'|xla }}"
+                                                  onsubmit="return top.restoreSession()">
+                                                {{ m.hidden(csrfToken, 'delete_definition', flag.id) }}
+                                                <button type="submit" class="btn btn-sm btn-link text-danger">{{ 'Delete'|xlt }}</button>
+                                            </form>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% if flag.selected and (definitionForm is not null or optionForm is not null) %}
+                                <tr class="patient-flag-editor-row">
+                                    <td colspan="7" class="bg-light p-2">
+                                        {% if optionForm is not null %}
+                                            {% include "super/patient_flags_answer_editor.html.twig" %}
+                                        {% else %}
+                                            {% include "super/patient_flags_editor.html.twig" %}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-muted mt-2 mb-0">
+                    {{ 'A flag that has been used on patients can be retired but not deleted, so its history stays readable.'|xlt }}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if isNew and definitionForm is not null %}
+        {% include "super/patient_flags_editor.html.twig" %}
+    {% endif %}
+</div>
+<script>
+(function () {
+    'use strict';
+
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+    });
+
+    // The color only matters for an answer that shows a badge.
+    const showsBadge = document.querySelector('.js-shows-badge');
+    if (showsBadge) {
+        const sync = function () {
+            document.querySelectorAll('.js-badge-field').forEach(function (field) {
+                field.disabled = !showsBadge.checked;
+            });
+        };
+        showsBadge.addEventListener('change', sync);
+        sync();
+    }
+})();
+</script>
+</body>
+</html>
