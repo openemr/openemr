@@ -33,8 +33,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
-use OpenEMR\Task\NamedTaskSettingsLock;
-use OpenEMR\Task\TaskSettingsLock;
+use OpenEMR\Task\TaskQueueListEdit;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $language_choice = $session->get('language_choice');
@@ -88,29 +87,15 @@ function listChecksum($list_id)
 
 $alertmsg = '';
 
-// The task sweep reads the Task Queues list, so saving or deleting it waits for a sweep that is
-// running: a queue retired partway through a sweep could still have a task escalated into it. Taken
-// before the checksum check, so two saves that waited on the same sweep are still compared in turn.
-$taskSettingsLock = null;
+// A save or delete of the Task Queues list waits for a task sweep that is running (see
+// TaskQueueListEdit). Before the checksum check, so two saves that waited are compared in turn.
 $listPost = CurrentRequest::get()->request;
 $listAction = $listPost->getString('formaction');
-// The list id is matched as the database matches it, so no spelling the save or delete would
-// match (another case, trailing spaces) skips the lock.
-if (
-    ($listAction === 'save' && NamedTaskSettingsLock::isTaskQueueList($list_id))
-    || ($listAction === 'deletelist' && NamedTaskSettingsLock::isTaskQueueList($listPost->getString('list_id')))
-) {
-    $taskSettingsLock = new NamedTaskSettingsLock();
-    if ($taskSettingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {
-        // Let go however the page ends, including a legacy SQL error's exit, so a persistent
-        // connection doesn't keep it.
-        register_shutdown_function($taskSettingsLock->release(...));
-    } else {
-        $taskSettingsLock = null;
-        $alertmsg = $listAction === 'save'
-            ? xl('The task sweep is running, so the list was not saved. Try again in a minute.')
-            : xl('The task sweep is running, so the list was not deleted. Try again in a minute.');
-    }
+$taskQueueListEdit = TaskQueueListEdit::forListEditor();
+if (!$taskQueueListEdit->begin($listAction, $list_id, $listPost->getString('list_id'))) {
+    $alertmsg = $listAction === 'save'
+        ? xl('The task sweep is running, so the list was not saved. Try again in a minute.')
+        : xl('The task sweep is running, so the list was not deleted. Try again in a minute.');
 }
 
 if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save' && $alertmsg == '') {
@@ -362,7 +347,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         "List = " . $_POST['list_id']
     );
 }
-$taskSettingsLock?->release();
+$taskQueueListEdit->end();
 
 $opt_line_no = 0;
 
