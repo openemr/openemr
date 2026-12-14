@@ -701,7 +701,9 @@ PHPStan runs at level 10 (`max`). Key principles:
   returning `false` instead of throwing: `json_encode()`, `preg_split()`,
   `file_get_contents()`, `fopen()`, and others. Don't call them directly. Use a
   library with honest types instead: Symfony's `Filesystem` or Flysystem for
-  files, and the `Request` object's input bags for request data. When no
+  files, `Composer\Pcre\Preg` for regular expressions (`ForbiddenFunctionsRule`
+  flags the `preg_*` functions), and the `Request` object's input bags for
+  request data. When no
   library fits, call the function only inside a small wrapper in `src/` that
   returns the success type and throws on failure, as
   `OpenEMR\Common\Utils\Json` does for `json_encode()` and `json_decode()`.
