@@ -7,27 +7,104 @@
  # @copyright Copyright (c) 2016 Kevin Yeh <kevin.y@integralemr.com>
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
+{# Several patients open as patient tabs, one window per login: see docs/multi-patient-tabs.md. #}
+{# A classic script: it has to add to app_view_model before main.php applies the bindings (see its header). #}
+<script src="{{ webroot|attr }}/public/js/patient-tabs/patient-tabs.js?v={{ assetVersion|attr_url }}" data-patient-tabs-max="{{ patientTabsMax|attr }}"></script>
+<script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/window-lock.js?v={{ assetVersion|attr_url }}"></script>
+{# The lock screen of a window that is not the one in use (window-lock.js). #}
+<template id="oe-window-lock-template">
+    <div id="oe-window-lock" role="alertdialog" aria-modal="true">
+        <p class="h4 mb-3 oe-window-lock-message" data-already-open="{{ 'OpenEMR is already open in another window.'|xla }}" data-taken-over="{{ 'OpenEMR is now in use in another window.'|xla }}" data-taken-over-not-saved="{{ 'OpenEMR is now in use in another window, so what you just sent was not saved.'|xla }}" data-claim-failed="{{ 'OpenEMR could not start in this window. Try again.'|xla }}"></p>
+        <p>{{ 'Only one OpenEMR window can be used at a time, so two patients are never shown side by side.'|xlt }}</p>
+        <button type="button" class="btn btn-primary">{{ 'Use OpenEMR in this window'|xlt }}</button>
+    </div>
+</template>
+{# The limit dialog (patient-tabs.js showPatientLimit()): cloned into the page the first time the max is hit. #}
+<template id="patient-tab-limit-template">
+    <div class="modal fade" id="patient-tab-limit" tabindex="-1" role="dialog" aria-labelledby="patient-tab-limit-title">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="patient-tab-limit-title">{{ 'Too many patients open'|xlt }}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="{{ 'Close'|xla }}">&times;</button>
+                </div>
+                <div class="modal-body">
+                    {# The message when full ("... (N). Close ..."), and once a patient has been closed. #}
+                    <p class="patient-tab-limit-message" data-full="{{ 'You already have the most patients open that you can'|xla }}" data-full-after="{{ 'Close a patient to open another.'|xla }}" data-room="{{ 'You can open another patient now.'|xla }}"></p>
+                    <ul class="list-group patient-tab-limit-list"></ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-dismiss="modal">{{ 'OK'|xlt }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+{# One open patient in the limit dialog: shape and name, date of birth, and a Close button. #}
+<template id="patient-tab-limit-row-template">
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span class="patient-tab-limit-patient"><span class="patient-tab-marker mr-2" aria-hidden="true"></span><span class="patient-tab-limit-name"></span></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary">{{ 'Close'|xlt }}</button>
+    </li>
+</template>
 <script type="text/html" id="tabs-controls">
+    {#
+     # Open patients, one shown at a time (patient-tabs.js), on their own row above the tabs, in the order
+     # they were opened. The row is there whenever more than one patient may be open, even with none open,
+     # so the page does not shift as patients open and close.
+     #}
+    <!-- ko if: patientTabsMax() > 1 -->
+    <div class="patient-tabs d-flex" role="tablist" aria-label="{{ 'Open patients'|xla }}">
+        <!-- ko if: patientTabs().length === 0 -->
+        {# Shaped like a tab, so the row is one tab high in either tab layout, with or without patients. #}
+        <span class="tabSpan tabsNoHover patient-tabs-empty">{{ 'No patient open'|xlt }}</span>
+        <!-- /ko -->
+        <!-- ko foreach: patientTabs -->
+        {# Keyboard: Tab reaches the shown patient, the arrow keys (Home, End) move between patients, Enter or Space opens one. #}
+        <div class="tabSpan patient-tab" role="tab" aria-controls="mainFrames_div"
+             data-bind="click: patientTabClicked, event: {keydown: patientTabKeydown}, class: markerClass, css: {'patient-tab-active': isActive(), tabsNoHover: !isActive()}, attr: {'aria-selected': isActive() ? 'true' : 'false', tabindex: patientTabFocusable($data) ? '0' : '-1', title: label() + ' ' + dob()}">
+            <span class="patient-tab-marker mr-1" aria-hidden="true" data-bind="text: marker"></span>
+            <span class="tabTitle pr-1" data-bind="text: label"></span>
+            <!-- ko if: similarName -->
+            <span class="fa fa-fw fa-xs fa-triangle-exclamation patient-tab-similar" title="{{ 'Could be mistaken for another open patient (similar name or same birth date)'|xla }}" aria-label="{{ 'Could be mistaken for another open patient (similar name or same birth date)'|xla }}"></span>
+            <!-- /ko -->
+            <!-- ko if: notSaved -->
+            <span class="fa fa-fw fa-xs fa-circle-exclamation patient-tab-not-saved" title="{{ 'Not saved: a save was stopped while another patient was shown. Switch back to save it again.'|xla }}" aria-label="{{ 'Not saved: a save was stopped while another patient was shown. Switch back to save it again.'|xla }}"></span>
+            <!-- /ko -->
+            <!-- ko if: unsaved -->
+            <span class="fa fa-fw fa-xs fa-pen" title="{{ 'Unsaved changes'|xla }}" aria-label="{{ 'Unsaved changes'|xla }}"></span>
+            <!-- /ko -->
+            <button type="button" class="patient-tab-close fa fa-fw fa-xs fa-times" title="{{ 'Close this patient'|xla }}" aria-label="{{ 'Close this patient'|xla }}" data-bind="click: closePatientTab, clickBubble: false, event: {keydown: function () { return true; }}, keydownBubble: false"></button>
+        </div>
+        <!-- /ko -->
+    </div>
+    <!-- /ko -->
     <div class="tabControls" data-bind="with: tabs">
         <div class="tabsNoHover w-1">
             <i class="fa fa-caret-up menu_arrow" id="patient_caret" title="{{ 'Toggle the Patient Panel'|xla }}" aria-hidden="true"></i>
         </div>
-        <!-- ko  foreach: tabsList -->
-        <div class="tabSpan bgcolor2" data-bind="click: tabClicked, css: {tabsNoHover: !visible()}">
-            <span class="tabTitle pr-2" data-bind="text: title, click: tabClicked, css: {tabHidden: !visible()}"></span>
-            <span class="fa fa-fw fa-xs mr-1 fa-sync" data-bind="click: tabRefresh, class: spinner"></span>
-            <!--ko if:!locked() -->
-            <span class="fa fa-fw fa-xs mr-1 fa-unlock" data-bind="click: tabLockToggle"></span>
-            <!-- /ko -->
-            <!--ko if:locked() -->
-            <span class="fa fa-fw fa-xs mr-1 fa-lock" data-bind="click: tabLockToggle"></span>
-            <!-- /ko -->
-            <!-- ko if:closable-->
-            <span class="fa fa-fw fa-xs fa-times" data-bind="click: tabClose"></span>
-            <!-- /ko -->
-        </div>
+        {# The shown patient's chart tabs come first; shared tabs follow. #}
+        <!-- ko template: {name: 'tab-control', foreach: chartTabs} --><!-- /ko -->
+        <!-- ko if: chartTabs().length > 0 && sharedTabs().length > 0 -->
+        <div class="patient-tabs-divider" aria-hidden="true"></div>
         <!-- /ko -->
+        <!-- ko template: {name: 'tab-control', foreach: sharedTabs} --><!-- /ko -->
         <div class="tabsNoHover w-100"></div>
+    </div>
+</script>
+<script type="text/html" id="tab-control">
+    <div class="tabSpan bgcolor2" data-bind="click: tabClicked, css: {tabsNoHover: !visible()}">
+        <span class="tabTitle pr-2" data-bind="text: title, click: tabClicked, css: {tabHidden: !visible()}"></span>
+        <span class="fa fa-fw fa-xs mr-1 fa-sync" data-bind="click: tabRefresh, class: spinner"></span>
+        <!--ko if:!locked() -->
+        <span class="fa fa-fw fa-xs mr-1 fa-unlock" data-bind="click: tabLockToggle"></span>
+        <!-- /ko -->
+        <!--ko if:locked() -->
+        <span class="fa fa-fw fa-xs mr-1 fa-lock" data-bind="click: tabLockToggle"></span>
+        <!-- /ko -->
+        <!-- ko if:closable-->
+        <span class="fa fa-fw fa-xs fa-times" data-bind="click: tabClose"></span>
+        <!-- /ko -->
     </div>
 </script>
 <script type="text/html" id="tabs-frames">

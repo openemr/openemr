@@ -1,10 +1,13 @@
-/*
-*
-*   Solar Theme for OpenEMR
-*   @author Tyler Wrenn
-*   Powered and Colored by Bootswatch
-*
-*/
+/**
+ * Solar Theme for OpenEMR
+ *
+ * Powered and Colored by Bootswatch
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Tyler Wrenn
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 /* Bootstrap Code */
 $gray-100: #002b36;
@@ -36,6 +39,9 @@ $modal-content-bg: $body-bg;
 
 /* All variables are imported by bootswatch */
 @import "../../../public/assets/bootswatch/dist/solar/variables";
+// The patient tabs use their lighter palette (core/patient_tabs.scss).
+$patient-tab-dark-theme: true;
+
 @import "../default-variables";
 
 // Login form bg change

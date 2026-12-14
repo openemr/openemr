@@ -360,10 +360,10 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             // Restore the session (getSessionValue calls restoreSession()) and load the encounter
             let curpid = parseInt(await top.getSessionValue('pid'));
             try {
-                if (curpid !== pid) { // set patient
-                    if (curpid != 0) {
-                        top.clearPatient(false);
-                    }
+                if (curpid !== pid) { // in the patient's own tab; the patient shown before stays open
+                    await top.openPatientTab(pid);
+                    if (top.activePatientTab()?.pid() !== pid) { return; } // not opened: at the max, the user is asked to close one first
+                    // The insurance page replaces the dashboard before it sets the patient: set it here.
                     await parent.left_nav.setPatient(pname, pid, pubpid, '', dobstr);
                     await parent.asyncLoadFrame('dem1', 'pat', patUrl);
                     await parent.left_nav.setPatientEncounter(enc_pid_array, enc_date_array, cal_cat_array);

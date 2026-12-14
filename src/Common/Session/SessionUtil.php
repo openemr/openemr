@@ -6,12 +6,9 @@
  * OpenEMR session/cookie strategy:
  *  1. The vital difference between the OpenEMR and OpenEMR patient-portal/oauth2 session/cookie is the
  *     cookie_httponly setting.
- *     a. For core OpenEMR, need to set cookie_httponly to false, since javascript needs to be able to
- *        access/modify the cookie to support separate logins in OpenEMR. This is important
- *        to support in OpenEMR since the application needs to robustly support access of
- *        separate patients via separate logins by same users. This is done via custom
- *        restore_session() javascript function; session IDs are effectively saved in the
- *        top level browser window.
+ *     a. For core OpenEMR, cookie_httponly is true. Several patients are kept open as patient
+ *        tabs within one window and one session (see docs/multi-patient-tabs.md), so javascript
+ *        no longer swaps per-window session IDs into the cookie (restoreSession() is a no-op).
  *     b. For (patient) portal OpenEMR and oauth2, setting cookie_httponly to true. Since only one patient will
  *        be logging into the patient portal, can set this to true, which will help to prevent XSS
  *        vulnerabilities.
@@ -156,6 +153,30 @@ class SessionUtil
 
         ServiceContainer::getLogger()->debug("SessionUtil: set numerous session values", $setArray);
         ServiceContainer::getLogger()->debug("SessionUtil: unset numerous session values", $unsetArray);
+    }
+
+    /**
+     * Read session values and change them under the session lock.
+     *
+     * When the session was opened read-only, it is reopened first, which
+     * reloads it. Values $read reads therefore include what other requests
+     * have saved since this one started, and no request in between can save
+     * over the change. $read only reads; it returns the values to set and the
+     * keys to remove.
+     *
+     * @param callable(SessionInterface): array{array<string, mixed>, list<string>} $read
+     */
+    public static function updateSession(callable $read): void
+    {
+        self::withWritableSession(static function (SessionInterface $session) use ($read): void {
+            [$set, $unset] = $read($session);
+            foreach ($set as $key => $value) {
+                $session->set($key, $value);
+            }
+            foreach ($unset as $key) {
+                $session->remove($key);
+            }
+        });
     }
 
     /**

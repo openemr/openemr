@@ -41,6 +41,9 @@ $close-text-shadow: 0 1 0 $black;
 $secondary-color: $gray-900;
 $login-text-color: #000;
 
+// The patient tabs use their lighter palette (core/patient_tabs.scss).
+$patient-tab-dark-theme: true;
+
 @import "../default-variables";
 
 // Import Bootstrap 4 SCSS Files before doing anything

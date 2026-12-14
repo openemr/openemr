@@ -18,9 +18,16 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Session;
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Tabs\PatientTabs\PatientNotViewable;
+use OpenEMR\Tabs\PatientTabs\PatientTabLimitReached;
+use OpenEMR\Tabs\PatientTabs\PatientTabLimitResponse;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use Symfony\Component\HttpFoundation\Request;
 
 class PatientSessionUtil
@@ -98,25 +105,39 @@ class PatientSessionUtil
             error_log("Returned pid " . errorLogEscape($new_pid_int), 0);
         }
 
-        // these will be used in below SessionUtil::setUnsetSession to modify applicable session variables
-        $sessionSetArray = [];
-        $sessionUnsetArray = [];
-
         $sessionPid = $session->get('pid', null);
-        // Be careful not to clear the encounter unless the pid is really changing.
+
+        // The open patient tabs follow the main pid. The tab list, the session's pid and
+        // that patient's encounter are written together; with a session handler that locks, a
+        // tab switch can't land between them. At the max the change is refused and nothing changes.
+        // A patient the user may not view (the dashboard's patient check) gets no tab and is
+        // not set, whichever page asked.
+        try {
+            $tabs = PatientTabService::forCurrentSite()->followMainPid($new_pid_int);
+        } catch (PatientTabLimitReached $limit) {
+            $tabs = $limit->max;
+        } catch (PatientNotViewable) {
+            $tabs = false;
+        }
+        if ($tabs === false) {
+            AccessDeniedHelper::deny('setPid: the patient check refused this patient');
+        }
+        if (is_int($tabs)) {
+            PatientTabLimitResponse::create(CurrentRequest::get(), $tabs, ServiceContainer::getTwig())->send();
+            exit;
+        }
+
+        // A patient who already had a tab is back on the encounter that tab kept, so its
+        // open encounter pages still save; a newly opened patient starts with none.
         if ($sessionPid === null || $pid != $new_pid_int || $pid != $sessionPid) {
-            $encounter = 0;
-            $sessionSetArray['encounter'] = 0;
+            $active = $tabs->active();
+            $encounter = $active !== null && $active->pid === $new_pid_int ? $active->encounter : 0;
         }
 
         // unset therapy_group session when set session for patient
         if ($sessionPid !== null && ($sessionPid != 0) && $session->get('therapy_group') !== null) {
-            $sessionUnsetArray[] = 'therapy_group';
+            SessionUtil::setUnsetSession([], ['therapy_group']);
         }
-
-        // Set pid to the escaped pid and update the session variables
-        $sessionSetArray['pid'] = $new_pid_int;
-        SessionUtil::setUnsetSession($sessionSetArray, $sessionUnsetArray);
 
         $pid = $new_pid_int;
         EventAuditLogger::getInstance()->newEvent("view", $session->get("authUser"), $session->get("authProvider"), 1, '', $pid);
