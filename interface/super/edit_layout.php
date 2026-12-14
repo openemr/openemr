@@ -27,6 +27,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
+use OpenEMR\Common\Layouts\LayoutColumnManager;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -297,39 +298,6 @@ function isColumnReserved($tablename, $field_id): bool
     return false;
 }
 
-// Ensure the corresponding table column exists when adding a layout field.
-function ensureLayoutColumnExists($layout_id, $field_id): void
-{
-    $tablename = tableNameFromLayout($layout_id);
-    if (!$tablename) {
-        return;
-    }
-    // Check if the column currently exists.
-    /** @var array{db: \ADOConnection} $adodbConfig */
-    $adodbConfig = OEGlobalsBag::getInstance()->get('adodb');
-    $tmp = sqlQuery(
-        "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?",
-        [$adodbConfig['db']->database, $tablename, (string) $field_id]
-    );
-    $column_exists = !empty($tmp);
-
-    if ($column_exists) {
-        return;
-    }
-
-    $addQuery = "ALTER TABLE " . escape_table_name($tablename) . " ADD `" .
-        escape_identifier($field_id, 'a-zA-Z0-9_', true) . "` TEXT";
-    sqlStatement($addQuery);
-    $session = SessionWrapperFactory::getInstance()->getActiveSession();
-    EventAuditLogger::getInstance()->newEvent(
-        "alter_table",
-        $session->get('authUser'),
-        $session->get('authProvider'),
-        1,
-        "$tablename ADD $field_id"
-    );
-}
-
 // Call this before renaming a layout field.
 // Renames the table column (if applicable) and returns a result status:
 //  -1 = There is no table for this layout (not an error).
@@ -552,7 +520,13 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         ]
     );
     // End of AI/Claude Code changes
-    ensureLayoutColumnExists($layout_id, trim((string) $_POST['newid']));
+    $tablename = tableNameFromLayout($layout_id);
+    if ($tablename !== '') {
+        /** @var array{db: \ADOConnection} $adodbConfig */
+        $adodbConfig = OEGlobalsBag::getInstance()->get('adodb');
+        $columnManager = new LayoutColumnManager($adodbConfig['db']->database, $session, EventAuditLogger::getInstance());
+        $columnManager->ensureExists($tablename, trim((string) $_POST['newid']));
+    }
     setLayoutTimestamp($layout_id);
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "movefields") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -604,7 +578,13 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         }
         // echo "<!-- $qstr ("; foreach ($qarr as $tmp) echo "'$tmp',"; echo ") -->\n"; // debugging
         sqlStatement($qstr, $qarr);
-        ensureLayoutColumnExists($tlayout, $onefield);
+        $tablename = tableNameFromLayout($tlayout);
+        if ($tablename !== '') {
+            /** @var array{db: \ADOConnection} $adodbConfig */
+            $adodbConfig = OEGlobalsBag::getInstance()->get('adodb');
+            $columnManager = new LayoutColumnManager($adodbConfig['db']->database, $session, EventAuditLogger::getInstance());
+            $columnManager->ensureExists($tablename, $onefield);
+        }
         setLayoutTimestamp($tlayout);
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "deletefields") && $layout_id) {
