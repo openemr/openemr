@@ -16,7 +16,7 @@
  */
 
 /** The fewest characters searched, as PatientLookupTerm::MIN_LENGTH. */
-export const MIN_LENGTH = 2;
+export const MIN_LENGTH = 1;
 
 /** How long typing must pause before a search, in milliseconds. */
 export const DELAY = 250;
@@ -117,6 +117,8 @@ export async function fetchMatches({ endpoint, csrf, term, by, fetchFn }) {
  * @param {() => string} [options.by] 'ssn' to search the end of the SSN
  * @param {Element} [options.anchor] the element the list follows, such as the input group
  *        around the box; the box itself by default
+ * @param {HTMLElement} [options.noneElement] shown in place of the list when no one matches,
+ *        such as a link to add a new patient; hidden otherwise
  * @param {boolean} [options.inline] keep the list in place under the box, as the popup does,
  *        rather than over the page, and keep it open when the box loses focus
  * @param {typeof fetch} [options.fetchFn]
@@ -159,6 +161,12 @@ export function attachPatientLookup(input, options) {
     let sequence = 0;
     let chosen = false;
     let lastTerm = null;
+
+    function showNone(shown) {
+        if (options.noneElement) {
+            options.noneElement.hidden = !shown;
+        }
+    }
 
     function setExpanded(open) {
         list.hidden = !open;
@@ -230,6 +238,13 @@ export function attachPatientLookup(input, options) {
     function render(result) {
         patients = result.patients;
         list.replaceChildren(...patients.map(row));
+        const none = patients.length === 0 && options.noneElement !== undefined;
+        showNone(none);
+        if (none) {
+            status.textContent = labels.none;
+            setExpanded(false);
+            return;
+        }
         if (patients.length === 0) {
             list.append(note(labels.none, 'patient-lookup-none'));
         }
@@ -244,6 +259,7 @@ export function attachPatientLookup(input, options) {
 
     function fail() {
         patients = [];
+        showNone(false);
         list.replaceChildren(note(labels.failed, 'patient-lookup-failed text-danger'));
         status.textContent = labels.failed;
         setExpanded(true);
@@ -251,6 +267,7 @@ export function attachPatientLookup(input, options) {
 
     function clear() {
         patients = [];
+        showNone(false);
         list.replaceChildren();
         status.textContent = '';
         setExpanded(false);

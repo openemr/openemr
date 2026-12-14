@@ -25,11 +25,17 @@ use PHPUnit\Framework\TestCase;
 final class PatientLookupTermTest extends TestCase
 {
     #[Test]
-    public function aTermShorterThanTwoCharactersIsNotSearched(): void
+    public function aBlankTermIsNotSearched(): void
     {
         $this->assertNull(PatientLookupTerm::parse(''));
-        $this->assertNull(PatientLookupTerm::parse('  s '));
-        $this->assertNull(PatientLookupTerm::parse('é'));
+        $this->assertNull(PatientLookupTerm::parse('   '));
+    }
+
+    #[Test]
+    public function oneLetterIsSearched(): void
+    {
+        $this->assertSame('s', PatientLookupTerm::parse('  s ')?->text);
+        $this->assertSame('é', PatientLookupTerm::parse('é')?->text);
     }
 
     #[Test]
@@ -61,6 +67,7 @@ final class PatientLookupTermTest extends TestCase
     public static function terms(): array
     {
         return [
+            'one letter' => ['S', false, [Mode::Name, Mode::ExternalId]],
             'a last name' => ['Smi', false, [Mode::Name, Mode::ExternalId]],
             'last, first' => ['Smith, Jo', false, [Mode::Name, Mode::ExternalId]],
             'an ID with letters' => ['AB123', false, [Mode::Name, Mode::ExternalId]],
@@ -71,6 +78,7 @@ final class PatientLookupTermTest extends TestCase
             'a phone number' => ['(555) 444-3333', false, [Mode::Phone, Mode::ExternalId]],
             'four digits' => ['3333', false, [Mode::Phone, Mode::ExternalId]],
             'a short number is only an ID' => ['123', false, [Mode::ExternalId]],
+            'one digit is only an ID' => ['7', false, [Mode::ExternalId]],
             'the last digits of an SSN' => ['6789', true, [Mode::Ssn]],
             'a dashed SSN' => ['123-45-6789', true, [Mode::Ssn]],
             'too few SSN digits' => ['678', true, []],

@@ -18,8 +18,12 @@ use OpenEMR\Services\PatientFinder\PatientFinderSearchMode;
 
 final readonly class PatientLookupTerm
 {
-    /** The fewest characters searched, so one letter does not list half the practice. */
-    public const MIN_LENGTH = 2;
+    /**
+     * The fewest characters searched. One letter is enough: every search reads the whole
+     * patient table (a name can start the last, first or middle name), so a short term costs
+     * about what a long one does, and the list shows only the first matches.
+     */
+    public const MIN_LENGTH = 1;
 
     /**
      * The fewest digits matched against phone numbers, which are searched anywhere in the
@@ -38,7 +42,7 @@ final readonly class PatientLookupTerm
     }
 
     /**
-     * The term, trimmed, or null when it is too short to search.
+     * The term, trimmed, or null when nothing but spaces was typed.
      *
      * @param bool $ssn search the last digits of the SSN, as the Patient Finder popup can,
      *                  rather than the name, DOB, phone and ID

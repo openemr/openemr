@@ -3,7 +3,8 @@
  * a live patient search whose choice is handed to setpatient() in
  * interface/main/calendar/add_edit_event.js, as the Patient Finder popup's is. Changing the
  * name after a patient was chosen clears the chosen patient, so a save cannot keep a patient
- * the box no longer names.
+ * the box no longer names. When no one matches, the "Add a new patient" link posts the dialog
+ * with resname=noresult, which add_edit_event.php answers by opening the new patient page.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,8 +18,8 @@ import { attachPatientLookup, lookupSettings } from './patient-lookup.js';
 /**
  * Wire one Patient box.
  *
- * @param {HTMLElement} group the input group marked data-patient-lookup="appointment"
- * @param {Window} win the dialog's window, which has setpatient() and sel_patient()
+ * @param {HTMLElement} group the element marked data-patient-lookup="appointment"
+ * @param {Window} win the dialog's window, which has setpatient()
  * @param {object} [overrides] options for attachPatientLookup(), for tests
  * @returns {ReturnType<typeof attachPatientLookup>|null}
  */
@@ -29,9 +30,11 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
     if (!input || !form || !pid) {
         return null;
     }
+    const addPatient = group.querySelector('.patient-lookup-add');
     const lookup = attachPatientLookup(input, {
         ...lookupSettings(group),
-        anchor: group,
+        anchor: input,
+        noneElement: addPatient ?? undefined,
         onChoose(patient) {
             win.setpatient(String(patient.pid), patient.lname, patient.fname, patient.dob);
             input.value = patient.name;
@@ -44,7 +47,15 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
     lookup.setChosen(pid.value !== '');
     // A patient chosen in the Patient Finder popup reaches setpatient() too.
     form.addEventListener('openemr:appointment:patient:set', () => lookup.setChosen(true));
-    group.querySelector('#form_patient_finder')?.addEventListener('click', () => win.sel_patient());
+    group.querySelector('.patient-lookup-add-link')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        const resname = form.elements.namedItem('resname');
+        if (resname) {
+            resname.value = 'noresult';
+        }
+        win.top?.restoreSession?.();
+        form.submit();
+    });
     return lookup;
 }
 

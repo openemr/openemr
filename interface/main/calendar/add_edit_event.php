@@ -1116,7 +1116,6 @@ $addEditEventConfig = [
     'visitListBlock' => $visitListForm->blockWarning,
     'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
-        'patientSearch' => xl('Patient Search'),
         'choosePatient' => xl('Choose the patient from the list, or clear the Patient box.'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
@@ -1291,6 +1290,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
             <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
                 'patientName' => $patientname ?? '',
                 'patientId' => $patientid ?? '',
+                'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
                 'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
                 'csrfToken' => CsrfUtils::collectCsrfToken($session),
                 'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),

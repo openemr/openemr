@@ -19,7 +19,7 @@
 const IN_OFFICE_CAT_ID = '2';
 const OUT_OF_OFFICE_CAT_ID = '3';
 
-// This is for callback by the find-patient popup.
+// This is for callback by the Patient box (public/js/patient-lookup/appointment-patient.js).
 function setpatient(pid, lname, fname, dob) {
     var f = document.forms[0];
     f.form_patient.value = lname + ', ' + fname;
@@ -41,12 +41,6 @@ function patientNotChosen() {
         return false;
     }
     return f.form_patient.value.trim() !== '' && f.form_pid.value === '';
-}
-
-// This invokes the find-patient popup.
-function sel_patient() {
-    var title = addEditEventConfig.translations.patientSearch;
-    dlgopen('find_patient_popup.php', 'findPatient', 650, 300, '', title);
 }
 
 // This is for callback by the find-group popup.

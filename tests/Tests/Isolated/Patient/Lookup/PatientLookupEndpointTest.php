@@ -69,9 +69,9 @@ final class PatientLookupEndpointTest extends TestCase
     }
 
     #[Test]
-    public function aTermTooShortFindsNoOne(): void
+    public function aBlankTermFindsNoOne(): void
     {
-        $response = $this->endpoint([])->respond(self::post(['term' => 's']));
+        $response = $this->endpoint([])->respond(self::post(['term' => '  ']));
 
         $this->assertSame(['patients' => [], 'more' => false], self::body($response));
         $this->assertSame([], $this->queries);

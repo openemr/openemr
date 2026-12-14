@@ -214,7 +214,18 @@ describe('attachPatientLookup', () => {
         }
     });
 
-    test('one character is not searched and closes the list', async () => {
+    test('one letter is searched', async () => {
+        const input = box();
+        const fetchFn = fakeFetch({ patients: [patient()], more: false });
+        const lookup = attachPatientLookup(input, options({ fetchFn }));
+        input.value = 's';
+        await lookup.search();
+
+        expect(Object.fromEntries(fetchFn.mock.calls[0][1].body).term).toBe('s');
+        expect(rows()).toHaveLength(1);
+    });
+
+    test('emptying the box is not searched and closes the list', async () => {
         const input = box();
         const fetchFn = fakeFetch({ patients: [patient()], more: false });
         const onResults = jest.fn();
@@ -222,7 +233,7 @@ describe('attachPatientLookup', () => {
         input.value = 'smi';
         await lookup.search();
 
-        input.value = 's';
+        input.value = '  ';
         await lookup.search();
 
         expect(fetchFn).toHaveBeenCalledTimes(1);
@@ -370,24 +381,29 @@ describe('attachPatientLookup', () => {
 });
 
 describe('the appointment dialog', () => {
-    function dialog(pid = '') {
+    function dialog(pid = '', { canAdd = true } = {}) {
+        const add = canAdd
+            ? '<p class="patient-lookup-add" hidden>None. <a href="#" class="patient-lookup-add-link">Add</a></p>'
+            : '';
         document.body.innerHTML = `
             <form>
-                <div class="input-group" data-patient-lookup="appointment" data-lookup-endpoint="/e" data-lookup-csrf="t"
+                <input type="hidden" name="resname" value="empty" />
+                <div class="patient-lookup" data-patient-lookup="appointment" data-lookup-endpoint="/e" data-lookup-csrf="t"
                     data-lookup-labels='${JSON.stringify(labels)}'>
                     <input name="form_patient" id="form_patient" value="${pid ? 'Smith, Jo' : ''}" />
-                    <button type="button" id="form_patient_finder"></button>
+                    ${add}
                 </div>
                 <input type="hidden" name="form_pid" value="${pid}" />
             </form>`;
         const form = document.forms[0];
+        form.submit = jest.fn();
         const win = {
             setpatient: jest.fn((id) => {
                 form.elements.form_pid.value = id;
                 form.elements.form_patient.value = 'set by setpatient';
                 form.dispatchEvent(new CustomEvent('openemr:appointment:patient:set', { bubbles: true }));
             }),
-            sel_patient: jest.fn(),
+            top: { restoreSession: jest.fn() },
         };
         return { form, win, group: document.querySelector('[data-patient-lookup]') };
     }
@@ -406,7 +422,8 @@ describe('the appointment dialog', () => {
         expect(win.setpatient).toHaveBeenCalledWith('7', 'Smith', 'Jo', '1980-03-14');
         expect(form.elements.form_pid.value).toBe('7');
         expect(form.elements.form_patient.value).toBe('Smith, Jo Ann');
-        expect(group.nextElementSibling.getAttribute('role')).toBe('listbox');
+        expect(form.elements.form_patient.nextElementSibling.getAttribute('role')).toBe('listbox');
+        expect(group.querySelector('.patient-lookup-add').hidden).toBe(true);
     });
 
     test('editing the name of a saved patient clears the patient', () => {
@@ -418,7 +435,7 @@ describe('the appointment dialog', () => {
         expect(form.elements.form_pid.value).toBe('');
     });
 
-    test('a patient chosen in the popup is cleared by editing too', () => {
+    test('a patient set through setpatient() is cleared by editing too', () => {
         const { form, win, group } = dialog();
         setUpAppointmentPatient(group, win, { delay: 0, fetchFn: fakeFetch() });
 
@@ -428,13 +445,48 @@ describe('the appointment dialog', () => {
         expect(form.elements.form_pid.value).toBe('');
     });
 
-    test('the search button opens the Patient Finder', () => {
-        const { win, group } = dialog();
+    test('when no one matches, the list stays closed and adding a patient is offered', async () => {
+        const { form, win, group } = dialog();
+        const lookup = setUpAppointmentPatient(group, win, {
+            delay: 0,
+            fetchFn: fakeFetch({ patients: [], more: false }, { patients: [patient()], more: false }),
+        });
+        form.elements.form_patient.value = 'zz';
+        await lookup.search();
+
+        const add = group.querySelector('.patient-lookup-add');
+        expect(add.hidden).toBe(false);
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(true);
+        expect(document.querySelector('[role="status"]').textContent).toBe(labels.none);
+
+        form.elements.form_patient.value = 'smi';
+        await lookup.search();
+        expect(add.hidden).toBe(true);
+        expect(rows()).toHaveLength(1);
+    });
+
+    test('the add link asks the dialog to open the new patient page', () => {
+        const { form, win, group } = dialog();
         setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
 
-        document.getElementById('form_patient_finder').click();
+        group.querySelector('.patient-lookup-add-link').click();
 
-        expect(win.sel_patient).toHaveBeenCalled();
+        expect(form.elements.resname.value).toBe('noresult');
+        expect(win.top.restoreSession).toHaveBeenCalled();
+        expect(form.submit).toHaveBeenCalled();
+    });
+
+    test('someone who may not add patients sees "no patients found" in the list', async () => {
+        const { form, win, group } = dialog('', { canAdd: false });
+        const lookup = setUpAppointmentPatient(group, win, {
+            delay: 0,
+            fetchFn: fakeFetch({ patients: [], more: false }),
+        });
+        form.elements.form_patient.value = 'zz';
+        await lookup.search();
+
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(false);
+        expect(document.querySelector('.patient-lookup-none').textContent).toBe(labels.none);
     });
 
     test('a page without the box is left alone', () => {
