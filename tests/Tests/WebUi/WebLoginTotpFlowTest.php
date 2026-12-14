@@ -314,6 +314,45 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     /**
+     * A held session whose user has registered a factor elsewhere can sign in
+     * again in the same browser: the new sign-in ends the old hold, so passing
+     * the TOTP challenge opens the app.
+     */
+    #[Test]
+    public function testForceMfaHeldSessionSignsInAgainWithItsNewFactor(): void
+    {
+        $settings = $this->buildHttp();
+        $this->signInWithoutMfa($settings);
+        $this->changeGlobals($settings, [self::FORCE_MFA => true]);
+
+        $held = $this->buildHttp(allowRedirects: false);
+        $this->signInWithoutMfa($held);
+
+        [$secret, $reg2Body] = $this->openTotpRegistration($settings);
+        $this->adminHttp = $settings;
+        $this->postRegistration($settings, $reg2Body, $this->currentCode($secret));
+
+        $challenge = $this->postFirstFactor($held);
+        $resp = $held->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => '',
+                'clearPass' => '',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+                'totp' => $this->currentCode($secret),
+                'form_response' => 'true',
+                'mfa_challenge_id' => $this->challengeId($challenge),
+            ],
+        ]);
+        $this->assertSame(302, $resp->getStatusCode(), 'A valid TOTP answer should complete the new sign-in');
+        $this->assertStringContainsString(
+            '/interface/main/tabs/main.php',
+            $resp->getHeaderLine('Location'),
+            'A held session that signs in again with its new factor should reach the tab shell'
+        );
+    }
+
+    /**
      * Only a verified Google sign-in skips the password step at enrollment. A
      * password-held session that posts Google sign-in fields to main_screen.php
      * without signing in must still be asked for its password.

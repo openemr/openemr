@@ -35,10 +35,15 @@ final class MfaEnrollmentGate
     /**
      * Record the first factor a login verified. Only the login itself may
      * call this: the hold trusts it, not anything a later request posts.
+     *
+     * A new sign-in also ends any hold left from an earlier one in the same
+     * session: main_screen.php challenges a user who has a factor and holds
+     * one who still has none.
      */
     public static function recordSignIn(SessionInterface $session, FirstFactor $firstFactor): void
     {
         $session->set(self::SIGNED_IN_WITH_KEY, $firstFactor->value);
+        self::release($session);
     }
 
     /**

@@ -69,6 +69,15 @@ class MfaEnrollmentGateTest extends TestCase
         $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
     }
 
+    public function testANewSignInEndsAnEarlierHold(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
+        MfaEnrollmentGate::hold($session);
+        MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
+        $this->assertFalse(MfaEnrollmentGate::isHeld($session, true));
+    }
+
     public function testAnUnknownMarkIsNotAHold(): void
     {
         $session = new Session(new MockArraySessionStorage());
