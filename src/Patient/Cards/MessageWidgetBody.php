@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Patient\Cards;
 
+use Composer\Pcre\Preg;
+
 final class MessageWidgetBody
 {
     public static function withoutHeaders(?string $body, ?string $sender): string
@@ -28,6 +30,6 @@ final class MessageWidgetBody
             $header .= '|\A' . $timestamp . ' \(' . preg_quote($sender, '/') . '\) ';
         }
 
-        return preg_replace('/' . $header . '/m', '', $body) ?? $body;
+        return Preg::replace('/' . $header . '/m', '', $body);
     }
 }

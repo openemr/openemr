@@ -18,6 +18,7 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -82,7 +83,7 @@ if (isset($_GET['docUpdateId'])) {
                 $sender = is_string($iter['user']) ? $iter['user'] : null;
                 $body = is_string($iter['body']) ? $iter['body'] : null;
                 $body = MessageWidgetBody::withoutHeaders($body, $sender);
-                $body = preg_replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', $body);
+                $body = Preg::replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', $body);
                 echo " <tr class='text' id='" . attr($iter['id']) . "'>\n";
 
                 // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
