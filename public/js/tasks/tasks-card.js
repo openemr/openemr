@@ -31,7 +31,29 @@ export function openTasksTab(path, webroot, win) {
 }
 
 /**
- * Wires up the card's links.
+ * Shows or hides a task's details, as the Patient Flags card's arrows do: the button says whether
+ * they're showing, and its arrow points the way they'll go. Not data-toggle="collapse": the
+ * dashboard saves every collapse toggle as a card setting.
+ *
+ * @param {HTMLElement} card the card's list
+ * @param {HTMLElement} button the arrow clicked
+ */
+export function toggleDetails(card, button) {
+    const target = card.querySelector(button.getAttribute('data-task-toggle'));
+    if (!target) {
+        return;
+    }
+    const shown = !target.classList.toggle('d-none');
+    button.setAttribute('aria-expanded', shown ? 'true' : 'false');
+    const icon = button.querySelector('.fa');
+    if (icon) {
+        icon.classList.toggle('fa-chevron-down', !shown);
+        icon.classList.toggle('fa-chevron-up', shown);
+    }
+}
+
+/**
+ * Wires up the card's links and arrows, in its header and its list.
  *
  * @param {Document} doc the dashboard
  * @param {Window} win its window
@@ -45,6 +67,12 @@ export function initTasksCard(doc, win) {
                 event.preventDefault();
                 openTasksTab(link.dataset.taskOpen, webroot, win);
             });
+        });
+        card.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-task-toggle]');
+            if (button && card.contains(button)) {
+                toggleDetails(card, button);
+            }
         });
     });
 }
