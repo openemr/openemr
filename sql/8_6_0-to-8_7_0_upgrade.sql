@@ -389,17 +389,7 @@ CREATE TABLE `task_source` (
   `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
   PRIMARY KEY (`source`)
 ) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
-#EndIf
-
-#IfMissingColumn task_source prev_id
-ALTER TABLE `task_source` ADD COLUMN `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read';
-#EndIf
-
-#IfNotRow task_source source result
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
-#EndIf
-
-#IfNotRow task_source source patient-request
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
 #EndIf
 
@@ -431,7 +421,7 @@ CREATE TABLE `task_coverage` (
 CREATE TABLE `task_template` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `title` varchar(63) NOT NULL COMMENT 'the name staff choose it by',
-  `description` text NOT NULL COMMENT 'what a task made from it asks for',
+  `description` text COMMENT 'what a task made from it asks for',
   `priority` varchar(31) NOT NULL DEFAULT 'routine' COMMENT 'FHIR Task.priority code',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait',
   `due_days` int(11) DEFAULT NULL COMMENT 'a task made from it is due this many days later; NULL: no due date',

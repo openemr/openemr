@@ -15022,7 +15022,7 @@ DROP TABLE IF EXISTS `task_template`;
 CREATE TABLE `task_template` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `title` varchar(63) NOT NULL COMMENT 'the name staff choose it by',
-  `description` text NOT NULL COMMENT 'what a task made from it asks for',
+  `description` text COMMENT 'what a task made from it asks for',
   `priority` varchar(31) NOT NULL DEFAULT 'routine' COMMENT 'FHIR Task.priority code',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait',
   `due_days` int(11) DEFAULT NULL COMMENT 'a task made from it is due this many days later; NULL: no due date',
