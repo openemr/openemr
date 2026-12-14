@@ -43,6 +43,10 @@ final class TaskManagerTest extends TestCase
     private const TASK = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
     private const ME = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
     private const NURSE = '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5c';
+    /** A referral's ServiceRequest (a transactions row). */
+    private const REFERRAL = '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d';
+    /** A lab order's ServiceRequest (a procedure_order row). */
+    private const LAB_ORDER = '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5e';
 
     private TaskStore&MockObject $tasks;
 
@@ -89,6 +93,20 @@ final class TaskManagerTest extends TestCase
         return new TaskSummary(
             self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, null, $patientId, 'Lovelace, Ada', 'T001',
             $ownerType, $ownerUserId, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+        );
+    }
+
+    /**
+     * An accepted fulfill task owned by a practitioner, whose focus is the given ServiceRequest.
+     *
+     * @param bool $isReferral whether that ServiceRequest is a referral rather than a lab order
+     */
+    private function fulfilling(string $focus, bool $isReferral): TaskSummary
+    {
+        return new TaskSummary(
+            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, null, null, 'ServiceRequest', $focus, 'Admin', null, null, 3,
+            focusIsReferral: $isReferral,
         );
     }
 
@@ -262,11 +280,12 @@ final class TaskManagerTest extends TestCase
     #[Test]
     public function aReferralsTaskIsNotReassignedFromTheList(): void
     {
-        $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
-        ));
-        $this->list->method('isReferral')->with('96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d')->willReturnOnConsecutiveCalls(true, false);
+        $referral = $this->fulfilling(self::REFERRAL, true);
+        $labOrder = $this->fulfilling(self::LAB_ORDER, false);
+        self::assertFalse($referral->mayReassign());
+        self::assertTrue($labOrder->mayReassign());
+        $this->list->method('task')->willReturnOnConsecutiveCalls($referral, $labOrder);
+        $this->list->method('isReferral')->willReturnCallback(static fn(string $uuid): bool => $uuid === self::REFERRAL);
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
 
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null), 'a referral');
@@ -312,16 +331,15 @@ final class TaskManagerTest extends TestCase
     #[Test]
     public function aReferralsTaskIsNotCompletedFromTheList(): void
     {
-        $task = new TaskSummary(
-            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
-            focusIsReferral: true,
-        );
-        self::assertTrue($task->followsReferral());
-        self::assertSame([], $task->actions(), 'the list offers no status change');
-        self::assertFalse($task->mayReassign());
-        $this->list->method('task')->willReturn($task);
-        $this->list->method('isReferral')->with('96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d')->willReturnOnConsecutiveCalls(true, false);
+        $referral = $this->fulfilling(self::REFERRAL, true);
+        self::assertTrue($referral->followsReferral());
+        self::assertSame([], $referral->actions(), 'the list offers no status change');
+        self::assertFalse($referral->mayReassign());
+        $labOrder = $this->fulfilling(self::LAB_ORDER, false);
+        self::assertFalse($labOrder->followsReferral());
+        self::assertContains(TaskAction::Complete, $labOrder->actions(), 'the list offers Complete for a lab order');
+        $this->list->method('task')->willReturnOnConsecutiveCalls($referral, $labOrder);
+        $this->list->method('isReferral')->willReturnCallback(static fn(string $uuid): bool => $uuid === self::REFERRAL);
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
 
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null), 'a referral');
