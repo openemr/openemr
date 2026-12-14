@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #
-# Check that a release Docker image ships what the release tarball ships:
+# Check that a shipped Docker image ships what the release tarball ships:
 # every file `git archive` exports, and none of the files or directories
 # .gitattributes marks export-ignore.
 #
-# Nothing is hard-coded. The image records the commit its source came from
-# in /root/openemr-source-commit (docker/release/Dockerfile). The script
-# fetches that exact commit and computes, with git itself:
+# Nothing is hard-coded. The release image records the commit its source
+# came from in /root/openemr-source-commit (docker/release/Dockerfile); the
+# binary image runs a PHAR built from a release tag, named by SOURCE_REF.
+# The script fetches that exact commit and computes, with git itself:
 #   archived   every file `git archive HEAD` exports; each must be in the image
 #   stripped   every tracked file it leaves out; none may be in the image
 #   stripped directories, the top-most tracked directories with no archived
@@ -17,14 +18,15 @@
 #
 # Called from:
 #   .github/workflows/docker-test-core.yml     (BUILD_CONTEXT set: builds the
-#                                                final stage, then checks it)
+#                                                final stage, then checks it;
+#                                                release and binary)
 #   .github/workflows/docker-build-release.yml (checks each pushed per-arch
 #                                                image before any user-facing
 #                                                tag points at it)
 #
-# Releases before FIRST_VERSION_WITH_TEST_STAGE were cut before the release
+# Releases before FIRST_VERSION_WITH_TEST_STAGE were cut before the
 # Dockerfile gained its `test` stage; their images still ship their tests,
-# and they publish from their own Dockerfile. The version comes from the
+# and they build from their own Dockerfile. The version comes from the
 # checked-out version.php, not the branch name, so a sync branch, a fork or
 # a push event can't misidentify the code. Only an older version may skip,
 # and only while its Dockerfile has no `test` stage. Master and every later
@@ -40,13 +42,21 @@
 #                   decides whether a missing test stage may skip.
 #   BUILD_CONTEXT   optional. When set, `docker build --target final` from
 #                   this context and tag it IMAGE before checking.
+#   SOURCE_REF      optional. The ref the image's code came from (a tag, for
+#                   the binary image). When set, the image need not record a
+#                   commit; when unset, it must.
+#   CHECK_ARCHIVED  default true. false skips "every archived file is in the
+#                   image", for the binary image, whose PHAR trims docs and
+#                   other files the tarball carries. version.php and the
+#                   build outputs are still required, and the export-ignored
+#                   paths are still forbidden.
 #
 # Exit codes
 #   0   the image passed, or a release before the test stage skipped
 #   1   the image ships an export-ignored path or misses a shipped one, it
-#       records no source commit, a release that should have a test stage
-#       has none, an input is missing, version.php can't be read, or a
-#       sanity guard tripped
+#       records no source commit and SOURCE_REF is unset, a release that
+#       should have a test stage has none, an input is missing, version.php
+#       can't be read, or a sanity guard tripped
 
 set -euo pipefail
 
@@ -70,6 +80,9 @@ fail() {
 DOCKERFILE="${DOCKERFILE:-docker/release/Dockerfile}"
 VERSION_FILE="${VERSION_FILE:-version.php}"
 SOURCE_REPO="${SOURCE_REPO:-https://github.com/openemr/openemr.git}"
+CHECK_ARCHIVED="${CHECK_ARCHIVED:-true}"
+[[ "${CHECK_ARCHIVED}" == "true" || "${CHECK_ARCHIVED}" == "false" ]] \
+    || fail "CHECK_ARCHIVED must be true or false, not '${CHECK_ARCHIVED}'"
 [[ -f "${DOCKERFILE}" ]] || fail "Dockerfile not found: ${DOCKERFILE}"
 
 [[ -f "${VERSION_FILE}" ]] || fail "version file not found: ${VERSION_FILE}"
@@ -89,12 +102,12 @@ if [[ "${version}" != "${FIRST_VERSION_WITH_TEST_STAGE}" && "${oldest}" == "${ve
     is_legacy=true
 fi
 
-if ! grep -Eqi '^[[:space:]]*FROM[[:space:]]+production[[:space:]]+AS[[:space:]]+test[[:space:]]*$' "${DOCKERFILE}"; then
+if ! grep -Eqi '^[[:space:]]*FROM[[:space:]]+[^[:space:]]+[[:space:]]+AS[[:space:]]+test[[:space:]]*$' "${DOCKERFILE}"; then
     if [[ "${is_legacy}" == "true" ]]; then
-        echo "::notice::OpenEMR ${version} predates the release Dockerfile's test stage, so its image still ships the test files; skipping the check"
+        echo "::notice::OpenEMR ${version} predates ${DOCKERFILE}'s test stage, so its image still ships the test files; skipping the check"
         exit 0
     fi
-    fail "${DOCKERFILE} for OpenEMR ${version} has no 'FROM production AS test' stage. Only releases before ${FIRST_VERSION_WITH_TEST_STAGE} may ship test files; restore the stage or this check."
+    fail "${DOCKERFILE} for OpenEMR ${version} has no 'FROM <stage> AS test' stage. Only releases before ${FIRST_VERSION_WITH_TEST_STAGE} may ship test files; restore the stage or this check."
 fi
 
 if [[ -n "${BUILD_CONTEXT:-}" ]]; then
@@ -104,17 +117,24 @@ if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
     docker pull "${IMAGE}" >/dev/null
 fi
 
-commit=$(docker run --rm --entrypoint cat "${IMAGE}" "${COMMIT_FILE}") \
-    || fail "${IMAGE} has no ${COMMIT_FILE}; the release Dockerfile must record the commit its source came from"
-[[ "${commit}" =~ ^[0-9a-f]{40}$ ]] \
-    || fail "${IMAGE}'s ${COMMIT_FILE} holds '${commit}', not a commit SHA"
+if [[ -n "${SOURCE_REF:-}" ]]; then
+    fetch_ref="${SOURCE_REF}"
+else
+    commit=$(docker run --rm --entrypoint cat "${IMAGE}" "${COMMIT_FILE}") \
+        || fail "${IMAGE} has no ${COMMIT_FILE}; the release Dockerfile must record the commit its source came from"
+    [[ "${commit}" =~ ^[0-9a-f]{40}$ ]] \
+        || fail "${IMAGE}'s ${COMMIT_FILE} holds '${commit}', not a commit SHA"
+    fetch_ref="${commit}"
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "${work}"' EXIT
 
 git init --quiet "${work}/src"
-git -C "${work}/src" fetch --quiet --depth 1 "${SOURCE_REPO}" "${commit}"
+git -C "${work}/src" fetch --quiet --depth 1 "${SOURCE_REPO}" "${fetch_ref}" \
+    || fail "cannot fetch ${fetch_ref} from ${SOURCE_REPO}"
 git -C "${work}/src" checkout --quiet FETCH_HEAD
+commit=$(git -C "${work}/src" rev-parse HEAD)
 
 # Both lists name paths unquoted (core.quotePath=false, and find prints raw
 # names), so a non-ASCII file name compares equal on both sides.
@@ -182,7 +202,11 @@ report() {
 
 status=0
 
-{ cat "${work}/archived"; printf '%s\n' "${REQUIRED_BUILD_PATHS[@]}"; } | probe missing > "${work}/missing"
+if [[ "${CHECK_ARCHIVED}" == "true" ]]; then
+    { cat "${work}/archived"; printf '%s\n' "${REQUIRED_BUILD_PATHS[@]}"; } | probe missing > "${work}/missing"
+else
+    printf '%s\n' version.php "${REQUIRED_BUILD_PATHS[@]}" | probe missing > "${work}/missing"
+fi
 if [[ -s "${work}/missing" ]]; then
     report "${work}/missing" "${IMAGE} is missing {count} path(s) that the release tarball of ${commit} carries"
     status=1
@@ -198,6 +222,11 @@ if (( status == 0 )); then
     archived_count=$(wc -l < "${work}/archived" | tr -d ' ')
     stripped_count=$(wc -l < "${work}/stripped" | tr -d ' ')
     stripped_dir_count=$(wc -l < "${work}/stripped-dirs" | tr -d ' ')
-    echo "✓ ${IMAGE} carries all ${archived_count} archived files of ${commit} and none of its ${stripped_count} export-ignored files or ${stripped_dir_count} export-ignored directories"
+    if [[ "${CHECK_ARCHIVED}" == "true" ]]; then
+        carries="all ${archived_count} archived files"
+    else
+        carries="version.php and the build outputs (archived-file check off)"
+    fi
+    echo "✓ ${IMAGE} carries ${carries} of ${commit} and none of its ${stripped_count} export-ignored files or ${stripped_dir_count} export-ignored directories"
 fi
 exit "${status}"
