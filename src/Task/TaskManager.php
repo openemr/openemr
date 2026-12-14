@@ -377,13 +377,16 @@ final readonly class TaskManager implements TaskCommands
         if ($version !== $task->version) {
             return TaskWriteOutcome::Conflict;
         }
-        // The series' day is the due date's, unless the day is unchanged: then it is the day the
-        // series is on (seriesDay()), so a copy due on a short month's last day keeps the day its
-        // series started on, and one from before the day was kept, on a month's last day, stays there.
+        // The series' day is the due date's, unless the day is unchanged on a task that already
+        // repeats by months: then it is the day the series is on (seriesDay()), so a copy due on a
+        // short month's last day keeps the day its series started on, and one from before the day
+        // was kept, on a month's last day, stays there. A task starting to repeat takes its own day.
         $day = self::dayOf($due);
         if ($due !== null && $task->due !== null && $due->format('Y-m-d') === $task->due->format('Y-m-d')) {
             $due = $task->due;
-            $day = $recurrence?->seriesDay($task->due, $task->recurrenceDay) ?? $day;
+            if ($task->recurrence?->byMonths() === true) {
+                $day = $recurrence?->seriesDay($task->due, $task->recurrenceDay) ?? $day;
+            }
         }
         return $this->update($task, [
             'priority' => $priority->value,
