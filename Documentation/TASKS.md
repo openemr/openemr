@@ -219,10 +219,13 @@ month's last day stays on the last day.
 
 - A task someone else made or changed since you last saw it is **New** to you. It shows in bold
   with a *New* badge, is counted at the top, and is listed by the *New to me* filter. Opening it, or
-  changing it yourself, marks it seen. **Mark as new** undoes that.
+  changing it yourself, marks it seen. **Mark as new** undoes that; a task you had open as you
+  marked it stays new. Each note and change counts on its own: a note you add doesn't hide a change
+  someone else made before it.
 - **Updates** are tasks you asked for that someone else completed, cancelled, refused or marked
-  failed in the last 14 days, which you haven't seen since. They are counted at the top, linked to a list of their own,
-  and added to the tab bar's count.
+  failed in the last 14 days, whose closing you haven't seen. They are counted at the top, linked to a list of their own,
+  and added to the tab bar's count. A note added after you saw the closing makes the task New but
+  doesn't make it an update again.
 
 ### Bulk changes
 
@@ -332,5 +335,3 @@ The rest don't lose data:
   due on the 29th or 30th lands on February's last day, and from then on is treated as a month-end
   series, so it falls on the 31st of long months instead of its own day. A copy stores only its due
   date, not the day the series started on ([#16260](https://github.com/openemr/openemr/issues/16260)).
-- A note added after a closure or change can move that closure or change in or out of Updates and
-  New. This happens whenever such a note is added, with no timing involved ([#16261](https://github.com/openemr/openemr/issues/16261)).
