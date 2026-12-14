@@ -13,6 +13,7 @@
 namespace OpenEMR\Billing;
 
 use Omnipay\Common\CreditCard;
+use Omnipay\Common\Http\PsrClient;
 use Omnipay\Common\Message\ResponseInterface;
 use Omnipay\Omnipay;
 use OpenEMR\BC\ServiceContainer;
@@ -139,7 +140,8 @@ class PaymentGateway
         }
         if (stripos((string) $which, "stripe") !== false) {
             $gatewayName = 'Stripe';
-            $this->gateway = Omnipay::create($gatewayName);
+            $version = StripeAppInfoClient::openemrVersion();
+            $this->gateway = Omnipay::create($gatewayName, new StripeAppInfoClient(new PsrClient(), $version));
             $this->gateway->setApiKey($this->apiKey);
         } else {
             $gatewayName = 'AuthorizeNetApi_Api';

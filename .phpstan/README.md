@@ -50,6 +50,7 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - Legacy `sql.inc.php` functions in the `src/` directory
 - `call_user_func()` and `call_user_func_array()` functions (use modern PHP syntax instead)
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
+- `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -110,6 +111,30 @@ $logger = ServiceContainer::getLogger();
 $logger->error("Something went wrong", ['error' => $error]);
 $logger->info("User logged in", ['userId' => $userId]);
 ```
+
+**Rationale for preg_* functions:** They report a failed match or a bad pattern by returning `false` or `null`, which a caller can miss and pass on as `''` or `0`. `Composer\Pcre\Preg` has the same methods, throws `Composer\Pcre\PcreException` instead, and returns only the success type. `preg_quote()` cannot fail and stays allowed.
+
+**Before (❌ Forbidden):**
+```php
+$names = preg_split('/\s+/', $given, 2);
+if ($names !== false && isset($names[1])) {
+```
+
+**After (✅ Recommended):**
+```php
+use Composer\Pcre\Preg;
+
+$names = Preg::split('/\s+/', $given, 2);
+if (isset($names[1])) {
+```
+
+`Preg::isMatch()` returns a `bool`, which reads better in a condition than `Preg::match() === 1`. `Preg::match()` always sets `PREG_UNMATCHED_AS_NULL`, so a group that did not take part in the match is `null`, not `''`.
+
+Some calls need more than a rename, because `Preg` rejects arguments that change the shape of the result. It throws `InvalidArgumentException` for these:
+
+- **`PREG_SET_ORDER`** in `matchAll()`: not supported. Restructure the loop to read the default pattern-ordered groups, for example `$matches[1][$i]` instead of `$matches[$i][1]`.
+- **`PREG_OFFSET_CAPTURE`** in a match: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`. `replaceCallback()` and `replaceCallbackArray()` accept the flag, so keep it there.
+- **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`. Each call resets `$count`, so if the caller uses it, add up the count from every iteration.
 
 ### ForbiddenClassesRule
 
