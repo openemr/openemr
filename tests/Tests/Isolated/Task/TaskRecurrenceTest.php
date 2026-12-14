@@ -65,4 +65,53 @@ final class TaskRecurrenceTest extends TestCase
 
         self::assertSame($expected, $next->format('Y-m-d H:i:s'));
     }
+
+    /**
+     * @return array<string, array{TaskRecurrence, string, int, list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function seriesOnTheirOwnDay(): array
+    {
+        return [
+            'the 30th: back to the 30th after February' => [TaskRecurrence::Monthly, '2027-01-30', 30, ['2027-02-28', '2027-03-30', '2027-04-30', '2027-05-30']],
+            'the 29th: back to the 29th after February' => [TaskRecurrence::Monthly, '2027-01-29', 29, ['2027-02-28', '2027-03-29']],
+            'the 31st: each month\'s last day' => [TaskRecurrence::Monthly, '2027-01-31', 31, ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']],
+            'the 30th, quarterly' => [TaskRecurrence::Quarterly, '2026-11-30', 30, ['2027-02-28', '2027-05-30']],
+            'a leap day, yearly' => [TaskRecurrence::Yearly, '2028-02-29', 29, ['2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']],
+            'the 28th of February, yearly: not the leap day' => [TaskRecurrence::Yearly, '2027-02-28', 28, ['2028-02-28']],
+            'moved off its day since: follows the new day' => [TaskRecurrence::Monthly, '2027-03-15', 30, ['2027-04-15', '2027-05-15']],
+            'weekly: the day of the month is not used' => [TaskRecurrence::Weekly, '2027-01-30', 30, ['2027-02-06', '2027-02-13']],
+        ];
+    }
+
+    /**
+     * A series given its own day goes back to it once a month has that day, instead of staying on the
+     * last day of the month after a short one.
+     *
+     * @param list<string> $expected each next due date in turn
+     */
+    #[Test]
+    #[DataProvider('seriesOnTheirOwnDay')]
+    public function aSeriesKeepsItsOwnDay(TaskRecurrence $recurrence, string $first, int $day, array $expected): void
+    {
+        $due = new \DateTimeImmutable($first . ' 23:59:59');
+        $dates = [];
+        foreach ($expected as $ignored) {
+            $due = $recurrence->nextDue($due, new \DateTimeImmutable(self::NOW), $day);
+            $dates[] = $due->format('Y-m-d');
+        }
+
+        self::assertSame($expected, $dates);
+    }
+
+    /** Which repeats are by calendar months, so a day of the month is kept for them. */
+    #[Test]
+    public function onlyCalendarMonthRepeatsUseADayOfTheMonth(): void
+    {
+        self::assertSame(
+            [false, false, false, true, true, true],
+            array_map(static fn(TaskRecurrence $r): bool => $r->byMonths(), TaskRecurrence::cases())
+        );
+    }
 }
