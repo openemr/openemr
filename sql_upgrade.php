@@ -31,17 +31,25 @@ if ($isCli) {
     // need this for output to be readable when running as command line
     $GLOBALS['force_simple_sql_upgrade'] = true;
 
-    // Set HTTP_HOST for CLI mode so globals.php can determine the site
-    // @phpstan-ignore openemr.forbiddenRequestGlobals (Required for write)
-    $_SERVER['HTTP_HOST'] = 'default';
-
-    // Parse --from=VERSION argument for CLI upgrades
+    // Parse --from=VERSION and --site=NAME arguments for CLI upgrades
+    $cliSite = 'default';
     foreach ($argv ?? [] as $arg) {
         if (str_starts_with($arg, '--from=')) {
-            $cliFromVersion = substr($arg, 7);
-            break;
+            $cliFromVersion ??= substr($arg, 7);
+        } elseif (str_starts_with($arg, '--site=')) {
+            $cliSite = substr($arg, 7);
         }
     }
+    // globals.php falls back to the default site for a name it can't find,
+    // so stop here rather than upgrade another site's database.
+    if ($cliSite !== basename($cliSite) || str_starts_with($cliSite, '.') || !is_file(__DIR__ . '/sites/' . $cliSite . '/sqlconf.php')) {
+        fwrite(STDERR, 'No site named ' . $cliSite . PHP_EOL);
+        exit(1);
+    }
+
+    // Set HTTP_HOST for CLI mode so globals.php can determine the site
+    // @phpstan-ignore openemr.forbiddenRequestGlobals (Required for write)
+    $_SERVER['HTTP_HOST'] = $cliSite;
 }
 
 // Checks if the server's PHP version is compatible with OpenEMR:
@@ -79,6 +87,7 @@ require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\DuplicateAclMerger;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -191,6 +200,12 @@ if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
 // the versions chosen from the database's record, so a form post can't replay
 // or skip files.
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
+$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())
+    ->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
+if ($signInResponse instanceof Response) {
+    $signInResponse->send();
+    return;
+}
 $postedForm = CurrentRequest::get()->request;
 $postedStartVersion = $postedForm->getString('form_old_version');
 $offeredPostedVersion = in_array($postedStartVersion, $webStartVersions, true) ? $postedStartVersion : null;

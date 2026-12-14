@@ -65,6 +65,8 @@ require_once('interface/globals.php');
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\DuplicateAclMerger;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
@@ -76,7 +78,8 @@ use Symfony\Component\HttpFoundation\Response;
 // sql_upgrade.php includes this file only when the access controls are behind
 // or those duplicates remain.
 $aclVersionService = new VersionService();
-$aclPendingUpgrades = PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclVersionService->fetch());
+$aclInstalledVersion = $aclVersionService->fetch();
+$aclPendingUpgrades = PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclInstalledVersion);
 $duplicateAclMerger = new DuplicateAclMerger(new GaclApi());
 if (!$aclPendingUpgrades->acl && $duplicateAclMerger->pending('Clinicians', 'write') === []) {
     (new Response(ServiceContainer::getTwig()->render(
@@ -86,6 +89,19 @@ if (!$aclPendingUpgrades->acl && $duplicateAclMerger->pending('Clinicians', 'wri
             'databaseUpgradeNeeded' => $aclPendingUpgrades->database,
         ],
     )))->send();
+    return;
+}
+
+// sql_upgrade.php includes this file only after its own sign-in.
+$aclSession = SessionWrapperFactory::getInstance()->getActiveSession();
+$aclSignInResponse = UpgradeSignInPage::forSession($aclSession, $aclVersionService->getSoftwareVersion())->respond(
+    CurrentRequest::get(),
+    $aclSession,
+    'acl_upgrade.php',
+    $aclInstalledVersion['v_major'] . '.' . $aclInstalledVersion['v_minor'] . '.' . $aclInstalledVersion['v_patch'],
+);
+if ($aclSignInResponse instanceof Response) {
+    $aclSignInResponse->send();
     return;
 }
 

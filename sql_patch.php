@@ -35,6 +35,8 @@ $ignoreAuth = true; // no login required
 require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -48,7 +50,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 OEGlobalsBag::getInstance()->set("enable_auditlog", 0);
 
 $versionService = new VersionService();
-$pendingUpgrades = PendingUpgrades::compare($versionService->getSoftwareVersion(), $versionService->fetch());
+$installedVersion = $versionService->fetch();
+$pendingUpgrades = PendingUpgrades::compare($versionService->getSoftwareVersion(), $installedVersion);
 // The patch records the release's schema version, so it must not run on a
 // database that still needs sql_upgrade.php, which applies the patch itself.
 if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
@@ -56,6 +59,17 @@ if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
         'core/upgrade-not-needed.html.twig',
         ['siteId' => $session->get('site_id'), 'databaseUpgradeNeeded' => $pendingUpgrades->database],
     )))->send();
+    return;
+}
+
+$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())->respond(
+    CurrentRequest::get(),
+    $session,
+    'sql_patch.php',
+    $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
+);
+if ($signInResponse instanceof Response) {
+    $signInResponse->send();
     return;
 }
 
