@@ -389,6 +389,77 @@ function notePatientTabRefusal(patientTabId)
 }
 
 /**
+ * Called by request-tagging.js as each page in this window's frames loads, with the patient
+ * tab its stamp names (PatientPageStamp): the tab that was shown when the server built it.
+ * A page in a patient tab's frame that was built for another tab (it loaded while that other
+ * patient was shown) shows and would save the other patient's data, so it is covered until
+ * the user reloads it. The server refuses its requests too (PatientTabGuard).
+ *
+ * The check waits for the page's other load handlers and then for the patient changes they
+ * asked for: a link to another patient builds that patient's page in this frame, and the
+ * page's own load handler (left_nav.setPatient()) switches to that patient's tab and parks
+ * this one. The returned promise is for tests.
+ */
+function checkPatientPage(win, stampTabId)
+{
+    const doc = win.document;
+    return new Promise((resolve) => setTimeout(resolve, 0)).then(() => oneAtATime(() => {
+        if (win.closed || win.document !== doc) {
+            return;
+        }
+        const patientTab = patientTabIdForWindow(win);
+        if (patientTab === null || patientTab === stampTabId) {
+            return;
+        }
+        // The pages that say a request was refused belong to no patient.
+        if (doc.body && doc.body.dataset.patientTabRefusal) {
+            return;
+        }
+        coverPatientPage(win);
+    }));
+}
+
+const PATIENT_PAGE_COVER_ID = 'oe-patient-page-cover';
+
+function coverPatientPage(win)
+{
+    const doc = win.document;
+    if (!doc.body || doc.getElementById(PATIENT_PAGE_COVER_ID)) {
+        return;
+    }
+    // Nothing under the cover can be reached, by mouse or by keyboard.
+    for (const child of doc.body.children) {
+        child.setAttribute('inert', '');
+    }
+    const cover = doc.createElement('div');
+    cover.id = PATIENT_PAGE_COVER_ID;
+    cover.setAttribute('role', 'alertdialog');
+    cover.setAttribute('aria-modal', 'true');
+    Object.assign(cover.style, {
+        position: 'fixed',
+        inset: '0',
+        zIndex: '2147483647',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'rgba(0, 0, 0, 0.5)',
+    });
+    const box = doc.createElement('div');
+    box.className = 'alert alert-warning m-3';
+    const message = doc.createElement('p');
+    message.textContent = xl('This page was opened for another patient, so it cannot be used here. Reload it to see this patient.');
+    const reload = doc.createElement('button');
+    reload.type = 'button';
+    reload.className = 'btn btn-primary';
+    reload.textContent = xl('Reload');
+    reload.addEventListener('click', () => win.location.reload());
+    box.append(message, reload);
+    cover.append(box);
+    cover.setAttribute('aria-label', message.textContent);
+    doc.body.append(cover);
+}
+
+/**
  * Show patientTab's chart in place of the one shown now. The server has
  * already made it the active patient.
  */

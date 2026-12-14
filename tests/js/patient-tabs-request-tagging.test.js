@@ -5,7 +5,8 @@
 /**
  * Request tagging (public/js/patient-tabs/request-tagging.js): a page in a
  * frame of the main window names its window and patient tab on every request,
- * and a refused request is passed on to the main window.
+ * a refused request is passed on to the main window, and a loaded page tells the
+ * main window which patient tab it was built for.
  *
  * The script is loaded into an iframe of this test page, as it is loaded into
  * the frames of the main window. This page plays the main window.
@@ -55,11 +56,12 @@ beforeEach(() => {
     window.patientTabIdForWindow = jest.fn(() => 'tab1');
     window.showPatientLimit = jest.fn();
     window.notePatientTabRefusal = jest.fn();
+    window.checkPatientPage = jest.fn();
 });
 
 afterEach(() => {
     document.body.innerHTML = '';
-    for (const name of ['oeWindowId', 'oeWindowState', 'patientTabIdForWindow', 'showPatientLimit', 'notePatientTabRefusal']) {
+    for (const name of ['oeWindowId', 'oeWindowState', 'patientTabIdForWindow', 'showPatientLimit', 'notePatientTabRefusal', 'checkPatientPage']) {
         delete window[name];
     }
 });
@@ -197,5 +199,38 @@ describe('form posts', () => {
         form.dispatchEvent(new win.Event('submit', { cancelable: true }));
         expect(field(form, 'oe_patient_tab')).toBeNull();
         expect(field(form, 'oe_window')).toBe('w1');
+    });
+});
+
+describe('a loaded page', () => {
+    test('tells the main window which patient tab it was built for', () => {
+        const win = loadFrame(undefined, 'tab2.20.abc');
+        expect(window.checkPatientPage).toHaveBeenCalledWith(win, 'tab2');
+    });
+
+    test('built with no patient shown tells it nothing', () => {
+        loadFrame();
+        expect(window.checkPatientPage).not.toHaveBeenCalled();
+    });
+
+    test('outside the main window (a popup) tells it nothing', () => {
+        delete window.oeWindowState;
+        loadFrame(undefined, 'tab2.20.abc');
+        expect(window.checkPatientPage).not.toHaveBeenCalled();
+    });
+
+    test('waits for its load event when it is still loading', () => {
+        const win = loadFrame();
+        const meta = win.document.createElement('meta');
+        meta.name = 'oe-patient-page';
+        meta.content = 'tab2.20.abc';
+        win.document.head.appendChild(meta);
+        Object.defineProperty(win.document, 'readyState', { value: 'loading', configurable: true });
+        const script = win.document.createElement('script');
+        script.textContent = SCRIPT;
+        win.document.head.appendChild(script);
+        expect(window.checkPatientPage).not.toHaveBeenCalled();
+        win.dispatchEvent(new win.Event('load'));
+        expect(window.checkPatientPage).toHaveBeenCalledWith(win, 'tab2');
     });
 });

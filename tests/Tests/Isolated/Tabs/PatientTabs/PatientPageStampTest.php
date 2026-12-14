@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * PatientPageStamp: what a page is stamped with, and which stamps the server reads back.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>

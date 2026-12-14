@@ -34,7 +34,6 @@
         }
     }
 
-    // {window, patientTab} to send, either possibly null.
     // The patient this page was built for, signed by the server (PatientPageStamp). Unlike
     // the patient tab worked out below, it stays true whichever frame or popup the page is in.
     function pageStamp()
@@ -43,6 +42,7 @@
         return meta && meta.content ? meta.content : null;
     }
 
+    // {window, patientTab, page} to send, any of them possibly null.
     function tags()
     {
         const main = mainWindow();
@@ -201,6 +201,27 @@
             }
             field.value = value;
         }
+    }
+
+    // Tell the main window which patient tab this page was built for, so it can cover a page
+    // that is in another patient's frame (checkPatientPage() in patient-tabs.js).
+    function reportPage()
+    {
+        const page = pageStamp();
+        const main = mainWindow();
+        if (page && main && main !== window && typeof main.checkPatientPage === 'function') {
+            try {
+                main.checkPatientPage(window, page.split('.')[0]);
+            } catch (e) {
+                // A page the main window cannot check stays as it is; the server still
+                // refuses its requests.
+            }
+        }
+    }
+    if (document.readyState === 'complete') {
+        reportPage();
+    } else {
+        window.addEventListener('load', reportPage);
     }
 
     // Submit buttons fire the submit event; form.submit() from script does not.

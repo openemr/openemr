@@ -1,13 +1,13 @@
 # Multi-patient tabs (prototype) — running plan
 
-Status: **prototype, in progress** (last updated 2026-12-13). This is a working document kept with the
+Status: **prototype, in progress** (last updated 2026-12-14). This is a working document kept with the
 draft PR so design context is not lost between sessions. It will be trimmed or
 moved under `docs/architecture/` before anything is merged.
 
 Tracking issue: [#2556](https://github.com/openemr/openemr/issues/2556) —
 "Improve OpenEMR sessions/cookie management".
 
-## Where to resume (roadmap, 2026-12-13)
+## Where to resume (roadmap, updated 2026-12-14)
 
 The tabs prototype is done and reviewed (out of draft; CI green; CodeRabbit
 rounds addressed). The agreed next work is the plan in "Plan: no
@@ -25,19 +25,40 @@ plan … lets start plugging away."
         included; `PatientTabGuard` requires every tab a request names (tag
         and stamp) to be the shown one. A patient frame's request with a
         stamp for another tab, or a stamp not signed for this session, is
-        refused (409, not-saved mark on the stamp's tab); a request that
+        refused (409; the refusal names the frame's own tab, where the
+        page is, since 2026-12-14); a request that
         names no tab (shared tabs, popups) with such a stamp is only logged
         ("not refused yet"), to find the pages that belong to no patient.
         Tests: `PatientPageStampTest`, `PatientTabGuardTest`, Jest
         request-tagging, E2E
-        `testAPageBuiltForAnotherPatientCannotSaveFromThisPatientsFrame`.
+        `testAPageBuiltForAnotherPatientIsCoveredInThisPatientsFrame`.
         Closes gaps 2 and 3 for patient frames.
   - [ ] Slice B: the stamp on page loads (same-origin link clicks, GET
         forms, `navigateTab()`/frame loads, script navigations where the
         Navigation API allows), so a data-changing GET carries it too.
-  - [ ] Slice C: tab ownership from the stamp (drop
-        `PATIENT_CHART_TAB_NAMES`), and a "this page is for another
-        patient, reload" cover when a page's stamp is not its tab's.
+  - [ ] Slice C, in two parts:
+    - [x] The mismatch cover (2026-12-14, brought forward from CodeRabbit's
+          review of slice A: the 409 alone marked the wrong tab and showed
+          nothing in the frame). Each page tells the main window, once
+          loaded, which tab its stamp names (`request-tagging.js`,
+          `reportPage()`); `checkPatientPage()` in `patient-tabs.js`
+          compares it with the frame's tab (`patientTabIdForWindow()`, so
+          nested frames and dialogs too) and covers a mismatched page: a
+          dimmed overlay, everything under it `inert`, "This page was
+          opened for another patient … Reload". The check waits for the
+          page's other load handlers and then for the patient-tabs queue
+          (`oneAtATime`), because a link to another patient builds that
+          patient's page in this frame and its own load handler
+          (`left_nav.setPatient()`) switches tabs and parks this one; so no
+          cover flashes over a page that is about to be parked. Skipped:
+          frames of no patient tab, the refusal pages
+          (`data-patient-tab-refusal`), a frame that moved on to another
+          document meanwhile. The guard's stamp refusal now names the
+          frame's tab. Tests: Jest `patient-tabs.test.js` ("a page built
+          for another patient than its frame's") and request-tagging ("a
+          loaded page"), E2E (covered, refused, Reload rebuilds it for the
+          shown patient).
+    - [ ] Tab ownership from the stamp (drop `PATIENT_CHART_TAB_NAMES`).
   - [ ] Slice D: the shared-page list from the log of slice A, then refuse
         (not just log) stamped requests that name no tab.
   - [ ] With it: `PatientContext` per request (plan 5.5) and the
@@ -55,6 +76,15 @@ plan … lets start plugging away."
 - [ ] Step 5: database write check enforced, once the log is empty.
 - Also in this PR if needed: dual monitors, the shared modal. Later PR: the
   endpoint as a front-controller route.
+- Master merged 2026-12-14 (4b9fded742): CI had stopped running because the
+  branch conflicted with the patient flags work (#15913). Kept: the flag
+  badges and the Patient Flags card; `clearPatient()` takes master's
+  `clearSession` argument. Left out on purpose: master's "open the patient
+  in a new window or tab" menu in the patient bar (`openPatientElsewhere()`
+  etc.), which this branch retired. The flags card's own "patient changed"
+  refusal (`DashboardHeaderSync`) stays as master has it; on this branch the
+  guard refuses a hidden patient's flag change first. If CI stops running
+  again, check for a merge conflict first.
 
 ## Goal
 
@@ -151,7 +181,8 @@ tag from `Header::setupHeader()`), sent back as `X-OpenEMR-Patient-Page` /
 `oe_patient_page`. Every tab a request names, tag and stamp, must be the
 shown one, so a page built for another patient is refused even in a frame
 whose tag is active. A stamped request that names no tab is only logged for
-now.
+now. In the browser, such a page is covered as soon as it loads (slice C,
+`checkPatientPage()`), so the 409 is only the backstop.
 
 Prototype limits: requests that are not tagged are let through (fail-closed
 would break untagged legacy code); programmatic `form.submit()` does not fire
@@ -373,7 +404,8 @@ Run with `openemr-cmd worktree exec feat-multi-patient-tabs <cmd>`.
 - **JavaScript, Jest** (`npm run test:js`, in `tests/js/`):
   `patient-tabs.test.js` (the main script with real Knockout and a fake
   server: opening, switching, parking, markers, the limit dialog, which
-  patient tab a request or dialog belongs to, the not-saved mark),
+  patient tab a request or dialog belongs to, the not-saved mark, the
+  cover over a page built for another patient),
   `patient-tabs-look-alike`, `-reload-guard`, `-request-tagging`,
   `-window-lock`, `-refusal-page`. `tabs-visit-history.test.js` (existing)
   needed patient tab stand-ins.
@@ -384,7 +416,9 @@ Run with `openemr-cmd worktree exec feat-multi-patient-tabs <cmd>`.
   left open across a switch is refused; a hidden page's form post shows
   "Not saved"; a link back to an open patient restores their encounter; the
   misc billing form saves to its own patient and encounter, never to a claim
-  left open from the billing report. The rest of the E2E suite passes with the patient row (after
+  left open from the billing report; a page built for another patient in
+  this patient's frame is covered, refused, and rebuilt for this patient by
+  its Reload button. The rest of the E2E suite passes with the patient row (after
   the `ACTIVE_TAB` XPath fix).
 - **Not automated** (checked by hand with Selenium scripts in the worktree's
   `tmp/`): the window lock between two windows, the reload keys (Chrome under
@@ -878,7 +912,7 @@ either proves which patient it is for, or it is refused. The rule enforced:
   frame or popup it is in (gap 3). The browser can also compare a page's
   stamp with the tab it sits in and cover a mismatched page with a "this
   page is for another patient, reload" notice, so a stale page cannot be
-  clicked.
+  clicked (done 2026-12-14, `checkPatientPage()`).
 
 ### 2. Consistency checks on every request
 

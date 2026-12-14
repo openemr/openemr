@@ -105,9 +105,11 @@ final readonly class PatientTabGuard
             return null;
         }
         if ($tab !== null) {
-            // A patient tab's page built for another patient (or with a stamp that is not
-            // this session's): the not-saved mark goes to the patient it was built for.
-            return $this->refusedTab($request, $stamp->tabId ?? $tab, $otherTabMessage);
+            // A page built for another patient (or with a stamp that is not this session's)
+            // in the shown patient's frame. The refusal names the frame's tab, where the page
+            // is; the main window has already covered that page (checkPatientPage() in
+            // patient-tabs.js), so this only catches what got past the cover.
+            return $this->refusedTab($request, $tab, $otherTabMessage);
         }
         $this->logger->info('Patient tabs: a page built for another patient tab sent a request that names no patient tab (not refused yet)', [
             'script' => $request->getScriptName(),

@@ -50,7 +50,7 @@ const EXPORTS = [
     'activePatientTab', 'closePatientTab', 'findPatientTab', 'isPatientChartTabName', 'notePatientTabOfDialog',
     'notePatientTabRefusal', 'openPatientTab', 'patientTabClicked', 'patientTabIdForWindow', 'patientTabsFull',
     'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav', 'patientTabsStopNewPatientForm',
-    'closePatientTabOnServer',
+    'closePatientTabOnServer', 'checkPatientPage',
 ];
 let pt;
 
@@ -392,6 +392,91 @@ describe('a save refused while its patient was hidden', () => {
         pt.notePatientTabRefusal(null);
 
         expect(pt.findPatientTab('tab1').notSaved()).toBe(false);
+    });
+});
+
+describe('a page built for another patient than its frame\'s', () => {
+    // A chart tab whose frame is a real page, as the browser loads it.
+    function chartTabWithPage(name, owner, body = '<form><input name="note"></form>') {
+        const frame = document.createElement('iframe');
+        document.body.appendChild(frame);
+        frame.contentWindow.document.body.innerHTML = body;
+        const tab = chartTab(name, owner);
+        tab.window = frame.contentWindow;
+        tabs().push(tab);
+        return frame.contentWindow;
+    }
+
+    function cover(win) {
+        return win.document.getElementById('oe-patient-page-cover');
+    }
+
+    test('is covered, and nothing under the cover can be reached, until it is reloaded', async () => {
+        await pt.openPatientTab(10);
+        await pt.openPatientTab(20);
+        const philsFrame = chartTabWithPage('enc', 'tab1');
+
+        await pt.checkPatientPage(philsFrame, 'tab2');
+
+        expect(cover(philsFrame)).not.toBeNull();
+        expect(cover(philsFrame).getAttribute('role')).toBe('alertdialog');
+        expect(philsFrame.document.querySelector('form').hasAttribute('inert')).toBe(true);
+        expect(cover(philsFrame).querySelector('button').textContent).toBe('Reload');
+    });
+
+    test('built for its own patient tab is left alone', async () => {
+        await pt.openPatientTab(10);
+        const philsFrame = chartTabWithPage('enc', 'tab1');
+
+        await pt.checkPatientPage(philsFrame, 'tab1');
+
+        expect(cover(philsFrame)).toBeNull();
+    });
+
+    test('in a shared tab, or saying that a request was refused, is left alone', async () => {
+        await pt.openPatientTab(10);
+        const calendar = chartTabWithPage('cal', null);
+        const notSaved = chartTabWithPage('enc', 'tab1', '<p>Not saved</p>');
+        notSaved.document.body.dataset.patientTabRefusal = 'not-saved';
+
+        await pt.checkPatientPage(calendar, 'tab1');
+        await pt.checkPatientPage(notSaved, 'tab2');
+
+        expect(cover(calendar)).toBeNull();
+        expect(cover(notSaved)).toBeNull();
+    });
+
+    test('that went on to another page before the check is left alone', async () => {
+        await pt.openPatientTab(10);
+        // A frame's window keeps its identity across pages; its document is new on each.
+        const philsFrame = { parent: window, closed: false, document: document.implementation.createHTMLDocument('') };
+        const tab = chartTab('enc', 'tab1');
+        tab.window = philsFrame;
+        tabs().push(tab);
+        const firstPage = philsFrame.document;
+
+        const check = pt.checkPatientPage(philsFrame, 'tab2');
+        philsFrame.document = document.implementation.createHTMLDocument('');
+        await check;
+
+        expect(cover(philsFrame)).toBeNull();
+        expect(firstPage.getElementById('oe-patient-page-cover')).toBeNull();
+    });
+
+    test('is checked only after the patient changes already asked for', async () => {
+        await pt.openPatientTab(10);
+        const philsFrame = chartTabWithPage('enc', 'tab1');
+        server.slow = true;
+        let opened = false;
+        // As a link in Phil's page to a new patient does: that patient's page, then the switch.
+        pt.openPatientTab(20).then(() => {
+            opened = true;
+        });
+
+        await pt.checkPatientPage(philsFrame, 'tab2');
+
+        expect(opened).toBe(true);
+        expect(tabs()().find((tab) => tab.window === philsFrame).parked()).toBe(true);
     });
 });
 

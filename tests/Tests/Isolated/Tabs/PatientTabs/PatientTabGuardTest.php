@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * PatientTabGuard: which requests it refuses, and how it says so.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -209,7 +211,7 @@ class PatientTabGuardTest extends TestCase
         $refusal = self::guard()->check($request, self::philAndWanda(), null, self::session(), 'other tab', 'other window');
 
         self::assertSame(409, $refusal?->getStatusCode());
-        self::assertSame('a', $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER), "Phil's tab gets the not-saved mark");
+        self::assertSame('b', $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER), "The refusal names Wanda's tab, where the page is");
     }
 
     public function testAStampThatDoesNotNameTheTabsPatientIsRefused(): void

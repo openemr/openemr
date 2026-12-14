@@ -290,7 +290,7 @@ class PatientTabsTest extends PantherTestCase
 
     #[Test]
     #[Depends('testLoginAuthorized')]
-    public function testAPageBuiltForAnotherPatientCannotSaveFromThisPatientsFrame(): void
+    public function testAPageBuiltForAnotherPatientIsCoveredInThisPatientsFrame(): void
     {
         try {
             $this->insertFixtureData();
@@ -312,12 +312,24 @@ class PatientTabsTest extends PantherTestCase
             $stamp = $this->toStringValue($this->client->executeScript('const m = ' . $frame . '.document.querySelector("meta[name=oe-patient-page]"); return m ? m.content : "";'));
             $this->assertStringStartsWith($secondTab . '.' . $second . '.', $stamp, 'The page is stamped with the patient it was built for');
 
-            // Back on the first patient, that frame's tag is the shown tab, but its page holds
-            // the second patient's data: a save from it is refused.
+            // Back on the first patient, that page is covered: it holds the second patient's data.
             $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
             $this->client->wait(30)->until(fn(): bool => $this->sessionPid() === $first);
+            $cover = $frame . '.document.getElementById("oe-patient-page-cover")';
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript('return ' . $cover . ' !== null;') === true);
+
+            // Its frame's tag is the shown tab, but a save from it is still refused.
             $this->assertSame(409, $this->sessionKeyStatusFrom($frame), "A page built for the second patient must not save under the first");
             $this->assertSame($first, $this->sessionPid());
+
+            // Reloading builds it for the first patient, uncovered.
+            $this->client->executeScript($cover . '.querySelector("button").click();');
+            $this->client->wait(30)->until(fn(): bool => $this->client->executeScript(
+                'const w = ' . $frame . '; const m = w.document.querySelector("meta[name=oe-patient-page]");'
+                . ' return w.document.readyState === "complete" && m !== null && m.content.startsWith(arguments[0]);',
+                [$firstTab . '.' . $first . '.']
+            ) === true);
+            $this->client->wait(5)->until(fn(): bool => $this->client->executeScript('return ' . $cover . ' === null;') === true);
         } finally {
             $this->tearDownSession();
         }
