@@ -83,7 +83,7 @@ final class CarecoordinationZipSanitizationTest extends TestCase
      */
     private function sanitizeAndReadNames(string $zipPath): array
     {
-        $controller = (new \ReflectionClass('Carecoordination\\Controller\\CarecoordinationController'))
+        $controller = (new \ReflectionClass(\Carecoordination\Controller\CarecoordinationController::class))
             ->newInstanceWithoutConstructor();
         $sanitizeMethod = (new \ReflectionClass($controller))->getMethod('sanitizeZip');
         $sanitizeMethod->invoke($controller, $zipPath);
