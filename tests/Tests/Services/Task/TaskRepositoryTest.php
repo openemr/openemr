@@ -399,12 +399,32 @@ final class TaskRepositoryTest extends TestCase
 
         $marksAtViewStart = $this->repository->seenMarks($uuid, $this->admin->userId);
         $this->repository->markUnseen($uuid, $this->admin->userId);
-        $this->repository->markSeen($uuid, $this->admin->userId, 1, $marksAtViewStart);
+        self::assertFalse($this->repository->markSeen($uuid, $this->admin->userId, 1, $marksAtViewStart), 'reported as still new');
         self::assertSame([$uuid], $unread(), 'the view began before the mark');
 
-        $this->repository->markSeen($uuid, $this->admin->userId, 1, $this->repository->seenMarks($uuid, $this->admin->userId));
+        self::assertTrue($this->repository->markSeen($uuid, $this->admin->userId, 1, $this->repository->seenMarks($uuid, $this->admin->userId)));
         self::assertSame([], $unread(), 'a view begun after it clears it');
         self::assertSame(1, $this->repository->seenMarks($uuid, $this->admin->userId));
+    }
+
+    /**
+     * Marking a task new keeps what the user had seen of it, so clearing the mark without a
+     * version (a note sent with none) doesn't make its earlier history new again.
+     */
+    #[Test]
+    public function clearingAMarkAsNewKeepsWhatWasSeen(): void
+    {
+        $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
+        $this->service->addNote($uuid, 'Called the lab', $this->otherUserId);
+        $unread = fn(): array => $this->repository->tasks(new TaskFilter(TaskScope::All, queue: self::QUEUE), $this->admin, TaskAccess::everything(), $this->now, 100)->unread;
+        $this->repository->markSeen($uuid, $this->admin->userId);
+        self::assertSame([], $unread());
+
+        $this->repository->markUnseen($uuid, $this->admin->userId);
+        self::assertSame([$uuid], $unread());
+        self::assertTrue($this->repository->markSeen($uuid, $this->admin->userId, 0));
+        self::assertSame([], $unread(), 'the change and note seen before the mark stay seen');
     }
 
     /**

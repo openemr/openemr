@@ -440,6 +440,11 @@ ALTER TABLE `task` ADD COLUMN `recurrence_day` tinyint(4) DEFAULT NULL COMMENT '
 ALTER TABLE `task_note` ADD COLUMN `revision` int(11) DEFAULT NULL COMMENT 'the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept';
 #EndIf
 
+#IfMissingColumn task_seen marked
+ALTER TABLE `task_seen` ADD COLUMN `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen';
+UPDATE `task_seen` SET `marked` = 1, `version` = 0 WHERE `version` < 0;
+#EndIf
+
 #IfMissingColumn task_seen marks
 ALTER TABLE `task_seen` ADD COLUMN `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark';
 #EndIf

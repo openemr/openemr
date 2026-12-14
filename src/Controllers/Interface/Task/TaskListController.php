@@ -403,8 +403,8 @@ final readonly class TaskListController
 
     /**
      * A panel the list loads under a task. X-Task-Fragment tells it apart from the login page an
-     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, so the
-     * list keeps the task New.
+     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, or that the
+     * task was marked new while it was being made, so the list keeps the task New.
      */
     private static function fragment(string $html, bool $seen): Response
     {
@@ -492,8 +492,8 @@ final readonly class TaskListController
     private function acknowledge(string $uuid, int $userId, int $version, ?int $marks = null): bool
     {
         try {
-            $this->list->markSeen($uuid, $userId, $version, $marks);
-            return true;
+            // Still marked new when the person marked it so while this was being made.
+            return $this->list->markSeen($uuid, $userId, $version, $marks);
         } catch (SqlQueryException $e) {
             $this->logger->warning('Tasks: a task could not be marked as seen', ['task' => $uuid, 'exception' => $e]);
             return false;

@@ -317,7 +317,7 @@ final class TaskListControllerTest extends TestCase
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:10:00'), 'note', null, null, 'Hi', 'Ada Admin'),
         ]);
         // Opening the history is seeing the task, at the version shown; a hidden one is never marked.
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1)->willReturn(true);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
         self::assertSame(self::TASK . ':creatednote', $shown->getContent());
@@ -337,7 +337,7 @@ final class TaskListControllerTest extends TestCase
                 => $action === TaskAction::Complete && $version === 2 ? TaskWriteOutcome::Done : TaskWriteOutcome::Conflict);
         // Seen at the version the list showed: the user's own change isn't new to them, and a change
         // someone makes straight after stays new.
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2)->willReturn(true);
         $controller = $this->controller();
 
         self::assertSame(['done' => 1, 'skipped' => 1, 'warned' => 0], $controller->bulk(new InputBag([
@@ -352,7 +352,7 @@ final class TaskListControllerTest extends TestCase
     {
         // Changed to version 3 since the list showed version 2: version 3 stays new.
         $this->list->method('task')->willReturn(self::task(3, 3));
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2)->willReturn(true);
 
         self::assertSame(['done' => 1, 'skipped' => 0, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
     }
@@ -409,7 +409,7 @@ final class TaskListControllerTest extends TestCase
     public function aNoteOnlyClearsAMarkAsNew(): void
     {
         $this->commands->method('note')->willReturn(TaskWriteOutcome::Done);
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 0);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 0)->willReturn(true);
 
         self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'note', 'uuid' => self::TASK, 'text' => 'Called back']), $this->me));
     }
@@ -462,10 +462,11 @@ final class TaskListControllerTest extends TestCase
         $other = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
         $this->list->method('task')->willReturn(self::task(3, 2));
         $this->list->expects(self::exactly(2))->method('markSeen')
-            ->willReturnCallback(static function (string $uuid): void {
+            ->willReturnCallback(static function (string $uuid): bool {
                 if ($uuid === self::TASK) {
                     throw new SqlQueryException(sqlStatement: 'INSERT', message: 'Lock wait timeout exceeded');
                 }
+                return true;
             });
 
         self::assertSame(['done' => 1, 'skipped' => 1, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
@@ -483,7 +484,7 @@ final class TaskListControllerTest extends TestCase
         // Marked new twice before the panel was made: seeing it passes that count on, so a mark set
         // while it was being made isn't cleared.
         $this->list->method('seenMarks')->with(self::TASK, 7)->willReturn(2);
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 2);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 2)->willReturn(true);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&q=mri&view=detail&uuid=' . self::TASK));
         self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07', $shown->getContent());
@@ -491,6 +492,19 @@ final class TaskListControllerTest extends TestCase
         $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))
             ->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
         self::assertSame(404, $hidden->getStatusCode());
+    }
+
+    /** A panel opened as the task was marked new says it is still new, so the page keeps its New badge. */
+    #[Test]
+    public function aPanelOpenedAsTheTaskWasMarkedNewLeavesItNew(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->method('history')->willReturn([]);
+        $this->list->method('seenMarks')->willReturn(0);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 0)->willReturn(false);
+
+        $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
+        self::assertSame('0', $shown->headers->get('X-Task-Seen'));
     }
 
     /** Out of office: who covers and from when to when, ended by choosing no one; days that aren't dates are refused. */
@@ -547,7 +561,7 @@ final class TaskListControllerTest extends TestCase
     public function aTaskIsMarkedReadOrNewAgain(): void
     {
         $this->list->method('task')->willReturn(self::task(3));
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7)->willReturn(true);
         $this->list->expects(self::once())->method('markUnseen')->with(self::TASK, 7)->willReturn(true);
 
         self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'seen', 'uuid' => self::TASK]), $this->me));
