@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\PatientFinder;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\BoundFilter;
 
@@ -341,9 +342,8 @@ final class PatientFinderQueryBuilder
         if ($given !== '') {
             $binds[] = $pattern($given);
             // "Mary Ann" can be a compound first name or a first and middle name.
-            $names = preg_split('/\s+/', $given, 2);
-            // If splitting fails, keep the whole given name as the only first-name match.
-            if ($names !== false && isset($names[1])) {
+            $names = Preg::split('/\s+/', $given, 2);
+            if (isset($names[1])) {
                 $clauses[] = '( fname' . self::LIKE . ' OR ( fname' . self::LIKE . ' AND mname' . self::LIKE . ' ) )';
                 $binds[] = $pattern($names[0]);
                 $binds[] = $pattern($names[1]);
