@@ -348,10 +348,8 @@ class AppointmentService extends BaseService
 
         $records = QueryUtils::fetchRecords($sql, $sqlBindArray);
         $finalRecords = [];
-        if (!empty($records)) {
-            foreach ($records as $record) {
-                $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
-            }
+        foreach ($records as $record) {
+            $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
         }
         return $finalRecords;
     }
@@ -400,10 +398,8 @@ class AppointmentService extends BaseService
 
         $records = QueryUtils::fetchRecords($sql, [$eid]);
         $finalRecords = [];
-        if (!empty($records)) {
-            foreach ($records as $record) {
-                $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
-            }
+        foreach ($records as $record) {
+            $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
         }
         return $finalRecords;
     }

@@ -223,10 +223,8 @@ class RuleManager
         $criterion = $this->gatherCriteria($rule, $stmt, $this->filterCriteriaFactory);
         $ruleFilters = new RuleFilters();
         $rule->setRuleFilters($ruleFilters);
-        if (count($criterion) > 0) {
-            foreach ($criterion as $criteria) {
-                $ruleFilters->add($criteria);
-            }
+        foreach ($criterion as $criteria) {
+            $ruleFilters->add($criteria);
         }
     }
 
@@ -270,12 +268,10 @@ class RuleManager
             $this->targetCriteriaFactory
         );
         $ruleTargetGroups = [];
-        if (count($criterion) > 0) {
-            foreach ($criterion as $criteria) {
-                $ruleTargetGroups[$criteria->groupId] ??= new RuleTargets();
+        foreach ($criterion as $criteria) {
+            $ruleTargetGroups[$criteria->groupId] ??= new RuleTargets();
 
-                $ruleTargetGroups[$criteria->groupId]->add($criteria);
-            }
+            $ruleTargetGroups[$criteria->groupId]->add($criteria);
         }
 
         ksort($ruleTargetGroups);

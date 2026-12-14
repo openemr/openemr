@@ -367,11 +367,9 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
 
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                    $processingResult->addData($resultRecord);
-                }
+            foreach ($records as $row) {
+                $resultRecord = $this->createResultRecordFromDatabaseResult($row);
+                $processingResult->addData($resultRecord);
             }
         } catch (SqlQueryException $exception) {
             // we shouldn't hit a query exception

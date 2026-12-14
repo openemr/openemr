@@ -763,34 +763,32 @@ class FeeSheet
     public function loadServiceItems()
     {
         $billresult = BillingUtilities::getBillingByEncounter($this->pid, $this->encounter, "*");
-        if ($billresult) {
-            foreach ($billresult as $iter) {
-                if (!$this->ALLOW_COPAYS && $iter["code_type"] == 'COPAY') {
-                    continue;
-                }
-
-                $justify    = trim((string) $iter['justify']);
-                if ($justify) {
-                    $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
-                }
-
-                $this->addServiceLineItem([
-                'id'          => $iter['id'],
-                'codetype'    => $iter['code_type'],
-                'code'        => trim((string) $iter['code']),
-                'revenue_code'    => trim((string) $iter["revenue_code"]),
-                'modifier'    => trim((string) $iter["modifier"]),
-                'code_text'   => trim((string) $iter['code_text']),
-                'units'       => $iter['units'],
-                'fee'         => $iter['fee'],
-                'pricelevel'  => $iter['pricelevel'],
-                'billed'      => $iter['billed'],
-                'ndc_info'    => $iter['ndc_info'],
-                'provider_id' => $iter['provider_id'],
-                'justify'     => $justify,
-                'notecodes'   => trim((string) $iter['notecodes']),
-                ]);
+        foreach ($billresult as $iter) {
+            if (!$this->ALLOW_COPAYS && $iter["code_type"] == 'COPAY') {
+                continue;
             }
+
+            $justify    = trim((string) $iter['justify']);
+            if ($justify) {
+                $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
+            }
+
+            $this->addServiceLineItem([
+            'id'          => $iter['id'],
+            'codetype'    => $iter['code_type'],
+            'code'        => trim((string) $iter['code']),
+            'revenue_code'    => trim((string) $iter["revenue_code"]),
+            'modifier'    => trim((string) $iter["modifier"]),
+            'code_text'   => trim((string) $iter['code_text']),
+            'units'       => $iter['units'],
+            'fee'         => $iter['fee'],
+            'pricelevel'  => $iter['pricelevel'],
+            'billed'      => $iter['billed'],
+            'ndc_info'    => $iter['ndc_info'],
+            'provider_id' => $iter['provider_id'],
+            'justify'     => $justify,
+            'notecodes'   => trim((string) $iter['notecodes']),
+            ]);
         }
 
         // echo "<!-- \n"; // debugging
