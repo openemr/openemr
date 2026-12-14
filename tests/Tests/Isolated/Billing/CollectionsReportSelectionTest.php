@@ -5,8 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @author    amp42 <73375425+amp42@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 amp42
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

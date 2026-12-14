@@ -35,6 +35,7 @@ use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
@@ -68,7 +69,7 @@ $is_ageby_lad   = str_contains(($_POST['form_ageby'] ?? ''), 'Last');
 $form_facility  = $_POST['form_facility'] ?? null;
 $form_provider  = $_POST['form_provider'] ?? null;
 $provider_name  = '';
-$form_payer_id  = $_POST['form_payer_id'] ?? null;
+$form_payer_id  = CurrentRequest::get()->request->getInt('form_payer_id');
 // reposition the page after closing invoice variables
 $form_page_y    = $_POST['form_page_y'] ?? '';
 $form_offset_y  = $_POST['form_offset_y'] ?? '';
@@ -128,8 +129,14 @@ if ($form_age_cols > 0 && $form_age_cols < 50) {
     $form_age_inc  = 0;
 }
 
+// The Insurance column: the plan due under Due Ins, the plan the Payer filter
+// matched elsewhere. Primary Ins: on request, or whenever a payer is chosen;
+// never in Ins Summary, whose rows are plans, not invoices.
+$show_insurance = $is_due_ins || $form_payer_id > 0;
+$show_primary = !$is_ins_summary && ($form_cb_ins1 || $form_payer_id > 0);
+
 $initial_colspan = 1;
-if ($is_due_ins) {
+if ($show_insurance) {
     ++$initial_colspan;
 }
 
@@ -161,7 +168,7 @@ if ($form_cb_city) {
     ++$initial_colspan;
 }
 
-if ($form_cb_ins1) {
+if ($show_primary) {
     ++$initial_colspan;
 }
 
@@ -170,10 +177,6 @@ if ($form_cb_referrer) {
 }
 
 if ($form_provider) {
-    ++$initial_colspan;
-}
-
-if ($form_payer_id) {
     ++$initial_colspan;
 }
 
@@ -319,24 +322,16 @@ function endInsurance($insrow): void
     }
 }
 
-function getInsName($payerid)
+function getInsName(int $payerid): string
 {
-    $tmp = sqlQuery("SELECT name FROM insurance_companies WHERE id = ? ", [$payerid]);
-    return $tmp['name'];
+    $name = QueryUtils::fetchSingleValue('SELECT name FROM insurance_companies WHERE id = ?', 'name', [$payerid]);
+    return is_string($name) ? $name : '';
 }
 
-$ins_co_name = '';
 function insuranceSelect(): void
 {
-    global $ins_co_name;
     $insurancei = getInsuranceProviders();
-    if (!empty($_POST['form_csvexport'])) {
-        foreach ($insurancei as $iid => $iname) {
-            if ($iid == ($_POST['form_payer_id'] ?? null)) {
-                $ins_co_name = $iname;
-            }
-        }
-    } else {
+    if (empty($_POST['form_csvexport'])) {
          // added dropdown for payors (TLH)
          echo "   <select name='form_payer_id' class='form-control'>\n";
          echo "    <option value='0'>-- " . xlt('All') . " --</option>\n";
@@ -346,9 +341,6 @@ function insuranceSelect(): void
                 echo " selected";
             }
             echo ">" . text($iname) . "</option>\n";
-            if ($iid == ($_POST['form_payer_id'] ?? null)) {
-                $ins_co_name = $iname;
-            }
         }
         echo "   </select>\n";
     }
@@ -799,6 +791,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
     $invlines = [];
     $ins_id = 0;
     $insposition = 0;
+    $payer_name = $form_payer_id > 0 ? getInsName($form_payer_id) : '';
+    $level_names = [1 => xl('Primary'), 2 => xl('Secondary'), 3 => xl('Tertiary')];
     while ($erow = sqlFetchArray($eres)) {
         $patient_id = $erow['pid'];
         $encounter_id = $erow['encounter'];
@@ -861,6 +855,17 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             continue;
         }
 
+        // The Payer filter, by company id: under Due Ins the plan payment is
+        // awaited from, elsewhere the payer at any level.
+        $matched_ins = '';
+        if ($form_payer_id > 0) {
+            $matched_level = $payers->levelOf($form_payer_id, $is_due_ins);
+            if ($matched_level === 0) {
+                continue;
+            }
+            $matched_ins = $payer_name . ' (' . ($level_names[$matched_level] ?? '') . ')';
+        }
+
         // An invoice is due from the patient if money is owed and we are
         // not waiting for insurance to pay.
         $isduept = ($duncount >= 0) ? " checked" : "";
@@ -888,6 +893,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         $row['irnumber']  = $erow['invoice_refno'];
         $row['bill_date'] = $erow['bill_date'];  // use this for ins_due claim age date
         $row['in_collection'] = $erow['in_collection'];
+        $row['matched_ins'] = $matched_ins;
 
         // Also get the primary insurance company name whenever there is one.
         $row['ins1'] = $payers->primaryPayerId() > 0 ? getInsName($payers->primaryPayerId()) : '';
@@ -995,7 +1001,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         groupNumber: $form_cb_group_number,
         phone: $form_cb_phone,
         city: $form_cb_city,
-        primaryInsurance: $form_cb_ins1 || $form_payer_id,
+        primaryInsurance: $show_primary,
         agingDays: $form_cb_idays,
         error: $form_cb_err,
     );
@@ -1036,7 +1042,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
   <table class='table' id='mymaintable'>
 
    <thead class='thead-light'>
-        <?php if ($is_due_ins) { ?>
+        <?php if ($show_insurance) { ?>
     <th>&nbsp;<?php echo xlt('Insurance')?></th>
     <?php } ?>
         <?php if (!$is_ins_summary) { ?>
@@ -1063,7 +1069,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         <?php if ($form_cb_city) { ?>
     <th>&nbsp;<?php echo xlt('City')?></th>
     <?php } ?>
-        <?php if ($form_cb_ins1 || $form_payer_id) { ?>
+        <?php if ($show_primary) { ?>
     <th>&nbsp;<?php echo xlt('Primary Ins')?></th>
     <?php } ?>
         <?php if ($form_provider) { ?>
@@ -1126,12 +1132,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             $encounters[] = $encounter;
         }
 
-        if ($form_payer_id) {
-            if ($ins_co_name <> $row['ins1']) {
-                continue;
-            }
-        }
-
         if ($is_ins_summary && $insname != $ptrow['insname']) {
             endInsurance($ptrow);
             $bgcolor = ((++$orow & 1) ? "#ffdddd" : "#ddddff");
@@ -1186,8 +1186,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
        <tr bgcolor='<?php echo attr($bgcolor) ?>'>
             <?php
             if ($ptrow['count'] == 1) {
-                if ($is_due_ins) {
-                    echo "  <td class='detail'>&nbsp;" . text($insname) . "</td>\n";
+                if ($show_insurance) {
+                    echo "  <td class='detail'>&nbsp;" . text($is_due_ins ? $insname : $row['matched_ins']) . "</td>\n";
                 }
 
                 echo "  <td class='detail'>&nbsp;" . text($ptname) . "</td>\n";
@@ -1218,7 +1218,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                     echo "  <td class='detail'>&nbsp;" . text($row['city']) . "</td>\n";
                 }
 
-                if ($form_cb_ins1 || $form_payer_id) {
+                if ($show_primary) {
                     echo "  <td class='detail'>&nbsp;" . text($row['ins1']) . "</td>\n";
                 }
 
@@ -1230,9 +1230,13 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                     echo "  <td class='detail'>&nbsp;" . text($row['referrer']) . "</td>\n";
                 }
             } else { // end $ptrow['count'] == 1
-                echo "  <td class='detail' colspan='" . attr($initial_colspan) . "'>";
+                // The payer can be at another level on this invoice than on the one above.
+                $ins_changed = $show_insurance && !$is_due_ins && $row['matched_ins'] !== ($ptrow['shown_ins'] ?? '');
+                $ins_cell = $ins_changed ? "  <td class='detail'>&nbsp;" . text($row['matched_ins']) . "</td>\n" : '';
+                echo $ins_cell . "  <td class='detail' colspan='" . attr($initial_colspan - ($ins_changed ? 1 : 0)) . "'>";
                 echo "&nbsp;</td>\n";
             } // end not $ptrow['count'] == 1
+            $ptrow['shown_ins'] = $row['matched_ins'];
             ?>
   <td class="detail">
      &nbsp;<a href="#" title='<?php echo xla("Open invoice (will refresh page)"); ?>' onclick="editInvoice(event,<?php echo attr_js($row['id']) ?>)">
@@ -1318,12 +1322,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                     $balance > 0 || ($_POST['form_zero_balances'] ?? '')
                 )
             ) {
-                $primaryIns = is_string($row['ins1']) ? $row['ins1'] : '';
+                $primaryIns = $row['ins1'];
                 $csvLine = [];
                 foreach ($csvColumns->columns() as $csvColumn) {
                     $csvValue = match ($csvColumn) {
                         // Due Ins: the plan payment is awaited from, as on screen.
-                        CsvColumn::Insurance => $csvColumns->insurance($insname, $primaryIns),
+                        CsvColumn::Insurance => $csvColumns->insurance($insname, $primaryIns, $row['matched_ins']),
                         CsvColumn::Name => $ptname,
                         CsvColumn::Ssn => $row['ss'],
                         CsvColumn::Dob => oeFormatShortDate($row['DOB']),
