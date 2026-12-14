@@ -320,6 +320,35 @@ class EDI270Test extends TestCase
         }
     }
 
+    public function testNoLogAlertShowsValidationReasonsWithoutHtmlEscaping(): void
+    {
+        $providerMessage = 'Provider Missing NPI or Provider not selected in choices';
+        $payerMessage = 'Missing Insurance Payer Id';
+        $subscriberMessage = 'Missing Subscriber Policy Number or DOB';
+        TranslationCache::set(xlLanguageId(), $providerMessage, 'Missing NPI & provider');
+        TranslationCache::set(xlLanguageId(), $payerMessage, $payerMessage);
+        TranslationCache::set(xlLanguageId(), $subscriberMessage, $subscriberMessage);
+        $row = $this->row + ['providerID' => '1', 'subscriber_dob' => ''];
+        $row['provider_npi'] = '';
+        $row['eligibility_id'] = '';
+        $row['policy_number'] = '';
+
+        $result = EDI270::requestRealTimeEligible([$row], $this->X12info, '~', ':', false);
+        self::assertIsString($result);
+        self::assertSame(
+            "Missing NPI & provider\nMissing Insurance Payer Id\nMissing Subscriber Policy Number or DOB",
+            EDI270::eligibilityFailureAlert($result)
+        );
+    }
+
+    public function testNoLogAlertDoesNotExposeUnexpectedTransportDetails(): void
+    {
+        $message = 'One or more eligibility requests failed. Check X12 partner configuration and try again.';
+        TranslationCache::set(xlLanguageId(), $message, $message);
+
+        self::assertSame($message, EDI270::eligibilityFailureAlert("Error: internal transport details\n"));
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function testBatchFailureIsReportedWithoutExposingTheEligibilityLog(): void

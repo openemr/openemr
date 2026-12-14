@@ -171,11 +171,11 @@ if ($exclude_policy != "") {
         $log = EDI270::requestRealTimeEligible($res, $X12info, $segTer, $compEleSep, $eFlag);
         $e = strpos((string) $log, "Error:");
         if ($e !== false) {
+            if (!$eFlag && is_string($log)) {
+                $alertmsg = EDI270::eligibilityFailureAlert($log);
+            }
             $log =  text(xlt("One or more transactions failed") .
                 "\n" . $log . "\n");
-            if (!$eFlag) {
-                $alertmsg = xl("One or more eligibility requests failed. Check X12 partner configuration and try again.");
-            }
         }
         if ($eFlag) {
             $fn = sprintf(

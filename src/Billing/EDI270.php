@@ -522,6 +522,31 @@ class EDI270
         return $rowCount;
     }
 
+    public static function eligibilityFailureAlert(string $result): string
+    {
+        $validationMessages = [
+            [
+                xlt("Provider Missing NPI or Provider not selected in choices"),
+                xl("Provider Missing NPI or Provider not selected in choices"),
+            ],
+            [xlt("Missing Insurance Payer Id"), xl("Missing Insurance Payer Id")],
+            [xlt("Missing Subscriber Policy Number or DOB"), xl("Missing Subscriber Policy Number or DOB")],
+        ];
+        $remaining = $result;
+        $messages = [];
+        foreach ($validationMessages as [$encoded, $plain]) {
+            $line = "Error: " . $encoded . "\n";
+            if (str_starts_with($remaining, $line)) {
+                $messages[] = $plain;
+                $remaining = substr($remaining, strlen($line));
+            }
+        }
+        if ($messages !== [] && $remaining === '') {
+            return implode("\n", $messages);
+        }
+        return xl("One or more eligibility requests failed. Check X12 partner configuration and try again.");
+    }
+
 // Report Generation
 
     public static function showElig($res, $X12info, $segTer, $compEleSep)
