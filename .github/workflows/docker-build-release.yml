@@ -409,6 +409,16 @@ jobs:
         REF_TAG: openemr/openemr:${{ needs.prep.outputs.candidate_tag }}-${{ steps.arch.outputs.label }}
       run: .github/scripts/verify-oci-labels.sh
 
+    - name: Check the per-arch image leaves out the export-ignored files — gated path
+      # Same check docker-test-core runs on PRs, here on the image actually
+      # pushed, before merge-manifest points any user-facing tag at it.
+      # Releases older than the release Dockerfile's test stage (by
+      # version.php) skip; see .github/scripts/check-release-image-export-ignore.sh.
+      if: inputs.gate_with_acceptance
+      env:
+        IMAGE: openemr/openemr:${{ needs.prep.outputs.candidate_tag }}-${{ steps.arch.outputs.label }}
+      run: .github/scripts/check-release-image-export-ignore.sh
+
     - name: Verify per-arch OCI labels — non-gated path
       if: ${{ !inputs.gate_with_acceptance }}
       env:
@@ -417,6 +427,16 @@ jobs:
         EXPECTED_BUILD_DATE: ${{ needs.prep.outputs.build_date }}
         REF_TAG: openemr/openemr:${{ env.ARCH_INTERMEDIATE_PREFIX }}-${{ steps.arch.outputs.label }}
       run: .github/scripts/verify-oci-labels.sh
+
+    - name: Check the per-arch image leaves out the export-ignored files — non-gated path
+      # Same check docker-test-core runs on PRs, here on the image actually
+      # pushed, before merge-manifest points any user-facing tag at it.
+      # Releases older than the release Dockerfile's test stage (by
+      # version.php) skip; see .github/scripts/check-release-image-export-ignore.sh.
+      if: ${{ !inputs.gate_with_acceptance }}
+      env:
+        IMAGE: openemr/openemr:${{ env.ARCH_INTERMEDIATE_PREFIX }}-${{ steps.arch.outputs.label }}
+      run: .github/scripts/check-release-image-export-ignore.sh
 
   # Phase 11 merge-manifest: unify the per-arch intermediate pushes
   # into the final multi-arch manifest(s) via `docker buildx imagetools
