@@ -471,13 +471,19 @@ final class TaskListControllerTest extends TestCase
         self::assertSame(['done' => 1, 'skipped' => 1, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
     }
 
-    /** A task's panel posts back to the list it was opened from, and opening it sees the task; a hidden task has none. */
+    /**
+     * A task's panel posts back to the list it was opened from, and opening it sees the task, with the
+     * marks read before it was made; a hidden task has none.
+     */
     #[Test]
     public function aTasksPanelIsShownOnlyToWhoMaySeeTheTask(): void
     {
         $this->list->method('task')->willReturn(self::task(3));
         $this->list->method('history')->willReturn([new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin')]);
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1);
+        // Marked new twice before the panel was made: seeing it passes that count on, so a mark set
+        // while it was being made isn't cleared.
+        $this->list->method('seenMarks')->with(self::TASK, 7)->willReturn(2);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1, 2);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&q=mri&view=detail&uuid=' . self::TASK));
         self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07', $shown->getContent());

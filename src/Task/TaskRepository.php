@@ -155,14 +155,24 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         ORDER BY t.due_date, t.id
         SQL;
 
+    /** The version of the task the user last saw (bound once): 0 for none, -1 when they marked it new. */
+    private const SEEN = 'COALESCE((SELECT ts.version FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ?), 0)';
+
     /**
-     * Whether a task is new to the user (bound three times): marked unread, or changed since they
-     * last saw it by someone else. The last to change it is its creator until it is first changed,
-     * then its updater; a change OpenEMR or an API client made has no updater, so it is new to everyone.
+     * Whether a task is new to the user (bound five times): marked new, or holding a note or change
+     * by someone else that they haven't seen, each by the version it made (task_note.revision), so
+     * their own note added since doesn't hide it. A change OpenEMR or an API client made has no
+     * author, so it is new to everyone. A version with no history row of its own (a FHIR change to
+     * what the history doesn't record, or rows from before revisions were kept) is judged by the
+     * task's last writer, as before: its creator for version 1, then its updater.
      */
-    private const UNREAD = '(EXISTS (SELECT 1 FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ? AND ts.version < 0)'
-        . ' OR (COALESCE(CASE WHEN t.version = 1 THEN t.created_by ELSE t.updated_by END, 0) <> ?'
-        . ' AND NOT EXISTS (SELECT 1 FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ? AND ts.version >= t.version)))';
+    private const UNREAD = '(' . self::SEEN . ' < 0'
+        . ' OR EXISTS (SELECT 1 FROM task_note AS un WHERE un.task_id = t.id AND un.revision > ' . self::SEEN . ' AND COALESCE(un.author_id, 0) <> ?)'
+        . ' OR (t.version > ' . self::SEEN . ' AND COALESCE(CASE WHEN t.version = 1 THEN t.created_by ELSE t.updated_by END, 0) <> ?'
+        . ' AND NOT EXISTS (SELECT 1 FROM task_note AS rn WHERE rn.task_id = t.id AND rn.revision = t.version)))';
+
+    /** How many times UNREAD binds the user. */
+    private const UNREAD_BINDS = 5;
 
     /** How far back a closed task the user asked for still counts as an update to them. */
     private const UPDATE_DAYS = 14;
@@ -200,7 +210,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $uuids = array_map(static fn(TaskSummary $row): string => UuidRegistry::uuidToBytes($row->uuid), $rows);
         $records = QueryUtils::fetchRecords(
             'SELECT t.uuid FROM task AS t WHERE t.uuid IN (' . implode(', ', array_fill(0, count($uuids), '?')) . ') AND ' . self::UNREAD,
-            array_merge($uuids, [$userId, $userId, $userId])
+            array_merge($uuids, array_fill(0, self::UNREAD_BINDS, $userId))
         );
         $unread = [];
         foreach ($records as $record) {
@@ -429,10 +439,27 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return $figures;
     }
 
-    /** Records the version the user saw, never lowering what they saw before, and clears an unread mark. */
-    public function markSeen(string $uuid, int $userId, ?int $version = null): void
+    /**
+     * Records the version the user saw, never lowering what they saw before, and clears an unread
+     * mark, unless a mark was set since $marks was read.
+     */
+    public function markSeen(string $uuid, int $userId, ?int $version = null, ?int $marks = null): void
     {
-        $this->writeSeen($uuid, $userId, false, $version);
+        $this->writeSeen($uuid, $userId, false, $version, $marks);
+    }
+
+    /** How many times the user has marked the task as new: 0 when never, or for no such task. */
+    public function seenMarks(string $uuid, int $userId): int
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return 0;
+        }
+        $marks = QueryUtils::fetchSingleValue(
+            'SELECT ts.marks FROM task_seen AS ts INNER JOIN task AS t ON t.id = ts.task_id WHERE t.uuid = ? AND ts.user_id = ?',
+            'marks',
+            [UuidRegistry::uuidToBytes($uuid), $userId]
+        );
+        return is_numeric($marks) ? (int)$marks : 0;
     }
 
     /**
@@ -452,8 +479,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         // write, and a read of that change, can't be replaced by the unread mark.
         $bytes = UuidRegistry::uuidToBytes($uuid);
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO task_seen (task_id, user_id, version) SELECT t.id, ?, -1 FROM task AS t WHERE t.uuid = ? AND t.version = ?'
-            . ' ON DUPLICATE KEY UPDATE task_seen.version = -1',
+            'INSERT INTO task_seen (task_id, user_id, version, marks) SELECT t.id, ?, -1, 1 FROM task AS t WHERE t.uuid = ? AND t.version = ?'
+            . ' ON DUPLICATE KEY UPDATE task_seen.version = -1, task_seen.marks = task_seen.marks + 1',
             [$userId, $bytes, $version]
         );
         if (QueryUtils::affectedRows() > 0) {
@@ -466,9 +493,11 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
 
     /**
      * Writes the user's task_seen row: the version seen (the task's current one when none is given),
-     * kept when a later one was seen before; or -1 for unread, which always replaces it.
+     * kept when a later one was seen before; or -1 for unread, which always replaces it and counts
+     * one more mark. Given the marks read before the view ($marks), a seen version doesn't clear a
+     * mark set after that read.
      */
-    private function writeSeen(string $uuid, int $userId, bool $unread, ?int $version = null): void
+    private function writeSeen(string $uuid, int $userId, bool $unread, ?int $version = null, ?int $marks = null): void
     {
         if (!UuidRegistry::isValidStringUUID($uuid) || $userId <= 0) {
             return;
@@ -479,15 +508,17 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         if ($unread) {
             QueryUtils::sqlStatementThrowException(
-                'INSERT INTO task_seen (task_id, user_id, version) VALUES (?, ?, -1) ON DUPLICATE KEY UPDATE version = -1',
+                'INSERT INTO task_seen (task_id, user_id, version, marks) VALUES (?, ?, -1, 1) ON DUPLICATE KEY UPDATE version = -1, marks = marks + 1',
                 [(int)$task['id'], $userId]
             );
             return;
         }
-        // GREATEST keeps a later version seen before; it also replaces an unread mark (-1).
+        // GREATEST keeps a later version seen before; it also replaces an unread mark (-1), unless
+        // that mark was set after the view read the marks (a later count).
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO task_seen (task_id, user_id, version) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE version = GREATEST(version, VALUES(version))',
-            [(int)$task['id'], $userId, $version === null ? (int)$task['version'] : min($version, (int)$task['version'])]
+            'INSERT INTO task_seen (task_id, user_id, version) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE version ='
+                . ' IF(version < 0 AND ? IS NOT NULL AND marks <> ?, version, GREATEST(version, VALUES(version)))',
+            [(int)$task['id'], $userId, $version === null ? (int)$task['version'] : min($version, (int)$task['version']), $marks, $marks]
         );
     }
 
@@ -570,7 +601,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $record = QueryUtils::querySingleRow(
             'SELECT COUNT(*) AS open_count, COALESCE(SUM(t.due_date < ?), 0) AS overdue_count, COALESCE(SUM(' . self::UNREAD . '), 0) AS new_count'
             . ' FROM task AS t WHERE ' . $where,
-            array_merge([$now->format(self::DB_FORMAT), $actor->userId, $actor->userId, $actor->userId], $binds),
+            array_merge([$now->format(self::DB_FORMAT)], array_fill(0, self::UNREAD_BINDS, $actor->userId), $binds),
             false
         );
         // The same filter as the link to them, so the count and the list it opens agree.
@@ -1246,18 +1277,24 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         if ($filter->onlyNew) {
             $clauses[] = self::UNREAD;
-            array_push($binds, $actor->userId, $actor->userId, $actor->userId);
+            array_push($binds, ...array_fill(0, self::UNREAD_BINDS, $actor->userId));
         }
         if ($filter->onlyUpdates) {
             // Timed by its closing, not its last change: a note added to a task closed weeks ago
-            // isn't a new update. Closed by someone other than the user, OpenEMR included.
+            // isn't a new update. Closed by someone other than the user, OpenEMR included, and the
+            // closing itself not yet seen (its revision past what they saw; marked new is -1), so a
+            // note added after they saw it doesn't bring it back, and their own note doesn't hide it.
+            // A closing from before revisions were kept is judged as the task is, by UNREAD.
             $finished = TaskStatus::finishedValues();
             $clauses[] = "EXISTS (SELECT 1 FROM task_note AS tc WHERE tc.task_id = t.id AND tc.kind = 'status'"
                 . ' AND tc.new_value IN (' . implode(', ', array_fill(0, count($finished), '?')) . ')'
-                . ' AND tc.created >= ? AND COALESCE(tc.author_id, 0) <> ?)';
+                . ' AND tc.created >= ? AND COALESCE(tc.author_id, 0) <> ?'
+                . ' AND (tc.revision > ' . self::SEEN . ' OR (tc.revision IS NULL AND ' . self::UNREAD . ')))';
             array_push($binds, ...$finished);
             $binds[] = $now->modify('-' . self::UPDATE_DAYS . ' days')->format(self::DB_FORMAT);
             $binds[] = $actor->userId;
+            $binds[] = $actor->userId;
+            array_push($binds, ...array_fill(0, self::UNREAD_BINDS, $actor->userId));
         }
         return [$clauses === [] ? '1 = 1' : implode(' AND ', $clauses), $binds];
     }
