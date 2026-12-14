@@ -27,6 +27,7 @@ final readonly class NewTask
      * @param ?string            $queue       a task_queue option_id, or null
      * @param ?string            $focusType   a FhirTaskWriteRules::FOCUS_TYPES type the task follows up on
      * @param ?string            $focusUuid   that record's uuid
+     * @param ?TaskRecurrence    $recurrence  how often the work repeats, or null for once
      * @throws \DomainException when the task couldn't be stored as given
      */
     public function __construct(
@@ -38,7 +39,11 @@ final readonly class NewTask
         public ?string $queue = null,
         public ?string $focusType = null,
         public ?string $focusUuid = null,
+        public ?TaskRecurrence $recurrence = null,
     ) {
+        if ($due !== null && !self::storable($due)) {
+            throw new \DomainException('A task due date is between the years 1000 and 9999');
+        }
         if (trim($description) === '') {
             throw new \DomainException('A task needs a description of the work');
         }
@@ -60,5 +65,12 @@ final readonly class NewTask
         if ($focusUuid !== null && !UuidRegistry::isValidStringUUID($focusUuid)) {
             throw new \DomainException('A task focus uuid is not a uuid');
         }
+    }
+
+    /** Whether a datetime column can hold the moment: the years 1000 to 9999. Outside them it would be lost. */
+    public static function storable(\DateTimeImmutable $at): bool
+    {
+        $year = (int)$at->format('Y');
+        return $year >= 1000 && $year <= 9999;
     }
 }

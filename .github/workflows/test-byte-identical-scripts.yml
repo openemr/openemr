@@ -75,3 +75,4 @@ jobs:
         bats tests/bats/ci-scripts/admin-approval/
         bats tests/bats/ci-scripts/check-docker-tag-freshness/
         bats tests/bats/ci-scripts/check-release-image-export-ignore/
+        bats tests/bats/ci-scripts/check-release-image-tarball-parity/

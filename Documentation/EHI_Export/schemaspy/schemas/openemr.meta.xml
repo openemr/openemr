@@ -1506,6 +1506,15 @@
                 <foreignKey table="task" column="id" />
             </column>
         </table>
+        <table name="task_coverage" comments="Who covers each user's tasks while they are away, and when">
+            <column name="user_id" comments="The user who is away">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="covered_by" comments="The user who works their tasks and queues meanwhile">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
         <table name="task_note" comments="FHIR Task.note, and the history of a task's changes: one row per note or change">
             <column name="task_id" comments="The task the note or change belongs to">
                 <foreignKey table="task" column="id" />
@@ -1515,8 +1524,41 @@
             </column>
         </table>
         <table name="task_queue_member" comments="Who works each task queue">
+            <column name="queue" comments="The queue, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
             <column name="user_id" comments="A user who works the queue">
                 <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_queue_setting" comments="How each task queue escalates its overdue tasks, set by administrators">
+            <column name="queue" comments="The queue, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+            <column name="escalate_to" comments="The queue a task still overdue at STAT moves to, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_seen" comments="Which version of each task each user last saw, so what others change since shows as new">
+            <column name="task_id" comments="The task seen">
+                <foreignKey table="task" column="id" />
+            </column>
+            <column name="user_id" comments="The user who saw it">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_source" comments="The tasks OpenEMR opens on its own, set by administrators">
+            <column name="queue" comments="Where the source's tasks wait when no one in particular gets them, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_template" comments="Ready-made tasks staff start from, set by administrators">
+            <column name="queue" comments="Where a task made from it waits, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
             </column>
         </table>
 
