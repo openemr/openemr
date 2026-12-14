@@ -2,7 +2,7 @@
    patients listed below it (public/js/patient-lookup/appointment-patient.js). When no one matches,
    a person who may add patients is offered a link to add one.
 
-   Input: patientName (the chosen patient's name, '' for none), patientId ('' for none),
+   Input: patientName (the chosen patient's name, '' for none), patientId (0 for none),
    canAddPatient, webroot, csrfToken, assetVersion
 
    @package   OpenEMR
@@ -20,5 +20,5 @@
         </p>
     {% endif %}
 </div>
-<input type="hidden" name="form_pid" value="{{ patientId|attr }}" />
+<input type="hidden" name="form_pid" value="{{ patientId > 0 ? patientId|attr : '' }}" />
 <script type="module" src="{{ webroot|attr }}/public/js/patient-lookup/appointment-patient.js?v={{ assetVersion|attr_url }}"></script>

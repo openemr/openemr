@@ -1289,7 +1289,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
         <div class="form-group">
             <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
                 'patientName' => $patientname ?? '',
-                'patientId' => $patientid ?? '',
+                'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
                 'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
                 'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
                 'csrfToken' => CsrfUtils::collectCsrfToken($session),

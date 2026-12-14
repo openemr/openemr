@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Patient\Lookup;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Services\PatientFinder\PatientFinderSearchMode;
 
 final readonly class PatientLookupTerm
@@ -62,14 +63,14 @@ final readonly class PatientLookupTerm
      */
     public function modes(): array
     {
-        $digits = strlen(preg_replace('/\D+/', '', $this->text) ?? '');
+        $digits = strlen(Preg::replace('/\D+/', '', $this->text));
         if ($this->ssn) {
             return $digits >= self::MIN_NUMBER_DIGITS ? [PatientFinderSearchMode::Ssn] : [];
         }
-        if (preg_match(self::DATE, $this->text) === 1) {
+        if (Preg::isMatch(self::DATE, $this->text)) {
             return [PatientFinderSearchMode::Dob];
         }
-        if (preg_match(self::PHONE, $this->text) !== 1) {
+        if (!Preg::isMatch(self::PHONE, $this->text)) {
             return [PatientFinderSearchMode::Name, PatientFinderSearchMode::ExternalId];
         }
         return $digits >= self::MIN_NUMBER_DIGITS

@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Patient\Lookup;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Events\BoundFilter;
 use OpenEMR\Events\PatientFinder\PatientFinderFilterEvent;
 use OpenEMR\Services\PatientFinder\PatientFinderColumn;
@@ -158,7 +159,7 @@ final readonly class PatientLookup
             self::text($row, 'lname'),
             self::text($row, 'fname'),
             self::text($row, 'mname'),
-            preg_match('/^\d{4}-\d{2}-\d{2}$/', $dob) === 1 && $dob !== '0000-00-00' ? $dob : null,
+            Preg::isMatch('/^\d{4}-\d{2}-\d{2}$/', $dob) && $dob !== '0000-00-00' ? $dob : null,
             self::phone($row, $mode, $term),
             self::flag($row, PatientFinderQueryBuilder::ACTIVE_ALIAS) === false,
             self::flag($row, self::DECEASED_KEY) === true,

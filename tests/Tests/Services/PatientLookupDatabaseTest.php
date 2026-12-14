@@ -138,7 +138,9 @@ final class PatientLookupDatabaseTest extends TestCase
     ): void {
         QueryUtils::sqlInsert(
             <<<'SQL'
-            INSERT INTO patient_data (pid, lname, fname, DOB, phone_home, pubpid, ss, active, deceased_date)
+            INSERT INTO patient_data (
+                pid, lname, fname, DOB, phone_home, pubpid, ss, active, deceased_date
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             SQL,
             [self::FIRST_PID + $offset, self::LNAME, $fname, $dob, $phone, $pubpid, $ss, $active, $deceased]
