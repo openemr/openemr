@@ -136,6 +136,20 @@ jobs:
         is_production_docker: ${{ inputs.is_production_docker }}
         # Empty for every image but a binary one pinned before 8.5.0.
         services_exclude_filter: ${{ steps.binary-skip.outputs.filter }}
+    - name: Check the shipped release image leaves out the export-ignored files
+      # The tests above run in the `test` (or `kcov`) stage, which adds
+      # tests/, tools/ and the phpunit configs back. The published image is
+      # the last stage, `final`, and must carry only what `git archive`
+      # exports, like the release tarball. The script builds `final` from
+      # the cached layers above, takes the export-ignored file list from a
+      # clone of the source ref, and fails on any of them in the image.
+      # Only releases older than the test stage (by version.php) may skip;
+      # see the script header.
+      if: ${{ matrix.docker_dir == 'release' }}
+      env:
+        IMAGE: openemr-release-final
+        BUILD_CONTEXT: docker/release
+      run: .github/scripts/check-release-image-export-ignore.sh
 
   development-test:
     name: "Development Docker Alpine-${{ inputs.alpine_version }} (PHP ${{ matrix.php_version }}, ${{ matrix.mode }})"
