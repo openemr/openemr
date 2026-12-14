@@ -642,8 +642,6 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
     private function unsupportedReactionResult(string $field, string $message): ProcessingResult
     {
-        $result = new ProcessingResult();
-        $result->setValidationMessages([$field => $message]);
-        return $result;
+        return new FhirAllergyReactionValidationResult($field, $message);
     }
 }

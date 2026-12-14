@@ -20,7 +20,9 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction;
+use OpenEMR\RestControllers\FHIR\FhirGenericRestController;
 use OpenEMR\Services\FHIR\FhirAllergyIntoleranceService;
+use OpenEMR\Services\FHIR\FhirAllergyReactionValidationResult;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
@@ -148,6 +150,30 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
             $messages = $result->getValidationMessages();
             $this->assertIsArray($messages);
             $this->assertArrayHasKey('reaction.manifestation', $messages);
+        }
+    }
+
+    public function testReactionWriteErrorProducesElementSpecificOperationOutcome(): void
+    {
+        $controller = (new \ReflectionClass(FhirGenericRestController::class))->newInstanceWithoutConstructor();
+        $handle = new \ReflectionMethod($controller, 'handleWriteResult');
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $resource = new FHIRAllergyIntolerance([
+            'reaction' => [['severity' => 'severe', 'manifestation' => [['text' => 'Rash']]]],
+        ]);
+        $results = [201 => $service->insert($resource), 200 => $service->update('test-id', $resource)];
+        foreach ($results as $successStatus => $result) {
+            $this->assertInstanceOf(FhirAllergyReactionValidationResult::class, $result);
+            $response = $handle->invoke($controller, $result, $successStatus);
+            $this->assertSame(400, $response->getStatusCode());
+            $content = $response->getContent();
+            $this->assertIsString($content);
+            $body = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame('OperationOutcome', $body['resourceType']);
+            $this->assertSame('invalid', $body['issue'][0]['code']);
+            $this->assertSame('error', $body['issue'][0]['severity']);
+            $this->assertSame(['AllergyIntolerance.reaction.severity'], $body['issue'][0]['expression']);
+            $this->assertSame('AllergyIntolerance.reaction.severity is not supported', $body['issue'][0]['details']['text']);
         }
     }
 }

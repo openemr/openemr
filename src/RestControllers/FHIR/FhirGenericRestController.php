@@ -17,11 +17,14 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
+use OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue;
 use OpenEMR\FHIR\SMART\ResourceConstraintFilterer;
 use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\RestControllerHelper;
+use OpenEMR\Services\FHIR\FhirAllergyReactionValidationResult;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\FhirValidationService;
@@ -306,7 +309,7 @@ class FhirGenericRestController implements IGlobalsAware
                 'post'
             );
         }
-        return RestControllerHelper::handleFhirProcessingResult($processingResult, 201);
+        return $this->handleWriteResult($processingResult, 201);
     }
 
     /**
@@ -393,7 +396,22 @@ class FhirGenericRestController implements IGlobalsAware
                 'put'
             );
         }
-        return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
+        return $this->handleWriteResult($processingResult, 200);
+    }
+
+    private function handleWriteResult(ProcessingResult $result, int $successStatus): Response
+    {
+        if (!$result instanceof FhirAllergyReactionValidationResult) {
+            return RestControllerHelper::handleFhirProcessingResult($result, $successStatus);
+        }
+
+        $outcome = UtilsService::createOperationOutcomeResource('error', 'invalid', $result->message);
+        $issue = $outcome->getIssue()[0] ?? null;
+        if (!$issue instanceof FHIROperationOutcomeIssue) {
+            throw new \LogicException('OperationOutcome must contain an issue');
+        }
+        $issue->addExpression(new FHIRString('AllergyIntolerance.' . $result->field));
+        return RestControllerHelper::responseHandler($outcome, null, Response::HTTP_BAD_REQUEST);
     }
 
     /**
