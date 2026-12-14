@@ -190,7 +190,6 @@ class RecorderTest extends TestCase
 
         $this->assertInstanceOf(SqlQueryException::class, $exception);
         $statement = $exception->getSqlStatement();
-        $this->assertIsString($statement);
         $this->assertStringStartsWith('INSERT INTO `ar_activity`', $statement);
         $this->assertContains(QueryUtils::fetchSingleValue(
             'SELECT COUNT(*) FROM ar_session WHERE patient_id = ? AND reference = ?',
