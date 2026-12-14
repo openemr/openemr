@@ -118,6 +118,25 @@ teardown() {
     [[ "${output}" == *"  public/version-link.php"* ]]
 }
 
+@test "a symlink retargeted on one side fails" {
+    standard_fixture
+    rm "${MOCK_IMAGE_ROOT}/public/version-link.php"
+    ln -s ../other.php "${MOCK_IMAGE_ROOT}/public/version-link.php"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"::error::1 files whose contents differ between the image and the tarball:"* ]]
+    [[ "${output}" == *"  public/version-link.php"* ]]
+}
+
+@test "a symlink with the same target on both sides passes" {
+    standard_fixture
+    ln -s "../Documentation/Process Guides" "${MOCK_IMAGE_ROOT}/public/guides link"
+    ln -s "../Documentation/Process Guides" "${TREE_ROOT}/openemr-9.9.9/public/guides link"
+    pack_tarball
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+}
+
 @test "every kind of difference is reported in one run" {
     standard_fixture
     put image only-image.txt

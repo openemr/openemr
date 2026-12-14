@@ -91,12 +91,13 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "${work}"' EXIT
 
-# One line per entry: "<sha256>  <path>" for a file, "symlink  <path>" for a
-# link. POSIX sh and busybox tools, so the same script lists the image.
+# One line per entry: "<sha256>  <path>" for a file, "symlink:<target>  <path>"
+# for a link, so a link retargeted on one side differs like a changed file.
+# POSIX sh and busybox tools, so the same script lists the image.
 # shellcheck disable=SC2016
 LIST_SCRIPT='cd "$1" || exit 1
 find . -type f -exec sha256sum {} + | sed "s|  \./|  |"
-find . -type l | sed "s|^\./|symlink  |"'
+find . -type l -exec sh -c '\''for l; do printf "symlink:%s  %s\n" "$(readlink "$l")" "${l#./}"; done'\'' sh {} +'
 
 echo "Listing ${IMAGE}:${WEB_ROOT}"
 docker run --rm -i --entrypoint sh "${IMAGE}" -c "${LIST_SCRIPT}" sh "${WEB_ROOT}" \
