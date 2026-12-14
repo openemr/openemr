@@ -794,6 +794,18 @@ function destroySelects(root, win) {
 }
 
 /**
+ * Puts the cursor in a form's first field that takes input.
+ *
+ * @param {HTMLElement} panel the panel holding the form
+ */
+export function focusFirstField(panel) {
+    const field = panel.querySelector('select:not([hidden]):not([disabled]), textarea:not([disabled]), input:not([type="hidden"]):not([readonly]):not([disabled])');
+    if (field && typeof field.focus === 'function') {
+        field.focus();
+    }
+}
+
+/**
  * Makes the assignee lists searchable with select2, where the page loaded it.
  *
  * @param {HTMLElement} root #task-list, or a panel just loaded into it
@@ -806,7 +818,10 @@ function enhanceSelects(root, win) {
     }
     $(root).find('select.task-select').each(function () {
         if (!$(this).data('select2')) {
-            $(this).select2({ theme: 'bootstrap4', width: 'style', dropdownAutoWidth: true });
+            // In a stacked form the box fills its column, under its label, as the plain lists beside
+            // it do; sized to its text, it sat next to its label instead. Inline forms keep that size.
+            const width = $(this).closest('.form-inline').length ? 'style' : '100%';
+            $(this).select2({ theme: 'bootstrap4', width: width, dropdownAutoWidth: true });
         }
     });
 }
@@ -871,6 +886,15 @@ export function initTaskList(doc, win) {
 
     // Links to a result, the portal dashboard or the app submissions open in their own tab.
     wireTabLinks(root, win);
+
+    // Opening the new task form puts the cursor in its first field, ready to type.
+    if (typeof win.jQuery === 'function') {
+        win.jQuery(root).on('shown.bs.collapse', '#task-new', function (event) {
+            if (event.target === this) {
+                focusFirstField(this);
+            }
+        });
+    }
 
     // Opened with no view named, the list reopens the last one this browser used.
     const storage = (() => {
