@@ -1746,11 +1746,7 @@ class Claim
             return false;
         }
 
-        return QueryUtils::fetchRecords(
-            'SELECT 1 FROM `codes` AS c JOIN `code_types` AS t ON t.`ct_id` = c.`code_type`'
-            . ' WHERE t.`ct_key` = ? AND c.`code` = ? AND c.`superbill` = ? LIMIT 1',
-            [$codeType, $code, $category]
-        ) !== [];
+        return ServiceCategory::hasCode($category, $codeType, $code);
     }
 
     /**
