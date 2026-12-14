@@ -281,7 +281,7 @@ class EDI270Test extends TestCase
 
         $hadX12Info = array_key_exists('X12info', $GLOBALS);
         $previousX12Info = $GLOBALS['X12info'] ?? null;
-        $GLOBALS['X12info'] = [
+        $partner = [
             'id' => 1,
             'x12_sftp_pass' => '',
             'x12_sftp_login' => '',
@@ -292,13 +292,15 @@ class EDI270Test extends TestCase
 
         try {
             foreach (['', 'http://', 'ftp://example.invalid/eligibility'] as $endpoint) {
-                $GLOBALS['X12info']['x12_eligibility_endpoint'] = $endpoint;
+                $partner['x12_eligibility_endpoint'] = $endpoint;
+                $GLOBALS['X12info'] = $partner;
                 $result = EDI270::requestEligibility(1, 'ST*270~');
                 self::assertIsString($result);
                 self::assertStringStartsWith('Error:', $result);
                 self::assertStringContainsString('Unable to contact the eligibility service.', $result);
             }
-            unset($GLOBALS['X12info']['x12_eligibility_endpoint'], $GLOBALS['X12info']['x12_sftp_pass']);
+            unset($partner['x12_eligibility_endpoint'], $partner['x12_sftp_pass']);
+            $GLOBALS['X12info'] = $partner;
             $result = EDI270::requestEligibility(1, 'ST*270~');
             self::assertIsString($result);
             self::assertStringStartsWith('Error:', $result);
