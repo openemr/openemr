@@ -21,7 +21,7 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyDrafts, applyTemplate, chartPath, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, focusFirstField, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 import { openInTab } from '../../public/js/tasks/open-tab.js';
@@ -935,5 +935,60 @@ describe('tasks card', () => {
         const win = fakeWindow();
         openTasksTab('/interface/main/tasks/tasks.php', '/openemr', win);
         expect(win.location.href).toBe('/openemr/interface/main/tasks/tasks.php');
+    });
+
+    test("the header's icons open the Tasks tab too", () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        document.body.innerHTML = `<h6><span data-tasks-card data-webroot="/openemr">
+            <a href="#" data-task-open="/interface/main/tasks/tasks.php?new=1" aria-label="New task"></a></span></h6>`;
+
+        initTasksCard(document, win);
+        document.querySelector('[data-task-open]').click();
+
+        expect(navigateTab).toHaveBeenCalledWith('/openemr/interface/main/tasks/tasks.php?new=1', TASKS_TAB, expect.any(Function));
+    });
+
+    test("a task's arrow shows its details, then hides them", () => {
+        document.body.innerHTML = `<div data-tasks-card data-webroot="/openemr">
+            <button type="button" data-task-toggle="#d1" aria-expanded="false"><i class="fa fa-chevron-down"></i></button>
+            <div id="d1" class="d-none">Asked for by Ada</div></div>`;
+        initTasksCard(document, fakeWindow());
+        const button = document.querySelector('[data-task-toggle]');
+        const details = document.getElementById('d1');
+        const icon = button.querySelector('.fa');
+
+        button.click();
+        expect(details.classList.contains('d-none')).toBe(false);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+        expect(icon.classList.contains('fa-chevron-up')).toBe(true);
+
+        icon.click();
+        expect(details.classList.contains('d-none')).toBe(true);
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(icon.classList.contains('fa-chevron-down')).toBe(true);
+    });
+});
+
+describe('new task form', () => {
+    test('opening it puts the cursor in its first field', () => {
+        document.body.innerHTML = `<div id="task-new"><form>
+            <input type="hidden" name="action" value="create" />
+            <select id="task-template"><option value="">A blank task</option></select>
+            <textarea id="task-description"></textarea></form></div>`;
+
+        focusFirstField(document.getElementById('task-new'));
+
+        expect(document.activeElement.id).toBe('task-template');
+    });
+
+    test('with no templates it starts at the description, past read-only fields', () => {
+        document.body.innerHTML = `<div id="task-new"><form>
+            <input type="text" id="task-patient-name" readonly />
+            <textarea id="task-description"></textarea></form></div>`;
+
+        focusFirstField(document.getElementById('task-new'));
+
+        expect(document.activeElement.id).toBe('task-description');
     });
 });
