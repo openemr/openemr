@@ -107,8 +107,13 @@ class DateFormatterUtilsTest extends TestCase
         $globals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_ISO);
 
         $this->assertNull(DateFormatterUtils::parseDisplayDate('1', $globals));
+        $this->assertNull(DateFormatterUtils::parseDisplayDate('2024-06-1', $globals));
+        $this->assertNull(DateFormatterUtils::parseDisplayDate("2024-06-15\0x", $globals));
         $this->assertNull(DateFormatterUtils::parseDisplayDate('2024-02-30', $globals));
         $this->assertNull(DateFormatterUtils::parseDisplayDate('not-a-date', $globals));
+
+        $usGlobals = $this->createGlobals(DateFormatterUtils::DATE_FORMAT_US);
+        $this->assertNull(DateFormatterUtils::parseDisplayDate('06/15/202', $usGlobals));
     }
 
     // ==========================================================================

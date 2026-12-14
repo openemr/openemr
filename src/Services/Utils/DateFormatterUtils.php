@@ -71,14 +71,23 @@ class DateFormatterUtils
      */
     public static function parseDisplayDate(string $value, ?ParameterBag $globals = null): ?string
     {
+        if (str_contains($value, "\0")) {
+            return null;
+        }
+
         $value = trim($value);
         if ($value === '') {
             return null;
         }
 
-        $date = DateTimeImmutable::createFromFormat('!' . self::getShortDateFormat(true, $globals), $value);
+        $format = self::getShortDateFormat(true, $globals);
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
         $errors = DateTimeImmutable::getLastErrors();
-        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format($format) !== $value
+        ) {
             return null;
         }
 
