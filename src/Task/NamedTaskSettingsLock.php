@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Task;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 
 final class NamedTaskSettingsLock implements TaskSettingsLock
 {
@@ -29,9 +30,16 @@ final class NamedTaskSettingsLock implements TaskSettingsLock
         return is_numeric($got) && (int)$got === 1;
     }
 
-    /** Lets it go with RELEASE_LOCK. */
+    /**
+     * Lets it go with RELEASE_LOCK; letting go a lock not held does nothing. A failure isn't passed
+     * on, so it can't replace the sweep's report or a save's result.
+     */
     public function release(): void
     {
-        QueryUtils::sqlStatementThrowException('DO RELEASE_LOCK(' . self::NAME . ')');
+        try {
+            QueryUtils::sqlStatementThrowException('DO RELEASE_LOCK(' . self::NAME . ')');
+        } catch (SqlQueryException) {
+            // The connection is failing, and MySQL lets a named lock go when its connection ends.
+        }
     }
 }

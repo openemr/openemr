@@ -88,7 +88,30 @@ function listChecksum($list_id)
 
 $alertmsg = '';
 
-if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
+// The task sweep reads the Task Queues list, so saving or deleting it waits for a sweep that is
+// running: a queue retired partway through a sweep could still have a task escalated into it. Taken
+// before the checksum check, so two saves that waited on the same sweep are still compared in turn.
+$taskSettingsLock = null;
+$listPost = CurrentRequest::get()->request;
+$listAction = $listPost->getString('formaction');
+if (
+    ($listAction === 'save' && $list_id === 'task_queue')
+    || ($listAction === 'deletelist' && $listPost->getString('list_id') === 'task_queue')
+) {
+    $taskSettingsLock = new NamedTaskSettingsLock();
+    if ($taskSettingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {
+        // Let go however the page ends, including a legacy SQL error's exit, so a persistent
+        // connection doesn't keep it.
+        register_shutdown_function($taskSettingsLock->release(...));
+    } else {
+        $taskSettingsLock = null;
+        $alertmsg = $listAction === 'save'
+            ? xl('The task sweep is running, so the list was not saved. Try again in a minute.')
+            : xl('The task sweep is running, so the list was not deleted. Try again in a minute.');
+    }
+}
+
+if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save' && $alertmsg == '') {
     if ($_POST['form_checksum'] != listChecksum($list_id)) {
         $alertmsg = xl('Save rejected because someone else has changed this list. Please try again.');
     }
@@ -98,17 +121,6 @@ if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
 $records_per_page = 40;
 $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1);
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
-
-// The task sweep reads the Task Queues list, so a save of it waits for a sweep that is running:
-// a queue retired partway through a sweep could still have a task escalated into it.
-$taskSettingsLock = null;
-if (CurrentRequest::get()->request->getString('formaction') === 'save' && $list_id === 'task_queue' && $alertmsg == '') {
-    $taskSettingsLock = new NamedTaskSettingsLock();
-    if (!$taskSettingsLock->acquire(TaskSettingsLock::SAVE_WAIT)) {
-        $taskSettingsLock = null;
-        $alertmsg = xl('The task sweep is running, so the list was not saved. Try again in a minute.');
-    }
-}
 
 // If we are saving, then save.
 if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
@@ -335,7 +347,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg === '') {
         1,
         "List = $newlistID"
     );
-} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
+} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist') && $alertmsg == '') {
     // delete the lists options
     sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
     // delete the list from the master list-of-lists
