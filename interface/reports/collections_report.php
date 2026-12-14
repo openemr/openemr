@@ -1230,9 +1230,13 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                     echo "  <td class='detail'>&nbsp;" . text($row['referrer']) . "</td>\n";
                 }
             } else { // end $ptrow['count'] == 1
-                echo "  <td class='detail' colspan='" . attr($initial_colspan) . "'>";
+                // The payer can be at another level on this invoice than on the one above.
+                $ins_changed = $show_insurance && !$is_due_ins && $row['matched_ins'] !== ($ptrow['shown_ins'] ?? '');
+                $ins_cell = $ins_changed ? "  <td class='detail'>&nbsp;" . text($row['matched_ins']) . "</td>\n" : '';
+                echo $ins_cell . "  <td class='detail' colspan='" . attr($initial_colspan - ($ins_changed ? 1 : 0)) . "'>";
                 echo "&nbsp;</td>\n";
             } // end not $ptrow['count'] == 1
+            $ptrow['shown_ins'] = $row['matched_ins'];
             ?>
   <td class="detail">
      &nbsp;<a href="#" title='<?php echo xla("Open invoice (will refresh page)"); ?>' onclick="editInvoice(event,<?php echo attr_js($row['id']) ?>)">
