@@ -254,7 +254,7 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
             'The payment dialog did not load the stored payment'
         );
         $this->client->wait(10)->until(
-            WebDriverExpectedCondition::textToBePresentInElement(
+            WebDriverExpectedCondition::elementTextContains(
                 WebDriverBy::tagName('body'),
                 'Paying Portalpay (' . $this->payingPid . ')'
             ),
