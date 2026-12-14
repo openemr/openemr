@@ -1043,9 +1043,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* The allergies, medical problems and medications cards share the top row: a long list
-         scrolls inside its card instead of stretching the row and pushing the rest of the
-         dashboard down. */
+      /* Top-row cards (allergies, problems, medications): a long list scrolls inside its card
+         instead of stretching the row and pushing the rest of the dashboard down. */
       .pami-list {
           max-height: 15rem;
           overflow-y: auto;
