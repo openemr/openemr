@@ -85,6 +85,10 @@ plan … lets start plugging away."
           for another patient than its frame's") and request-tagging ("a
           loaded page"), E2E (covered, refused, Reload rebuilds it for the
           shown patient).
+    - [x] CodeRabbit on the cover (2026-12-14): the Reload button takes
+          the focus when the covered page is in view, at once or when its
+          frame comes into view (`showPatientTab()`, `activateTab()`), never
+          while it is out of view.
     - [ ] Tab ownership from the stamp (drop `PATIENT_CHART_TAB_NAMES`).
   - [ ] Slice D: the shared-page list from the log of slice A, then refuse
         (not just log) stamped requests that name no tab.
@@ -115,6 +119,12 @@ plan … lets start plugging away."
   `v_database` 596 and git merged that silently; the Database Version Check
   caught it, and the branch is now on 597 (c46e3177f3). Check the number
   again right before merge.
+- CodeRabbit on the merge (2026-12-14), fixed: claiming the window no
+  longer takes `patients/demo` (`PatientTabsEndpoint::needsPatientAccess()`;
+  a login without it had its whole main screen locked), and the claim's
+  answer names no patients (`{"claimed": true}`). `clearPatient()`'s
+  fallback `unset_pid` (no patient tab shown) now waits its turn in
+  `oneAtATime()`, so a patient opened just after is not cleared by it.
 
 ## Goal
 
@@ -212,7 +222,11 @@ tag from `Header::setupHeader()`), sent back as `X-OpenEMR-Patient-Page` /
 shown one, so a page built for another patient is refused even in a frame
 whose tag is active. A stamped request that names no tab is only logged for
 now. In the browser, such a page is covered as soon as it loads (slice C,
-`checkPatientPage()`), so the 409 is only the backstop.
+`checkPatientPage()`), so the 409 is only the backstop. Both apply only to
+pages that belong to a patient tab (its chart frames and the dialogs they
+open): a standalone popup or a shared tab names no patient tab, so it is
+not covered, and its request with another patient's stamp is only logged
+until slice D refuses it.
 
 Prototype limits: requests that are not tagged are let through (fail-closed
 would break untagged legacy code); programmatic `form.submit()` does not fire

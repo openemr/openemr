@@ -198,10 +198,16 @@ class PatientTabsEndpointTest extends TestCase
 
     public function testClaimingTheWindow(): void
     {
-        [$status] = $this->post(['action' => 'claim_window', 'window' => 'w1']);
+        $this->post(['action' => 'open', 'pid' => '10']);
+        $this->lookups = [];
+
+        [$status, $body] = $this->post(['action' => 'claim_window', 'window' => 'w1']);
 
         self::assertSame(200, $status);
         self::assertSame('w1', $this->session->get(PatientTabService::WINDOW_SESSION_KEY));
+        // Every login claims its window, patient access or not: the answer names no patients.
+        self::assertSame(['claimed' => true], $body);
+        self::assertSame([], $this->lookups);
     }
 
     public function testListingWithNoPatientOpenLooksNobodyUp(): void
@@ -228,5 +234,15 @@ class PatientTabsEndpointTest extends TestCase
 
         self::assertIsArray($body);
         self::assertSame([['id' => 'tab1', 'pid' => 10, 'encounter' => 0, 'lastUsed' => 1000, 'fname' => '', 'lname' => '', 'dob' => '', 'sex' => '', 'pubpid' => '']], $body['tabs']);
+    }
+
+    public function testOnlyClaimingTheWindowSkipsThePatientAccessCheck(): void
+    {
+        self::assertFalse(PatientTabsEndpoint::needsPatientAccess(Request::create('/x', 'POST', ['action' => 'claim_window'])));
+        foreach (['open', 'activate', 'close', 'list', ''] as $action) {
+            self::assertTrue(PatientTabsEndpoint::needsPatientAccess(Request::create('/x', 'POST', ['action' => $action])), $action);
+        }
+        // The action is read from the posted fields only, as respond() reads it.
+        self::assertTrue(PatientTabsEndpoint::needsPatientAccess(Request::create('/x?action=claim_window', 'POST')));
     }
 }

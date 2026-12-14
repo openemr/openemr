@@ -78,9 +78,10 @@ if ($mode === 'patient_bar_info') {
 
 // The tab bar's patient tabs (public/js/patient-tabs/): open, switch to, close and list the
 // patients open in this window, and claim the window (POST field action), as JSON.
-// The same gate as the Patient Finder, which lists these fields for any patient.
+// The patient actions take the same gate as the Patient Finder, which lists these fields for
+// any patient; claiming the window takes none, as every login's main screen does it.
 if ($mode === 'patient_tabs') {
-    if (!AclMain::aclCheckCore('patients', 'demo')) {
+    if (PatientTabsEndpoint::needsPatientAccess($request) && !AclMain::aclCheckCore('patients', 'demo')) {
         AccessDeniedHelper::deny('set_pt.php patient_tabs: patients/demo required');
     }
     PatientTabsEndpoint::forCurrentSite(

@@ -69,6 +69,11 @@ function activateTab(data)
             curTab.visible(true);
         }
     }
+    // A page covered because it was built for another patient (patient-tabs.js) takes the
+    // focus to its Reload button as it comes into view.
+    if (typeof focusPatientPageCover === 'function' && data.window) {
+        focusPatientPageCover(data.window);
+    }
 }
 
 function activateTabByName(name,hideOthers)
@@ -635,17 +640,19 @@ function clearPatient(openFinder = true, clearSession = true)
         // Closing the patient tab already cleared the session's patient, or it had none.
         return;
     }
-    //Ajax call to clear active patient in session, once this window is the one in use
-    //(window-lock.js), like every other patient change
-    Promise.resolve(window.oeWindowClaimed).then(function () {
-        $.ajax({
-            type: "POST",
-            url: webroot_url+"/library/ajax/unset_session_ajax.php",
-            data: {
-                func: "unset_pid",
-                csrf_token_form: csrf_token_js
-            },
-            success:function( msg ) { }
+    // Clear the session's patient in turn with the patient tab changes (oneAtATime() in
+    // patient-tabs.js, which also waits until this window is the one in use), so a patient
+    // opened just after is not cleared by this request arriving late.
+    oneAtATime(function () {
+        return new Promise(function (resolve) {
+            $.ajax({
+                type: "POST",
+                url: webroot_url+"/library/ajax/unset_session_ajax.php",
+                data: {
+                    func: "unset_pid",
+                    csrf_token_form: csrf_token_js
+                }
+            }).always(resolve);
         });
     });
 }

@@ -424,6 +424,29 @@ describe('a page built for another patient than its frame\'s', () => {
         expect(cover(philsFrame).querySelector('button').textContent).toBe('Reload');
     });
 
+    test('in view, gives its Reload button the focus', async () => {
+        await pt.openPatientTab(10);
+        const philsFrame = chartTabWithPage('enc', 'tab1');
+
+        await pt.checkPatientPage(philsFrame, 'tab2');
+
+        expect(philsFrame.document.activeElement).toBe(cover(philsFrame).querySelector('button'));
+    });
+
+    test('out of view, takes the focus only when the user switches back to its patient', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        const philsFrame = chartTabWithPage('enc', 'tab1');
+        await pt.openPatientTab(20);
+
+        await pt.checkPatientPage(philsFrame, 'tab3');
+        const reload = cover(philsFrame).querySelector('button');
+        expect(philsFrame.document.activeElement).not.toBe(reload);
+
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+        expect(philsFrame.document.activeElement).toBe(reload);
+    });
+
     test('built for its own patient tab is left alone', async () => {
         await pt.openPatientTab(10);
         const philsFrame = chartTabWithPage('enc', 'tab1');

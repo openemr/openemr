@@ -467,7 +467,52 @@ function checkPatientPage(win, stampTabId)
             return;
         }
         coverPatientPage(win);
+        if (inView(win, patientTab)) {
+            focusPatientPageCover(win);
+        }
     }));
+}
+
+// Whether win (a chart tab's page, a frame in one, or a dialog) is in view: its patient tab
+// is shown, and so is its chart tab.
+function inView(win, patientTabId)
+{
+    const patientTab = findPatientTab(patientTabId);
+    if (patientTab === null || !patientTab.isActive()) {
+        return false;
+    }
+    let w = win;
+    while (w.parent !== window && w.parent !== w) {
+        w = w.parent;
+    }
+    const tab = app_view_model.application_data.tabs.tabsList().find((t) => t.window === w);
+    // Not in a chart tab: a dialog, shown over everything.
+    return tab === undefined || tab.visible();
+}
+
+/**
+ * Give the cover's Reload button the focus, if win or a frame in it is covered. Called as a
+ * page in view is covered, and as a frame comes into view (showPatientTab(), and
+ * activateTab() in tabs_view_model.js), but never for a frame out of view: that would take
+ * the focus from what the user is doing.
+ */
+function focusPatientPageCover(win)
+{
+    try {
+        const cover = win.document.getElementById(PATIENT_PAGE_COVER_ID);
+        if (cover) {
+            cover.querySelector('button').focus();
+            return true;
+        }
+        for (let i = 0; i < win.frames.length; i++) {
+            if (focusPatientPageCover(win.frames[i])) {
+                return true;
+            }
+        }
+    } catch (e) {
+        // A frame from another site: not ours to cover.
+    }
+    return false;
 }
 
 const PATIENT_PAGE_COVER_ID = 'oe-patient-page-cover';
@@ -545,6 +590,10 @@ function showPatientTab(patientTab, encounter = 0)
         openPatientDashboard(patientTab.pid(), encounter);
     } else {
         activateTabByName(shown, true);
+        const shownTab = app_view_model.application_data.tabs.tabsList().find((t) => t.name() === shown);
+        if (shownTab && shownTab.window) {
+            focusPatientPageCover(shownTab.window);
+        }
         // Already loaded: the bar is complete once Knockout redraws it.
         releasePatientBarHeight(300);
     }

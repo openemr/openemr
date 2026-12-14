@@ -41,16 +41,29 @@ final readonly class PatientTabsEndpoint
         return new self($service, $maxOpen, self::peopleFromDatabase(...));
     }
 
+    /**
+     * Whether the request is about patients, and so takes the patient access check
+     * (patients/demo, in library/ajax/set_pt.php). Claiming the window is not: every main
+     * screen claims its window as it starts, whoever is logged in, and a refused claim
+     * locks the whole screen, non-patient work included.
+     */
+    public static function needsPatientAccess(Request $request): bool
+    {
+        return $request->request->getString('action') !== 'claim_window';
+    }
+
     public function respond(Request $request, SessionInterface $session): JsonResponse
     {
         $action = $request->request->getString('action');
+        if ($action === 'claim_window') {
+            return $this->claimWindow($request);
+        }
         try {
             $set = match ($action) {
                 // The service asks the dashboard's patient check first (PatientNotViewable).
                 'open' => $this->service->open($this->pid($request)),
                 'activate' => $this->service->activate($request->request->getString('tab')),
                 'close' => $this->service->close($request->request->getString('tab')),
-                'claim_window' => $this->claimWindow($request, $session),
                 default => $this->service->current($session),
             };
         } catch (PatientTabLimitReached) {
@@ -67,14 +80,18 @@ final readonly class PatientTabsEndpoint
         return $this->answer($set, JsonResponse::HTTP_OK, null);
     }
 
-    private function claimWindow(Request $request, SessionInterface $session): PatientTabSet
+    /**
+     * The answer names no patients: claiming the window takes no patient access
+     * (needsPatientAccess()).
+     */
+    private function claimWindow(Request $request): JsonResponse
     {
         $window = $request->request->getString('window');
         if ($window === '' || strlen($window) > 64) {
-            throw new \InvalidArgumentException('window must be a short non-empty string');
+            return new JsonResponse(['error' => 'bad_request'], JsonResponse::HTTP_BAD_REQUEST);
         }
         $this->service->claimWindow($window);
-        return $this->service->current($session);
+        return new JsonResponse(['claimed' => true]);
     }
 
     private function pid(Request $request): int
