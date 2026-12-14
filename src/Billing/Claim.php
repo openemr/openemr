@@ -1201,7 +1201,7 @@ class Claim
         if ($encounterPOS === null && $facilityPOS === null) {
             return [
                 "*** Error: Encounter $encounterId POS is not set and service facility POS is not set; "
-                . "the claim will use POS 00. Set POS on the encounter or for the service facility under Admin > Facilities."
+                . "set POS on the encounter or for the service facility under Admin > Facilities."
             ];
         }
 
@@ -1232,7 +1232,7 @@ class Claim
         }
 
         $posCode = trim((string) $posCode);
-        if ($posCode === '') {
+        if ($posCode === '' || (ctype_digit($posCode) && ltrim($posCode, '0') === '')) {
             return null;
         }
 

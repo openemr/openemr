@@ -5,6 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -46,10 +48,19 @@ class ClaimPlaceOfServiceValidationTest extends TestCase
         $this->assertSame(
             [
                 '*** Error: Encounter 123 POS is not set and service facility POS is not set; '
-                . 'the claim will use POS 00. Set POS on the encounter or for the service facility under Admin > Facilities.'
+                . 'set POS on the encounter or for the service facility under Admin > Facilities.'
             ],
             $messages
         );
+    }
+
+    public function testZeroPlaceholdersAreMissingButSingleDigitCodesRemainValid(): void
+    {
+        $missing = Claim::buildPlaceOfServiceValidationMessages('', null, 123);
+        $this->assertSame($missing, Claim::buildPlaceOfServiceValidationMessages('0', null, 123));
+        $this->assertSame($missing, Claim::buildPlaceOfServiceValidationMessages('00', 0, 123));
+        $this->assertSame([], Claim::buildPlaceOfServiceValidationMessages('1', '01', 123));
+        $this->assertSame([], Claim::buildPlaceOfServiceValidationMessages('0', '21', 123));
     }
 
     public function testMatchingPlaceOfServiceAndFacilityFallbackDoNotLogWarnings(): void
