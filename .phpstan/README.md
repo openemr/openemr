@@ -130,6 +130,12 @@ if (isset($names[1])) {
 
 `Preg::isMatch()` returns a `bool`, which reads better in a condition than `Preg::match() === 1`. `Preg::match()` always sets `PREG_UNMATCHED_AS_NULL`, so a group that did not take part in the match is `null`, not `''`.
 
+Some calls need more than a rename, because `Preg` rejects arguments that change the shape of the result. It throws `InvalidArgumentException` for these:
+
+- **`PREG_SET_ORDER`** in `matchAll()`: not supported. Restructure the loop to read the default pattern-ordered groups, for example `$matches[1][$i]` instead of `$matches[$i][1]`.
+- **`PREG_OFFSET_CAPTURE`**: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`.
+- **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`.
+
 ### ForbiddenClassesRule
 
 **Purpose:** Prevents use of `laminas-db` classes outside of the `zend_modules` directory.
