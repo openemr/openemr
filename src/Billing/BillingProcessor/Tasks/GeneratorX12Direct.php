@@ -51,7 +51,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
     /**
      * For each X12 partner, track edi counts
-     * @var array
+     * @var array<int|string, int>
      */
     protected $edi_counts = [];
 

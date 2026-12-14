@@ -98,7 +98,7 @@ class X125010837P
      * @param bool  $encounter_claim
      * @param mixed $SEFLAG
      * @param int $HLcount
-     * @param mixed $edicount
+     * @param int $edicount
      * @param int $patSegmentCount
      * @param ?int $billingProviderHL
      * @param bool $emitBillingProvider
