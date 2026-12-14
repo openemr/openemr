@@ -160,6 +160,7 @@ groups:
   task:
     - task
     - task_input
+    - task_note
     - task_output
 
   # Flags staff set on a patient (Controlled substance, Flu Vaccine, ...), their history, and

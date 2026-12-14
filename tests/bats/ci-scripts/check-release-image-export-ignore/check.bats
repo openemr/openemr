@@ -101,7 +101,8 @@ image_add() {
 }
 
 @test "a new export-ignore rule is covered without changing the script" {
-    export BRANCH=master IMAGE=openemr/openemr:check
+    export IMAGE=openemr/openemr:check
+    write_version 8.7.0
     make_source_repo 'newdev/ export-ignore'
     add_source_file newdev/tool.php
     make_image_root
@@ -233,56 +234,94 @@ image_add() {
 
 # --- the test-stage gate ---
 
-@test "master without a test stage fails" {
-    standard_fixture master
+@test "master (8.7.0) without a test stage fails" {
+    standard_fixture
     write_dockerfile ''
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"has no 'FROM production AS test' stage"* ]]
+    [[ "${output}" == *"has no 'FROM <stage> AS test' stage"* ]]
     [[ ! -s "${MOCK_DOCKER_LOG}" ]]
 }
 
 @test "a renamed test stage on master fails" {
-    standard_fixture master
+    standard_fixture
     write_dockerfile 'FROM production AS tests'
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"has no 'FROM production AS test' stage"* ]]
+    [[ "${output}" == *"has no 'FROM <stage> AS test' stage"* ]]
 }
 
 @test "a commented-out test stage on master fails" {
-    standard_fixture master
+    standard_fixture
     write_dockerfile '# FROM production AS test'
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
 }
 
-@test "future and unknown branches without a test stage fail" {
-    for branch in rel-870 rel-900 rel-810 feature/x rel-860-hotfix main; do
-        standard_fixture "${branch}"
+@test "8.7.0 and every later version without a test stage fail" {
+    for version in 8.7.0 8.7.1 8.8.0 8.10.0 9.0.0 10.0.0; do
+        standard_fixture "${version}"
         write_dockerfile ''
         run bash "${CHECK_SCRIPT}"
-        [[ ${status} -eq 1 ]] || { echo "skipped on ${branch}"; return 1; }
+        [[ ${status} -eq 1 ]] || { echo "skipped on ${version}"; return 1; }
         [[ "${output}" != *"::notice::"* ]]
+        [[ "${output}" == *"for OpenEMR ${version} has no"* ]]
         rm -rf "${CWD}/source"
     done
 }
 
-@test "each legacy branch without a test stage skips without touching docker" {
-    for branch in rel-800 rel-820 rel-830 rel-840 rel-850 rel-860; do
-        standard_fixture "${branch}"
+@test "each version before 8.7.0 without a test stage skips without touching docker" {
+    for version in 7.0.4 8.0.0 8.2.1 8.3.0 8.4.1 8.5.0 8.6.0 8.6.9; do
+        standard_fixture "${version}"
         write_dockerfile ''
         : > "${MOCK_DOCKER_LOG}"
         run bash "${CHECK_SCRIPT}"
-        [[ ${status} -eq 0 ]] || { echo "failed on ${branch}"; return 1; }
-        [[ "${output}" == *"::notice::${branch} predates the release Dockerfile's test stage"* ]]
+        [[ ${status} -eq 0 ]] || { echo "failed on ${version}"; return 1; }
+        [[ "${output}" == *"::notice::OpenEMR ${version} predates ${DOCKERFILE}'s test stage"* ]]
         [[ ! -s "${MOCK_DOCKER_LOG}" ]]
         rm -rf "${CWD}/source"
     done
 }
 
-@test "a legacy branch with a test stage is checked, not skipped" {
-    standard_fixture rel-860
+@test "the branch name plays no part: a sync branch of rel-860 skips" {
+    standard_fixture 8.6.0
+    write_dockerfile ''
+    export BRANCH=sync-byte-identical/rel-860
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"::notice::OpenEMR 8.6.0 predates"* ]]
+}
+
+@test "the branch name plays no part: master code on a rel-named branch fails" {
+    standard_fixture 8.7.0
+    write_dockerfile ''
+    export BRANCH=rel-860
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" != *"::notice::"* ]]
+}
+
+@test "a missing version file fails before docker runs" {
+    standard_fixture
+    export VERSION_FILE="${CWD}/nope/version.php"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"version file not found"* ]]
+    [[ ! -s "${MOCK_DOCKER_LOG}" ]]
+}
+
+@test "an unreadable version fails instead of skipping" {
+    standard_fixture
+    write_dockerfile ''
+    printf '%s\n' '<?php' "\$v_major = '8';" "\$v_minor = 'x';" > "${VERSION_FILE}"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"cannot read the version from"* ]]
+    [[ "${output}" != *"::notice::"* ]]
+}
+
+@test "a version before 8.7.0 with a test stage is checked, not skipped" {
+    standard_fixture 8.6.0
     image_add phpunit.xml
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
@@ -297,10 +336,99 @@ image_add() {
     [[ ${status} -eq 0 ]]
 }
 
+@test "a test stage built from any stage counts" {
+    standard_fixture
+    write_dockerfile 'FROM base AS test'
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+}
+
+# --- SOURCE_REF: an image built from a named ref (binary) ---
+
+@test "SOURCE_REF checks an image that records no commit against that ref" {
+    standard_fixture
+    git -C "${SOURCE_REPO}" tag v1_0_0
+    local tagged
+    tagged=$(git -C "${SOURCE_REPO}" rev-parse HEAD)
+    add_source_file docs/later.txt
+    export MOCK_SOURCE_COMMIT=ABSENT SOURCE_REF=refs/tags/v1_0_0
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"of ${tagged} and none of"* ]]
+}
+
+@test "SOURCE_REF still fails on a leaked export-ignored file" {
+    standard_fixture
+    git -C "${SOURCE_REPO}" tag v1_0_0
+    export MOCK_SOURCE_COMMIT=ABSENT SOURCE_REF=refs/tags/v1_0_0
+    image_add tests/bootstrap.php
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  tests"* ]]
+}
+
+@test "a SOURCE_REF the repo does not have fails" {
+    standard_fixture
+    export MOCK_SOURCE_COMMIT=ABSENT SOURCE_REF=refs/tags/v9_9_9
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"cannot fetch refs/tags/v9_9_9"* ]]
+}
+
+# --- CHECK_ARCHIVED=false: an image that trims archived files (binary) ---
+
+@test "CHECK_ARCHIVED=false lets the image miss an archived file" {
+    standard_fixture
+    rm "${MOCK_IMAGE_ROOT}/docs/café.txt"
+    export CHECK_ARCHIVED=false
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "${output}" == *"carries version.php and the build outputs (archived-file check off)"* ]]
+}
+
+@test "the same missing archived file fails with the default CHECK_ARCHIVED" {
+    standard_fixture
+    rm "${MOCK_IMAGE_ROOT}/docs/café.txt"
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  docs/café.txt"* ]]
+}
+
+@test "CHECK_ARCHIVED=false still requires version.php and the build outputs" {
+    for gone in version.php vendor/autoload.php public; do
+        standard_fixture
+        rm -r "${MOCK_IMAGE_ROOT}/${gone}"
+        export CHECK_ARCHIVED=false
+        run bash "${CHECK_SCRIPT}"
+        [[ ${status} -eq 1 ]] || { echo "passed without ${gone}"; return 1; }
+        [[ "${output}" == *"  ${gone}"* ]]
+        rm -rf "${CWD}/source"
+    done
+}
+
+@test "CHECK_ARCHIVED=false still fails on a leaked export-ignored file" {
+    standard_fixture
+    image_add phpunit.xml
+    export CHECK_ARCHIVED=false
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"  phpunit.xml"* ]]
+}
+
+@test "CHECK_ARCHIVED other than true or false fails before docker runs" {
+    standard_fixture
+    export CHECK_ARCHIVED=no
+    run bash "${CHECK_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"CHECK_ARCHIVED must be true or false, not 'no'"* ]]
+    [[ ! -s "${MOCK_DOCKER_LOG}" ]]
+}
+
 # --- sanity guards on the computed lists ---
 
 @test "a source whose tests are not export-ignored trips the sentinel guard" {
-    export BRANCH=master IMAGE=openemr/openemr:check
+    export IMAGE=openemr/openemr:check
+    write_version 8.7.0
     make_source_repo
     sed -i.bak '/^tests\/ export-ignore$/d' "${SOURCE_REPO}/.gitattributes"
     rm -f "${SOURCE_REPO}/.gitattributes.bak"
@@ -313,7 +441,8 @@ image_add() {
 }
 
 @test "a source that ships part of tests/ trips the directory sentinel" {
-    export BRANCH=master IMAGE=openemr/openemr:check
+    export IMAGE=openemr/openemr:check
+    write_version 8.7.0
     make_source_repo 'tests/bootstrap.php export-ignore'
     sed -i.bak '/^tests\/ export-ignore$/d' "${SOURCE_REPO}/.gitattributes"
     rm -f "${SOURCE_REPO}/.gitattributes.bak"
@@ -369,14 +498,6 @@ image_add() {
 }
 
 # --- inputs ---
-
-@test "missing BRANCH fails" {
-    standard_fixture
-    unset BRANCH
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"::error::BRANCH is required"* ]]
-}
 
 @test "missing IMAGE fails" {
     standard_fixture
