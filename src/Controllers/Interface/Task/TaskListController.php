@@ -448,6 +448,8 @@ final readonly class TaskListController
             $this->twig->render(self::QUEUES_TEMPLATE, [
                 'setups' => $this->queueAdmin->queueSetups(),
                 'sources' => $this->sources->sourceSetups(),
+                'flagAnswers' => $this->sources->flagAnswerChoices(),
+                'maxLeadDays' => TaskSourceSetup::MAX_LEAD_DAYS,
                 'templates' => $this->settings->templates(true),
                 'priorities' => TaskPriority::cases(),
                 'queues' => $this->list->queues(),
@@ -637,10 +639,11 @@ final readonly class TaskListController
     }
 
     /**
-     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page.
+     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page; for
+     * patient flags, also which answers open a task and how many days ahead a lapsing one is renewed.
      *
      * @param InputBag<covariant bool|float|int|string|null> $post
-     * @throws \DomainException for a queue that isn't an active one
+     * @throws \DomainException for a queue that isn't an active one, or days ahead that aren't a whole number in range
      */
     private function saveSourceSetup(InputBag $post): TaskWriteOutcome
     {
@@ -648,8 +651,30 @@ final readonly class TaskListController
         if (!$this->access->manageQueues || $kind === null) {
             return TaskWriteOutcome::NotAllowed;
         }
-        $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')));
-        $this->whileSweepWaits(fn() => $this->sources->saveSourceSetup($setup));
+        $leadDays = null;
+        if ($kind === TaskSourceKind::PatientFlag) {
+            $days = trim($post->getString('lead_days'));
+            if ($days !== '' && !ctype_digit($days)) {
+                throw new \DomainException('Days ahead to renew is a whole number of days');
+            }
+            $leadDays = $days === '' ? null : (int)$days;
+        }
+        $answers = null;
+        if ($kind === TaskSourceKind::PatientFlag) {
+            $answers = [];
+            foreach ($post->all('answers') as $answer) {
+                if (is_string($answer) && ($id = self::positiveInt($answer)) !== null) {
+                    $answers[] = $id;
+                }
+            }
+        }
+        $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')), $leadDays);
+        $this->whileSweepWaits(function () use ($setup, $answers): void {
+            $this->sources->saveSourceSetup($setup);
+            if ($answers !== null) {
+                $this->sources->saveFlagAnswers($answers);
+            }
+        });
         return TaskWriteOutcome::Done;
     }
 

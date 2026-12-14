@@ -69,4 +69,34 @@ interface TaskSourceQueries
 
     /** The active queue's id as Lists has it now (Providers renamed providers, say), or null when it's retired. */
     public function activeQueue(string $queue): ?string;
+
+    /**
+     * The new task for a patient's flag as it was just changed, when its answer is one ticked to
+     * open a task and no open task already asks for it; null otherwise. Told of the change by
+     * PatientFlagChangedEvent, so the task opens with the change rather than at the next sweep.
+     */
+    public function flagAnswerRecord(int $patientId, int $flagDefinitionId): ?TaskSourceRecord;
+
+    /**
+     * Patients' flag answers that lapse within $leadDays days, or lapsed in the last 30, with no task
+     * to renew them yet: one task for each answer and the date it lapses.
+     *
+     * @return list<TaskSourceRecord>
+     */
+    public function flagRenewals(int $leadDays, int $limit): array;
+
+    /**
+     * Every answer of the flags tasks may name (active, and not limited to some users), and whether
+     * it opens a task.
+     *
+     * @return list<TaskFlagAnswerChoice>
+     */
+    public function flagAnswerChoices(): array;
+
+    /**
+     * Makes these answers, and no others, open a task when a patient is given them.
+     *
+     * @param list<int> $optionIds patient_flag_option ids
+     */
+    public function saveFlagAnswers(array $optionIds): void;
 }

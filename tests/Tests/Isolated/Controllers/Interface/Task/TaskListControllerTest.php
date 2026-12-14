@@ -661,6 +661,35 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('busy', $admin->change($queue, $this->me));
     }
 
+    /**
+     * Saving patient flags keeps the days ahead to renew and the ticked answers, ignoring anything
+     * that isn't an answer's id; days ahead that aren't a whole number are refused, and the
+     * answers of another kind of task aren't saved.
+     */
+    #[Test]
+    public function patientFlagsKeepTheirDaysAheadAndTickedAnswers(): void
+    {
+        $saved = [];
+        $this->sources->method('saveSourceSetup')->willReturnCallback(static function (TaskSourceSetup $setup) use (&$saved): void {
+            $saved[] = $setup;
+        });
+        $this->sources->expects(self::once())->method('saveFlagAnswers')->with([5, 9]);
+        $admin = $this->controller(TaskAccess::everything());
+
+        self::assertSame('saved', $admin->change(new InputBag([
+            'action' => 'source_setup', 'source' => 'patient-flag', 'enabled' => '1', 'queue' => 'nursing',
+            'lead_days' => ' 21 ', 'answers' => ['5', 'x', '0', '9'],
+        ]), $this->me));
+        self::assertSame('saved', $admin->change(new InputBag([
+            'action' => 'source_setup', 'source' => 'portal-message', 'enabled' => '1', 'queue' => 'front_desk', 'lead_days' => '7', 'answers' => ['5'],
+        ]), $this->me));
+        self::assertSame('invalid', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'patient-flag', 'lead_days' => '-3']), $this->me));
+        self::assertEquals([
+            new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 21),
+            new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'),
+        ], $saved);
+    }
+
     /** An administrator with no task access reaches the queues page. (The denial elsewhere logs to the database, so isn't run here.) */
     #[Test]
     public function anAdministratorWithoutTaskAccessSetsUpOnlyTheQueues(): void
