@@ -125,6 +125,24 @@ plan … lets start plugging away."
   answer names no patients (`{"claimed": true}`). `clearPatient()`'s
   fallback `unset_pid` (no patient tab shown) now waits its turn in
   `oneAtATime()`, so a patient opened just after is not cleared by it.
+- CodeRabbit on slice B (2026-12-14), fixed in 0e035c5835:
+  - **Form saves were stopping** (outside-diff finding, confirmed by an E2E
+    test and the PHP log: "SQL Escaping ERROR … oe_window"). Pages that
+    save their whole post, one column per field (`formSubmit()`:
+    Dictation, GAD-7, PHQ-9, SDOH, Note, Review of Systems, Bronchitis,
+    Ankle Injury, eye_mag), tried to save the routing fields
+    `request-tagging.js` adds to form posts, and died. This dates from the
+    request tagging itself, not slice B. `interface/globals.php` now takes
+    `PatientTabGuard::ROUTING_FIELDS` out of the request and the
+    superglobals once the guard has run (`HttpRestRequest::removeFields()`,
+    one of the classes the superglobal rule lets bridge them). E2E
+    `testAFormThatSavesEveryPostedFieldStillSaves` (Dictation; GAD-7's
+    table only exists once that form is installed).
+  - A held page load whose frame then went to another site made
+    `replayHeldNavigations()` throw partway through a patient switch; it
+    now drops such an entry and goes on.
+- Master merged again 2026-12-14 (184d0db761), no conflicts; master's FHIR
+  Task work (#16205) took `v_database` 597, so the branch is on 598.
 
 ## Goal
 
