@@ -24,6 +24,7 @@ use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskCreated;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskManager;
 use OpenEMR\Task\TaskPriority;
@@ -32,11 +33,13 @@ use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStore;
 use OpenEMR\Task\TaskSummary;
 use OpenEMR\Task\TaskWriteOutcome;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
@@ -156,12 +159,12 @@ final class TaskManagerTest extends TestCase
             )
             ->willReturn(self::TASK);
 
-        $uuid = $this->manager->create(
+        $created = $this->manager->create(
             new NewTask('Call the patient', 7, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-07 23:59:59'), 2, 'nursing'),
             $this->me
         );
 
-        self::assertSame(self::TASK, $uuid);
+        self::assertEquals(new TaskCreated(self::TASK, TaskWriteOutcome::Done), $created);
         self::assertEquals([new TaskCreatedEvent(self::TASK, 7, 2, 'nursing', 1)], $this->events);
     }
 
@@ -272,24 +275,81 @@ final class TaskManagerTest extends TestCase
         $this->manager->repeatClosed(self::TASK);
     }
 
-    /** A listener that fails after a change is saved doesn't make the saved change look failed. */
+    /**
+     * A listener that fails after a change is saved doesn't make the saved change look failed, nor
+     * hide that it failed: the change, the note and the new task come back saved with a listener's
+     * failure, and the failure is logged, as critical for a defect (a LogicException).
+     *
+     * @param \Exception $failure what the listener throws
+     */
     #[Test]
-    public function aListenerThatFailsDoesNotUndoASavedChange(): void
+    #[DataProvider('listenerFailures')]
+    public function aListenerThatFailsIsReportedWithoutUndoingTheSave(\Exception $failure, string $level): void
+    {
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $levels = [];
+
+            /** Keeps the level of each entry. */
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->levels[] = is_string($level) ? $level : '';
+            }
+        };
+        $manager = $this->failingManager($failure, $logger);
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('addNote')->willReturn('requested');
+        $this->tasks->expects(self::once())->method('insert')->willReturn(self::TASK);
+
+        self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->note(self::TASK, 'Called', $this->me, self::everything()));
+        self::assertEquals(new TaskCreated(self::TASK, TaskWriteOutcome::DoneListenerFailed), $manager->create(new NewTask('Call', 7), $this->me));
+        self::assertSame([$level, $level, $level], $logger->levels);
+    }
+
+    /**
+     * @return array<string, array{\Exception, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function listenerFailures(): array
+    {
+        return [
+            'a failure (RuntimeException)' => [new \RuntimeException('The listener is down'), 'error'],
+            'a defect (LogicException)' => [new \DomainException('The listener has a bug'), 'critical'],
+        ];
+    }
+
+    /** An \Error in a listener is a defect in PHP terms and still propagates, after the save. */
+    #[Test]
+    public function aListenersErrorStillPropagates(): void
+    {
+        $manager = $this->failingManager(null, new NullLogger());
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        $this->expectException(\TypeError::class);
+        $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null);
+    }
+
+    /**
+     * A manager whose every listener throws $failure, or a TypeError when null.
+     */
+    private function failingManager(?\Exception $failure, \Psr\Log\LoggerInterface $logger): TaskManager
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, static function (): never {
-            throw new \RuntimeException('The listener is down');
-        });
-        $manager = new TaskManager($this->tasks, $this->list, $dispatcher, new class implements ClockInterface {
+        $throw = static function () use ($failure): never {
+            throw $failure ?? new \TypeError('The listener was given the wrong thing');
+        };
+        $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, $throw);
+        $dispatcher->addListener(TaskCreatedEvent::EVENT_NAME, $throw);
+        return new TaskManager($this->tasks, $this->list, $dispatcher, new class implements ClockInterface {
             public function now(): \DateTimeImmutable
             {
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
-        }, new NullLogger());
-        $this->list->method('task')->willReturn($this->stored());
-        $this->tasks->expects(self::once())->method('update')->willReturn(true);
-
-        self::assertSame(TaskWriteOutcome::Done, $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
+        }, $logger);
     }
 
     /** A due date a datetime column can't hold is refused by schedule() itself, whoever calls it. */

@@ -48,8 +48,12 @@
 
 {% if notice == 'created' %}
     <div class="alert alert-success" role="status">{{ 'Task created.'|xlt }}</div>
+{% elseif notice == 'created-warned' %}
+    <div class="alert alert-warning" role="alert">{{ 'Task created. Something that is told about new tasks, such as an add-on module, failed; it is in the error log. Do not create the task again.'|xlt }}</div>
 {% elseif notice == 'saved' %}
     <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
+{% elseif notice == 'saved-warned' %}
+    <div class="alert alert-warning" role="alert">{{ 'Saved. Something that is told about task changes, such as an add-on module, failed; it is in the error log. The change does not need to be made again.'|xlt }}</div>
 {% elseif notice == 'conflict' %}
     <div class="alert alert-warning" role="alert">{{ 'Someone changed that task while you had it open. It is shown below as it is now; make your change again if it is still needed.'|xlt }}</div>
 {% elseif notice == 'not-allowed' %}

@@ -62,7 +62,7 @@ final readonly class TaskListController
     public const LIMIT = 500;
 
     /** What a redirect tells the page about the change just posted. */
-    public const NOTICES = ['created', 'saved', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
+    public const NOTICES = ['created', 'created-warned', 'saved', 'saved-warned', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
 
     /** The changes the Task queues page posts, which go back to that page. */
     private const QUEUE_PAGE_ACTIONS = ['queue_setup', 'source_setup', 'template_save'];
@@ -194,18 +194,19 @@ final readonly class TaskListController
         } catch (\DomainException) {
             return 'invalid';
         }
-        if ($post->getString('action') === 'create' && $outcome === TaskWriteOutcome::Done) {
-            return 'created';
+        if ($post->getString('action') === 'create' && $outcome->isSaved()) {
+            return $outcome === TaskWriteOutcome::Done ? 'created' : 'created-warned';
         }
         // A change the user made to a task is one they have seen, even one they had marked as new: the
         // version they were shown. Their own change is never new to them, while a change someone else
         // makes straight after stays new. A change sent without a version (a note) only clears a
         // mark as new.
-        if ($outcome === TaskWriteOutcome::Done && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
+        if ($outcome->isSaved() && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
             $this->acknowledge($uuid, $actor->userId, self::positiveInt($post->getString('version')) ?? 0);
         }
         return match ($outcome) {
             TaskWriteOutcome::Done => 'saved',
+            TaskWriteOutcome::DoneListenerFailed => 'saved-warned',
             TaskWriteOutcome::Conflict => 'conflict',
             TaskWriteOutcome::NotAllowed => 'not-allowed',
             TaskWriteOutcome::NotFound => 'not-found',
@@ -249,7 +250,7 @@ final readonly class TaskListController
                 $this->logger->warning('Tasks: a bulk change to a task was not saved', ['task' => $uuid, 'exception' => $e]);
                 $outcome = TaskWriteOutcome::Conflict;
             }
-            if ($outcome === TaskWriteOutcome::Done) {
+            if ($outcome->isSaved()) {
                 $done++;
                 // A change the user made is one they've seen (the version the list showed); marking
                 // read or new already wrote it.
@@ -456,7 +457,7 @@ final readonly class TaskListController
         }
         $owner = self::positiveInt($post->getString('owner'));
         $queue = self::optional($post->getString('queue'));
-        $this->commands->create(new NewTask(
+        return $this->commands->create(new NewTask(
             $post->getString('description'),
             $patientId,
             TaskPriority::tryFrom($post->getString('priority')) ?? TaskPriority::Routine,
@@ -465,8 +466,7 @@ final readonly class TaskListController
             $owner ?? ($queue === null ? $actor->userId : null),
             $queue,
             recurrence: TaskRecurrence::tryFrom($post->getString('recurrence')),
-        ), $actor);
-        return TaskWriteOutcome::Done;
+        ), $actor)->outcome;
     }
 
     /**

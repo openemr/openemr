@@ -274,7 +274,9 @@ $dispatcher->dispatch($event, TaskResolvedEvent::EVENT_NAME);
 ```
 
 Core also dispatches `TaskCreatedEvent` and `TaskChangedEvent` after a task is saved. A listener
-that fails with a `RuntimeException` is logged, and the save still reports success.
+that fails can't undo the save, so its exception isn't passed on as a failed save: it is logged
+(a `LogicException`, a defect in the listener, as critical), and the task list says the change was
+saved but something told about it failed, so no one makes it again. An `\Error` still propagates.
 
 ## The FHIR Task API
 
@@ -323,8 +325,6 @@ The rest don't lose data:
   itself is stored as usual and shows where it always does; only its task is missing. It needs a
   save held open that long, for example by a long lock wait
   ([#16259](https://github.com/openemr/openemr/issues/16259)).
-- A module listener with a bug, failing after a save, shows an error although the change was saved.
-  It needs a listener that throws a logic error ([#16258](https://github.com/openemr/openemr/issues/16258)).
 - Settings changed while a sweep is running can apply to that sweep one step late. It needs an
   administrator to change them while a sweep is running ([#16259](https://github.com/openemr/openemr/issues/16259)).
 - A repeating task's next copy is made from the closed task as read, so an API correction landing
