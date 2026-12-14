@@ -244,6 +244,21 @@ class LegacyRescheduleStoreTest extends TestCase
         $this->assertSame(['09:00:00'], $this->trackedAt('b'));
     }
 
+    public function testAnAppointmentWithNoStartTimeLeavesItsTrackingWhenDraggedToATime(): void
+    {
+        // A legacy appointment that is not all-day but has no start time, so no tracking matches
+        // its start. Its row is at midnight, which a start of ':00' would be taken for.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_startTime = NULL WHERE pc_eid = ?', [$this->eids['timed']]);
+        $this->track('timed', '00:00:00');
+        $found = $this->found('timed');
+        $this->assertSame('', $found->startTime);
+
+        $this->assertTrue($this->store->moveTimed($found, $this->slot('19:15')));
+
+        $this->assertSame('19:15:00', $this->row('timed')['pc_startTime']);
+        $this->assertSame(['00:00:00'], $this->trackedAt('timed'));
+    }
+
     public function testOnlyTheTrackingAtTheOldStartMoves(): void
     {
         // Left behind at a time the appointment no longer has.
