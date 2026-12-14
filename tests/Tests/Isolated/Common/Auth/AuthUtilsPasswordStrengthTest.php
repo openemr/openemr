@@ -5,6 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -26,7 +28,8 @@ final class AuthUtilsPasswordStrengthTest extends TestCase
         $globals = OEGlobalsBag::getInstance();
         $this->hadSecurePassword = $globals->has('secure_password');
         if ($this->hadSecurePassword) {
-            $this->securePasswordBefore = $globals->get('secure_password');
+            // Preserve the original value and type for the rest of the test suite.
+            $this->securePasswordBefore = $globals->all()['secure_password'];
         }
     }
 
