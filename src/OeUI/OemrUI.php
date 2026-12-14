@@ -478,6 +478,13 @@ class OemrUI
         });
 
         $(function () {
+            // The link is announced as a button, so Space works it as Enter does, without scrolling the page.
+            $('.expand_contract').on('keydown', function (e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    $(this).trigger('click');
+                }
+            });
             $('.expand_contract').click(function () {
                 var elementTitle;
                 var expandTitle = {$expandTitle};
