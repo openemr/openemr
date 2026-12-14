@@ -23,6 +23,7 @@
 require_once "../globals.php";
 require_once "../../custom/code_types.inc.php";
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Billing\PaidOriginalClaim;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -74,13 +75,19 @@ if (isset($_POST['mode'])) {
             echo "</fieldset>";
         } else {
             $ofx = new OFX($billings);
-            header("Pragma: public");
-            header("Expires: 0");
-            header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: attachment; filename=openemr_ofx.ofx");
-            header("Content-Type: text/xml");
-            echo $ofx->get_OFX();
-            exit();
+            try {
+                $ofxData = $ofx->get_OFX();
+                header("Pragma: public");
+                header("Expires: 0");
+                header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
+                header("Content-Disposition: attachment; filename=openemr_ofx.ofx");
+                header("Content-Type: text/xml");
+                echo $ofxData;
+                exit();
+            } catch (\UnexpectedValueException $e) {
+                ServiceContainer::getLogger()->error('Unable to generate OFX export', ['exception' => $e]);
+                $alertmsg = xl('Unable to export OFX. Check for eligible billing records and valid dates and amounts.');
+            }
         }
     }
 }
