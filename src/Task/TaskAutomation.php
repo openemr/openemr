@@ -4,8 +4,11 @@
  * Opens and closes the tasks OpenEMR keeps on its own, one per source (task.source):
  *
  * - for the task_source rows an administrator turned on: a result waiting for review, for its
- *   ordering provider; something a patient sent for staff review, in the source's queue. Each
- *   closes once its result is marked reviewed, or its request is decided or withdrawn.
+ *   ordering provider; something a patient sent for staff review, in the source's queue; a portal
+ *   message a patient sent, for the staff member it went to; a patient flag answer ticked as
+ *   calling for action, and an answer about to lapse, in the source's queue. Each closes once its
+ *   result is marked reviewed, its request is decided or withdrawn, its message is read, answered
+ *   or deleted, or its flag's answer changes or is set again.
  * - for modules, through TaskRequestedEvent and TaskResolvedEvent: a refill request from a
  *   pharmacy network, say, keyed by the module's own id for it.
  *
@@ -58,7 +61,11 @@ final readonly class TaskAutomation
                 // Its queue was retired: what arrives waits, unread, until an administrator picks another.
                 $this->logger->warning('Tasks: an automatic task source waits for a queue', ['source' => $setup->kind->value, 'queue' => $setup->queue]);
             } elseif ($setup->enabled) {
-                $opened += $this->open(new TaskSourceSetup($setup->kind, true, $queue));
+                $active = new TaskSourceSetup($setup->kind, true, $queue, $setup->leadDays);
+                $opened += $this->open($active);
+                if ($setup->kind === TaskSourceKind::PatientFlag && ($setup->leadDays ?? 0) > 0) {
+                    $opened += $this->renew($active);
+                }
             }
             // Tasks opened before a source was turned off still close when their work is done.
             foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
@@ -79,6 +86,30 @@ final readonly class TaskAutomation
             }
         }
         return ['opened' => $opened, 'closed' => $closed, 'raised' => $raised];
+    }
+
+    /**
+     * Acts on a change to a patient's flag as it is saved (PatientFlagChangedEvent), rather than at
+     * the next sweep: opens the task its answer calls for, and closes flag tasks the change ends.
+     * The change is saved already, so a failure here is logged, not passed on: the sweep finds the
+     * change all the same.
+     */
+    public function flagChanged(int $patientId, int $flagDefinitionId): void
+    {
+        try {
+            $setup = array_find($this->sources->sourceSetups(), static fn(TaskSourceSetup $s): bool => $s->kind === TaskSourceKind::PatientFlag);
+            // Turned off, or its queue retired: no task opens, but tasks opened before still close.
+            $queue = $setup !== null && $setup->enabled && $setup->queue !== null ? $this->sources->activeQueue($setup->queue) : null;
+            $record = $queue === null ? null : $this->sources->flagAnswerRecord($patientId, $flagDefinitionId);
+            if ($record !== null) {
+                $this->manager->createFor($this->newTask($record, null, new TaskSourceSetup(TaskSourceKind::PatientFlag, true, $queue)), $record->key);
+            }
+            foreach ($this->sources->resolvedSourceTasks(TaskSourceKind::PatientFlag, self::BATCH) as $resolved) {
+                $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']);
+            }
+        } catch (\DomainException | SqlQueryException $e) {
+            $this->logger->warning('Tasks: a patient flag change could not be acted on now; the next sweep looks again', ['pid' => $patientId, 'exception' => $e]);
+        }
     }
 
     /**
@@ -183,6 +214,24 @@ final readonly class TaskAutomation
             $this->sources->advanceSource($setup->kind, $lastId ?? 0);
         } elseif ($lastId !== null) {
             $this->sources->advanceSource($setup->kind, $lastId, false);
+        }
+        return $opened;
+    }
+
+    /**
+     * Opens a task to renew each patient flag answer about to lapse, in the source's queue. One the
+     * database refuses is logged and left for the next sweep.
+     */
+    private function renew(TaskSourceSetup $setup): int
+    {
+        $opened = 0;
+        foreach ($this->sources->flagRenewals($setup->leadDays ?? 0, self::BATCH) as $record) {
+            try {
+                $this->manager->createFor($this->newTask($record, null, $setup), $record->key);
+                $opened++;
+            } catch (\DomainException | SqlQueryException $e) {
+                $this->logger->warning('Tasks: no task could be opened to renew a patient flag', ['source' => $record->key, 'exception' => $e]);
+            }
         }
         return $opened;
     }

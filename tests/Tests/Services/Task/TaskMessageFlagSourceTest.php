@@ -1,0 +1,328 @@
+<?php
+
+/**
+ * The portal message and patient flag task sources against the database: a patient's message is
+ * found for the staff member it went to and closes once read or deleted; a flag answer ticked to
+ * open a task is found once, not again while its task is open, and closes when the answer
+ * changes; an answer about to lapse is found for renewal and closes once set again.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\Task;
+
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\TaskService;
+use OpenEMR\Task\TaskAutoReason;
+use OpenEMR\Task\TaskFlagAnswerChoice;
+use OpenEMR\Task\TaskRepository;
+use OpenEMR\Task\TaskSourceKind;
+use OpenEMR\Task\TaskSourceRecord;
+use OpenEMR\Task\TaskSourceRepository;
+use OpenEMR\Task\TaskSourceSetup;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Tests\Fixtures\FixtureManager;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+final class TaskMessageFlagSourceTest extends TestCase
+{
+    private const PORTAL_USER = 'task-source-test-portal';
+
+    private FixtureManager $fixtures;
+
+    private TaskSourceRepository $sources;
+
+    private int $pid;
+
+    private int $adminId;
+
+    /** @var list<array<mixed>> the task_source rows before the test, put back after */
+    private array $saved = [];
+
+    /** @var list<int> the answers that opened a task before the test, put back after */
+    private array $savedAnswers = [];
+
+    /** @var list<int> */
+    private array $mail = [];
+
+    /** @var list<int> */
+    private array $definitions = [];
+
+    /** @var list<string> */
+    private array $tasks = [];
+
+    /**
+     * A patient with a portal account, the admin's id, and the sources and ticked answers as they
+     * were, to put back after.
+     */
+    protected function setUp(): void
+    {
+        $this->fixtures = new FixtureManager();
+        $this->fixtures->installPatientFixtures();
+        $fixture = $this->fixtures->getPatientFixtures()[0];
+        self::assertIsArray($fixture);
+        $pid = QueryUtils::fetchSingleValue('SELECT pid FROM patient_data WHERE pubpid = ?', 'pid', [$fixture['pubpid']]);
+        self::assertIsNumeric($pid);
+        $this->pid = (int)$pid;
+        $admin = QueryUtils::fetchSingleValue("SELECT id FROM users WHERE username = 'admin'", 'id');
+        self::assertIsNumeric($admin);
+        $this->adminId = (int)$admin;
+        $this->saved = QueryUtils::fetchRecords('SELECT source, enabled, queue, last_id, prev_id, lead_days FROM task_source');
+        $this->savedAnswers = array_map(
+            static fn(array $row): int => is_numeric($row['option_id'] ?? null) ? (int)$row['option_id'] : 0,
+            QueryUtils::fetchRecords('SELECT option_id FROM task_flag_answer')
+        );
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_access_onsite WHERE pid = ? OR portal_username = ?', [$this->pid, self::PORTAL_USER]);
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO patient_access_onsite (pid, portal_username, portal_login_username) VALUES (?, ?, ?)',
+            [$this->pid, self::PORTAL_USER, self::PORTAL_USER]
+        );
+        $this->sources = new TaskSourceRepository(new TaskRepository());
+    }
+
+    /** Removes what the test made and puts the sources and ticked answers back as they were. */
+    protected function tearDown(): void
+    {
+        foreach ($this->tasks as $uuid) {
+            $bytes = UuidRegistry::uuidToBytes($uuid);
+            QueryUtils::sqlStatementThrowException('DELETE n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?', [$bytes]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE uuid = ?', [$bytes]);
+        }
+        foreach ($this->mail as $id) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM onsite_mail WHERE id = ?', [$id]);
+        }
+        foreach ($this->definitions as $definition) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag_history WHERE flag_definition_id = ?', [$definition]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag WHERE flag_definition_id = ?', [$definition]);
+            QueryUtils::sqlStatementThrowException(
+                'DELETE a FROM task_flag_answer AS a JOIN patient_flag_option AS o ON o.id = a.option_id WHERE o.flag_definition_id = ?',
+                [$definition]
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag_option WHERE flag_definition_id = ?', [$definition]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag_definition WHERE id = ?', [$definition]);
+        }
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_access_onsite WHERE portal_username = ?', [self::PORTAL_USER]);
+        foreach ($this->savedAnswers as $optionId) {
+            QueryUtils::sqlStatementThrowException('INSERT IGNORE INTO task_flag_answer (option_id) VALUES (?)', [$optionId]);
+        }
+        foreach ($this->saved as $row) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE task_source SET enabled = ?, queue = ?, last_id = ?, prev_id = ?, lead_days = ? WHERE source = ?',
+                [$row['enabled'], $row['queue'], $row['last_id'], $row['prev_id'], $row['lead_days'], $row['source']]
+            );
+        }
+        $this->fixtures->removePatientFixtures();
+    }
+
+    /** A portal message row as the portal stores it; its id. */
+    private function mail(string $owner, string $senderId, string $recipientId, string $title = 'Refill question'): int
+    {
+        $id = QueryUtils::sqlInsert(
+            "INSERT INTO onsite_mail (date, owner, user, groupname, activity, authorized, title, body, sender_id, sender_name, recipient_id, recipient_name, message_status)
+             VALUES (NOW(), ?, ?, 'Default', 1, 1, ?, 'Please call me', ?, 'Sender', ?, 'Recipient', 'New')",
+            [$owner, $owner, $title, $senderId, $recipientId]
+        );
+        $this->mail[] = $id;
+        return $id;
+    }
+
+    /**
+     * A flag with two answers: Yes, which says what to do, and No; its id and the answers' ids.
+     *
+     * @return array{int, int, int}
+     */
+    private function flag(string $title, string $acoSpec = ''): array
+    {
+        $definition = QueryUtils::sqlInsert(
+            "INSERT INTO patient_flag_definition (title, abbreviation, aco_spec, seq, active) VALUES (?, 'TST', ?, 9999, 1)",
+            [$title, $acoSpec]
+        );
+        $this->definitions[] = $definition;
+        $yes = QueryUtils::sqlInsert(
+            "INSERT INTO patient_flag_option (flag_definition_id, title, seq, action_text, active) VALUES (?, 'Yes', 1, 'Book an interpreter for each visit', 1)",
+            [$definition]
+        );
+        $no = QueryUtils::sqlInsert("INSERT INTO patient_flag_option (flag_definition_id, title, seq, active) VALUES (?, 'No', 2, 1)", [$definition]);
+        return [$definition, $yes, $no];
+    }
+
+    /** Gives the patient an answer, as PatientFlagService::setFlag() stores it; the history row's id. */
+    private function answer(int $definition, int $option, ?string $expiresAt = null): int
+    {
+        $old = QueryUtils::fetchSingleValue('SELECT flag_option_id FROM patient_flag WHERE pid = ? AND flag_definition_id = ?', 'flag_option_id', [$this->pid, $definition]);
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO patient_flag (pid, flag_definition_id, flag_option_id, updated_by, updated_at, expires_at) VALUES (?, ?, ?, ?, NOW(), ?)
+             ON DUPLICATE KEY UPDATE flag_option_id = VALUES(flag_option_id), updated_at = NOW(), expires_at = VALUES(expires_at)',
+            [$this->pid, $definition, $option, $this->adminId, $expiresAt]
+        );
+        return QueryUtils::sqlInsert(
+            'INSERT INTO patient_flag_history (pid, flag_definition_id, old_option_id, new_option_id, changed_by, changed_at) VALUES (?, ?, ?, ?, ?, NOW())',
+            [$this->pid, $definition, is_numeric($old) ? (int)$old : null, $option, $this->adminId]
+        );
+    }
+
+    /** A task for a source key, as TaskManager::createFor() leaves it. */
+    private function taskFor(string $key): string
+    {
+        $uuid = (new TaskService())->insert(['status' => 'requested', 'intent' => 'order', 'description' => 'Test', 'source' => $key], $this->pid, null);
+        $this->tasks[] = $uuid;
+        return $uuid;
+    }
+
+    /**
+     * The records a source finds now, by key.
+     *
+     * @return array<string, TaskSourceRecord>
+     */
+    private function found(TaskSourceKind $kind): array
+    {
+        $found = [];
+        foreach ($this->sources->newSourceRecords($kind, 1000) as $record) {
+            $found[$record->key] = $record;
+        }
+        return $found;
+    }
+
+    /**
+     * How each of a source's dealt-with tasks ends, by task uuid.
+     *
+     * @return array<string, array{TaskStatus, TaskAutoReason}>
+     */
+    private function ended(TaskSourceKind $kind): array
+    {
+        $ended = [];
+        foreach ($this->sources->resolvedSourceTasks($kind, 1000) as $resolved) {
+            $ended[$resolved['uuid']] = [$resolved['status'], $resolved['reason']];
+        }
+        return $ended;
+    }
+
+    /**
+     * A message a patient sends is found for the staff member's own copy only, for that person;
+     * the patient's copy and a staff member's message to the patient are not. Read, its task
+     * closes as handled; deleted, as deleted.
+     */
+    #[Test]
+    public function aPatientsPortalMessageIsFoundForTheStaffMemberAndClosesOnceReadOrDeleted(): void
+    {
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'front_desk'));
+        $this->mail(self::PORTAL_USER, self::PORTAL_USER, 'admin');
+        $toStaff = $this->mail('admin', self::PORTAL_USER, 'admin');
+        $this->mail('admin', 'admin', self::PORTAL_USER, 'Your results');
+        $toNoOne = $this->mail('nobody-here', self::PORTAL_USER, 'nobody-here', '');
+
+        $found = $this->found(TaskSourceKind::PortalMessage);
+        self::assertSame(['portal-message:' . $toStaff, 'portal-message:' . $toNoOne], array_keys($found));
+        $record = $found['portal-message:' . $toStaff];
+        self::assertSame([$this->pid, $this->adminId, $toStaff], [$record->patientId, $record->ownerUserId, $record->id]);
+        self::assertStringEndsWith(': Refill question', $record->description);
+        self::assertNull($found['portal-message:' . $toNoOne]->ownerUserId, 'to someone who is not a user: the queue');
+
+        $read = $this->taskFor('portal-message:' . $toStaff);
+        $deleted = $this->taskFor('portal-message:' . $toNoOne);
+        self::assertSame([], $this->found(TaskSourceKind::PortalMessage), 'found once');
+        self::assertSame([], $this->ended(TaskSourceKind::PortalMessage), 'still New');
+
+        QueryUtils::sqlStatementThrowException("UPDATE onsite_mail SET message_status = 'Read' WHERE id = ?", [$toStaff]);
+        QueryUtils::sqlStatementThrowException('UPDATE onsite_mail SET deleted = 1 WHERE id = ?', [$toNoOne]);
+        self::assertEquals([
+            $read => [TaskStatus::Completed, TaskAutoReason::MessageHandled],
+            $deleted => [TaskStatus::Cancelled, TaskAutoReason::MessageDeleted],
+        ], $this->ended(TaskSourceKind::PortalMessage));
+    }
+
+    /**
+     * An answer ticked to open a task is found once, with what to do; set again while its task is
+     * open, it isn't found again; changed to another answer, its task closes. A flag limited to
+     * some users is never offered or found.
+     */
+    #[Test]
+    public function aTickedFlagAnswerIsFoundOnceAndItsTaskClosesWhenTheAnswerChanges(): void
+    {
+        [$definition, $yes, $no] = $this->flag('Interpreter needed (test)');
+        [$restricted, $restrictedYes] = $this->flag('Restricted (test)', 'patients|sensitivities');
+        $offered = array_map(static fn(TaskFlagAnswerChoice $c): int => $c->optionId, $this->sources->flagAnswerChoices());
+        self::assertContains($yes, $offered);
+        self::assertNotContains($restrictedYes, $offered, 'a flag limited to some users is not offered');
+
+        $this->sources->saveFlagAnswers([$yes, $restrictedYes]);
+        QueryUtils::sqlStatementThrowException('INSERT IGNORE INTO task_flag_answer (option_id) VALUES (?)', [$restrictedYes]);
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'nursing', 14));
+        self::assertTrue(array_find($this->sources->flagAnswerChoices(), static fn(TaskFlagAnswerChoice $c): bool => $c->optionId === $yes)?->opensTask === true);
+
+        $this->answer($restricted, $restrictedYes);
+        $first = $this->answer($definition, $yes);
+        $found = $this->found(TaskSourceKind::PatientFlag);
+        self::assertSame(['flag:' . $first], array_keys($found), 'the restricted flag opens nothing');
+        self::assertSame('Interpreter needed (test): Yes. Book an interpreter for each visit', $found['flag:' . $first]->description);
+        self::assertSame($found['flag:' . $first]->key, $this->sources->flagAnswerRecord($this->pid, $definition)?->key, 'the same task when told of the change');
+
+        $task = $this->taskFor('flag:' . $first);
+        $this->answer($definition, $yes);
+        self::assertSame([], $this->found(TaskSourceKind::PatientFlag), 'set again while its task is open');
+        self::assertNull($this->sources->flagAnswerRecord($this->pid, $definition));
+        self::assertSame([], $this->ended(TaskSourceKind::PatientFlag));
+
+        $this->answer($definition, $no);
+        self::assertSame([], $this->found(TaskSourceKind::PatientFlag), 'No is not ticked');
+        self::assertEquals([$task => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
+    }
+
+    /**
+     * An answer lapsing within the days ahead is found to renew, keyed by its lapse date; set again
+     * to a later date, its task closes as renewed, and once cleared, as changed.
+     */
+    #[Test]
+    public function anAnswerAboutToLapseIsFoundForRenewalAndClosesOnceSetAgain(): void
+    {
+        [$definition, $yes] = $this->flag('Consent on file (test)');
+        $this->answer($definition, $yes, date('Y-m-d 12:00:00', strtotime('+5 days')));
+        $flagId = QueryUtils::fetchSingleValue('SELECT id FROM patient_flag WHERE pid = ? AND flag_definition_id = ?', 'id', [$this->pid, $definition]);
+        self::assertIsNumeric($flagId);
+        $key = 'flag-renew:' . $flagId . ':' . date('Ymd120000', strtotime('+5 days'));
+
+        $renewals = static fn(int $days, TaskSourceRepository $sources): array => array_map(
+            static fn(TaskSourceRecord $r): string => $r->key,
+            array_values(array_filter($sources->flagRenewals($days, 1000), static fn(TaskSourceRecord $r): bool => str_starts_with($r->key, 'flag-renew:' . $flagId . ':')))
+        );
+        self::assertSame([], $renewals(3, $this->sources), 'not within 3 days');
+        self::assertSame([$key], $renewals(14, $this->sources));
+        self::assertSame('Consent on file (test): Yes', substr($this->sources->flagRenewals(14, 1000)[0]->description, -strlen('Consent on file (test): Yes')));
+
+        $renew = $this->taskFor($key);
+        self::assertSame([], $renewals(14, $this->sources), 'found once');
+        self::assertSame([], $this->ended(TaskSourceKind::PatientFlag));
+
+        $this->answer($definition, $yes, date('Y-m-d 12:00:00', strtotime('+200 days')));
+        self::assertEquals([$renew => [TaskStatus::Completed, TaskAutoReason::FlagRenewed]], $this->ended(TaskSourceKind::PatientFlag));
+
+        QueryUtils::sqlStatementThrowException('UPDATE patient_flag SET expires_at = ? WHERE id = ?', [date('Y-m-d 12:00:00', strtotime('+5 days')), $flagId]);
+        self::assertSame([], $this->ended(TaskSourceKind::PatientFlag), 'back on its date');
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_flag WHERE id = ?', [$flagId]);
+        self::assertEquals([$renew => [TaskStatus::Cancelled, TaskAutoReason::FlagChanged]], $this->ended(TaskSourceKind::PatientFlag));
+    }
+
+    /** Days ahead are kept for patient flags only, and refused out of range. */
+    #[Test]
+    public function daysAheadAreKeptForPatientFlags(): void
+    {
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientFlag, false, 'nursing', 30));
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PortalMessage, false, 'front_desk', 30));
+        $setups = [];
+        foreach ($this->sources->sourceSetups() as $setup) {
+            $setups[$setup->kind->value] = $setup->leadDays;
+        }
+        self::assertSame(['result' => null, 'patient-request' => null, 'portal-message' => null, 'patient-flag' => 30], $setups);
+
+        $this->expectException(\DomainException::class);
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientFlag, false, 'nursing', TaskSourceSetup::MAX_LEAD_DAYS + 1));
+    }
+}

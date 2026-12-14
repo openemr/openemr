@@ -41,7 +41,7 @@
 
 <h3 class="h5 mt-3">{{ 'Automatic tasks'|xlt }}</h3>
 <p class="text-muted">
-    {{ 'OpenEMR can open a task for each result that arrives waiting for review, and for each thing a patient sends for staff to review from the portal or an app. Turned on, only what arrives after gets a task; each task closes itself once the result is marked reviewed or the request is approved, denied or withdrawn.'|xlt }}
+    {{ 'OpenEMR can open a task for each result that arrives waiting for review, for each thing a patient sends for staff to review from the portal or an app, for each portal message a patient sends to a staff member, and for patient flag answers that call for action or are about to lapse. Turned on, only what arrives after gets a task; each task closes itself once the result is marked reviewed, the request is approved, denied or withdrawn, the message is read, answered or deleted, or the flag is changed or answered again.'|xlt }}
     {{ 'Modules can open tasks too, such as for refill requests.'|xlt }}
 </p>
 <div class="row">
@@ -57,6 +57,10 @@
                     <label class="form-check-label" for="source-{{ source.kind.value|attr }}">
                         {% if source.kind.value == 'result' %}
                             <strong>{{ 'Results waiting for review'|xlt }}</strong>
+                        {% elseif source.kind.value == 'portal-message' %}
+                            <strong>{{ 'Portal messages from patients'|xlt }}</strong>
+                        {% elseif source.kind.value == 'patient-flag' %}
+                            <strong>{{ 'Patient flags'|xlt }}</strong>
                         {% else %}
                             <strong>{{ 'What patients send for review'|xlt }}</strong>
                         {% endif %}
@@ -64,7 +68,13 @@
                 </div>
                 <div class="form-group mb-0">
                     <label for="source-queue-{{ source.kind.value|attr }}">
-                        {{ source.kind.value == 'result' ? 'Queue when the ordering provider is not a user here'|xlt : 'Queue'|xlt }}
+                        {% if source.kind.value == 'result' %}
+                            {{ 'Queue when the ordering provider is not a user here'|xlt }}
+                        {% elseif source.kind.value == 'portal-message' %}
+                            {{ 'Queue when the staff member written to is not a user here'|xlt }}
+                        {% else %}
+                            {{ 'Queue'|xlt }}
+                        {% endif %}
                     </label>
                     {# A queue retired since is shown, not silently swapped for None: the form waits for a choice. #}
                     {% set gone = source.queue is not null and queues|keys|filter(k => (k ~ '') is same as(source.queue))|length == 0 %}
@@ -76,6 +86,30 @@
                         {% endfor %}
                     </select>
                 </div>
+                {% if source.kind.value == 'patient-flag' %}
+                    <div class="form-group mt-2 mb-2">
+                        <label for="source-lead-days">{{ 'Days ahead to renew an answer about to lapse'|xlt }}</label>
+                        <input type="number" class="form-control" id="source-lead-days" name="lead_days" min="0" max="{{ maxLeadDays|attr }}" value="{{ source.leadDays|attr }}" aria-describedby="source-lead-days-help" />
+                        <small id="source-lead-days-help" class="form-text text-muted">{{ 'Empty or 0: no renew tasks.'|xlt }}</small>
+                    </div>
+                    <fieldset class="mb-0">
+                        <legend class="col-form-label pt-0">{{ 'Answers that open a task'|xlt }}</legend>
+                        {% if flagAnswers is empty %}
+                            <p class="text-muted small mb-0">{{ 'There are no flags tasks can name. A flag limited to some users never opens a task.'|xlt }}</p>
+                        {% endif %}
+                        {% for answer in flagAnswers %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="answers[]" value="{{ answer.optionId|attr }}" id="flag-answer-{{ answer.optionId|attr }}"{% if answer.opensTask %} checked{% endif %} />
+                                <label class="form-check-label" for="flag-answer-{{ answer.optionId|attr }}">
+                                    {{ answer.flag|text }}: {{ answer.answer|text }}{% if answer.action != '' %} <span class="text-muted small">({{ answer.action|text }})</span>{% endif %}
+                                </label>
+                            </div>
+                        {% endfor %}
+                        {% if flagAnswers is not empty %}
+                            <small class="form-text text-muted">{{ 'A flag limited to some users is not listed: its name would show in the task.'|xlt }}</small>
+                        {% endif %}
+                    </fieldset>
+                {% endif %}
             </div>
             <div class="card-footer"><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
         </form>

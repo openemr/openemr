@@ -431,6 +431,27 @@ CREATE TABLE `task_template` (
 ) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
 #EndIf
 
+-- v_database 599: tasks for portal messages patients send to staff, and for patient flag answers
+-- that call for action or are about to lapse (#15721, #15913).
+#IfMissingColumn task_source lead_days
+ALTER TABLE `task_source` ADD `lead_days` int(11) DEFAULT NULL COMMENT 'patient-flag only: days before a flag answer lapses that a task to renew it opens; NULL or 0: none';
+#EndIf
+
+#IfNotRow task_source source portal-message
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('portal-message', 0, 'front_desk', 0, 0);
+#EndIf
+
+#IfNotRow task_source source patient-flag
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`, `lead_days`) VALUES ('patient-flag', 0, 'nursing', 0, 0, 14);
+#EndIf
+
+#IfNotTable task_flag_answer
+CREATE TABLE `task_flag_answer` (
+  `option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id of an answer that opens a task when a patient is given it',
+  PRIMARY KEY (`option_id`)
+) ENGINE=InnoDB COMMENT='The patient flag answers that open a task, ticked by administrators on the Task queues page';
+#EndIf
+
 -- Registered after every task table and column it reads, so a background run can't start the sweep before them.
 #IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
