@@ -14,6 +14,9 @@ namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\EDI270;
 use OpenEMR\Common\Translation\TranslationCache;
+use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class EDI270Test extends TestCase
@@ -288,7 +291,17 @@ class EDI270Test extends TestCase
         ];
 
         try {
+            foreach (['', 'http://', 'ftp://example.invalid/eligibility'] as $endpoint) {
+                $GLOBALS['X12info']['x12_eligibility_endpoint'] = $endpoint;
+                $result = EDI270::requestEligibility(1, 'ST*270~');
+                self::assertIsString($result);
+                self::assertStringStartsWith('Error:', $result);
+                self::assertStringContainsString('Unable to contact the eligibility service.', $result);
+            }
+            unset($GLOBALS['X12info']['x12_eligibility_endpoint'], $GLOBALS['X12info']['x12_sftp_pass']);
             $result = EDI270::requestEligibility(1, 'ST*270~');
+            self::assertIsString($result);
+            self::assertStringStartsWith('Error:', $result);
         } finally {
             if ($hadX12Info) {
                 $GLOBALS['X12info'] = $previousX12Info;
@@ -296,9 +309,51 @@ class EDI270Test extends TestCase
                 unset($GLOBALS['X12info']);
             }
         }
+    }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testBatchFailureIsReportedWithoutExposingTheEligibilityLog(): void
+    {
+        define('OPENEMR_STATIC_ANALYSIS', true);
+        require_once dirname(__DIR__, 4) . '/library/sql.inc.php';
+
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set('adodb', ['db' => new class {
+            public function GenID(string $name): int
+            {
+                return 1;
+            }
+        }]);
+        $globals->set('enable_eligibility_requests', true);
+        $globals->set('edi_271_file_path', '');
+        $partner = $this->X12info + [
+            'id' => 1,
+            'x12_sftp_pass' => '',
+            'x12_sftp_login' => '',
+            'x12_eligibility_endpoint' => '',
+        ];
+        $GLOBALS['X12info'] = $partner;
+        $row = $this->row + ['providerID' => '1', 'subscriber_dob' => '19800115'];
+        foreach ([
+            'Unable to contact the eligibility service. Check the X12 partner configuration and try again.',
+            'One or more eligibility requests failed. Check X12 partner configuration and try again.',
+            'Request Message',
+            'List of ',
+            'Requests Sent',
+        ] as $message) {
+            TranslationCache::set(xlLanguageId(), $message, $message);
+        }
+
+        $result = EDI270::requestRealTimeEligible([$row], $partner, '~', ':', false);
         self::assertIsString($result);
         self::assertStringStartsWith('Error:', $result);
-        self::assertStringContainsString('Unable to contact the eligibility service.', $result);
+        self::assertStringNotContainsString('ST*270', $result);
+        self::assertStringNotContainsString($row['policy_number'], $result);
+
+        $report = EDI270::requestRealTimeEligible([$row], $partner, '~', ':', true);
+        self::assertIsString($report);
+        self::assertStringContainsString('Error:', $report);
+        self::assertStringContainsString('ST*270', $report);
     }
 }

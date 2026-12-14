@@ -26,6 +26,7 @@ namespace OpenEMR\Billing;
 
 use edih_271_codes;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Psr7\MultipartStream;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
@@ -448,18 +449,19 @@ class EDI270
             return false;
         }
         $down_accum = $log = $error_accum = '';
+        $requestFailed = false;
         foreach ($res as $row) {
             if (!$X12info) {
                 $X12info = self::getX12Partner($row['partner']);
             }
             if ($row['providerID'] === 0 || !$row['provider_npi']) {
-                $error_accum .= xlt("Error") . ": " . xlt("Provider Missing NPI or Provider not selected in choices") . "\n";
+                $error_accum .= "Error: " . xlt("Provider Missing NPI or Provider not selected in choices") . "\n";
             }
             if (!$row['eligibility_id']) {
-                $error_accum .= xlt("Error") . ": " . xlt("Missing Insurance Payer Id") . "\n";
+                $error_accum .= "Error: " . xlt("Missing Insurance Payer Id") . "\n";
             }
             if (!$row['policy_number'] || !$row['subscriber_dob']) {
-                $error_accum .= xlt("Error") . ": " . xlt("Missing Subscriber Policy Number or DOB") . "\n";
+                $error_accum .= "Error: " . xlt("Missing Subscriber Policy Number or DOB") . "\n";
             }
             if (!empty($error_accum)) {
                 return $error_accum;
@@ -498,6 +500,7 @@ class EDI270
             $e = strpos((string) $result, "Error:");
             if ($e !== false) {
                 $error_accum = $result;
+                $requestFailed = true;
             } else {
                 $down_accum .= $result . "\n"; // delimit for next new request
             }
@@ -510,6 +513,10 @@ class EDI270
         $log = xlt("List of ") . $rowCount . " " . xlt("Requests Sent") . ":\n" . $log . "\n" . $process;
         if ($eFlag) {
             return $log;
+        }
+
+        if ($requestFailed) {
+            return "Error: " . xlt("One or more eligibility requests failed. Check X12 partner configuration and try again.");
         }
 
         return $rowCount;
@@ -789,13 +796,24 @@ HTML;
         }
         $boundary = RandomGenUtils::createUniqueToken(12);
 
+        $url = $X12info['x12_eligibility_endpoint'] ?? null;
+        $errorMessage = "Error:" . xlt(
+            "Unable to contact the eligibility service. Check the X12 partner configuration and try again."
+        );
+        if (
+            !is_string($url)
+            || filter_var($url, FILTER_VALIDATE_URL) === false
+            || preg_match('~^https?://~i', $url) !== 1
+        ) {
+            ServiceContainer::getLogger()->warning('Invalid real-time X12 eligibility endpoint');
+            return $errorMessage;
+        }
         $cryptoGen = ServiceContainer::getCrypto();
         $rt_password = $cryptoGen->decryptFromDatabase(is_string($X12info['x12_sftp_pass']) ? $X12info['x12_sftp_pass'] : null);
         $rt_user = $X12info['x12_sftp_login'];
         $sender_id = $X12info['x12_sender_id'];
         $receiver_id = $X12info['x12_receiver_id'];
         $now_date = date("Y-m-d\TH:i:s\Z");
-        $url = $X12info['x12_eligibility_endpoint'];
         $multipart_form = [
             [
                 'name' => 'PayloadType',
@@ -852,14 +870,12 @@ HTML;
         // the eligibility panel rather than aborting the demographics page.
         try {
             $response = (new Client())->request('POST', $url, $params);
-        } catch (\Throwable $e) {
+        } catch (TransferException $e) {
             ServiceContainer::getLogger()->error(
                 'Real-time X12 eligibility request failed',
                 ['exception' => $e]
             );
-            return "Error:" . xlt(
-                "Unable to contact the eligibility service. Check the X12 partner configuration and try again."
-            );
+            return $errorMessage;
         }
 
         $formBody = $response->getBody();

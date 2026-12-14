@@ -173,6 +173,9 @@ if ($exclude_policy != "") {
         if ($e !== false) {
             $log =  text(xlt("One or more transactions failed") .
                 "\n" . $log . "\n");
+            if (!$eFlag) {
+                $alertmsg = xl("One or more eligibility requests failed. Check X12 partner configuration and try again.");
+            }
         }
         if ($eFlag) {
             $fn = sprintf(
