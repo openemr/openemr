@@ -361,6 +361,14 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
                 if (!is_string($reference) || $reference === '') {
                     continue;
                 }
+                $referencePath = parse_url($reference, PHP_URL_PATH);
+                if (
+                    is_string($referencePath)
+                    && ($referencePath === 'Location' || preg_match('~(?:^|/)Location/+$~', $referencePath) === 1)
+                ) {
+                    $hasInvalidLocation = true;
+                    continue;
+                }
                 $parsed = UtilsService::parseReferenceString($reference);
                 $referenceUuid = $parsed['uuid'] ?? null;
                 $referenceType = $parsed['type'] ?? null;

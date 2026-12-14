@@ -169,6 +169,7 @@ class AppointmentFhirWriteApiTest extends TestCase
         $this->assertIsArray($validLocationRow);
         $this->assertIsString($validLocationRow['uuid'] ?? null);
         $invalid = $this->fhirFixture;
+        $this->assertIsArray($invalid['participant']);
         $invalid['participant'][] = [
             'actor' => ['reference' => 'Location/' . UuidRegistry::uuidToString($validLocationRow['uuid'])],
             'status' => 'accepted',
@@ -189,6 +190,25 @@ class AppointmentFhirWriteApiTest extends TestCase
             'schedulable service location',
             json_encode($validationErrors, JSON_THROW_ON_ERROR)
         );
+    }
+
+    public function testPostRejectsMalformedLocationAlongsideValidLocation(): void
+    {
+        foreach (['Location/', 'Location', 'https://example.test/fhir/Location/'] as $reference) {
+            $invalid = $this->fhirFixture;
+            $this->assertIsArray($invalid['participant']);
+            $invalid['participant'][] = [
+                'actor' => ['reference' => $reference],
+                'status' => 'accepted',
+            ];
+
+            $response = $this->testClient->post(self::RESOURCE_URL, $invalid);
+            $this->assertSame(
+                Response::HTTP_BAD_REQUEST,
+                $response->getStatusCode(),
+                'POST with malformed Location ' . $reference . ' should return 400. Body: ' . $response->getBody()->getContents()
+            );
+        }
     }
 
     public function testPostRejectsInactiveServiceLocation(): void
