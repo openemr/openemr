@@ -179,6 +179,28 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         }
     }
 
+    public function testUnsupportedReactionDetailsAreRejectedOnBothWritePaths(): void
+    {
+        $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
+        $details = [
+            'substance' => ['text' => 'Peanut'],
+            'description' => 'Severe rash',
+            'onset' => '2025-01-01',
+            'exposureRoute' => ['text' => 'Inhaled'],
+            'note' => [['text' => 'After exposure']],
+        ];
+        foreach ($details as $field => $value) {
+            $resource = new FHIRAllergyIntolerance([
+                'reaction' => [['manifestation' => [['text' => 'Rash']], $field => $value]],
+            ]);
+            foreach ([$service->insert($resource), $service->update('test-id', $resource)] as $result) {
+                $messages = $result->getValidationMessages();
+                $this->assertIsArray($messages);
+                $this->assertArrayHasKey('reaction.' . $field, $messages);
+            }
+        }
+    }
+
     public function testRepresentableReactionCodingIsAcceptedAndEncoded(): void
     {
         $service = (new \ReflectionClass(FhirAllergyIntoleranceService::class))->newInstanceWithoutConstructor();
