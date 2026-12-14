@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Configuration;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Services\Configuration\GlobalsChangeSet;
@@ -134,7 +135,7 @@ final class GlobalsChangeSetTest extends TestCase
         $crypto = $this->createStub(CryptoInterface::class);
         $crypto->method('decryptFromDatabase')->willReturnCallback(
             static function (?string $value): string {
-                if ($value !== null && preg_match('/^enc\d+:(.*)$/', $value, $m) === 1) {
+                if ($value !== null && Preg::isMatchStrictGroups('/^enc\d+:(.*)$/', $value, $m)) {
                     return $m[1];
                 }
                 throw new CryptoGenException('Cannot decrypt');
