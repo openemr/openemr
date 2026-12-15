@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\LBF;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\SqlQueryException;
 
 class StatementRepository
 {
@@ -116,6 +117,16 @@ class StatementRepository
         if (in_array($op, ['ratio_lt', 'ratio_gt'], true) && $source2 === '') {
             throw new \InvalidArgumentException('A ratio rule needs a second field.');
         }
+        if ($op === 'parse_severity') {
+            if (trim(Values::asString($data['match_token'] ?? '')) === '') {
+                throw new \InvalidArgumentException('A list or text rule needs a token.');
+            }
+            $meta = $catalog->fieldMeta($formId);
+            $dataType = $meta[$source]['data_type'] ?? 0;
+            if (in_array($dataType, [22, 23, 25], true)) {
+                throw new \InvalidArgumentException('This field stores labeled text. A token rule cannot match it.');
+            }
+        }
         if (in_array($op, ['band', 'ratio_lt', 'ratio_gt'], true)) {
             $data['min_value'] = self::storedBound($data['min_value'] ?? null);
             $data['max_value'] = self::storedBound($data['max_value'] ?? null);
@@ -181,7 +192,12 @@ class StatementRepository
             return null;
         }
 
-        return round($number, 4);
+        $rounded = round($number, 4);
+        if (abs($rounded) >= 1e8) {
+            throw new \InvalidArgumentException('A bound must fit DECIMAL(12,4).');
+        }
+
+        return $rounded;
     }
 
     /**
@@ -329,8 +345,10 @@ class StatementRepository
         }
         try {
             $this->sql->releaseLock($lockName);
-        } catch (\Throwable) { // @phpstan-ignore openemr.forbiddenCatchType (lock cleanup must not hide a committed save)
-            ServiceContainer::getLogger()->error('LBF statements: could not release the band lock.');
+        } catch (SqlQueryException $failure) {
+            ServiceContainer::getLogger()->error('LBF statements: could not release the band lock.', [
+                'exception' => $failure,
+            ]);
         }
     }
 

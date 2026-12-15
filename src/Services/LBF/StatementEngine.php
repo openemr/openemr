@@ -20,7 +20,7 @@ class StatementEngine
      * Lengths closer than this are the same overlap. It sits above
      * double-precision noise and below a measurement anyone would type.
      */
-    private const OVERLAP_TOLERANCE = 1e-12;
+    private const OVERLAP_PLACES = 4;
 
     /**
      * @param array<string, string> $values field_id → stored string
@@ -187,12 +187,13 @@ class StatementEngine
             if ($length < 0) {
                 continue;
             }
+            $length = round($length, self::OVERLAP_PLACES);
             $stretchBeatsPoint = $length > 0 && $best <= 0;
             $pointLoses = $length <= 0 && $best > 0;
-            if ($best < 0 || $stretchBeatsPoint || $length > $best + self::OVERLAP_TOLERANCE) {
+            if ($best < 0 || $stretchBeatsPoint || $length > $best) {
                 $best = $length;
                 $winners = [$index => $rule];
-            } elseif (!$pointLoses && abs($length - $best) <= self::OVERLAP_TOLERANCE) {
+            } elseif (!$pointLoses && $length === $best) {
                 $winners[$index] = $rule;
             }
         }
@@ -351,9 +352,6 @@ class StatementEngine
     private function matchSeverity(array $rule, string $raw): bool
     {
         $tokens = Values::asString($rule['match_token'] ?? '');
-        if ($tokens === '') {
-            $tokens = Values::asString($rule['statement_text'] ?? '');
-        }
         if ($tokens === '' || trim($raw) === '') {
             return false;
         }

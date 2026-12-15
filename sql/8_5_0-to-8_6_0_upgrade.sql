@@ -489,15 +489,7 @@ WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 UPDATE `globals` SET `gl_value` = 'auto' WHERE `gl_name` = 'translation_preload_cache' AND `gl_value` = '0';
 #EndIf
 -- Sites already on 8.5.0 skip the 8.4.1 upgrade. The same guarded
--- blocks create the statement tables and leave the NPI flag off.
--- Address Book NPI requirement. NPI is US-only (CMS/NPPES). New installs use
--- the globals.inc.php default of on. Upgrades insert the flag off and leave
--- it off. Units for Visit Forms is not a country, so this upgrade does not
--- turn the setting on. A site that wants it enables it explicitly. The insert
--- stays inside #IfNotRow so a later run does not add the row again.
-#IfNotRow globals gl_name addrbook_require_npi
-INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`) VALUES ('addrbook_require_npi', 0, '0');
-#EndIf
+-- blocks create the statement tables.
 
 
 #IfNotTable module_lbf_statement_forms

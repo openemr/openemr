@@ -79,7 +79,7 @@ class Queries
     public function acquireLock(string $name, int $timeoutSeconds = 10): bool
     {
         $got = QueryUtils::fetchSingleValue(
-            "SELECT GET_LOCK(?, ?) AS acquired",
+            "SELECT GET_LOCK(CONCAT(?, MD5(DATABASE())), ?) AS acquired",
             "acquired",
             [$name, $timeoutSeconds]
         );
@@ -91,6 +91,6 @@ class Queries
      */
     public function releaseLock(string $name): void
     {
-        QueryUtils::sqlStatementThrowException("DO RELEASE_LOCK(?)", [$name]);
+        QueryUtils::sqlStatementThrowException("DO RELEASE_LOCK(CONCAT(?, MD5(DATABASE())))", [$name]);
     }
 }
