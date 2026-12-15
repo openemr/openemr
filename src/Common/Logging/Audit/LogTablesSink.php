@@ -22,6 +22,8 @@ namespace OpenEMR\Common\Logging\Audit;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
 
@@ -115,23 +117,26 @@ readonly class LogTablesSink implements BatchSink
             }
             $this->conn->commit();
             $this->buffer->drain();
+            $this->releaseAuditConnection();
         } catch (\Throwable $failure) {
+            if ($failure instanceof LockWaitTimeoutException || $failure instanceof DeadlockException) {
+                $this->rollBackQuietly();
+                if ($this->writeWithoutChain($events)) {
+                    return;
+                }
+            }
             $committed = $anchorUpdated ? $this->committedBatch($previous) : false;
             if ($committed !== false) {
                 if ($committed === null) {
                     $this->logUnclearCommit($failure);
                 }
                 $this->buffer->drain();
+                $this->releaseAuditConnection();
 
                 return;
             }
-            try {
-                if ($this->conn->isTransactionActive()) {
-                    $this->conn->rollBack();
-                }
-            } catch (DbalException) {
-                // The original failure is the one the caller sees.
-            }
+            $this->rollBackQuietly();
+            $this->releaseAuditConnection();
             if (!$failure instanceof DbalException) {
                 throw $failure;
             }
@@ -177,6 +182,76 @@ readonly class LogTablesSink implements BatchSink
         ]);
     }
 
+
+    /**
+     * Drop the audit session so the request does not keep a second
+     * database connection after the batch is finished.
+     */
+    private function releaseAuditConnection(): void
+    {
+        $this->conn->close();
+    }
+
+    private function rollBackQuietly(): void
+    {
+        try {
+            if ($this->conn->isTransactionActive()) {
+                $this->conn->rollBack();
+            }
+        } catch (DbalException) {
+            // The original failure is the one the caller sees.
+        }
+    }
+
+    /**
+     * The anchor lock was busy. Store the rows without a chain link.
+     *
+     * @param list<Event> $events
+     */
+    private function writeWithoutChain(array $events): bool
+    {
+        try {
+            $this->conn->beginTransaction();
+            foreach ($events as $event) {
+                $this->conn->executeStatement('SAVEPOINT audit_event');
+                try {
+                    $this->write($event, '', '');
+                    $this->conn->executeStatement('RELEASE SAVEPOINT audit_event');
+                } catch (DbalException $failure) {
+                    if ($this->conn->isTransactionActive()) {
+                        $this->conn->executeStatement('ROLLBACK TO SAVEPOINT audit_event');
+                    }
+                    if (!$this->eventWasRejected($failure)) {
+                        throw $failure;
+                    }
+                    $this->logRejectedEvent($event, $failure);
+                }
+            }
+            $this->conn->commit();
+            $this->buffer->drain();
+            $this->logBusyChain(count($events));
+            $this->releaseAuditConnection();
+
+            return true;
+        } catch (DbalException) {
+            $this->rollBackQuietly();
+
+            return false;
+        }
+    }
+
+    /**
+     * The access record was stored. The chain link was not, because the
+     * anchor row was locked.
+     */
+    private function logBusyChain(int $count): void
+    {
+        $logger = $this->logger ?? ServiceContainer::getLogger();
+        $logger->warning('The audit chain was busy, so this batch was stored without a chain link', [
+            'events' => $count,
+        ]);
+    }
+
     /**
      * The chain key for this flush. An empty constructor key is read from the site.
      */
@@ -206,12 +281,18 @@ readonly class LogTablesSink implements BatchSink
      */
     private function anchorChain(): ?string
     {
-        // One anchor row for the whole site. A second flush waits on this
-        // lock. innodb_lock_wait_timeout rolls the flush back, and the
-        // caller gets "The audit log could not be written".
-        $anchor = $this->conn->fetchAssociative(
-            'SELECT chain FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
-        );
+        // One anchor row for the whole site. Wait one second, not the
+        // server lock timeout, so a busy chain cannot hold this connection
+        // until innodb_lock_wait_timeout.
+        $this->conn->executeStatement('SET @openemr_audit_lock_wait = @@SESSION.innodb_lock_wait_timeout');
+        $this->conn->executeStatement('SET SESSION innodb_lock_wait_timeout = 1');
+        try {
+            $anchor = $this->conn->fetchAssociative(
+                'SELECT chain FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
+            );
+        } finally {
+            $this->conn->executeStatement('SET SESSION innodb_lock_wait_timeout = @openemr_audit_lock_wait');
+        }
         if (!is_array($anchor)) {
             return null;
         }
