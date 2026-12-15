@@ -777,12 +777,14 @@ override or implement.
 
 ### AI Assistance Trailer
 
-Add a trailer naming the tool to every commit AI helped make, including docs
+Add a trailer naming the model to every commit AI helped make, including docs
 and deletions: `Generated-By` only if the AI made every change in the commit,
-`Assisted-By` if a person made any.
+`Assisted-By` if a person made any. You may add the harness (the agent tool or
+environment, such as Claude Code, Codex, or Copilot) in parentheses after the
+model.
 
 ```bash
-git commit --trailer "Generated-By: Claude Code" -m "fix(calendar): correct date parsing"
+git commit --trailer "Generated-By: Claude Opus 4.5 (Claude Code)" -m "fix(calendar): correct date parsing"
 ```
 
 ## Service Layer Pattern
