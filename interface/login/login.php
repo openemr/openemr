@@ -32,13 +32,13 @@ Header("X-Frame-Options: DENY");
 Header("Content-Security-Policy: frame-ancestors 'none'");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\TemplatePageEvent;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\LogoService;
-use Symfony\Component\HttpFoundation\Request;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -46,7 +46,6 @@ use Twig\Error\SyntaxError;
 require_once(__DIR__ . "/../../vendor/autoload.php");
 
 $globalsBag = OEGlobalsBag::getInstance();
-$request = Request::createFromGlobals();
 
 SessionUtil::setAppCookie(SessionUtil::CORE_SESSION_ID);
 
@@ -56,6 +55,7 @@ $sessionAllowWrite = true;
 require_once("../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
 
 $t = ServiceContainer::getTwig();
 
