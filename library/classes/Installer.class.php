@@ -1653,14 +1653,45 @@ $config = ' . $configMarker . '; /////////////
      */
     public function installAuditTriggers(): int
     {
+        $known = [];
+        foreach (['log', 'log_comment_encrypt', 'log_chain_anchor'] as $table) {
+            if ($this->auditTableIsPresent($table)) {
+                $known[] = $table;
+            }
+        }
         $failures = 0;
-        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggerStatements() as $sql) {
-            if ($this->execute_sql($sql, false) === false) {
+        $statements = \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggersForKnownTables(
+            \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggerStatements(),
+            $known,
+        );
+        foreach ($statements as $sql) {
+            if ($this->execute_sql($sql) === false) {
                 $failures++;
             }
         }
 
         return $failures;
+    }
+
+    /**
+     * The anchor trigger is created only after its table exists.
+     */
+    private function auditTableIsPresent(string $table): bool
+    {
+        if (preg_match('/^[A-Za-z0-9_]+$/', $table) !== 1) {
+            return false;
+        }
+        $result = $this->execute_sql(
+            "SELECT TABLE_NAME FROM information_schema.TABLES"
+            . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $table . "'",
+        );
+        if (!$result instanceof \mysqli_result) {
+            return false;
+        }
+        $found = $result->num_rows > 0;
+        $result->free();
+
+        return $found;
     }
 
     /**

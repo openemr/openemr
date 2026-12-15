@@ -25,7 +25,9 @@ final class AuditTableWriteGuard
 
     public static function rejects(string $sql): bool
     {
-        $statement = self::expandUpdateModifiers(ltrim(self::withoutSqlComments($sql)));
+        $statement = self::expandReplaceModifiers(
+            self::expandUpdateModifiers(ltrim(self::withoutSqlComments($sql)))
+        );
         if (self::upsertsGuardedTable($statement)) {
             return true;
         }
@@ -71,8 +73,23 @@ final class AuditTableWriteGuard
     }
 
     /**
+     * REPLACE [LOW_PRIORITY | DELAYED] [INTO] still names the table.
+     * INTO is optional, and a replacement of another table stays allowed.
+     */
+    private static function expandReplaceModifiers(string $statement): string
+    {
+        $expanded = preg_replace(
+            '/^replace(?:\s+(?:low_priority|delayed))*\s+(?:into\s+)?/i',
+            'replace into ',
+            $statement,
+        );
+
+        return is_string($expanded) ? $expanded : $statement;
+    }
+
+    /**
      * INSERT ... ON DUPLICATE KEY UPDATE changes an existing row.
-     * A plain insert still appends.
+     * A plain insert still appends. INTO is optional.
      */
     private static function upsertsGuardedTable(string $statement): bool
     {
@@ -82,7 +99,12 @@ final class AuditTableWriteGuard
         if (preg_match('/\bon\s+duplicate\s+key\s+update\b/i', $statement) !== 1) {
             return false;
         }
-        if (preg_match('/\binto\s+((?:`?[A-Za-z0-9_]+`?\.)?`?[A-Za-z0-9_]+`?)/i', $statement, $match) !== 1) {
+        if (preg_match(
+            '/^insert(?:\s+(?:low_priority|delayed|high_priority|ignore))*\s+(?:into\s+)?'
+            . '((?:`?[A-Za-z0-9_]+`?\.)?`?[A-Za-z0-9_]+`?)/i',
+            $statement,
+            $match,
+        ) !== 1) {
             return false;
         }
 
@@ -183,13 +205,59 @@ final class AuditTableWriteGuard
      */
     private static function unwrapIdentifierParentheses(string $sql): string
     {
-        $unwrapped = preg_replace(
-            '/\(\s*((?:`[^`]+`|[A-Za-z0-9_]+)(?:\s*\.\s*(?:`[^`]+`|[A-Za-z0-9_]+))?)\s*\)/',
-            ' $1 ',
-            $sql,
-        );
+        $previous = null;
+        $current = $sql;
+        while ($current !== $previous) {
+            $previous = $current;
+            $current = self::unwrapOneNonSelectGroup($current);
+        }
 
-        return is_string($unwrapped) ? $unwrapped : $sql;
+        return $current;
+    }
+
+    /**
+     * A parenthesized join is still the statement's target. A SELECT
+     * inside the parentheses is a subquery and stays wrapped.
+     */
+    private static function unwrapOneNonSelectGroup(string $sql): string
+    {
+        $length = strlen($sql);
+        for ($start = 0; $start < $length; $start++) {
+            if ($sql[$start] !== '(') {
+                continue;
+            }
+            $end = self::matchingParenthesis($sql, $start);
+            if ($end === null) {
+                return $sql;
+            }
+            $inner = substr($sql, $start + 1, $end - $start - 1);
+            if (str_contains($inner, '(') || preg_match('/\bselect\b/i', $inner) === 1) {
+                continue;
+            }
+
+            return substr($sql, 0, $start) . ' ' . $inner . ' ' . substr($sql, $end + 1);
+        }
+
+        return $sql;
+    }
+
+    private static function matchingParenthesis(string $sql, int $start): ?int
+    {
+        $depth = 0;
+        $length = strlen($sql);
+        for ($i = $start; $i < $length; $i++) {
+            $ch = $sql[$i];
+            if ($ch === '(') {
+                $depth++;
+            } elseif ($ch === ')') {
+                $depth--;
+                if ($depth === 0) {
+                    return $i;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -293,8 +361,19 @@ final class AuditTableWriteGuard
                 $end = strpos($sql, '*/', $i + 2);
                 $commentEnd = $end === false ? $length : $end;
                 $innerStart = $i + 2;
+                $executable = false;
                 if ($innerStart < $commentEnd && $sql[$innerStart] === '!') {
+                    $executable = true;
                     $innerStart++;
+                } elseif (
+                    ($innerStart + 1) < $commentEnd
+                    && ($sql[$innerStart] === 'M' || $sql[$innerStart] === 'm')
+                    && $sql[$innerStart + 1] === '!'
+                ) {
+                    $executable = true;
+                    $innerStart += 2;
+                }
+                if ($executable) {
                     while ($innerStart < $commentEnd && ctype_digit($sql[$innerStart])) {
                         $innerStart++;
                     }
