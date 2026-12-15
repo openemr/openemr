@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Builds action URLs for SMART client administration.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\FHIR\SMART;
 
 use OpenEMR\Common\Csrf\CsrfUtils;

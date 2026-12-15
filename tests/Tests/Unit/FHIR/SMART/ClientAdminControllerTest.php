@@ -20,8 +20,10 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\FHIR\SMART\ActionUrlBuilder;
 use OpenEMR\FHIR\SMART\ClientAdminController;
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\RouteController;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -75,6 +77,7 @@ class ClientAdminControllerTest extends TestCase
             $this->mockClientRepo,
             $this->actionURL,
             new FrozenClock(new \DateTimeImmutable()),
+            $this->createStub(EventAuditLogger::class),
         );
         $this->controller->setTwig($mockTwig);
         // The edit page lists the scopes a client could be given; keep that off the real scope catalog.
@@ -155,8 +158,7 @@ class ClientAdminControllerTest extends TestCase
         $response = $this->controller->enableAction($clientId);
 
         // Assert
-        $this->assertEquals(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode());
-        $this->assertStringContainsString(urlencode('edit/' . $clientId), $response->headers->get('Location'));
+        $this->assertClientEditRedirect($response, $clientId);
     }
 
     public function testDisableActionSuccessfully(): void
@@ -177,8 +179,7 @@ class ClientAdminControllerTest extends TestCase
         $response = $this->controller->disableAction($clientId);
 
         // Assert
-        $this->assertEquals(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode());
-        $this->assertStringContainsString(urlencode('edit/' . $clientId), $response->headers->get('Location'));
+        $this->assertClientEditRedirect($response, $clientId);
     }
 
     public function testDispatchWithListAction(): void
@@ -499,9 +500,34 @@ class ClientAdminControllerTest extends TestCase
         unset($GLOBALS['webroot']);
     }
 
+    private function assertClientEditRedirect(Response $response, string $clientId): void
+    {
+        self::assertSame(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode());
+        $location = $response->headers->get('Location');
+        self::assertNotNull($location);
+
+        // Raw client IDs in URLs can appear in logs and browser history. Use an opaque session reference.
+        self::assertStringNotContainsString($clientId, urldecode($location));
+        $query = parse_url($location, PHP_URL_QUERY);
+        self::assertIsString($query);
+        parse_str($query, $params);
+        $action = $params['action'] ?? null;
+        self::assertIsString($action);
+        self::assertStringStartsWith('edit/~', $action);
+        $builder = new ActionUrlBuilder($this->session, $this->actionURL);
+        self::assertSame($clientId, $builder->resolveClientReference(substr($action, strlen('edit/'))));
+    }
+
     private function getAdminController(): ClientAdminController
     {
-        return new class ($this->globalsBag, $this->session, $this->mockClientRepo, $this->actionURL, new FrozenClock(new \DateTimeImmutable())) extends ClientAdminController {
+        return new class (
+            $this->globalsBag,
+            $this->session,
+            $this->mockClientRepo,
+            $this->actionURL,
+            new FrozenClock(new \DateTimeImmutable()),
+            $this->createStub(EventAuditLogger::class),
+        ) extends ClientAdminController {
             public function checkSecurity(Request $request, string $action): void
             {
                 // Override to skip ACL check for testing

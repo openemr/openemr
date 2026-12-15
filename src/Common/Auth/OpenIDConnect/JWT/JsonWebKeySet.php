@@ -657,6 +657,20 @@ class JsonWebKeySet implements Key
         return $recorded;
     }
 
+    public static function hasVerificationKey(string $content, string $alg): bool
+    {
+        try {
+            $keys = self::parseKeys($content);
+        } catch (JWKValidatorException) {
+            return false;
+        }
+
+        return self::hasUsableKeyMaterial(array_values(array_filter(
+            $keys,
+            static fn (object $key): bool => self::permitsAlg($key, $alg),
+        )));
+    }
+
     /**
      * Whether any selectable key in the set converts to a public key.
      *

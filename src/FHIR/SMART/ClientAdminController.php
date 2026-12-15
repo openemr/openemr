@@ -48,8 +48,8 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -79,8 +79,6 @@ class ClientAdminController
 
     private AccessTokenRepository $accessTokenRepository;
 
-    private EventAuditLogger $eventAuditLogger;
-
     private ScopeRepository $scopeRepository;
 
     private string $webroot;
@@ -96,6 +94,7 @@ class ClientAdminController
         private ClientRepository $clientRepo,
         private string $actionURL,
         private readonly ClockInterface $clock,
+        private EventAuditLogger $eventAuditLogger,
     ) {
         $this->kernel = $this->globalsBag->getKernel();
         $this->actionUrlBuilder = new ActionUrlBuilder($this->session, $this->actionURL, self::CSRF_TOKEN_NAME);
@@ -458,7 +457,6 @@ class ClientAdminController
             $this->clientRepo->saveIsEnabled($client, $isEnabled);
             $writeScopes = $client->getFhirWriteScopes();
             if ($writeScopes !== []) {
-                $this->eventAuditLogger ??= EventAuditLogger::getInstance();
                 $this->eventAuditLogger->newEvent(
                     'oauth2',
                     $this->session->get('authUser', ''),
@@ -1031,7 +1029,6 @@ class ClientAdminController
             } catch (SqlQueryException $ex) {
                 return $this->returnFailedToSaveClientResponse($ex, $client);
             }
-            $this->eventAuditLogger ??= EventAuditLogger::getInstance();
             $this->eventAuditLogger->newEvent(
                 'oauth2',
                 $this->session->get('authUser', ''),
@@ -1083,7 +1080,7 @@ class ClientAdminController
             $settings->redirectUri !== $current->redirectUri && !$settings->hasValidRedirects() => xl('Separate redirect URIs with a vertical bar. Use HTTPS for remote callbacks. HTTP is allowed for loopback callbacks.'),
             $settings->launchUri !== $current->launchUri && !$settings->hasValidLaunchUri() => xl('Enter a valid HTTP or HTTPS launch URI.'),
             $settings->jwksUri !== $current->jwksUri && !$settings->hasValidJwksUri() => xl('Enter a publicly reachable HTTPS JSON Web Key Set URI.'),
-            $settings->jwks !== $current->jwks && !$settings->hasValidJwks() => xl('Enter a JSON Web Key Set containing public keys.'),
+            $settings->jwks !== $current->jwks && !$settings->hasValidJwks() => xl('Enter a JSON Web Key Set containing only public keys and at least one RSA key usable for RS384 verification.'),
             default => null,
         };
         if ($message !== null) {
@@ -1162,7 +1159,6 @@ class ClientAdminController
 
     private function auditClientAction(string $clientId, string $action): void
     {
-        $this->eventAuditLogger ??= EventAuditLogger::getInstance();
         $this->eventAuditLogger->newEvent(
             'oauth2',
             $this->session->get('authUser', ''),
@@ -1208,7 +1204,6 @@ class ClientAdminController
         if (!$saved) {
             return $this->redirectToEdit($client, self::scopesChangedMessage($client));
         }
-        $this->eventAuditLogger ??= EventAuditLogger::getInstance();
         $this->eventAuditLogger->newEvent(
             'oauth2',
             $this->session->get('authUser', ''),

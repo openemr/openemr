@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\OpenIDConnect;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use phpseclib3\Crypt\EC\Curves\secp256k1;
 use phpseclib3\Crypt\EC\Curves\secp256r1;
@@ -99,22 +100,20 @@ final readonly class ClientConnectionSettings
         if ($this->jwks === '') {
             return true;
         }
-        $set = json_decode($this->jwks);
-        if (!$set instanceof \stdClass || !is_array($set->keys ?? null) || $set->keys === []) {
+        if (!JsonWebKeySet::hasVerificationKey($this->jwks, 'RS384')) {
             return false;
         }
-        $hasVerificationKey = false;
+
+        $set = json_decode($this->jwks);
+        if (!$set instanceof \stdClass || !is_array($set->keys ?? null)) {
+            return false;
+        }
         foreach ($set->keys as $key) {
             if (!$key instanceof \stdClass || !self::isValidPublicKey($key)) {
                 return false;
             }
-            if ($key->kty === 'RSA') {
-                $modulus = self::decodeBase64Url($key->n ?? null);
-                // RS384 needs 67 bytes for DigestInfo and at least 11 for PKCS#1 padding.
-                $hasVerificationKey = $hasVerificationKey || ($modulus !== null && strlen($modulus) >= 78);
-            }
         }
-        return $hasVerificationKey;
+        return true;
     }
 
     private static function isValidPublicKey(\stdClass $key): bool

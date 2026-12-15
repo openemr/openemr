@@ -26,6 +26,7 @@ use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpSessionFactory;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\FHIR\SMART\ClientAdminController;
 
 try {
@@ -39,6 +40,7 @@ try {
         new ClientRepository(),
         'admin-client.php',
         ServiceContainer::getClock(),
+        EventAuditLogger::getInstance(),
     );
     $response = $router->dispatch($request);
     $response->send();
