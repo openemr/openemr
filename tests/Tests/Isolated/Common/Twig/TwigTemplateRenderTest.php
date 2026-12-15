@@ -51,6 +51,9 @@ use OpenEMR\Services\Patient\PatientMergeResult;
 use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Tabs\PatientNameDisplay;
 use OpenEMR\Task\TaskNoteEntry;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskSummary;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
@@ -1629,6 +1632,48 @@ final class TwigTemplateRenderTest extends TestCase
             'interface/main/tabs/patient_bar_encounters_flags.html.twig',
             [],
             $fixtureDir . '/patient-bar-encounters-flags.html',
+        ];
+
+        $tasksCard = [
+            'id' => 'card_tasks_expand',
+            'now' => new \DateTimeImmutable('2026-12-06 09:30:00'),
+            'listUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3',
+            'newUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3&new=1',
+            'mayCreate' => true,
+            'rows' => [],
+        ];
+        $overdueTask = new TaskSummary(
+            uuid: '9d1f3c52-6a0e-4b7a-8f51-0c2f6d4e7a10',
+            description: 'Call with <results>',
+            code: null,
+            status: TaskStatus::Requested,
+            priority: TaskPriority::Urgent,
+            due: new \DateTimeImmutable('2026-12-01'),
+            patientId: 3,
+            patientName: null,
+            patientPubpid: null,
+            ownerType: null,
+            ownerUserId: null,
+            ownerName: null,
+            queue: null,
+            queueTitle: null,
+            focusType: null,
+            focusUuid: null,
+            createdBy: null,
+            authoredOn: new \DateTimeImmutable('2026-11-28'),
+            statusReason: null,
+            version: 1,
+            requesterName: 'Ada',
+        );
+        yield 'patient/card/tasks with no open tasks' => [
+            'patient/card/tasks.html.twig',
+            [...$tasksCard, 'title' => 'No open tasks', 'initiallyCollapsed' => true, 'total' => 0, 'overdue' => 0],
+            $fixtureDir . '/tasks-card-empty.html',
+        ];
+        yield 'patient/card/tasks with overdue tasks' => [
+            'patient/card/tasks.html.twig',
+            [...$tasksCard, 'title' => 'Tasks (7)', 'initiallyCollapsed' => false, 'rows' => [$overdueTask], 'total' => 7, 'overdue' => 2],
+            $fixtureDir . '/tasks-card-overdue.html',
         ];
 
         $flagsCard = [

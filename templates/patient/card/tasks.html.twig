@@ -1,5 +1,6 @@
 {#
  # Tasks card on the patient dashboard: the patient's open tasks, most pressing first.
+ # The title counts the open tasks, and a badge beside the actions counts the overdue ones.
  # Laid out like the Patient Flags card: the card's actions are icons in its header, and each
  # task has an arrow that shows its full text, links and who asked for it (hidden at first).
  # Rendered for OpenEMR\Patient\Cards\TasksCard; the links open the Tasks tab, and the arrows
@@ -16,6 +17,9 @@
 
 {% block header_actions %}
     <span class="text-nowrap" data-tasks-card data-webroot="{{ webroot|attr }}">
+        {% if overdue > 0 %}
+            <span class="badge badge-danger">{{ 'Overdue'|xlt }}: {{ overdue|text }}</span>
+        {% endif %}
         {% if mayCreate %}
             <a href="#" class="ml-2" data-task-open="{{ newUrl|attr }}" title="{{ 'New task'|xla }}" aria-label="{{ 'New task'|xla }}"><i class="fa fa-fw fa-plus" aria-hidden="true"></i></a>
         {% endif %}

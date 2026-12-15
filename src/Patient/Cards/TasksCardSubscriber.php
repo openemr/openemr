@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Adds the Tasks card to the patient dashboard's secondary section, for the patient in the
+ * Adds the Tasks card to the patient dashboard's primary section, for the patient in the
  * session, when the user may see the patient's tasks.
  *
  * @package   OpenEMR
@@ -51,10 +51,10 @@ final readonly class TasksCardSubscriber implements EventSubscriberInterface
         return [SectionEvent::EVENT_HANDLE => 'addCard'];
     }
 
-    /** Adds the card to the secondary section; the primary one is the patient's demographics and billing. */
+    /** Adds the card to the primary section, the wide column; the dashboard draws it last there, above Messages. */
     public function addCard(SectionEvent $event): void
     {
-        if ($event->getSection() !== 'secondary' || ($this->enabled !== null && !($this->enabled)())) {
+        if ($event->getSection() !== 'primary' || ($this->enabled !== null && !($this->enabled)())) {
             return;
         }
         $access = ($this->access)();
@@ -70,8 +70,8 @@ final readonly class TasksCardSubscriber implements EventSubscriberInterface
         if ($actor === null) {
             return;
         }
-        // The secondary section's cards keep their expanded state as {card id}_expand.
-        $expanded = ($this->userSetting)(TasksCard::CARD_ID . '_expand');
+        // Kept under the name the card's body has (TasksCard::EXPAND_SETTING), as the dashboard saves it.
+        $expanded = ($this->userSetting)(TasksCard::EXPAND_SETTING);
         $event->addCard(new TasksCard($pid, $this->list, $actor, $access, $this->clock, $expanded === '0'));
     }
 }
