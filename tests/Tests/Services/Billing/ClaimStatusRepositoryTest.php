@@ -135,7 +135,7 @@ final class ClaimStatusRepositoryTest extends TestCase
         $this->resetEncounter(lastLevelClosed: 3);
 
         $this->expectException(ClaimStatusException::class);
-        $this->expectExceptionMessage('Every insurance level of this encounter is closed');
+        $this->expectExceptionMessage('Every insurance level of this encounter is closed; choose a payer to check');
 
         $this->repository->forEncounter(self::ENC);
     }
@@ -152,6 +152,20 @@ final class ClaimStatusRepositoryTest extends TestCase
         $this->expectExceptionMessage('Encounter 99990999 was not found');
 
         $this->repository->forEncounter(99990999);
+    }
+
+    public function testEncounterOfAnotherPatientIsNotFound(): void
+    {
+        self::assertSame('PRI123', $this->repository->forEncounter(self::ENC, null, self::PID)->inquiry->memberId);
+
+        $this->expectExceptionMessage('Encounter ' . self::ENC . ' was not found');
+
+        $this->repository->forEncounter(self::ENC, null, self::PID + 1);
+    }
+
+    public function testPartnerWithBothEndpointsIsSetUpForClaimStatus(): void
+    {
+        self::assertTrue($this->repository->hasClaimStatusPartner());
     }
 
     public function testEncounterWithoutABillingFacilityUsesABillingLocation(): void

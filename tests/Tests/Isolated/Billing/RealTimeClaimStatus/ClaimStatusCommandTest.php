@@ -26,7 +26,6 @@ use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusRepository;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
 use OpenEMR\Common\Command\ClaimStatusCommand;
-use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -46,26 +45,16 @@ final class ClaimStatusCommandTest extends TestCase
         $this->responses = new MockHandler();
         $client = new ClaimStatusClient(new Client(['handler' => HandlerStack::create($this->responses)]));
 
-        $test = $this;
-        $repository = new readonly class ($this->createStub(CryptoInterface::class), $test) extends ClaimStatusRepository {
-            public function __construct(CryptoInterface $crypto, private ClaimStatusCommandTest $test)
-            {
-                parent::__construct($crypto);
-            }
-
-            public function forEncounter(int $encounterId, ?int $payerLevel = null): ClaimStatusTarget
-            {
-                return $this->test->lookup($encounterId, $payerLevel);
-            }
-        };
+        $repository = $this->createMock(ClaimStatusRepository::class);
+        $repository->method('forEncounter')->willReturnCallback($this->lookup(...));
 
         return new CommandTester(new ClaimStatusCommand($repository, $client));
     }
 
     /**
-     * @internal called by the repository stub
+     * The repository mock's answer: records the lookup, then fails or returns a target.
      */
-    public function lookup(int $encounterId, ?int $payerLevel): ClaimStatusTarget
+    private function lookup(int $encounterId, ?int $payerLevel): ClaimStatusTarget
     {
         $this->lookups[] = [$encounterId, $payerLevel];
         if ($this->lookupFailure !== null) {

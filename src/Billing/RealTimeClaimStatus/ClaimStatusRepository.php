@@ -28,19 +28,41 @@ readonly class ClaimStatusRepository
     }
 
     /**
+     * Whether any X12 partner is set up for claim status, so a page can leave out a check
+     * that could not be made.
+     */
+    public function hasClaimStatusPartner(): bool
+    {
+        return self::row(
+            <<<'SQL'
+            SELECT `id`
+            FROM `x12_partners`
+            WHERE
+                `x12_claim_status_endpoint` > ''
+                AND `x12_token_endpoint` > ''
+            LIMIT 1
+            SQL,
+        ) !== null;
+    }
+
+    /**
      * @param ?int $payerLevel 1-3, or null for the level after the last one closed
+     * @param ?int $pid the patient the encounter must belong to, or null for any patient
      * @throws ClaimStatusException when the encounter, its payer or the partner setup is missing
      */
-    public function forEncounter(int $encounterId, ?int $payerLevel = null): ClaimStatusTarget
+    public function forEncounter(int $encounterId, ?int $payerLevel = null, ?int $pid = null): ClaimStatusTarget
     {
         $encounter = self::row(
             'SELECT `pid`, `date`, `billing_facility`, `last_level_closed` FROM `form_encounter` WHERE `encounter` = ?',
             [$encounterId],
-        ) ?? throw new ClaimStatusException('Encounter ' . $encounterId . ' was not found');
+        );
+        if ($encounter === null || ($pid !== null && self::int($encounter, 'pid') !== $pid)) {
+            throw new ClaimStatusException('Encounter ' . $encounterId . ' was not found');
+        }
 
         $level = $payerLevel ?? self::int($encounter, 'last_level_closed') + 1;
         if ($level < 1 || $level > 3) {
-            throw new ClaimStatusException('Every insurance level of this encounter is closed; pass a payer level to check one');
+            throw new ClaimStatusException('Every insurance level of this encounter is closed; choose a payer to check');
         }
 
         $pid = self::int($encounter, 'pid');
