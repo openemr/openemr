@@ -78,7 +78,12 @@ final readonly class ClaimStatusClient
     private function send(string $method, string $url, array $options): ResponseInterface
     {
         try {
-            return $this->httpClient->request($method, $url, $options + [RequestOptions::HTTP_ERRORS => false]);
+            // No redirects: one could send the secret or the patient to an http URL.
+            // A redirect comes back as its 3xx status instead.
+            return $this->httpClient->request($method, $url, $options + [
+                RequestOptions::HTTP_ERRORS => false,
+                RequestOptions::ALLOW_REDIRECTS => false,
+            ]);
         } catch (GuzzleException $e) {
             throw new ClaimStatusException('Could not reach ' . $url, 0, $e);
         }

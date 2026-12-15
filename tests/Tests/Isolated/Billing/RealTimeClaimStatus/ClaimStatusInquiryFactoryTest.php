@@ -182,6 +182,8 @@ final class ClaimStatusInquiryFactoryTest extends TestCase
 
     /**
      * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function invalidDates(): array
     {
@@ -226,6 +228,8 @@ final class ClaimStatusInquiryFactoryTest extends TestCase
 
     /**
      * @return array<string, array{string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function endpoints(): array
     {

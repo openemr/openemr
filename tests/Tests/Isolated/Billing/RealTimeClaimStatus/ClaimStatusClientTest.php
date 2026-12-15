@@ -124,6 +124,19 @@ final class ClaimStatusClientTest extends TestCase
         $this->client->check(self::partner(), self::inquiry());
     }
 
+    public function testRedirectIsNotFollowed(): void
+    {
+        $this->responses->append(new Response(307, ['Location' => 'http://api.example.com/token']));
+
+        try {
+            $this->client->check(self::partner(), self::inquiry());
+            self::fail('A redirect from the token endpoint should be refused');
+        } catch (ClaimStatusException $e) {
+            self::assertSame('The token endpoint returned HTTP 307; check the Client ID and Client Secret', $e->getMessage());
+        }
+        self::assertCount(1, $this->recorder->sent);
+    }
+
     public function testTokenResponseWithoutATokenIsRefused(): void
     {
         $this->responses->append(new Response(200, [], '{"token_type":"bearer"}'));
