@@ -1037,6 +1037,24 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertStringEndsWith("\014", $visible);
     }
 
+    public function testALongPatientMessageWrapsOntoTheNextLine(): void
+    {
+        $message = 'Please call the billing office about this balance before the end of the month so we can help.';
+        $lines = StatementEnvelope::plainTextLines($message, 40);
+        $this->assertGreaterThan(1, count($lines));
+        $this->assertSame($message, implode(' ', $lines));
+        foreach ($lines as $line) {
+            $this->assertLessThanOrEqual(40, mb_strlen($line, 'UTF-8'));
+        }
+        $city = str_repeat(' ', 38) . 'Fargo, ND 58102';
+        $this->assertSame(
+            [str_repeat(' ', 5) . 'Fargo, ND 58102'],
+            StatementEnvelope::plainTextLines($city, 20),
+        );
+        $amount = str_repeat(' ', 38) . '12.50';
+        $this->assertSame([$amount], StatementEnvelope::plainTextLines($amount, 20));
+    }
+
     public function testAnIndentedRemitLineKeepsTheCity(): void
     {
         $line = str_repeat(' ', 38) . 'Fargo, ND 58102';
