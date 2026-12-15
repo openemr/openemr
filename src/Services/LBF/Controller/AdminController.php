@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF\Controller;
 
-use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -25,6 +24,7 @@ use OpenEMR\Services\LBF\InvertedBoundsException;
 use OpenEMR\Services\LBF\LayoutCatalog;
 use OpenEMR\Services\LBF\RequestFields;
 use OpenEMR\Services\LBF\RuleNotFoundException;
+use OpenEMR\Services\LBF\ScreenAccess;
 use OpenEMR\Services\LBF\StatementRepository;
 use OpenEMR\Services\LBF\Values;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
@@ -33,12 +33,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AdminController
 {
+    private readonly ScreenAccess $access;
+
     /**
-     * @param Bootstrap $bootstrap Module Twig and public URL helper.
+     * @param Bootstrap         $bootstrap Module Twig and public URL helper.
+     * @param ScreenAccess|null $access    Permission and token checks, or the real ones when omitted.
      */
     public function __construct(
-        private readonly Bootstrap $bootstrap
+        private readonly Bootstrap $bootstrap,
+        ?ScreenAccess $access = null,
     ) {
+        $this->access = $access ?? new ScreenAccess();
     }
 
     /**
@@ -61,14 +66,16 @@ class AdminController
      */
     public function handle(Request $request): void
     {
-        $twig = $this->bootstrap->getTwig();
-        if (!AclMain::aclCheckCore('admin', 'super')) {
-            $this->sendPage($twig->render('error/400.html.twig', [
-                'statusCode' => 403,
-                'errorMessage' => xl('Access Denied'),
-            ]), 403);
+        if (!$this->access->allows('admin', 'super')) {
+            $this->sendPage(xl('Access Denied'), 403);
             return;
         }
+        if ($request->isMethod('POST') && !$this->access->csrfValid(INPUT_POST)) {
+            $this->sendPage(xl('Invalid CSRF token'), 403);
+            return;
+        }
+
+        $twig = $this->bootstrap->getTwig();
 
         $catalog = new LayoutCatalog();
         $repo = new StatementRepository();
@@ -263,7 +270,8 @@ class AdminController
             'postUrl' => $this->bootstrap->pageUrl('admin'),
             'generateUrl' => $this->bootstrap->pageUrl('generate'),
             'adminUrl' => $this->bootstrap->pageUrl('admin'),
-            'assetBase' => $this->bootstrap->getPublicUrl() . 'assets/',
+            'assetBase' => $this->bootstrap->getPublicUrl(),
+            'cssUrl' => $this->bootstrap->getStylesheetUrl(),
             'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
         ]));
     }
