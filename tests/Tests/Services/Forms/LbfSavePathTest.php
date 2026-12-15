@@ -47,11 +47,17 @@ class LbfSavePathTest extends TestCase
         $this->savedPid = $GLOBALS['pid'] ?? null;
         $this->removeFixtures();
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO patient_data (pid, fname, lname, DOB, sex, pubpid, city) VALUES (?, 'ZZ', 'Layout', '1980-01-01', 'Male', ?, 'before')",
+            <<<'SQL'
+            INSERT INTO patient_data (pid, fname, lname, DOB, sex, pubpid, city)
+            VALUES (?, 'ZZ', 'Layout', '1980-01-01', 'Male', ?, 'before')
+            SQL,
             [self::PID, 'ZZ' . self::PID]
         );
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO form_encounter (pid, encounter, date, reason, provider_id, facility_id, pc_catid) VALUES (?, ?, NOW(), 'before', 1, 3, 5)",
+            <<<'SQL'
+            INSERT INTO form_encounter (pid, encounter, date, reason, provider_id, facility_id, pc_catid)
+            VALUES (?, ?, NOW(), 'before', 1, 3, 5)
+            SQL,
             [self::PID, self::ENCOUNTER]
         );
         $this->layoutField('reason', 'V', 10, 2, '');
@@ -170,7 +176,9 @@ class LbfSavePathTest extends TestCase
     public function testAHistoryFieldIsStoredAndReadBack(): void
     {
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO history_data (pid, tobacco) VALUES (?, ?)',
+            <<<'SQL'
+            INSERT INTO history_data (pid, tobacco) VALUES (?, ?)
+            SQL,
             [self::PID, 'old']
         );
         $this->layoutField('tobacco', 'H', 60, 2, '');
@@ -200,7 +208,10 @@ class LbfSavePathTest extends TestCase
     public function testAnEmployerFieldIsStored(): void
     {
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO employer_data (pid, occupation, industry, date) VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 DAY))',
+            <<<'SQL'
+            INSERT INTO employer_data (pid, occupation, industry, date)
+            VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 DAY))
+            SQL,
             [self::PID, 'old', 'ZZ mill']
         );
         $this->layoutField('em_occupation', 'D', 70, 2, '');
@@ -239,7 +250,10 @@ class LbfSavePathTest extends TestCase
     public function testAPatientOccupationIsMirroredOntoEmployerData(): void
     {
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO employer_data (pid, occupation, industry, date) VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 DAY))',
+            <<<'SQL'
+            INSERT INTO employer_data (pid, occupation, industry, date)
+            VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 DAY))
+            SQL,
             [self::PID, 'old', 'ZZ mill']
         );
         $this->layoutField('occupation', 'D', 72, 2, '');
@@ -440,9 +454,11 @@ class LbfSavePathTest extends TestCase
     private function layoutField(string $fieldId, string $source, int $seq, int $dataType, string $listId): void
     {
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO layout_options
+            <<<'SQL'
+            INSERT INTO layout_options
                 (form_id, field_id, group_id, title, seq, data_type, uor, fld_length, max_length, list_id, titlecols, datacols, default_value, edit_options, description, fld_rows, source)
-             VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)',
+            VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)
+            SQL,
             [self::FORM, $fieldId, '1', $fieldId, $seq, $dataType, $listId, '', '', '', $source]
         );
     }
