@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Forms;
 
+use Composer\Pcre\Preg;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
@@ -43,7 +44,9 @@ class LbfCreateAndEditTest extends TestCase
         );
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
-            INSERT INTO form_encounter (pid, encounter, date, reason, provider_id, facility_id, pc_catid)
+            INSERT INTO form_encounter (
+                pid, encounter, date, reason, provider_id, facility_id, pc_catid
+            )
             VALUES (?, ?, NOW(), 'before', 1, 3, 5)
             SQL,
             [self::PID, self::ENCOUNTER]
@@ -117,7 +120,25 @@ class LbfCreateAndEditTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO layout_options
-                (form_id, field_id, group_id, title, seq, data_type, uor, fld_length, max_length, list_id, titlecols, datacols, default_value, edit_options, description, fld_rows, source)
+            (
+                form_id,
+                field_id,
+                group_id,
+                title,
+                seq,
+                data_type,
+                uor,
+                fld_length,
+                max_length,
+                list_id,
+                titlecols,
+                datacols,
+                default_value,
+                edit_options,
+                description,
+                fld_rows,
+                source
+            )
             VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)
             SQL,
             [self::FORM, 'Loose', '9', 'Loose', 10, 2, '', '', '', '', '']
@@ -183,7 +204,9 @@ class LbfCreateAndEditTest extends TestCase
 
         $row = QueryUtils::querySingleRow(
             <<<'SQL'
-            SELECT grp_title FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''
+            SELECT grp_title
+            FROM layout_group_properties
+            WHERE grp_form_id = ? AND grp_group_id = ''
             SQL,
             [self::FORM]
         );
@@ -338,11 +361,16 @@ class LbfCreateAndEditTest extends TestCase
      */
     private function sessionToken(string $page): string
     {
-        if (preg_match('/csrf_token_js\s*=\s*"([0-9a-f]{40})"/', $page, $match) !== 1) {
+        $token = null;
+        if (Preg::match('/csrf_token_js\s*=\s*"([0-9a-f]{40})"/', $page, $match) === 1) {
+            $captured = $match[1] ?? null;
+            $token = is_string($captured) ? $captured : null;
+        }
+        if (!is_string($token)) {
             $this->fail('The main screen did not offer a token.');
         }
 
-        return $match[1];
+        return $token;
     }
 
     /**
@@ -350,11 +378,16 @@ class LbfCreateAndEditTest extends TestCase
      */
     private function token(string $page): string
     {
-        if (preg_match('/name="csrf_token_form" value="([^"]+)"/', $page, $match) !== 1) {
+        $token = null;
+        if (Preg::match('/name="csrf_token_form" value="([^"]+)"/', $page, $match) === 1) {
+            $captured = $match[1] ?? null;
+            $token = is_string($captured) ? $captured : null;
+        }
+        if (!is_string($token)) {
             $this->fail('The layout page did not offer a token.');
         }
 
-        return html_entity_decode($match[1], ENT_QUOTES);
+        return html_entity_decode($token, ENT_QUOTES);
     }
 
     /**
@@ -433,7 +466,7 @@ class LbfCreateAndEditTest extends TestCase
         if (is_int($value)) {
             return $value;
         }
-        if (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
+        if (is_string($value) && Preg::match('/^[0-9]+$/', $value) === 1) {
             return (int) $value;
         }
         $this->fail('The id was not a whole number.');

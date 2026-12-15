@@ -153,12 +153,25 @@ final class EmployerServiceUpdateTest extends TestCase
     {
         $row = QueryUtils::querySingleRow(
             <<<'SQL'
-            SELECT name, city FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1
+            SELECT
+                name,
+                city
+            FROM employer_data
+            WHERE pid = ?
+            ORDER BY date DESC, id DESC
+            LIMIT 1
             SQL,
             [$this->pid]
         );
         self::assertIsArray($row);
+        $shaped = [];
+        foreach ($row as $key => $value) {
+            if (!is_string($key)) {
+                continue;
+            }
+            $shaped[$key] = $value;
+        }
 
-        return $row;
+        return $shaped;
     }
 }
