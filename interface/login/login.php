@@ -101,7 +101,7 @@ if (count($emr_app)) {
         $emr_app['*OpenEMR'] = $std_app;
     }
 
-    $requestedApp = $request->query->has('app') ? $request->query->getString('app') : $request->request->getString('app');
+    $requestedApp = $request->request->has('app') ? $request->request->getString('app') : $request->query->getString('app');
     if ($requestedApp !== '' && ($emr_app[$requestedApp] ?? false)) {
         $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($requestedApp));
     } else {
