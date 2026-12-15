@@ -126,13 +126,35 @@ final readonly class DatabaseConnectionOptions
     public static function forSite(
         string $siteDir,
     ): self {
-        /** @var array<string, self> $bySite */
-        static $bySite = [];
+        $cache = &self::siteCache();
 
-        return $bySite[$siteDir] ??= self::fromSqlconf(
+        return $cache[$siteDir] ??= self::fromSqlconf(
             self::loadSqlconf($siteDir),
             self::inferSslPaths($siteDir),
         );
+    }
+
+    /**
+     * Drop a cached read of sqlconf.php.
+     *
+     * The installer rewrites that file in the same process. A connection
+     * opened before the rewrite must not keep the previous login.
+     */
+    public static function forgetSite(string $siteDir): void
+    {
+        $cache = &self::siteCache();
+        unset($cache[$siteDir]);
+    }
+
+    /**
+     * @return array<string, self>
+     */
+    private static function &siteCache(): array
+    {
+        /** @var array<string, self> $sites */
+        static $sites = [];
+
+        return $sites;
     }
 
     /**

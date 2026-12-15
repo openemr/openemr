@@ -16,6 +16,7 @@
 
 namespace OpenEMR\Common\Logging;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
@@ -53,7 +54,13 @@ class EventAuditLogger implements AuditLoggerInterface
                 'exception' => $failure,
             ]);
 
-            return self::loggerWithoutAuditDatabase();
+            $logger = self::loggerWithoutAuditDatabase();
+            // self is not static when a subclass builds the logger.
+            if (!$logger instanceof static) {
+                throw new \LogicException('The audit logger could not be built');
+            }
+
+            return $logger;
         }
 
         $sinks = [];
@@ -541,7 +548,7 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         $statement = trim((string) $statement);
 
-        if (preg_match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
+        if (Preg::match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
             return;
         }
 
@@ -659,8 +666,13 @@ class EventAuditLogger implements AuditLoggerInterface
                 }
             }
             // A form table counts only when the statement names no known table.
-            if ($matchedTable === '' && preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                $matchedTable = strtolower($formMatch[1]);
+            $formTable = null;
+            if ($matchedTable === '' && Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                $captured = $formMatch[1] ?? null;
+                $formTable = is_string($captured) ? $captured : null;
+            }
+            if (is_string($formTable)) {
+                $matchedTable = strtolower($formTable);
                 $eventCategory = EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
             }
@@ -739,15 +751,19 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private static function mutationTarget(string $sql): string
     {
-        if (preg_match(
+        if (Preg::match(
             '/^(?:update|insert|replace|delete)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             ltrim($sql),
             $match,
         ) !== 1) {
             return '';
         }
+        $table = $match[1] ?? null;
+        if (!is_string($table)) {
+            return '';
+        }
 
-        return strtolower($match[1]);
+        return strtolower($table);
     }
 
     /**
@@ -1025,11 +1041,11 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private static function readsWithoutWriting(string $statement): bool
     {
-        if (preg_match('/^(?:select|show|explain|describe|desc|with)\b/i', $statement) !== 1) {
+        if (Preg::match('/^(?:select|show|explain|describe|desc|with)\b/i', $statement) !== 1) {
             return false;
         }
 
-        return preg_match('/\b(?:insert|update|delete|replace|alter|drop|truncate|rename)\b/i', $statement) !== 1;
+        return Preg::match('/\b(?:insert|update|delete|replace|alter|drop|truncate|rename)\b/i', $statement) !== 1;
     }
 
     /**
@@ -1116,7 +1132,7 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * The page still runs. This request's audit rows are only in the error log.
      */
-    private static function loggerWithoutAuditDatabase(): static
+    private static function loggerWithoutAuditDatabase(): self
     {
         return new self(
             sink: new Audit\UnavailableAuditSink(),
