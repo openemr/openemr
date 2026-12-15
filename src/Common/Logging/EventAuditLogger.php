@@ -55,6 +55,7 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($opts->user !== $appOpts->user) {
             try {
                 $auditConn->executeQuery('SELECT 1');
+                $auditConn->close();
             } catch (\Doctrine\DBAL\Exception $failure) {
                 ServiceContainer::getLogger()->error('The audit database account could not connect', [
                     'exception' => $failure::class,
@@ -67,7 +68,12 @@ class EventAuditLogger implements AuditLoggerInterface
                     ]);
                 }
                 $auditConn = self::openSeparateAuditConnection($appOpts);
+                $auditConn->close();
             }
+        } else {
+            // The application account is the audit account. Do not keep the
+            // second session open until the first audit write.
+            $auditConn->close();
         }
 
         $sinks = [];
