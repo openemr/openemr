@@ -64,7 +64,10 @@ final class AuthCodeFlow
      * code fragment to a live host.
      */
     private const REDIRECT_URI = 'https://acceptance-harness.example/callback';
-    private const FIRST_COPY_ONLY_CLIENT_ID_VERSION = '8.6.0';
+
+    // The 8.6 release branch still renders client IDs in the list and Edit URLs.
+    // Only the DCR response status changed in 8.6. The copy-only UI targets 8.7.
+    private const FIRST_COPY_ONLY_CLIENT_ID_VERSION = '8.7.0';
 
     /**
      * Run the full flow — DCR → admin approval → /authorize → login →
@@ -356,12 +359,16 @@ final class AuthCodeFlow
 
         $admin->followRedirects(true);
         $enableLink = $edit->selectLink('Enable Client');
-        $list = $enableLink->count() > 0
-            ? $admin->click($enableLink->link())
-            : $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
+        if ($enableLink->count() > 0) {
+            $admin->click($enableLink->link());
+            Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The enable action must complete successfully');
+        }
+
+        // Enabling a client can redirect back to its edit page.
+        $list = $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open after checking approval');
         $enabledRow = $findClientRow($list);
-        Assert::assertCount(1, $enabledRow);
+        Assert::assertCount(1, $enabledRow, "The client list must contain {$clientName} after checking approval");
         Assert::assertSame('Enabled', $enabledRow->filterXPath('descendant-or-self::tr/td[3]')->text());
     }
 
