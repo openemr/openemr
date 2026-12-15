@@ -20,6 +20,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
 $response = OpenEMR\Common\Compatibility\Checker::checkPhpVersion();
@@ -62,12 +64,14 @@ if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
     return;
 }
 
-$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())->respond(
-    CurrentRequest::get(),
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$request = CurrentRequest::get();
+$signInResponse = $upgradePage->respond(
+    $request,
     $session,
     'sql_patch.php',
     $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
-);
+) ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'));
 if ($signInResponse instanceof Response) {
     $signInResponse->send();
     return;
