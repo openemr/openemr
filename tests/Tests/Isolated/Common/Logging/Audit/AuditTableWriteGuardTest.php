@@ -62,6 +62,15 @@ class AuditTableWriteGuardTest extends TestCase
             'with update reads log' => ["WITH chosen AS (SELECT 1 FROM log) UPDATE patient_data SET fname = 'x' WHERE pid = 1", false],
             'subquery reads log' => ["UPDATE patient_data SET fname = 'x' WHERE pid = 1 AND EXISTS (SELECT 1 FROM log)", false],
             'parenthesized update' => ['UPDATE (log) SET comments = 1 WHERE id = 1', true],
+            'parenthesized join updates log' => ["UPDATE (log AS l JOIN patient_data AS p ON p.pid = l.patient_id) SET l.comments = 'x' WHERE l.id = 1", true],
+            'parenthesized join of another table' => ["UPDATE (patient_data AS p JOIN lists AS l ON l.pid = p.pid) SET p.fname = 'a'", false],
+            'replace log without into' => ["REPLACE log (id, comments) VALUES (1, 'x')", true],
+            'replace delayed into log' => ["REPLACE DELAYED INTO log (id, comments) VALUES (1, 'x')", true],
+            'replace another table' => ['REPLACE INTO patient_data (pid) VALUES (1)', false],
+            'insert duplicate without into' => ["INSERT log (id, comments) VALUES (1, 'x') ON DUPLICATE KEY UPDATE comments = 'x'", true],
+            'plain insert without into still appends' => ['INSERT log (event) VALUES (1)', false],
+            'mariadb executable truncate' => ['/*M! TRUNCATE TABLE log */', true],
+            'ordinary comment is not executed' => ['/* TRUNCATE TABLE log */', false],
             'spaced database qualifier' => ['TRUNCATE TABLE `openemr` . `log`', true],
             'multi-table update of the anchor' => ['UPDATE patient_data, log_chain_anchor SET log_chain_anchor.log_id = 0 WHERE log_chain_anchor.id = 1', true],
             'multi-table update of another table' => ['UPDATE patient_data, lists SET lists.title = 1 WHERE lists.id = 1', false],
@@ -105,6 +114,23 @@ class AuditTableWriteGuardTest extends TestCase
         self::assertStringContainsString('BEFORE DELETE ON `log_chain_anchor`', $sql);
         self::assertStringNotContainsString('BEFORE UPDATE ON `log_chain_anchor`', $sql);
         self::assertStringNotContainsString('DROP TRIGGER', $sql);
+    }
+
+    public function testAnchorTriggerWaitsForItsTable(): void
+    {
+        $plan = new AuditLogGrantPlan('openemr', 'openemr', 'localhost', 'openemr_audit', 'localhost');
+        $ready = implode("\n", AuditLogGrantPlan::triggersForKnownTables(
+            $plan->triggerStatements(),
+            ['log', 'log_comment_encrypt'],
+        ));
+        $withAnchor = implode("\n", AuditLogGrantPlan::triggersForKnownTables(
+            $plan->triggerStatements(),
+            ['log', 'log_comment_encrypt', 'log_chain_anchor'],
+        ));
+
+        self::assertStringNotContainsString('log_chain_anchor', $ready);
+        self::assertStringContainsString('BEFORE UPDATE ON `log`', $ready);
+        self::assertStringContainsString('BEFORE DELETE ON `log_chain_anchor`', $withAnchor);
     }
 
     public function testAccountStatementsKeepTheAnchorUpdate(): void

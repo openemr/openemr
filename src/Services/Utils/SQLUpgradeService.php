@@ -553,14 +553,17 @@ class SQLUpgradeService implements ISQLUpgradeService
                         $this->flush_echo();
                     }
                     if (!empty($item['column_comment'])) {
-                        $res = sqlStatement("ALTER TABLE `" . add_escape_custom($item['table_name'])
+                        $alter = "ALTER TABLE `" . add_escape_custom($item['table_name'])
                             . "` MODIFY `" . add_escape_custom($item['column_name']) . "` "
                             . add_escape_custom($item['data_type'])
-                            . " COMMENT '" . add_escape_custom($item['column_comment']) . "'");
+                            . " COMMENT '" . add_escape_custom($item['column_comment']) . "'";
                     } else {
-                        $res = sqlStatement("ALTER TABLE `" . add_escape_custom($item['table_name'])
+                        $alter = "ALTER TABLE `" . add_escape_custom($item['table_name'])
                             . "` MODIFY `" . add_escape_custom($item['column_name']) . "` "
-                            . add_escape_custom($item['data_type']));
+                            . add_escape_custom($item['data_type']);
+                    }
+                    if (!$this->alterTextColumnForUpgrade($alter)) {
+                        continue;
                     }
                     // If above query didn't work, then error will be outputted via the sqlStatement function.
                     $this->echo("<p class='text-success'>" . text($item['table_name']) . "."
@@ -871,6 +874,32 @@ class SQLUpgradeService implements ISQLUpgradeService
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
     } // end function
+
+    /**
+     * An audit-table ALTER is the upgrade's job. Every other ALTER
+     * still goes through the logged statement path.
+     */
+    private function alterTextColumnForUpgrade(string $sql): bool
+    {
+        if (!AuditTableWriteGuard::isUpgradeSchemaChange($sql)) {
+            sqlStatement($sql);
+
+            return true;
+        }
+
+        try {
+            QueryUtils::sqlStatementThrowException($sql, [], true);
+        } catch (SqlQueryException $exception) {
+            $this->failureCount++;
+            $this->echo("<p class='text-danger'>The above statement failed: "
+                . $exception->sqlError . "<br />Upgrading will continue.<br /></p>\n");
+            $this->flush_echo();
+
+            return false;
+        }
+
+        return true;
+    }
 
     public function flush_echo($string = '')
     {

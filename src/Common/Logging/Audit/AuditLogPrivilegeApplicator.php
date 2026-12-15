@@ -62,7 +62,15 @@ final class AuditLogPrivilegeApplicator
 
     private static function apply(): string
     {
-        $triggers = self::run(self::missingTriggers(AuditLogGrantPlan::triggerStatements()));
+        $known = [];
+        foreach (['log', 'log_comment_encrypt', 'log_chain_anchor'] as $table) {
+            if (QueryUtils::existsTable($table)) {
+                $known[] = $table;
+            }
+        }
+        $triggers = self::run(self::missingTriggers(
+            AuditLogGrantPlan::triggersForKnownTables(AuditLogGrantPlan::triggerStatements(), $known),
+        ));
         if ($triggers === 0) {
             return 'Audit rows reject updates and deletes.';
         }

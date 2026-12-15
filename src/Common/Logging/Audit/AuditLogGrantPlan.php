@@ -81,6 +81,32 @@ final readonly class AuditLogGrantPlan
     }
 
     /**
+     * Skip a trigger whose table is not installed yet. The chain table
+     * arrives with the chain schema, and a missing table is not a failure.
+     *
+     * @param list<string> $statements
+     * @param list<string> $tables
+     * @return list<string>
+     */
+    public static function triggersForKnownTables(array $statements, array $tables): array
+    {
+        $known = [];
+        foreach ($tables as $table) {
+            $known[strtolower($table)] = true;
+        }
+        $kept = [];
+        foreach ($statements as $statement) {
+            if (preg_match('/\bON\s+`([A-Za-z0-9_]+)`/i', $statement, $match) === 1
+                && !isset($known[strtolower($match[1])])) {
+                continue;
+            }
+            $kept[] = $statement;
+        }
+
+        return $kept;
+    }
+
+    /**
      * @return list<string>
      */
     public function accountStatements(string $password): array
