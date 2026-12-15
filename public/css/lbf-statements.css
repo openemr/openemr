@@ -1,0 +1,93 @@
+/**
+ * Layout statement screens.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+.lbf-stmt-finder {
+  cursor: pointer;
+}
+
+.lbf-stmt-from {
+  width: 1%;
+}
+
+.lbf-stmt-inst tbody tr {
+  cursor: pointer;
+}
+
+.lbf-stmt-inst tbody tr:hover {
+  background-color: #f4f6f8;
+}
+
+.lbf-stmt-inst tr.lbf-stmt-current {
+  background-color: #e8f0f8;
+}
+
+.lbf-stmt-inst tr.lbf-stmt-current:hover {
+  background-color: #dce7f2;
+}
+
+.lbf-stmt-inst tbody td {
+  padding: 0;
+}
+
+.lbf-stmt-inst tbody td a {
+  display: block;
+  padding: 0.45rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.lbf-stmt-inst tbody td a.lbf-stmt-date {
+  color: #0056b3;
+}
+
+.lbf-stmt-inst tbody tr:hover td a.lbf-stmt-date {
+  text-decoration: underline;
+}
+
+.lbf-stmt-inst tbody tr.lbf-stmt-current td a {
+  font-weight: 600;
+}
+
+.lbf-stmt-inst .lbf-stmt-action {
+  color: #0056b3;
+  white-space: nowrap;
+}
+
+.lbf-stmt-current-banner {
+  border-left: 4px solid #6c8eb0;
+}
+
+.lbf-stmt-meas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.lbf-stmt-meas-card {
+  min-width: 8rem;
+  max-width: 16rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+  background: #f8f9fa;
+}
+
+.lbf-stmt-meas-card .lbl {
+  font-size: 0.75rem;
+  color: #6c757d;
+  line-height: 1.25;
+}
+
+.lbf-stmt-meas-card .val {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 0.15rem;
+  word-break: break-word;
+}

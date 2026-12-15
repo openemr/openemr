@@ -36,6 +36,7 @@ use OpenEMR\Services\LBF\StaleProposalException;
 use OpenEMR\Services\LBF\StatementApplier;
 use OpenEMR\Services\LBF\StatementEngine;
 use OpenEMR\Services\LBF\StatementParagraph;
+use OpenEMR\Services\LBF\ScreenAccess;
 use OpenEMR\Services\LBF\StatementRepository;
 use OpenEMR\Services\LBF\Values;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
@@ -44,12 +45,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class GenerateController
 {
+    private readonly ScreenAccess $access;
+
     /**
-     * @param Bootstrap $bootstrap Module Twig and public URL helper.
+     * @param Bootstrap         $bootstrap Module Twig and public URL helper.
+     * @param ScreenAccess|null $access    Permission and token checks, or the real ones when omitted.
      */
     public function __construct(
-        private readonly Bootstrap $bootstrap
+        private readonly Bootstrap $bootstrap,
+        ?ScreenAccess $access = null,
     ) {
+        $this->access = $access ?? new ScreenAccess();
     }
 
     /**
@@ -72,14 +78,16 @@ class GenerateController
      */
     public function handle(Request $request): void
     {
-        $twig = $this->bootstrap->getTwig();
-        if (!AclMain::aclCheckCore('encounters', 'notes')) {
-            $this->sendPage($twig->render('error/400.html.twig', [
-                'statusCode' => 403,
-                'errorMessage' => xl('Access Denied'),
-            ]), 403);
+        if (!$this->access->allows('encounters', 'notes')) {
+            $this->sendPage(xl('Access Denied'), 403);
             return;
         }
+        if ($request->isMethod('POST') && !$this->access->csrfValid(INPUT_POST)) {
+            $this->sendPage(xl('Invalid CSRF token'), 403);
+            return;
+        }
+
+        $twig = $this->bootstrap->getTwig();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authUser = Values::asString($session->get('authUser'));
@@ -252,8 +260,8 @@ class GenerateController
                 $error = xl('Invalid CSRF token');
             }
             if ($csrfOk && !self::maySaveParagraph(
-                AclMain::aclCheckCore('encounters', 'notes', '', 'write')
-                    || AclMain::aclCheckCore('encounters', 'notes_a', '', 'write'),
+                $this->access->allows('encounters', 'notes', '', 'write')
+                    || $this->access->allows('encounters', 'notes_a', '', 'write'),
                 $this->layoutWriteAllowed($catalog, $formId)
             )) {
                 $error = xl('Access Denied');
@@ -605,7 +613,8 @@ class GenerateController
             'patientSetUrl' => $patientSetUrl,
             'csrfTokenValue' => $csrfTokenValue,
             'canSave' => self::maySaveParagraph(
-                AclMain::aclCheckCore('encounters', 'notes', '', 'write'),
+                $this->access->allows('encounters', 'notes', '', 'write')
+                    || $this->access->allows('encounters', 'notes_a', '', 'write'),
                 $this->layoutWriteAllowed($catalog, $formId)
             ) && $this->categoryAllows($this->categoryId($reader, $pid, $encounter), true)
                 && !$formLocked,
@@ -617,7 +626,8 @@ class GenerateController
             'postUrl' => $this->bootstrap->pageUrl('generate'),
             'generateUrl' => $this->bootstrap->pageUrl('generate'),
             'adminUrl' => $this->bootstrap->pageUrl('admin'),
-            'assetBase' => $this->bootstrap->getPublicUrl() . 'assets/',
+            'assetBase' => $this->bootstrap->getPublicUrl(),
+            'cssUrl' => $this->bootstrap->getStylesheetUrl(),
         ]));
     }
 

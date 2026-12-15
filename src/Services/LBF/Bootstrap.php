@@ -25,7 +25,7 @@ use Twig\Loader\FilesystemLoader;
 
 class Bootstrap
 {
-    public const PUBLIC_PATH = "/interface/forms/LBF/statements/";
+    public const PUBLIC_PATH = "/public/js/lbf-statements/";
 
     private static self $instance;
 
@@ -137,6 +137,14 @@ class Bootstrap
     public function getPublicUrl(): string
     {
         return OEGlobalsBag::getInstance()->getWebRoot() . self::PUBLIC_PATH;
+    }
+
+    /**
+     * Stylesheet for the statement screens.
+     */
+    public function getStylesheetUrl(): string
+    {
+        return OEGlobalsBag::getInstance()->getWebRoot() . '/public/css/lbf-statements.css';
     }
 
     /**
