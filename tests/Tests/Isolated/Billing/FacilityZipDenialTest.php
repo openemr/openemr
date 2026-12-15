@@ -71,6 +71,17 @@ class FacilityZipDenialTest extends TestCase
         self::assertSame($billingDenies || $serviceDenies, $denial->willDeny());
     }
 
+    public function testALaterDirectClaimDropsTheBillingDenial(): void
+    {
+        $denial = FacilityZipDenial::forClaim($this->claim('US', '10101', 'US', '123456789', '11', 1, 2));
+
+        self::assertTrue($denial->billing);
+        $later = $denial->withoutBillingLoop();
+        self::assertFalse($later->billing);
+        self::assertFalse($later->service);
+        self::assertFalse($later->willDeny());
+    }
+
     public function testLogTextIsTheGeneratorSentence(): void
     {
         $denial = FacilityZipDenial::forClaim($this->claim('US', '10101', 'US', '20202', '11', 1, 2));
