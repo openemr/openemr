@@ -5,10 +5,6 @@
  *
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
  *
- * Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
  * LICENSE: This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
  * as published by the Free Software Foundation; either version 2
@@ -20,11 +16,15 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
  *
- * @package OpenEMR
- * @author  Rod Roark <rod@sunsetsystems.com>
- * @author  Jerry Padgett <sjpadgett@gmail.com>
- * @author  Michael A. Smith <michael@opencoreemr.com>
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -1305,20 +1305,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
                 }
 
-                if ($in_encounter) {
-                    if ($direction != 'R' && $porow['encounter_id'] != $in_encounter) {
-                        return rhl7LogMsg(xl('Encounter ID') .
-                            " '" . $porow['encounter_id'] . "' " .
-                            xl('for OBR placer order number') .
-                            " '$in_orderid' " .
-                            xl('does not match the PV1 encounter number') .
-                            " '$in_encounter'");
-                    }
-                } else {
-                    // They did not return an encounter number to verify, so more checking
-                    // might be done here to make sure the patient seems to match.
-                }
-
                 // Save the lab's control ID if there is one. Do not backfill
                 // existing rows from a results-only feed: the columns are set
                 // when the order is created, and older rows keep them NULL.
@@ -1335,6 +1321,25 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 }
 
                 $code_seq_array = [];
+            }
+
+            // Validate the current PV1-19 against the order's encounter for both
+            // a newly loaded order and one cached from an earlier OBR.
+            if ($in_encounter) {
+                if (
+                    $direction != 'R' && is_array($porow)
+                    && $porow['encounter_id'] != $in_encounter
+                ) {
+                    return rhl7LogMsg(xl('Encounter ID') .
+                        " '" . $porow['encounter_id'] . "' " .
+                        xl('for OBR placer order number') .
+                        " '$in_orderid' " .
+                        xl('does not match the PV1 encounter number') .
+                        " '$in_encounter'");
+                }
+            } else {
+                // They did not return an encounter number to verify, so more checking
+                // might be done here to make sure the patient seems to match.
             }
 
             // A bidirectional order is ours, so the lab's identifiers are new
