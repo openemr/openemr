@@ -363,6 +363,9 @@ final readonly class TaskListController
     public function detail(Request $request, TaskActor $actor): Response
     {
         $uuid = self::queryText($request, 'uuid');
+        // Read before the task: a Mark as new that lands while this panel is made is a later mark,
+        // which recording this view as seen mustn't clear.
+        $marks = $this->list->seenMarks($uuid, $actor->userId);
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
@@ -381,14 +384,14 @@ final readonly class TaskListController
         ]);
         // Seen once it is ready to show, not before. A panel the list reloads on its own (peek=1)
         // isn't seen at all: the person hasn't looked; opening it marks it.
-        $seen = self::queryText($request, 'peek') === '1' || $this->acknowledge($uuid, $actor->userId, $task->version);
+        $seen = self::queryText($request, 'peek') === '1' || $this->acknowledge($uuid, $actor->userId, $task->version, $marks);
         return self::fragment($html, $seen);
     }
 
     /**
      * A panel the list loads under a task. X-Task-Fragment tells it apart from the login page an
-     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, so the
-     * list keeps the task New.
+     * ended session sends instead; X-Task-Seen: 0 says opening it couldn't be recorded, or that the
+     * task was marked new while it was being made, so the list keeps the task New.
      */
     private static function fragment(string $html, bool $seen): Response
     {
@@ -474,11 +477,11 @@ final readonly class TaskListController
      * failure here is logged, not passed on: the change is saved and the panel shown, so neither
      * is reported as failed, and a bulk change goes on to its other tasks. Returns whether it was recorded.
      */
-    private function acknowledge(string $uuid, int $userId, int $version): bool
+    private function acknowledge(string $uuid, int $userId, int $version, ?int $marks = null): bool
     {
         try {
-            $this->list->markSeen($uuid, $userId, $version);
-            return true;
+            // Still marked new when the person marked it so while this was being made.
+            return $this->list->markSeen($uuid, $userId, $version, $marks);
         } catch (SqlQueryException $e) {
             $this->logger->warning('Tasks: a task could not be marked as seen', ['task' => $uuid, 'exception' => $e]);
             return false;

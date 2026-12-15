@@ -112,9 +112,14 @@ interface TaskList
 
     /**
      * Records that the user has seen the task at the version shown them, or as it is now when no
-     * version is given, so it isn't new to them. A later version seen before is kept.
+     * version is given, so it isn't new to them. A later version seen before is kept. Given the
+     * count of marks as new read before the task was shown ($marks, from seenMarks()), a mark set
+     * since is kept: the view began before it. False when the task is still marked new after it.
      */
-    public function markSeen(string $uuid, int $userId, ?int $version = null): void;
+    public function markSeen(string $uuid, int $userId, ?int $version = null, ?int $marks = null): bool;
+
+    /** How many times the user has marked the task as new, read before a view so markSeen() can tell a later mark. */
+    public function seenMarks(string $uuid, int $userId): int;
 
     /**
      * Marks the task new to the user again, until they next see it. Given a version, only while the

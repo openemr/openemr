@@ -431,6 +431,21 @@ CREATE TABLE `task_template` (
 ) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
 #EndIf
 
+#IfMissingColumn task_note revision
+ALTER TABLE `task_note` ADD COLUMN `revision` int(11) DEFAULT NULL COMMENT 'the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept';
+#EndIf
+
+#IfMissingColumn task_seen marked
+ALTER TABLE `task_seen` ADD COLUMN `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen';
+#EndIf
+
+-- Outside the guard, so an upgrade stopped after the ALTER still converts the old marks (-1) when rerun.
+UPDATE `task_seen` SET `marked` = 1, `version` = 0 WHERE `version` < 0;
+
+#IfMissingColumn task_seen marks
+ALTER TABLE `task_seen` ADD COLUMN `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark';
+#EndIf
+
 -- Registered after every task table and column it reads, so a background run can't start the sweep before them.
 #IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
