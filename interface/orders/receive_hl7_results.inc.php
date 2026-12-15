@@ -1288,20 +1288,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
                 }
 
-                if ($in_encounter) {
-                    if ($direction != 'R' && $porow['encounter_id'] != $in_encounter) {
-                        return rhl7LogMsg(xl('Encounter ID') .
-                            " '" . $porow['encounter_id'] . "' " .
-                            xl('for OBR placer order number') .
-                            " '$in_orderid' " .
-                            xl('does not match the PV1 encounter number') .
-                            " '$in_encounter'");
-                    }
-                } else {
-                    // They did not return an encounter number to verify, so more checking
-                    // might be done here to make sure the patient seems to match.
-                }
-
                 // Save the lab's control ID if there is one. Do not backfill
                 // existing rows from a results-only feed: the columns are set
                 // when the order is created, and older rows keep them NULL.
@@ -1318,6 +1304,25 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 }
 
                 $code_seq_array = [];
+            }
+
+            // Validate the current PV1-19 against the order's encounter for both
+            // a newly loaded order and one cached from an earlier OBR.
+            if ($in_encounter) {
+                if (
+                    $direction != 'R' && is_array($porow)
+                    && $porow['encounter_id'] != $in_encounter
+                ) {
+                    return rhl7LogMsg(xl('Encounter ID') .
+                        " '" . $porow['encounter_id'] . "' " .
+                        xl('for OBR placer order number') .
+                        " '$in_orderid' " .
+                        xl('does not match the PV1 encounter number') .
+                        " '$in_encounter'");
+                }
+            } else {
+                // They did not return an encounter number to verify, so more checking
+                // might be done here to make sure the patient seems to match.
             }
 
             // A bidirectional order is ours, so the lab's identifiers are new

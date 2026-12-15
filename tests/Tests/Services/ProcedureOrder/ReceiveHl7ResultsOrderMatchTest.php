@@ -719,12 +719,22 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
     #[Test]
     public function bidirectionalObrWithoutPlacerRecordsItsFiller(): void
     {
-        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+        $encounterId = 234567;
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $encounterId);
 
         // The first OBR names the order but has no filler. The second leaves
         // OBR-2 empty, so it reuses the first OBR's order, and sends the filler.
         $hl7 = self::messageHeader()
-            . $this->patientGroup('Firstaccession', '19700101', 'M', '110', (string) $orderId, '', orderId: $orderId)
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                (string) $orderId,
+                '',
+                visitNumber: (string) $encounterId,
+                orderId: $orderId
+            )
             . self::segment('OBR', [1 => '2', 3 => 'FILL-SECOND-OBR', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
             . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '111', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
 
@@ -732,6 +742,57 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 
         $this->assertSame('FILL-SECOND-OBR', $this->orderRow($orderId)['filler_order_number']);
         $this->assertSame(['110', '111'], $this->resultsOnOrder($orderId));
+    }
+
+    #[Test]
+    #[DataProvider('dryRunProvider')]
+    public function bidirectionalCachedObrRejectsEncounterMismatch(bool $dryRun): void
+    {
+        $firstEncounter = 345678;
+        $secondEncounter = 345679;
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $firstEncounter);
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                placer: (string) $orderId,
+                filler: '',
+                visitNumber: (string) $firstEncounter,
+                orderId: $orderId
+            )
+            . self::segment('PV1', [1 => '1', 19 => (string) $secondEncounter], 19) . chr(13)
+            . self::segment('OBR', [1 => '2', 3 => 'FILL-WRONG-ENCOUNTER', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '111', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B', $dryRun);
+
+        $this->assertTrue($response['fatal']);
+        $this->assertStringContainsString(
+            "Encounter ID '$firstEncounter' for OBR placer order number '$orderId' "
+                . "does not match the PV1 encounter number '$secondEncounter'",
+            $this->messageText($response)
+        );
+        $this->assertNull(
+            $this->orderRow($orderId)['filler_order_number'],
+            'An OBR for another encounter must not record its filler on the cached order'
+        );
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function dryRunProvider(): array
+    {
+        return [
+            'live' => [false],
+            'dry run' => [true],
+        ];
     }
 
     #[Test]
