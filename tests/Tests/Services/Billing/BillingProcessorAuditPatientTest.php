@@ -191,6 +191,44 @@ final class BillingProcessorAuditPatientTest extends TestCase
         $this->assertSame(0, $readsOf(self::SECOND_PID, self::CLAIM_PID), "The first claim's patient isn't read while the second claim's patient is audited");
     }
 
+    public function testHoldPreflightReadsAreNotAuditedAgainstTheOpenChart(): void
+    {
+        $this->setGlobal('gen_x12_based_on_ins_co', '1');
+        $this->setGlobal('audit_events_query', '1');
+        $this->setGlobal('gbl_hold_claims_that_will_deny', '1');
+        self::resetAuditLogger();
+        $this->insertX12Claims();
+        $before = $this->lastLogId();
+
+        $claim = ['bill' => '1', 'partner' => (string) self::X12_PARTNER, 'payer' => 'p' . self::PAYER];
+        (new BillingProcessor([
+            'bn_x12' => '1',
+            'btn-validate' => '1',
+            'claims' => [
+                self::CLAIM_PID . '-' . self::CLAIM_ENCOUNTER => $claim,
+                self::SECOND_PID . '-' . self::SECOND_ENCOUNTER => $claim,
+            ],
+        ]))->execute();
+
+        $readsOf = function (int $auditedAs, int $readPid) use ($before): int {
+            $statements = QueryUtils::fetchTableColumn(
+                "SELECT comments FROM log WHERE id > ? AND event = 'patient-record-select' AND patient_id = ?",
+                'comments',
+                [$before, $auditedAs]
+            );
+            $reads = 0;
+            foreach ($statements as $comments) {
+                $statement = is_string($comments) ? base64_decode($comments, true) : false;
+                if (is_string($statement) && str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
+                    $reads++;
+                }
+            }
+            return $reads;
+        };
+        $this->assertSame(0, $readsOf(self::OPEN_CHART_PID, self::CLAIM_PID), "The hold's preflight reads aren't audited against the open chart");
+        $this->assertSame(0, $readsOf(self::OPEN_CHART_PID, self::SECOND_PID), "The second claim's preflight reads aren't audited against the open chart");
+    }
+
     private function setGlobal(string $name, string $value): void
     {
         $globals = OEGlobalsBag::getInstance();

@@ -92,6 +92,15 @@ final readonly class FacilityZipDenial
     }
 
     /**
+     * Direct sends the billing provider once, on the first claim of a partner.
+     * A later claim in that batch does not repeat loop 2010AA.
+     */
+    public function withoutBillingLoop(): self
+    {
+        return new self(false, $this->service);
+    }
+
+    /**
      * The same sentences the 837 log writes, one per denying ZIP.
      */
     public function logText(): string
