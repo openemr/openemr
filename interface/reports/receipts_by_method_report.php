@@ -671,7 +671,7 @@ if (!empty($_POST['form_refresh'])) {
                             // bucketed as "Patient"/"Unknown" downstream.
                             $rowmethod = xl('Unnamed insurance company');
                         }
-                    } elseif (!($row['payer_type'] == '0')) {
+                    } elseif ($row['payer_type'] != '0') {
                         $rowmethod = xl('Unnamed insurance company');
                     }
                 } else {

@@ -154,6 +154,19 @@ class HeaderTest extends TestCase
     }
 
     /**
+     * The Users page's dialog module must be async: a plain module waits for the
+     * whole user list to parse, and clicks before then miss the dialog.
+     */
+    public function testUsergroupAdminDialogsIsAnAsyncModule(): void
+    {
+        $selected = Header::setupHeader(['usergroup-admin-dialogs'], false);
+        $this->assertMatchesRegularExpression(
+            '#<script[^>]*usergroup_admin_dialogs\.js[^>]*type="module"[^>]*async="async"#',
+            $selected
+        );
+    }
+
+    /**
      * A loadInFile asset is matched to the page by its path under the web root, without the query string.
      */
     public function testCurrentFileIsTheRequestPathUnderTheWebRoot(): void

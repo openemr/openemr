@@ -333,7 +333,9 @@ namespace OpenEMR\Common\Database;
  *   external_id: ?string,
  *   pricelevel: ?string,
  *   revenue_code: string,
- *   chargecat: ?string
+ *   chargecat: ?string,
+ *   referring_provider_id: ?numeric-string,
+ *   ordering_provider_id: ?numeric-string
  * }
  *
  * @phpstan-type BackgroundServicesRow array{

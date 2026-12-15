@@ -214,7 +214,7 @@ final readonly class DeletionRequest
     private static function positiveInt(array $parameters, string $key): int|false|null
     {
         $raw = self::scalar($parameters, $key);
-        if ($raw === null || $raw === '' || $raw === '0') {
+        if (in_array($raw, [null, '', '0'], true)) {
             return null;
         }
         if ($raw === false || preg_match('/\A[1-9][0-9]{0,17}\z/', $raw) !== 1) {
@@ -271,7 +271,7 @@ final readonly class DeletionRequest
     private static function billingToken(array $parameters): string|false|null
     {
         $raw = self::scalar($parameters, 'billing');
-        if ($raw === null || $raw === '' || $raw === '0') {
+        if (in_array($raw, [null, '', '0'], true)) {
             return null;
         }
         if ($raw === false || preg_match('/\A[1-9][0-9]{0,17}\.[1-9][0-9]{0,17}\z/', $raw) !== 1) {
@@ -290,7 +290,7 @@ final readonly class DeletionRequest
     private static function paymentToken(array $parameters): string|false|null
     {
         $raw = self::scalar($parameters, 'payment');
-        if ($raw === null || $raw === '' || $raw === '0') {
+        if (in_array($raw, [null, '', '0'], true)) {
             return null;
         }
         if (

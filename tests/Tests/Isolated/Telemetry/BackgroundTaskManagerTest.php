@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\Telemetry;
 
 use OpenEMR\Telemetry\BackgroundTaskManager;
@@ -68,7 +74,7 @@ class BackgroundTaskManagerTest extends TestCase
 
 class BackgroundTaskManagerStub extends BackgroundTaskManager
 {
-    private $mockFetchSingleValue = null;
+    private $mockFetchSingleValue;
     private $lastSql = '';
     private $lastBinds = [];
 

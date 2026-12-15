@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author Ranganath Pathak <pathak@scrs1.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -587,7 +589,7 @@
 
                     <p><?php echo ("Run the sql_upgrade.php script from your web browser (for example http://openemr.location/sql_upgrade.php)");?>.</p>
 
-                    <p><?php echo ("It will prompt you to select the old release number, and will display the SQL commands issued as the upgrade occurs");?>.</p>
+                    <p><?php echo ("It will ask you to sign in with an OpenEMR administrator account, then prompt you to select the old release number, and will display the SQL commands issued as the upgrade occurs. The sign-in works for databases from release 7.0.2 and later. To upgrade an older database, or with an account whose only second factor is a U2F key, run the upgrade from the command line instead: from the openemr directory, as the user the web server runs as, run php sql_upgrade.php with --from= followed by the old release number, and add --site= followed by the site name for a site other than default");?>.</p>
 
                     <p><?php echo ("The importance of backing up the data and the OpenEMR script files will be apparent if your production version does not work properly after you run the sql_upgrade.php script");?>.</p>
 

@@ -67,6 +67,24 @@ final readonly class CollectionsReportPayers
     }
 
     /**
+     * The level (1 primary, 2 secondary, 3 tertiary) at which an insurance
+     * company is on the invoice for the Payer filter, or 0 when it is not.
+     * With $dueOnly (Due Ins and Ins Summary), only the plan payment is
+     * awaited from counts; otherwise any plan on file for the date of service.
+     */
+    public function levelOf(int $payerId, bool $dueOnly): int
+    {
+        if ($payerId <= 0) {
+            return 0;
+        }
+        if ($dueOnly) {
+            return $this->duePayerId() === $payerId ? $this->duePosition() : 0;
+        }
+        $index = array_search($payerId, $this->payerIds, true);
+        return $index === false ? 0 : $index + 1;
+    }
+
+    /**
      * The primary insurance company, or 0 for a self-pay invoice.
      */
     public function primaryPayerId(): int

@@ -4631,12 +4631,10 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
     usort($times_OU, cmp(...));
 
     for ($a = 0; $a < count($date_OU); $a++) {
-        if (!empty($GONIO_date)) {
-            foreach ($GONIO_date as $GONIO) {
-                if ($date_OU[$a] == $GONIO) {
-                    $GONIO_values[$a] = "4";
-                    break;
-                }
+        foreach ($GONIO_date as $GONIO) {
+            if ($date_OU[$a] == $GONIO) {
+                $GONIO_values[$a] = "4";
+                break;
             }
         }
 

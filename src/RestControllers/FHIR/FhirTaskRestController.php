@@ -34,14 +34,23 @@ class FhirTaskRestController
     private readonly FhirTaskService $service;
 
     /**
-     * Holds a client limited to an address book entry to that entry's Tasks.
+     * Holds a client limited to an address book entry to that entry's Tasks, and keeps staff notes
+     * from it and from patients' apps.
+     *
+     * @param ?FhirTaskService $service the Task service to restrict; the routes leave it out and get the standard one
      */
-    public function __construct(private readonly HttpRestRequest $request, private readonly OEGlobalsBag $globalsBag)
-    {
-        $this->service = new FhirTaskService(referralTaskService: new ReferralTaskService(new UserService()));
+    public function __construct(
+        private readonly HttpRestRequest $request,
+        private readonly OEGlobalsBag $globalsBag,
+        ?FhirTaskService $service = null,
+    ) {
+        $this->service = $service ?? new FhirTaskService(referralTaskService: new ReferralTaskService(new UserService()));
         $addressBookUuid = $request->getClientAddressBookUuid();
         if ($addressBookUuid !== null) {
             $this->service->restrictToOwner($addressBookUuid);
+        }
+        if ($addressBookUuid !== null || $request->isPatientRequest()) {
+            $this->service->withoutStaffNotes();
         }
     }
 

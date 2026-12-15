@@ -4,6 +4,7 @@
  * @package   openemr
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -31,6 +32,7 @@ use OpenEMR\Common\Logging;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cache\CacheFactory;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\Manager;
 use OpenEMR\Services\Storage\ManagerInterface;
@@ -136,6 +138,21 @@ class ServiceContainer
             CacheInterface::class,
             static fn(): CacheInterface => CacheFactory::forSite(
                 OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+            ),
+        );
+    }
+
+    /**
+     * Claims that hold across the workers sharing the site's cache. See CacheFactory for the
+     * backend; a deployment that overrides the cache with a shared one overrides this too.
+     */
+    public static function getClaimStore(): ClaimStoreInterface
+    {
+        return self::resolveOrCreate(
+            ClaimStoreInterface::class,
+            static fn(): ClaimStoreInterface => CacheFactory::claimStoreForSite(
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+                self::getCache(),
             ),
         );
     }
