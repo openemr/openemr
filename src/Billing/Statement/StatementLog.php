@@ -47,7 +47,8 @@ final class StatementLog
     }
 
     /**
-     * The statements a visit has been on, oldest first.
+     * The statements a visit has been on, oldest first. A statement whose
+     * saved document has since been deleted has no document.
      *
      * @return list<StatementLogEntry>
      */
@@ -56,13 +57,14 @@ final class StatementLog
         $rows = QueryUtils::fetchRecords(
             <<<'SQL'
                 SELECT
-                    statement_date,
-                    method,
-                    amount,
-                    document_id
-                FROM patient_statements
-                WHERE pid = ? AND encounter = ?
-                ORDER BY statement_date, id
+                    ps.statement_date,
+                    ps.method,
+                    ps.amount,
+                    d.id AS document_id
+                FROM patient_statements AS ps
+                LEFT JOIN documents AS d ON d.id = ps.document_id AND d.deleted = 0
+                WHERE ps.pid = ? AND ps.encounter = ?
+                ORDER BY ps.statement_date, ps.id
                 SQL,
             [$pid, $encounter]
         );

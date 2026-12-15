@@ -31,7 +31,8 @@ class InvoiceStatementHistoryTest extends TestCase
         return [
             'count matches the log' => [2, 2, false],
             'run counted twice' => [3, 2, true],
-            'sent before the log existed' => [2, 0, true],
+            'sent before the log existed, none logged' => [2, 0, false],
+            'sent before the log existed, then once more' => [3, 1, true],
             'rebilled: count back to 0, log kept' => [0, 3, false],
             'rebilled, then one more statement' => [1, 4, false],
             'nothing sent' => [0, 0, false],

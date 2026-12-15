@@ -10,6 +10,10 @@
  * higher. A higher count is a statement run counted twice or a count raised
  * by hand, or statements sent before the log existed (#16037).
  *
+ * The log starts empty on upgrade, so a visit with no logged statements is
+ * one whose statements all predate it, and isn't flagged: otherwise every
+ * older invoice would carry the warning.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
@@ -39,10 +43,11 @@ final readonly class InvoiceStatementHistory
     }
 
     /**
-     * True when the count is above the number of statements logged.
+     * True when the visit has logged statements and the count is above
+     * their number.
      */
     public function countAboveLog(): bool
     {
-        return $this->statementCount > count($this->entries);
+        return $this->entries !== [] && $this->statementCount > count($this->entries);
     }
 }
