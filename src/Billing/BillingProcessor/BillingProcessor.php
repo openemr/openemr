@@ -107,6 +107,8 @@ class BillingProcessor
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $bn_x12 = $session->get('bn_x12') ?? '';
         $claims = [];
+        // Direct writes the billing provider on the first claim of a partner only.
+        $billingLoopOpen = [];
         // Build the claims we actually want to process from the post
         // The form posts all claims whether they were selected or not, and we
         // just want the claims that were selected by the user, which have 'bill'
@@ -135,8 +137,14 @@ class BillingProcessor
                     $this->logger->printToScreen(xl("No X-12 partner assigned for claim " . $billingClaim->getId()));
                     continue;
                 }
-                if ($this->holdDenyingClaim($billingClaim, $processing_task_action)) {
+                $partnerKey = $billingClaim->getPartner();
+                $partnerKey = is_int($partnerKey) || is_string($partnerKey) ? (string) $partnerKey : '';
+                $billingAlreadySent = $this->directGroupsByPartner() && ($billingLoopOpen[$partnerKey] ?? false);
+                if ($this->holdDenyingClaim($billingClaim, $processing_task_action, $billingAlreadySent)) {
                     continue;
+                }
+                if ($this->directGroupsByPartner()) {
+                    $billingLoopOpen[$partnerKey] = true;
                 }
 
                 $claims[] = $billingClaim;
@@ -270,7 +278,7 @@ class BillingProcessor
      * and prints the same line. The line leads with the claim, then the
      * sentences the 837 log writes, on the screen and in the billing log.
      */
-    private function holdDenyingClaim(BillingClaim $billingClaim, mixed $action): bool
+    private function holdDenyingClaim(BillingClaim $billingClaim, mixed $action, bool $billingAlreadySent = false): bool
     {
         if (!$this->x12ProfessionalSelected()) {
             return false;
@@ -279,6 +287,9 @@ class BillingProcessor
             return false;
         }
         $denial = $this->zipDenialFor($billingClaim);
+        if ($billingAlreadySent) {
+            $denial = $denial->withoutBillingLoop();
+        }
         if (!$denial->willDeny()) {
             return false;
         }
@@ -307,6 +318,19 @@ class BillingProcessor
         }
 
         return isset($post['bn_x12']) || isset($post['bn_x12_encounter']);
+    }
+
+    /**
+     * X12 Direct puts every claim for one partner in one transaction set.
+     * The billing provider loop is on the first of those claims.
+     */
+    private function directGroupsByPartner(): bool
+    {
+        if (!OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
+            return false;
+        }
+
+        return $this->x12ProfessionalSelected();
     }
 
     protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
