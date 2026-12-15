@@ -434,7 +434,7 @@ if (!empty($_POST['form_save'])) {
     // still has to skip the referring-provider checks.
     $type_sql_row = QueryUtils::querySingleRow(
         "SELECT `option_value` FROM `list_options` WHERE `list_id` = 'abook_type' AND `option_id` = ?",
-        [AddressBookReferrerFields::asString($posted->get('form_abook_type'))]
+        [AddressBookReferrerFields::asString($posted->getString('form_abook_type'))]
     ) ?: [];
     $option_abook_type = $type_sql_row['option_value'] ?? '';
  // Set up any abook_type specific settings
@@ -462,21 +462,21 @@ if (!empty($_POST['form_save'])) {
     $existing_username = '';
     if ($userid) {
         $existing = QueryUtils::querySingleRow("SELECT username FROM users WHERE id = ?", [$userid]) ?: [];
-        $existing_username = AddressBookReferrerFields::asString($existing['username'] ?? '');
+        $existing_username = AddressBookReferrerFields::rowText($existing['username'] ?? null);
     }
     if (AddressBookReferrerFields::isExternalPerson(
         $existing_username,
-        $option_abook_type,
-        $posted->get('form_abook_type')
+        AddressBookReferrerFields::rowText($option_abook_type),
+        $posted->getString('form_abook_type')
     )) {
         $requireNpi = AddressBookReferrerFields::npiRequired();
         if (
             !AddressBookReferrerFields::saveAllowed(
-                $posted->get('form_npi'),
-                $posted->get('form_street'),
-                $posted->get('form_city'),
-                $posted->get('form_state'),
-                $posted->get('form_zip'),
+                $posted->getString('form_npi'),
+                $posted->getString('form_street'),
+                $posted->getString('form_city'),
+                $posted->getString('form_state'),
+                $posted->getString('form_zip'),
                 $requireNpi
             )
         ) {
@@ -616,7 +616,7 @@ if ($posted->has('form_save') && !$save_ok) {
     $row = AddressBookReferrerFields::applyPostedEditorFields(
         $row,
         static fn (string $key): bool => $posted->has($key),
-        static fn (string $key): mixed => $posted->get($key)
+        static fn (string $key): string => $posted->getString($key)
     );
 }
 
@@ -639,7 +639,7 @@ if ($currentType !== '') {
     if (is_array($inactiveType)) {
         $inactiveId = AddressBookReferrerFields::asString($inactiveType['option_id'] ?? '');
         if ($inactiveId !== '') {
-            $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::optionValueText($inactiveType['option_value'] ?? null)) . ";\n";
+            $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::rowText($inactiveType['option_value'] ?? null)) . ";\n";
         }
     }
 }
