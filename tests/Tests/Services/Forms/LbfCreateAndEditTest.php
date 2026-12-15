@@ -35,11 +35,17 @@ class LbfCreateAndEditTest extends TestCase
     {
         $this->removeFixtures();
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO patient_data (pid, fname, lname, DOB, sex, pubpid, city) VALUES (?, 'ZZ', 'Made', '1980-01-01', 'Male', ?, 'before')",
+            <<<'SQL'
+            INSERT INTO patient_data (pid, fname, lname, DOB, sex, pubpid, city)
+            VALUES (?, 'ZZ', 'Made', '1980-01-01', 'Male', ?, 'before')
+            SQL,
             [self::PID, 'ZZ' . self::PID]
         );
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO form_encounter (pid, encounter, date, reason, provider_id, facility_id, pc_catid) VALUES (?, ?, NOW(), 'before', 1, 3, 5)",
+            <<<'SQL'
+            INSERT INTO form_encounter (pid, encounter, date, reason, provider_id, facility_id, pc_catid)
+            VALUES (?, ?, NOW(), 'before', 1, 3, 5)
+            SQL,
             [self::PID, self::ENCOUNTER]
         );
     }
@@ -109,9 +115,11 @@ class LbfCreateAndEditTest extends TestCase
         $cookies = $this->login();
         $this->createLayout($cookies, 'ZZ Created');
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO layout_options
+            <<<'SQL'
+            INSERT INTO layout_options
                 (form_id, field_id, group_id, title, seq, data_type, uor, fld_length, max_length, list_id, titlecols, datacols, default_value, edit_options, description, fld_rows, source)
-             VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)',
+            VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)
+            SQL,
             [self::FORM, 'Loose', '9', 'Loose', 10, 2, '', '', '', '', '']
         );
 
@@ -174,7 +182,9 @@ class LbfCreateAndEditTest extends TestCase
         ]);
 
         $row = QueryUtils::querySingleRow(
-            "SELECT grp_title FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+            <<<'SQL'
+            SELECT grp_title FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''
+            SQL,
             [self::FORM]
         );
         $this->assertIsArray($row);
