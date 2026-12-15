@@ -150,7 +150,13 @@ class EventAuditLogger implements AuditLoggerInterface
                 'exception' => $failure,
             ]);
 
-            return self::loggerWithoutAuditDatabase();
+            $logger = self::loggerWithoutAuditDatabase();
+            // self is not static when a subclass builds the logger.
+            if (!$logger instanceof static) {
+                throw new \LogicException('The audit logger could not be built');
+            }
+
+            return $logger;
         }
 
         // The experimental CLI container does not load site globals. Read the
@@ -651,7 +657,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $statement = trim((string) $statement);
 
-        if (preg_match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
+        if (Preg::match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
             return;
         }
 
@@ -779,8 +785,13 @@ class EventAuditLogger implements AuditLoggerInterface
                 }
             }
             // A form table counts only when the statement names no known table.
-            if ($matchedTable === '' && preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                $matchedTable = strtolower($formMatch[1]);
+            $formTable = null;
+            if ($matchedTable === '' && Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                $captured = $formMatch[1] ?? null;
+                $formTable = is_string($captured) ? $captured : null;
+            }
+            if (is_string($formTable)) {
+                $matchedTable = strtolower($formTable);
                 $eventCategory = EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
             }
@@ -1018,7 +1029,7 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * The page still runs. This request's audit rows are only in the error log.
      */
-    private static function loggerWithoutAuditDatabase(): static
+    private static function loggerWithoutAuditDatabase(): self
     {
         return new self(
             sink: new Audit\UnavailableAuditSink(),

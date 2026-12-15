@@ -24,19 +24,37 @@ final class AuditChainDatabaseRows implements AuditChainRows
     public function one(string $sql, array $params): ?array
     {
         $row = QueryUtils::querySingleRow($sql, $params, false);
+        if (!is_array($row)) {
+            return null;
+        }
 
-        return is_array($row) ? $row : null;
+        return self::stringKeys($row);
     }
 
     public function many(string $sql, array $params): array
     {
         $kept = [];
         foreach (QueryUtils::fetchRecordsNoLog($sql, $params) as $row) {
-            if (is_array($row)) {
-                $kept[] = $row;
-            }
+            $kept[] = self::stringKeys($row);
         }
 
         return $kept;
+    }
+
+    /**
+     * @param array<mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function stringKeys(array $row): array
+    {
+        $shaped = [];
+        foreach ($row as $column => $value) {
+            if (!is_string($column)) {
+                continue;
+            }
+            $shaped[$column] = $value;
+        }
+
+        return $shaped;
     }
 }

@@ -21,8 +21,8 @@ namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
-use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
