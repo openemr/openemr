@@ -49,16 +49,26 @@ final class AuditChainReader
         }
 
         try {
-            return self::check($start, $end, $key);
+            return self::check(new AuditChainDatabaseRows(), $start, $end, $key);
         } catch (SqlQueryException) {
             return [new AuditChainFailureItem(AuditChainFailure::Upgrade)];
         }
     }
 
     /**
+     * The same walk, with the queries supplied by the caller.
+     *
      * @return list<AuditChainFailureItem>
      */
-    private static function check(string $start, string $end, string $key): array
+    public static function failuresFrom(AuditChainRows $rows, string $start, string $end, string $key): array
+    {
+        return self::check($rows, $start, $end, $key);
+    }
+
+    /**
+     * @return list<AuditChainFailureItem>
+     */
+    private static function check(AuditChainRows $rows, string $start, string $end, string $key): array
     {
         $bounds = [$start, $end];
         // The date window picks the first and last log id to report. The walk
@@ -67,14 +77,13 @@ final class AuditChainReader
         // would look like a break in the chain. A chain row whose version
         // was lowered still belongs in that window. Rows from before the
         // chain have no chain value, so they stay out.
-        $span = QueryUtils::querySingleRow(
+        $span = $rows->one(
             'SELECT MIN(c.log_id) AS min_id, MAX(c.log_id) AS max_id'
             . ' FROM log_comment_encrypt c'
             . ' INNER JOIN log l ON l.id = c.log_id'
             . " WHERE (c.version >= 5 OR (c.chain IS NOT NULL AND c.chain <> ''))"
             . ' AND l.date >= ? AND l.date <= ?',
             $bounds,
-            false,
         );
 
         $previous = AuditChain::genesis();
@@ -82,20 +91,19 @@ final class AuditChainReader
         $maxId = self::scalar(is_array($span) ? ($span['max_id'] ?? null) : null);
         $checker = new AuditChainChecker($previous, $key);
         if ($minId !== '' && $maxId !== '') {
-            $earlier = QueryUtils::querySingleRow(
+            $earlier = $rows->one(
                 'SELECT c.chain FROM log_comment_encrypt c'
                 . ' WHERE c.chain IS NOT NULL AND c.chain != \'\''
                 . ' AND c.log_id < ?'
                 . ' ORDER BY c.log_id DESC LIMIT 1',
                 [$minId],
-                false,
             );
             $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
             if (is_string($earlierChain) && $earlierChain !== '') {
                 $checker = new AuditChainChecker($earlierChain, $key);
             }
 
-            $rows = QueryUtils::fetchRecordsNoLog(
+            $window = $rows->many(
                 'SELECT ' . self::ROW_COLUMNS
                 . ' FROM log_comment_encrypt c'
                 . ' INNER JOIN log l ON l.id = c.log_id'
@@ -105,10 +113,10 @@ final class AuditChainReader
                 . ' ORDER BY c.log_id ASC',
                 [$minId, $maxId],
             );
-            foreach ($rows as $row) {
+            foreach ($window as $row) {
                 self::addRow($checker, $row);
             }
-            $next = QueryUtils::querySingleRow(
+            $next = $rows->one(
                 'SELECT ' . self::ROW_COLUMNS
                 . ' FROM log_comment_encrypt c'
                 . ' INNER JOIN log l ON l.id = c.log_id'
@@ -116,22 +124,20 @@ final class AuditChainReader
                 . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
                 . ' ORDER BY c.log_id ASC LIMIT 1',
                 [$maxId],
-                false,
             );
             if (is_array($next)) {
                 self::addRow($checker, $next);
             }
         } else {
-            self::linkAcrossEmptyWindow($checker, $start, $end);
+            self::linkAcrossEmptyWindow($rows, $checker, $start, $end);
         }
 
-        self::noteUnchainedRows($checker, $start, $end);
+        self::noteUnchainedRows($rows, $checker, $start, $end);
 
         $failures = $checker->failures();
-        $anchor = QueryUtils::querySingleRow(
+        $anchor = $rows->one(
             'SELECT log_id, chain FROM log_chain_anchor WHERE id = 1',
             [],
-            false,
         );
         if (!is_array($anchor)) {
             if ($minId !== '') {
@@ -147,10 +153,9 @@ final class AuditChainReader
             return $failures;
         }
 
-        $stored = QueryUtils::querySingleRow(
+        $stored = $rows->one(
             'SELECT chain FROM log_comment_encrypt WHERE log_id = ?',
             [$anchorLogId],
-            false,
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
         if (AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null)) {
@@ -165,9 +170,9 @@ final class AuditChainReader
      * before it to the link after it. Deleting that day otherwise reports
      * a clean chain.
      */
-    private static function linkAcrossEmptyWindow(AuditChainChecker $checker, string $start, string $end): void
+    private static function linkAcrossEmptyWindow(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
     {
-        $before = QueryUtils::querySingleRow(
+        $before = $rows->one(
             'SELECT ' . self::ROW_COLUMNS
             . ' FROM log_comment_encrypt c'
             . ' INNER JOIN log l ON l.id = c.log_id'
@@ -175,9 +180,8 @@ final class AuditChainReader
             . " WHERE c.chain IS NOT NULL AND c.chain != '' AND l.date < ?"
             . ' ORDER BY c.log_id DESC LIMIT 1',
             [$start],
-            false,
         );
-        $after = QueryUtils::querySingleRow(
+        $after = $rows->one(
             'SELECT ' . self::ROW_COLUMNS
             . ' FROM log_comment_encrypt c'
             . ' INNER JOIN log l ON l.id = c.log_id'
@@ -185,7 +189,6 @@ final class AuditChainReader
             . " WHERE c.chain IS NOT NULL AND c.chain != '' AND l.date > ?"
             . ' ORDER BY c.log_id ASC LIMIT 1',
             [$end],
-            false,
         );
         if (is_array($before)) {
             self::addRow($checker, $before);
@@ -199,20 +202,19 @@ final class AuditChainReader
      * A log row at or after the first chained id, with no chain of its own,
      * is a row the chain walk would not see.
      */
-    private static function noteUnchainedRows(AuditChainChecker $checker, string $start, string $end): void
+    private static function noteUnchainedRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
     {
-        $first = QueryUtils::querySingleRow(
+        $first = $rows->one(
             "SELECT MIN(log_id) AS min_id FROM log_comment_encrypt"
             . " WHERE chain IS NOT NULL AND chain <> ''",
             [],
-            false,
         );
         $firstId = self::scalar(is_array($first) ? ($first['min_id'] ?? null) : null);
         if ($firstId === '') {
             return;
         }
 
-        $gaps = QueryUtils::fetchRecordsNoLog(
+        $gaps = $rows->many(
             'SELECT l.id AS log_id FROM log l'
             . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
             . ' WHERE l.id >= ? AND l.date >= ? AND l.date <= ?'
@@ -220,9 +222,6 @@ final class AuditChainReader
             [$firstId, $start, $end],
         );
         foreach ($gaps as $gap) {
-            if (!is_array($gap)) {
-                continue;
-            }
             $checker->add(self::scalar($gap['log_id'] ?? null), '', null);
         }
     }
