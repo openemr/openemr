@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Billing\EraAutoPost\CheckPayerVote;
+use OpenEMR\Billing\EraAutoPost\Remittance;
 use OpenEMR\Billing\EraPosting\PostingLock;
 use OpenEMR\Common\Database\QueryUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,8 +41,12 @@ final class EraCheckPosting
     /** @var array<string, bool> by lock name: checks another posting holds, and whether that was reported yet */
     private array $busyChecks = [];
 
+    /** @var array<string, string> by lock name: the insurance company each check is posted for, in a run with none of its own */
+    private array $checkPayers = [];
+
     /**
-     * @param string $payerId         the insurance company the ERA is posted for
+     * @param string $payerId         the insurance company the ERA is posted for, or '' to post each
+     *                                check for the one choosePayers() finds
      * @param int    $lockWaitSeconds how long this run waits for another posting of a check to finish
      */
     public function __construct(private readonly string $payerId, private readonly int $lockWaitSeconds = 5)
@@ -105,8 +111,38 @@ final class EraCheckPosting
     }
 
     /**
-     * The insurance companies other than this run's that have a payment session for the
-     * check, as when it was posted before for a different one. Posting it for this run's
+     * In a run with no insurance company of its own, as an ERA uploaded from the EOB search
+     * page, post each check for the one most of its claims have at the level the payer
+     * processed them at, as unattended posting does. A check the file lists more than once
+     * counts all its claims. A run with an insurance company keeps it for every check.
+     */
+    public function choosePayers(Remittance $remittance): void
+    {
+        if ($this->payerId !== '') {
+            return;
+        }
+        $claims = [];
+        foreach ($remittance->checks as $check) {
+            $lock = PostingLock::forCheck($check->checkNumber, $check->checkDate);
+            $claims[$lock] = [...($claims[$lock] ?? []), ...$check->claims];
+        }
+        foreach ($claims as $lock => $checkClaims) {
+            $this->checkPayers[$lock] = CheckPayerVote::payerFor($checkClaims);
+        }
+    }
+
+    /**
+     * The insurance company the check is posted for: the run's, or the one choosePayers()
+     * found for it, or '' when neither is known.
+     */
+    public function payerFor(string $checkNumber, string $checkDate): string
+    {
+        return $this->checkPayers[PostingLock::forCheck($checkNumber, $checkDate)] ?? $this->payerId;
+    }
+
+    /**
+     * The insurance companies other than the check's (payerFor()) that have a payment session
+     * for it, as when it was posted before for a different one. Posting it for the check's
      * company does not see those postings and would repeat them.
      *
      * @return list<string> their names, each once; '' for a session with no insurance company
@@ -119,7 +155,7 @@ final class EraCheckPosting
             . ' LEFT JOIN `insurance_companies` AS i ON i.`id` = s.`payer_id`'
             . " WHERE s.`reference` IN (?, ?) AND s.`payer_id` != ? AND s.`payment_type` = 'insurance'"
             . " AND (? = '' OR s.`check_date` = ?) ORDER BY s.`payer_id`",
-            [$bare, $era, $this->payerId, $checkDate, $checkDate]
+            [$bare, $era, $this->payerFor($checkNumber, $checkDate), $checkDate, $checkDate]
         );
         $names = [];
         foreach ($rows as $row) {
@@ -166,7 +202,7 @@ final class EraCheckPosting
     }
 
     /**
-     * The payment session an earlier run created for this check from this payer,
+     * The payment session an earlier run created for this check from its payer (payerFor()),
      * or 0. The check date (yyyymmdd, BPR16) must match too, since some payers reuse
      * placeholder check numbers; with no check date, the number and payer decide.
      */
@@ -177,7 +213,7 @@ final class EraCheckPosting
             "SELECT session_id FROM ar_session WHERE reference IN (?, ?) AND payer_id = ? AND (? = '' OR check_date = ?) "
             . "ORDER BY session_id LIMIT 1",
             'session_id',
-            [$bare, $era, $this->payerId, $checkDate, $checkDate]
+            [$bare, $era, $this->payerFor($checkNumber, $checkDate), $checkDate, $checkDate]
         );
         return is_numeric($sessionId) ? (int) $sessionId : 0;
     }
@@ -293,16 +329,17 @@ final class EraCheckPosting
      * re-post of the ERA would add another denied claim version. A claim rebilled
      * since the denial has a newer version, so a later denial is recorded.
      *
-     * @param string $reasons the denial's code_mod_group_reason list, as stored in process_file
+     * @param string  $reasons the denial's code_mod_group_reason list, as stored in process_file
+     * @param ?string $payerId the insurance company the denial is posted for; null for the run's
      */
-    public function denialRecorded(int $pid, int $encounter, int $payerType, string $reasons): bool
+    public function denialRecorded(int $pid, int $encounter, int $payerType, string $reasons, ?string $payerId = null): bool
     {
         $count = QueryUtils::fetchSingleValue(
             "SELECT COUNT(*) AS n FROM claims AS c WHERE c.patient_id = ? AND c.encounter_id = ? "
             . "AND c.version = (SELECT MAX(l.version) FROM claims AS l WHERE l.patient_id = c.patient_id AND l.encounter_id = c.encounter_id) "
             . "AND c.status = 7 AND c.payer_id = ? AND c.payer_type = ? AND c.process_file = LEFT(?, 255)",
             'n',
-            [$pid, $encounter, $this->payerId, $payerType, $reasons]
+            [$pid, $encounter, $payerId ?? $this->payerId, $payerType, $reasons]
         );
         return is_numeric($count) && (int) $count > 0;
     }
@@ -315,7 +352,7 @@ final class EraCheckPosting
             . "WHERE a.pid = ? AND a.encounter = ? AND a.deleted IS NULL "
             . "AND s.reference IN (?, ?) AND s.payer_id = ? AND (? = '' OR s.check_date = ?)",
             'n',
-            [$pid, $encounter, $bare, $era, $this->payerId, $checkDate, $checkDate]
+            [$pid, $encounter, $bare, $era, $this->payerFor($checkNumber, $checkDate), $checkDate, $checkDate]
         );
         return is_numeric($count) && (int) $count > 0;
     }
