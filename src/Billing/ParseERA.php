@@ -51,7 +51,8 @@ class ParseERA
                 $paytotal = round($paytotal, 2);
                 $adjtotal = round($adjtotal, 2);
                 if ($paytotal != 0 || $adjtotal != 0) {
-                    if ($out['svc'][0]['code'] != 'Claim') {
+                    // A claim can arrive with no service lines (claim-level MIA, no SVC or CAS).
+                    if (($out['svc'][0]['code'] ?? '') != 'Claim') {
                         array_unshift($out['svc'], []);
                         $out['svc'][0]['code'] = 'Claim';
                         $out['svc'][0]['mod'] = '';
