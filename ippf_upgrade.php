@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -160,16 +161,18 @@ function do_visit_form($irow, $encounter, $first): void
             <?php
             if (!empty($_POST['form_submit'])) {
             // If database is not utf8, convert it.
-                $trow = sqlQuery("SHOW CREATE DATABASE $dbase");
-                array_shift($trow);
-                $value = array_shift($trow);
-                $value = is_string($value) ? $value : '';
-                if (!preg_match('/SET utf8/', $value)) {
+                $charset = QueryUtils::fetchSingleValue(
+                    <<<'SQL'
+                    SELECT DEFAULT_CHARACTER_SET_NAME AS charset_name
+                    FROM information_schema.SCHEMATA
+                    WHERE SCHEMA_NAME = DATABASE()
+                    SQL,
+                    'charset_name',
+                );
+                if (!is_string($charset) || !str_starts_with($charset, 'utf8')) {
                     echo "<br />Converting database to UTF-8 encoding...";
-                    $tres = sqlStatement("SHOW TABLES");
-                    while ($trow = sqlFetchArray($tres)) {
-                        $value = array_shift($trow);
-                        $query = "ALTER TABLE $value CONVERT TO CHARACTER SET utf8";
+                    foreach (QueryUtils::listTables() as $table) {
+                        $query = 'ALTER TABLE ' . QueryUtils::escapeTableName($table) . ' CONVERT TO CHARACTER SET utf8';
                         if ($verbose) {
                             echo "<br />$query\n";
                         }
@@ -177,7 +180,8 @@ function do_visit_form($irow, $encounter, $first): void
                         sqlStatement($query);
                     }
 
-                    $query = "ALTER DATABASE $dbase CHARACTER SET utf8";
+                    // With no name, ALTER DATABASE changes the connection's current database.
+                    $query = 'ALTER DATABASE CHARACTER SET utf8';
                     if ($verbose) {
                         echo "<br />$query\n";
                     }
