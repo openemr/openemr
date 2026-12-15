@@ -97,6 +97,22 @@ final class AuditChain
         return hash_equals(self::legacyChecksum($values), $stored);
     }
 
+    /**
+     * The value the tamper report shows. A stored checksum that still
+     * matches is shown as stored. A mismatch shows the current digest,
+     * not an empty string.
+     *
+     * @param list<mixed> $values
+     */
+    public static function digestForDisplay(string $stored, array $values): string
+    {
+        if (self::acceptsStored($stored, $values)) {
+            return $stored;
+        }
+
+        return self::boundedChecksum($values);
+    }
+
     private static function checksumText(mixed $value): string
     {
         if (is_int($value) || is_float($value) || is_string($value)) {

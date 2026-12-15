@@ -23,4 +23,5 @@ enum AuditChainFailure: string
     case Upgrade = 'upgrade';
     case Key = 'key';
     case Omitted = 'omitted';
+    case Read = 'read';
 }

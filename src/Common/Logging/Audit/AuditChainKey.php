@@ -65,6 +65,24 @@ final readonly class AuditChainKey
         return new self($existing);
     }
 
+    /**
+     * Create the site key when this ledger has never been chained.
+     * An already-chained ledger keeps a missing key missing, so a new
+     * key cannot make the old links look valid.
+     */
+    public static function provisionOpenLedger(string $siteDir, bool $alreadyChained): void
+    {
+        if ($alreadyChained || $siteDir === '' || !is_dir($siteDir)) {
+            return;
+        }
+
+        try {
+            self::fromSiteDirectory($siteDir, true);
+        } catch (\RuntimeException) {
+            // The install still finishes. Writes stay unchained until the key can be stored.
+        }
+    }
+
     private static function read(string $path): ?string
     {
         if (!is_file($path)) {

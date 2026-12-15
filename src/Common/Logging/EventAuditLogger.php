@@ -676,7 +676,7 @@ class EventAuditLogger implements AuditLoggerInterface
         // A clinical read that also names those tables still has to be
         // recorded.
         if (self::readsWithoutWriting($statement)) {
-            $readTables = self::outerReadTables($statement);
+            $readTables = self::outerReadTables($statement, true);
             $onlyChain = $readTables !== [];
             foreach ($readTables as $readTable) {
                 if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
@@ -716,6 +716,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
          */
+        $scanSql = $classified;
         $truncated_sql = str_replace("\n", " ", $classified);
         if ($querytype === "select") {
             $startwhere = stripos($truncated_sql, " where ");
@@ -764,7 +765,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
             if ($querytype === 'select' && $eventCategory === EventCategory::SecurityAdministration) {
-                $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
+                $joined = $this->joinedClinicalTable($scanSql) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;
                     $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;
