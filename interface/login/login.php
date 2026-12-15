@@ -101,7 +101,7 @@ if (count($emr_app)) {
         $emr_app['*OpenEMR'] = $std_app;
     }
 
-    $requestedApp = $request->query->getString('app') ?: $request->request->getString('app');
+    $requestedApp = $request->query->has('app') ? $request->query->getString('app') : $request->request->getString('app');
     if ($requestedApp !== '' && ($emr_app[$requestedApp] ?? false)) {
         $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($requestedApp));
     } else {
@@ -227,7 +227,7 @@ if ($sameSite) {
 
 $cookie = json_encode($cookie);
 
-if ($request->query->getInt('testing_mode') === 1) {
+if (($request->query->all()['testing_mode'] ?? null) === '1') {
     $session->set('testing_mode', 1);
 }
 
