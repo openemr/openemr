@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ActiveMedicationListService;
 use PHPUnit\Framework\TestCase;
 
@@ -37,6 +38,14 @@ class ActiveMedicationListEligibilityTest extends TestCase
             return;
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE pid = ?', [$this->pid]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM prescriptions WHERE patient_id = ?', [$this->pid]);
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            DELETE FROM list_options
+            WHERE list_id IN ('drug_form', 'drug_interval', 'drug_units')
+            AND option_id IN ('910001', '910002', '910003')
+            SQL
+        );
     }
 
     /**
@@ -75,6 +84,67 @@ class ActiveMedicationListEligibilityTest extends TestCase
     }
 
     /**
+     * Prescription rows follow active and end date, and a positive form id joins its title.
+     */
+    public function testPrescriptionRowsFollowActiveEndDateAndForm(): void
+    {
+        $this->insertOption('drug_form', '910001', 'Tablet');
+        $this->insertOption('drug_interval', '910002', 'Daily');
+        $this->insertOption('drug_units', '910003', 'mg');
+        $this->insertPrescription('Current lisinopril', 1, 'none', 910001, 910002, 910003, 0);
+        $this->insertPrescription('Ended atorvastatin', 1, 'yesterday', 0, 0, 0, 0);
+        $this->insertPrescription('Inactive metformin', 0, 'none', 0, 0, 0, 0);
+        $this->insertPrescription('Uploaded rosuvastatin', 1, 'none', 0, 0, 0, 1);
+
+        $service = new ActiveMedicationListService();
+        $active = $service->getActiveList($this->pid);
+        $inactive = $service->getInactiveList($this->pid, $active);
+        $activeTitles = $this->titles($active);
+        $inactiveTitles = $this->titles($inactive);
+
+        $this->assertContains('Current lisinopril', $activeTitles);
+        $this->assertContains('Uploaded rosuvastatin', $activeTitles);
+        $this->assertNotContains('Ended atorvastatin', $activeTitles);
+        $this->assertNotContains('Inactive metformin', $activeTitles);
+        $this->assertContains('Ended atorvastatin', $inactiveTitles);
+        $this->assertContains('Inactive metformin', $inactiveTitles);
+
+        $current = null;
+        $ended = null;
+        foreach ($active as $row) {
+            if ($row['title'] === 'Current lisinopril') {
+                $current = $row;
+            }
+        }
+        foreach ($inactive as $row) {
+            if ($row['title'] === 'Ended atorvastatin') {
+                $ended = $row;
+            }
+        }
+        $this->assertIsArray($current);
+        $this->assertStringContainsString('Tablet', $current['dose']);
+        $this->assertStringContainsString('Daily', $current['dose']);
+        $this->assertStringContainsString('mg', $current['dose']);
+        $this->assertIsArray($ended);
+        $this->assertStringNotContainsString('Tablet', $ended['dose']);
+        $this->assertStringContainsString('10', $ended['dose']);
+
+        $globals = OEGlobalsBag::getInstance();
+        $previousEnable = $globals->get('erx_enable');
+        $previousDisplay = $globals->get('erx_medication_display');
+        $globals->set('erx_enable', '1');
+        $globals->set('erx_medication_display', '1');
+        try {
+            $hidden = $this->titles($service->getActiveList($this->pid));
+        } finally {
+            $globals->set('erx_enable', $previousEnable);
+            $globals->set('erx_medication_display', $previousDisplay);
+        }
+        $this->assertNotContains('Uploaded rosuvastatin', $hidden);
+        $this->assertContains('Current lisinopril', $hidden);
+    }
+
+    /**
      * @param list<array{title: string}> $rows
      * @return list<string>
      */
@@ -101,5 +171,55 @@ class ActiveMedicationListEligibilityTest extends TestCase
             default => throw new \LogicException('Unknown medication end kind'),
         };
         QueryUtils::sqlInsert($sql, [$this->pid, 'medication', $title, $activity, $outcome]);
+    }
+
+    /**
+     * Store one prescription. A zero form, interval, or unit must not join a list title.
+     */
+    private function insertPrescription(
+        string $drug,
+        int $active,
+        string $endKind,
+        int $form,
+        int $interval,
+        int $unit,
+        int $uploaded
+    ): void {
+        $sql = match ($endKind) {
+            'none' => <<<'SQL'
+                INSERT INTO prescriptions (
+                    patient_id, drug, dosage, size, active, start_date, end_date,
+                    form, `interval`, unit, erx_uploaded, txDate, usage_category_title
+                ) VALUES (
+                    ?, ?, '10', '20', ?, CURDATE(), NULL,
+                    ?, ?, ?, ?, CURDATE(), ''
+                )
+                SQL,
+            'yesterday' => <<<'SQL'
+                INSERT INTO prescriptions (
+                    patient_id, drug, dosage, size, active, start_date, end_date,
+                    form, `interval`, unit, erx_uploaded, txDate, usage_category_title
+                ) VALUES (
+                    ?, ?, '10', '20', ?, CURDATE(), DATE_SUB(CURDATE(), INTERVAL 1 DAY),
+                    ?, ?, ?, ?, CURDATE(), ''
+                )
+                SQL,
+            default => throw new \LogicException('Unknown prescription end kind'),
+        };
+        QueryUtils::sqlInsert($sql, [$this->pid, $drug, $active, $form, $interval, $unit, $uploaded]);
+    }
+
+    /**
+     * Store one list title the prescription joins can print.
+     */
+    private function insertOption(string $listId, string $optionId, string $title): void
+    {
+        QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO list_options (list_id, option_id, title, seq, activity)
+            VALUES (?, ?, ?, 1, 1)
+            SQL,
+            [$listId, $optionId, $title]
+        );
     }
 }

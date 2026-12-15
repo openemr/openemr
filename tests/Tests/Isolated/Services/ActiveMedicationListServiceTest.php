@@ -188,17 +188,7 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * The eRx SQL fragment applies to both lists and prescriptions columns.
-     */
-    public function testErxExcludeSqlAppliesToListsAndPrescriptions(): void
-    {
-        $this->assertSame('', ActiveMedicationListService::erxExcludeSql('l.', false));
-        $this->assertSame("AND l.erx_uploaded != '1' ", ActiveMedicationListService::erxExcludeSql('l.', true));
-        $this->assertSame("AND erx_uploaded != '1' ", ActiveMedicationListService::erxExcludeSql('', true));
-    }
-
-    /**
-     * Print uses the card patient, not whatever the session later became.
+     * A positive query pid wins. A decimal or scientific string does not.
      */
     public function testRequestedPatientIdPrefersTheQueryPid(): void
     {
@@ -208,10 +198,6 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame(99, ActiveMedicationListService::requestedPatientId('7.5', '99'));
         $this->assertSame(99, ActiveMedicationListService::requestedPatientId('1e3', 99));
         $this->assertSame(0, ActiveMedicationListService::requestedPatientId('0', 'nope'));
-        $this->assertSame(
-            '/interface/patient_file/summary/demographics.php?print_medications=1&pid=7',
-            ActiveMedicationListService::printHref('', 7)
-        );
     }
 
     /**
@@ -229,9 +215,9 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * A second issue with the same name is not a second row.
+     * The same name collapses only when the dose matches. A different dose stays.
      */
-    public function testMergeSkipsADuplicateIssueName(): void
+    public function testMergeCollapsesOnlyWhenTheNameAndDoseMatch(): void
     {
         $rows = ActiveMedicationListService::merge(
             [
@@ -254,9 +240,9 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * The later start date is the dose that stays.
+     * Each Lisinopril dose stays, including the later issue and the prescription.
      */
-    public function testMergeKeepsTheLaterDose(): void
+    public function testMergeKeepsEachLisinoprilDose(): void
     {
         $rows = ActiveMedicationListService::merge(
             [
@@ -288,9 +274,9 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * A newer prescription replaces an older issue with the same name.
+     * A newer prescription stays beside the issue when the doses differ.
      */
-    public function testMergeKeepsANewerPrescriptionDose(): void
+    public function testMergeKeepsTheIssueAndTheLaterPrescription(): void
     {
         $rows = ActiveMedicationListService::merge(
             [
@@ -380,7 +366,7 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * Names already listed, and blank titles, stay off the inactive list.
+     * A listed name and dose, and a blank title, stay off the inactive list.
      */
     public function testExcludeListedNamesDropsBlankTitles(): void
     {
@@ -395,17 +381,6 @@ final class ActiveMedicationListServiceTest extends TestCase
             ]
         );
         $this->assertSame([], $rows);
-    }
-
-    /**
-     * A missing patient id still names the print page. A web root keeps a single slash.
-     */
-    public function testPrintHrefOmitsPidWhenNoneIsSelected(): void
-    {
-        $this->assertSame(
-            '/openemr/interface/patient_file/summary/demographics.php?print_medications=1',
-            ActiveMedicationListService::printHref('/openemr/', 0)
-        );
     }
 
     /**
