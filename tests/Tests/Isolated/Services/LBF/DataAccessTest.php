@@ -525,6 +525,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'enabled' => 1,
             ]);
             $expected = StatementRepository::bandLockName('LBFecho', 'n');
+            $this->assertLessThanOrEqual(32, strlen($expected));
             $this->assertSame(1, $this->sql->transactions);
             $this->assertSame(
                 [['op' => 'get', 'name' => $expected], ['op' => 'release', 'name' => $expected]],
