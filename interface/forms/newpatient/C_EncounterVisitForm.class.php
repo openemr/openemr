@@ -748,7 +748,7 @@ class C_EncounterVisitForm
         $billingFacilities = $this->getBillingFacilityForTemplate(
             $facilityService,
             $encounter['billing_facility'] ?? null,
-            $viewmode && is_numeric($encounter['billing_facility'] ?? null) ? (int) $encounter['billing_facility'] : null
+            $viewmode && $mode !== "followup" && is_numeric($encounter['billing_facility'] ?? null) ? (int) $encounter['billing_facility'] : null
         );
         $inCollectionOptions = $this->getInCollectionOptionsForTemplate($encounter);
         $dischargeDispositions = $this->getDischargeDispositionsForTemplate($viewmode ? $encounter : null);
