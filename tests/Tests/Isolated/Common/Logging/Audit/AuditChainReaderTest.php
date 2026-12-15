@@ -18,6 +18,8 @@ use OpenEMR\Common\Logging\Audit\AuditChain;
 use OpenEMR\Common\Logging\Audit\AuditChainChecker;
 use OpenEMR\Common\Logging\Audit\AuditChainFailure;
 use OpenEMR\Common\Logging\Audit\AuditChainFailureItem;
+use OpenEMR\Common\Logging\Audit\AuditChainReader;
+use OpenEMR\Common\Logging\Audit\AuditChainRows;
 use PHPUnit\Framework\TestCase;
 
 class AuditChainReaderTest extends TestCase
@@ -74,6 +76,88 @@ class AuditChainReaderTest extends TestCase
     }
 
     /**
+     * A gap inside the window is missing, and a matching anchor is not a deleted tail.
+     */
+    public function testTheReaderReportsAnUnchainedRowAndKeepsAMatchingAnchor(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                'MIN(log_id)' => ['min_id' => '10'],
+                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'WHERE log_id = ?' => ['chain' => $chain],
+            ],
+            [
+                'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
+                'c.log_id IS NULL' => [['log_id' => '12']],
+            ],
+        );
+
+        $this->assertSame(
+            [AuditChainFailure::Missing],
+            $this->readerKinds($rows),
+        );
+    }
+
+    /**
+     * A day with no chained row still has to connect the link before it to the link after it.
+     */
+    public function testTheReaderLinksAcrossAnEmptyWindow(): void
+    {
+        $before = AuditChain::link(AuditChain::genesis(), '1', '', self::KEY);
+        $after = AuditChain::link(AuditChain::genesis(), '2', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'l.date < ?' => ['log_id' => '1', 'checksum' => '', 'chain' => $before],
+                'l.date > ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $after],
+            ],
+            [],
+        );
+
+        $this->assertSame(
+            [AuditChainFailure::Break],
+            $this->readerKinds($rows),
+        );
+    }
+
+    /**
+     * An anchor whose stored chain was replaced is a deleted tail.
+     */
+    public function testTheReaderReportsARewoundAnchor(): void
+    {
+        $stored = AuditChain::link(AuditChain::genesis(), '12', '', self::KEY);
+        $older = AuditChain::link(AuditChain::genesis(), '11', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '12', 'max_id' => '12'],
+                'log_chain_anchor' => ['log_id' => '12', 'chain' => $older],
+                'WHERE log_id = ?' => ['chain' => $stored],
+            ],
+            [
+                'c.log_id >= ?' => [['log_id' => '12', 'checksum' => '', 'chain' => $stored]],
+            ],
+        );
+
+        $this->assertSame(
+            [AuditChainFailure::Anchor],
+            $this->readerKinds($rows),
+        );
+    }
+
+    /**
+     * @return list<AuditChainFailure>
+     */
+    private function readerKinds(AuditChainRows $rows): array
+    {
+        return array_map(
+            static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind,
+            AuditChainReader::failuresFrom($rows, '2026-01-01', '2026-01-02', self::KEY),
+        );
+    }
+
+    /**
      * @return list<AuditChainFailure>
      */
     private function kinds(AuditChainChecker $checker): array
@@ -82,5 +166,54 @@ class AuditChainReaderTest extends TestCase
             static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind,
             $checker->failures(),
         );
+    }
+}
+
+/**
+ * Returns the first scripted row whose SQL fragment is in the query.
+ */
+final class ScriptedChainRows implements AuditChainRows
+{
+    /**
+     * @param array<string, array<string, mixed>|null> $ones
+     * @param array<string, list<array<string, mixed>>> $manys
+     */
+    public function __construct(
+        private readonly array $ones,
+        private readonly array $manys,
+    ) {
+    }
+
+    public function one(string $sql, array $params): ?array
+    {
+        foreach ($this->ordered(array_keys($this->ones)) as $needle) {
+            if (str_contains($sql, $needle)) {
+                return $this->ones[$needle];
+            }
+        }
+
+        return null;
+    }
+
+    public function many(string $sql, array $params): array
+    {
+        foreach ($this->ordered(array_keys($this->manys)) as $needle) {
+            if (str_contains($sql, $needle)) {
+                return $this->manys[$needle];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param list<string> $needles
+     * @return list<string>
+     */
+    private function ordered(array $needles): array
+    {
+        usort($needles, static fn (string $left, string $right): int => strlen($right) <=> strlen($left));
+
+        return $needles;
     }
 }
