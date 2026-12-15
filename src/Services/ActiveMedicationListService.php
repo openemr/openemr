@@ -162,37 +162,39 @@ class ActiveMedicationListService extends BaseService
      */
     public function getActiveList(int $pid, bool $includePrescriptions = true): array
     {
-        $hideErx = $this->hideUploadedErx();
-        $erx = self::erxExcludeSql('l.', $hideErx);
-        $rxErx = self::erxExcludeSql('p.', $hideErx);
-        /** @var list<array<string, mixed>> $issues */
+        $hide = $this->hideUploadedErx() ? 1 : 0;
         $issues = QueryUtils::fetchRecords(
-            "SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions "
-            . "FROM lists l "
-            . "LEFT JOIN lists_medication m ON m.list_id = l.id "
-            . "WHERE l.pid = ? AND l.type = 'medication' AND l.activity = 1 "
-            . "AND COALESCE(l.outcome, 0) != 1 "
-            . $erx
-            . "AND (l.enddate IS NULL OR l.enddate = '0000-00-00' "
-            . "OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()) "
-            . "ORDER BY l.begdate, l.id",
-            [$pid]
-        ) ?: [];
-        /** @var list<array<string, mixed>> $prescriptions */
-        $prescriptions = QueryUtils::fetchRecords(
-            self::prescriptionSelectSql()
-            . self::prescriptionFromSql()
-            . "WHERE p.patient_id = ? AND p.active = '1' "
-            . $rxErx
-            . "AND (p.end_date IS NULL OR p.end_date = '0000-00-00' "
-            . "OR p.end_date = '0000-00-00 00:00:00' OR p.end_date >= CURDATE()) "
-            . "ORDER BY p.start_date, p.id",
-            [$pid]
-        ) ?: [];
-        if (!$includePrescriptions) {
-            $prescriptions = [];
-        } else {
-            $prescriptions = self::translateListTitles($prescriptions);
+            <<<'SQL'
+            SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
+            FROM lists l
+            LEFT JOIN lists_medication m ON m.list_id = l.id
+            WHERE l.pid = ? AND l.type = 'medication' AND l.activity = 1
+            AND COALESCE(l.outcome, 0) != 1
+            AND (? = 0 OR l.erx_uploaded != '1')
+            AND (
+                l.enddate IS NULL OR l.enddate = '0000-00-00'
+                OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()
+            )
+            ORDER BY l.begdate, l.id
+            SQL,
+            [$pid, $hide]
+        );
+        $prescriptions = [];
+        if ($includePrescriptions) {
+            $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
+                self::prescriptionSelectSql() . "\n"
+                . self::prescriptionFromSql() . "\n"
+                . <<<'SQL'
+                WHERE p.patient_id = ? AND p.active = '1'
+                AND (? = 0 OR p.erx_uploaded != '1')
+                AND (
+                    p.end_date IS NULL OR p.end_date = '0000-00-00'
+                    OR p.end_date = '0000-00-00 00:00:00' OR p.end_date >= CURDATE()
+                )
+                ORDER BY p.start_date, p.id
+                SQL,
+                [$pid, $hide]
+            ));
         }
 
         return self::merge($issues, $prescriptions);
@@ -200,7 +202,7 @@ class ActiveMedicationListService extends BaseService
 
     /**
      * Stopped, a missing or zero activity flag, or an end date before today.
-     * Skips names already on the active list. A NULL lists.activity is not
+     * Skips a name and dose already on the active list. A NULL lists.activity is not
      * active, and it is not excluded by a bare inequality, so it is counted
      * here.
      *
@@ -209,39 +211,45 @@ class ActiveMedicationListService extends BaseService
      */
     public function getInactiveList(int $pid, ?array $active = null, bool $includePrescriptions = true): array
     {
-        $hideErx = $this->hideUploadedErx();
-        $erx = self::erxExcludeSql('l.', $hideErx);
-        $rxErx = self::erxExcludeSql('p.', $hideErx);
-        /** @var list<array<string, mixed>> $issues */
+        $hide = $this->hideUploadedErx() ? 1 : 0;
         $issues = QueryUtils::fetchRecords(
-            "SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions "
-            . "FROM lists l "
-            . "LEFT JOIN lists_medication m ON m.list_id = l.id "
-            . "WHERE l.pid = ? AND l.type = 'medication' "
-            . $erx
-            . "AND (COALESCE(l.activity, 0) != 1 "
-            . "OR COALESCE(l.outcome, 0) = 1 "
-            . "OR (l.enddate IS NOT NULL AND l.enddate != '0000-00-00' "
-            . "AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE())) "
-            . "ORDER BY l.begdate, l.id",
-            [$pid]
-        ) ?: [];
-        /** @var list<array<string, mixed>> $prescriptions */
-        $prescriptions = QueryUtils::fetchRecords(
-            self::prescriptionSelectSql()
-            . self::prescriptionFromSql()
-            . "WHERE p.patient_id = ? "
-            . $rxErx
-            . "AND (p.active != '1' "
-            . "OR (p.end_date IS NOT NULL AND p.end_date != '0000-00-00' "
-            . "AND p.end_date != '0000-00-00 00:00:00' AND p.end_date < CURDATE())) "
-            . "ORDER BY p.start_date, p.id",
-            [$pid]
-        ) ?: [];
-        if (!$includePrescriptions) {
-            $prescriptions = [];
-        } else {
-            $prescriptions = self::translateListTitles($prescriptions);
+            <<<'SQL'
+            SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
+            FROM lists l
+            LEFT JOIN lists_medication m ON m.list_id = l.id
+            WHERE l.pid = ? AND l.type = 'medication'
+            AND (? = 0 OR l.erx_uploaded != '1')
+            AND (
+                COALESCE(l.activity, 0) != 1
+                OR COALESCE(l.outcome, 0) = 1
+                OR (
+                    l.enddate IS NOT NULL AND l.enddate != '0000-00-00'
+                    AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE()
+                )
+            )
+            ORDER BY l.begdate, l.id
+            SQL,
+            [$pid, $hide]
+        );
+        $prescriptions = [];
+        if ($includePrescriptions) {
+            $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
+                self::prescriptionSelectSql() . "\n"
+                . self::prescriptionFromSql() . "\n"
+                . <<<'SQL'
+                WHERE p.patient_id = ?
+                AND (? = 0 OR p.erx_uploaded != '1')
+                AND (
+                    p.active != '1'
+                    OR (
+                        p.end_date IS NOT NULL AND p.end_date != '0000-00-00'
+                        AND p.end_date != '0000-00-00 00:00:00' AND p.end_date < CURDATE()
+                    )
+                )
+                ORDER BY p.start_date, p.id
+                SQL,
+                [$pid, $hide]
+            ));
         }
         $merged = self::merge($issues, $prescriptions);
 
@@ -320,9 +328,11 @@ class ActiveMedicationListService extends BaseService
      */
     private static function prescriptionSelectSql(): string
     {
-        return "SELECT p.drug, p.dosage, p.drug_dosage_instructions, p.start_date, p.end_date, "
-            . "p.note, p.size, form_opt.title AS form_title, "
-            . "interval_opt.title AS interval_title, unit_opt.title AS unit_title ";
+        return <<<'SQL'
+        SELECT p.drug, p.dosage, p.drug_dosage_instructions, p.start_date, p.end_date,
+        p.note, p.size, form_opt.title AS form_title,
+        interval_opt.title AS interval_title, unit_opt.title AS unit_title
+        SQL;
     }
 
     /**
@@ -335,16 +345,18 @@ class ActiveMedicationListService extends BaseService
      */
     private static function prescriptionFromSql(): string
     {
-        return "FROM prescriptions p "
-            . "LEFT JOIN list_options AS form_opt "
-            . "ON form_opt.list_id = 'drug_form' "
-            . "AND p.form > 0 AND form_opt.option_id = CAST(p.form AS CHAR) "
-            . "LEFT JOIN list_options AS interval_opt "
-            . "ON interval_opt.list_id = 'drug_interval' "
-            . "AND p.interval > 0 AND interval_opt.option_id = CAST(p.interval AS CHAR) "
-            . "LEFT JOIN list_options AS unit_opt "
-            . "ON unit_opt.list_id = 'drug_units' "
-            . "AND p.unit > 0 AND unit_opt.option_id = CAST(p.unit AS CHAR) ";
+        return <<<'SQL'
+        FROM prescriptions p
+        LEFT JOIN list_options AS form_opt
+        ON form_opt.list_id = 'drug_form'
+        AND p.form > 0 AND form_opt.option_id = CAST(p.form AS CHAR)
+        LEFT JOIN list_options AS interval_opt
+        ON interval_opt.list_id = 'drug_interval'
+        AND p.`interval` > 0 AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
+        LEFT JOIN list_options AS unit_opt
+        ON unit_opt.list_id = 'drug_units'
+        AND p.unit > 0 AND unit_opt.option_id = CAST(p.unit AS CHAR)
+        SQL;
     }
 
     /**
@@ -364,14 +376,6 @@ class ActiveMedicationListService extends BaseService
         }
 
         return $rows;
-    }
-
-    /**
-     * SQL fragment that hides NewCrop-uploaded rows when that setting is on.
-     */
-    public static function erxExcludeSql(string $columnPrefix, bool $hide): string
-    {
-        return $hide ? ('AND ' . $columnPrefix . "erx_uploaded != '1' ") : '';
     }
 
     /**
@@ -438,15 +442,6 @@ class ActiveMedicationListService extends BaseService
         }
 
         return $session;
-    }
-
-    /**
-     * Print URL for the medication list of one patient.
-     */
-    public static function printHref(string $webRoot, int $pid): string
-    {
-        $base = rtrim($webRoot, '/') . '/interface/patient_file/summary/demographics.php?print_medications=1';
-        return $pid > 0 ? ($base . '&pid=' . $pid) : $base;
     }
 
     /**
