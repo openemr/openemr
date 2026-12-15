@@ -81,9 +81,13 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         event.stopPropagation();
         win.alert(group.dataset.choosePatient ?? '');
         // The repeating-appointment question disables the form; its Cancel enables it again,
-        // so the Patient box can be fixed.
+        // so the Patient box can be fixed. The save it was finishing is dropped, so the add
+        // link cannot submit it; the next Save sets it again.
         if (button.closest('#recurr_popup')) {
             form.querySelector('#recurr_cancel')?.click();
+            if (action instanceof HTMLInputElement) {
+                action.value = '';
+            }
         }
         input.focus();
     }, true);

@@ -549,6 +549,15 @@ export function attachPatientLookup(input, options) {
         // chosen, nor is highlighted, until the new list arrives.
         setActive(-1);
         setStale(patients.length > 0 && !fresh());
+        // "No patients found" was for the earlier text: take it back, with the offer to add a
+        // patient, until the search for this text finds no one too.
+        if (patients.length === 0 && shownKey !== null && !fresh()) {
+            shownKey = null;
+            showNone(false);
+            list.querySelectorAll('.patient-lookup-none, .patient-lookup-incomplete').forEach((note) => note.remove());
+            status.textContent = '';
+            options.onResults?.(null);
+        }
         clearTimeout(timer);
         timer = setTimeout(search, delay);
     });

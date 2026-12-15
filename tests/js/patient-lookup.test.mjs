@@ -665,6 +665,21 @@ describe('the appointment dialog', () => {
         expect(rows()).toHaveLength(1);
     });
 
+    test('typing takes back "No patients found" and the add link at once, even if the box is left', async () => {
+        const { form, win, group } = dialog();
+        const lookup = setUpAppointmentPatient(group, win, { delay: 1000, fetchFn: fakeFetch({ patients: [], more: false }) });
+        form.elements.form_patient.value = 'zz';
+        await lookup.search();
+        const add = group.querySelector('.patient-lookup-add');
+        expect(add.hidden).toBe(false);
+
+        type(form.elements.form_patient, 'smi');
+        form.elements.form_patient.dispatchEvent(new Event('blur'));
+
+        expect(add.hidden).toBe(true);
+        expect(document.querySelector('[role="status"]').textContent).toBe('');
+    });
+
     test('the add link asks the dialog to open the new patient page', () => {
         const { form, win, group } = dialog();
         setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
@@ -719,6 +734,8 @@ describe('the appointment dialog', () => {
         expect(saved).not.toHaveBeenCalled();
         expect(win.alert).toHaveBeenCalledTimes(3);
         expect(cancelled).toHaveBeenCalledTimes(3);
+        // The save it was finishing is dropped, so the add link cannot submit it.
+        expect(form.elements.form_action.value).toBe('');
     });
 
     test('deleting a repeating appointment needs no patient', () => {
@@ -847,6 +864,22 @@ describe('the Patient Finder popup', () => {
         expect(root.querySelector('.patient-lookup-incomplete').textContent).toBe('Type 4 SSN digits');
         expect(root.querySelector('.patient-lookup-none')).toBeNull();
         expect(document.querySelector('[role="status"]').textContent).toBe('Type 4 SSN digits');
+    });
+
+    test('typing in the popup hides the add link and the old "No patients found" at once', async () => {
+        const root = popup();
+        const lookup = setUpFindPatient(root, popupWindow(null), { delay: 1000, fetchFn: fakeFetch({ patients: [], more: false }) });
+        const input = document.getElementById('searchparm');
+        const add = root.querySelector('.patient-finder-add');
+        input.value = 'zz';
+        await lookup.search();
+        expect(add.hidden).toBe(false);
+        expect(root.querySelector('.patient-lookup-none')).not.toBeNull();
+
+        type(input, 'smi');
+
+        expect(add.hidden).toBe(true);
+        expect(root.querySelector('.patient-lookup-none')).toBeNull();
     });
 
     test('a popup without the add link still searches', async () => {
