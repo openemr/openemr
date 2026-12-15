@@ -673,4 +673,52 @@ class LogTablesSinkTest extends TestCase
         $sink->record($this->createEvent(committedWrite: true));
         $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
     }
+
+    public function testABusyAnchorStoresTheRowWithoutWaitingOutTheLock(): void
+    {
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with(
+                'The audit chain was busy, so this batch was stored without a chain link',
+                ['events' => 1],
+            );
+        $driver = PdoDriverException::new(new \PDOException('lock wait', 1205));
+        $this->connection->method('fetchAssociative')->willThrowException(
+            new \Doctrine\DBAL\Exception\LockWaitTimeoutException($driver, null),
+        );
+        $this->connection->expects($this->exactly(2))->method('beginTransaction');
+        $this->connection->expects($this->once())->method('commit');
+        $this->connection->method('lastInsertId')->willReturn('9');
+        $stored = null;
+        $this->connection->expects($this->exactly(2))->method('insert')->willReturnCallback(
+            function (string $table, array $data) use (&$stored): int {
+                if ($table === 'log_comment_encrypt') {
+                    $stored = $data;
+                }
+
+                return 1;
+            }
+        );
+        $statements = [];
+        $this->connection->method('executeStatement')->willReturnCallback(
+            function (string $sql) use (&$statements): int {
+                $statements[] = $sql;
+
+                return 1;
+            }
+        );
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+        $sink->record($this->createEvent());
+        $sink->flush();
+
+        self::assertIsArray($stored);
+        self::assertSame('4', $stored['version']);
+        self::assertNull($stored['chain']);
+        self::assertContains('SET SESSION innodb_lock_wait_timeout = 1', $statements);
+        foreach ($statements as $sql) {
+            self::assertStringNotContainsString('UPDATE log_chain_anchor', $sql);
+        }
+    }
 }
