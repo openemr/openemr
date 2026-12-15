@@ -28,9 +28,9 @@ use Twig\TwigFilter;
 final class ActiveMedicationListServiceTest extends TestCase
 {
     /**
-     * Issues come first; a prescription with the same drug name is skipped.
+     * A different dose of the same drug stays on its own row.
      */
-    public function testMergeDropsPrescriptionAlreadyOnIssueList(): void
+    public function testMergeKeepsADifferentDoseOfTheSameDrug(): void
     {
         $rows = ActiveMedicationListService::merge(
             [
@@ -92,7 +92,7 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * Prescription end dates copy onto the merged issue row.
+     * Each row keeps the end date it was given.
      */
     public function testMergeCopiesEndDates(): void
     {
@@ -120,7 +120,8 @@ final class ActiveMedicationListServiceTest extends TestCase
     }
 
     /**
-     * Name de-dupe is case-insensitive.
+     * A listed name and dose drops that pair, ignoring case.
+     * An active row with no dose drops only the empty-dose prescription.
      */
     public function testExcludeListedNamesIsCaseInsensitive(): void
     {
