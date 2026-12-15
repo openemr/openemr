@@ -100,7 +100,9 @@ use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\Utils\SqlUpgradeStartVersion;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -200,8 +202,8 @@ if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
 // the versions chosen from the database's record, so a form post can't replay
 // or skip files.
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
-$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())
-    ->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$signInResponse = $upgradePage->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
 if ($signInResponse instanceof Response) {
     $signInResponse->send();
     return;
@@ -222,6 +224,25 @@ $selectedStartVersion = $offeredPostedVersion ?? $webStartVersions[0] ?? null;
 
 CsrfUtils::setupCsrfKey($session);
 $csrfToken = CsrfUtils::collectCsrfToken($session, 'sqlupgrade');
+
+$form_old_version = $cliFromVersion ?? $requestedStartVersion;
+// Run one upgrade at a time for the site, so a second tab, a retry, or the
+// command line can't replay files the first run is still applying. While
+// another run holds the lock, the signed-in administrator sees that instead
+// of the form.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+$upgradeBusy = $form_old_version !== null
+    ? !$upgradeLock->acquire($isCli ? 'sql_upgrade.php command line' : 'sql_upgrade.php')
+    : !$isCli && $upgradeLock->heldByAnotherRun();
+if ($upgradeBusy) {
+    if ($isCli) {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
+    $upgradePage->busy()->send();
+    return;
+}
+register_shutdown_function($upgradeLock->release(...));
 
 $sqlUpgradeService = new SQLUpgradeService();
 
@@ -546,7 +567,6 @@ header('Content-type: text/html; charset=utf-8');
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
                 <?php
-                $form_old_version = $cliFromVersion ?? $requestedStartVersion;
                 if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
                         if (strcmp($version, $form_old_version) < 0) {
@@ -632,6 +652,7 @@ header('Content-type: text/html; charset=utf-8');
                     }
 
                     echo $outcome . PHP_EOL . '</div></body></html>' . PHP_EOL;
+                    $upgradeLock->release();
                     exit($isCli && ($failureCount > 0 || $aclStillBehind) ? 1 : 0);
                 }
                 if ($formSubmitted && !$formAccepted) {

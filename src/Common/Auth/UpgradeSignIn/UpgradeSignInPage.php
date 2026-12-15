@@ -25,6 +25,12 @@ use Twig\Environment;
 
 final readonly class UpgradeSignInPage
 {
+    /**
+     * What a command-line run prints to stderr, in place of the busy page,
+     * before it exits 1.
+     */
+    public const BUSY_ON_COMMAND_LINE = 'An upgrade is already running for this site. Try again when it finishes.';
+
     public function __construct(
         private UpgradeSignIn $signIn,
         private Environment $twig,
@@ -110,6 +116,18 @@ final readonly class UpgradeSignInPage
             'expired' => InputString::of($request->request, 'upgrade_run') !== null,
             'csrfToken' => $this->signIn->runToken($session),
         ]));
+    }
+
+    /**
+     * What a signed-in administrator sees while another run holds the upgrade
+     * lock, in place of the form or button that would start one.
+     */
+    public function busy(): Response
+    {
+        return new Response(
+            $this->twig->render('core/upgrade-busy.html.twig', ['siteId' => $this->siteId]),
+            Response::HTTP_CONFLICT,
+        );
     }
 
     private function commandLine(string $fromVersion): string

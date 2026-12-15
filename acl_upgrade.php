@@ -72,7 +72,9 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 // Installs from 8.2.0 through 8.4.x hold two Clinicians 'write' ACLs, and
@@ -105,12 +107,27 @@ $aclSignInResponse = $aclUpgradePage->respond(
     'acl_upgrade.php',
     $aclInstalledVersion['v_major'] . '.' . $aclInstalledVersion['v_minor'] . '.' . $aclInstalledVersion['v_patch'],
 );
-if ($aclSignInResponse === null && get_included_files()[0] === __FILE__) {
-    $aclSignInResponse = $aclUpgradePage->confirmRun($aclRequest, $aclSession, 'acl_upgrade.php', xl('Upgrade Access Controls'));
+// Run one upgrade at a time for the site. sql_upgrade.php already holds the
+// lock when it includes this file. While another run holds the lock, the
+// signed-in administrator sees that instead of the Run button.
+$aclUpgradeLock = get_included_files()[0] === __FILE__ ? UpgradeLock::forSiteDatabase() : null;
+if ($aclSignInResponse === null && $aclUpgradeLock instanceof UpgradeLock) {
+    $aclSignInResponse = ($aclUpgradeLock->heldByAnotherRun() ? $aclUpgradePage->busy() : null)
+        ?? $aclUpgradePage->confirmRun($aclRequest, $aclSession, 'acl_upgrade.php', xl('Upgrade Access Controls'))
+        ?? ($aclUpgradeLock->acquire('acl_upgrade.php') ? null : $aclUpgradePage->busy());
 }
 if ($aclSignInResponse instanceof Response) {
+    // The sign-in and the Run button are for browsers, so on the command line
+    // only the lock answers.
+    if (PHP_SAPI === 'cli') {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
     $aclSignInResponse->send();
     return;
+}
+if ($aclUpgradeLock instanceof UpgradeLock) {
+    register_shutdown_function($aclUpgradeLock->release(...));
 }
 
 $acl_version = AclExtended::getAclVersion();
@@ -1006,3 +1023,4 @@ if ($duplicateAclMerger->pending('Clinicians', 'write') === []) {
     $aclUpgradeOutcome = xlt('The Clinicians write ACLs could not be checked or merged, so the access control version was not updated. Run the upgrade again.');
 }
 echo $aclUpgradeOutcome;
+$aclUpgradeLock?->release();
