@@ -48,13 +48,12 @@ $trans_query = <<< strQuery
 Select * From INFORMATION_SCHEMA.PROCESSLIST
 Where COMMAND <> 'Sleep'
 And INFO NOT LIKE '%INFORMATION_SCHEMA.PROCESSLIST%'
-And DB = ?;
+And DB = DATABASE();
 strQuery;
 
 if (isset($_POST['poll'])) {
     $cur_date = date("m/d H:i:s");
-    $db_in_question = $GLOBALS ['dbase'];
-    $stat_result = sqlStatementNoLog($trans_query, [$db_in_question]);
+    $stat_result = sqlStatementNoLog($trans_query);
     $q_msg = '';
     while ($stat_row = sqlFetchArray($stat_result)) {
         // Convert binary characters to a ? character

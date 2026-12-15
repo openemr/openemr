@@ -2,7 +2,8 @@
 
 /**
  * E2e test: the IPPF upgrade page needs an administrator's login and a form
- * token. The test never posts a valid form, so the conversion never runs.
+ * token, and Convert Database turns a GCAC issue into a visit form. The test
+ * database is already UTF-8, so the run skips the character set conversion.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -16,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\E2e;
 
 use Facebook\WebDriver\WebDriverBy;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
@@ -30,6 +32,9 @@ class IppfUpgradePageTest extends PantherTestCase
 
     private const PAGE = '/ippf_upgrade.php?site=default';
     private const CONVERT_BUTTON = 'Convert Database';
+    private const GCAC_TITLE = 'e2e-ippf-upgrade';
+    // Encounter number chosen to avoid colliding with other fixtures.
+    private const GCAC_ENCOUNTER = 888777001;
 
     #[Test]
     public function testWithoutALoginThePageSendsYouToTheLoginPage(): void
@@ -83,5 +88,80 @@ class IppfUpgradePageTest extends PantherTestCase
         } finally {
             $this->client->quit();
         }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testConvertDatabaseTurnsAnIssueIntoAVisitForm(): void
+    {
+        $this->removeGcacFixture();
+        $this->insertGcacFixture();
+        try {
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->client->request('GET', self::PAGE);
+            $this->client->waitFor('button[name="form_submit"]', 30);
+            $this->client->findElement(WebDriverBy::cssSelector('button[name="form_submit"]'))->click();
+            $this->client->waitForElementToContain('body', 'Done. Inserted 1 visit forms.', 60);
+
+            $this->assertStringNotContainsString('Query Error', $this->client->getPageSource());
+            $forms = QueryUtils::fetchRecordsNoLog(
+                "SELECT id FROM forms WHERE formdir = 'LBFgcac' AND encounter = ?",
+                [self::GCAC_ENCOUNTER],
+            );
+            $this->assertCount(1, $forms, 'The issue should become one visit form');
+        } finally {
+            $this->client->quit();
+            $this->removeGcacFixture();
+        }
+    }
+
+    private function insertGcacFixture(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            CREATE TABLE lists_ippf_gcac (
+                id BIGINT(20) NOT NULL,
+                client_status VARCHAR(255) NOT NULL DEFAULT '',
+                in_ab_proc VARCHAR(255) NOT NULL DEFAULT '',
+                ab_location VARCHAR(255) NOT NULL DEFAULT '',
+                rec_compl VARCHAR(255) NOT NULL DEFAULT '',
+                contrameth VARCHAR(255) NOT NULL DEFAULT '',
+                fol_compl VARCHAR(255) NOT NULL DEFAULT '',
+                PRIMARY KEY (id)
+            )
+            SQL,
+        );
+        $issue = QueryUtils::sqlInsert(
+            "INSERT INTO lists (pid, type, title, begdate) VALUES (1, 'ippf_gcac', ?, NOW())",
+            [self::GCAC_TITLE],
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO lists_ippf_gcac VALUES (?, 'maaa', 'proc', 'ma', 'none', 'none', 'none')",
+            [$issue],
+        );
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO issue_encounter (pid, list_id, encounter, resolved) VALUES (1, ?, ?, 0)',
+            [$issue, self::GCAC_ENCOUNTER],
+        );
+    }
+
+    private function removeGcacFixture(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            DELETE lbf_data FROM lbf_data
+            JOIN forms ON forms.form_id = lbf_data.form_id
+            WHERE forms.formdir = 'LBFgcac' AND forms.encounter = ?
+            SQL,
+            [self::GCAC_ENCOUNTER],
+        );
+        QueryUtils::sqlStatementThrowException(
+            "DELETE FROM forms WHERE formdir = 'LBFgcac' AND encounter = ?",
+            [self::GCAC_ENCOUNTER],
+        );
+        QueryUtils::sqlStatementThrowException('DELETE FROM issue_encounter WHERE encounter = ?', [self::GCAC_ENCOUNTER]);
+        QueryUtils::sqlStatementThrowException("DELETE FROM lists WHERE type = 'ippf_gcac' AND title = ?", [self::GCAC_TITLE]);
+        QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS lists_ippf_gcac');
     }
 }
