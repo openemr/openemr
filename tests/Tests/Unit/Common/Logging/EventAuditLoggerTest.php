@@ -36,6 +36,7 @@ interface MockAdodbConnection
     public function Insert_ID(): int;
     public function Execute(string $sql, array|false $inputarr = false): mixed;
     public function ExecuteNoLog(string $sql, array|false $inputarr = false): mixed;
+    public function Affected_Rows(): int;
 }
 
 /**
@@ -316,6 +317,7 @@ final class EventAuditLoggerTest extends TestCase
 
         $mock->method('Execute')->willReturn($resultSetMock);
         $mock->method('ExecuteNoLog')->willReturn($resultSetMock);
+        $mock->method('Affected_Rows')->willReturn(1);
         return $mock;
     }
 
@@ -890,6 +892,55 @@ final class EventAuditLoggerTest extends TestCase
         $this->eventAuditLogger->deleteDisclosure(789, 123);
 
         $this->addToAssertionCount(1);
+    }
+
+    /**
+     * A chart switch must not look like a saved disclosure, and the patient predicate stays.
+     */
+    public function testDisclosureChangeReportsWhetherThePatientOwnsTheRow(): void
+    {
+        $seen = [];
+        $mock = $this->createMock(MockAdodbConnection::class);
+        $result = $this->createMock(MockAdodbResultSet::class);
+        $result->EOF = true;
+        $result->method('FetchRow')->willReturn(false);
+        $mock->method('ExecuteNoLog')->willReturnCallback(
+            function (string $sql, array|false $binds = false) use (&$seen, $result): MockAdodbResultSet {
+                $seen[] = [$sql, $binds];
+
+                return $result;
+            }
+        );
+        $mock->method('Affected_Rows')->willReturnOnConsecutiveCalls(0, 1, 0);
+        $this->setGlobalAdodbMock($mock);
+
+        $missed = $this->eventAuditLogger->updateRecordedDisclosure(
+            '2025-01-01 12:00:00',
+            'disclosure-updated',
+            'Updated Provider',
+            'Updated disclosure description',
+            456,
+            123,
+        );
+        $kept = $this->eventAuditLogger->updateRecordedDisclosure(
+            '2025-01-01 12:00:00',
+            'disclosure-updated',
+            'Updated Provider',
+            'Updated disclosure description',
+            456,
+            123,
+        );
+        $removed = $this->eventAuditLogger->deleteDisclosure(789, 123);
+
+        $this->assertFalse($missed);
+        $this->assertTrue($kept);
+        $this->assertFalse($removed);
+        $this->assertCount(3, $seen);
+        foreach ($seen as [$sql, $binds]) {
+            $this->assertStringContainsString('patient_id', $sql);
+            $this->assertIsArray($binds);
+            $this->assertContains(123, $binds);
+        }
     }
 
     /**
