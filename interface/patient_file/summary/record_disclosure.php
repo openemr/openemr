@@ -78,8 +78,8 @@ $(function () {
             url: post_url,
             type: request_method,
             data: form_data
-        }).done(function (r) { //
-            dlgclose('refreshme', false);
+        }).done(function (response) {
+            if (String(response || "").trim() !== "") { alert(response); return; } dlgclose("refreshme", false);
         });
     });
 
