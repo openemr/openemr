@@ -38,6 +38,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\TemplatePageEvent;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\LogoService;
+use Symfony\Component\HttpFoundation\Request;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -45,6 +46,7 @@ use Twig\Error\SyntaxError;
 require_once(__DIR__ . "/../../vendor/autoload.php");
 
 $globalsBag = OEGlobalsBag::getInstance();
+$request = Request::createFromGlobals();
 
 SessionUtil::setAppCookie(SessionUtil::CORE_SESSION_ID);
 
@@ -99,8 +101,9 @@ if (count($emr_app)) {
         $emr_app['*OpenEMR'] = $std_app;
     }
 
-    if (isset($_REQUEST['app']) && $emr_app[$_REQUEST['app']]) {
-        $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($_REQUEST['app']));
+    $requestedApp = $request->query->getString('app') ?: $request->request->getString('app');
+    if ($requestedApp !== '' && ($emr_app[$requestedApp] ?? false)) {
+        $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($requestedApp));
     } else {
         $opt_htm = '';
         foreach ($emr_app as $opt_disp => $opt_value) {
@@ -185,7 +188,7 @@ $facilitySelected = false;
 if ($globalsBag->getBoolean('login_into_facility')) {
     $facilityService = new FacilityService();
     $facilities = $facilityService->getAllFacility();
-    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && isset($_COOKIE['pc_facility'])) ? $_COOKIE['pc_facility'] : null;
+    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && $request->cookies->has('pc_facility')) ? $request->cookies->getString('pc_facility') : null;
 }
 
 $defaultLanguage = getDefaultLanguage();
@@ -224,7 +227,7 @@ if ($sameSite) {
 
 $cookie = json_encode($cookie);
 
-if (($_GET['testing_mode'] ?? 0) == 1) {
+if ($request->query->getInt('testing_mode') === 1) {
     $session->set('testing_mode', 1);
 }
 
