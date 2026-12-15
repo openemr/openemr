@@ -206,6 +206,9 @@ readonly class LogTablesSink implements BatchSink
      */
     private function anchorChain(): ?string
     {
+        // One anchor row for the whole site. A second flush waits on this
+        // lock. innodb_lock_wait_timeout rolls the flush back, and the
+        // caller gets "The audit log could not be written".
         $anchor = $this->conn->fetchAssociative(
             'SELECT chain FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
         );
