@@ -17,6 +17,7 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\Traits\AccessTokenTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 use League\OAuth2\Server\Entities\Traits\TokenEntityTrait;
+use OpenEMR\Common\Auth\OpenIDConnect\ServerSigningKeyId;
 use Webmozart\Assert\Assert;
 
 class AccessTokenEntity implements AccessTokenEntityInterface
@@ -90,6 +91,14 @@ class AccessTokenEntity implements AccessTokenEntityInterface
         if ($issuer !== null) {
             $builder = $builder->issuedBy($issuer);
         }
-        return $builder->getToken($this->jwtConfiguration->signer(), $this->jwtConfiguration->signingKey());
+
+        $keyId = ServerSigningKeyId::fromPrivateKeyContents(
+            $this->privateKey->getKeyContents(),
+            $this->privateKey->getPassPhrase() ?? ''
+        );
+
+        return $builder
+            ->withHeader('kid', $keyId)
+            ->getToken($this->jwtConfiguration->signer(), $this->jwtConfiguration->signingKey());
     }
 }

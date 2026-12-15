@@ -22,9 +22,12 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
 use Lcobucci\Clock\FrozenClock;
+use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Builder;
+use Lcobucci\JWT\Token\Parser;
+use Lcobucci\JWT\UnencryptedToken;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
@@ -34,6 +37,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\IdentityProviderInterface;
+use OpenEMR\Common\Auth\OpenIDConnect\ServerSigningKeyId;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Logging\SystemLogger;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -254,6 +258,15 @@ class OEIdTokenResponseTest extends TestCase
 
         // The signed id_token is in the response but must not reach the log.
         $this->assertIsString($params['id_token']);
+        $this->assertNotSame('', $params['id_token']);
+        $parsedIdToken = (new Parser(new JoseEncoder()))->parse($params['id_token']);
+        self::assertInstanceOf(UnencryptedToken::class, $parsedIdToken);
+        $privateKeyContents = file_get_contents(self::KEY_PATH_PRIVATE);
+        self::assertIsString($privateKeyContents);
+        self::assertSame(
+            ServerSigningKeyId::fromPrivateKeyContents($privateKeyContents),
+            $parsedIdToken->headers()->get('kid')
+        );
         $this->assertSame(
             ['param_keys' => array_keys($params), 'has_id_token' => true],
             $debugContexts['OEIdTokenResponse->getExtraParams() final params'] ?? null,

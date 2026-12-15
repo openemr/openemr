@@ -1,8 +1,19 @@
 <?php
 
+/**
+ * Public JSON Web Key endpoint.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    OpenEMR Contributors
+ * @copyright Copyright (c) 2026 OpenEMR Contributors
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Authorization;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
+use OpenEMR\Common\Auth\OpenIDConnect\ServerSigningKeyId;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Utils\HttpUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -26,14 +37,24 @@ class OAuth2PublicJsonWebKeyController
         if ($public === false) {
             throw OAuthServerException::serverError("Failed to read public key file");
         }
-        $keyPublic = openssl_pkey_get_details(openssl_pkey_get_public($public));
-        if ($keyPublic === false) {
+        $publicKey = openssl_pkey_get_public($public);
+        if ($publicKey === false) {
+            throw OAuthServerException::serverError("Failed to parse public key");
+        }
+        $keyPublic = openssl_pkey_get_details($publicKey);
+        if ($keyPublic === false || !isset($keyPublic['rsa']['n'], $keyPublic['rsa']['e'])) {
+            throw OAuthServerException::serverError("Failed to parse public key");
+        }
+        $modulus = $keyPublic['rsa']['n'];
+        $exponent = $keyPublic['rsa']['e'];
+        if (!is_string($modulus) || !is_string($exponent)) {
             throw OAuthServerException::serverError("Failed to parse public key");
         }
         $key_info = [
             'kty' => 'RSA',
-            'n' => HttpUtils::base64url_encode($keyPublic['rsa']['n']),
-            'e' => HttpUtils::base64url_encode($keyPublic['rsa']['e']),
+            'n' => HttpUtils::base64url_encode($modulus),
+            'e' => HttpUtils::base64url_encode($exponent),
+            'kid' => ServerSigningKeyId::fromRsaParameters($modulus, $exponent),
         ];
         $key_info['use'] = 'sig';
 
