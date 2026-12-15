@@ -27,21 +27,20 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
     public function testLocalUsersAndCompaniesSkipTheGuard(): void
     {
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('admin', '1'));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '3'));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 3));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 3.0));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '3', 'external_provider'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', AddressBookReferrerFields::rowText(3), 'external_provider'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', AddressBookReferrerFields::rowText(3.0), 'external_provider'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1'));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 1));
         $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '1', 'external_provider'));
         $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '2', 'spe'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1', 'oth'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '2', 'ccda'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1', 'external_org'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '4', 'emr_direct'));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 4));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 4.0));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', AddressBookReferrerFields::rowText(4), 'spe'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', AddressBookReferrerFields::rowText(4.0), 'spe'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', ''));
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson(null, '2'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson(AddressBookReferrerFields::rowText(null), '2'));
     }
 
     /**
@@ -57,7 +56,7 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertFalse(AddressBookReferrerFields::npiIsValid('12345678901'));
         $this->assertFalse(AddressBookReferrerFields::npiIsValid('123456789a'));
         $this->assertFalse(AddressBookReferrerFields::npiIsValid(''));
-        $this->assertFalse(AddressBookReferrerFields::npiIsValid(null));
+        $this->assertFalse(AddressBookReferrerFields::npiIsValid(AddressBookReferrerFields::rowText(null)));
     }
 
     /**
@@ -132,18 +131,18 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
     public function testListFlagsEmptyNpiNotInvalidFormat(): void
     {
         $this->assertTrue(AddressBookReferrerFields::npiMissingOnList(''));
-        $this->assertTrue(AddressBookReferrerFields::npiMissingOnList(null));
+        $this->assertTrue(AddressBookReferrerFields::npiMissingOnList(AddressBookReferrerFields::rowText(null)));
         $this->assertFalse(AddressBookReferrerFields::npiMissingOnList('123'));
         $this->assertFalse(AddressBookReferrerFields::npiMissingOnList('1234567890'));
     }
 
     /**
-     * asString trims strings and turns anything else into ''.
+     * asString trims a posted string. A database cell is narrowed first.
      */
-    public function testAsStringDropsNonStrings(): void
+    public function testAsStringTrimsPostedText(): void
     {
-        $this->assertSame('', AddressBookReferrerFields::asString(null));
-        $this->assertSame('', AddressBookReferrerFields::asString(10));
+        $this->assertSame('', AddressBookReferrerFields::rowText(null));
+        $this->assertSame('10', AddressBookReferrerFields::rowText(10));
         $this->assertSame('npi', AddressBookReferrerFields::asString(' npi '));
     }
 
@@ -152,11 +151,11 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
      */
     public function testOptionValueTextKeepsAWholeNumber(): void
     {
-        $this->assertSame('3', AddressBookReferrerFields::optionValueText(3));
-        $this->assertSame('3', AddressBookReferrerFields::optionValueText(3.0));
+        $this->assertSame('3', AddressBookReferrerFields::rowText(3));
+        $this->assertSame('3', AddressBookReferrerFields::rowText(3.0));
         $this->assertSame('3', AddressBookReferrerFields::optionValueText(' 3 '));
-        $this->assertSame('', AddressBookReferrerFields::optionValueText(null));
-        $this->assertSame('', AddressBookReferrerFields::optionValueText(3.5));
+        $this->assertSame('', AddressBookReferrerFields::rowText(null));
+        $this->assertSame('', AddressBookReferrerFields::rowText(3.5));
     }
 
     /**
@@ -220,10 +219,10 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
 
     public function testInactiveTypeTitleUsesTheStoredTitle(): void
     {
-        $this->assertSame('Outside lab', AddressBookReferrerFields::inactiveTypeTitle(0, 'Outside lab'));
-        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(1, 'Outside lab'));
-        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(null, 'Outside lab'));
-        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(0, '  '));
+        $this->assertSame('Outside lab', AddressBookReferrerFields::inactiveTypeTitle(AddressBookReferrerFields::rowText(0), 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(AddressBookReferrerFields::rowText(1), 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(AddressBookReferrerFields::rowText(null), 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(AddressBookReferrerFields::rowText(0), '  '));
         $this->assertSame('Outside lab', AddressBookReferrerFields::inactiveTypeTitle('0', 'Outside lab'));
         $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle('1', 'Outside lab'));
     }

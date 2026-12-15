@@ -25,35 +25,55 @@ use OpenEMR\Core\OEGlobalsBag;
 final class AddressBookReferrerFields
 {
     /**
-     * Trim a posted or row value. Non-strings become an empty string.
-     *
-     * @param mixed $value Posted field or database column
+     * Trim a posted string.
      */
-    public static function asString(mixed $value): string
+    public static function asString(string $value): string
     {
-        return is_string($value) ? trim($value) : '';
+        return trim($value);
+    }
+
+    /**
+     * Text of one database cell. A whole number stays digits. Anything else is empty.
+     */
+    public static function rowText(mixed $value): string
+    {
+        if (is_string($value)) {
+            return self::optionValueText($value);
+        }
+        if (is_int($value)) {
+            return self::optionValueText(sprintf('%d', $value));
+        }
+        if (is_float($value) && is_finite($value) && fmod($value, 1.0) === 0.0) {
+            return self::optionValueText(sprintf('%.0F', $value));
+        }
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        return '';
     }
 
     /**
      * Text of a list option value for the editor script.
      *
-     * The column is FLOAT, so a driver may return 3, 3.0, or '3'.
      * A whole number stays a string the script can compare with 3.
-     * Anything else is empty, the same as a missing value.
+     * A fractional number is empty, the same as a missing value.
      */
-    public static function optionValueText(mixed $value): string
+    public static function optionValueText(string $value): string
     {
-        if (is_string($value)) {
-            return trim($value);
+        $value = trim($value);
+        if ($value === '' || !is_numeric($value)) {
+            return $value;
         }
-        if (is_int($value)) {
-            return sprintf('%d', $value);
+        if (stripos($value, 'e') !== false) {
+            return '';
         }
-        if (is_float($value) && is_finite($value) && fmod($value, 1.0) === 0.0) {
-            return sprintf('%.0F', $value);
+        $number = (float) $value;
+        if (!is_finite($number) || fmod($number, 1.0) !== 0.0) {
+            return '';
         }
 
-        return '';
+        return sprintf('%.0F', $number);
     }
 
     /**
@@ -67,11 +87,11 @@ final class AddressBookReferrerFields
      * External Organization uses option_value 1, the same number as a
      * person, so the type id is what keeps it out of this guard.
      *
-     * @param mixed $username          users.username; empty for address-book-only rows
-     * @param mixed $abookOptionValue  list_options.option_value for abook_type
-     * @param mixed $abookTypeId       list_options.option_id for abook_type
+     * @param string $username         users.username; empty for address-book-only rows
+     * @param string $abookOptionValue list_options.option_value for abook_type
+     * @param string $abookTypeId     list_options.option_id for abook_type
      */
-    public static function isExternalPerson(mixed $username, mixed $abookOptionValue, mixed $abookTypeId = null): bool
+    public static function isExternalPerson(string $username, string $abookOptionValue, string $abookTypeId = ''): bool
     {
         if (self::asString($username) !== '') {
             return false;
@@ -81,7 +101,9 @@ final class AddressBookReferrerFields
         // to the NPI and address rule.
         $typeId = self::asString($abookTypeId);
         if ($typeId === 'external_provider' || $typeId === 'spe') {
-            return $abookOptionValue != 3 && $abookOptionValue != 4;
+            $option = self::optionValueText($abookOptionValue);
+
+            return $option !== '3' && $option !== '4';
         }
 
         return false;
@@ -90,27 +112,21 @@ final class AddressBookReferrerFields
     /**
      * True when the value is a valid NPI (10 digits and Luhn with prefix 80840).
      *
-     * @param mixed $npi Posted or stored NPI
      * @see ValidationUtils::isValidNPI()
      */
-    public static function npiIsValid(mixed $npi): bool
+    public static function npiIsValid(string $npi): bool
     {
         return ValidationUtils::isValidNPI(self::asString($npi));
     }
 
     /**
      * True when street, city, state, and postal code are all non-empty.
-     *
-     * @param mixed $street
-     * @param mixed $city
-     * @param mixed $state
-     * @param mixed $zip
      */
     public static function mailingAddressComplete(
-        mixed $street,
-        mixed $city,
-        mixed $state,
-        mixed $zip
+        string $street,
+        string $city,
+        string $state,
+        string $zip
     ): bool {
         return self::asString($street) !== ''
             && self::asString($city) !== ''
@@ -133,19 +149,14 @@ final class AddressBookReferrerFields
     /**
      * True when an external person save may proceed.
      *
-     * @param mixed $npi
-     * @param mixed $street
-     * @param mixed $city
-     * @param mixed $state
-     * @param mixed $zip
      * @param bool $requireNpi When false, an upgrade has left the setting off and neither check runs.
      */
     public static function saveAllowed(
-        mixed $npi,
-        mixed $street,
-        mixed $city,
-        mixed $state,
-        mixed $zip,
+        string $npi,
+        string $street,
+        string $city,
+        string $state,
+        string $zip,
         bool $requireNpi = true
     ): bool {
         if (!$requireNpi) {
@@ -159,10 +170,8 @@ final class AddressBookReferrerFields
 
     /**
      * True when the list should flag a missing NPI (empty, not merely invalid).
-     *
-     * @param mixed $npi
      */
-    public static function npiMissingOnList(mixed $npi): bool
+    public static function npiMissingOnList(string $npi): bool
     {
         return self::asString($npi) === '';
     }
@@ -214,26 +223,21 @@ final class AddressBookReferrerFields
      * The stored title of an inactive address-book type.
      * An active type, or a type with no stored title, keeps the usual label.
      */
-    public static function inactiveTypeTitle(mixed $activity, mixed $title): ?string
+    public static function inactiveTypeTitle(string $activity, string $title): ?string
     {
         if (self::typeIsActive($activity)) {
             return null;
         }
-        $stored = trim(self::asString($title));
+        $stored = self::asString($title);
 
         return $stored === '' ? null : $stored;
     }
 
     /**
-     * Active is 1 or the string "1". Null and an empty string keep the usual label.
+     * Active is 1. An empty value keeps the usual label.
      */
-    private static function typeIsActive(mixed $activity): bool
+    private static function typeIsActive(string $activity): bool
     {
-        return $activity === null
-            || $activity === ''
-            || $activity === 1
-            || $activity === '1'
-            || $activity === 1.0
-            || $activity === true;
+        return $activity === '' || $activity === '1';
     }
 }
