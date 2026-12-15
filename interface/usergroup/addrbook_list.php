@@ -123,9 +123,9 @@ $res = sqlStatement($query, $sqlBindArray);
     <div class="nav navbar-fixed-top body_title">
         <div class="col-md-12">
             <h3><?php echo xlt('Address Book'); ?></h3>
-            <?php echo '<p class="text-muted mb-1">' . (AddressBookReferrerFields::npiRequired()
-                ? xlt('Person entries used as referring providers need an NPI and mailing address. Open the row and use Lookup to fill them from NPPES.')
-                : xlt('Person entries used as referring providers need a mailing address.')) . '</p>'; ?>
+            <?php if (AddressBookReferrerFields::npiRequired()) { ?>
+            <p class="text-muted mb-1"><?php echo xlt('Person entries used as referring providers need an NPI and mailing address. Open the row and use Lookup to fill them from NPPES.'); ?></p>
+            <?php } ?>
 
         <form class='navbar-form' method='post' action='addrbook_list.php' onsubmit='return top.restoreSession()'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
