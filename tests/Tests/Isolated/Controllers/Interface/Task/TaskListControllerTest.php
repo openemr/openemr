@@ -336,7 +336,7 @@ final class TaskListControllerTest extends TestCase
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
         $controller = $this->controller();
 
-        self::assertSame(['done' => 1, 'skipped' => 1], $controller->bulk(new InputBag([
+        self::assertSame(['done' => 1, 'skipped' => 1, 'warned' => 0], $controller->bulk(new InputBag([
             'op' => 'complete',
             'tasks' => [self::TASK . ':2', $other . ':5', 'not-a-task', 'x:1'],
         ]), $this->me));
@@ -350,7 +350,7 @@ final class TaskListControllerTest extends TestCase
         $this->list->method('task')->willReturn(self::task(3, 3));
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
 
-        self::assertSame(['done' => 1, 'skipped' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
+        self::assertSame(['done' => 1, 'skipped' => 0, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
     }
 
     /** Marking checked tasks new leaves one changed since the list showed it alone, as every bulk change does. */
@@ -363,8 +363,8 @@ final class TaskListControllerTest extends TestCase
             ->willReturnCallback(static fn(string $uuid, int $userId, ?int $version): bool => $version === 3);
         $controller = $this->controller();
 
-        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':2']]), $this->me), 'shown at 2, now 3');
-        self::assertSame(['done' => 1, 'skipped' => 0], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':3']]), $this->me), 'shown at 3');
+        self::assertSame(['done' => 0, 'skipped' => 1, 'warned' => 0], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':2']]), $this->me), 'shown at 2, now 3');
+        self::assertSame(['done' => 1, 'skipped' => 0, 'warned' => 0], $controller->bulk(new InputBag(['op' => 'unseen', 'tasks' => [self::TASK . ':3']]), $this->me), 'shown at 3');
     }
 
     /** Past the limit, checked tasks are left as they are and counted as skipped, not dropped. */
@@ -377,7 +377,7 @@ final class TaskListControllerTest extends TestCase
         }
         $this->commands->expects(self::exactly(TaskListController::BULK_MAX))->method('act')->willReturn(TaskWriteOutcome::Done);
 
-        self::assertSame(['done' => TaskListController::BULK_MAX, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'take', 'tasks' => $tasks]), $this->me));
+        self::assertSame(['done' => TaskListController::BULK_MAX, 'skipped' => 1, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'take', 'tasks' => $tasks]), $this->me));
     }
 
     /** A date a datetime column can't hold is refused on every form: the Schedule form's due date too. */
@@ -417,10 +417,10 @@ final class TaskListControllerTest extends TestCase
         $this->commands->expects(self::never())->method('snooze');
         $controller = $this->controller();
 
-        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => '', 'tasks' => [self::TASK . ':2']]), $this->me));
-        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => 'friday', 'tasks' => [self::TASK . ':2']]), $this->me));
+        self::assertSame(['done' => 0, 'skipped' => 1, 'warned' => 0], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => '', 'tasks' => [self::TASK . ':2']]), $this->me));
+        self::assertSame(['done' => 0, 'skipped' => 1, 'warned' => 0], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => 'friday', 'tasks' => [self::TASK . ':2']]), $this->me));
         // A NUL byte makes PHP's date parsing throw a ValueError; it is refused like any other non-date.
-        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => "2027-01\0-30", 'tasks' => [self::TASK . ':2']]), $this->me));
+        self::assertSame(['done' => 0, 'skipped' => 1, 'warned' => 0], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => "2027-01\0-30", 'tasks' => [self::TASK . ':2']]), $this->me));
     }
 
     /** A change the database rolls back (a lock wait) skips that task, and the batch goes on to the rest. */
@@ -436,7 +436,19 @@ final class TaskListControllerTest extends TestCase
                 return TaskWriteOutcome::Done;
             });
 
-        self::assertSame(['done' => 1, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'complete', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
+        self::assertSame(['done' => 1, 'skipped' => 1, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'complete', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
+    }
+
+    /** A bulk change saved while a listener failed counts as changed, and as warned, so the list says so. */
+    #[Test]
+    public function aBulkChangeSavedWithAFailedListenerIsCountedAsWarned(): void
+    {
+        $other = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+        $this->commands->expects(self::exactly(2))->method('act')
+            ->willReturnCallback(static fn(string $uuid): TaskWriteOutcome
+                => $uuid === self::TASK ? TaskWriteOutcome::DoneListenerFailed : TaskWriteOutcome::Done);
+
+        self::assertSame(['done' => 2, 'skipped' => 0, 'warned' => 1], $this->controller()->bulk(new InputBag(['op' => 'complete', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
     }
 
     /** A read mark that fails to save (a lock wait) skips that task, and the batch goes on to the rest. */
@@ -452,7 +464,7 @@ final class TaskListControllerTest extends TestCase
                 }
             });
 
-        self::assertSame(['done' => 1, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
+        self::assertSame(['done' => 1, 'skipped' => 1, 'warned' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2', $other . ':2']]), $this->me));
     }
 
     /** A task's panel posts back to the list it was opened from, and opening it sees the task; a hidden task has none. */

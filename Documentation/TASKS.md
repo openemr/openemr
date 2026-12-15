@@ -229,7 +229,8 @@ month's last day stays on the last day.
 Check several tasks to take them, mark them done, put them back, snooze them, reassign them, or
 mark them read or new, all with one note. Each change is made at the version the list showed, so a
 task someone changed in the meantime is left alone. The page says how many changed and how many
-were left alone.
+were left alone, and warns when some were saved but something told about the change, such as an
+add-on module, failed.
 
 ### Out of office
 
