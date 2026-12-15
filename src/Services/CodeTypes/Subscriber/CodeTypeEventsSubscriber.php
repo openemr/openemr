@@ -87,7 +87,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
     private const LIST_ID_ENCOUNTER_TYPES = 'encounter-types';
     private const LIST_ID_IMMUNIZATION_REFUSAL = 'immunization_refusal_reason';
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             SQLUpgradeEvent::EVENT_UPGRADE_POST => 'onSqlUpgradeEvent'

@@ -3603,7 +3603,7 @@ class MedEx
     {
         return $this->url . $method; }
 
-    public function checkModality($event, $appt, $icon = '')
+    public function checkModality($event, $appt, $icon = ''): array
     {
         if ($event['M_type'] == "SMS") {
             if (($appt['phone_cell'] ?? '') === '' || ($appt["hipaa_allowsms"] == "NO")) {

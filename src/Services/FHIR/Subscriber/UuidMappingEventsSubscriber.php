@@ -52,7 +52,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
      */
     private array $fhirPatientDataObservationResourcePaths = [];
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             ServiceSaveEvent::EVENT_POST_SAVE => 'onServicePostSaveEvent',
@@ -170,7 +170,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirVitalObservationResourcePaths;
     }
 
-    private function getFhirPatientObservationResourcePaths()
+    private function getFhirPatientObservationResourcePaths(): array
     {
         if (empty($this->fhirPatientDataObservationResourcePaths)) {
             $resourcePaths = [];

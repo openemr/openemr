@@ -321,7 +321,7 @@ class PatientAccessOnsiteService
         }
     }
 
-    private function validEmail($email)
+    private function validEmail($email): bool
     {
         return ValidationUtils::isValidEmail($email);
     }

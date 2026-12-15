@@ -43,7 +43,7 @@ class ReferenceSearchField extends BasicSearchField
      * @return ReferenceSearchValue
      * @throws InvalidArgumentException if $value is not a valid string
      */
-    private function createReferenceSearchValue($value)
+    private function createReferenceSearchValue($value): \OpenEMR\Services\Search\ReferenceSearchValue
     {
         if (!is_string($value)) {
             throw new \InvalidArgumentException("Reference value must be a valid string");
