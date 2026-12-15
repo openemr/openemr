@@ -85,6 +85,23 @@ final class DatabaseUpgradeLockStoreTest extends TestCase
         $this->assertFalse($this->store->isRunning($this->self));
     }
 
+    public function testALockTakenAsTheServerStartedIsRunning(): void
+    {
+        $this->store->insert($this->self, 'test');
+        $uptime = QueryUtils::fetchRecordsNoLog(
+            <<<'MYSQL'
+            SHOW GLOBAL STATUS LIKE 'Uptime'
+            MYSQL,
+        )[0]['Value'] ?? null;
+        $this->assertIsString($uptime);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `upgrade_lock` SET `acquired_at` = UTC_TIMESTAMP() - INTERVAL ? SECOND',
+            [(int) $uptime],
+        );
+
+        $this->assertTrue($this->store->isRunning($this->self));
+    }
+
     public function testTakeOverNeedsTheHolderItReplaces(): void
     {
         $this->store->insert(self::GONE, 'test');

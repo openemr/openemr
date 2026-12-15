@@ -65,11 +65,19 @@ final class DatabaseUpgradeLockStore implements UpgradeLockStore
         // server started belongs to a connection that is gone. The site's
         // database user sees its own connections in the process list, and
         // every upgrade page connects as that user.
+        //
+        // Read the clock before the uptime, so the estimated start can only
+        // fall early, and allow two seconds for both values and acquired_at
+        // being whole seconds. Erring early keeps a live holder's lock.
+        $now = QueryUtils::fetchRecordsNoLog('SELECT UTC_TIMESTAMP() AS `now`')[0]['now'] ?? null;
         $uptime = QueryUtils::fetchRecordsNoLog(
             <<<'MYSQL'
             SHOW GLOBAL STATUS LIKE 'Uptime'
             MYSQL,
         )[0]['Value'] ?? null;
+        if (!is_string($now)) {
+            throw new \UnexpectedValueException('Expected the server time from the database');
+        }
         $rows = QueryUtils::fetchRecordsNoLog(
             <<<'SQL'
             SELECT 1 AS `running`
@@ -80,9 +88,9 @@ final class DatabaseUpgradeLockStore implements UpgradeLockStore
             WHERE
                 `l`.`id` = 1
                 AND `l`.`connection_id` = ?
-                AND `l`.`acquired_at` >= UTC_TIMESTAMP() - INTERVAL ? SECOND
+                AND `l`.`acquired_at` >= CAST(? AS DATETIME) - INTERVAL ? SECOND
             SQL,
-            [$connectionId, $this->int($uptime)],
+            [$connectionId, $now, $this->int($uptime) + 2],
         );
         return $rows !== [];
     }
