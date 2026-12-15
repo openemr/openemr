@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Isolated tests for ParseERA, the 835 remittance parser.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
