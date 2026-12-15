@@ -478,24 +478,6 @@ UPDATE `icd10_pcs_order_code` SET
   `pcs_code` = RTRIM(`pcs_code`),
   `short_desc` = RTRIM(`short_desc`),
   `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
-
--- An upgrade that starts at 8.6.0 does not run the earlier file.
--- The guards skip a column, index, or table that already exists.
-#IfMissingColumn log_comment_encrypt chain
-ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
-#EndIf
-
-#IfNotIndex log_comment_encrypt log_id
-CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
-#EndIf
-
-#IfNotTable log_chain_anchor
-CREATE TABLE `log_chain_anchor` (
-  `id` tinyint(3) NOT NULL,
-  `log_id` bigint(20) NOT NULL DEFAULT 0,
-  `chain` char(128) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
 #EndIf
 
 -- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."
@@ -600,8 +582,26 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
--- The installer and the upgrade applicator create the audit triggers.
--- Those triggers reject an update or a delete. The anchor stays
--- updatable so the chain can advance. If the triggers are not created,
--- the application guard only sees statements on the audited connection.
--- ExecuteNoLog does not go through that guard.
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The guards skip a column, index, or table that already exists.
+#IfMissingColumn log_comment_encrypt chain
+ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
+#EndIf
+
+#IfNotIndex log_comment_encrypt log_id
+CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
+#EndIf
+
+#IfNotTable log_chain_anchor
+CREATE TABLE `log_chain_anchor` (
+  `id` tinyint(3) NOT NULL,
+  `log_id` bigint(20) NOT NULL DEFAULT 0,
+  `chain` char(128) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+#EndIf
+
+-- This schema does not create triggers. An update or a delete of an
+-- audited row is still possible in the database. The application guard
+-- only sees statements on the audited connection. ExecuteNoLog does not
+-- go through that guard.

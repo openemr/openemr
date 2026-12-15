@@ -17,12 +17,15 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 
 final class AuditChainReader
 {
+    private const int BATCH = 500;
+
     private const string ROW_COLUMNS = 'c.log_id, c.checksum, c.checksum_api, c.chain'
         . ', l.date, l.event, l.category, l.user, l.groupname, l.comments, l.user_notes'
         . ', l.patient_id, l.success, l.crt_user, l.log_from, l.menu_item_id, l.ccda_doc_id'
@@ -50,9 +53,36 @@ final class AuditChainReader
 
         try {
             return self::check(new AuditChainDatabaseRows(), $start, $end, $key);
-        } catch (SqlQueryException) {
-            return [new AuditChainFailureItem(AuditChainFailure::Upgrade)];
+        } catch (SqlQueryException $failure) {
+            if (self::kindForQueryFailure($failure) === AuditChainFailure::Read) {
+                ServiceContainer::getLogger()->error('The audit chain could not be read', [
+                    'exception' => $failure,
+                ]);
+            }
+
+            return [new AuditChainFailureItem(self::kindForQueryFailure($failure))];
         }
+    }
+
+    /**
+     * A missing table or column is an upgrade. Any other SQL failure is a read error.
+     */
+    public static function kindForQueryFailure(SqlQueryException $failure): AuditChainFailure
+    {
+        $text = strtolower($failure->sqlError . ' ' . $failure->getMessage());
+        if (
+            str_contains($text, '42s02')
+            || str_contains($text, '42s22')
+            || str_contains($text, '1146')
+            || str_contains($text, '1054')
+            || str_contains($text, "doesn't exist")
+            || str_contains($text, 'unknown column')
+            || str_contains($text, 'base table or view not found')
+        ) {
+            return AuditChainFailure::Upgrade;
+        }
+
+        return AuditChainFailure::Read;
     }
 
     /**
@@ -103,19 +133,7 @@ final class AuditChainReader
                 $checker = new AuditChainChecker($earlierChain, $key);
             }
 
-            $window = $rows->many(
-                'SELECT ' . self::ROW_COLUMNS
-                . ' FROM log_comment_encrypt c'
-                . ' INNER JOIN log l ON l.id = c.log_id'
-                . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-                . ' WHERE c.chain IS NOT NULL AND c.chain != \'\''
-                . ' AND c.log_id >= ? AND c.log_id <= ?'
-                . ' ORDER BY c.log_id ASC',
-                [$minId, $maxId],
-            );
-            foreach ($window as $row) {
-                self::addRow($checker, $row);
-            }
+            self::walkWindow($rows, $checker, $minId, $maxId);
             $next = $rows->one(
                 'SELECT ' . self::ROW_COLUMNS
                 . ' FROM log_comment_encrypt c'
@@ -163,6 +181,49 @@ final class AuditChainReader
         }
 
         return $failures;
+    }
+
+    /**
+     * The window is read in pages so a long range does not load every
+     * API body at once. The checker carries the link from one page to
+     * the next. A source that ignores the limit stops once the cursor
+     * does not move.
+     */
+    private static function walkWindow(AuditChainRows $rows, AuditChainChecker $checker, string $minId, string $maxId): void
+    {
+        $cursor = $minId;
+        $first = true;
+        $guard = 0;
+        while ($guard < 100000) {
+            $guard++;
+            $comparison = $first ? 'c.log_id >= ?' : 'c.log_id > ?';
+            $batch = $rows->many(
+                'SELECT ' . self::ROW_COLUMNS
+                . ' FROM log_comment_encrypt c'
+                . ' INNER JOIN log l ON l.id = c.log_id'
+                . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
+                . " WHERE c.chain IS NOT NULL AND c.chain != ''"
+                . ' AND ' . $comparison . ' AND c.log_id <= ?'
+                . ' ORDER BY c.log_id ASC LIMIT ' . self::BATCH,
+                [$cursor, $maxId],
+            );
+            if ($batch === []) {
+                return;
+            }
+            $last = $cursor;
+            foreach ($batch as $row) {
+                self::addRow($checker, $row);
+                $id = self::scalar(self::column($row, 'log_id'));
+                if ($id !== '') {
+                    $last = $id;
+                }
+            }
+            $first = false;
+            if (count($batch) < self::BATCH || $last === $cursor) {
+                return;
+            }
+            $cursor = $last;
+        }
     }
 
     /**

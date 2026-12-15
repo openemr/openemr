@@ -561,7 +561,7 @@ class EventAuditLogger implements AuditLoggerInterface
         // A clinical read that also names those tables still has to be
         // recorded.
         if (self::readsWithoutWriting($statement)) {
-            $readTables = self::outerReadTables($statement);
+            $readTables = self::outerReadTables($statement, true);
             $onlyChain = $readTables !== [];
             foreach ($readTables as $readTable) {
                 if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
@@ -601,6 +601,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
          */
+        $scanSql = $classified;
         $truncated_sql = str_replace("\n", " ", $classified);
         if ($querytype === "select") {
             $startwhere = stripos($truncated_sql, " where ");
@@ -628,7 +629,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $writeTarget = $querytype === 'select' ? '' : self::mutationTarget($classified);
         $primaryTable = $writeTarget !== ''
             ? $writeTarget
-            : self::outerFromTable($truncated_sql);
+            : self::outerFromTable($scanSql);
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
         // wins over a table that only appears later in the statement.
@@ -639,7 +640,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
             if ($querytype === 'select' && $eventCategory === EventCategory::SecurityAdministration) {
-                $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
+                $joined = $this->joinedClinicalTable($scanSql) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;
                     $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;
@@ -668,6 +669,16 @@ class EventAuditLogger implements AuditLoggerInterface
             if (is_string($formTable)) {
                 $matchedTable = strtolower($formTable);
                 $eventCategory = EventCategory::PatientRecord;
+                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+            }
+        }
+
+        // A WITH name is not a table. The body of that expression still is.
+        if ($querytype === 'select' && $matchedTable === '') {
+            $nested = self::clinicalTableInAnyBranch($statement);
+            if (is_string($nested) && $nested !== '') {
+                $matchedTable = $nested;
+                $eventCategory = self::LOG_TABLES[$nested] ?? EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
             }
         }
@@ -741,9 +752,112 @@ class EventAuditLogger implements AuditLoggerInterface
      * security table.
      */
     /**
-     * The table a write changes. A joined table is not that target.
+     * The table a write changes. A joined UPDATE uses the tables named
+     * by the SET assignments. An insert, replace, or delete uses the
+     * first table.
      */
     private static function mutationTarget(string $sql): string
+    {
+        $flat = ltrim($sql);
+        $assigned = self::assignedUpdateTables($flat);
+        if ($assigned !== []) {
+            foreach ($assigned as $table) {
+                if ($table !== 'users') {
+                    return $table;
+                }
+            }
+
+            return $assigned[0];
+        }
+
+        return self::firstWriteTable($flat);
+    }
+
+    /**
+     * Tables named by SET assignments on an UPDATE. An unqualified
+     * assignment keeps the first table. A clinical assignment wins over
+     * users when both are written.
+     *
+     * @return list<string>
+     */
+    private static function assignedUpdateTables(string $sql): array
+    {
+        if (Preg::match('/^update\b/i', $sql) !== 1) {
+            return [];
+        }
+        $setAt = stripos($sql, ' set ');
+        if ($setAt === false) {
+            return [];
+        }
+        $head = substr($sql, 0, $setAt);
+        $assignments = substr($sql, $setAt + 5);
+        $whereAt = stripos($assignments, ' where ');
+        if ($whereAt !== false) {
+            $assignments = substr($assignments, 0, $whereAt);
+        }
+        $aliases = self::updateAliases($head);
+        if (Preg::matchAll(
+            '/(?:^|,)\s*(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?\s*\.\s*`?[A-Za-z0-9_]+`?\s*=/i',
+            $assignments,
+            $matches,
+        ) < 1) {
+            return [];
+        }
+        $names = $matches[1] ?? null;
+        if (!is_array($names)) {
+            return [];
+        }
+        $tables = [];
+        foreach ($names as $name) {
+            if (!is_string($name) || $name === '') {
+                continue;
+            }
+            $key = strtolower($name);
+            $tables[] = $aliases[$key] ?? $key;
+        }
+
+        return $tables;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function updateAliases(string $head): array
+    {
+        $aliases = [];
+        if (Preg::matchAll(
+            '/(?:\bupdate\b|\bjoin\b)\s+(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?(?:\s+(?:as\s+)?`?([A-Za-z_][A-Za-z0-9_]*)`?)?/i',
+            $head,
+            $matches,
+        ) < 1) {
+            return $aliases;
+        }
+        $tables = $matches[1] ?? null;
+        $aliasGroup = $matches[2] ?? null;
+        if (!is_array($tables)) {
+            return $aliases;
+        }
+        $stop = ['on', 'join', 'set', 'left', 'right', 'inner', 'outer', 'cross', 'straight_join', 'where', 'natural'];
+        foreach ($tables as $index => $tableName) {
+            if (!is_string($tableName) || $tableName === '') {
+                continue;
+            }
+            $table = strtolower($tableName);
+            $aliases[$table] = $table;
+            $aliasName = is_array($aliasGroup) ? ($aliasGroup[$index] ?? null) : null;
+            if (!is_string($aliasName) || $aliasName === '') {
+                continue;
+            }
+            $alias = strtolower($aliasName);
+            if (!in_array($alias, $stop, true)) {
+                $aliases[$alias] = $table;
+            }
+        }
+
+        return $aliases;
+    }
+
+    private static function firstWriteTable(string $sql): string
     {
         if (Preg::match(
             '/^(?:update|insert|replace|delete)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',

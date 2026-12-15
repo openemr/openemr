@@ -43,13 +43,7 @@ final readonly class UnavailableAuditSink implements BatchSink
             if (!$event->committedWrite) {
                 continue;
             }
-            $decoded = base64_decode($event->comments, true);
-            $pending[] = [
-                'event' => $event->event,
-                'user' => $event->user,
-                'patientId' => $event->patientId,
-                'comment' => is_string($decoded) ? $decoded : $event->comments,
-            ];
+            $pending[] = $event->committedContext();
         }
         if ($pending === []) {
             return;
