@@ -9,7 +9,16 @@
  */
 
 (function () {
-  var cfg = window.lbfStatementsToolbar;
+  var node = document.getElementById('lbf-statements-toolbar');
+  if (!node) {
+    return;
+  }
+  var cfg;
+  try {
+    cfg = JSON.parse(node.getAttribute('data-config') || '');
+  } catch (e) {
+    return;
+  }
   if (!cfg || !Array.isArray(cfg.items)) {
     return;
   }

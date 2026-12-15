@@ -23,7 +23,11 @@ final class SignatureWriteLock
         if (!self::applies($table, $id)) {
             return true;
         }
-        $got = QueryUtils::fetchSingleValue("SELECT GET_LOCK(?, 10) AS got", "got", [self::name($table, $id)]);
+        $got = QueryUtils::fetchSingleValue(
+            "SELECT GET_LOCK(CONCAT(?, MD5(DATABASE())), 10) AS got",
+            "got",
+            [self::name($table, $id)]
+        );
 
         return $got === 1 || $got === "1";
     }
@@ -33,7 +37,11 @@ final class SignatureWriteLock
         if (!self::applies($table, $id)) {
             return;
         }
-        QueryUtils::fetchSingleValue("SELECT RELEASE_LOCK(?) AS rel", "rel", [self::name($table, $id)]);
+        QueryUtils::fetchSingleValue(
+            "SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE()))) AS rel",
+            "rel",
+            [self::name($table, $id)]
+        );
     }
 
     private static function applies(string $table, int $id): bool

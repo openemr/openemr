@@ -8,11 +8,9 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
- * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2006-2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2025 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,11 +20,8 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
-use OpenEMR\Services\AddressBookReferrerFields;
 
 if (!AclMain::aclCheckCore('admin', 'practice')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/practice: Address Book", xl("Address Book"));
@@ -46,7 +41,6 @@ if (!empty($_POST)) {
 
 // Collect user id if editing entry
 $userid = $_REQUEST['userid'] ?? '';
-$save_ok = false;
 
 // Collect type if creating a new entry
 $type = $_REQUEST['type'] ?? '';
@@ -55,12 +49,11 @@ $info_msg = "";
 
 function addrbook_invalue(string $name): string
 {
-    $value = $_POST[$name] ?? null;
-    if (!is_string($value) || trim($value) === '') {
+    if (empty($_POST[$name])) {
         return "''";
     }
 
-    $fld = add_escape_custom(trim($value));
+    $fld = add_escape_custom(trim((string) $_POST[$name]));
     return "'$fld'";
 }
 
@@ -429,11 +422,7 @@ function addrbook_invalue(string $name): string
 if (!empty($_POST['form_save'])) {
  // Collect the form_abook_type option value
  //  (ie. patient vs company centric)
-    $posted = CurrentRequest::get()->request;
-    $type_sql_row = QueryUtils::querySingleRow(
-        "SELECT `option_value` FROM `list_options` WHERE `list_id` = 'abook_type' AND `option_id` = ? AND activity = 1",
-        [AddressBookReferrerFields::asString($posted->get('form_abook_type'))]
-    ) ?: [];
+    $type_sql_row = sqlQuery("SELECT `option_value` FROM `list_options` WHERE `list_id` = 'abook_type' AND `option_id` = ? AND activity = 1", [trim((string) $_POST['form_abook_type'])]);
     $option_abook_type = $type_sql_row['option_value'] ?? '';
  // Set up any abook_type specific settings
     if ($option_abook_type == 3) {
@@ -452,35 +441,7 @@ if (!empty($_POST['form_save'])) {
         $form_suffix = addrbook_invalue('form_suffix');
     }
 
-    // Person types (option_value 1, 2, or empty) are the ones claims pick as
-    // referring providers. Company types (3) are labs/vendors and skip this.
-    // Local login users are edited here too; do not block those saves.
-    $save_ok = true;
-    $existing_username = '';
     if ($userid) {
-        $existing = QueryUtils::querySingleRow("SELECT username FROM users WHERE id = ?", [$userid]) ?: [];
-        $existing_username = AddressBookReferrerFields::asString($existing['username'] ?? '');
-    }
-    if (AddressBookReferrerFields::isExternalPerson($existing_username, $option_abook_type)) {
-        $requireNpi = AddressBookReferrerFields::npiRequired();
-        if (
-            !AddressBookReferrerFields::saveAllowed(
-                $posted->get('form_npi'),
-                $posted->get('form_street'),
-                $posted->get('form_city'),
-                $posted->get('form_state'),
-                $posted->get('form_zip'),
-                $requireNpi
-            )
-        ) {
-            $info_msg = $requireNpi
-                ? xl('Person entries need a valid 10-digit NPI and a mailing address (street, city, state, postal code). Use Lookup to fill them from NPPES.')
-                : xl('Person entries need a mailing address (street, city, state, postal code).');
-            $save_ok = false;
-        }
-    }
-
-    if ($save_ok && $userid) {
         $query = "UPDATE users SET " .
         "abook_type = "   . addrbook_invalue('form_abook_type')   . ", " .
         "title = "        . $form_title                  . ", " .
@@ -520,7 +481,7 @@ if (!empty($_POST['form_save'])) {
         "notes = "        . addrbook_invalue('form_notes')        . " "  .
         "WHERE id = '" . add_escape_custom($userid) . "'";
         sqlStatement($query);
-    } elseif ($save_ok) {
+    } else {
         $userid = sqlInsert("INSERT INTO users ( " .
         "username, password, authorized, info, source, " .
         "title, fname, lname, mname, suffix, " .
@@ -585,7 +546,7 @@ if (!empty($_POST['form_save'])) {
     }
 }
 
-if ((!empty($_POST['form_save']) && $save_ok) || !empty($_POST['form_delete'])) {
+if (!empty($_POST['form_save']) || !empty($_POST['form_delete'])) {
   // Close this window and redisplay the updated list.
     echo "<script>\n";
     if ($info_msg) {
@@ -598,21 +559,8 @@ if ((!empty($_POST['form_save']) && $save_ok) || !empty($_POST['form_delete'])) 
     exit();
 }
 
-$row = [];
 if ($userid) {
-    $loaded = QueryUtils::querySingleRow("SELECT * FROM users WHERE id = ?", [$userid]);
-    if (is_array($loaded)) {
-        $row = $loaded;
-    }
-}
-
-$posted = CurrentRequest::get()->request;
-if ($posted->has('form_save') && !$save_ok) {
-    $row = AddressBookReferrerFields::applyPostedEditorFields(
-        $row,
-        static fn (string $key): bool => $posted->has($key),
-        static fn (string $key): mixed => $posted->get($key)
-    );
+    $row = sqlQuery("SELECT * FROM users WHERE id = ?", [$userid]);
 }
 
 if ($type) { // note this only happens when its new
@@ -633,7 +581,7 @@ if ($type) { // note this only happens when its new
 </script>
 
 <form method='post' name='theform' id="theform" action='addrbook_edit.php?userid=<?php echo attr_url($userid) ?>'>
-<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session) . '" />' . ($info_msg !== '' ? '<div class="alert alert-danger">' . text($info_msg) . '</div>' : '') . '<input type="hidden" value="'; ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <!-- NPI Lookup Results Container -->
 <div id="npi-lookup-results"></div>
@@ -911,7 +859,7 @@ if ($type) { // note this only happens when its new
             <input type='text' size='10' id='form_npi' name='form_npi' maxlength='10' value='<?php echo attr($row['npi'] ?? ''); ?>' class='form-control form-control-sm inputtext' />
             <div class="input-group-append">
                 <button type="button" id="btn-npi-lookup" class="btn btn-sm btn-info" onclick="lookupNPI()" title="<?php echo xla('Search NPPES Registry'); ?>">
-                    <i class="fa fa-search"></i> <?php echo xlt('Lookup') . ' <span class="text-muted">(' . xlt('Fills name, NPI, and address from NPPES.') . ')</span>'; ?>
+                    <i class="fa fa-search"></i> <?php echo xlt('Lookup'); ?>
                 </button>
             </div>
         </div>

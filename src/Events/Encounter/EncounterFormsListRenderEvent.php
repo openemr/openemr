@@ -35,8 +35,23 @@ class EncounterFormsListRenderEvent extends Event
         /** @var int|null The patient pid that the encounter is for (matches the patient_data.pid column) */
         private ?int $pid = null,
         /** @var int|null $groupId The group id that the encounter is for */
-        private ?int $groupId = null
+        private ?int $groupId = null,
+        /** HTML a listener adds for the page to print after dispatch. */
+        private string $markup = ''
     ) {
+    }
+
+    /**
+     * Keep listener HTML on the event so the page can print it after the rest of the form list.
+     */
+    public function appendMarkup(string $markup): void
+    {
+        $this->markup .= $markup;
+    }
+
+    public function getMarkup(): string
+    {
+        return $this->markup;
     }
 
     public function getAttendantType(): string
