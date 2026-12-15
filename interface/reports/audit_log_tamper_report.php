@@ -251,7 +251,7 @@ $check_sum = isset($_GET['check_sum']);
                 // for backward compatibility (for log checksums created in the sha1 days)
                 $checkSumNew = sha1($iter['date'] . $iter['event'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['patient_id'] . $iter['success'] . $iter['checksum'] . $iter['crt_user']);
             } else {
-                $checkSumNew = (is_string($checkSumOld) && AuditChain::acceptsStored($checkSumOld, [
+                $checkSumNew = AuditChain::digestForDisplay(is_string($checkSumOld) ? $checkSumOld : '', [
                     $iter['date'],
                     $iter['event'],
                     $iter['category'],
@@ -265,14 +265,14 @@ $check_sum = isset($_GET['check_sum']);
                     $iter['log_from'],
                     $iter['menu_item_id'],
                     $iter['ccda_doc_id'],
-                ])) ? $checkSumOld : '';
+                ]);
             }
 
             $checkSumOldApi = $iter['checksum_api'];
             $checkSumNewApi = '';
             if (!empty($checkSumOldApi)) {
                 $apiClientId = $iter['client_id'] ?? null;
-                $checkSumNewApi = (is_string($checkSumOldApi) && AuditChain::acceptsStored($checkSumOldApi, [
+                $checkSumNewApi = AuditChain::digestForDisplay(is_string($checkSumOldApi) ? $checkSumOldApi : '', [
                     $iter['log_id_api'],
                     $iter['user_id'],
                     is_string($apiClientId) ? $apiClientId : '',
@@ -284,7 +284,7 @@ $check_sum = isset($_GET['check_sum']);
                     $iter['request_body'],
                     $iter['response'],
                     $iter['created_time'],
-                ])) ? $checkSumOldApi : '';
+                ]);
             }
 
             $dispCheck = false;
@@ -386,10 +386,12 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Upgrade => xl('Run the database upgrade before checking the audit chain.'),
             AuditChainFailure::Key => xl('The audit chain key is not available, so chained rows were not checked.'),
             AuditChainFailure::Omitted => xl('Further chain breaks were omitted.'),
+            AuditChainFailure::Read => xl('The audit chain could not be read.'),
         };
         if (
             $chainFailure->kind === AuditChainFailure::Key
             || $chainFailure->kind === AuditChainFailure::Upgrade
+            || $chainFailure->kind === AuditChainFailure::Read
         ) {
             $chainWarnings++;
         } else {

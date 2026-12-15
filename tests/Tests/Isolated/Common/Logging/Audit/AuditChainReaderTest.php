@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\Audit\AuditChain;
 use OpenEMR\Common\Logging\Audit\AuditChainChecker;
 use OpenEMR\Common\Logging\Audit\AuditChainFailure;
@@ -166,6 +167,30 @@ class AuditChainReaderTest extends TestCase
             [AuditChainFailure::Anchor],
             $this->readerKinds($rows),
         );
+    }
+
+
+    public function testAPermissionFailureIsNotAnUpgrade(): void
+    {
+        $failure = new SqlQueryException('SELECT 1', 'SELECT command denied', 1142, null, 'SELECT command denied');
+
+        self::assertSame(AuditChainFailure::Read, AuditChainReader::kindForQueryFailure($failure));
+    }
+
+    public function testAMissingTableIsAnUpgrade(): void
+    {
+        $failure = new SqlQueryException("SHOW TABLES", "Table 'openemr.log_chain_anchor' doesn't exist", 1146);
+
+        self::assertSame(AuditChainFailure::Upgrade, AuditChainReader::kindForQueryFailure($failure));
+    }
+
+    public function testAMismatchShowsTheRecomputedDigest(): void
+    {
+        $values = ['2026-01-01', 'login'];
+        $stored = AuditChain::boundedChecksum(['other']);
+
+        self::assertSame(AuditChain::boundedChecksum($values), AuditChain::digestForDisplay($stored, $values));
+        self::assertSame($stored, AuditChain::digestForDisplay($stored, ['other']));
     }
 
     /**

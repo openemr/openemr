@@ -79,6 +79,10 @@ readonly class LogTablesSink implements BatchSink
             $previous = $this->anchorChain() ?? '';
             if ($previous === '') {
                 if ($this->ledgerAlreadyChained()) {
+                    $this->rollBackQuietly();
+                    if ($this->writeWithoutChain($events, 'missing-anchor')) {
+                        return;
+                    }
                     throw new \RuntimeException('The audit chain anchor is missing');
                 }
                 $this->conn->executeStatement(
@@ -99,9 +103,7 @@ readonly class LogTablesSink implements BatchSink
                         $wroteChain = true;
                     }
                 } catch (DbalException $failure) {
-                    if ($this->conn->isTransactionActive()) {
-                        $this->conn->executeStatement('ROLLBACK TO SAVEPOINT audit_event');
-                    }
+                    $this->rollbackEventSavepoint($failure);
                     if (!$this->eventWasRejected($failure)) {
                         throw $failure;
                     }
@@ -164,13 +166,7 @@ readonly class LogTablesSink implements BatchSink
             if (!$event->committedWrite) {
                 continue;
             }
-            $decoded = base64_decode($event->comments, true);
-            $pending[] = [
-                'event' => $event->event,
-                'user' => $event->user,
-                'patientId' => $event->patientId,
-                'comment' => is_string($decoded) ? $decoded : $event->comments,
-            ];
+            $pending[] = $event->committedContext();
         }
         if ($pending === []) {
             return;
@@ -208,7 +204,7 @@ readonly class LogTablesSink implements BatchSink
      *
      * @param list<Event> $events
      */
-    private function writeWithoutChain(array $events): bool
+    private function writeWithoutChain(array $events, string $reason = 'busy'): bool
     {
         try {
             $this->conn->beginTransaction();
@@ -218,9 +214,7 @@ readonly class LogTablesSink implements BatchSink
                     $this->write($event, '', '');
                     $this->conn->executeStatement('RELEASE SAVEPOINT audit_event');
                 } catch (DbalException $failure) {
-                    if ($this->conn->isTransactionActive()) {
-                        $this->conn->executeStatement('ROLLBACK TO SAVEPOINT audit_event');
-                    }
+                    $this->rollbackEventSavepoint($failure);
                     if (!$this->eventWasRejected($failure)) {
                         throw $failure;
                     }
@@ -229,7 +223,11 @@ readonly class LogTablesSink implements BatchSink
             }
             $this->conn->commit();
             $this->buffer->drain();
-            $this->logBusyChain(count($events));
+            if ($reason === 'missing-anchor') {
+                $this->logMissingAnchor(count($events));
+            } else {
+                $this->logBusyChain(count($events));
+            }
             $this->releaseAuditConnection();
 
             return true;
@@ -241,6 +239,26 @@ readonly class LogTablesSink implements BatchSink
     }
 
     /**
+     * A deadlock already removed the savepoints. Rolling back to one
+     * raises a second error and hides the deadlock, so the fallback
+     * never runs.
+     */
+    private function rollbackEventSavepoint(DbalException $failure): void
+    {
+        if ($failure instanceof DeadlockException || $failure instanceof LockWaitTimeoutException) {
+            throw $failure;
+        }
+        if (!$this->conn->isTransactionActive()) {
+            return;
+        }
+        try {
+            $this->conn->executeStatement('ROLLBACK TO SAVEPOINT audit_event');
+        } catch (DbalException) {
+            throw $failure;
+        }
+    }
+
+    /**
      * The access record was stored. The chain link was not, because the
      * anchor row was locked.
      */
@@ -248,6 +266,18 @@ readonly class LogTablesSink implements BatchSink
     {
         $logger = $this->logger ?? ServiceContainer::getLogger();
         $logger->warning('The audit chain was busy, so this batch was stored without a chain link', [
+            'events' => $count,
+        ]);
+    }
+
+    /**
+     * The chain already has links and the anchor row is gone. The new
+     * rows are stored without a link. A replacement anchor is not written.
+     */
+    private function logMissingAnchor(int $count): void
+    {
+        $logger = $this->logger ?? ServiceContainer::getLogger();
+        $logger->error('The audit chain anchor is missing, so this batch was stored without a chain link', [
             'events' => $count,
         ]);
     }
@@ -305,8 +335,10 @@ readonly class LogTablesSink implements BatchSink
     }
 
     /**
-     * True when this chain is the anchor, false when it is not, null when
-     * the connection cannot say. A null result must not be written again.
+     * True when this batch's last row holds the link just written.
+     * A later writer may already have moved the anchor. False when that
+     * row is absent. Null when the connection cannot say, which must not
+     * be written again.
      */
     private function committedBatch(string $expectedChain): ?bool
     {
@@ -314,8 +346,13 @@ readonly class LogTablesSink implements BatchSink
             if ($this->conn->isTransactionActive()) {
                 return false;
             }
+            $logId = $this->buffer->lastLogId;
+            if ($logId === '' || $logId === '0') {
+                return false;
+            }
             $anchor = $this->conn->fetchAssociative(
-                'SELECT chain FROM log_chain_anchor WHERE id = 1',
+                'SELECT chain FROM log_comment_encrypt WHERE log_id = ?',
+                [$logId],
             );
         } catch (DbalException) {
             return null;
@@ -337,8 +374,17 @@ readonly class LogTablesSink implements BatchSink
      */
     private function logUnclearCommit(\Throwable $failure): void
     {
+        $pending = [];
+        foreach ($this->buffer->pending() as $event) {
+            if (!$event->committedWrite) {
+                continue;
+            }
+            $pending[] = $event->committedContext();
+        }
         $logger = $this->logger ?? ServiceContainer::getLogger();
         $logger->error('An audit batch was not written again after an unclear commit', [
+            'outcome' => 'unknown',
+            'events' => $pending,
             'exception' => $failure,
         ]);
     }
@@ -470,13 +516,9 @@ readonly class LogTablesSink implements BatchSink
      */
     private function logRejectedEvent(Event $event, DbalException $failure): void
     {
-        $decoded = base64_decode($event->comments, true);
         $logger = $this->logger ?? ServiceContainer::getLogger();
         $logger->error('An audit event was rejected', [
-            'event' => $event->event,
-            'user' => $event->user,
-            'patientId' => $event->patientId,
-            'comment' => is_string($decoded) ? $decoded : $event->comments,
+            'event' => $event->committedContext(),
             'exception' => $failure,
         ]);
     }
