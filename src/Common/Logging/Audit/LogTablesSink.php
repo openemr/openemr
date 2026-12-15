@@ -25,7 +25,7 @@ use Doctrine\DBAL\Exception\DriverException;
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
 
-readonly class LogTablesSink implements SinkInterface
+readonly class LogTablesSink implements BatchSink
 {
     /**
      * CRITICAL: The connection must be separate from the one used for other

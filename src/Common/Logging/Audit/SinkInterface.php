@@ -17,15 +17,4 @@ namespace OpenEMR\Common\Logging\Audit;
 interface SinkInterface
 {
     public function record(Event $event): void;
-
-    /**
-     * Writes events buffered by record(). Sinks that write immediately
-     * can leave this empty.
-     */
-    public function flush(): void;
-
-    /**
-     * Logs committed events still buffered after a failed flush.
-     */
-    public function reportUnwrittenCommitted(\Throwable $failure): void;
 }
