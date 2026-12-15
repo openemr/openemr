@@ -37,7 +37,7 @@ final class LayoutColumnScratchTest extends TestCase
         $this->dropColumn();
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
-            ALTER TABLE patient_data ADD COLUMN zz_lbf_scratch varchar(32) DEFAULT NULL
+            ALTER TABLE patient_data ADD COLUMN zz_lbf_scratch VARCHAR(32) DEFAULT NULL
             SQL
         );
         QueryUtils::clearSchemaCache();
