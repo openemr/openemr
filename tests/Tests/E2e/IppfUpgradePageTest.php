@@ -105,7 +105,17 @@ class IppfUpgradePageTest extends PantherTestCase
         );
         $this->assertIsString($charset);
         $this->assertStringStartsWith('utf8', $charset, 'The test database should already be UTF-8');
-        $this->removeGcacFixture();
+        $gcacTables = QueryUtils::fetchRecordsNoLog(
+            'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+            ['lists_ippf_gcac'],
+        );
+        if ($gcacTables !== []) {
+            // @codeCoverageIgnoreStart
+            // Defensive: no install creates this table, so only a hand-built IPPF database reaches here.
+            $this->markTestSkipped('The database already has a lists_ippf_gcac table, which this test would drop');
+            // @codeCoverageIgnoreEnd
+        }
+        $this->removeGcacRows();
         $this->insertGcacFixture();
         try {
             $this->base();
@@ -123,7 +133,8 @@ class IppfUpgradePageTest extends PantherTestCase
             $this->assertCount(1, $forms, 'The issue should become one visit form');
         } finally {
             $this->client->quit();
-            $this->removeGcacFixture();
+            $this->removeGcacRows();
+            QueryUtils::sqlStatementThrowException('DROP TABLE lists_ippf_gcac');
         }
     }
 
@@ -157,7 +168,7 @@ class IppfUpgradePageTest extends PantherTestCase
         );
     }
 
-    private function removeGcacFixture(): void
+    private function removeGcacRows(): void
     {
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
@@ -173,6 +184,5 @@ class IppfUpgradePageTest extends PantherTestCase
         );
         QueryUtils::sqlStatementThrowException('DELETE FROM issue_encounter WHERE encounter = ?', [self::GCAC_ENCOUNTER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE type = ? AND title = ?', ['ippf_gcac', self::GCAC_TITLE]);
-        QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS lists_ippf_gcac');
     }
 }

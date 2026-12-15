@@ -719,11 +719,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ajax/sql_server_status.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/upload.php',
 ];
 $ignoreErrors[] = [
