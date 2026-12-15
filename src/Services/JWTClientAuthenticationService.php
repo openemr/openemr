@@ -50,6 +50,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -115,6 +116,11 @@ class JWTClientAuthenticationService
          * assertion from such a client fetches its keys.
          */
         private readonly ?CacheInterface $jwksCache = null,
+        /**
+         * Lets one worker at a time refetch a cached key set for an unknown kid.
+         * Without it, an unknown kid never refetches a cached set.
+         */
+        private readonly ?ClaimStoreInterface $jwksRefreshClaims = null,
     ) {
     }
 
@@ -443,6 +449,7 @@ class JWTClientAuthenticationService
                 // A kid-less lookup never refetches a cached set, so a kid-less
                 // token reads a fresh one; a cached set would hide a rotated key.
                 $kid === null ? null : $this->jwksCache,
+                refreshClaims: $this->jwksRefreshClaims,
             );
 
             // Pick the verification key by the token's kid header before validating.

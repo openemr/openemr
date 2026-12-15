@@ -21,6 +21,7 @@ use InvalidArgumentException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
@@ -146,6 +147,38 @@ class ServiceContainerTest extends TestCase
         ServiceContainer::override(CacheInterface::class, $cache);
 
         self::assertSame($cache, ServiceContainer::getCache());
+        ServiceContainer::reset();
+    }
+
+    public function testGetClaimStoreBuildsSiteClaimStoreByDefault(): void
+    {
+        ServiceContainer::reset();
+        $globals = OEGlobalsBag::getInstance();
+        $hadSiteDir = $globals->has('OE_SITE_DIR');
+        $siteDir = $globals->get('OE_SITE_DIR');
+        $globals->set('OE_SITE_DIR', '/var/www/openemr/sites/default');
+
+        try {
+            $store = ServiceContainer::getClaimStore();
+            self::assertSame($store, ServiceContainer::getClaimStore());
+        } finally {
+            if ($hadSiteDir) {
+                $globals->set('OE_SITE_DIR', $siteDir);
+            } else {
+                $globals->remove('OE_SITE_DIR');
+            }
+            ServiceContainer::reset();
+        }
+    }
+
+    public function testGetClaimStoreHonorsOverride(): void
+    {
+        ServiceContainer::reset();
+        $store = self::createStub(ClaimStoreInterface::class);
+
+        ServiceContainer::override(ClaimStoreInterface::class, $store);
+
+        self::assertSame($store, ServiceContainer::getClaimStore());
         ServiceContainer::reset();
     }
 

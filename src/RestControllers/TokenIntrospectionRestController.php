@@ -219,6 +219,7 @@ class TokenIntrospectionRestController {
             $this->clock,
             $this->getSystemLogger(),
             jwksCache: ServiceContainer::getCache(),
+            jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
         return $this->jwtClientAuthenticationService;
     }
