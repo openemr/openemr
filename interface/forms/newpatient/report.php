@@ -28,7 +28,13 @@ use OpenEMR\Services\UserTaxonomyService;
 
 function newpatient_report($pid, $encounter, $cols, $id): void
 {
-    $res = sqlStatement("select e.*, f.name as facility_name from form_encounter as e join facility as f on f.id = e.facility_id where e.pid=? and e.id=?", [$pid,$id]);
+    // A visit whose facility was deleted still has its summary shown.
+    $res = sqlStatement(
+        "select e.*, f.name as facility_name, bf.name as billing_facility_name from form_encounter as e "
+        . "left join facility as f on f.id = e.facility_id "
+        . "left join facility as bf on bf.id = e.billing_facility where e.pid=? and e.id=?",
+        [$pid, $id]
+    );
     $twig = new TwigContainer(__DIR__, OEGlobalsBag::getInstance()->getKernel());
     $t = $twig->getTwig();
     $encounters = [];
@@ -55,6 +61,9 @@ function newpatient_report($pid, $encounter, $cols, $id): void
             $posCode = sprintf('%02d', trim($result['pos_code'] ?? ''));
             $posCode = ($posCode !== '00') ? $posCode : false;
             $facility_name = $result['facility_name'];
+            $billingFacilityName = is_string($result['billing_facility_name'] ?? null) && $result['billing_facility_name'] !== ''
+                ? $result['billing_facility_name']
+                : false;
             $taxonomy = is_string($result['provider_taxonomy'] ?? null) && $result['provider_taxonomy'] !== ''
                 ? $result['provider_taxonomy'] . (isset($taxonomyNames[$result['provider_taxonomy']]) ? ' (' . $taxonomyNames[$result['provider_taxonomy']] . ')' : '')
                 : false;
@@ -64,6 +73,7 @@ function newpatient_report($pid, $encounter, $cols, $id): void
             $referringProvider = false;
             $posCode = false;
             $facility_name = false;
+            $billingFacilityName = false;
             $taxonomy = false;
         }
 
@@ -75,6 +85,7 @@ function newpatient_report($pid, $encounter, $cols, $id): void
             'taxonomy' => $taxonomy,
             'posCode' => $posCode,
             'facility' => $facility_name,
+            'billingFacility' => $billingFacilityName,
         ];
         // interface/globals.php stores inhouse_pharmacy as a boolean (true for db
         // values 1/2/3, false for 0/unset), so getInt() throws on the boolean.
