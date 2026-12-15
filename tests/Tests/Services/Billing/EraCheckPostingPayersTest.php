@@ -98,8 +98,7 @@ class EraCheckPostingPayersTest extends TestCase
     public function testTheChosenPayerFindsItsSessionAndSeesAnotherPayers(): void
     {
         $sessionA = $this->session(self::CHECK_A, self::PAYER_A);
-        // The same check posted before with no insurance company, as uploads were.
-        $this->session(self::CHECK_A, 0);
+        $this->session(self::CHECK_A, self::PAYER_B);
 
         $run = new EraCheckPosting('');
         $run->choosePayers(new Remittance([
@@ -107,7 +106,34 @@ class EraCheckPostingPayersTest extends TestCase
         ], ''));
 
         $this->assertSame($sessionA, $run->existingSession(self::CHECK_A, self::CHECK_DATE));
-        $this->assertSame([''], $run->otherPayers(self::CHECK_A, self::CHECK_DATE));
+        $this->assertSame(['#' . self::PAYER_B], $run->otherPayers(self::CHECK_A, self::CHECK_DATE));
+    }
+
+    public function testACheckUploadedBeforeUnderPayerZeroReusesThatSession(): void
+    {
+        // The upload page posted under payer 0 before each check got its own payer.
+        $legacy = $this->session(self::CHECK_A, 0);
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO ar_activity (pid, encounter, sequence_no, code_type, code, modifier, payer_type, post_user, "
+            . "session_id, pay_amount, adj_amount, account_code) VALUES (?, ?, 1, 'CPT4', '99213', '', 1, 1, ?, 70.00, 0.00, 'IPP')",
+            [self::PID, self::ENC, $legacy]
+        );
+
+        $run = new EraCheckPosting('');
+        $run->choosePayers(new Remittance([
+            $this->check(self::CHECK_A, [$this->claim(self::CHECK_A, 0), $this->claim(self::CHECK_A, 1)]),
+        ], ''));
+
+        $this->assertSame((string) self::PAYER_A, $run->payerFor(self::CHECK_A, self::CHECK_DATE));
+        $this->assertSame($legacy, $run->existingSession(self::CHECK_A, self::CHECK_DATE));
+        $this->assertSame([], $run->otherPayers(self::CHECK_A, self::CHECK_DATE));
+        $this->assertTrue($run->postedBefore(self::PID, self::ENC, self::CHECK_A, self::CHECK_DATE), 'A claim posted under payer 0 is not posted again');
+        $this->assertFalse($run->postedBefore(self::PID + 1, self::ENC + 1, self::CHECK_A, self::CHECK_DATE));
+
+        // The ERA Posting page names its company: a payer-0 session is still another payer's.
+        $named = new EraCheckPosting((string) self::PAYER_A);
+        $this->assertSame(0, $named->existingSession(self::CHECK_A, self::CHECK_DATE));
+        $this->assertSame([''], $named->otherPayers(self::CHECK_A, self::CHECK_DATE));
     }
 
     public function testADenialIsCheckedForThePayerItWasPostedFor(): void
@@ -166,6 +192,7 @@ class EraCheckPostingPayersTest extends TestCase
     private function cleanUp(): void
     {
         foreach ([self::PID, self::PID + 1, self::PID + 2] as $pid) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM ar_activity WHERE pid = ?', [$pid]);
             QueryUtils::sqlStatementThrowException('DELETE FROM claims WHERE patient_id = ?', [$pid]);
             QueryUtils::sqlStatementThrowException('DELETE FROM insurance_data WHERE pid = ?', [$pid]);
             QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [$pid]);

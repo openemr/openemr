@@ -141,9 +141,24 @@ final class EraCheckPosting
     }
 
     /**
-     * The insurance companies other than the check's (payerFor()) that have a payment session
-     * for it, as when it was posted before for a different one. Posting it for the check's
-     * company does not see those postings and would repeat them.
+     * The payer ids the check's earlier payment sessions may carry: its payer (payerFor()), and
+     * for a payer choosePayers() found, also 0. An upload from the EOB search page posted under
+     * payer 0 before choosePayers() existed, and re-posting such a check must reuse that session
+     * and skip its claims, not post them again under a new one.
+     *
+     * @return array{string, string}
+     */
+    private function sessionPayers(string $checkNumber, string $checkDate): array
+    {
+        $payer = $this->payerFor($checkNumber, $checkDate);
+        $chosen = $payer !== '' && isset($this->checkPayers[PostingLock::forCheck($checkNumber, $checkDate)]);
+        return [$payer, $chosen ? '0' : $payer];
+    }
+
+    /**
+     * The insurance companies other than the check's (sessionPayers()) that have a payment
+     * session for it, as when it was posted before for a different one. Posting it for the
+     * check's company does not see those postings and would repeat them.
      *
      * @return list<string> their names, each once; '' for a session with no insurance company
      */
@@ -153,9 +168,9 @@ final class EraCheckPosting
         $rows = QueryUtils::fetchRecords(
             'SELECT DISTINCT s.`payer_id`, i.`name` FROM `ar_session` AS s'
             . ' LEFT JOIN `insurance_companies` AS i ON i.`id` = s.`payer_id`'
-            . " WHERE s.`reference` IN (?, ?) AND s.`payer_id` != ? AND s.`payment_type` = 'insurance'"
+            . " WHERE s.`reference` IN (?, ?) AND s.`payer_id` NOT IN (?, ?) AND s.`payment_type` = 'insurance'"
             . " AND (? = '' OR s.`check_date` = ?) ORDER BY s.`payer_id`",
-            [$bare, $era, $this->payerFor($checkNumber, $checkDate), $checkDate, $checkDate]
+            [$bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $checkDate, $checkDate]
         );
         $names = [];
         foreach ($rows as $row) {
@@ -202,7 +217,7 @@ final class EraCheckPosting
     }
 
     /**
-     * The payment session an earlier run created for this check from its payer (payerFor()),
+     * The payment session an earlier run created for this check from its payer (sessionPayers()),
      * or 0. The check date (yyyymmdd, BPR16) must match too, since some payers reuse
      * placeholder check numbers; with no check date, the number and payer decide.
      */
@@ -210,10 +225,10 @@ final class EraCheckPosting
     {
         [$bare, $era] = self::references($checkNumber);
         $sessionId = QueryUtils::fetchSingleValue(
-            "SELECT session_id FROM ar_session WHERE reference IN (?, ?) AND payer_id = ? AND (? = '' OR check_date = ?) "
+            "SELECT session_id FROM ar_session WHERE reference IN (?, ?) AND payer_id IN (?, ?) AND (? = '' OR check_date = ?) "
             . "ORDER BY session_id LIMIT 1",
             'session_id',
-            [$bare, $era, $this->payerFor($checkNumber, $checkDate), $checkDate, $checkDate]
+            [$bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $checkDate, $checkDate]
         );
         return is_numeric($sessionId) ? (int) $sessionId : 0;
     }
@@ -350,9 +365,9 @@ final class EraCheckPosting
         $count = QueryUtils::fetchSingleValue(
             "SELECT COUNT(*) AS n FROM ar_activity AS a JOIN ar_session AS s ON s.session_id = a.session_id "
             . "WHERE a.pid = ? AND a.encounter = ? AND a.deleted IS NULL "
-            . "AND s.reference IN (?, ?) AND s.payer_id = ? AND (? = '' OR s.check_date = ?)",
+            . "AND s.reference IN (?, ?) AND s.payer_id IN (?, ?) AND (? = '' OR s.check_date = ?)",
             'n',
-            [$pid, $encounter, $bare, $era, $this->payerFor($checkNumber, $checkDate), $checkDate, $checkDate]
+            [$pid, $encounter, $bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $checkDate, $checkDate]
         );
         return is_numeric($count) && (int) $count > 0;
     }
