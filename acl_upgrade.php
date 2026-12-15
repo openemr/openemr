@@ -72,6 +72,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -111,6 +112,21 @@ if ($aclSignInResponse === null && get_included_files()[0] === __FILE__) {
 if ($aclSignInResponse instanceof Response) {
     $aclSignInResponse->send();
     return;
+}
+
+// Run one upgrade at a time for the site. sql_upgrade.php already holds the
+// lock when it includes this file.
+$aclUpgradeLock = null;
+if (get_included_files()[0] === __FILE__) {
+    $aclUpgradeLock = UpgradeLock::forSiteDatabase();
+    if (!$aclUpgradeLock->acquire('acl_upgrade.php')) {
+        (new Response(
+            ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $aclSession->get('site_id')]),
+            Response::HTTP_CONFLICT,
+        ))->send();
+        return;
+    }
+    register_shutdown_function($aclUpgradeLock->release(...));
 }
 
 $acl_version = AclExtended::getAclVersion();
@@ -1006,3 +1022,4 @@ if ($duplicateAclMerger->pending('Clinicians', 'write') === []) {
     $aclUpgradeOutcome = xlt('The Clinicians write ACLs could not be checked or merged, so the access control version was not updated. Run the upgrade again.');
 }
 echo $aclUpgradeOutcome;
+$aclUpgradeLock?->release();

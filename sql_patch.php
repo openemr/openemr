@@ -44,6 +44,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -76,6 +77,17 @@ if ($signInResponse instanceof Response) {
     $signInResponse->send();
     return;
 }
+
+// Run one upgrade at a time for the site.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+if (!$upgradeLock->acquire('sql_patch.php')) {
+    (new Response(
+        ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $session->get('site_id')]),
+        Response::HTTP_CONFLICT,
+    ))->send();
+    return;
+}
+register_shutdown_function($upgradeLock->release(...));
 
 $EMRversion = $versionService->getSoftwareVersion()->base;
 
@@ -144,6 +156,7 @@ $sqlUpgradeService = new SQLUpgradeService();
     }
 
     echo $outcome;
+    $upgradeLock->release();
 
     echo '<p><a style="border-radius: 10px; padding:5px; width:200px; margin:0 auto; background-color:green; color:white; font-weight:bold; display:block; text-align:center;" href="index.php?site=',attr($session->get('site_id')) . '">',xlt('Log in'),'</a></p>';
 
