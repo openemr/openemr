@@ -32,6 +32,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\ProcedureOrder\LabOrderEncounterMismatch;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
@@ -1296,7 +1297,12 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     }
                 } // end no $porow
             } // end results-only
-            if (empty($porow)) {
+            // An OBR without OBR-2 reuses the cached order, but a child OBR
+            // can resolve to a different parent order. Reload when the cached
+            // row is not the order this OBR resolved to.
+            $cachedOrderId = is_array($porow) ? ($porow['procedure_order_id'] ?? null) : null;
+            $porowMatchesOrder = is_numeric($cachedOrderId) && (int) $cachedOrderId === $in_orderid;
+            if (!$porowMatchesOrder) {
                 $porow = sqlQuery("SELECT * FROM procedure_order WHERE " .
                     "procedure_order_id = ?", [$in_orderid]);
                 // The order must already exist. Currently we do not handle electronic
@@ -1325,21 +1331,21 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
             // Validate the current PV1-19 against the order's encounter for both
             // a newly loaded order and one cached from an earlier OBR.
-            if ($in_encounter) {
-                if (
-                    $direction != 'R' && is_array($porow)
-                    && $porow['encounter_id'] != $in_encounter
-                ) {
+            if ($direction !== 'R' && $in_encounter && is_array($porow)) {
+                $orderEncounterId = $porow['encounter_id'] ?? 0;
+                $mismatch = LabOrderEncounterMismatch::between(
+                    $in_orderid,
+                    is_numeric($orderEncounterId) ? (int) $orderEncounterId : 0,
+                    $in_encounter,
+                );
+                if ($mismatch !== null) {
                     return rhl7LogMsg(xl('Encounter ID') .
-                        " '" . $porow['encounter_id'] . "' " .
+                        " '" . $mismatch->orderEncounterId . "' " .
                         xl('for OBR placer order number') .
-                        " '$in_orderid' " .
+                        " '" . $mismatch->orderId . "' " .
                         xl('does not match the PV1 encounter number') .
-                        " '$in_encounter'");
+                        " '" . $mismatch->reportedEncounterId . "'");
                 }
-            } else {
-                // They did not return an encounter number to verify, so more checking
-                // might be done here to make sure the patient seems to match.
             }
 
             // A bidirectional order is ours, so the lab's identifiers are new

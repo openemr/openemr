@@ -796,6 +796,66 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('childObrEncounterProvider')]
+    public function childObrValidatesTheParentOrderEncounter(bool $pv119MatchesParent): void
+    {
+        $parentEncounter = 456701;
+        $otherEncounter = 456702;
+        $parentOrderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $parentEncounter);
+        $otherOrderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $otherEncounter);
+
+        // Another OBR caches its order after the parent report is buffered.
+        // The child leaves OBR-2 empty and names the first report in OBR-29.
+        $hl7 = self::messageHeader()
+            . self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^Firstaccession', 7 => '19700101', 8 => 'M', 18 => ''], 20) . chr(13)
+            . self::segment('PV1', [1 => '1', 19 => (string) $parentEncounter], 19) . chr(13)
+            . self::segment('OBR', [1 => '1', 2 => (string) $parentOrderId, 3 => 'FILL-PARENT', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '100', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13)
+            . self::segment('PV1', [1 => '1', 19 => (string) $otherEncounter], 19) . chr(13)
+            . self::segment('OBR', [1 => '2', 2 => (string) $otherOrderId, 3 => 'FILL-OTHER', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '200', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        if ($pv119MatchesParent) {
+            $hl7 .= self::segment('PV1', [1 => '1', 19 => (string) $parentEncounter], 19) . chr(13);
+        }
+
+        $hl7 .= self::segment('OBR', [1 => '3', 3 => 'FILL-CHILD', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F', 26 => '1^1', 29 => '1^FILL-PARENT'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '300', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        if ($pv119MatchesParent) {
+            $this->receive($hl7, false, 'B');
+
+            $this->assertSame(['100', '300'], $this->resultsOnOrder($parentOrderId));
+            $this->assertSame(['200'], $this->resultsOnOrder($otherOrderId));
+            return;
+        }
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue($response['fatal'] ?? false, 'A child for another encounter must be rejected');
+        $this->assertStringContainsString(
+            "Encounter ID '$parentEncounter' for OBR placer order number '$parentOrderId' "
+                . "does not match the PV1 encounter number '$otherEncounter'",
+            $this->messageText($response)
+        );
+        $this->assertSame([], $this->resultsOnOrder($parentOrderId), 'A child for another encounter must not be filed on the parent order');
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function childObrEncounterProvider(): array
+    {
+        return [
+            'PV1 matches the parent order' => [true],
+            'PV1 matches the cached other order' => [false],
+        ];
+    }
+
+    #[Test]
     public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
