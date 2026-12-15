@@ -204,10 +204,8 @@ class C_EncounterVisitForm
     /**
      * @return list<array{id: mixed, name: mixed, selected: bool}>
      */
-    public function getBillingFacilityForTemplate(FacilityService $facilityService, $default_bill_fac = null): array
+    public function getBillingFacilityForTemplate(FacilityService $facilityService, $default_bill_fac = null, ?int $visitBillingFacilityId = null): array
     {
-        // A visit's own billing facility, before a default fills in a missing one.
-        $visitBillingFacilityId = is_numeric($default_bill_fac) ? (int) $default_bill_fac : null;
         // Determine default billing facility
         if (empty($default_bill_fac)) {
             // Use the currently logged in user's billing facility if set
@@ -747,7 +745,11 @@ class C_EncounterVisitForm
 // START AI GENERATED CODE
 // If viewing an existing encounter, use its POS code instead of facility default
         $facilityPosCode = EncounterPosCode::toSelect($viewmode, $encounter['pos_code'] ?? null, $posCode);
-        $billingFacilities = $this->getBillingFacilityForTemplate($facilityService, $encounter['billing_facility'] ?? null);
+        $billingFacilities = $this->getBillingFacilityForTemplate(
+            $facilityService,
+            $encounter['billing_facility'] ?? null,
+            $viewmode && is_numeric($encounter['billing_facility'] ?? null) ? (int) $encounter['billing_facility'] : null
+        );
         $inCollectionOptions = $this->getInCollectionOptionsForTemplate($encounter);
         $dischargeDispositions = $this->getDischargeDispositionsForTemplate($viewmode ? $encounter : null);
         $groupData = $this->getGroupDataForTemplate($viewmode ? $encounter : null);

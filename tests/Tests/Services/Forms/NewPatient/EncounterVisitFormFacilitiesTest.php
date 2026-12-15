@@ -75,7 +75,7 @@ class EncounterVisitFormFacilitiesTest extends TestCase
 
     public function testAVisitKeepsABillingFacilityThatIsNoLongerABillingLocation(): void
     {
-        $billing = $this->form()->getBillingFacilityForTemplate($this->facilityService(), (string) self::RETIRED);
+        $billing = $this->form()->getBillingFacilityForTemplate($this->facilityService(), (string) self::RETIRED, self::RETIRED);
 
         $this->assertSame([self::MAIN, self::RETIRED], $this->ids($billing));
         $this->assertSame([self::RETIRED], $this->selectedIds($billing));
@@ -84,10 +84,19 @@ class EncounterVisitFormFacilitiesTest extends TestCase
 
     public function testAVisitAtABillingLocationGetsTheListAsItIs(): void
     {
-        $billing = $this->form()->getBillingFacilityForTemplate($this->facilityService(), (string) self::MAIN);
+        $billing = $this->form()->getBillingFacilityForTemplate($this->facilityService(), (string) self::MAIN, self::MAIN);
 
         $this->assertSame([self::MAIN], $this->ids($billing));
         $this->assertSame([self::MAIN], $this->selectedIds($billing));
+    }
+
+    public function testANewVisitIsNotOfferedAnAppointmentBillingFacilityThatIsNoLongerABillingLocation(): void
+    {
+        // A new visit's billing facility comes from today's appointment, which points at the retired facility.
+        $billing = $this->form()->getBillingFacilityForTemplate($this->facilityService(), (string) self::RETIRED);
+
+        $this->assertSame([self::MAIN], $this->ids($billing));
+        $this->assertSame([], $this->selectedIds($billing));
     }
 
     private function form(): C_EncounterVisitForm
