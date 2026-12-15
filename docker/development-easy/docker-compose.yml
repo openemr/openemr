@@ -1,10 +1,13 @@
+# Ports publish on 127.0.0.1 only, so other machines on your network can't
+# reach this stack and its admin / pass login. To reach it from another
+# machine, start it with HOST_BIND_ADDRESS=0.0.0.0.
 services:
   mysql:
     restart: always
     image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
     command: ['mariadbd', '--character-set-server=utf8mb4', '--ssl-ca=/etc/ssl/ca.pem', '--ssl_cert=/etc/ssl/server-cert.pem', '--ssl_key=/etc/ssl/server-key.pem']
     ports:
-    - "${WT_MYSQL_PORT:-8320}:3306"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MYSQL_PORT:-8320}:3306"
     volumes:
     - ../library/sql-ssl-certs-keys/easy/ca.pem:/etc/ssl/ca.pem:ro
     - ../library/sql-ssl-certs-keys/easy/server-cert.pem:/etc/ssl/server-cert.pem:ro
@@ -28,8 +31,8 @@ services:
     restart: always
     image: openemr/openemr:flex@sha256:9bad586d1c256d081b9ec679f455c27acceb2c7e5debe48ec5a2e9d283e60d9a
     ports:
-    - "${WT_HTTP_PORT:-8300}:80"
-    - "${WT_HTTPS_PORT:-9300}:443"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTP_PORT:-8300}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTPS_PORT:-9300}:443"
     volumes:
     - ${OPENEMR_DIR:-../..}:/openemr:ro
     - ${OPENEMR_DIR:-../..}:/var/www/localhost/htdocs/openemr:rw
@@ -128,8 +131,8 @@ services:
     restart: always
     image: selenium/standalone-chromium:156.0.8078.149@sha256:d0e779c70b1a656007100111274aebef9e40075a24bb6c138de2025de092e1b3
     ports:
-    - "${WT_SELENIUM_PORT:-4444}:4444"
-    - "${WT_VNC_PORT:-7900}:7900"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_SELENIUM_PORT:-4444}:4444"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_VNC_PORT:-7900}:7900"
     environment:
       SE_VNC_PASSWORD: openemr123
       SE_SCREEN_WIDTH: 1920
@@ -148,7 +151,7 @@ services:
     restart: always
     image: phpmyadmin:5.2.3@sha256:fdc649bd0f1aeef696807e6fe26fb727ccb82aea8505cf2740719b0132ab4fcd
     ports:
-    - "${WT_PMA_PORT:-8310}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_PMA_PORT:-8310}:80"
     environment:
       PMA_HOSTS: mysql
     depends_on:
@@ -158,8 +161,8 @@ services:
     restart: always
     image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
     ports:
-    - "${WT_COUCHDB_PORT:-5984}:5984"
-    - "${WT_COUCHDB_SSL_PORT:-6984}:6984"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_COUCHDB_PORT:-5984}:5984"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_COUCHDB_SSL_PORT:-6984}:6984"
     volumes:
     - ../library/couchdb-config-ssl-cert-keys/local.ini:/opt/couchdb/etc/local.ini:rw
     - ../library/couchdb-config-ssl-cert-keys/easy/ca.pem:/etc/ssl/ca.pem:ro
@@ -181,8 +184,8 @@ services:
     restart: unless-stopped
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
-    - "${WT_MAILPIT_UI_PORT:-8025}:8025"
-    - "${WT_MAILPIT_SMTP_PORT:-1025}:1025"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MAILPIT_UI_PORT:-8025}:8025"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MAILPIT_SMTP_PORT:-1025}:1025"
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
