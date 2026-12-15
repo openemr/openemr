@@ -202,18 +202,18 @@ while ($row = sqlFetchArray($res)) {
     }
 
     $person = AddressBookReferrerFields::isExternalPerson(
-        $row['username'] ?? '',
-        $row['ab_option'] ?? '',
-        $row['abook_type'] ?? ''
+        AddressBookReferrerFields::rowText($row['username'] ?? null),
+        AddressBookReferrerFields::rowText($row['ab_option'] ?? null),
+        AddressBookReferrerFields::rowText($row['abook_type'] ?? null)
     );
     $rulesOn = $person && AddressBookReferrerFields::npiRequired();
     $npi_missing = $rulesOn
-        && AddressBookReferrerFields::npiMissingOnList($row['npi'] ?? '');
+        && AddressBookReferrerFields::npiMissingOnList(AddressBookReferrerFields::rowText($row['npi'] ?? null));
     $addr_missing = $rulesOn && !AddressBookReferrerFields::mailingAddressComplete(
-        $row['street'] ?? '',
-        $row['city'] ?? '',
-        $row['state'] ?? '',
-        $row['zip'] ?? ''
+        AddressBookReferrerFields::rowText($row['street'] ?? null),
+        AddressBookReferrerFields::rowText($row['city'] ?? null),
+        AddressBookReferrerFields::rowText($row['state'] ?? null),
+        AddressBookReferrerFields::rowText($row['zip'] ?? null)
     );
     $warn = $npi_missing || $addr_missing;
     $trClass = 'address_names detail';
@@ -236,7 +236,10 @@ while ($row = sqlFetchArray($res)) {
     echo "  <td>" . text($row['organization']) . "</td>\n";
     echo "  <td>" . text($displayName) . "</td>\n";
     echo "  <td>" . ($username ? '*' : '') . "</td>\n";
-    $inactiveType = AddressBookReferrerFields::inactiveTypeTitle($row['ab_activity'] ?? null, $row['ab_title'] ?? '');
+    $inactiveType = AddressBookReferrerFields::inactiveTypeTitle(
+        AddressBookReferrerFields::rowText($row['ab_activity'] ?? null),
+        AddressBookReferrerFields::rowText($row['ab_title'] ?? null)
+    );
     echo "  <td>" . ($inactiveType !== null ? text(xl_list_label($inactiveType)) : generate_display_field(['data_type' => '1','list_id' => 'abook_type'], $row['ab_name'])) . "</td>\n";
     echo "  <td>" . text($row['specialty']) . "</td>\n";
     echo "  <td>" . ($npi_missing ? $missing : text($row['npi'])) . "</td>\n";
@@ -244,10 +247,10 @@ while ($row = sqlFetchArray($res)) {
     echo "  <td>" . text($row['phonecell']) . "</td>\n";
     echo "  <td>" . text($row['fax'])       . "</td>\n";
     echo "  <td>" . text($row['email'])     . "</td>\n";
-    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['street'] ?? '') === '' ? $missing : text($row['street'])) . "</td>\n";
-    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['city'] ?? '') === '' ? $missing : text($row['city'])) . "</td>\n";
-    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['state'] ?? '') === '' ? $missing : text($row['state'])) . "</td>\n";
-    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['zip'] ?? '') === '' ? $missing : text($row['zip'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['street'] ?? null) === '' ? $missing : text($row['street'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['city'] ?? null) === '' ? $missing : text($row['city'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['state'] ?? null) === '' ? $missing : text($row['state'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::rowText($row['zip'] ?? null) === '' ? $missing : text($row['zip'])) . "</td>\n";
     echo " </tr>\n";
 }
 ?>
