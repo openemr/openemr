@@ -70,7 +70,11 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3?: bool, 4?: string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
     public static function menuLinkProvider(): array
     {
         return [
