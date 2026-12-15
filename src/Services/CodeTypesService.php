@@ -603,7 +603,7 @@ class CodeTypesService
      */
     private static function isFlagSet(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1';
+        return in_array($value, [true, 1, '1'], true);
     }
 
     /**
@@ -677,11 +677,8 @@ class CodeTypesService
         $codes = [];
         if (!empty($system)) {
             $codeTypeList = $this->getCodeTypeListForSystem($system);
-            if (!empty($codeTypeList)) {
-                foreach ($codeTypeList as $codeType) {
-                    $codes[] = $this->getCodeWithType($code, $codeType);
-                }
-
+            foreach ($codeTypeList as $codeType) {
+                $codes[] = $this->getCodeWithType($code, $codeType);
             }
         } else {
             $codes[] = $code;

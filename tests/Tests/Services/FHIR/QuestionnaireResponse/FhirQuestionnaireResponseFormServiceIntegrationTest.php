@@ -561,13 +561,11 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
                 $this->assertNotEmpty($item->getLinkId(), "LinkId must not be empty");
 
                 // If answers are present, they should be valid
-                if (!empty($item->getAnswer())) {
-                    foreach ($item->getAnswer() as $answer) {
-                        // US Core supports valueString, valueDecimal, valueCoding
-                        $hasValidValue = $answer->getValueString() || $answer->getValueDecimal() || $answer->getValueCoding();
-                        // Note: We're being lenient here as other value types might be supported
-                        $this->assertTrue($hasValidValue, "Answer must have a valid value (1..1)");
-                    }
+                foreach ($item->getAnswer() as $answer) {
+                    // US Core supports valueString, valueDecimal, valueCoding
+                    $hasValidValue = $answer->getValueString() || $answer->getValueDecimal() || $answer->getValueCoding();
+                    // Note: We're being lenient here as other value types might be supported
+                    $this->assertTrue($hasValidValue, "Answer must have a valid value (1..1)");
                 }
             }
         }

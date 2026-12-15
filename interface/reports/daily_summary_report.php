@@ -238,23 +238,21 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
 
         // pass last parameter as Boolean,  which is getting the facility name in the resulted array
         $totalAppointmentSql = fetchAppointments($from_date, $to_date, null, $providerID, $facilityID);
-        if (count($totalAppointmentSql) > 0) { // check if $totalAppointmentSql array has value
-            foreach ($totalAppointmentSql as $appointment) {
-                $eventDate = $appointment['pc_eventDate'];
-                $facility = $appointment['name'];
-                $providerName = $appointment['ufname'] . ' ' . $appointment['ulname'];
+        foreach ($totalAppointmentSql as $appointment) {
+            $eventDate = $appointment['pc_eventDate'];
+            $facility = $appointment['name'];
+            $providerName = $appointment['ufname'] . ' ' . $appointment['ulname'];
 
-                $totalAppointment[$eventDate] ??= [];
+            $totalAppointment[$eventDate] ??= [];
 
-                $totalAppointment[$eventDate][$facility] ??= [];
+            $totalAppointment[$eventDate][$facility] ??= [];
 
-                $totalAppointment[$eventDate][$facility][$providerName] ??= [];
+            $totalAppointment[$eventDate][$facility][$providerName] ??= [];
 
-                $totalAppointment[$eventDate][$facility][$providerName]['appointments'] ??= 0;
+            $totalAppointment[$eventDate][$facility][$providerName]['appointments'] ??= 0;
 
-                // increment the number of appointments
-                $totalAppointment[$eventDate][$facility][$providerName]['appointments']++;
-            }
+            // increment the number of appointments
+            $totalAppointment[$eventDate][$facility][$providerName]['appointments']++;
         }
 
         //Count Total New Patient

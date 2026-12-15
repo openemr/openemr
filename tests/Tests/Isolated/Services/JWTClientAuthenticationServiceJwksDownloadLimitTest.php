@@ -189,6 +189,30 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
     }
 
     /**
+     * Guzzle reads the proxy from $_SERVER, then the environment, when it
+     * builds a client; curl reads no_proxy when it sends. Nothing listens on
+     * the discard port the proxy names, and no bypass list may excuse a host.
+     */
+    #[DataProvider('clientKindProvider')]
+    public function testJwksDownloadIgnoresProxyFromEnvironment(string $clientKind): void
+    {
+        $saved = self::overrideEnvironment([
+            'HTTP_PROXY' => 'http://127.0.0.1:9',
+            'NO_PROXY' => null,
+            'no_proxy' => null,
+        ]);
+        try {
+            [$client, $baseUrl] = $this->client($clientKind);
+            $response = $client->sendRequest(new Request('GET', $baseUrl . '/jwks'));
+        } finally {
+            self::restoreEnvironment($saved);
+        }
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('{"keys":[]}', (string) $response->getBody());
+    }
+
+    /**
      * The server keeps sending bytes, so only the overall timeout ends the
      * download, not an idle timeout.
      */
@@ -247,6 +271,48 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
             'ips' => ['127.0.0.1'],
         ]);
         return [$client, 'http://' . $host . ':' . self::$port];
+    }
+
+    /**
+     * Set each variable in both $_SERVER and the process environment, or
+     * remove it from both when its value is null.
+     *
+     * @param array<string, ?string> $values
+     * @return array<string, array{env: string|false, inServer: bool, server: mixed}> what to restore
+     */
+    private static function overrideEnvironment(array $values): array
+    {
+        $saved = [];
+        foreach ($values as $name => $value) {
+            $saved[$name] = [
+                'env' => getenv($name),
+                'inServer' => array_key_exists($name, $_SERVER),
+                'server' => $_SERVER[$name] ?? null,
+            ];
+            if ($value === null) {
+                putenv($name);
+                unset($_SERVER[$name]);
+            } else {
+                putenv($name . '=' . $value);
+                $_SERVER[$name] = $value;
+            }
+        }
+        return $saved;
+    }
+
+    /**
+     * @param array<string, array{env: string|false, inServer: bool, server: mixed}> $saved
+     */
+    private static function restoreEnvironment(array $saved): void
+    {
+        foreach ($saved as $name => $original) {
+            putenv($original['env'] === false ? $name : $name . '=' . $original['env']);
+            if ($original['inServer']) {
+                $_SERVER[$name] = $original['server'];
+            } else {
+                unset($_SERVER[$name]);
+            }
+        }
     }
 
     /**

@@ -125,7 +125,8 @@ class ReferralTaskServiceLockTest extends TestCase
                 return $result;
             }
 
-            public function insert(array $fields, int $patientId, ?int $userId, array $inputs = [], array $outputs = []): string
+            /** Records the task asked for without writing it, as this test's stand-in store. */
+            public function insert(array $fields, ?int $patientId, ?int $userId, array $inputs = [], array $outputs = []): string
             {
                 $held = QueryUtils::fetchSingleValue(
                     'SELECT IS_USED_LOCK(?) = CONNECTION_ID() AS held',

@@ -245,7 +245,7 @@ class ExportJob
      */
     public function setOutputFormat(string $outputFormat): void
     {
-        if (array_search($outputFormat, self::ALLOWED_OUTPUT_FORMATS) === false) {
+        if (!in_array($outputFormat, self::ALLOWED_OUTPUT_FORMATS)) {
             throw new \InvalidArgumentException("outputFormat is invalid");
         }
         $this->outputFormat = $outputFormat;
@@ -371,7 +371,7 @@ class ExportJob
      */
     public function setStatus(string $status): void
     {
-        if (array_search($status, self::ALLOWED_STATII) === false) {
+        if (!in_array($status, self::ALLOWED_STATII)) {
             throw new \InvalidArgumentException("status is invalid");
         }
         $this->status = $status;
@@ -446,7 +446,7 @@ class ExportJob
      */
     public function setExportType(string $exportType): void
     {
-        if (array_search($exportType, self::ALLOWED_EXPORT_OPERATIONS) === false) {
+        if (!in_array($exportType, self::ALLOWED_EXPORT_OPERATIONS)) {
             throw new \InvalidArgumentException("exportType is invalid");
         }
         $this->exportType = $exportType;

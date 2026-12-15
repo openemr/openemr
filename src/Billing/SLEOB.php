@@ -14,6 +14,8 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
+use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
 
@@ -22,6 +24,7 @@ class SLEOB
     // Try to figure out our invoice number (pid-encounter, as the claim has it) from the
     // claim ID and other stuff in the ERA.  This should be straightforward
     // except that some payers mangle the claim ID that we give them.
+    // The fourth value is true when a claim ID without a separator fits more than one patient.
     //
     public static function slInvoiceNumber(&$out): array
     {
@@ -31,6 +34,7 @@ class SLEOB
 
         $pid = 0;
         $encounter = 0;
+        $ambiguous = false;
         if ($partCount == 2) {
             $pid = $atmp[0];
             $encounter = $atmp[1];
@@ -41,24 +45,35 @@ class SLEOB
 
             $encounter = $brow['encounter'];
         } elseif ($partCount == 1) {
-            $pres = sqlStatement("SELECT pid FROM patient_data WHERE " .
-                "lname LIKE ? AND " .
-                "fname LIKE ? " .
-                "ORDER BY pid DESC", [$out['patient_lname'], $out['patient_fname']]);
-            while ($prow = sqlFetchArray($pres)) {
-                if (str_starts_with((string) $invnumber, (string) $prow['pid'])) {
-                    $pid = $prow['pid'];
-                    $encounter = substr((string) $invnumber, strlen((string) $pid));
-                    break;
-                }
-            }
+            // No separator: "223" is patient 2 encounter 23 as well as patient 22 encounter 3.
+            $lname = $out['patient_lname'] ?? '';
+            $fname = $out['patient_fname'] ?? '';
+            $match = UnseparatedClaimId::resolve(
+                is_scalar($invnumber) ? (string) $invnumber : '',
+                is_string($lname) ? $lname : '',
+                is_string($fname) ? $fname : '',
+                self::lineControlNumbers($out)
+            );
+            $pid = $match->pid;
+            $encounter = $match->encounter;
+            $ambiguous = $match->ambiguous;
         }
 
         if ($pid && $encounter) {
             $invnumber = "$pid-$encounter";
         }
 
-        return [$pid, $encounter, $invnumber];
+        return [$pid, $encounter, $invnumber, $ambiguous];
+    }
+
+    /**
+     * The normalized billing-id candidates from a caller, or from raw ParseERA service lines.
+     *
+     * @return list<int>
+     */
+    private static function lineControlNumbers(mixed $out): array
+    {
+        return LineControlNumbers::fromEra($out);
     }
 
     // This gets a posting session ID.  If the payer ID is not 0 and a matching

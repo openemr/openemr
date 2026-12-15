@@ -53,7 +53,7 @@ class ClinicalNotesService extends BaseService
         // result for now if the table does not conform to our CORE clinical_notes
         $fields = $this->getFields();
         $processingResult = new ProcessingResult();
-        if (array_search('code', $fields) === false) {
+        if (!in_array('code', $fields)) {
             // there is no data right now for the other form so we leave it be.
             return $processingResult;
         }
@@ -265,7 +265,7 @@ class ClinicalNotesService extends BaseService
         unset($record['id']);
         // Existing notes retain their original author and creation metadata. A form
         // save by another user must not modify an otherwise unchanged note.
-        if ($id !== null && $id !== '' && $id !== 0 && $id !== '0') {
+        if (!in_array($id, [null, '', 0, '0'], true)) {
             $existingRecord = $this->getClinicalRecordNoteById($id);
             if (
                 $existingRecord === null

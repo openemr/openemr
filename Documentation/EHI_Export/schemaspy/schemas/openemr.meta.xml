@@ -883,6 +883,16 @@
                 <foreignKey table="patient_data" column="pid" />
             </column>
         </table>
+        <table name="jwt_grant_history" comments="Holds JWT authorization grant ids to prevent replay attacks">
+            <column name="id" comments="Surrogate id of the grant history row"/>
+            <column name="jti" comments="JWT id, unique per client"/>
+            <column name="jti_sha256" comments="SHA-256 of jti, so the unique key covers the whole value"/>
+            <column name="client_id" comments="FK oauth2_clients.client_id">
+                <foreignKey table="oauth_clients" column="client_id" />
+            </column>
+            <column name="jti_exp" comments="jwt exp claim when the jwt expires"/>
+            <column name="creation_date" comments="datetime the grant authorization was requested"/>
+        </table>
         <table name="lbf_data" comments="Dynamic Field values that are part of the following forms: Demographics, Facility Specific User Information, History Form, and custom dynamically generated encounter forms">
             <column name="form_id">
                 <foreignKey table="transactions" column="id" />
@@ -1280,6 +1290,9 @@
             <column name="location_id" comments="The facility location where the procedure is to be performed">
                 <foreignKey table="facility" column="id" />
             </column>
+            <column name="placer_order_number" comments="OBR-2 placer order number (first component) as received from the lab" />
+            <column name="filler_order_number" comments="OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here" />
+            <column name="patient_account_number" comments="PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty" />
         </table>
         <table name="procedure_providers" comments="This table holds both internal and external laboratories as well as other organizations that provide lab testing, results, and other procedures that can be ordered by a provider">
             <column name="ppid" comments="Surrogate ID of the record used as the primary incrementing key"/>
@@ -1494,6 +1507,61 @@
         <table name="task_output" comments="FHIR Task.output: what the task produced, one row per output">
             <column name="task_id" comments="The task the output belongs to">
                 <foreignKey table="task" column="id" />
+            </column>
+        </table>
+        <table name="task_coverage" comments="Who covers each user's tasks while they are away, and when">
+            <column name="user_id" comments="The user who is away">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="covered_by" comments="The user who works their tasks and queues meanwhile">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_note" comments="FHIR Task.note, and the history of a task's changes: one row per note or change">
+            <column name="task_id" comments="The task the note or change belongs to">
+                <foreignKey table="task" column="id" />
+            </column>
+            <column name="author_id" comments="The user who wrote the note or made the change">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+        <table name="task_queue_member" comments="Who works each task queue">
+            <column name="queue" comments="The queue, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+            <column name="user_id" comments="A user who works the queue">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_queue_setting" comments="How each task queue escalates its overdue tasks, set by administrators">
+            <column name="queue" comments="The queue, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+            <column name="escalate_to" comments="The queue a task still overdue at STAT moves to, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_seen" comments="Which version of each task each user last saw, so what others change since shows as new">
+            <column name="task_id" comments="The task seen">
+                <foreignKey table="task" column="id" />
+            </column>
+            <column name="user_id" comments="The user who saw it">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_source" comments="The tasks OpenEMR opens on its own, set by administrators">
+            <column name="queue" comments="Where the source's tasks wait when no one in particular gets them, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_template" comments="Ready-made tasks staff start from, set by administrators">
+            <column name="queue" comments="Where a task made from it waits, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
             </column>
         </table>
 
@@ -1893,6 +1961,76 @@
                 <foreignKey table="patient_data" column="pid" />
             </column>
         </table>
+        <table name="patient_flag" comments="Each patient's current answer to a patient flag; no row (or an expired one) means not answered">
+            <column name="id" comments="Surrogate key"/>
+            <column name="uuid" comments="Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry"/>
+            <column name="pid" comments="patient_data.pid of the patient the flag is on">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="flag_definition_id" comments="patient_flag_definition.id: which flag this is">
+                <foreignKey table="patient_flag_definition" column="id" />
+            </column>
+            <column name="flag_option_id" comments="patient_flag_option.id: the current answer, one of the definition's options">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+            <column name="note" comments="Why the answer was set; required when the definition has requires_reason"/>
+            <column name="updated_by" comments="users.id of the user who set the current answer">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="updated_at" comments="When the current answer was set"/>
+            <column name="expires_at" comments="When the answer lapses and the flag counts as unanswered again; NULL never lapses"/>
+        </table>
+        <table name="patient_flag_definition" comments="Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine">
+            <column name="id" comments="Surrogate key"/>
+            <column name="uuid" comments="Identifies the definition outside OpenEMR; issued through uuid_registry"/>
+            <column name="title" comments="Name staff see, e.g. Controlled substance; translated for display like list labels"/>
+            <column name="description" comments="What the flag means and when to set it, for staff and administrators"/>
+            <column name="abbreviation" comments="Short badge label, 3 to 5 letters, e.g. CS"/>
+            <column name="code_system" comments="Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded"/>
+            <column name="code" comments="Code naming the flag within code_system; NULL when not coded"/>
+            <column name="aco_spec" comments="section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags"/>
+            <column name="requires_reason" comments="1 when a note must be entered whenever the flag is set"/>
+            <column name="valid_for_days" comments="Days an answer lasts before it lapses to unanswered; NULL never lapses"/>
+            <column name="show_in_header" comments="1 to show the badge near the patient name on patient screens"/>
+            <column name="seq" comments="Display order and badge priority, lowest first"/>
+            <column name="active" comments="0 retires the flag: kept for history, no longer offered or shown"/>
+        </table>
+        <table name="patient_flag_history" comments="Append-only record of every change to a patient flag: who, when, from what answer to what, and why">
+            <column name="id" comments="Surrogate key"/>
+            <column name="pid" comments="patient_data.pid of the patient the flag is on">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="flag_definition_id" comments="patient_flag_definition.id: which flag changed">
+                <foreignKey table="patient_flag_definition" column="id" />
+            </column>
+            <column name="old_option_id" comments="patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+            <column name="new_option_id" comments="patient_flag_option.id of the answer after the change; NULL when the answer was cleared">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+            <column name="note" comments="Reason given with the change"/>
+            <column name="changed_by" comments="users.id of the user who made or confirmed the change">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="changed_at" comments="When the change was made"/>
+            <column name="source" comments="What started the change: staff, rule or questionnaire"/>
+            <column name="source_id" comments="questionnaire_response.id when source is questionnaire; NULL otherwise"/>
+        </table>
+        <table name="patient_flag_option" comments="Possible answers for each patient flag, e.g. Yes, No and Unknown">
+            <column name="id" comments="Surrogate key"/>
+            <column name="flag_definition_id" comments="patient_flag_definition.id of the flag this answer belongs to">
+                <foreignKey table="patient_flag_definition" column="id" />
+            </column>
+            <column name="title" comments="Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels"/>
+            <column name="seq" comments="Order of the answers within the flag, lowest first"/>
+            <column name="is_default" comments="1 for the answer preselected when staff set the flag; at most one per flag"/>
+            <column name="shows_badge" comments="1 when this answer calls for a badge; the definition decides where it shows"/>
+            <column name="badge_style" comments="Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge"/>
+            <column name="action_text" comments="What staff should do, shown when hovering over the badge"/>
+            <column name="code" comments="Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded"/>
+            <column name="active" comments="0 retires the answer: kept for patients and history that use it, no longer offered"/>
+        </table>
         <table name="patient_review_request" comments="Patient-submitted data awaiting staff review, one row per submission, including denied and cancelled submissions">
             <column name="pid" comments="The patient the submission belongs to">
                 <foreignKey table="patient_data" column="pid" />
@@ -2032,6 +2170,12 @@
             </column>
             <column name="encounter" comments="The encounter that this billing record is connected to">
                 <foreignKey table="form_encounter" column="encounter" />
+            </column>
+            <column name="referring_provider_id" comments="The provider who referred this charge, when it is another than the referring provider of the encounter. Empty means the encounter's">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="ordering_provider_id" comments="The provider who ordered this charge, when it is another than the ordering provider of the encounter. Empty means the encounter's">
+                <foreignKey table="users" column="id" />
             </column>
 
 

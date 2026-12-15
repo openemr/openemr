@@ -16,6 +16,8 @@
 * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -216,6 +218,8 @@ class TokenIntrospectionRestController {
             $this->getJWTRepository(),
             $this->clock,
             $this->getSystemLogger(),
+            jwksCache: ServiceContainer::getCache(),
+            jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
         return $this->jwtClientAuthenticationService;
     }
@@ -324,7 +328,7 @@ class TokenIntrospectionRestController {
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
 
                 // Verify extracted client ID matches provided client_id if both present
-                if ($clientId !== null && $clientId !== '' && $clientId !== $extractedClientId) {
+                if (!in_array($clientId, [null, '', $extractedClientId], true)) {
                     throw new OAuthServerException('Client ID mismatch', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
 
