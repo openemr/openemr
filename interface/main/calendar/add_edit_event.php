@@ -992,7 +992,7 @@ if ($eid) {
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [$patientid]);
+     "FROM patient_data WHERE pid = ?", [is_numeric($patientid) ? intval($patientid) : 0]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -1286,9 +1286,7 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
-            <?php
-            // nosemgrep: echoed-request -- Twig escapes every value; the pid is an int and the name is read from the database
-            echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
                 'patientName' => $patientname ?? '',
                 'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
                 'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
