@@ -62,7 +62,9 @@ object without a full router (`AGENTS.md` → Request Input).
 > ```
 >
 > Until those blockers are resolved this is a direction, not a required pattern — keep writing
-> the explicit wiring above for now.
+> the explicit wiring above for now. The multi-site half of the blocker — request-scoped
+> tenant resolution on the front controller, credentials out of `sqlconf.php`, hub admin on
+> modern routes — is proposed in [multi-site.md](multi-site.md).
 
 ---
 
