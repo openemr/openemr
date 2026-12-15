@@ -123,6 +123,28 @@ class AuditChainReaderTest extends TestCase
     }
 
     /**
+     * Two rows before a quiet day stay valid. The row next to the gap
+     * is linked from the row before it, not from the start of the chain.
+     */
+    public function testAnEmptyWindowKeepsTheLinkBeforeTheQuietDay(): void
+    {
+        $first = AuditChain::link(AuditChain::genesis(), '1', '', self::KEY);
+        $second = AuditChain::link($first, '2', '', self::KEY);
+        $third = AuditChain::link($second, '3', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'l.date < ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $second],
+                'c.log_id < ?' => ['chain' => $first],
+                'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $third],
+            ],
+            [],
+        );
+
+        $this->assertSame([], $this->readerKinds($rows));
+    }
+
+    /**
      * An anchor whose stored chain was replaced is a deleted tail.
      */
     public function testTheReaderReportsARewoundAnchor(): void
@@ -172,15 +194,15 @@ class AuditChainReaderTest extends TestCase
 /**
  * Returns the first scripted row whose SQL fragment is in the query.
  */
-final class ScriptedChainRows implements AuditChainRows
+final readonly class ScriptedChainRows implements AuditChainRows
 {
     /**
      * @param array<string, array<string, mixed>|null> $ones
      * @param array<string, list<array<string, mixed>>> $manys
      */
     public function __construct(
-        private readonly array $ones,
-        private readonly array $manys,
+        private array $ones,
+        private array $manys,
     ) {
     }
 

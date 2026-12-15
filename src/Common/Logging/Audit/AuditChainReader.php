@@ -129,7 +129,7 @@ final class AuditChainReader
                 self::addRow($checker, $next);
             }
         } else {
-            self::linkAcrossEmptyWindow($rows, $checker, $start, $end);
+            $checker = self::linkAcrossEmptyWindow($rows, $start, $end, $key);
         }
 
         self::noteUnchainedRows($rows, $checker, $start, $end);
@@ -170,7 +170,7 @@ final class AuditChainReader
      * before it to the link after it. Deleting that day otherwise reports
      * a clean chain.
      */
-    private static function linkAcrossEmptyWindow(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
+    private static function linkAcrossEmptyWindow(AuditChainRows $rows, string $start, string $end, string $key): AuditChainChecker
     {
         $before = $rows->one(
             'SELECT ' . self::ROW_COLUMNS
@@ -190,12 +190,32 @@ final class AuditChainReader
             . ' ORDER BY c.log_id ASC LIMIT 1',
             [$end],
         );
+        $previous = AuditChain::genesis();
+        if (is_array($before)) {
+            $beforeId = self::scalar($before['log_id'] ?? null);
+            if ($beforeId !== '') {
+                $earlier = $rows->one(
+                    'SELECT c.chain FROM log_comment_encrypt c'
+                    . " WHERE c.chain IS NOT NULL AND c.chain != ''"
+                    . ' AND c.log_id < ?'
+                    . ' ORDER BY c.log_id DESC LIMIT 1',
+                    [$beforeId],
+                );
+                $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
+                if (is_string($earlierChain) && $earlierChain !== '') {
+                    $previous = $earlierChain;
+                }
+            }
+        }
+        $checker = new AuditChainChecker($previous, $key);
         if (is_array($before)) {
             self::addRow($checker, $before);
         }
         if (is_array($after)) {
             self::addRow($checker, $after);
         }
+
+        return $checker;
     }
 
     /**
