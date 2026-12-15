@@ -55817,11 +55817,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Services/ContactRelationService.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$contactId of method OpenEMR\\\\Services\\\\ContactRelationService\\:\\:createRelationship\\(\\) expects int, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/ContactRelationService.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$contactId of method OpenEMR\\\\Services\\\\ContactTelecomService\\:\\:saveTelecomsForContact\\(\\) expects int, int\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/ContactRelationService.php',
@@ -55843,11 +55838,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$relationId of method OpenEMR\\\\Services\\\\ContactRelationService\\:\\:deactivateRelationship\\(\\) expects int, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/ContactRelationService.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$relationId of method OpenEMR\\\\Services\\\\ContactRelationService\\:\\:updateRelationship\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/ContactRelationService.php',
 ];
