@@ -731,6 +731,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             $event->setGroupId($groupId ?? null);
             $event->setPid($pid ?? null);
             $dispatcher->dispatch($event, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE);
+            echo $event->getMarkup();
             ?>
             <div class='encounter-summary-column'>
                 <div>
@@ -1102,6 +1103,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         $event->setGroupId($groupId ?? null);
         $event->setPid($pid ?? null);
         $dispatcher->dispatch($event, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST);
+        echo $event->getMarkup();
         ?>
 
     </div> <!-- end large encounter_forms DIV -->

@@ -225,7 +225,7 @@ class GenerateController
             } elseif (!$invalidFormId && !$request->isMethod('POST') && $formId === '' && count($formChoices) === 1) {
                 $formId = Values::asString($formChoices[0]['form_id'] ?? '');
             }
-            $patient = $reader->patientName($pid);
+            $patient = AclMain::aclCheckCore('patients', 'demo') ? $reader->patientName($pid) : '';
             $layoutWrite = $this->layoutWriteAllowed($catalog, $formId);
             if (!$layoutWrite) {
                 $instances = [];
