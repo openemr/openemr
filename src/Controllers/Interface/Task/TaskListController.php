@@ -113,9 +113,9 @@ final readonly class TaskListController
             }
             $back = TaskFilter::fromQuery($request->query)->toQuery();
             if ($request->request->getString('action') === 'bulk') {
-                ['done' => $done, 'skipped' => $skipped] = $this->bulk($request->request, $actor);
+                ['done' => $done, 'skipped' => $skipped, 'warned' => $warned] = $this->bulk($request->request, $actor);
                 return new RedirectResponse(
-                    'tasks.php?' . http_build_query($back + ['notice' => 'bulk', 'done' => $done, 'skipped' => $skipped]),
+                    'tasks.php?' . http_build_query($back + ['notice' => 'bulk', 'done' => $done, 'skipped' => $skipped, 'warned' => $warned]),
                     Response::HTTP_SEE_OTHER
                 );
             }
@@ -216,10 +216,11 @@ final readonly class TaskListController
     /**
      * Makes one change to each task checked on the list, each at the version the list showed, and
      * counts how many took it and how many didn't (changed meanwhile, or not one that change fits).
-     * Access and the CSRF token are already checked.
+     * Of those that took it, warned counts the ones saved while something told about the change (an
+     * add-on module, say) failed, so the list can say so. Access and the CSRF token are already checked.
      *
      * @param InputBag<covariant bool|float|int|string|null> $post
-     * @return array{done: int, skipped: int}
+     * @return array{done: int, skipped: int, warned: int}
      */
     public function bulk(InputBag $post, TaskActor $actor): array
     {
@@ -237,9 +238,10 @@ final readonly class TaskListController
         try {
             $until = $this->day($post->getString('until'), 0, 0, 0);
         } catch (\DomainException) {
-            return ['done' => 0, 'skipped' => count($items) + $over];
+            return ['done' => 0, 'skipped' => count($items) + $over, 'warned' => 0];
         }
         $done = 0;
+        $warned = 0;
         foreach ($items as $uuid => $version) {
             $uuid = (string)$uuid;
             try {
@@ -252,6 +254,9 @@ final readonly class TaskListController
             }
             if ($outcome->isSaved()) {
                 $done++;
+                if ($outcome === TaskWriteOutcome::DoneListenerFailed) {
+                    $warned++;
+                }
                 // A change the user made is one they've seen (the version the list showed); marking
                 // read or new already wrote it.
                 if (!in_array($post->getString('op'), ['seen', 'unseen'], true)) {
@@ -259,7 +264,7 @@ final readonly class TaskListController
                 }
             }
         }
-        return ['done' => $done, 'skipped' => count($items) - $done + $over];
+        return ['done' => $done, 'skipped' => count($items) - $done + $over, 'warned' => $warned];
     }
 
     /**
@@ -313,6 +318,7 @@ final readonly class TaskListController
                 'templates' => $this->settings->templates(),
                 'bulkDone' => self::positiveInt(self::queryText($request, 'done')) ?? 0,
                 'bulkSkipped' => self::positiveInt(self::queryText($request, 'skipped')) ?? 0,
+                'bulkWarned' => self::positiveInt(self::queryText($request, 'warned')) ?? 0,
                 'total' => $page->total,
                 'limit' => self::LIMIT,
                 'counts' => $this->list->inboxCounts($actor, $this->access, $now),
