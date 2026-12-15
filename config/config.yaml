@@ -158,6 +158,11 @@ assets:
   opener:
     basePath: '%webroot%/interface/main/tabs/js/'
     script: include_opener.js
+  multi-sorted-list-widget:
+    basePath: '%webroot%/public/js/'
+    script:
+    - src: multi-sorted-list-widget.js
+      type: module
   tab-scroll:
     # Keeps each tab's scroll position while another tab is shown (the tabbed shell only).
     basePath: '%webroot%/public/js/tabs/'
