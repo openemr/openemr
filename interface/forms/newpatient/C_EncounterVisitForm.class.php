@@ -131,20 +131,28 @@ class C_EncounterVisitForm
         $users = $userService->getActiveUsers();
         $provider_id = (int)$encounter['provider_id'];
         $providers = [];
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $authUserID = $session->get('authUserID');
+        if ($provider_id === 0) {
+            // No provider yet: default to the logged-in user only if they are a provider.
+            // Otherwise nothing is selected and the user has to pick one.
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $authUserID = $session->get('authUserID');
+            $authUserID = is_numeric($authUserID) ? (int)$authUserID : 0;
+            foreach ($users as $user) {
+                if ((int)$user['id'] === $authUserID && $user['authorized'] == 1) {
+                    $provider_id = $authUserID;
+                    break;
+                }
+            }
+        }
         foreach ($users as $user) {
             $p_id = (int)$user['id'];
             $flag_it = "";
             if ($user['authorized'] != 1) {
-                if ($user['id'] == $provider_id) {
+                if ($p_id === $provider_id) {
                     $flag_it = " (" . xl("Non-Provider") . ")";
                 } else {
                     continue;
                 }
-            } else {
-                // user is authorized (aka is a provider) then if the provider hasn't been set default to user
-                $provider_id = !empty($provider_id) ? $provider_id : $authUserID;
             }
 
             $name = $user['fname'] . ' ' . ($user['mname'] ? $user['mname'] . ' ' : '') .
@@ -600,11 +608,9 @@ class C_EncounterVisitForm
             }
         }
 
-        /**
-         * @global $userauthorized
-         * @global $pid
-         */
-        $provider_id = ($userauthorized ?? '') ? $session->get('authUserID') : null;
+        // A new encounter takes today's appointment provider; without one,
+        // getProvidersForTemplate() picks the default.
+        $provider_id = null;
         $facilityService = new FacilityService();
         $default_fac_override = $encounter['facility_id'] ?? $this->getDefaultFacilityForNewEncounters($pid, $facilityService);
         if (!$viewmode) {
