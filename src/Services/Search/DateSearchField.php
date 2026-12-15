@@ -93,7 +93,7 @@ class DateSearchField extends BasicSearchField
 
     public function setDateType($dateType)
     {
-        if (array_search($dateType, self::DATE_TYPES) === false) {
+        if (!in_array($dateType, self::DATE_TYPES)) {
             throw new \InvalidArgumentException("Invalid date type found '$dateType'");
         }
         $this->dateType = $dateType;

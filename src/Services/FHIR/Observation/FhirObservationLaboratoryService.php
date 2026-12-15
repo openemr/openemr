@@ -355,7 +355,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
     private function getValidStatus($status)
     {
         $statii = ['registered', 'preliminary', 'final', 'amended', 'corrected', 'cancelled', 'entered-in-error', 'unknown'];
-        if (array_search($status, $statii) !== false) {
+        if (in_array($status, $statii)) {
             return $status;
         }
         return "unknown";
