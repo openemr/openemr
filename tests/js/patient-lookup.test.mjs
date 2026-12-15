@@ -680,13 +680,16 @@ describe('the appointment dialog', () => {
         expect(document.querySelector('[role="status"]').textContent).toBe('');
     });
 
-    test('the add link asks the dialog to open the new patient page', () => {
+    test('the add link asks the dialog to open the new patient page, and nothing else', () => {
         const { form, win, group } = dialog();
         setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
+        // Left by Save when the repeating-appointment question was cancelled.
+        form.elements.form_action.value = 'save';
 
         group.querySelector('.patient-lookup-add-link').click();
 
         expect(form.elements.resname.value).toBe('noresult');
+        expect(form.elements.form_action.value).toBe('');
         expect(win.top.restoreSession).toHaveBeenCalled();
         expect(form.submit).toHaveBeenCalled();
     });

@@ -97,6 +97,12 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         if (resname) {
             resname.value = 'noresult';
         }
+        // Only the new patient page: a save left pending by the repeating-appointment question
+        // (closed with its Cancel) must not go with it.
+        const pending = form.elements.namedItem('form_action');
+        if (pending instanceof HTMLInputElement) {
+            pending.value = '';
+        }
         win.top?.restoreSession?.();
         form.submit();
     });
