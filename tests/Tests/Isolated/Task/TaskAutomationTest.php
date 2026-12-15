@@ -16,9 +16,15 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Task;
 
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Events\PatientFlags\PatientFlagChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Events\Task\TaskRequestedEvent;
 use OpenEMR\Events\Task\TaskResolvedEvent;
+use OpenEMR\Services\PatientFlags\FlagChangeSource;
+use OpenEMR\Services\PatientFlags\FlagDefinitionId;
+use OpenEMR\Services\PatientFlags\FlagOptionId;
+use OpenEMR\Services\PatientFlags\PatientId;
+use OpenEMR\Services\PatientFlags\UserId;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskAutomation;
@@ -374,6 +380,119 @@ final class TaskAutomationTest extends TestCase
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 
+    /**
+     * Turned on with days ahead, patient flags also open a task, in the queue, to renew each answer
+     * about to lapse; one the database refuses is passed over. Without days ahead, none are looked for.
+     */
+    #[Test]
+    public function patientFlagAnswersAboutToLapseGetATaskToRenewThem(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([
+            new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'Records', 14),
+            new TaskSourceSetup(TaskSourceKind::PortalMessage, true, 'records', 14),
+        ]);
+        $this->sources->method('newSourceRecords')->willReturn([]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+        $this->sources->expects(self::once())->method('flagRenewals')->with(14)->willReturn([
+            new TaskSourceRecord(3, 'flag-renew:3:20261215120000', 7, null, 'Renew the flag: Consent on file: Yes'),
+            new TaskSourceRecord(4, 'flag-renew:4:20261216120000', 7, null, 'Renew the flag: Interpreter needed: Yes'),
+        ]);
+        $inserted = [];
+        $this->tasks->method('insert')->willReturnCallback(static function (array $fields) use (&$inserted): string {
+            if ($fields['source'] === 'flag-renew:4:20261216120000') {
+                throw new SqlQueryException('', 'Deadlock found');
+            }
+            $inserted[] = [$fields['source'], $fields['queue'], $fields['owner_uuid']];
+            return self::TASK;
+        });
+
+        self::assertSame(['opened' => 1, 'closed' => 0, 'raised' => 0], $this->automation->run());
+        self::assertSame([['flag-renew:3:20261215120000', 'records', null]], $inserted);
+    }
+
+    /** With no days ahead, patient flags look for no answers about to lapse. */
+    #[Test]
+    public function withoutDaysAheadNoRenewalsAreLookedFor(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records', 0)]);
+        $this->sources->method('newSourceRecords')->willReturn([]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+        $this->sources->expects(self::never())->method('flagRenewals');
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
+    }
+
+    /**
+     * Told a patient's flag changed, the task its answer calls for opens at once, in the source's
+     * queue, and flag tasks the change ended close; turned off, nothing opens, but ended ones still
+     * close; a database failure is logged, not passed on to the flag's save.
+     */
+    #[Test]
+    public function aFlagChangeOpensAndClosesItsTasksAtOnce(): void
+    {
+        $enabled = true;
+        $this->sources->method('sourceSetups')->willReturnCallback(static function () use (&$enabled): array {
+            return [new TaskSourceSetup(TaskSourceKind::PatientFlag, $enabled, 'records', 14)];
+        });
+        $this->sources->method('flagAnswerRecord')->with(7, 2)->willReturn(new TaskSourceRecord(31, 'flag:31', 7, null, 'Interpreter needed: Yes. Book an interpreter'));
+        $this->sources->method('resolvedSourceTasks')->with(TaskSourceKind::PatientFlag)->willReturn([
+            ['uuid' => self::TASK, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::FlagChanged],
+        ]);
+        $this->list->method('task')->willReturn(self::open());
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static fn(array $fields): bool => $fields['source'] === 'flag:31' && $fields['queue'] === 'records' && $fields['owner_uuid'] === null), 7, null)
+            ->willReturn(self::TASK);
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->with(self::TASK, ['status' => 'cancelled', 'status_reason' => null], null, 2, null, null, 'openemr:flag-changed')
+            ->willReturn(true);
+
+        $this->automation->flagChanged(7, 2);
+        $enabled = false;
+        $this->automation->flagChanged(7, 2);
+    }
+
+    /** The subscriber passes a saved flag change on while tasks are on, and ignores it while they're off. */
+    #[Test]
+    public function theSubscriberActsOnAFlagChangeOnlyWhileTasksAreOn(): void
+    {
+        $on = false;
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
+        $this->sources->expects(self::once())->method('flagAnswerRecord')->with(7, 2)->willReturn(null);
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation, static function () use (&$on): bool {
+            return $on;
+        }));
+        $event = new PatientFlagChangedEvent(
+            new PatientId(7),
+            new FlagDefinitionId(2),
+            null,
+            new FlagOptionId(5),
+            null,
+            new UserId(1),
+            FlagChangeSource::Staff,
+            null,
+            new \DateTimeImmutable('2026-12-06 09:00:00'),
+            null,
+        );
+
+        $dispatcher->dispatch($event, PatientFlagChangedEvent::EVENT_NAME);
+        $on = true;
+        $dispatcher->dispatch($event, PatientFlagChangedEvent::EVENT_NAME);
+    }
+
+    /** A flag change the database can't act on now is logged and left for the sweep. */
+    #[Test]
+    public function aFlagChangeTheDatabaseRefusesIsLeftForTheSweep(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientFlag, true, 'records')]);
+        $this->sources->method('flagAnswerRecord')->willThrowException(new SqlQueryException('', 'Lock wait timeout'));
+        $this->sources->expects(self::never())->method('resolvedSourceTasks');
+        $this->tasks->expects(self::never())->method('insert');
+
+        $this->automation->flagChanged(7, 2);
+    }
+
     /** A source whose queue was retired opens nothing and leaves its cursor, so what arrived waits for a new queue. */
     #[Test]
     public function aSourceWhoseQueueWasRetiredWaits(): void
@@ -476,6 +595,7 @@ final class TaskAutomationTest extends TestCase
                 new TaskSourceRecord(31, 'result:31', 7, null, 'Review another result'),
             ],
             TaskSourceKind::PatientRequest => [new TaskSourceRecord(40, 'patient-request:40', 7, null, 'Review a document')],
+            TaskSourceKind::PortalMessage, TaskSourceKind::PatientFlag => [],
         });
         $this->sources->method('taskForSource')->willReturn(null);
         $this->sources->expects(self::exactly(2))->method('resolvedSourceTasks')->willReturn([]);

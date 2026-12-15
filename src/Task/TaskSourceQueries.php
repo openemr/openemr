@@ -27,11 +27,13 @@ interface TaskSourceQueries
 
     /**
      * Stores a source's setup. Turning it on starts from what is newest now, so only what arrives
-     * after gets a task.
+     * after gets a task. For patient flags, $flagAnswers (patient_flag_option ids), when given, are
+     * made the answers that open a task, saved with the setup so neither is kept without the other.
      *
-     * @throws \DomainException when the queue isn't an active queue
+     * @param ?list<int> $flagAnswers
+     * @throws \DomainException when the queue isn't an active queue, or days ahead are out of range
      */
-    public function saveSourceSetup(TaskSourceSetup $setup): void;
+    public function saveSourceSetup(TaskSourceSetup $setup, ?array $flagAnswers = null): void;
 
     /**
      * What has arrived for a source after the row it last looked at, oldest first, that still
@@ -69,4 +71,27 @@ interface TaskSourceQueries
 
     /** The active queue's id as Lists has it now (Providers renamed providers, say), or null when it's retired. */
     public function activeQueue(string $queue): ?string;
+
+    /**
+     * The new task for a patient's flag as it was just changed, when its answer is one ticked to
+     * open a task and no open task already asks for it; null otherwise. Told of the change by
+     * PatientFlagChangedEvent, so the task opens with the change rather than at the next sweep.
+     */
+    public function flagAnswerRecord(int $patientId, int $flagDefinitionId): ?TaskSourceRecord;
+
+    /**
+     * Patients' flag answers that lapse within $leadDays days, or lapsed in the last 30, with no task
+     * to renew them yet: one task for each answer and the date it lapses.
+     *
+     * @return list<TaskSourceRecord>
+     */
+    public function flagRenewals(int $leadDays, int $limit): array;
+
+    /**
+     * Every answer of the flags tasks may name (active, and not limited to some users), and whether
+     * it opens a task.
+     *
+     * @return list<TaskFlagAnswerChoice>
+     */
+    public function flagAnswerChoices(): array;
 }

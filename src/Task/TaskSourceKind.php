@@ -22,6 +22,15 @@ enum TaskSourceKind: string
     /** Something a patient sent for staff review, from the portal or an app (patient_review_request pending). */
     case PatientRequest = 'patient-request';
 
+    /** A portal message a patient sent to a staff member (onsite_mail, the staff copy still New): for that person. */
+    case PortalMessage = 'portal-message';
+
+    /**
+     * A patient flag answer the practice ticked as calling for action (patient_flag_history), and an
+     * answer about to lapse (patient_flag.expires_at within task_source.lead_days), to renew.
+     */
+    case PatientFlag = 'patient-flag';
+
     /**
      * The task.source prefixes its tasks use. A patient's request is keyed by where staff review
      * it: an app's write on the Patient App Submissions page, anything else on the portal dashboard.
@@ -33,6 +42,8 @@ enum TaskSourceKind: string
         return match ($this) {
             self::Result => ['result:'],
             self::PatientRequest => ['app-request:', 'portal-request:'],
+            self::PortalMessage => ['portal-message:'],
+            self::PatientFlag => ['flag:', 'flag-renew:'],
         };
     }
 

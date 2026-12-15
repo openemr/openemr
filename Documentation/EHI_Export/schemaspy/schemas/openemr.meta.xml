@@ -1559,6 +1559,12 @@
             </column>
         </table>
 
+        <table name="task_flag_answer" comments="The patient flag answers that open a task, ticked by administrators on the Task queues page">
+            <column name="option_id" comments="The answer that opens a task">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+        </table>
+
         <table name="task_template" comments="Ready-made tasks staff start from, set by administrators">
             <column name="queue" comments="Where a task made from it waits, a Task Queues list option">
                 <foreignKey table="list_options" column="option_id" />
