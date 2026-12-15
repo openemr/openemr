@@ -27,11 +27,30 @@ final class StatementParagraph
             if ($s === '') {
                 continue;
             }
-            if (preg_match('/[.!?]["\'\x{201C}\x{201D}\x{2018}\x{2019}]?$/u', $s) !== 1) {
-                $s .= '.';
-            }
+            $s = self::withTerminalMark($s);
             $sentences[] = $s;
         }
         return implode(' ', $sentences);
+    }
+
+    /**
+     * A closing bracket after the mark still counts, so a parenthetical
+     * sentence does not grow a second period.
+     */
+    public static function endsWithTerminalMark(string $sentence): bool
+    {
+        return preg_match(
+            '/[.!?](?:["\'\x{201C}\x{201D}\x{2018}\x{2019}\p{Pe}])*\s*$/u',
+            $sentence,
+        ) === 1;
+    }
+
+    public static function withTerminalMark(string $sentence): string
+    {
+        if (self::endsWithTerminalMark($sentence)) {
+            return $sentence;
+        }
+
+        return $sentence . '.';
     }
 }

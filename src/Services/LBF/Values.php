@@ -83,7 +83,7 @@ final class Values
             return null;
         }
         $text = trim($stripped);
-        $number = '-?(?:\d+(?:\.\d+)?|\.\d+)';
+        $number = '[+-]?(?:\d+\.?\d*|\.\d+)';
         if (preg_match('/^(' . $number . ')$/', $text, $single) === 1) {
             $numberValue = (float) $single[1];
 

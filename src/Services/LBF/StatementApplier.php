@@ -72,9 +72,7 @@ class StatementApplier
             if ($sentence === '') {
                 continue;
             }
-            if (preg_match('/[.!?]["\'\x{201C}\x{201D}\x{2018}\x{2019}]?$/u', $sentence) !== 1) {
-                $sentence .= '.';
-            }
+            $sentence = StatementParagraph::withTerminalMark($sentence);
             $tokens = $this->sentenceTokens($sentence);
             if ($tokens === [] || $this->tokenSequenceStored($have, $tokens)) {
                 continue;
@@ -173,7 +171,7 @@ class StatementApplier
         if ($this->endsWithAbbreviation($existing)) {
             return "\n";
         }
-        if (preg_match('/[.!?]["\'\x{201C}\x{201D}\x{2018}\x{2019}]?\s*$/u', $existing) === 1) {
+        if (StatementParagraph::endsWithTerminalMark($existing)) {
             return ' ';
         }
 

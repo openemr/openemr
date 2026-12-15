@@ -74,7 +74,7 @@ class Bootstrap
         $menuItem->target = 'mod';
         $menuItem->menu_id = 'lbfstmt0';
         $menuItem->label = xl('Form statements');
-        $menuItem->url = self::pageUrl('generate');
+        $menuItem->url = self::menuPath('generate');
         $menuItem->children = [];
         $menuItem->acl_req = ["encounters", "notes"];
         $menuItem->global_req = [];
@@ -148,11 +148,18 @@ class Bootstrap
     }
 
     /**
-     * The existing layout form script, with which statement page to run.
+     * Path the menu click prefixes with the web root.
+     */
+    public static function menuPath(string $page): string
+    {
+        return '/interface/forms/LBF/new.php?statement=' . rawurlencode($page);
+    }
+
+    /**
+     * Layout form script for a link that is not a menu click.
      */
     public static function pageUrl(string $page): string
     {
-        return OEGlobalsBag::getInstance()->getWebRoot()
-            . '/interface/forms/LBF/new.php?statement=' . rawurlencode($page);
+        return OEGlobalsBag::getInstance()->getWebRoot() . self::menuPath($page);
     }
 }
