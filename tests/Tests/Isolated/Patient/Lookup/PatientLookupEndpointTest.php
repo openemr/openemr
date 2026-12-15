@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Patient\Lookup;
 
 use OpenEMR\Patient\Lookup\PatientLookup;
 use OpenEMR\Patient\Lookup\PatientLookupEndpoint;
+use OpenEMR\Patient\Lookup\PatientLookupRestriction;
 use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -120,6 +121,7 @@ final class PatientLookupEndpointTest extends TestCase
                 static fn(string $column, array $tables): string => '`' . $column . '`',
                 static fn(string $date): string => $date,
             ),
+            PatientLookupRestriction::none(),
             function (string $sql, array $binds) use (&$answers): array {
                 $this->queries[] = [$sql, $binds];
                 return array_shift($answers) ?? [];

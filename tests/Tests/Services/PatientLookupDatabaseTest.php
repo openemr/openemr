@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Patient\Lookup\PatientLookup;
+use OpenEMR\Patient\Lookup\PatientLookupRestriction;
 use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Patient\Lookup\PatientMatch;
 use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
@@ -32,18 +33,57 @@ final class PatientLookupDatabaseTest extends TestCase
     /** A last name no other patient has. */
     private const LNAME = 'Zqlookupname';
 
+    /** A user restricted to a facility, and the facilities its patients are in. */
+    private const USER = 'zqlookupuser';
+
+    private const USER_FACILITY = 999997;
+
+    private const OTHER_FACILITY = 999998;
+
     protected function setUp(): void
     {
         $this->removePatients();
         $this->addPatient(0, 'Ann', '1980-03-14', '(555) 014-0001', 'ZQL-A1', '111-22-0001');
-        $this->addPatient(1, 'Bea', '1981-04-15', '555 014 0002', 'ZQL-B2', '111-22-0002', active: 0);
-        $this->addPatient(2, 'Cal', '1982-05-16', '555.014.0003', 'ZQL-C3', '111-22-0003', active: 0, deceased: '2025-01-02 00:00:00');
+        $this->addPatient(1, 'Bea', '1981-04-15', '555 014 0002', 'ZQL-B2', '111-22-0002', active: 0, facility: (string) self::USER_FACILITY);
+        $this->addPatient(2, 'Cal', '1982-05-16', '555.014.0003', 'ZQL-C3', '111-22-0003', active: 0, deceased: '2025-01-02 00:00:00', facility: (string) self::OTHER_FACILITY);
         $this->addPatient(3, 'Dee', null, '', 'ZQL-D4', '');
+        QueryUtils::sqlInsert('INSERT INTO users (username, facility_id) VALUES (?, ?)', [self::USER, self::USER_FACILITY]);
     }
 
     protected function tearDown(): void
     {
         $this->removePatients();
+    }
+
+    #[Test]
+    public function aRestrictedUserFindsOnlyThePatientsOfTheirFacilityOrNone(): void
+    {
+        $restriction = self::restriction(byId: true);
+        $this->assertSame(['Ann', 'Dee', 'Bea'], self::firstNames($this->find(self::LNAME, restriction: $restriction)));
+        $this->assertSame([], $this->ours($this->find('1982-05-16', restriction: $restriction)));
+        $this->assertSame([], $this->ours($this->find('555.014.0003', restriction: $restriction)));
+        $this->assertSame([], $this->ours($this->find('ZQL-C3', restriction: $restriction)));
+        $this->assertSame([], $this->ours($this->find('22-0003', ssn: true, restriction: $restriction)));
+        $this->assertSame(['Bea'], self::firstNames($this->ours($this->find('1981-04-15', restriction: $restriction))));
+    }
+
+    #[Test]
+    public function anIdSearchIsNotRestrictedUnlessTheSettingSaysSo(): void
+    {
+        $restriction = self::restriction(byId: false);
+        $this->assertSame(['Cal'], self::firstNames($this->ours($this->find('ZQL-C3', restriction: $restriction))));
+        $this->assertSame([], $this->ours($this->find('555.014.0003', restriction: $restriction)));
+    }
+
+    private static function restriction(bool $byId): PatientLookupRestriction
+    {
+        return PatientLookupRestriction::fromSettings(
+            'genericval1',
+            false,
+            $byId,
+            self::USER,
+            static fn(string $field): string => escape_sql_column_name($field, ['patient_data'], false, true),
+        );
     }
 
     #[Test]
@@ -98,11 +138,11 @@ final class PatientLookupDatabaseTest extends TestCase
     /**
      * @return list<PatientMatch>
      */
-    private function find(string $text, bool $ssn = false): array
+    private function find(string $text, bool $ssn = false, ?PatientLookupRestriction $restriction = null): array
     {
         $term = PatientLookupTerm::parse($text, $ssn);
         $this->assertNotNull($term);
-        $lookup = new PatientLookup(new EventDispatcher(), new PatientFinderQueryBuilder(), QueryUtils::fetchRecords(...));
+        $lookup = new PatientLookup(new EventDispatcher(), new PatientFinderQueryBuilder(), $restriction ?? PatientLookupRestriction::none(), QueryUtils::fetchRecords(...));
         return $lookup->find($term)->patients;
     }
 
@@ -135,20 +175,31 @@ final class PatientLookupDatabaseTest extends TestCase
         string $ss,
         int $active = 1,
         ?string $deceased = null,
+        string $facility = '',
     ): void {
         QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO patient_data (
-                pid, lname, fname, DOB, phone_home, pubpid, ss, active, deceased_date
+                pid,
+                lname,
+                fname,
+                DOB,
+                phone_home,
+                pubpid,
+                ss,
+                active,
+                deceased_date,
+                genericval1
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             SQL,
-            [self::FIRST_PID + $offset, self::LNAME, $fname, $dob, $phone, $pubpid, $ss, $active, $deceased]
+            [self::FIRST_PID + $offset, self::LNAME, $fname, $dob, $phone, $pubpid, $ss, $active, $deceased, $facility]
         );
     }
 
     private function removePatients(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE lname = ?', [self::LNAME]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username = ?', [self::USER]);
     }
 }

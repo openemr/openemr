@@ -179,7 +179,8 @@ export async function fetchMatches({ endpoint, csrf, term, by, fetchFn }) {
  * @param {Element} [options.anchor] the element the list follows, such as the input group
  *        around the box; the box itself by default
  * @param {HTMLElement} [options.noneElement] shown in place of the list when no one matches,
- *        such as a link to add a new patient; hidden otherwise
+ *        such as a link to add a new patient; hidden otherwise. A dropdown (not inline) stays
+ *        closed when no one matches, with or without one.
  * @param {boolean} [options.inline] keep the list in place under the box, as the popup does,
  *        rather than over the page, and keep it open when the box loses focus
  * @param {typeof fetch} [options.fetchFn]
@@ -221,7 +222,26 @@ export function attachPatientLookup(input, options) {
     let timer = null;
     let sequence = 0;
     let chosen = false;
-    let lastTerm = null;
+    /** The search the rows on screen answer, or null when none do. */
+    let shownKey = null;
+    /** The search waiting for its answer, or null. */
+    let pendingKey = null;
+
+    /** The search the box asks for now. */
+    function currentKey() {
+        return by() + '|' + input.value.trim();
+    }
+
+    /** Whether the rows on screen answer what the box holds now, so one may be chosen. */
+    function fresh() {
+        return shownKey !== null && shownKey === currentKey();
+    }
+
+    /** Mark the rows as answering earlier text, or not. */
+    function setStale(stale) {
+        list.classList.toggle('patient-lookup-stale', stale);
+        list.setAttribute('aria-busy', stale ? 'true' : 'false');
+    }
 
     function showNone(shown) {
         if (options.noneElement) {
@@ -239,6 +259,10 @@ export function attachPatientLookup(input, options) {
 
     function close() {
         if (!options.inline) {
+            // An answer still on its way must not open the list again.
+            sequence += 1;
+            pendingKey = null;
+            clearTimeout(timer);
             setExpanded(false);
         }
     }
@@ -384,10 +408,12 @@ export function attachPatientLookup(input, options) {
         return item;
     }
 
-    function render(result, term) {
+    function render(result, term, key) {
         patients = result.patients;
+        shownKey = key;
+        setStale(false);
         list.replaceChildren(...patients.map((patient, index) => row(patient, index, term)));
-        const none = patients.length === 0 && options.noneElement !== undefined;
+        const none = patients.length === 0 && (options.noneElement !== undefined || !options.inline);
         showNone(none);
         if (none) {
             status.textContent = labels.none;
@@ -408,6 +434,9 @@ export function attachPatientLookup(input, options) {
 
     function fail() {
         patients = [];
+        shownKey = null;
+        setStale(false);
+        setActive(-1);
         showNone(false);
         list.replaceChildren(note(labels.failed, 'patient-lookup-failed text-danger'));
         status.textContent = labels.failed;
@@ -416,6 +445,8 @@ export function attachPatientLookup(input, options) {
 
     function clear() {
         patients = [];
+        shownKey = null;
+        setStale(false);
         showNone(false);
         list.replaceChildren();
         status.textContent = '';
@@ -428,19 +459,28 @@ export function attachPatientLookup(input, options) {
     async function search() {
         clearTimeout(timer);
         const term = input.value.trim();
-        const key = by() + '|' + term;
+        const key = currentKey();
         if (term.length < MIN_LENGTH) {
             sequence += 1;
-            lastTerm = null;
+            pendingKey = null;
             clear();
             options.onResults?.(null);
             return;
         }
-        if (key === lastTerm && patients.length > 0) {
+        // The rows on screen already answer this text: show them again.
+        if (key === shownKey && patients.length > 0) {
+            setStale(false);
             setExpanded(true);
+            if (active < 0) {
+                setActive(0);
+            }
             return;
         }
-        lastTerm = key;
+        // The same search is on its way.
+        if (key === pendingKey) {
+            return;
+        }
+        pendingKey = key;
         sequence += 1;
         const mine = sequence;
         let result;
@@ -448,24 +488,26 @@ export function attachPatientLookup(input, options) {
             result = await fetchMatches({ endpoint: options.endpoint, csrf: options.csrf, term, by: by(), fetchFn });
         } catch (error) {
             if (mine === sequence) {
-                lastTerm = null;
+                pendingKey = null;
                 fail();
                 options.onResults?.(null);
             }
             console.error(error);
             return;
         }
-        // A later keystroke has already asked again.
+        // A later keystroke has already asked again, or the list was dismissed.
         if (mine !== sequence) {
             return;
         }
-        render(result, term);
+        pendingKey = null;
+        render(result, term, key);
         options.onResults?.(result);
     }
 
     function choose(index) {
         const patient = patients[index];
-        if (!patient) {
+        // Only a row that answers what the box holds now: rows for earlier text are stale.
+        if (!patient || !fresh()) {
             return;
         }
         if (patient.deceased && !confirmFn(labels.deceasedConfirm.replace('%s', patient.name))) {
@@ -473,7 +515,7 @@ export function attachPatientLookup(input, options) {
         }
         chosen = true;
         input.value = patient.name;
-        lastTerm = by() + '|' + patient.name;
+        shownKey = null;
         close();
         options.onChoose(patient);
     }
@@ -483,15 +525,17 @@ export function attachPatientLookup(input, options) {
             chosen = false;
             options.onEdit?.();
         }
-        // The list on screen is for the text before this keystroke: Enter must not choose
-        // from it, so nothing is highlighted until the new list arrives.
+        // The list on screen is for the text before this keystroke: nothing in it may be
+        // chosen, nor is highlighted, until the new list arrives.
         setActive(-1);
+        setStale(patients.length > 0 && !fresh());
         clearTimeout(timer);
         timer = setTimeout(search, delay);
     });
 
     input.addEventListener('keydown', (event) => {
-        const open = !list.hidden && patients.length > 0;
+        // Rows for earlier text do not count: the keys search again instead.
+        const open = !list.hidden && patients.length > 0 && fresh();
         switch (event.key) {
             case 'ArrowDown':
                 event.preventDefault();

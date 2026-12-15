@@ -186,14 +186,84 @@ describe('attachPatientLookup', () => {
         expect(document.querySelector('[role="status"]').textContent).toBe('2 patients found');
     });
 
-    test('says when no one matches', async () => {
+    test('an inline list says when no one matches', async () => {
+        const input = box();
+        const lookup = attachPatientLookup(input, options({ inline: true, fetchFn: fakeFetch({ patients: [], more: false }) }));
+        input.value = 'zzz';
+
+        await lookup.search();
+
+        expect(document.querySelector('.patient-lookup-none').textContent).toBe('No patients found');
+    });
+
+    test('a dropdown stays closed when no one matches, and says so to screen readers', async () => {
         const input = box();
         const lookup = attachPatientLookup(input, options({ fetchFn: fakeFetch({ patients: [], more: false }) }));
         input.value = 'zzz';
 
         await lookup.search();
 
-        expect(document.querySelector('.patient-lookup-none').textContent).toBe('No patients found');
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(true);
+        expect(document.querySelector('[role="status"]').textContent).toBe(labels.none);
+    });
+
+    test('leaving the box while a search is on its way keeps the list closed', async () => {
+        const input = box();
+        let answer;
+        const fetchFn = jest.fn(() => new Promise((resolve) => {
+            answer = () => resolve({ ok: true, status: 200, json: async () => ({ patients: [patient()], more: false }) });
+        }));
+        const lookup = attachPatientLookup(input, options({ fetchFn }));
+        input.value = 'smi';
+
+        const searching = lookup.search();
+        input.dispatchEvent(new Event('blur'));
+        answer();
+        await searching;
+
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(true);
+        // Coming back and asking again shows the list.
+        fetchFn.mockImplementation(fakeFetch({ patients: [patient()], more: false }));
+        await lookup.search();
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(false);
+    });
+
+    test('a row for earlier text cannot be clicked, and is dimmed', async () => {
+        const input = box();
+        const onChoose = jest.fn();
+        const lookup = attachPatientLookup(input, options({
+            onChoose,
+            delay: 10000,
+            fetchFn: fakeFetch({ patients: [patient()], more: false }),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+
+        type(input, 'brown');
+        expect(document.querySelector('[role="listbox"]').classList.contains('patient-lookup-stale')).toBe(true);
+        rows()[0].click();
+
+        expect(onChoose).not.toHaveBeenCalled();
+    });
+
+    test('a failed search leaves nothing highlighted', async () => {
+        const input = box();
+        const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        let by = '';
+        const lookup = attachPatientLookup(input, options({
+            by: () => by,
+            inline: true,
+            fetchFn: fakeFetch({ patients: [patient()], more: false }, new Error()),
+        }));
+        input.value = 'smi';
+        await lookup.search();
+        expect(input.hasAttribute('aria-activedescendant')).toBe(true);
+
+        by = 'ssn';
+        await lookup.search();
+
+        expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+        spy.mockRestore();
     });
 
     test('a name is shown as text, never as markup', async () => {
@@ -460,18 +530,20 @@ describe('attachPatientLookup', () => {
 
 describe('the appointment dialog', () => {
     function dialog(pid = '', { canAdd = true } = {}) {
-        const add = canAdd
-            ? '<p class="patient-lookup-add" hidden>None. <a href="#" class="patient-lookup-add-link">Add</a></p>'
-            : '';
+        const add = '<p class="patient-lookup-add" hidden>None.'
+            + (canAdd ? ' <a href="#" class="patient-lookup-add-link">Add</a>' : '')
+            + '</p>';
         document.body.innerHTML = `
             <form>
                 <input type="hidden" name="resname" value="empty" />
-                <div class="patient-lookup" data-patient-lookup="appointment" data-lookup-endpoint="/e" data-lookup-csrf="t"
+                <div class="patient-lookup" data-patient-lookup="appointment" data-choose-patient="Choose one" data-lookup-endpoint="/e" data-lookup-csrf="t"
                     data-lookup-labels='${JSON.stringify(labels)}'>
                     <input name="form_patient" id="form_patient" value="${pid ? 'Smith, Jo' : ''}" />
                     ${add}
                 </div>
                 <input type="hidden" name="form_pid" value="${pid}" />
+                <input type="button" id="form_save" />
+                <input type="button" id="form_duplicate" />
             </form>`;
         const form = document.forms[0];
         form.submit = jest.fn();
@@ -482,6 +554,7 @@ describe('the appointment dialog', () => {
                 form.dispatchEvent(new CustomEvent('openemr:appointment:patient:set', { bubbles: true }));
             }),
             top: { restoreSession: jest.fn() },
+            alert: jest.fn(),
         };
         return { form, win, group: document.querySelector('[data-patient-lookup]') };
     }
@@ -554,7 +627,7 @@ describe('the appointment dialog', () => {
         expect(form.submit).toHaveBeenCalled();
     });
 
-    test('someone who may not add patients sees "no patients found" in the list', async () => {
+    test('someone who may not add patients is told no one matches, with no link', async () => {
         const { form, win, group } = dialog('', { canAdd: false });
         const lookup = setUpAppointmentPatient(group, win, {
             delay: 0,
@@ -563,8 +636,39 @@ describe('the appointment dialog', () => {
         form.elements.form_patient.value = 'zz';
         await lookup.search();
 
-        expect(document.querySelector('[role="listbox"]').hidden).toBe(false);
-        expect(document.querySelector('.patient-lookup-none').textContent).toBe(labels.none);
+        expect(document.querySelector('[role="listbox"]').hidden).toBe(true);
+        expect(group.querySelector('.patient-lookup-add').hidden).toBe(false);
+        expect(group.querySelector('.patient-lookup-add-link')).toBeNull();
+    });
+
+    test('Save and Create Duplicate stop while the box names a patient not chosen', () => {
+        const { form, win, group } = dialog();
+        setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
+        const saved = jest.fn();
+        document.getElementById('form_save').addEventListener('click', saved);
+        document.getElementById('form_duplicate').addEventListener('click', saved);
+
+        type(form.elements.form_patient, 'Smith, J');
+        document.getElementById('form_save').click();
+        document.getElementById('form_duplicate').click();
+
+        expect(saved).not.toHaveBeenCalled();
+        expect(win.alert).toHaveBeenCalledWith('Choose one');
+    });
+
+    test('Save goes ahead with a chosen patient, or with none', () => {
+        const { form, win, group } = dialog('7');
+        setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
+        const saved = jest.fn();
+        document.getElementById('form_save').addEventListener('click', saved);
+
+        document.getElementById('form_save').click();
+        form.elements.form_patient.value = '';
+        form.elements.form_pid.value = '';
+        document.getElementById('form_save').click();
+
+        expect(saved).toHaveBeenCalledTimes(2);
+        expect(win.alert).not.toHaveBeenCalled();
     });
 
     test('a page without the box is left alone', () => {
@@ -590,6 +694,21 @@ describe('the Patient Finder popup', () => {
     function popupWindow(opener) {
         return { opener, alert: jest.fn(), dlgclose: jest.fn() };
     }
+
+    test('after the add link, the opener is asked to add a patient and the popup closes', () => {
+        document.body.innerHTML = '<form name="theform"><input name="resname" value="empty" /></form>';
+        const form = document.forms[0];
+        form.submit = jest.fn();
+        const root = document.createElement('div');
+        root.dataset.noResult = '1';
+        const win = { opener: { document }, close: jest.fn() };
+
+        expect(setUpFindPatient(root, win)).toBeNull();
+
+        expect(form.elements.resname.value).toBe('noresult');
+        expect(form.submit).toHaveBeenCalled();
+        expect(win.close).toHaveBeenCalled();
+    });
 
     test('a chosen patient goes to the opener, and the popup closes', () => {
         const opener = { closed: false, setpatient: jest.fn() };

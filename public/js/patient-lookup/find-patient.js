@@ -30,6 +30,22 @@ export function handToOpener(patient, win, closedMessage) {
 }
 
 /**
+ * After the "add a new patient" link: ask the page that opened the popup to add one (it
+ * answers resname=noresult by opening the new patient page), and close.
+ *
+ * @param {Window} win the popup's window
+ */
+export function askOpenerToAddPatient(win) {
+    const form = win.opener?.document?.forms?.namedItem('theform');
+    const resname = form?.elements.namedItem('resname');
+    if (form && resname) {
+        resname.value = 'noresult';
+        form.submit();
+    }
+    win.close();
+}
+
+/**
  * Wire the popup.
  *
  * @param {HTMLElement} root the element marked data-patient-lookup="finder"
@@ -38,6 +54,10 @@ export function handToOpener(patient, win, closedMessage) {
  * @returns {ReturnType<typeof attachPatientLookup>|null}
  */
 export function setUpFindPatient(root, win, overrides = {}) {
+    if (root.dataset.noResult === '1') {
+        askOpenerToAddPatient(win);
+        return null;
+    }
     const input = root.querySelector('#searchparm');
     const searchBy = root.querySelector('#searchby');
     if (!input || !searchBy) {

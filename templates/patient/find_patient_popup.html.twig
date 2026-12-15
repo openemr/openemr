@@ -4,7 +4,8 @@
    last digits of the SSN. Choosing a patient hands it to the opener's setpatient().
 
    Input: webroot, csrfToken, assetVersion, canAddPatient (whether to offer adding a new patient
-   when no one matches), noResult (the add link was followed: ask the opener to add one)
+   when no one matches), noResult (the add link was followed: find-patient.js asks the opener
+   to add one)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -18,17 +19,9 @@
 <head>
     {{ setupHeader(['opener']) }}
     <title>{{ 'Patient Finder'|xlt }}</title>
-    {% if noResult %}
-        <script>
-            // Ask the opener to add a new patient, and close.
-            opener.document.theform.resname.value = "noresult";
-            opener.document.theform.submit();
-            window.self.close();
-        </script>
-    {% endif %}
 </head>
 <body class="body_top">
-    <div class="patient-finder-popup p-2" data-patient-lookup="finder" data-closed-message="{{ 'The destination form was closed; I cannot act on your selection.'|xla }}"
+    <div class="patient-finder-popup p-2" data-patient-lookup="finder" data-no-result="{{ noResult ? '1' : '0' }}" data-closed-message="{{ 'The destination form was closed; I cannot act on your selection.'|xla }}"
         {% include 'patient/lookup/lookup_attributes.html.twig' %}>
         <div class="form-row align-items-center">
             <div class="col-auto">

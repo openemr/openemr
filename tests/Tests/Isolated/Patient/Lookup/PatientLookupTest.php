@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Patient\Lookup;
 
 use OpenEMR\Events\PatientFinder\PatientFinderFilterEvent;
 use OpenEMR\Patient\Lookup\PatientLookup;
+use OpenEMR\Patient\Lookup\PatientLookupRestriction;
 use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Patient\Lookup\PatientMatch;
 use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
@@ -140,6 +141,22 @@ final class PatientLookupTest extends TestCase
     }
 
     #[Test]
+    public function aMatchedEmergencyContactNumberIsShown(): void
+    {
+        $this->answers = [[self::row(1, 'Smith', 'Jo', cell: '212-555-0100', contact: '555-444-3333')], []];
+
+        $this->assertSame('555-444-3333', $this->lookup()->find(self::term('444-3333'))->patients[0]->phone);
+    }
+
+    #[Test]
+    public function aNumberTypedWithItsCountryCodeShowsTheNumberStoredWithout(): void
+    {
+        $this->answers = [[self::row(1, 'Smith', 'Jo', cell: '212-555-0100', home: '555-444-3333')], []];
+
+        $this->assertSame('555-444-3333', $this->lookup()->find(self::term('+1 555 444 3333'))->patients[0]->phone);
+    }
+
+    #[Test]
     public function otherwiseTheFirstNumberOnFileIsShown(): void
     {
         $this->answers = [[self::row(1, 'Smith', 'Jo', cell: '', home: '555-444-3333', biz: '555-999-0000')], []];
@@ -195,7 +212,52 @@ final class PatientLookupTest extends TestCase
         $this->assertStringContainsString('`DOB` LIKE ?', $this->queries[0][0]);
     }
 
-    private function lookup(): PatientLookup
+    #[Test]
+    public function aRestrictedUserSearchesOnlyTheirFacilitysPatients(): void
+    {
+        $this->dispatcher->addListener(
+            PatientFinderFilterEvent::EVENT_HANDLE,
+            static function (PatientFinderFilterEvent $event): void {
+                $event->getBoundFilter()->setFilterClause('patient_data.pid <> ?');
+                $event->getBoundFilter()->addBoundValue(99);
+            }
+        );
+        $this->answers = [[], []];
+
+        $this->lookup(self::restriction(byId: false))->find(self::term('smi'));
+
+        // The name search: the module's filter and the facility, in that order.
+        $this->assertStringContainsString(
+            "( ( patient_data.pid <> ? ) AND ( patient_data.`care_team_facility` = ( SELECT facility_id FROM users WHERE username = ? ) OR patient_data.`care_team_facility` = '' ) )",
+            $this->queries[0][0]
+        );
+        $this->assertSame([99, 'jdoe'], array_slice($this->queries[0][1], 0, 2));
+        // The ID search is not restricted unless pt_restrict_by_id is on.
+        $this->assertStringNotContainsString('care_team_facility', $this->queries[1][0]);
+    }
+
+    #[Test]
+    public function anIdSearchIsRestrictedWhenTheSettingSaysSo(): void
+    {
+        $this->answers = [[], []];
+
+        $this->lookup(self::restriction(byId: true))->find(self::term('smi'));
+
+        $this->assertStringContainsString('care_team_facility', $this->queries[1][0]);
+    }
+
+    private static function restriction(bool $byId): PatientLookupRestriction
+    {
+        return PatientLookupRestriction::fromSettings(
+            'care_team_facility',
+            false,
+            $byId,
+            'jdoe',
+            static fn(string $field): string => '`' . $field . '`',
+        );
+    }
+
+    private function lookup(?PatientLookupRestriction $restriction = null): PatientLookup
     {
         return new PatientLookup(
             $this->dispatcher,
@@ -203,6 +265,7 @@ final class PatientLookupTest extends TestCase
                 static fn(string $column, array $tables): string => '`' . $column . '`',
                 static fn(string $date): string => $date,
             ),
+            $restriction ?? PatientLookupRestriction::none(),
             function (string $sql, array $binds): array {
                 $this->queries[] = [$sql, $binds];
                 return array_shift($this->answers) ?? [];
@@ -229,6 +292,7 @@ final class PatientLookupTest extends TestCase
         string $cell = '',
         string $home = '',
         string $biz = '',
+        string $contact = '',
         int $active = 1,
         int $deceased = 0,
     ): array {
@@ -241,6 +305,7 @@ final class PatientLookupTest extends TestCase
             'phone_cell' => $cell,
             'phone_home' => $home,
             'phone_biz' => $biz,
+            'phone_contact' => $contact,
             'pubpid' => $pubpid,
             'lookup_listed_last' => ($active === 0 || $deceased === 1) ? 1 : 0,
             'lookup_deceased' => $deceased,

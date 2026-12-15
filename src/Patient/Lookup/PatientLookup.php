@@ -40,8 +40,11 @@ final readonly class PatientLookup
     private const LISTED_LAST_KEY = 'lookup_listed_last';
     private const DECEASED_KEY = 'lookup_deceased';
 
-    /** The phone numbers shown, in the order the first one on file is picked. */
-    private const PHONES = ['phone_cell', 'phone_home', 'phone_biz'];
+    /**
+     * The phone numbers shown, in the order the first one on file is picked. These are the
+     * numbers a phone search matches (PatientFinderSearchMode::Phone).
+     */
+    private const PHONES = ['phone_cell', 'phone_home', 'phone_biz', 'phone_contact'];
 
     /** @var \Closure(string, array<int, string|int>): list<array<mixed>> */
     private \Closure $fetchRecords;
@@ -52,6 +55,7 @@ final readonly class PatientLookup
     public function __construct(
         private EventDispatcherInterface $dispatcher,
         private PatientFinderQueryBuilder $builder,
+        private PatientLookupRestriction $restriction,
         callable $fetchRecords,
     ) {
         $this->fetchRecords = \Closure::fromCallable($fetchRecords);
@@ -80,7 +84,7 @@ final readonly class PatientLookup
                 columnList: PatientFinderColumnList::PatientList,
                 showInactive: true,
             );
-            $plan = $this->builder->build($columns, $request, $filter, $mode->globalSearchColumns());
+            $plan = $this->builder->build($columns, $request, $this->restricted($filter, $mode), $mode->globalSearchColumns());
             $rows = ($this->fetchRecords)($plan->dataSql, $plan->dataBinds);
             $more = $more || count($rows) > self::LIMIT;
             foreach (array_slice($rows, 0, self::LIMIT) as $row) {
@@ -118,6 +122,7 @@ final readonly class PatientLookup
             PatientFinderColumn::fromTable('phone_cell', 'Mobile Phone', searchable: false, sortable: false),
             PatientFinderColumn::fromTable('phone_home', 'Home Phone', searchable: false, sortable: false),
             PatientFinderColumn::fromTable('phone_biz', 'Work Phone', searchable: false, sortable: false),
+            PatientFinderColumn::fromTable('phone_contact', 'Emergency Phone', searchable: false, sortable: false),
             PatientFinderColumn::fromTable('pubpid', 'External ID', searchable: false, sortable: false),
             PatientFinderColumn::fromSql(
                 self::DECEASED_KEY,
@@ -144,6 +149,22 @@ final readonly class PatientLookup
     }
 
     /**
+     * The finder's filter, narrowed to the patients the user may see for this search.
+     */
+    private function restricted(BoundFilter $filter, PatientFinderSearchMode $mode): BoundFilter
+    {
+        $restriction = $this->restriction->clauseFor($mode);
+        if ($restriction === null) {
+            return $filter;
+        }
+        [$clause, $binds] = $restriction;
+        $restricted = new BoundFilter();
+        $restricted->setFilterClause('( ' . $filter->getFilterClause() . ' ) AND ' . $clause);
+        $restricted->setBoundValues([...$filter->getBoundValues(), ...$binds]);
+        return $restricted;
+    }
+
+    /**
      * @param array<mixed> $row
      */
     private static function match(array $row, PatientFinderSearchMode $mode, string $term): ?PatientMatch
@@ -167,20 +188,23 @@ final readonly class PatientLookup
     }
 
     /**
-     * The number a phone search matched, or else the first number on file.
+     * The number a phone search matched, or else the first number on file. A number typed
+     * with its country code matches the number stored without it, as the search does.
      *
      * @param array<mixed> $row
      */
     private static function phone(array $row, PatientFinderSearchMode $mode, string $term): string
     {
         $digits = $mode === PatientFinderSearchMode::Phone ? $mode->normalizeTerm($term) : '';
+        $withoutCountryCode = $digits === '' ? [] : $mode->withoutCountryCode($digits);
         $first = '';
         foreach (self::PHONES as $field) {
             $phone = self::text($row, $field);
             if ($phone === '') {
                 continue;
             }
-            if ($digits !== '' && str_contains($mode->normalizeTerm($phone), $digits)) {
+            $number = $mode->normalizeTerm($phone);
+            if ($digits !== '' && (str_contains($number, $digits) || in_array($number, $withoutCountryCode, true))) {
                 return $phone;
             }
             if ($first === '') {

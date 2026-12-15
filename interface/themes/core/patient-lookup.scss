@@ -169,3 +169,9 @@ $patient-lookup-active-match: color.mix($white, $primary, 25%);
   border-top: 1px solid var(--gray200, #e9ecef);
   font-size: 0.85em;
 }
+
+// Rows for the text before the last keystroke, until the new list arrives: none can be chosen.
+.patient-lookup-stale .patient-lookup-option {
+  cursor: progress;
+  opacity: 0.55;
+}

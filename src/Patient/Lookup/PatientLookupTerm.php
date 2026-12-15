@@ -32,6 +32,15 @@ final readonly class PatientLookupTerm
      */
     public const MIN_NUMBER_DIGITS = 4;
 
+    /**
+     * The fewest digits that make a date-shaped term (555/12/3456) a phone number too, so a
+     * phone typed with slashes or dots is still found.
+     */
+    public const MIN_DATE_PHONE_DIGITS = 7;
+
+    /** A year, which the DOB is searched for as well as the phone numbers and ID. */
+    private const YEAR = '/^(?:19|20)\d{2}$/';
+
     /** A whole or partial date: 3/14, 3/14/19, 1980-03-14. */
     private const DATE = '/^\d{1,4}[\/.\-]\d{1,2}(?:[\/.\-]\d{0,4})?$/';
 
@@ -56,8 +65,8 @@ final readonly class PatientLookupTerm
 
     /**
      * The searches the term is run as; a patient found by any of them is a match. Words are
-     * a name or an ID; a date is a DOB; a number is a phone number or an ID, and a short
-     * number only an ID.
+     * a name or an ID; a date is a DOB, and a phone number too when it has enough digits; a
+     * number is a phone number or an ID, and a short number only an ID; a year is also a DOB.
      *
      * @return list<PatientFinderSearchMode>
      */
@@ -68,13 +77,19 @@ final readonly class PatientLookupTerm
             return $digits >= self::MIN_NUMBER_DIGITS ? [PatientFinderSearchMode::Ssn] : [];
         }
         if (Preg::isMatch(self::DATE, $this->text)) {
-            return [PatientFinderSearchMode::Dob];
+            return $digits >= self::MIN_DATE_PHONE_DIGITS
+                ? [PatientFinderSearchMode::Dob, PatientFinderSearchMode::Phone]
+                : [PatientFinderSearchMode::Dob];
         }
         if (!Preg::isMatch(self::PHONE, $this->text)) {
             return [PatientFinderSearchMode::Name, PatientFinderSearchMode::ExternalId];
         }
-        return $digits >= self::MIN_NUMBER_DIGITS
+        $modes = $digits >= self::MIN_NUMBER_DIGITS
             ? [PatientFinderSearchMode::Phone, PatientFinderSearchMode::ExternalId]
             : [PatientFinderSearchMode::ExternalId];
+        if (Preg::isMatch(self::YEAR, $this->text)) {
+            $modes[] = PatientFinderSearchMode::Dob;
+        }
+        return $modes;
     }
 }

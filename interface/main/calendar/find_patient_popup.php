@@ -26,6 +26,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Patient\Lookup\PatientLookup;
 use OpenEMR\Patient\Lookup\PatientLookupEndpoint;
+use OpenEMR\Patient\Lookup\PatientLookupRestriction;
 use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
 
 // The search returns patient demographics, so it takes the demographics permission.
@@ -38,8 +39,20 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globals = OEGlobalsBag::getInstance();
 
 if ($request->request->has(PatientLookupEndpoint::FIELD)) {
+    $authUser = $session->get('authUser');
     (new PatientLookupEndpoint(
-        new PatientLookup($globals->getKernel()->getEventDispatcher(), new PatientFinderQueryBuilder(), QueryUtils::fetchRecords(...)),
+        new PatientLookup(
+            $globals->getKernel()->getEventDispatcher(),
+            new PatientFinderQueryBuilder(),
+            PatientLookupRestriction::fromSettings(
+                $globals->getString('pt_restrict_field'),
+                $globals->getBoolean('pt_restrict_admin'),
+                $globals->getBoolean('pt_restrict_by_id'),
+                is_string($authUser) ? $authUser : '',
+                static fn(string $field): string => escape_sql_column_name($field, ['patient_data'], false, true),
+            ),
+            QueryUtils::fetchRecords(...),
+        ),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
         static function (string $date): string {
             $shown = oeFormatShortDate($date);

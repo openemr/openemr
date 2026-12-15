@@ -3,7 +3,8 @@
  * a live patient search whose choice is handed to setpatient() in
  * interface/main/calendar/add_edit_event.js, as the Patient Finder popup's is. Changing the
  * name after a patient was chosen clears the chosen patient, so a save cannot keep a patient
- * the box no longer names. When no one matches, the "Add a new patient" link posts the dialog
+ * the box no longer names, and Save and Create Duplicate stop while the box names someone who
+ * was not chosen from the list. When no one matches, the "Add a new patient" link posts the dialog
  * with resname=noresult, which add_edit_event.php answers by opening the new patient page.
  *
  * @package   OpenEMR
@@ -14,6 +15,21 @@
  */
 
 import { attachPatientLookup, lookupSettings } from './patient-lookup.js';
+
+/** The dialog's buttons that save the appointment. */
+const SAVE_BUTTONS = '#form_save, #form_duplicate';
+
+/**
+ * Whether the Patient box names someone who was not chosen from the list: the text was
+ * typed, or changed after a choice.
+ *
+ * @param {HTMLInputElement} input the Patient box
+ * @param {HTMLInputElement} pid the hidden form_pid field
+ * @returns {boolean}
+ */
+export function patientNotChosen(input, pid) {
+    return input.value.trim() !== '' && pid.value === '';
+}
 
 /**
  * Wire one Patient box.
@@ -45,8 +61,20 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         ...overrides,
     });
     lookup.setChosen(pid.value !== '');
-    // A patient chosen in the Patient Finder popup reaches setpatient() too.
+    // A patient set by other code through setpatient() counts as chosen too.
     form.addEventListener('openemr:appointment:patient:set', () => lookup.setChosen(true));
+    // Ahead of the dialog's own Save and Create Duplicate handlers (the capture phase runs
+    // first), so an appointment is never saved for a patient the box does not name.
+    form.ownerDocument.addEventListener('click', (event) => {
+        const button = event.target instanceof Element ? event.target.closest(SAVE_BUTTONS) : null;
+        if (!button || !form.contains(button) || !patientNotChosen(input, pid)) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        win.alert(group.dataset.choosePatient ?? '');
+        input.focus();
+    }, true);
     group.querySelector('.patient-lookup-add-link')?.addEventListener('click', (event) => {
         event.preventDefault();
         const resname = form.elements.namedItem('resname');
