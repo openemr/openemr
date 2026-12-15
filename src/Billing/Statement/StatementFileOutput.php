@@ -199,16 +199,18 @@ final readonly class StatementFileOutput implements StatementOutput
             }
             foreach ($lines as $line) {
                 $plain = rtrim(str_replace("\014", '', $line), "\r\n");
-                if ($windowed) {
-                    $plain = StatementEnvelope::fitPlainTextLine($plain, $columns);
+                $pieces = $windowed
+                    ? StatementEnvelope::plainTextLines($plain, $columns)
+                    : [$plain];
+                foreach ($pieces as $piece) {
+                    $bold = stristr($piece, 'REMIT TO') !== false
+                        || stristr($piece, 'Visit Date') !== false
+                        || stristr($piece, 'Future Appointments') !== false
+                        || stristr($piece, 'Current') !== false;
+                    // 12pt type on a 12pt step. The newline used to add the second half of that step.
+                    $leading = 12;
+                    $pdf->ezText($bold ? '<b>' . $piece . '</b>' : $piece, 12, ['justification' => 'left', 'leading' => $leading]);
                 }
-                $bold = stristr($plain, 'REMIT TO') !== false
-                    || stristr($plain, 'Visit Date') !== false
-                    || stristr($plain, 'Future Appointments') !== false
-                    || stristr($plain, 'Current') !== false;
-                // 12pt type on a 12pt step. The newline used to add the second half of that step.
-                $leading = 12;
-                $pdf->ezText($bold ? '<b>' . $plain . '</b>' : $plain, 12, ['justification' => 'left', 'leading' => $leading]);
             }
         }
 
