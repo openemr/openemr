@@ -25,7 +25,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -45,14 +47,21 @@ $GLOBALS['connection_pooling_off'] = true;
 $skipAuditLog = true;
 require_once(__DIR__ . '/../../interface/globals.php');
 
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\VersionService;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Same guard as sql_server_status.php -- only sql_upgrade.php's page should
 // be able to invoke this endpoint (CSRF token minted there).
 CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'sqlupgrade', dieOnFail: true);
+if (!UpgradeSignInPage::forSession($session, (new VersionService())->getSoftwareVersion())->isSignedIn($session)) {
+    (new Response('', Response::HTTP_FORBIDDEN))->send();
+    return;
+}
 
 header('Cache-Control: no-cache');
 header('Content-Type: text/plain; charset=utf-8');

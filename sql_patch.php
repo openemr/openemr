@@ -1,15 +1,26 @@
 <?php
 
-// Copyright (C) 2008-2010 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This may be run after an upgraded OpenEMR has been installed.
-// Its purpose is to upgrade the MySQL OpenEMR database as needed
-// for the new release.
+/**
+ * Applies a release's patch.sql to a site's database.
+ *
+ * This may be run after an upgraded OpenEMR has been installed. Its purpose
+ * is to upgrade the MySQL OpenEMR database as needed for the new release.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (C) 2008-2010 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
 
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
@@ -25,17 +36,48 @@ $ignoreAuth = true; // no login required
 
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Force logging off
 OEGlobalsBag::getInstance()->set("enable_auditlog", 0);
 
-$EMRversion = (new VersionService())->getSoftwareVersion()->base;
+$versionService = new VersionService();
+$installedVersion = $versionService->fetch();
+$pendingUpgrades = PendingUpgrades::compare($versionService->getSoftwareVersion(), $installedVersion);
+// The patch records the release's schema version, so it must not run on a
+// database that still needs sql_upgrade.php, which applies the patch itself.
+if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        ['siteId' => $session->get('site_id'), 'databaseUpgradeNeeded' => $pendingUpgrades->database],
+    )))->send();
+    return;
+}
+
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$request = CurrentRequest::get();
+$signInResponse = $upgradePage->respond(
+    $request,
+    $session,
+    'sql_patch.php',
+    $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
+) ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'));
+if ($signInResponse instanceof Response) {
+    $signInResponse->send();
+    return;
+}
+
+$EMRversion = $versionService->getSoftwareVersion()->base;
 
 $sqlUpgradeService = new SQLUpgradeService();
 ?>
@@ -55,7 +97,7 @@ $sqlUpgradeService = new SQLUpgradeService();
 
 
     <?php
-    upgradeFromSqlFile('patch.sql');
+    $sqlUpgradeService->upgradeFromSqlFile('patch.sql');
     flush();
 
     echo "<br /><p class='text-success'>Updating UUIDs (this could take some time)<br />\n";
@@ -84,25 +126,24 @@ $sqlUpgradeService = new SQLUpgradeService();
         }
     }
 
-    $versionService = new VersionService();
-    $currentVersion = $versionService->fetch();
-    $desiredVersion = $currentVersion;
-    $desiredVersion['v_database'] = $v_database;
-    $desiredVersion['v_tag'] = $v_tag;
-    $desiredVersion['v_realpatch'] = $v_realpatch;
-    $desiredVersion['v_patch'] = $v_patch;
-    $desiredVersion['v_minor'] = $v_minor;
-    $desiredVersion['v_major'] = $v_major;
+    $failureCount = $sqlUpgradeService->getFailureCount();
+    if ($failureCount > 0) {
+        // Leave the patch level behind so the patch can run again once the
+        // failed statements are fixed.
+        $outcome = '<p class="text-danger">' . xlt('Statements that failed') . ': ' . text((string) $failureCount) . '. '
+            . xlt('The database version was not updated. Fix the errors shown above, then run the patch again.') . '</p>';
+    } else {
+        $desiredVersion = $versionService->getSoftwareVersion()->upgradedRow($versionService->fetch()['v_acl']);
+        if ($versionService->canRealPatchBeApplied($desiredVersion)) {
+            echo '<p style="font-weight:bold; text-align:left;">',xlt('Updating version indicators'),'...</p>';
+            $versionService->update($desiredVersion);
+        }
 
-    $canRealPatchBeApplied = $versionService->canRealPatchBeApplied($desiredVersion);
-    if ($canRealPatchBeApplied) {
-        echo '<p style="font-weight:bold; text-align:left;">',xlt('Updating version indicators'),'...</p>';
-        $versionService->update($desiredVersion);
+        $outcome = '<p style="text-align:center; font-size:1.8em;">' . xlt('Database Patch') . ' ' . text((string) $desiredVersion['v_realpatch']) . ' ' . xlt('finished') . '.</p>'
+            . '<p style="text-align:center; font-size:1.8em;">OpenEMR ' . xlt('Version') . ' = ' . text($EMRversion . '(' . $desiredVersion['v_realpatch'] . ')') . '.</p>';
     }
 
-    echo '<p style="text-align:center; font-size:1.8em;">',xlt('Database Patch'),' ',text($desiredVersion['v_realpatch']),' ',xlt('finished'),'.</p>';
-
-    echo '<p style="text-align:center; font-size:1.8em;">OpenEMR ',xlt('Version'),' = ',text($EMRversion . '(' . $desiredVersion['v_realpatch'] . ')'),'.</p>';
+    echo $outcome;
 
     echo '<p><a style="border-radius: 10px; padding:5px; width:200px; margin:0 auto; background-color:green; color:white; font-weight:bold; display:block; text-align:center;" href="index.php?site=',attr($session->get('site_id')) . '">',xlt('Log in'),'</a></p>';
 

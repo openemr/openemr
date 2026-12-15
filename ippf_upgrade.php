@@ -1,20 +1,53 @@
 <?php
 
-// Copyright (C) 2009 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Converts an IPPF database from a release before 2009-08-27 to UTF-8 and
+ * turns its GCAC issues into visit forms. Run it after sql_upgrade.php, as
+ * an administrator.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2009 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
 
 // Disable PHP timeout.  This will not work in safe mode.
 ini_set('max_execution_time', '0');
 
-$ignoreAuth = true; // no login required
-
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use Symfony\Component\HttpFoundation\Response;
+
+if (!AclMain::aclCheckCore('admin', 'super')) {
+    AccessDeniedHelper::denyWithTemplate('ACL check failed for admin/super: IPPF Upgrade', xl('OpenEMR IPPF Upgrade'));
+}
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
+if ($request->isMethod('POST')) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
+}
+
+if ((InputString::of($request->request, 'form_submit') ?? '') === '') {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/ippf-upgrade.html.twig',
+        ['csrfToken' => CsrfUtils::collectCsrfToken($session)],
+    )))->send();
+    return;
+}
 
 $verbose = 0;
 $debug = 0;
@@ -172,16 +205,3 @@ function do_visit_form($irow, $encounter, $first): void
                 echo "</body></html>\n";
                 exit();
             }
-            ?>
-            <p>
-                This converts your OpenEMR database to UTF-8 encoding if it is not already,
-                and also converts GCAC issues to the corresponding visit forms.  Both of these
-                steps are needed for IPPF sites upgrading from releases prior to 2009-08-27.
-            </p>
-            <form method='post' action='ippf_upgrade.php'>
-                <button class="btn btn-primary btn-transmit" type='submit' name='form_submit' value='Convert Database'>Convert Database</button>
-            </form>
-        </div>
-    </div>
-</body>
-</html>

@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * Add or edit an event in the calendar.
  *
  * The event editor looks something like this:
@@ -39,6 +39,8 @@
  * @author Brady Miller <brady.g.miller@gmail.com>
  * @author Jerry Padgett <sjpadgett@gmail.com>
  * @author David Eschelbacher <psoas@tampabay.rr.com>
+ * @author Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -49,6 +51,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use OpenEMR\Appointment\AppointmentProviders;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -1009,9 +1012,9 @@ if ($groupid) {
     }
 }
 
- // Get the providers list.
-    $ures = sqlStatement("SELECT id, username, fname, lname FROM users WHERE " .
-    "authorized != 0 AND active = 1 ORDER BY lname, fname");
+ // Get the providers list. It keeps an existing appointment's own providers even if
+ // they are no longer active, so saving does not move the appointment to someone else.
+    $providers = AppointmentProviders::forEditor(is_numeric($eid) ? (int) $eid : 0);
 
  // Get event categories.
     $cres = sqlStatement("SELECT pc_catid, pc_catname, pc_recurrtype, pc_duration, pc_end_all_day " .
@@ -1115,6 +1118,7 @@ $addEditEventConfig = [
         'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
+        'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
         'last' => xl('Last'),
         'occurNames' => [
             xl('1st{{nth}}'),
@@ -1336,7 +1340,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";
@@ -1378,18 +1382,18 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
         }
         // build the selection tool
         echo "<select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >";
-        while ($urow = sqlFetchArray($ures)) {
-            echo "    <option value='" . attr($urow['id']) . "'";
+        foreach ($providers as $urow) {
+            echo "    <option value='" . attr((string) $urow['id']) . "'";
             if ($userid) {
                 if (in_array($urow['id'], $providers_array) || ($urow['id'] == $userid)) {
                     echo " selected";
                 }
             }
             echo ">" . text($urow['lname']);
-            if ($urow['fname']) {
+            if ($urow['fname'] !== '') {
                 echo ", " . text($urow['fname']);
             }
-            echo "</option>\n";
+            echo ($urow['active'] ? '' : ' (' . xlt('Inactive') . ')') . "</option>\n";
         }
 
         echo '</select>';
@@ -1422,16 +1426,16 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             }
         }
         echo "<select class='form-control' name='form_provider' id='provd'>";
-        while ($urow = sqlFetchArray($ures)) {
-            echo "    <option value='" . attr($urow['id']) . "'";
+        foreach ($providers as $urow) {
+            echo "    <option value='" . attr((string) $urow['id']) . "'";
             if ($urow['id'] == $defaultProvider) {
                 echo " selected";
             }
             echo ">" . text($urow['lname']);
-            if ($urow['fname']) {
+            if ($urow['fname'] !== '') {
                 echo ", " . text($urow['fname']);
             }
-            echo "</option>\n";
+            echo ($urow['active'] ? '' : ' (' . xlt('Inactive') . ')') . "</option>\n";
         }
         echo "</select>";
     }

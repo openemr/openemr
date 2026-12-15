@@ -55,8 +55,12 @@ final class FhirTaskWriteRules
         FhirTaskService::SDOHCC_TEMP_SYSTEM => ['make-contact', 'review-material', 'general-information'],
     ];
 
-    /** The two workflows #14521 builds for: a referral being worked, and a questionnaire assigned to a patient. */
-    public const FOCUS_TYPES = ['ServiceRequest', 'Questionnaire'];
+    /**
+     * What a task can be about: the two workflows #14521 builds for, a referral being worked and a
+     * questionnaire assigned to a patient, and what the clinical task list (#15721) follows up on:
+     * a visit, a result, a document, or a questionnaire's answers.
+     */
+    public const FOCUS_TYPES = ['ServiceRequest', 'Questionnaire', 'Encounter', 'DiagnosticReport', 'DocumentReference', 'QuestionnaireResponse'];
 
     /** Who does the work: a community organization, a clinician, the patient, or someone for them (a parent). */
     public const OWNER_TYPES = ['Organization', 'Practitioner', 'PractitionerRole', 'Patient', 'RelatedPerson'];
@@ -203,6 +207,32 @@ final class FhirTaskWriteRules
         } catch (\InvalidArgumentException) {
             $fields['authored_on'] = null;
             $errors['authoredOn'] = 'Task.authoredOn must be a FHIR dateTime with a time zone, such as 2026-10-18T09:30:00-05:00';
+        }
+
+        // When the work is due: Task.restriction.period.end. A date alone means by the end of that day.
+        // A body without Task.restriction leaves the due date as it is, so a client that doesn't know
+        // the element doesn't erase the date staff set; a restriction without an end clears it.
+        // A restriction or period that isn't an object is refused, not read as no due date. A JSON
+        // list decodes to an array too, so a nonempty one is refused; [] is how an empty object decodes.
+        $isObject = static fn(mixed $value): bool => is_array($value) && ($value === [] || !array_is_list($value));
+        $restriction = $json['restriction'] ?? null;
+        $period = is_array($restriction) ? ($restriction['period'] ?? null) : null;
+        if ($restriction !== null && (!$isObject($restriction) || ($period !== null && !$isObject($period)))) {
+            $errors['restriction'] = 'Task.restriction must be an object, and its period an object with an end';
+            $restriction = null;
+            $period = null;
+        }
+        if ($restriction !== null) {
+            $fields['due_date'] = null;
+        }
+        $end = is_array($period) ? ($period['end'] ?? null) : null;
+        if ($end !== null) {
+            try {
+                $due = FhirDateTimeParser::toDbDateTime($end, 'Task.restriction.period.end');
+                $fields['due_date'] = $due !== null && is_string($end) && !str_contains($end, 'T') ? substr($due, 0, 10) . ' 23:59:59' : $due;
+            } catch (\InvalidArgumentException) {
+                $errors['restriction'] = 'Task.restriction.period.end must be a FHIR date, or a dateTime with a time zone, such as 2026-10-18 or 2026-10-18T17:00:00-05:00';
+            }
         }
 
         $inputs = self::parameters($json, 'input', self::INPUT_VALUES, self::INPUT_TYPES, $errors);
