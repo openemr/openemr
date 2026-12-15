@@ -191,6 +191,7 @@ final class PatientLookupTest extends TestCase
         $this->assertSame([], $this->queries);
         $this->assertSame([], $result->patients);
         $this->assertFalse($result->more);
+        $this->assertTrue($result->incomplete);
     }
 
     #[Test]

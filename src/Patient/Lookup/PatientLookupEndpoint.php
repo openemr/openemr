@@ -5,8 +5,9 @@
  *
  * The answer to a live patient search (public/js/patient-lookup/patient-lookup.js): a POST of
  * `patient_lookup`, `term` (what was typed), an optional `by=ssn` to search the end of the SSN
- * instead, and the CSRF token. Answered with {"patients": [...], "more": bool}; a term too
- * short to search gets no patients. Each patient is PatientMatch::toArray(). The caller
+ * instead, and the CSRF token. Answered with {"patients": [...], "more": bool,
+ * "incomplete": bool}; a blank term gets no patients, and a term that cannot be searched yet
+ * (an SSN search of fewer than four digits) is answered incomplete. Each patient is PatientMatch::toArray(). The caller
  * checks the user's access first.
  *
  * A POST, not a GET, so the name or number typed stays out of the server's access log.
@@ -66,6 +67,7 @@ final readonly class PatientLookupEndpoint
                 $result->patients
             ),
             'more' => $result->more,
+            'incomplete' => $result->incomplete,
         ]);
     }
 

@@ -63,6 +63,9 @@ final readonly class PatientLookup
 
     public function find(PatientLookupTerm $term): PatientLookupResult
     {
+        if ($term->modes() === []) {
+            return new PatientLookupResult(incomplete: true);
+        }
         $columns = self::columns();
         $filter = $this->filter($columns);
         $found = [];

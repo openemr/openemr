@@ -55,6 +55,7 @@ final class PatientLookupEndpointTest extends TestCase
                 'deceased' => false,
             ]],
             'more' => false,
+            'incomplete' => false,
         ], self::body($response));
         $this->assertContains('smi%', $this->queries[0][1]);
     }
@@ -74,7 +75,16 @@ final class PatientLookupEndpointTest extends TestCase
     {
         $response = $this->endpoint([])->respond(self::post(['term' => '  ']));
 
-        $this->assertSame(['patients' => [], 'more' => false], self::body($response));
+        $this->assertSame(['patients' => [], 'more' => false, 'incomplete' => false], self::body($response));
+        $this->assertSame([], $this->queries);
+    }
+
+    #[Test]
+    public function aShortSsnIsAnsweredIncompleteNotEmpty(): void
+    {
+        $response = $this->endpoint([])->respond(self::post(['term' => '678', 'by' => 'ssn']));
+
+        $this->assertSame(['patients' => [], 'more' => false, 'incomplete' => true], self::body($response));
         $this->assertSame([], $this->queries);
     }
 

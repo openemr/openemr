@@ -72,7 +72,7 @@ export function setUpFindPatient(root, win, overrides = {}) {
         onChoose: (patient) => handToOpener(patient, win, root.dataset.closedMessage ?? ''),
         onResults(result) {
             if (addPatient) {
-                addPatient.hidden = result === null || result.patients.length > 0;
+                addPatient.hidden = result === null || result.incomplete || result.patients.length > 0;
             }
         },
         ...overrides,

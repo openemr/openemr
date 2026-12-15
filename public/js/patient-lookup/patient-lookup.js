@@ -159,6 +159,7 @@ export async function fetchMatches({ endpoint, csrf, term, by, fetchFn }) {
     return {
         patients: Array.isArray(data.patients) ? data.patients : [],
         more: data.more === true,
+        incomplete: data.incomplete === true,
     };
 }
 
@@ -412,6 +413,16 @@ export function attachPatientLookup(input, options) {
         patients = result.patients;
         shownKey = key;
         setStale(false);
+        // Too little was typed to search (an SSN search of fewer than four digits): ask for
+        // more, rather than say no one matched and offer to add a patient.
+        if (result.incomplete) {
+            showNone(false);
+            list.replaceChildren(note(labels.incomplete, 'patient-lookup-incomplete'));
+            status.textContent = labels.incomplete;
+            setExpanded(true);
+            setActive(-1);
+            return;
+        }
         list.replaceChildren(...patients.map((patient, index) => row(patient, index, term)));
         const none = patients.length === 0 && (options.noneElement !== undefined || !options.inline);
         showNone(none);
@@ -467,8 +478,13 @@ export function attachPatientLookup(input, options) {
             options.onResults?.(null);
             return;
         }
-        // The rows on screen already answer this text: show them again.
+        // The rows on screen already answer this text: show them again, and drop a search for
+        // other text still on its way, so its answer cannot replace them.
         if (key === shownKey && patients.length > 0) {
+            if (pendingKey !== null) {
+                sequence += 1;
+                pendingKey = null;
+            }
             setStale(false);
             setExpanded(true);
             if (active < 0) {
@@ -500,6 +516,10 @@ export function attachPatientLookup(input, options) {
             return;
         }
         pendingKey = null;
+        // The box changed while this was on its way; the search for the new text is coming.
+        if (key !== currentKey()) {
+            return;
+        }
         render(result, term, key);
         options.onResults?.(result);
     }

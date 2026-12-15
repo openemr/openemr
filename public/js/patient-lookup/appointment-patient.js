@@ -17,7 +17,9 @@
 import { attachPatientLookup, lookupSettings } from './patient-lookup.js';
 
 /** The dialog's buttons that save the appointment. */
-const SAVE_BUTTONS = '#form_save, #form_duplicate';
+// Save, Create Duplicate, and the All / Future / Current buttons that finish saving a
+// repeating appointment.
+const SAVE_BUTTONS = '#form_save, #form_duplicate, #all_events, #future_events, #current_event';
 
 /**
  * Whether the Patient box names someone who was not chosen from the list: the text was
@@ -70,9 +72,19 @@ export function setUpAppointmentPatient(group, win, overrides = {}) {
         if (!button || !form.contains(button) || !patientNotChosen(input, pid)) {
             return;
         }
+        // The repeating-appointment buttons also finish a delete, which needs no patient.
+        const action = form.elements.namedItem('form_action');
+        if (button.closest('#recurr_popup') && action instanceof HTMLInputElement && action.value === 'delete') {
+            return;
+        }
         event.preventDefault();
         event.stopPropagation();
         win.alert(group.dataset.choosePatient ?? '');
+        // The repeating-appointment question disables the form; its Cancel enables it again,
+        // so the Patient box can be fixed.
+        if (button.closest('#recurr_popup')) {
+            form.querySelector('#recurr_cancel')?.click();
+        }
         input.focus();
     }, true);
     group.querySelector('.patient-lookup-add-link')?.addEventListener('click', (event) => {

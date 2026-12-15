@@ -38,6 +38,7 @@ const labels = {
     none: 'No patients found',
     more: 'More patients match',
     failed: 'The search failed',
+    incomplete: 'Type 4 SSN digits',
     deceasedConfirm: '%s is deceased. Choose anyway?',
 };
 
@@ -140,7 +141,7 @@ describe('fetchMatches', () => {
         expect(url).toBe('/lookup');
         expect(init.method).toBe('POST');
         expect(Object.fromEntries(init.body)).toEqual({ patient_lookup: '1', term: 'smi', by: '', csrf_token_form: 'token' });
-        expect(result).toEqual({ patients: [patient()], more: true });
+        expect(result).toEqual({ patients: [patient()], more: true, incomplete: false });
     });
 
     test('a failed answer throws', async () => {
@@ -226,6 +227,47 @@ describe('attachPatientLookup', () => {
         fetchFn.mockImplementation(fakeFetch({ patients: [patient()], more: false }));
         await lookup.search();
         expect(document.querySelector('[role="listbox"]').hidden).toBe(false);
+    });
+
+    test('going back to the text on screen drops the search for other text', async () => {
+        const input = box();
+        let answerBrown;
+        const fetchFn = jest.fn()
+            .mockImplementationOnce(async () => ({ ok: true, json: async () => ({ patients: [patient()], more: false }) }))
+            .mockImplementationOnce(() => new Promise((resolve) => {
+                answerBrown = resolve;
+            }));
+        const lookup = attachPatientLookup(input, options({ fetchFn }));
+
+        input.value = 'smi';
+        await lookup.search();
+        input.value = 'bro';
+        const brown = lookup.search();
+        input.value = 'smi';
+        await lookup.search();
+        answerBrown({ ok: true, json: async () => ({ patients: [], more: false }) });
+        await brown;
+
+        expect(fetchFn).toHaveBeenCalledTimes(2);
+        expect(rows().map((row) => row.querySelector('.patient-lookup-name').textContent)).toEqual(['Smith, Jo']);
+        expect(document.querySelector('[role="status"]').textContent).toBe('1 patients found');
+    });
+
+    test('an answer for text the box no longer holds is not shown', async () => {
+        const input = box();
+        let answer;
+        const fetchFn = jest.fn(() => new Promise((resolve) => {
+            answer = resolve;
+        }));
+        const lookup = attachPatientLookup(input, options({ fetchFn }));
+
+        input.value = 'bro';
+        const searching = lookup.search();
+        input.value = 'brow';
+        answer({ ok: true, json: async () => ({ patients: [patient({ name: 'Brown, Al' })], more: false }) });
+        await searching;
+
+        expect(rows()).toEqual([]);
     });
 
     test('a row for earlier text cannot be clicked, and is dimmed', async () => {
@@ -542,8 +584,15 @@ describe('the appointment dialog', () => {
                     ${add}
                 </div>
                 <input type="hidden" name="form_pid" value="${pid}" />
+                <input type="hidden" name="form_action" value="save" />
                 <input type="button" id="form_save" />
                 <input type="button" id="form_duplicate" />
+                <div id="recurr_popup">
+                    <input type="button" id="all_events" />
+                    <input type="button" id="future_events" />
+                    <input type="button" id="current_event" />
+                    <input type="button" id="recurr_cancel" />
+                </div>
             </form>`;
         const form = document.forms[0];
         form.submit = jest.fn();
@@ -656,6 +705,36 @@ describe('the appointment dialog', () => {
         expect(win.alert).toHaveBeenCalledWith('Choose one');
     });
 
+    test('the buttons that finish saving a repeating appointment stop too, and give the form back', () => {
+        const { form, win, group } = dialog();
+        setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
+        const saved = jest.fn();
+        const cancelled = jest.fn();
+        ['all_events', 'future_events', 'current_event'].forEach((id) => document.getElementById(id).addEventListener('click', saved));
+        document.getElementById('recurr_cancel').addEventListener('click', cancelled);
+
+        type(form.elements.form_patient, 'Smith, J');
+        ['all_events', 'future_events', 'current_event'].forEach((id) => document.getElementById(id).click());
+
+        expect(saved).not.toHaveBeenCalled();
+        expect(win.alert).toHaveBeenCalledTimes(3);
+        expect(cancelled).toHaveBeenCalledTimes(3);
+    });
+
+    test('deleting a repeating appointment needs no patient', () => {
+        const { form, win, group } = dialog();
+        setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
+        const deleted = jest.fn();
+        document.getElementById('all_events').addEventListener('click', deleted);
+
+        type(form.elements.form_patient, 'Smith, J');
+        form.elements.form_action.value = 'delete';
+        document.getElementById('all_events').click();
+
+        expect(deleted).toHaveBeenCalled();
+        expect(win.alert).not.toHaveBeenCalled();
+    });
+
     test('Save goes ahead with a chosen patient, or with none', () => {
         const { form, win, group } = dialog('7');
         setUpAppointmentPatient(group, win, { fetchFn: fakeFetch() });
@@ -752,6 +831,22 @@ describe('the Patient Finder popup', () => {
         searchBy.value = '';
         await lookup.search();
         expect(add.hidden).toBe(true);
+    });
+
+    test('too few SSN digits asks for more, and does not offer to add a patient', async () => {
+        const root = popup();
+        const fetchFn = fakeFetch({ patients: [], more: false, incomplete: true });
+        const lookup = setUpFindPatient(root, popupWindow(null), { delay: 0, fetchFn });
+        const input = document.getElementById('searchparm');
+        document.getElementById('searchby').value = 'ssn';
+
+        input.value = '678';
+        await lookup.search();
+
+        expect(root.querySelector('.patient-finder-add').hidden).toBe(true);
+        expect(root.querySelector('.patient-lookup-incomplete').textContent).toBe('Type 4 SSN digits');
+        expect(root.querySelector('.patient-lookup-none')).toBeNull();
+        expect(document.querySelector('[role="status"]').textContent).toBe('Type 4 SSN digits');
     });
 
     test('a popup without the add link still searches', async () => {

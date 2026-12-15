@@ -17,10 +17,16 @@ namespace OpenEMR\Patient\Lookup;
 final readonly class PatientLookupResult
 {
     /**
-     * @param list<PatientMatch> $patients active, living patients first, each part by name
-     * @param bool               $more     more patients matched than are listed
+     * @param list<PatientMatch> $patients   active, living patients first, each part by name
+     * @param bool               $more       more patients matched than are listed
+     * @param bool               $incomplete the term was not searched, as an SSN search of fewer
+     *                                       than four digits: more must be typed, which is not
+     *                                       the same as no patient matching
      */
-    public function __construct(public array $patients = [], public bool $more = false)
-    {
+    public function __construct(
+        public array $patients = [],
+        public bool $more = false,
+        public bool $incomplete = false,
+    ) {
     }
 }
