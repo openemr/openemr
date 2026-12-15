@@ -70,6 +70,19 @@ final class UpgradeLock
         return false;
     }
 
+    /**
+     * Whether another run holds the lock now, so a page can say so instead of
+     * offering to start one. A run still has to acquire() before it starts.
+     */
+    public function heldByAnotherRun(): bool
+    {
+        $this->store->createTable();
+        $current = $this->store->holder();
+        return $current !== null
+            && $current !== $this->store->connectionId()
+            && $this->store->isRunning($current);
+    }
+
     public function release(): void
     {
         if ($this->heldBy === null) {

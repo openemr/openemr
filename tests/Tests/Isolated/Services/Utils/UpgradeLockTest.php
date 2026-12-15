@@ -111,6 +111,35 @@ final class UpgradeLockTest extends TestCase
         $this->assertSame(3, $takeovers);
     }
 
+    public function testAFreeLockIsNotHeldByAnotherRun(): void
+    {
+        $this->assertFalse($this->lock->heldByAnotherRun());
+        $this->assertNull($this->store->row, 'checking takes nothing');
+    }
+
+    public function testALockHeldByARunningConnectionIsHeldByAnotherRun(): void
+    {
+        $this->store->row = ['connectionId' => self::OTHER, 'holder' => 'sql_patch.php'];
+        $this->store->runningConnections[] = self::OTHER;
+
+        $this->assertTrue($this->lock->heldByAnotherRun());
+    }
+
+    public function testALockLeftByAClosedConnectionIsNotHeldByAnotherRun(): void
+    {
+        $this->store->row = ['connectionId' => self::OTHER, 'holder' => 'sql_patch.php'];
+
+        $this->assertFalse($this->lock->heldByAnotherRun());
+        $this->assertSame(['connectionId' => self::OTHER, 'holder' => 'sql_patch.php'], $this->store->row, 'checking takes nothing over');
+    }
+
+    public function testALockThisConnectionHoldsIsNotHeldByAnotherRun(): void
+    {
+        $this->store->row = ['connectionId' => self::SELF, 'holder' => 'sql_upgrade.php'];
+
+        $this->assertFalse($this->lock->heldByAnotherRun());
+    }
+
     public function testReleaseDeletesTheRowThisRunHolds(): void
     {
         $this->lock->acquire('sql_upgrade.php');

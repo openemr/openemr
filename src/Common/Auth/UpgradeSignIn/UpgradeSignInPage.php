@@ -112,6 +112,18 @@ final readonly class UpgradeSignInPage
         ]));
     }
 
+    /**
+     * What a signed-in administrator sees while another run holds the upgrade
+     * lock, in place of the form or button that would start one.
+     */
+    public function busy(): Response
+    {
+        return new Response(
+            $this->twig->render('core/upgrade-busy.html.twig', ['siteId' => $this->siteId]),
+            Response::HTTP_CONFLICT,
+        );
+    }
+
     private function commandLine(string $fromVersion): string
     {
         $command = 'php sql_upgrade.php --from=' . $fromVersion;

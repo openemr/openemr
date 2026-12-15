@@ -106,26 +106,20 @@ $aclSignInResponse = $aclUpgradePage->respond(
     'acl_upgrade.php',
     $aclInstalledVersion['v_major'] . '.' . $aclInstalledVersion['v_minor'] . '.' . $aclInstalledVersion['v_patch'],
 );
-if ($aclSignInResponse === null && get_included_files()[0] === __FILE__) {
-    $aclSignInResponse = $aclUpgradePage->confirmRun($aclRequest, $aclSession, 'acl_upgrade.php', xl('Upgrade Access Controls'));
+// Run one upgrade at a time for the site. sql_upgrade.php already holds the
+// lock when it includes this file. While another run holds the lock, the
+// signed-in administrator sees that instead of the Run button.
+$aclUpgradeLock = get_included_files()[0] === __FILE__ ? UpgradeLock::forSiteDatabase() : null;
+if ($aclSignInResponse === null && $aclUpgradeLock instanceof UpgradeLock) {
+    $aclSignInResponse = ($aclUpgradeLock->heldByAnotherRun() ? $aclUpgradePage->busy() : null)
+        ?? $aclUpgradePage->confirmRun($aclRequest, $aclSession, 'acl_upgrade.php', xl('Upgrade Access Controls'))
+        ?? ($aclUpgradeLock->acquire('acl_upgrade.php') ? null : $aclUpgradePage->busy());
 }
 if ($aclSignInResponse instanceof Response) {
     $aclSignInResponse->send();
     return;
 }
-
-// Run one upgrade at a time for the site. sql_upgrade.php already holds the
-// lock when it includes this file.
-$aclUpgradeLock = null;
-if (get_included_files()[0] === __FILE__) {
-    $aclUpgradeLock = UpgradeLock::forSiteDatabase();
-    if (!$aclUpgradeLock->acquire('acl_upgrade.php')) {
-        (new Response(
-            ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $aclSession->get('site_id')]),
-            Response::HTTP_CONFLICT,
-        ))->send();
-        return;
-    }
+if ($aclUpgradeLock instanceof UpgradeLock) {
     register_shutdown_function($aclUpgradeLock->release(...));
 }
 

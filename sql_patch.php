@@ -67,24 +67,19 @@ if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
 
 $upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
 $request = CurrentRequest::get();
+// Run one upgrade at a time for the site. While another run holds the lock,
+// the signed-in administrator sees that instead of the Run button.
+$upgradeLock = UpgradeLock::forSiteDatabase();
 $signInResponse = $upgradePage->respond(
     $request,
     $session,
     'sql_patch.php',
     $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
-) ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'));
+) ?? ($upgradeLock->heldByAnotherRun() ? $upgradePage->busy() : null)
+    ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'))
+    ?? ($upgradeLock->acquire('sql_patch.php') ? null : $upgradePage->busy());
 if ($signInResponse instanceof Response) {
     $signInResponse->send();
-    return;
-}
-
-// Run one upgrade at a time for the site.
-$upgradeLock = UpgradeLock::forSiteDatabase();
-if (!$upgradeLock->acquire('sql_patch.php')) {
-    (new Response(
-        ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $session->get('site_id')]),
-        Response::HTTP_CONFLICT,
-    ))->send();
     return;
 }
 register_shutdown_function($upgradeLock->release(...));

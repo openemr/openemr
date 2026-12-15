@@ -42,21 +42,22 @@ if ($request->isMethod('POST')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 }
 
-if ((InputString::of($request->request, 'form_submit') ?? '') === '') {
-    (new Response(ServiceContainer::getTwig()->render(
-        'core/ippf-upgrade.html.twig',
-        ['csrfToken' => CsrfUtils::collectCsrfToken($session)],
-    )))->send();
-    return;
-}
-
-// Run one upgrade at a time for the site.
+// Run one upgrade at a time for the site. While another run holds the lock,
+// the administrator sees that instead of the Convert Database button.
 $upgradeLock = UpgradeLock::forSiteDatabase();
-if (!$upgradeLock->acquire('ippf_upgrade.php')) {
+$converting = (InputString::of($request->request, 'form_submit') ?? '') !== '';
+if ($converting ? !$upgradeLock->acquire('ippf_upgrade.php') : $upgradeLock->heldByAnotherRun()) {
     (new Response(
         ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $session->get('site_id')]),
         Response::HTTP_CONFLICT,
     ))->send();
+    return;
+}
+if (!$converting) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/ippf-upgrade.html.twig',
+        ['csrfToken' => CsrfUtils::collectCsrfToken($session)],
+    )))->send();
     return;
 }
 register_shutdown_function($upgradeLock->release(...));

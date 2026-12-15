@@ -30,6 +30,8 @@ final class UpgradeSignInPageTest extends TestCase
 
     private const RUN_TEMPLATE = '{{ page }}|{{ siteId }}|{{ title }}|{{ expired ? "expired" : "fresh" }}|{{ csrfToken }}';
 
+    private const BUSY_TEMPLATE = 'busy|{{ siteId }}';
+
     private FakeSignInChecks $checks;
 
     private Session $session;
@@ -108,6 +110,14 @@ final class UpgradeSignInPageTest extends TestCase
         $this->assertNull($page->confirmRun(Request::create('/sql_patch.php'), $this->session, 'sql_patch.php', 'Database Patch'));
     }
 
+    public function testBusyAnswersConflictWithTheSite(): void
+    {
+        $response = $this->page()->busy();
+
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+        $this->assertSame('busy|default', $this->body($response));
+    }
+
     private function signInAsAdministrator(): void
     {
         $this->signIn()->attempt(
@@ -130,7 +140,7 @@ final class UpgradeSignInPageTest extends TestCase
     {
         return new UpgradeSignInPage(
             $this->signIn(),
-            new Environment(new ArrayLoader(['core/upgrade-run.html.twig' => self::RUN_TEMPLATE])),
+            new Environment(new ArrayLoader(['core/upgrade-run.html.twig' => self::RUN_TEMPLATE, 'core/upgrade-busy.html.twig' => self::BUSY_TEMPLATE])),
             'default',
             $onCommandLine,
         );

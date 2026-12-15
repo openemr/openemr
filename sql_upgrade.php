@@ -202,8 +202,8 @@ if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
 // the versions chosen from the database's record, so a form post can't replay
 // or skip files.
 $webStartVersions = SqlUpgradeStartVersion::choices(array_keys($versions), $initialDbHumanVersion);
-$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())
-    ->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$signInResponse = $upgradePage->respond(CurrentRequest::get(), $session, 'sql_upgrade.php', $webStartVersions[0] ?? $initialDbHumanVersion);
 if ($signInResponse instanceof Response) {
     $signInResponse->send();
     return;
@@ -227,17 +227,19 @@ $csrfToken = CsrfUtils::collectCsrfToken($session, 'sqlupgrade');
 
 $form_old_version = $cliFromVersion ?? $requestedStartVersion;
 // Run one upgrade at a time for the site, so a second tab, a retry, or the
-// command line can't replay files the first run is still applying.
+// command line can't replay files the first run is still applying. While
+// another run holds the lock, the signed-in administrator sees that instead
+// of the form.
 $upgradeLock = UpgradeLock::forSiteDatabase();
-if ($form_old_version !== null && !$upgradeLock->acquire($isCli ? 'sql_upgrade.php command line' : 'sql_upgrade.php')) {
+$upgradeBusy = $form_old_version !== null
+    ? !$upgradeLock->acquire($isCli ? 'sql_upgrade.php command line' : 'sql_upgrade.php')
+    : !$isCli && $upgradeLock->heldByAnotherRun();
+if ($upgradeBusy) {
     if ($isCli) {
         (new ConsoleOutput())->getErrorOutput()->writeln('An upgrade is already running for this site. Try again when it finishes.');
         exit(1);
     }
-    (new Response(
-        ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $session->get('site_id')]),
-        Response::HTTP_CONFLICT,
-    ))->send();
+    $upgradePage->busy()->send();
     return;
 }
 register_shutdown_function($upgradeLock->release(...));
