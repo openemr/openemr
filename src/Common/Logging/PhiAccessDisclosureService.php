@@ -43,7 +43,8 @@ final class PhiAccessDisclosureService
     }
 
     /**
-     * True when the disclosure id belongs to this patient and the row changed.
+     * True when this patient owns the disclosure.
+     * A row that already holds these values still belongs to the patient.
      */
     public function update(
         mixed $date,
@@ -64,8 +65,29 @@ final class PhiAccessDisclosureService
                 self::id($patientId),
             ],
         );
+        if ($affected > 0) {
+            return true;
+        }
 
-        return $affected > 0;
+        return $this->owns($id, $patientId);
+    }
+
+    /**
+     * True when extended_log still has this id for this patient.
+     */
+    private function owns(mixed $id, mixed $patientId): bool
+    {
+        $row = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT id
+            FROM extended_log
+            WHERE id = ? AND patient_id = ?
+            SQL,
+            [self::id($id), self::id($patientId)],
+            log: false,
+        );
+
+        return is_array($row);
     }
 
     /**
