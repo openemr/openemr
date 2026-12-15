@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Task;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 
@@ -38,7 +39,7 @@ final class NamedTaskSettingsLock implements TaskSettingsLock
         );
         $charset = is_array($column) && is_string($column['charset'] ?? null) ? $column['charset'] : '';
         $collation = is_array($column) && is_string($column['collation'] ?? null) ? $column['collation'] : '';
-        if (preg_match('/^\w+$/', $charset) !== 1 || preg_match('/^\w+$/', $collation) !== 1) {
+        if (!Preg::isMatch('/^\w+$/', $charset) || !Preg::isMatch('/^\w+$/', $collation)) {
             // No collation to match by: the plain comparison, never a lock skipped for an exact id.
             return $listId === 'task_queue';
         }
