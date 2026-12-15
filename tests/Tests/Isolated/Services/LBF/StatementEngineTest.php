@@ -237,7 +237,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $stretch['statement_text'] = 'Stretch.';
             $this->assertSame(
                 'Stretch.',
-                $this->paragraph('LBFdemo', ['num' => '10-10.00000005'], [$point, $stretch])
+                $this->paragraph('LBFdemo', ['num' => '10-10.0001'], [$point, $stretch])
             );
         }
 

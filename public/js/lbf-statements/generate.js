@@ -26,6 +26,25 @@
         window.open(finderUrl, 'findPatient', 'width=700,height=550,scrollbars=yes');
     };
 
+    if (input) {
+        input.addEventListener('click', function () {
+            window.sel_patient();
+        });
+    }
+    const findButton = document.getElementById('lbf-stmt-find');
+    if (findButton) {
+        findButton.addEventListener('click', function () {
+            window.sel_patient();
+        });
+    }
+    const layoutSelect = document.getElementById('form_id');
+    const pickForm = document.getElementById('lbf-stmt-pick');
+    if (layoutSelect && pickForm) {
+        layoutSelect.addEventListener('change', function () {
+            pickForm.submit();
+        });
+    }
+
     /**
      * Parent OpenEMR window that owns navigateTab, or null when unframed.
      * @returns {Window|null}

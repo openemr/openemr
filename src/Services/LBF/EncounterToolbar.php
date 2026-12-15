@@ -14,18 +14,27 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
-use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Encounter\EncounterFormsListRenderEvent;
 
 class EncounterToolbar
 {
+    private readonly ScreenAccess $access;
+
+    /**
+     * @param ScreenAccess|null $access Permission check, or the real ACL when omitted.
+     */
+    public function __construct(?ScreenAccess $access = null)
+    {
+        $this->access = $access ?? new ScreenAccess();
+    }
+
     /**
      * Add a Form statements button next to each eligible encounter LBF.
      */
     public function onFormsListRender(EncounterFormsListRenderEvent $event): void
     {
-        if (!AclMain::aclCheckCore('encounters', 'notes')) {
+        if (!$this->access->allows('encounters', 'notes')) {
             return;
         }
         $pid = $event->getPid() ?? 0;
@@ -55,7 +64,7 @@ class EncounterToolbar
             ],
             $flags
         );
-        $src = OEGlobalsBag::getInstance()->getWebRoot() . Bootstrap::PUBLIC_PATH . 'assets/toolbar.js';
+        $src = OEGlobalsBag::getInstance()->getWebRoot() . Bootstrap::PUBLIC_PATH . 'toolbar.js';
         $event->appendMarkup(
             '<div id="lbf-statements-toolbar" hidden data-config="' . attr($json) . '"></div>' . "\n"
             . '<script src="' . attr($src) . '"></script>' . "\n"

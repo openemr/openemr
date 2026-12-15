@@ -9,44 +9,7 @@
 <head>
     <title>{{ "Form statements"|xlt }}</title>
     {{ setupHeader() }}
-    <style>
-      .lbf-stmt-inst tbody tr { cursor: pointer; }
-      .lbf-stmt-inst tbody tr:hover { background-color: #f4f6f8; }
-      .lbf-stmt-inst tr.lbf-stmt-current { background-color: #e8f0f8; }
-      .lbf-stmt-inst tr.lbf-stmt-current:hover { background-color: #dce7f2; }
-      .lbf-stmt-inst tbody td { padding: 0; }
-      .lbf-stmt-inst tbody td a {
-        display: block;
-        padding: 0.45rem 0.5rem;
-        color: inherit;
-        text-decoration: none;
-      }
-      .lbf-stmt-inst tbody td a.lbf-stmt-date { color: #0056b3; }
-      .lbf-stmt-inst tbody tr:hover td a.lbf-stmt-date { text-decoration: underline; }
-      .lbf-stmt-inst tbody tr.lbf-stmt-current td a { font-weight: 600; }
-      .lbf-stmt-inst .lbf-stmt-action { color: #0056b3; white-space: nowrap; }
-      .lbf-stmt-current-banner { border-left: 4px solid #6c8eb0; }
-      .lbf-stmt-meas { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-      .lbf-stmt-meas-card {
-        min-width: 8rem;
-        max-width: 16rem;
-        padding: 0.5rem 0.75rem;
-        border: 1px solid #dee2e6;
-        border-radius: 0.25rem;
-        background: #f8f9fa;
-      }
-      .lbf-stmt-meas-card .lbl {
-        font-size: 0.75rem;
-        color: #6c757d;
-        line-height: 1.25;
-      }
-      .lbf-stmt-meas-card .val {
-        font-size: 1.15rem;
-        font-weight: 600;
-        margin-top: 0.15rem;
-        word-break: break-word;
-      }
-    </style>
+    <link rel="stylesheet" href="{{ cssUrl|attr }}" />
 </head>
 <body class="p-3">
     <div class="container-fluid">
@@ -67,21 +30,19 @@
                     <label for="patient_display">{{ "Patient"|xlt }}</label>
                     <input type="hidden" name="pid" id="pid" value="{{ pid|attr }}" />
                     <div class="input-group">
-                        <input type="text" class="form-control" id="patient_display" readonly
-                               style="cursor:pointer;"
+                        <input type="text" class="form-control lbf-stmt-finder" id="patient_display" readonly
                                placeholder="{{ "Click to select patient"|xla }}"
                                value="{{ patient ? patient.name|attr : '' }}"
-                               onclick="sel_patient()"
                                title="{{ "Click to select patient"|xla }}"
                                data-finder-url="{{ finderUrl|attr }}" />
                         <div class="input-group-append">
-                            <button type="button" class="btn btn-secondary" onclick="sel_patient()">{{ "Find"|xlt }}</button>
+                            <button type="button" class="btn btn-secondary" id="lbf-stmt-find">{{ "Find"|xlt }}</button>
                         </div>
                     </div>
                 </div>
                 <div class="form-group col-md-6">
                     <label for="form_id">{{ "Layout"|xlt }}</label>
-                    <select class="form-control" id="form_id" name="form_id" onchange="this.form.submit()">
+                    <select class="form-control" id="form_id" name="form_id">
                         {% if formChoices is empty %}
                             <option value="">{{ "No layouts with rules"|xlt }}</option>
                         {% else %}
@@ -173,7 +134,7 @@
                     <tbody>
                         {% for t in traces %}
                             <tr>
-                                <td class="text-muted text-nowrap pr-3" style="width:1%;">{{ t.from|text }}</td>
+                                <td class="text-muted text-nowrap pr-3 lbf-stmt-from">{{ t.from|text }}</td>
                                 <td>{{ t.sentence|text }}</td>
                             </tr>
                         {% endfor %}

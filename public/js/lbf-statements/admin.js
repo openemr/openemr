@@ -9,6 +9,13 @@
  */
 
 (function () {
+    const layoutSelect = document.getElementById('form_id');
+    if (layoutSelect && layoutSelect.form) {
+        layoutSelect.addEventListener('change', function () {
+            layoutSelect.form.submit();
+        });
+    }
+
     const modalEl = document.getElementById('ruleModal');
     if (!modalEl || typeof $ === 'undefined' || !$.fn.modal) {
         return;
