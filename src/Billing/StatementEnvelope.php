@@ -1566,6 +1566,31 @@ body { margin: 0; padding: 0; }
      * An amount stays whole. A line that is only too long because of its
      * indent keeps the text and gives up leading spaces first.
      */
+    /**
+     * Lines to draw for one plain-text row.
+     *
+     * An amount stays on its line. A line that is only too wide because
+     * of its indent keeps the text and gives up leading spaces. Any other
+     * line wraps on spaces, the way the stock statement does.
+     *
+     * @return list<string>
+     */
+    public static function plainTextLines(string $line, int $columns): array
+    {
+        if ($columns < 1 || self::displayColumns($line) <= $columns) {
+            return [$line];
+        }
+        if (preg_match('/\d+\.\d{2}$/', $line) === 1) {
+            return [$line];
+        }
+        $fitted = self::fitPlainTextLine($line, $columns);
+        if (ltrim($fitted) === ltrim($line) && self::displayColumns($fitted) <= $columns) {
+            return [$fitted];
+        }
+
+        return self::wrapMonospace(ltrim($line), $columns);
+    }
+
     public static function fitPlainTextLine(string $line, int $columns): string
     {
         if ($columns < 1 || self::displayColumns($line) <= $columns) {
