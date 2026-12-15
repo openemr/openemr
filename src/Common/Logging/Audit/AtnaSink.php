@@ -16,7 +16,7 @@ namespace OpenEMR\Common\Logging\Audit;
 
 use Psr\Clock\ClockInterface;
 
-readonly class AtnaSink implements SinkInterface
+readonly class AtnaSink implements BatchSink
 {
     /**
      * Event action codes indicate whether the event is read/write.

@@ -408,7 +408,7 @@ $check_sum = isset($_GET['check_sum']);
                 }
                 ?>
         <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php }
-    echo $chainRows . ($chainClear ? xlt('No audit log tampering detected in the selected date range.') : '');
+    echo $chainRows . ($chainClear ? xlt('The chained rows in this date range match the anchor. A dropped delete trigger or an older anchor put back is not visible here.') : '');
     if ($chainClear) {
         ?></TD>
      </TR>
