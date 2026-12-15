@@ -25,6 +25,12 @@ use Twig\Environment;
 
 final readonly class UpgradeSignInPage
 {
+    /**
+     * What a command-line run prints to stderr, in place of the busy page,
+     * before it exits 1.
+     */
+    public const BUSY_ON_COMMAND_LINE = 'An upgrade is already running for this site. Try again when it finishes.';
+
     public function __construct(
         private UpgradeSignIn $signIn,
         private Environment $twig,

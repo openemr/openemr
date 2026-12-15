@@ -74,6 +74,7 @@ use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 // Installs from 8.2.0 through 8.4.x hold two Clinicians 'write' ACLs, and
@@ -116,6 +117,12 @@ if ($aclSignInResponse === null && $aclUpgradeLock instanceof UpgradeLock) {
         ?? ($aclUpgradeLock->acquire('acl_upgrade.php') ? null : $aclUpgradePage->busy());
 }
 if ($aclSignInResponse instanceof Response) {
+    // The sign-in and the Run button are for browsers, so on the command line
+    // only the lock answers.
+    if (PHP_SAPI === 'cli') {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
     $aclSignInResponse->send();
     return;
 }

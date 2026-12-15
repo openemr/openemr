@@ -236,7 +236,7 @@ $upgradeBusy = $form_old_version !== null
     : !$isCli && $upgradeLock->heldByAnotherRun();
 if ($upgradeBusy) {
     if ($isCli) {
-        (new ConsoleOutput())->getErrorOutput()->writeln('An upgrade is already running for this site. Try again when it finishes.');
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
         exit(1);
     }
     $upgradePage->busy()->send();

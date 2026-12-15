@@ -46,6 +46,7 @@ use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -79,6 +80,12 @@ $signInResponse = $upgradePage->respond(
     ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'))
     ?? ($upgradeLock->acquire('sql_patch.php') ? null : $upgradePage->busy());
 if ($signInResponse instanceof Response) {
+    // The sign-in and the Run button are for browsers, so on the command line
+    // only the lock answers.
+    if (PHP_SAPI === 'cli') {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
     $signInResponse->send();
     return;
 }
