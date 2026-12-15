@@ -478,4 +478,22 @@ class ParseERATest extends TestCase
     {
         $this->assertSame([[], []], $this->plbByCheck($this->getTwoCheckFixture('')));
     }
+
+    /**
+     * An inpatient adjudication segment (MIA) in the claim loop is ignored
+     * instead of rejecting the whole file, and the claim still posts.
+     */
+    public function testMiaSegmentAtClaimLevelIsIgnored(): void
+    {
+        $segments = explode("\n", $this->getNonZeroPaidFixture());
+        array_splice($segments, 11, 0, ['MIA*0***0*****************MA01~']);
+        // SE01 counts ST through SE.
+        $st = array_search('ST*835*0001~', $segments, true);
+        $se = count($segments) - 3;
+        $this->assertIsInt($st);
+        $segments[$se] = sprintf('SE*%d*0001~', $se - $st + 1);
+        $out = $this->parseFixture(implode("\n", $segments));
+        $this->assertSame('', $this->parseError, 'the parser accepts MIA');
+        $this->assertSame(75.0, $this->firstSvc($out)['paid']);
+    }
 }

@@ -336,8 +336,12 @@ class ParseERA
                 $out['corrected_mbi'] = trim($seg[9] ?? ''); // Usually MBI from Medicare
             } elseif ($segid == 'NM1' && $out['loopid'] == '2100') { // PR = Corrected Payer
                 // $out['warnings'] .= "NM1 segment at claim level ignored.\n";
-            } elseif ($segid == 'MOA' && $out['loopid'] == '2100') {
-                $out['warnings'] .= "MOA segment at claim level ignored.\n";
+            } elseif (($segid == 'MOA' || $segid == 'MIA') && $out['loopid'] == '2100') {
+                // Claim-level outpatient (MOA) / inpatient (MIA) adjudication: informational
+                // only, not part of claim balancing. MIA is ignored without a warning.
+                if ($segid == 'MOA') {
+                    $out['warnings'] .= "MOA segment at claim level ignored.\n";
+                }
             } elseif ($segid == 'REF' && $seg[1] == '1W' && $out['loopid'] == '2100') {
                 // REF segments may provide various identifying numbers, where REF02
                 // indicates the type of number.
