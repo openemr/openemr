@@ -33,7 +33,7 @@ class IppfUpgradePageTest extends PantherTestCase
     private const PAGE = '/ippf_upgrade.php?site=default';
     private const CONVERT_BUTTON = 'Convert Database';
     private const GCAC_TITLE = 'e2e-ippf-upgrade';
-    // Encounter number chosen to avoid colliding with other fixtures.
+    // A high encounter number keeps the fixture clear of other tests' rows.
     private const GCAC_ENCOUNTER = 888777001;
 
     #[Test]
@@ -106,8 +106,8 @@ class IppfUpgradePageTest extends PantherTestCase
 
             $this->assertStringNotContainsString('Query Error', $this->client->getPageSource());
             $forms = QueryUtils::fetchRecordsNoLog(
-                "SELECT id FROM forms WHERE formdir = 'LBFgcac' AND encounter = ?",
-                [self::GCAC_ENCOUNTER],
+                'SELECT id FROM forms WHERE formdir = ? AND encounter = ?',
+                ['LBFgcac', self::GCAC_ENCOUNTER],
             );
             $this->assertCount(1, $forms, 'The issue should become one visit form');
         } finally {
@@ -133,12 +133,12 @@ class IppfUpgradePageTest extends PantherTestCase
             SQL,
         );
         $issue = QueryUtils::sqlInsert(
-            "INSERT INTO lists (pid, type, title, begdate) VALUES (1, 'ippf_gcac', ?, NOW())",
-            [self::GCAC_TITLE],
+            'INSERT INTO lists (pid, type, title, begdate) VALUES (1, ?, ?, NOW())',
+            ['ippf_gcac', self::GCAC_TITLE],
         );
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO lists_ippf_gcac VALUES (?, 'maaa', 'proc', 'ma', 'none', 'none', 'none')",
-            [$issue],
+            'INSERT INTO lists_ippf_gcac VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$issue, 'maaa', 'proc', 'ma', 'none', 'none', 'none'],
         );
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO issue_encounter (pid, list_id, encounter, resolved) VALUES (1, ?, ?, 0)',
@@ -152,16 +152,16 @@ class IppfUpgradePageTest extends PantherTestCase
             <<<'SQL'
             DELETE lbf_data FROM lbf_data
             JOIN forms ON forms.form_id = lbf_data.form_id
-            WHERE forms.formdir = 'LBFgcac' AND forms.encounter = ?
+            WHERE forms.formdir = ? AND forms.encounter = ?
             SQL,
-            [self::GCAC_ENCOUNTER],
+            ['LBFgcac', self::GCAC_ENCOUNTER],
         );
         QueryUtils::sqlStatementThrowException(
-            "DELETE FROM forms WHERE formdir = 'LBFgcac' AND encounter = ?",
-            [self::GCAC_ENCOUNTER],
+            'DELETE FROM forms WHERE formdir = ? AND encounter = ?',
+            ['LBFgcac', self::GCAC_ENCOUNTER],
         );
         QueryUtils::sqlStatementThrowException('DELETE FROM issue_encounter WHERE encounter = ?', [self::GCAC_ENCOUNTER]);
-        QueryUtils::sqlStatementThrowException("DELETE FROM lists WHERE type = 'ippf_gcac' AND title = ?", [self::GCAC_TITLE]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE type = ? AND title = ?', ['ippf_gcac', self::GCAC_TITLE]);
         QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS lists_ippf_gcac');
     }
 }
