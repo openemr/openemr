@@ -186,12 +186,13 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         }
 
         /**
-         * A missing or inactive layout is refused before the access rule.
+         * An inactive layout is refused before its access rule.
          */
-        public function testLayoutWriteDecisionRefusesAnInactiveLayout(): void
+        public function testAnInactiveLayoutIsRefusedBeforeItsAccessRule(): void
         {
-            $this->assertFalse(GenerateController::layoutWriteDecision('', true, true, false));
-            $this->assertFalse(GenerateController::layoutWriteDecision('patients|demo', true, true, false));
+            $this->assertFalse(GenerateController::activeLayoutMayBeWritten(false, '', true, true));
+            $this->assertFalse(GenerateController::activeLayoutMayBeWritten(false, 'patients|demo', true, true));
+            $this->assertTrue(GenerateController::activeLayoutMayBeWritten(true, '', false, false));
         }
 
         /**

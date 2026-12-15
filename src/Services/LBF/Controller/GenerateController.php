@@ -612,11 +612,12 @@ class GenerateController
             'formUrl' => $formUrl,
             'patientSetUrl' => $patientSetUrl,
             'csrfTokenValue' => $csrfTokenValue,
-            'canSave' => self::maySaveParagraph(
-                $this->access->allows('encounters', 'notes', '', 'write')
-                    || $this->access->allows('encounters', 'notes_a', '', 'write'),
-                $this->layoutWriteAllowed($catalog, $formId)
-            ) && $this->categoryAllows($this->categoryId($reader, $pid, $encounter), true)
+            'canSave' => $encounter > 0
+                && self::maySaveParagraph(
+                    $this->mayWriteEncounter($reader, $pid, $encounter, $authUser),
+                    $this->layoutWriteAllowed($catalog, $formId)
+                )
+                && $this->categoryAllows($this->categoryId($reader, $pid, $encounter), true)
                 && !$formLocked,
             'formLocked' => $formLocked,
             'reloadRequired' => $reloadRequired,
@@ -756,15 +757,32 @@ class GenerateController
             return true;
         }
         if (!$catalog->isActiveLbfForm($formId)) {
-            return false;
+            return self::activeLayoutMayBeWritten(false, '', false, false);
         }
         $acoSpec = $catalog->acoSpec($formId);
 
-        return self::layoutWriteDecision(
+        return self::activeLayoutMayBeWritten(
+            true,
             $acoSpec,
             AclMain::aclCheckCore('admin', 'super'),
             AclMain::aclCheckAcoSpec($acoSpec, '', 'write')
         );
+    }
+
+    /**
+     * An inactive layout is refused before its access rule is considered.
+     */
+    public static function activeLayoutMayBeWritten(
+        bool $layoutIsActive,
+        string $acoSpec,
+        bool $isSuperUser,
+        bool $hasLayoutWrite,
+    ): bool {
+        if (!$layoutIsActive) {
+            return false;
+        }
+
+        return self::layoutWriteDecision($acoSpec, $isSuperUser, $hasLayoutWrite);
     }
 
     /**
@@ -780,18 +798,12 @@ class GenerateController
 
     /**
      * Decide write access from an already loaded layout access rule.
-     *
-     * An inactive layout is refused before the access rule is considered.
      */
     public static function layoutWriteDecision(
         string $acoSpec,
         bool $isSuperUser,
         bool $hasLayoutWrite,
-        bool $layoutIsActive = true,
     ): bool {
-        if (!$layoutIsActive) {
-            return false;
-        }
         if ($isSuperUser || $acoSpec === '') {
             return true;
         }

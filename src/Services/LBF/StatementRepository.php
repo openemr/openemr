@@ -386,7 +386,8 @@ class StatementRepository
      */
     public static function bandLockName(string $formId, string $source): string
     {
-        return 'lbfstmt_' . md5($formId . "\0" . $source);
+        // acquireLock appends MD5(DATABASE()). GET_LOCK allows 64 characters.
+        return 'ls' . substr(md5($formId . "\0" . $source), 0, 30);
     }
 
     /**
