@@ -9,6 +9,7 @@
 <head>
     <title>{{ "Form statement rules"|xlt }}</title>
     {{ setupHeader() }}
+    <link rel="stylesheet" href="{{ cssUrl|attr }}" />
 </head>
 <body class="p-3">
     <div class="container-fluid">
@@ -26,7 +27,7 @@
             <input type="hidden" name="statement" value="admin" />
             <div class="form-group">
                 <label for="form_id">{{ "Layout"|xlt }}</label>
-                <select class="form-control" id="form_id" name="form_id" onchange="this.form.submit()">
+                <select class="form-control" id="form_id" name="form_id">
                     {% for layout in layouts %}
                         <option value="{{ layout.form_id|attr }}" {% if layout.form_id == form_id %}selected{% endif %}>
                             {{ layout.title|text }} ({{ layout.form_id|text }})

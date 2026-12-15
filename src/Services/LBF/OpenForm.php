@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Services\LBF;
 
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -26,9 +25,22 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class OpenForm
 {
+    private readonly ScreenAccess $access;
+
+    /**
+     * @param ScreenAccess|null $access Token and permission checks, or the real ones when omitted.
+     */
+    public function __construct(?ScreenAccess $access = null)
+    {
+        $this->access = $access ?? new ScreenAccess();
+    }
+
     public function run(Request $request): void
     {
-        CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+        if (!$this->access->csrfValid(INPUT_GET)) {
+            $this->sendText(xl('Authentication Error'), 401);
+            return;
+        }
 
         $pid = Values::asInt($request->query->getString('pid'));
         $instanceId = Values::asInt($request->query->getString('instance_id'));
