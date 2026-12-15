@@ -94,6 +94,17 @@ class IppfUpgradePageTest extends PantherTestCase
     #[Depends('testLoginAuthorized')]
     public function testConvertDatabaseTurnsAnIssueIntoAVisitForm(): void
     {
+        // Stop before pressing Convert Database if it would rewrite every table.
+        $charset = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT DEFAULT_CHARACTER_SET_NAME AS charset_name
+            FROM information_schema.SCHEMATA
+            WHERE SCHEMA_NAME = DATABASE()
+            SQL,
+            'charset_name',
+        );
+        $this->assertIsString($charset);
+        $this->assertStringStartsWith('utf8', $charset, 'The test database should already be UTF-8');
         $this->removeGcacFixture();
         $this->insertGcacFixture();
         try {
