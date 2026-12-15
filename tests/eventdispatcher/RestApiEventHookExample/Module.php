@@ -78,16 +78,10 @@ class Module
                             [$rid]
                       ];
 
-        $extend_fhir_route_map = [];
-
         foreach ($extend_route_map as $route => $action) {
             $m->addToRouteMap($route, $action);
         }
 
-        if (count($extend_fhir_route_map) > 0) {
-            foreach ($extend_fhir_route_map as $route => $action) {
-                $m->addToFHIRRouteMap($route, $action);
-            }
-        }
+        // Add FHIR routes the same way with $m->addToFHIRRouteMap($route, $action).
     }
 }

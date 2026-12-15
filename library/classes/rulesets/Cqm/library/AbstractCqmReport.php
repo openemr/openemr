@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Base class for CQM reports.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
 //
 // This program is free software; you can redistribute it and/or
@@ -150,21 +160,17 @@ abstract class AbstractCqmReport implements RsReportIF
                 $pass_filt = $denominatorPatientPopulation;
                 $exclude_filt = $exclusionsPatientPopulation;
                 foreach ($numeratorPatientPopulations as $title => $pass_targ) {
-                    if (count($patExclArr) > 0) {
-                        foreach ($patExclArr as $patVal) {
-                            // If itemization is turned on, then record the "excluded" item
-                            if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
-                                insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 2, $patVal, $title);
-                            }
+                    foreach ($patExclArr as $patVal) {
+                        // If itemization is turned on, then record the "excluded" item
+                        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                            insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 2, $patVal, $title);
                         }
                     }
 
-                    if (count($patExceptArr) > 0) {
-                        foreach ($patExceptArr as $patVal) {
-                            // If itemization is turned on, then record the "exception" item
-                            if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
-                                insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 4, $patVal, $title);
-                            }
+                    foreach ($patExceptArr as $patVal) {
+                        // If itemization is turned on, then record the "exception" item
+                        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                            insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 4, $patVal, $title);
                         }
                     }
 
