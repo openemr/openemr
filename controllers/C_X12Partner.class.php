@@ -14,6 +14,7 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -54,10 +55,16 @@ class C_X12Partner extends Controller
             $this->x12_partners[0]->set_x12_sftp_pass($cryptoGen->decryptFromDatabase(is_string($sftpPass) ? $sftpPass : null));
         }
 
-        // Same for the claim status API client secret; a secret saved before it was encrypted reads as is
+        // Same for the claim status API client secret; a secret saved before it was encrypted reads as is.
+        // One that can't be decrypted shows as empty, so it can be entered and saved again.
         $clientSecret = $this->x12_partners[0]->get_x12_client_secret();
         if ($clientSecret !== null) {
-            $this->x12_partners[0]->set_x12_client_secret(ServiceContainer::getCrypto()->decryptFromDatabase($clientSecret));
+            try {
+                $clientSecret = ServiceContainer::getCrypto()->decryptFromDatabase($clientSecret);
+            } catch (CryptoGenException) {
+                $clientSecret = '';
+            }
+            $this->x12_partners[0]->set_x12_client_secret($clientSecret);
         }
 
         $this->assign("partner", $this->x12_partners[0]);
