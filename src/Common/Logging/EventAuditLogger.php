@@ -45,7 +45,16 @@ class EventAuditLogger implements AuditLoggerInterface
         $opts = DatabaseConnectionOptions::forSite($site);
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        // A database that is refusing connections must not replace the page.
+        try {
+            $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        } catch (\Doctrine\DBAL\Exception $failure) {
+            ServiceContainer::getLogger()->error('The audit database connection could not be opened', [
+                'exception' => $failure,
+            ]);
+
+            return self::loggerWithoutAuditDatabase();
+        }
 
         $sinks = [];
         $sinks[] = new Audit\LogTablesSink(conn: $auditConn, siteDir: $site);
@@ -1085,9 +1094,37 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private function flushSink(): void
     {
-        if ($this->sink instanceof Audit\BatchSink) {
-            $this->sink->flush();
+        if (!$this->sink instanceof Audit\BatchSink) {
+            return;
         }
+        try {
+            $this->sink->flush();
+        } catch (\RuntimeException $failure) {
+            ServiceContainer::getLogger()->error('The audit log could not be written', [
+                'exception' => $failure,
+            ]);
+            $this->sink->reportUnwrittenCommitted($failure);
+        }
+    }
+
+    /**
+     * The page still runs. This request's audit rows are only in the error log.
+     */
+    private static function loggerWithoutAuditDatabase(): static
+    {
+        return new self(
+            sink: new Audit\UnavailableAuditSink(),
+            session: SessionWrapperFactory::getInstance()->getActiveSession(),
+            config: new AuditConfig(
+                enabled: false,
+                forceBreakglass: false,
+                queryEvents: false,
+                httpRequestEvents: false,
+                enabledEventTypes: [],
+            ),
+            breakglassChecker: new Audit\NeverBreakglass(),
+            clock: ServiceContainer::getClock(),
+        );
     }
 
     /**
