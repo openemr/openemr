@@ -1077,7 +1077,17 @@ class EventAuditLogger implements AuditLoggerInterface
     public function flushAuditWrites(): void
     {
         $this->flushPendingQuerySummary();
-        $this->sink->flush();
+        $this->flushSink();
+    }
+
+    /**
+     * A sink that writes in record() has nothing to flush.
+     */
+    private function flushSink(): void
+    {
+        if ($this->sink instanceof Audit\BatchSink) {
+            $this->sink->flush();
+        }
     }
 
     /**
@@ -1261,7 +1271,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $this->sink->record($auditEvent);
         $this->armQueryFlush();
-        $this->sink->flush();
+        $this->flushSink();
     }
 
     /**
