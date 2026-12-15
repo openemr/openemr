@@ -73,13 +73,13 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
      * A coded characteristic.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The status of characteristic e.g. assigned or pending.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * @var string

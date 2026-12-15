@@ -20,13 +20,11 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('rootdir');
 $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
-require_once($srcdir . "/lists.inc.php");
-require_once($srcdir . "/forms.inc.php");
-require_once($srcdir . "/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -35,8 +33,7 @@ use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use Symfony\Component\EventDispatcher\GenericEvent;
 
-/** @var array<string, array<int, mixed>> $ISSUE_TYPES */
-$ISSUE_TYPES = OEGlobalsBag::getInstance()->get('ISSUE_TYPES', []);
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
 if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/pat_rep: Patient Reports", xl("Patient Reports"));
@@ -100,16 +97,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 <body>
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
         <div id="patient_reports"> <!-- large outer DIV -->
-            <div class="row">
-                <div class="col-sm-12">
-                    <?php require_once($webserver_root . "/interface/patient_file/summary/dashboard_header.php");?>
-                </div>
-            </div>
             <?php
-            $list_id = "report"; // to indicate nav item is active, count and give correct id
             // Collect the patient menu then build it
             $menuPatient = new PatientMenuRole();
-            $menuPatient->displayHorizNavBarMenu();
+            $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'report', $oemr_ui->screenReaderHeading());
             ?>
 
             <?php
@@ -655,7 +646,7 @@ $(function () {
     $(".viewNewCCD").click(function() {
         // there's a lot of ways to do this but for now, we'll go with this!
         top.restoreSession();
-        let url = './../../../ccdaservice/ccda_gateway.php?action=report_ccd_view&csrf_token_form=' +
+        let url = './../../../portal/ccda_gateway.php?action=report_ccd_view&csrf_token_form=' +
             encodeURIComponent("<?php echo CsrfUtils::collectCsrfToken(session: $session) ?>");
         fetch(url, {
             credentials: 'same-origin',
@@ -820,10 +811,6 @@ function issueClick(issue) {
     });
 }
 
-var listId = '#' + <?php echo js_escape($list_id); ?>;
-$(function () {
-    $(listId).addClass("active");
-});
 
 </script>
 </body>

@@ -34,7 +34,7 @@ class TreatmentPreferenceViewCard extends CardModel
     private $service;
 
     /** @var string|null */
-    private $flashMessage = null;
+    private $flashMessage;
 
     /**
      * @param int $pid

@@ -25,8 +25,6 @@ use Psr\Log\LoggerInterface;
 class FhirPatientServiceQueryTest extends TestCase
 {
     private $fixtureManager;
-    private $patientFixture;
-    private $fhirPatientFixture;
 
     /**
      * @var FhirPatientService

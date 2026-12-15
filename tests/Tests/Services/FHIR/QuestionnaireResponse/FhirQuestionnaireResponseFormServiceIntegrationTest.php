@@ -272,9 +272,6 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
         }
     }
 
-    /**
-     * Test error handling with invalid data
-     */
     public function testErrorHandlingWithInvalidData(): void
     {
         // Test with non-existent UUID - AI Generated error testing
@@ -404,7 +401,6 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
             null,
             json_encode($questionnaireTemplate)
         );
-        $this->assertIsArray($result, "Failed to create test QuestionnaireResponse");
         $this->assertNotNull($result['response_id']);
 
         return $result['response_id'];
@@ -480,7 +476,6 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
             null,
             json_encode($questionnaireTemplate)
         );
-        $this->assertNotEmpty($result, "Failed to create complex test QuestionnaireResponse");
         $this->assertNotNull($result['response_id']);
 
         return $result['response_id'];
@@ -566,13 +561,11 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
                 $this->assertNotEmpty($item->getLinkId(), "LinkId must not be empty");
 
                 // If answers are present, they should be valid
-                if (!empty($item->getAnswer())) {
-                    foreach ($item->getAnswer() as $answer) {
-                        // US Core supports valueString, valueDecimal, valueCoding
-                        $hasValidValue = $answer->getValueString() || $answer->getValueDecimal() || $answer->getValueCoding();
-                        // Note: We're being lenient here as other value types might be supported
-                        $this->assertTrue($hasValidValue, "Answer must have a valid value (1..1)");
-                    }
+                foreach ($item->getAnswer() as $answer) {
+                    // US Core supports valueString, valueDecimal, valueCoding
+                    $hasValidValue = $answer->getValueString() || $answer->getValueDecimal() || $answer->getValueCoding();
+                    // Note: We're being lenient here as other value types might be supported
+                    $this->assertTrue($hasValidValue, "Answer must have a valid value (1..1)");
                 }
             }
         }

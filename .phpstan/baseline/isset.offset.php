@@ -2,11 +2,6 @@
 
 $ignoreErrors = [];
 $ignoreErrors[] = [
-    'message' => '#^Offset 0 on non\\-empty\\-list\\<string\\> in isset\\(\\) always exists and is not nullable\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-dorn/src/ReceiveHl7Results.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset \'limit\' on array\\{number\\?\\: string, enumeration_type\\?\\: string, taxonomy_description\\?\\: string, first_name\\?\\: string, last_name\\?\\: string, organization_name\\?\\: string, address_purpose\\?\\: string, city\\?\\: string, \\.\\.\\.\\} in isset\\(\\) always exists and is not nullable\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/npi_lookup.php',
@@ -20,11 +15,6 @@ $ignoreErrors[] = [
     'message' => '#^Offset 1 on non\\-empty\\-list\\<string\\> in isset\\(\\) always exists and is not nullable\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/edih_835_html.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset 0 on non\\-empty\\-list\\<string\\> in isset\\(\\) always exists and is not nullable\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/patient/fwk/libs/verysimple/Phreeze/ActionRouter.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'x12_sftp_local_dir\' on non\\-empty\\-array in isset\\(\\) always exists and is not nullable\\.$#',

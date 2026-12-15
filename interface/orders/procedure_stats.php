@@ -16,7 +16,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
 require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
@@ -155,8 +154,6 @@ function proc_stats_genNumCell($num, $cnum): void
 /**
  * Helper function called after the reporting key is determined for a row.
  *
- * @param string $key
- * @param array $row
  * @return void
  */
 function loadColumnData(string $key, array $row): void

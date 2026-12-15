@@ -341,7 +341,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <td>
                             <select name='form_ins_type_code' class="form-control form-control-sm">
                                 <?php
-                                for ($i = 1; $i < count($ins_type_code_array); ++$i) {
+                                for ($i = 1; $i <= count($ins_type_code_array); ++$i) {
                                     echo "   <option value='" . attr($i) . "'";
                                     // Null-safe comparison to avoid PHPStan warning when $ins_co is null
                                     if ($i == ($ins_co['ins_type_code'] ?? null)) {

@@ -21,7 +21,6 @@ final class SignalWireWebhookValidator
     /**
      * Return a safe scalar string from webhook/API values that may be arrays.
      *
-     * @param mixed $value
      * @param string $default
      * @return string
      */
@@ -50,7 +49,6 @@ final class SignalWireWebhookValidator
     /**
      * Return true when a mixed value is an associative array.
      *
-     * @param mixed $value
      * @return bool
      */
     public static function isAssocArray(mixed $value): bool
@@ -65,7 +63,6 @@ final class SignalWireWebhookValidator
     /**
      * Normalize an HTTP Content-Type header to a single MIME string.
      *
-     * @param mixed $contentTypeHeader
      * @param string $mediaContent
      * @return string
      */
@@ -128,7 +125,6 @@ final class SignalWireWebhookValidator
     }
 
     /**
-     * @param mixed $value
      * @param int $min
      * @param int $max
      * @return int
@@ -312,7 +308,6 @@ final class SignalWireWebhookValidator
     /**
      * Flatten webhook param values for signature validation.
      *
-     * @param mixed $value
      * @return string
      */
     private static function signatureValue(mixed $value): string

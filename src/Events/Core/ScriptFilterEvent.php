@@ -44,7 +44,6 @@ class ScriptFilterEvent extends TemplatePageEvent
     }
 
     /**
-     * @param array $scripts
      * @return ScriptFilterEvent
      */
     public function setScripts(array $scripts): ScriptFilterEvent

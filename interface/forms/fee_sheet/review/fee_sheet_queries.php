@@ -17,7 +17,6 @@
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
 require_once("$srcdir/../custom/code_types.inc.php");
-require_once("$srcdir/../library/lists.inc.php");
 require_once("code_check.php");
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -229,7 +228,7 @@ function create_procs($req_pid, $req_encounter, $procs): void
  * @param int   $encounter       the encounter ID
  * @return array - returns an array of the diagnoses
  */
-function issue_diagnoses($pid, $encounter)
+function issue_diagnoses($pid, $encounter): array
 {
     $retval = [];
     $parameters = [$encounter,$pid];
@@ -275,7 +274,7 @@ function issue_diagnoses($pid, $encounter)
  */
 
 
-function common_diagnoses($limit = 10)
+function common_diagnoses($limit = 10): array
 {
     $retval = [];
     $parameters = [$limit];
@@ -307,23 +306,25 @@ function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
 {
     $param = [$encounter];
     $sql = <<<'SQL'
-        SELECT code,
-               code_type,
-               code_text,
-               fee,
-               modifier,
-               justify,
-               units,
-               ndc_info, -- added by google-labs-jules
-               ct_diag,
-               ct_fee,
-               ct_mod
-          FROM billing,
-               code_types as ct
-         WHERE encounter = ?
-           AND billing.activity > 0
-           AND ct.ct_key = billing.code_type
-      ORDER BY id
+    SELECT
+        code,
+        code_type,
+        code_text,
+        fee,
+        modifier,
+        justify,
+        units,
+        ndc_info, -- added by google-labs-jules
+        ct_diag,
+        ct_fee,
+        ct_mod
+    FROM billing,
+        code_types AS ct
+    WHERE
+        encounter = ?
+        AND billing.activity > 0
+        AND ct.ct_key = billing.code_type
+    ORDER BY id
     SQL;
     $results = sqlStatement($sql, $param);
     while ($res = sqlFetchArray($results)) {
@@ -356,8 +357,9 @@ function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
  *
  * @param int   $pid             the ID of the patient
  * @param int   $encounter       the encounter ID
+ * @return EncounterInfo[]
  */
-function select_encounters($pid, $encounter)
+function select_encounters($pid, $encounter): array
 {
     $retval = [];
     $parameters = [$pid,$encounter];

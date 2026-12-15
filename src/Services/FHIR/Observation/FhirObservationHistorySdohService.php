@@ -143,7 +143,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
                     if ($category === self::CATEGORY_SOCIAL_HISTORY) {
                         $observationCodesToReturn[self::PREGNANCY_INTENT_LOINC_CODE] = self::PREGNANCY_INTENT_LOINC_CODE;
                         $observationCodesToReturn[self::PREGNANCY_STATUS_LOINC_CODE] = self::PREGNANCY_STATUS_LOINC_CODE;
-                    } else if ($category === 'survey') { // base category for SDOH is 'survey' but supplemental category is 'sdoh'
+                    } elseif ($category === 'survey') { // base category for SDOH is 'survey' but supplemental category is 'sdoh'
                         // grab everything, but social-history codes are handled by the social-history category
                         $codes = $this->getSupportedCodes();
                         $codes = array_diff($codes, [self::PREGNANCY_INTENT_LOINC_CODE, self::PREGNANCY_STATUS_LOINC_CODE]);
@@ -281,16 +281,14 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
         // TODO: @adunsulag this creates the 1:N database fetch problem. We need to optimize this., same problem exists in vitals service
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
-        if (!empty($mappedRecords)) {
-            foreach ($mappedRecords as $record) {
-                $resourcePath = $record['resource_path'] ?? '';
-                $code = $this->getCodeFromResourcePath($resourcePath);
-                if (empty($code)) {
-                    // TODO: @adunsulag handle this exception
-                    continue;
-                }
-                $codeMappings[$code] = $record['uuid'];
+        foreach ($mappedRecords as $record) {
+            $resourcePath = $record['resource_path'] ?? '';
+            $code = $this->getCodeFromResourcePath($resourcePath);
+            if (empty($code)) {
+                // TODO: @adunsulag handle this exception
+                continue;
             }
+            $codeMappings[$code] = $record['uuid'];
         }
         return $codeMappings;
     }
@@ -303,7 +301,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
         return $query_vars['code'] ?? null;
     }
 
-    private function getColumnsForCode($code)
+    private function getColumnsForCode($code): array
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {

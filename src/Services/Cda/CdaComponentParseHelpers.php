@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -33,9 +32,6 @@ class CdaComponentParseHelpers
         }
     }
 
-    /**
-     * @return array
-     */
     public function parseGuardianParticipant(): array
     {
         $guardianData = [];
@@ -81,7 +77,6 @@ class CdaComponentParseHelpers
 
     /**
      * @param $xmlFilePath
-     * @return array
      * @throws Exception
      */
     public static function parseCcdaPatientRole($xmlFilePath): array
@@ -165,7 +160,6 @@ class CdaComponentParseHelpers
 
     /**
      * @param $patientData
-     * @return array
      */
     public static function checkDuplicatePatient($patientData): array
     {

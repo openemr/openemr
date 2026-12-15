@@ -47,7 +47,6 @@ class PortalCredentialsTemplateDataFilterEvent extends Event
     }
 
     /**
-     * @param int $pid
      * @return PortalCredentialsTemplateDataFilterEvent
      */
     public function setPid(int $pid): PortalCredentialsTemplateDataFilterEvent
@@ -65,7 +64,6 @@ class PortalCredentialsTemplateDataFilterEvent extends Event
     }
 
     /**
-     * @param string $templateName
      * @return PortalCredentialsTemplateDataFilterEvent
      */
     public function setTemplateName(string $templateName): PortalCredentialsTemplateDataFilterEvent
@@ -83,7 +81,6 @@ class PortalCredentialsTemplateDataFilterEvent extends Event
     }
 
     /**
-     * @param array $data
      * @return PortalCredentialsTemplateDataFilterEvent
      */
     public function setData(array $data): PortalCredentialsTemplateDataFilterEvent

@@ -17,7 +17,7 @@ class PatientCharacteristicBirthdate extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $birthDatetime
      */
-    public $birthDatetime = null;
+    public $birthDatetime;
 
     /**
      * @property string $qdmTitle

@@ -13,15 +13,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Core\Routing;
 
-use Laminas\EventManager\EventManager;
-use Laminas\EventManager\SharedEventManager;
-use Laminas\Mvc\Controller\ControllerManager;
-use Laminas\Mvc\Controller\PluginManager;
 use Laminas\ServiceManager\ServiceManager;
-use Laminas\Stdlib\DispatchableInterface;
-use Laminas\Stdlib\RequestInterface;
-use Laminas\Stdlib\ResponseInterface;
 use OpenEMR\Core\Routing\ServiceManagerControllerLocator;
+use OpenEMR\Core\Routing\ZendControllerManager;
 use OpenEMR\Tests\Isolated\Core\Routing\Fixture\CanaryControllerFactory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -33,18 +27,12 @@ class ServiceManagerControllerLocatorIsolatedTest extends TestCase
     private const CANARY = \Application\Controller\IndexController::class;
 
     /**
-     * A ControllerManager with the minimal collaborators it injects on get():
-     * a shared-aware EventManager and a ControllerPluginManager. The canary
-     * controller is registered through its real factory so the locator is
-     * exercised against genuine Laminas DI wiring.
+     * The seam's controller manager with the canary registered through its
+     * real factory.
      */
-    private function controllerManager(): ControllerManager
+    private function controllerManager(): ZendControllerManager
     {
-        $serviceManager = new ServiceManager();
-        $serviceManager->setService('EventManager', new EventManager(new SharedEventManager()));
-        $serviceManager->setFactory('ControllerPluginManager', fn($container): PluginManager => new PluginManager($container));
-
-        return new ControllerManager($serviceManager, [
+        return new ZendControllerManager(new ServiceManager(), [
             'factories' => [
                 self::CANARY => CanaryControllerFactory::create(...),
             ],
@@ -78,21 +66,15 @@ class ServiceManagerControllerLocatorIsolatedTest extends TestCase
 
     public function testGetNonActionControllerThrows(): void
     {
-        // The ControllerManager only requires a DispatchableInterface, so a plain
-        // dispatchable resolves successfully but is not an AbstractActionController
-        // — the locator must reject it rather than hand it to the resolver.
-        $dispatchable = new class implements DispatchableInterface {
-            public function dispatch(RequestInterface $request, ?ResponseInterface $response = null): mixed
-            {
-                return null;
-            }
-        };
+        // The controller manager accepts any object, so a plain object resolves
+        // but is not an AbstractActionController; the locator must reject it
+        // rather than hand it to the resolver.
         $controllerManager = $this->controllerManager();
-        $controllerManager->setService('Plain\\Dispatchable', $dispatchable);
+        $controllerManager->setService('Plain\\Object', new \stdClass());
 
         $locator = new ServiceManagerControllerLocator($controllerManager);
 
         $this->expectException(\RuntimeException::class);
-        $locator->get('Plain\\Dispatchable');
+        $locator->get('Plain\\Object');
     }
 }

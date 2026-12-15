@@ -15,7 +15,6 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once($srcdir . "/patient.inc.php");
 require_once("history.inc.php");
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/options.js.php");
@@ -34,13 +33,6 @@ $date_init = OEGlobalsBag::getInstance()->get('date_init', '');
 $CPR = 4; // cells per row
 
 // Check authorization.
-if (AclMain::aclCheckCore('patients', 'med')) {
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
-    }
-}
-
 if (!AclMain::aclCheckCore('patients', 'med', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient history');
 }

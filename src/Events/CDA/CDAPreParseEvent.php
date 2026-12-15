@@ -25,10 +25,6 @@ final class CDAPreParseEvent extends Event
 {
     public const EVENT_HANDLE = 'cda.component.pre.parse';
 
-    /**
-     *
-     * @param array $components
-     */
     public function __construct(private array $components = [])
     {
     }

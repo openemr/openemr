@@ -17,57 +17,57 @@ class DiagnosticStudyPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Any $result
      */
-    public $result = null;
+    public $result;
 
     /**
      * @property BaseTypes\DateTime $resultDatetime
      */
-    public $resultDatetime = null;
+    public $resultDatetime;
 
     /**
      * @property BaseTypes\Code $interpretation
      */
-    public $interpretation = null;
+    public $interpretation;
 
     /**
      * @property BaseTypes\Code $status
      */
-    public $status = null;
+    public $status;
 
     /**
      * @property BaseTypes\Code $method
      */
-    public $method = null;
+    public $method;
 
     /**
      * @property BaseTypes\Code $facilityLocation
      */
-    public $facilityLocation = null;
+    public $facilityLocation;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property array $components
@@ -79,7 +79,7 @@ class DiagnosticStudyPerformed extends QDMBaseType
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @property array $relatedTo

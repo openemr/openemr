@@ -80,13 +80,13 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * This flag is used to mark the record to not be used. This is not used when a center is closed for maintenance, or for holidays, the notAvailable period is to be used for this.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The organization that provides this healthcare service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $providedBy = null;
+    public $providedBy;
 
     /**
      * Identifies the broad category of service being performed or delivered.
@@ -116,25 +116,25 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * Further description of the service as it would be presented to a consumer while searching.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Any additional description of the service and/or any specific issues not covered by the other attributes, which can be displayed as further detail under the serviceName.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Extra details about the service that can't be placed in the other fields.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $extraDetails = null;
+    public $extraDetails;
 
     /**
      * If there is a photo/symbol associated with this HealthcareService, it may be included here to facilitate quick identification of the service in a list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $photo = null;
+    public $photo;
 
     /**
      * List of contacts related to this specific healthcare service.
@@ -188,7 +188,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * Indicates whether or not a prospective consumer will require an appointment for a particular service at a site to be provided by the Organization. Indicates if an appointment is required for access to this service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $appointmentRequired = null;
+    public $appointmentRequired;
 
     /**
      * A collection of times that the Service Site is available.
@@ -206,7 +206,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * A description of site availability exceptions, e.g. public holiday availability. Succinctly describing all possible exceptions to normal site availability as details in the available Times and not available Times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $availabilityExceptions = null;
+    public $availabilityExceptions;
 
     /**
      * Technical endpoints providing access to services operated for the specific healthcare services defined at this resource.
@@ -1034,10 +1034,8 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
     {
         $sxe ??= new \SimpleXMLElement('<HealthcareService xmlns="http://hl7.org/fhir"></HealthcareService>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->active)) {
             $this->active->xmlSerialize(true, $sxe->addChild('active'));
@@ -1045,25 +1043,17 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->providedBy)) {
             $this->providedBy->xmlSerialize(true, $sxe->addChild('providedBy'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->specialty)) {
-            foreach ($this->specialty as $specialty) {
-                $specialty->xmlSerialize(true, $sxe->addChild('specialty'));
-            }
+        foreach ($this->specialty as $specialty) {
+            $specialty->xmlSerialize(true, $sxe->addChild('specialty'));
         }
-        if (0 < count($this->location)) {
-            foreach ($this->location as $location) {
-                $location->xmlSerialize(true, $sxe->addChild('location'));
-            }
+        foreach ($this->location as $location) {
+            $location->xmlSerialize(true, $sxe->addChild('location'));
         }
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
@@ -1077,66 +1067,44 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->photo)) {
             $this->photo->xmlSerialize(true, $sxe->addChild('photo'));
         }
-        if (0 < count($this->telecom)) {
-            foreach ($this->telecom as $telecom) {
-                $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
-            }
+        foreach ($this->telecom as $telecom) {
+            $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
         }
-        if (0 < count($this->coverageArea)) {
-            foreach ($this->coverageArea as $coverageArea) {
-                $coverageArea->xmlSerialize(true, $sxe->addChild('coverageArea'));
-            }
+        foreach ($this->coverageArea as $coverageArea) {
+            $coverageArea->xmlSerialize(true, $sxe->addChild('coverageArea'));
         }
-        if (0 < count($this->serviceProvisionCode)) {
-            foreach ($this->serviceProvisionCode as $serviceProvisionCode) {
-                $serviceProvisionCode->xmlSerialize(true, $sxe->addChild('serviceProvisionCode'));
-            }
+        foreach ($this->serviceProvisionCode as $serviceProvisionCode) {
+            $serviceProvisionCode->xmlSerialize(true, $sxe->addChild('serviceProvisionCode'));
         }
-        if (0 < count($this->eligibility)) {
-            foreach ($this->eligibility as $eligibility) {
-                $eligibility->xmlSerialize(true, $sxe->addChild('eligibility'));
-            }
+        foreach ($this->eligibility as $eligibility) {
+            $eligibility->xmlSerialize(true, $sxe->addChild('eligibility'));
         }
-        if (0 < count($this->program)) {
-            foreach ($this->program as $program) {
-                $program->xmlSerialize(true, $sxe->addChild('program'));
-            }
+        foreach ($this->program as $program) {
+            $program->xmlSerialize(true, $sxe->addChild('program'));
         }
-        if (0 < count($this->characteristic)) {
-            foreach ($this->characteristic as $characteristic) {
-                $characteristic->xmlSerialize(true, $sxe->addChild('characteristic'));
-            }
+        foreach ($this->characteristic as $characteristic) {
+            $characteristic->xmlSerialize(true, $sxe->addChild('characteristic'));
         }
-        if (0 < count($this->communication)) {
-            foreach ($this->communication as $communication) {
-                $communication->xmlSerialize(true, $sxe->addChild('communication'));
-            }
+        foreach ($this->communication as $communication) {
+            $communication->xmlSerialize(true, $sxe->addChild('communication'));
         }
-        if (0 < count($this->referralMethod)) {
-            foreach ($this->referralMethod as $referralMethod) {
-                $referralMethod->xmlSerialize(true, $sxe->addChild('referralMethod'));
-            }
+        foreach ($this->referralMethod as $referralMethod) {
+            $referralMethod->xmlSerialize(true, $sxe->addChild('referralMethod'));
         }
         if (isset($this->appointmentRequired)) {
             $this->appointmentRequired->xmlSerialize(true, $sxe->addChild('appointmentRequired'));
         }
-        if (0 < count($this->availableTime)) {
-            foreach ($this->availableTime as $availableTime) {
-                $availableTime->xmlSerialize(true, $sxe->addChild('availableTime'));
-            }
+        foreach ($this->availableTime as $availableTime) {
+            $availableTime->xmlSerialize(true, $sxe->addChild('availableTime'));
         }
-        if (0 < count($this->notAvailable)) {
-            foreach ($this->notAvailable as $notAvailable) {
-                $notAvailable->xmlSerialize(true, $sxe->addChild('notAvailable'));
-            }
+        foreach ($this->notAvailable as $notAvailable) {
+            $notAvailable->xmlSerialize(true, $sxe->addChild('notAvailable'));
         }
         if (isset($this->availabilityExceptions)) {
             $this->availabilityExceptions->xmlSerialize(true, $sxe->addChild('availabilityExceptions'));
         }
-        if (0 < count($this->endpoint)) {
-            foreach ($this->endpoint as $endpoint) {
-                $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
-            }
+        foreach ($this->endpoint as $endpoint) {
+            $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
         }
         if ($returnSXE) {
             return $sxe;

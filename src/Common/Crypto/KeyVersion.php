@@ -90,7 +90,6 @@ enum KeyVersion: int
      * Create KeyVersion from string representation
      *
      * @param string $version The string version (e.g., "one", "two", etc.)
-     * @return self
      * @throws \InvalidArgumentException If version string is invalid
      */
     public static function fromString(string $version): self

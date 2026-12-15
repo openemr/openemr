@@ -75,7 +75,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function install($modId, $currentActionStatus): mixed
     {
@@ -107,7 +106,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function help_requested($modId, $currentActionStatus): mixed
     {
@@ -122,7 +120,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function preenable($modId, $currentActionStatus): mixed
     {
@@ -132,7 +129,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function enable($modId, $currentActionStatus): mixed
     {
@@ -159,7 +155,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function disable($modId, $currentActionStatus): mixed
     {
@@ -171,7 +166,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function unregister($modId, $currentActionStatus): mixed
     {
@@ -181,7 +175,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function install_sql($modId, $currentActionStatus): mixed
     {
@@ -191,7 +184,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * @param $modId
      * @param $currentActionStatus
-     * @return mixed
      */
     private function upgrade_sql($modId, $currentActionStatus): mixed
     {

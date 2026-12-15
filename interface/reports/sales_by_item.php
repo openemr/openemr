@@ -17,7 +17,6 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -52,14 +51,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 /**
  * Render a line item for the sales by item html table.
  *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowcat
- * @param string $description
- * @param string $transdate
- * @param int $qty
- * @param float $amount
- * @param string $irnumber
  * @return void
  */
 function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat, string $description, string $transdate, int $qty, float $amount, string $irnumber = ''): void

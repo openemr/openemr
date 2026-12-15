@@ -17,12 +17,12 @@ class CareGoal extends QDMBaseType
     /**
      * @property BaseTypes\Date $statusDate
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property array $relatedTo
@@ -34,12 +34,12 @@ class CareGoal extends QDMBaseType
     /**
      * @property BaseTypes\Any $targetOutcome
      */
-    public $targetOutcome = null;
+    public $targetOutcome;
 
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @property string $qdmTitle

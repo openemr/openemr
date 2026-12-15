@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Isolated tests for BillingClaimBatch
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
@@ -139,9 +149,9 @@ class BillingClaimBatchTest extends TestCase
     {
         $batch = new BillingClaimBatchStub('.txt', []);
 
-        $claim1 = new SimpleBillingClaimMock('1-1', ['partner' => 'PARTNER_A', 'payer' => 'P100'], 'generate');
-        $claim2 = new SimpleBillingClaimMock('2-2', ['partner' => 'PARTNER_A', 'payer' => 'P200'], 'generate');
-        $claim3 = new SimpleBillingClaimMock('3-3', ['partner' => 'PARTNER_B', 'payer' => 'P300'], 'generate');
+        $claim1 = new SimpleBillingClaimMock(['partner' => 'PARTNER_A', 'payer' => 'P100'], 'generate');
+        $claim2 = new SimpleBillingClaimMock(['partner' => 'PARTNER_A', 'payer' => 'P200'], 'generate');
+        $claim3 = new SimpleBillingClaimMock(['partner' => 'PARTNER_B', 'payer' => 'P300'], 'generate');
 
         $claims = [$claim1, $claim2, $claim3];
 
@@ -157,8 +167,8 @@ class BillingClaimBatchTest extends TestCase
     {
         $batch = new BillingClaimBatchStub('.txt', []);
 
-        $claim1 = new SimpleBillingClaimMock('1-1', ['partner' => 'PARTNER_X', 'payer' => 'P100'], 'generate');
-        $claim2 = new SimpleBillingClaimMock('2-2', ['partner' => 'PARTNER_X', 'payer' => 'P200'], 'generate');
+        $claim1 = new SimpleBillingClaimMock(['partner' => 'PARTNER_X', 'payer' => 'P100'], 'generate');
+        $claim2 = new SimpleBillingClaimMock(['partner' => 'PARTNER_X', 'payer' => 'P200'], 'generate');
 
         $claims = [$claim1, $claim2];
 
@@ -230,7 +240,6 @@ class BillingClaimBatchStub extends BillingClaimBatch
 class SimpleBillingClaimMock
 {
     public function __construct(
-        private readonly string $claimId,
         private array $partnerAndPayor,
         public string $action
     ) {

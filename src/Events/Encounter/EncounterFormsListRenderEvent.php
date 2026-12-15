@@ -77,7 +77,6 @@ class EncounterFormsListRenderEvent extends Event
     }
 
     /**
-     * @param int|null $pid
      * @return EncounterFormsListRenderEvent
      */
     public function setPid(?int $pid): EncounterFormsListRenderEvent
@@ -95,7 +94,6 @@ class EncounterFormsListRenderEvent extends Event
     }
 
     /**
-     * @param int|null $encounter
      * @return EncounterFormsListRenderEvent
      */
     public function setEncounter(?int $encounter): EncounterFormsListRenderEvent

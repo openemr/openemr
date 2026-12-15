@@ -53,7 +53,7 @@ class FhirDocRefService
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -66,7 +66,6 @@ class FhirDocRefService
     /**
      * @param $searchParams
      * @param $puuidBind
-     * @return ProcessingResult
      * @throws SearchFieldException if there is an invalid search field parameter
      * @throws \Exception If another system exception occurs
      */
@@ -95,7 +94,7 @@ class FhirDocRefService
         return $fhirSearchResult;
     }
 
-    private function createDefaultType()
+    private function createDefaultType(): TokenSearchField
     {
         return new TokenSearchField('type', [self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE]);
     }
@@ -146,7 +145,6 @@ class FhirDocRefService
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
      * @param $oeSearchParameters
-     * @return FHIRDocumentReference
      * @throws \Exception
      */
     private function getMostCurrentCCDReference($oeSearchParameters): FHIRDocumentReference

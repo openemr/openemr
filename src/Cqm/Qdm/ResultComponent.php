@@ -17,7 +17,7 @@ class ResultComponent extends Component
     /**
      * @property BaseTypes\Interval $referenceRange
      */
-    public $referenceRange = null;
+    public $referenceRange;
 
     public $_type = 'QDM::ResultComponent';
 }

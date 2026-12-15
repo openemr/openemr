@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
@@ -41,7 +41,6 @@ class PatientPortalService
 
     /**
      * @param $pid
-     * @return array
      */
     public static function isValidPortalPatient($pid): array
     {
@@ -68,7 +67,6 @@ class PatientPortalService
      * @param        $pid
      * @param        $details
      * @param string $content
-     * @return bool|string
      * @throws Exception
      */
     public function dispatchPortalOneTimeDocumentRequest($pid, $details, string $content = ''): bool|string
@@ -87,7 +85,7 @@ class PatientPortalService
         if (!empty($content)) {
             $message = xl("Comment from provider") . ": " . $content . "\n";
         }
-        $message = $message . xl("Please click the below link (only valid for 48 hours) to edit document") . ': "' . $name . "\".\n";
+        $message .= self::oneTimeDocumentLine($name, $period);
 
         $statusMsg = xl("Notification requests are being sent!");
         $event_data = [
@@ -105,8 +103,48 @@ class PatientPortalService
     }
 
     /**
+     * The message line for a one-time document link, stating the link's actual expiry.
+     */
+    public static function oneTimeDocumentLine(mixed $name, mixed $period): string
+    {
+        return xl("Please click the below link to edit document") . ': "' . (is_scalar($name) ? (string) $name : '')
+            . '" (' . xl("valid for") . ' ' . self::describeExpiry($period) . ").\n";
+    }
+
+    /**
+     * The patient-facing length of a one-time link, from the ISO 8601 interval actually used
+     * for its expiry (for example PT60M -> "60 minutes"). Unknown or empty intervals are
+     * described generically rather than with a fixed duration.
+     */
+    public static function describeExpiry(mixed $period): string
+    {
+        if (!is_string($period) || $period === '') {
+            return xl("a limited time");
+        }
+        try {
+            $interval = new \DateInterval($period);
+        } catch (\DateMalformedIntervalStringException) {
+            return xl("a limited time");
+        }
+        $units = [
+            [$interval->y, xl("year"), xl("years")],
+            [$interval->m, xl("month"), xl("months")],
+            [$interval->d, xl("day"), xl("days")],
+            [$interval->h, xl("hour"), xl("hours")],
+            [$interval->i, xl("minute"), xl("minutes")],
+            [$interval->s, xl("second"), xl("seconds")],
+        ];
+        $parts = [];
+        foreach ($units as [$count, $one, $many]) {
+            if ($count > 0) {
+                $parts[] = $count . ' ' . ($count === 1 ? $one : $many);
+            }
+        }
+        return $parts === [] ? xl("a limited time") : implode(' ', $parts);
+    }
+
+    /**
      * @param $id
-     * @return bool|array
      */
     public function getPatientDetails($id): bool|array
     {
@@ -119,7 +157,6 @@ class PatientPortalService
      * @param string $sect
      * @param string $v
      * @param string $u
-     * @return bool
      */
     public static function verifyAcl(string $sect = 'admin', string $v = 'docs', string $u = ''): bool
     {
@@ -144,7 +181,6 @@ class PatientPortalService
      * @param string $sect
      * @param string $v
      * @param        $u
-     * @return bool
      */
     public static function authPortalUser(string $sect = 'admin', string $v = 'docs', $u = null): bool
     {
@@ -167,7 +203,6 @@ class PatientPortalService
      *
      * @param string $param
      * @param mixed $default
-     * @return mixed|null
      */
     public function getSession(string $param, mixed $default = null): mixed
     {
@@ -178,9 +213,8 @@ class PatientPortalService
     /**
      * @param string|null $param
      * @param mixed|null $default
-     * @return mixed
      */
-    public function getRequest(string $param = null, mixed $default = null): mixed
+    public function getRequest(?string $param = null, mixed $default = null): mixed
     {
         if ($param) {
             return $_REQUEST[$param] ?? $default;
@@ -192,7 +226,6 @@ class PatientPortalService
     /**
      * @param $param
      * @param $default
-     * @return mixed
      */
     public function getPost($param = null, $default = null): mixed
     {
@@ -206,7 +239,6 @@ class PatientPortalService
     /**
      * @param $param
      * @param $default
-     * @return mixed
      */
     public function getGET($param = null, $default = null): mixed
     {
@@ -217,25 +249,16 @@ class PatientPortalService
         return $_GET;
     }
 
-    /**
-     * @return bool
-     */
     public static function isSmsEnabled(): bool
     {
         return self::$isSmsEnabled;
     }
 
-    /**
-     * @return bool
-     */
     public static function isEmailEnabled(): bool
     {
         return self::$isEmailEnabled;
     }
 
-    /**
-     * @return bool
-     */
     public static function isFaxEnabled(): bool
     {
         return self::$isFaxEnabled;
@@ -248,7 +271,6 @@ class PatientPortalService
      * @param $setting_patient
      * @param $setting_label
      * @param $setting_value
-     * @return int
      */
     public static function persistPatientSetting($setting_patient, $setting_label, $setting_value): int
     {

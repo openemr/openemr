@@ -1,0 +1,28 @@
+{#
+  Macros shared by the Patient Flags administration templates (Admin > Practice > Patient Flags).
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% macro badge(abbreviation, style) %}
+    {% if abbreviation is not empty %}
+        <span class="badge patient-flag-badge badge-{{ (style ?: 'secondary')|attr }}">{{ abbreviation|text }}</span>
+    {% endif %}
+{% endmacro %}
+{% macro hidden(csrfToken, action, definitionId) %}
+    <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+    <input type="hidden" name="action" value="{{ action|attr }}" />
+    {% if definitionId is not null %}
+        <input type="hidden" name="definition_id" value="{{ definitionId|attr }}" />
+    {% endif %}
+{% endmacro %}
+{# A pencil link that opens an editor; the label names what it edits for screen readers. href is
+   a link relative to this page, such as patient_flags.php?def=3. #}
+{% macro pencil(href, label, name) %}
+    <a class="btn btn-link btn-sm p-0 ml-1 align-baseline" href="./{{ href|attr }}" onclick="top.restoreSession()" title="{{ label|attr }}">
+        <i class="fa fa-pencil-alt" aria-hidden="true"></i><span class="sr-only">{{ label|text }}: {{ name|text }}</span>
+    </a>
+{% endmacro %}

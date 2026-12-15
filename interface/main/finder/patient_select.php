@@ -5,7 +5,9 @@
  *
  * @package OpenEMR
  * @author Brady Miller <brady.g.miller@gmail.com>
+ * @author Michael A. Smith <michael@opencoreemr.com>
  * @copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -13,6 +15,8 @@
 require_once("../../globals.php");
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\PaginationUtils;
@@ -21,7 +25,6 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\BoundFilter;
 use OpenEMR\Events\PatientSelect\PatientSelectFilterEvent;
 
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 $report_id = 0;
@@ -34,6 +37,10 @@ if (!empty($_REQUEST)) {
     if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
+}
+
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient Selector", xl("Patient Selector"));
 }
 
 $fstart = $_REQUEST['fstart'] ?? 0;
@@ -225,18 +232,23 @@ if ($popup) {
     $sqlBindArray = array_merge($boundFilter->getBoundValues(), $sqlBindArray);
     $customWhere = $boundFilter->getFilterClause();
 
-    $where = empty($where) ? $customWhere : "$customWhere AND $where";
+    $where = "$customWhere AND $where";
 
     $sql = "SELECT $given FROM patient_data " .
-    "WHERE $where ORDER BY $orderby LIMIT " . escape_limit($fstart) . ", " . escape_limit($sqllimit);
+    "WHERE $where ORDER BY $orderby LIMIT ? OFFSET ?";
 
+    // snapshot for the count query, before LIMIT/OFFSET binds are added
+    $countBindArray = $sqlBindArray;
+
+    $sqlBindArray[] = $sqllimit;
+    $sqlBindArray[] = (is_numeric($fstart) ? (int) $fstart : 0);
     $rez = sqlStatement($sql, $sqlBindArray);
     $result = [];
     while ($row = sqlFetchArray($rez)) {
         $result[] = $row;
     }
 
-    _set_patient_inc_count($sqllimit, count($result), "$customWhere AND $where", $sqlBindArray);
+    _set_patient_inc_count($sqllimit, count($result), $where, $countBindArray);
 } elseif ($from_page == "cdr_report") {
   // Collect setting from cdr report
     echo "<input type='hidden' name='from_page' value='" . attr($from_page) . "' />\n";
@@ -271,7 +283,7 @@ if ($popup) {
     echo "<input type='hidden' name='patient' value='" . attr($patient) . "' />\n";
     echo "<input type='hidden' name='findBy'  value='" . attr($findBy) . "' />\n";
 
-    $result = match($findBy) {
+    $result = match ($findBy) {
         "Last" => getPatientLnames($patient, $given, $orderby, $sqllimit, $fstart),
         "ID" => getPatientId($patient, $given, "id ASC, " . $orderby, $sqllimit, $fstart),
         "DOB" => getPatientDOB(DateToYYYYMMDD($patient), $given, "DOB ASC, " . $orderby, $sqllimit, $fstart),
@@ -450,9 +462,9 @@ if ($result) {
             $query = "select max(form_encounter.date) as mydate," .
                   " (to_days(current_date())-to_days(max(form_encounter.date))) as day_diff," .
                   " (max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt, dayname(max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt_day from form_encounter " .
                   "join billing on billing.encounter = form_encounter.encounter and " .
                   "billing.pid = form_encounter.pid and billing.activity = 1 and " .
@@ -469,9 +481,9 @@ if ($result) {
             $query = "select max(form_encounter.date) as mydate," .
                   " (to_days(current_date())-to_days(max(form_encounter.date))) as day_diff," .
                   " (max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt, dayname(max(form_encounter.date) + interval " .
-                  escape_limit($add_days) .
+                  (int) $add_days .
                   " day) as next_appt_day from form_encounter " .
                   " where form_encounter.pid = ?";
             $statement = sqlStatement($query, [$iter["pid"]]);
@@ -545,7 +557,11 @@ var SelectPatient = function (eObj) {
         dlgclose("srchDone", parts[0]);
     <?php } else { ?>
         top.restoreSession();
-        document.location.href = "../../patient_file/summary/demographics.php?set_pid=" + parts[0];
+        const params = new URLSearchParams({
+            set_pid: parts[0],
+            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
+        });
+        document.location.href = "../../patient_file/summary/demographics.php?" + params;
     <?php } ?>
 
     return true;

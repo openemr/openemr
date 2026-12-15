@@ -1,9 +1,21 @@
 <?php
 
+/**
+ * Isolated tests for global functions in library/global_functions.inc.php
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\library;
 
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -11,6 +23,26 @@ use PHPUnit\Framework\TestCase;
 #[Small]
 class GlobalFunctionsTest extends TestCase
 {
+    /**
+     * Globals this test changed, with whether each was set and its prior value.
+     *
+     * @var array<string, array{bool, mixed}>
+     */
+    private array $savedGlobals = [];
+
+    protected function tearDown(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        foreach ($this->savedGlobals as $key => [$wasSet, $value]) {
+            if ($wasSet) {
+                $globals->set($key, $value);
+            } else {
+                $globals->remove($key);
+            }
+        }
+        $this->savedGlobals = [];
+    }
+
     /**
      * @return array{?string, ?string, ?string}[]
      */
@@ -63,5 +95,52 @@ class GlobalFunctionsTest extends TestCase
     {
         $result = fixDate($input, $default);
         self::assertSame($expected, $result);
+    }
+
+    /**
+     * Rows are date_display_format, phone_country_code, input, expected.
+     * date_display_format 0 is YYYY-MM-DD, 1 is MM/DD/YYYY, 2 is DD/MM/YYYY.
+     *
+     * @return array<string, array{string, string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function dateOrderProvider(): array
+    {
+        return [
+            // The MDY setting wins over a non-US country code
+            'MDY setting, slash' => ['1', '44', '01/02/2023', '2023-01-02'],
+            'MDY setting, dash' => ['1', '44', '12-31-2023', '2023-12-31'],
+            'MDY setting, no leading zeros' => ['1', '44', '1/2/2023', '2023-01-02'],
+            'MDY setting, two-digit year' => ['1', '44', '1/2/05', '2005-01-02'],
+            'MDY setting, year first' => ['1', '44', '2023-06-30', '2023-06-30'],
+
+            // The DMY setting wins over the US country code
+            'DMY setting' => ['2', '1', '01/02/2023', '2023-02-01'],
+
+            // With the YMD setting, the country code picks the order of a non-ISO date
+            'YMD setting, US country code' => ['0', '1', '01/02/2023', '2023-01-02'],
+            'YMD setting, other country code' => ['0', '44', '01/02/2023', '2023-02-01'],
+        ];
+    }
+
+    #[DataProvider('dateOrderProvider')]
+    public function testFixDateFollowsSiteDateOrder(
+        string $dateDisplayFormat,
+        string $phoneCountryCode,
+        string $input,
+        string $expected,
+    ): void {
+        $this->setGlobal('date_display_format', $dateDisplayFormat);
+        $this->setGlobal('phone_country_code', $phoneCountryCode);
+
+        self::assertSame($expected, fixDate($input));
+    }
+
+    private function setGlobal(string $key, string $value): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $this->savedGlobals[$key] ??= [$globals->has($key), $globals->get($key)];
+        $globals->set($key, $value);
     }
 }

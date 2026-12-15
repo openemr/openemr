@@ -16,20 +16,29 @@
 
 require_once('../../globals.php');
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Same permission as the Patient Finder (patients/demo).
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('multi_patients_finder.php: patients/demo required', xl('Patient Finder'));
+}
+
+$query = CurrentRequest::get()->query;
 $results = [];
 // for editing selected patients
-if (isset($_GET['patients'])) {
+if ($query->has('patients')) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-    $patients = rtrim((string) $_GET['patients'], ";");
+    $patients = rtrim($query->getString('patients'), ";");
     $patients = explode(';', $patients);
     foreach ($patients as $patient) {
         $result = getPatientData($patient, 'id, pid, lname, fname, mname, pubpid, ss, DOB, phone_home');
@@ -142,7 +151,7 @@ if (isset($_GET['patients'])) {
             </thead>
             <tbody id="searchResults">
             <?php
-            if (isset($_GET['patients'])) {
+            if ($query->has('patients')) {
                 foreach ($results as $result) {
                     echo '<tr id="row' . attr($result['pid']) . '">' .
                             '<td>' . text($result['lname']) . ', ' . text($result['fname']) . '</td>' .
@@ -163,7 +172,7 @@ if (isset($_GET['patients'])) {
 
 var currentResult;
 
-<?php if (isset($_GET['patients'])) { ?>
+<?php if ($query->has('patients')) { ?>
 var patientsList = <?php echo json_encode($results); ?>;
 <?php } else { ?>
 var patientsList = [];

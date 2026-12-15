@@ -33,7 +33,6 @@ use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
-require_once("$srcDir/patient.inc.php");
 require_once("$srcDir/options.inc.php");
 require_once("$srcDir/MedEx/API.php");
 
@@ -93,7 +92,7 @@ if (
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="description" content="MedEx Bank" />
     <meta name="author" content="OpenEMR: MedExBank" />
-    <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2']); ?>
+    <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2', 'fax-attachment-viewer']); ?>
     <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/main/messages/css/reminder_style.css?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>">
 
     <script>
@@ -566,7 +565,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                             $body = preg_replace('/(:\d{2}\s\()' . $result['pid'] . '(\sto\s)/', '${1}' . $patientname . '${2}', (string) $body);
                                             $body = preg_replace('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s\([^)(]+\s)(to)(\s[^)(]+\))/', '${1}' . xl('to{{Destination}}') . '${3}', (string) $body);
                                             $body = pnoteConvertLinks(nl2br(text(oeFormatPatientNote($body))));
-                                            echo "<div style='height: 120px; resize: vertical;' class='border overflow-auto text text-light bg-dark oe-margin-t-3 p-2 mb-2 w-100'>" . $body . "</div>";
+                                            echo "<div style='height: 120px; resize: vertical;' class='border overflow-auto text-light bg-dark oe-margin-t-3 p-2 mb-2 w-100'>" . $body . "</div>";
                                         }
                                         ?>
                                         <textarea name='note' id='note' class='form-control oe-margin-t-3 p-1 text-dark bg-light' rows="5"><?php echo nl2br(text($note)); ?></textarea>
@@ -1106,54 +1105,6 @@ if (!empty($_REQUEST['go'])) { ?>
                 document.getElementById('note').after(el);
             }
         });
-        function viewFaxAttachment(e, docid) {
-            let actionUrl = top.webroot_url + '/interface/modules/custom_modules/oe-module-faxsms/viewFax?type=fax';
-            if (e) {
-                e.preventDefault();
-            }
-            try {
-                top.restoreSession();
-            } catch (error) {
-                console.log('Session restore failed!');
-            }
-            $.post(actionUrl, {
-                'type': 'fax',
-                'docuri': '',
-                'docid': docid,
-                'pid': '',
-                'download': ''
-            }).done(function (json) {
-                try {
-                    data = JSON.parse(json);
-                } catch {
-                    data = json;
-                }
-                const binary = atob(data.base64.replace(/\s/g, ''));
-                const len = binary.length;
-                const buffer = new ArrayBuffer(len);
-                const view = new Uint8Array(buffer);
-                for (let i = 0; i < len; i++) {
-                    view[i] = binary.charCodeAt(i);
-                }
-                const blob = new Blob([view], {type: data.mime});
-                const dataUrl = URL.createObjectURL(blob);
-                let width = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ?
-                    document.documentElement.clientWidth : screen.width;
-                let height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ?
-                    document.documentElement.clientHeight : screen.height;
-                height = screen.height ? screen.height * 0.95 : height;
-                let left = (width / 4);
-                let top = '10';
-                let win = window.open(
-                    '', '',
-                    'toolbar=0, location=0, directories=0, status=0, menubar=0, ' +
-                    'scrollbars=0, resizable=0, copyhistory=0, ' +
-                    'width=' + width / 1.75 + ', height=' + height + ', top=' + top + ', left=' + left
-                );
-                win.document.write("<iframe width='100%' height='100%' style='border:none;' src='" + dataUrl + "'></iframe>");
-            });
-            return false;
-        }
     </script>
     <?php
 }

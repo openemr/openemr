@@ -151,7 +151,7 @@ class LogProperties
     /**
      * @return string
      */
-    public function logReview()
+    public function logReview(): string
     {
         $email = $this->getProviderEmail();
         $prov_pass = $this->getProviderPassword();
@@ -266,9 +266,6 @@ class LogProperties
         return '';
     }
 
-    /**
-     * @return mixed
-     */
     public function getProviderPassword(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

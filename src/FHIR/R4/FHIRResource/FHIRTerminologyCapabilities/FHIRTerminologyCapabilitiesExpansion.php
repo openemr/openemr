@@ -73,19 +73,19 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * Whether the server can return nested value sets.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $hierarchical = null;
+    public $hierarchical;
 
     /**
      * Whether the server supports paging on expansion.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $paging = null;
+    public $paging;
 
     /**
      * Allow request for incomplete expansions?
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $incomplete = null;
+    public $incomplete;
 
     /**
      * Supported expansion parameter.
@@ -97,7 +97,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * Documentation about text searching works.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $textFilter = null;
+    public $textFilter;
 
     /**
      * @var string
@@ -298,10 +298,8 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
         if (isset($this->incomplete)) {
             $this->incomplete->xmlSerialize(true, $sxe->addChild('incomplete'));
         }
-        if (0 < count($this->parameter)) {
-            foreach ($this->parameter as $parameter) {
-                $parameter->xmlSerialize(true, $sxe->addChild('parameter'));
-            }
+        foreach ($this->parameter as $parameter) {
+            $parameter->xmlSerialize(true, $sxe->addChild('parameter'));
         }
         if (isset($this->textFilter)) {
             $this->textFilter->xmlSerialize(true, $sxe->addChild('textFilter'));

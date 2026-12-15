@@ -16,14 +16,15 @@ require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $encounter = $session->get('encounter', 0);
 $pid = $session->get('pid', 0);
-require_once(__DIR__ . "/../../../library/forms.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 
 
 $incdir = OEGlobalsBag::getInstance()->getProjectDir() . "/interface";
@@ -53,9 +54,21 @@ if (!empty($_POST['confirm'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if ($_POST['id'] != "*" && $_POST['id'] != '') {
-      // set the deleted flag of the indicated form
-        $sql = "update forms set deleted=1 where id=?";
-        sqlStatement($sql, [$_POST['id']]);
+        $deleteRequest = CurrentRequest::get()->request;
+        // A deleted questionnaire takes back the observations and vital signs recorded from its
+        // answers, in the same transaction, so they never outlive it in the chart or FHIR. A forms
+        // id that is not a questionnaire's gets the ordinary delete, as before.
+        $authUser = $session->get('authUser');
+        $deletedQuestionnaire = $deleteRequest->getString('formname') === 'questionnaire_assessments'
+            && (new QuestionnaireObservationExtraction())->deleteQuestionnaireForm(
+                $deleteRequest->getInt('id'),
+                is_string($authUser) ? $authUser : ''
+            );
+        if (!$deletedQuestionnaire) {
+            // set the deleted flag of the indicated form
+            $sql = "update forms set deleted=1 where id=?";
+            sqlStatement($sql, [$_POST['id']]);
+        }
       // Delete the visit's "source=visit" attributes that are not used by any other form.
         sqlStatement(
             "DELETE FROM shared_attributes WHERE " .

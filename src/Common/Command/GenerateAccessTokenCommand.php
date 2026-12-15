@@ -82,7 +82,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
      * Execute the command and spit any output to STDOUT and errors to STDERR
      * @param InputInterface $input
      * @param OutputInterface $output
-     * @return int
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -223,7 +222,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
      * @param ClientEntity $client
      * @param array $scopeIdentifiers
      * @param SessionInterface $session
-     * @return RefreshTokenEntity|RefreshTokenEntityInterface
      * @throws UniqueTokenIdentifierConstraintViolationException
      * @throws RandomException
      */
@@ -250,7 +248,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @return string
      * @throws RandomException
      */
     private function generateUniqueIdentifier(): string
@@ -270,7 +267,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
         if (!empty($input->getOption('scopes'))) {
             $requestedScopes = array_map(trim(...), explode(',', (string) $input->getOption('scopes')));
             $scopeIdentifiers = array_unique($requestedScopes);
-        } else if (!empty($input->getOption('resources'))) {
+        } elseif (!empty($input->getOption('resources'))) {
             if (!empty($input->getOption('contexts'))) {
                 $requestedContexts = array_map(trim(...), explode(',', (string) $input->getOption('contexts')));
             }

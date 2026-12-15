@@ -38,7 +38,7 @@ class ProcedureProviderService extends BaseService
         return ['uuid'];
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sqlBindArray = [];
         $sql = "SELECT  prov.ppid
@@ -69,11 +69,9 @@ class ProcedureProviderService extends BaseService
             $sql .= $whereFragment->getFragment();
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
 
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                    $processingResult->addData($resultRecord);
-                }
+            foreach ($records as $row) {
+                $resultRecord = $this->createResultRecordFromDatabaseResult($row);
+                $processingResult->addData($resultRecord);
             }
         } catch (SqlQueryException $exception) {
             // we shouldn't hit a query exception

@@ -34,7 +34,9 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Symfony\Component\HttpFoundation\Request;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_REQUEST)) {
@@ -60,16 +62,35 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
         //block non-administrator user from update administrator
         $user_service = new UserService();
         $user = $user_service->getUser($_POST['id']);
-        $aro_groups = AclExtended::aclGetGroupTitles($user['username']);
+        $targetUsername = is_array($user) ? ($user['username'] ?? null) : null;
+        if (!is_string($targetUsername) || $targetUsername === '') {
+            AccessDeniedHelper::denyWithTemplate(
+                'User-update POST rejected: target user id resolved no users row',
+                xl('User / Groups')
+            );
+        }
+        $aro_groups = AclExtended::aclGetGroupTitles($targetUsername);
         foreach ($aro_groups as $aro_group) {
             if (AclExtended::isGroupIncludeSuperuser($aro_group)) {
                 die(xlt('Saving denied'));
             };
         }
+        // Mirror the user-list rendering gate: `iHavePermissionsOf` is
+        // the check the Users page already uses to decide whether to
+        // show a given user to the current admin. Enforce the same gate
+        // on the update boundary so a POST crafted against a user id
+        // the attacker cannot see via the UI is rejected too.
+        if (!AclExtended::iHavePermissionsOf($targetUsername)) {
+            AccessDeniedHelper::denyWithTemplate(
+                'User-update POST rejected: current user lacks iHavePermissionsOf for the target',
+                xl('User / Groups')
+            );
+        }
     }
 }
 
 $alertmsg = '';
+$taxonomyAlert = '';
 $bg_msg = '';
 $set_active_msg = 0;
 $show_message = 0;
@@ -130,6 +151,17 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         if ($_POST["taxonomy"]) {
             sqlStatement("update users set taxonomy = ? where id= ? ", [$_POST["taxonomy"], $_POST["id"]]);
+        }
+
+        // Additional taxonomies (a provider who practices in more than one specialty). The field is only posted
+        // when the form rendered it, so a missing field leaves the stored list alone.
+        $taxonomyPost = Request::createFromGlobals()->request;
+        $extraTaxonomyField = $taxonomyPost->all()['taxonomy_extra'] ?? null;
+        if (is_array($extraTaxonomyField)) {
+            $invalidTaxonomies = (new UserTaxonomyService())->saveExtras($taxonomyPost->getInt('id'), $extraTaxonomyField);
+            if ($invalidTaxonomies !== []) {
+                $taxonomyAlert = xl('The additional taxonomy codes were not saved. These are not taxonomy codes:') . ' ' . implode(', ', $invalidTaxonomies) . '.';
+            }
         }
 
         if ($_POST["lname"]) {
@@ -256,6 +288,29 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         sqlStatement("UPDATE users SET authorized = ?, active = ?, " .
         "calendar = ?, portal_user = ?, see_auth = ? WHERE " .
         "id = ? ", [$tqvar, $actvar, $calvar, $portalvar, $_POST['see_auth'], $_POST["id"]]);
+        // Deactivation terminates the browser session (authCheckSession
+        // requires users.active = 1) but the OAuth refresh-token path
+        // does not consult users.active, so a refresh token issued
+        // before this moment would keep minting access tokens until its
+        // own expiry (up to three months). Mirror the password-change
+        // revocation block: whenever the saved state is inactive, mark
+        // every outstanding api_refresh_token / api_token for this user
+        // as revoked so the API side of the account is closed at the
+        // same moment the browser side is.
+        //
+        // Keyed on the saved state alone rather than the pre_active→
+        // active delta so two concurrent admin sessions can't race the
+        // revoke: if admin A opens the form while the user is inactive
+        // (pre_active=0), admin B activates and saves (users.active=1,
+        // tokens issued), then admin A saves with the stale pre_active=0
+        // and active=0, a delta check would skip the revoke and leave
+        // B's newly-issued tokens live. The UPDATEs are idempotent
+        // (`WHERE revoked = 0`) so repeated saves are cheap.
+        if ($actvar === 0) {
+            AuthUtils::revokeOAuthTokensForUser(
+                \OpenEMR\Common\Http\CurrentRequest::get()->request->getInt('id')
+            );
+        }
         //Display message when Emergency Login user was activated
         if (is_countable($_POST['access_group'])) {
             $bg_count = count($_POST['access_group']);
@@ -559,7 +614,7 @@ if (isset($_GET["mode"])) {
 // AJAX form submits from usergroup_admin_add and user_admin.php
 // return the alert message (empty on success) and stop rendering the page
 if (isset($_REQUEST["mode"])) {
-    echo text(trim($alertmsg));
+    echo text(trim($alertmsg . ' ' . $taxonomyAlert));
     return;
 }
 
@@ -607,6 +662,33 @@ function resetCounter(username) {
     });
     let loginCounterElement = document.getElementById('login-counter-' + username);
     loginCounterElement.innerHTML = "0";
+}
+
+function resetMfaCounter(username) {
+    top.restoreSession();
+    request = new FormData;
+    request.append("function", "resetMfaFailCounter");
+    request.append("username", username);
+    request.append("csrf_token_form", <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'counter')); ?>);
+    fetch("<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/ajax/login_counter_ip_tracker.php", {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: request
+    }).then(function (response) {
+        // Only paint "cleared" once the server confirmed success: the
+        // resetMfaFailCounter handler returns 403 on ACL denial. Network
+        // errors reject the promise and are handled by the .catch below;
+        // fetch does not resolve with response.ok=false in that case.
+        // The pre-existing resetCounter above still updates optimistically
+        // since it shares the whole-file legacy pattern.
+        if (!response.ok) {
+            return;
+        }
+        let mfaCounterElement = document.getElementById('mfa-counter-' + username);
+        mfaCounterElement.innerHTML = "0";
+    }).catch(function () {
+        // Leave the displayed counter unchanged on network errors.
+    });
 }
 
 </script>
@@ -670,6 +752,7 @@ function resetCounter(username) {
                             }
                             ?>
                             <th><?php echo xlt('Failed Login Counter'); ?></th>
+                            <th><?php echo xlt('MFA Fail Counter'); ?></th>
                         </tr>
                     <tbody>
                         <?php
@@ -739,9 +822,13 @@ function resetCounter(username) {
                             if (empty($iter["active"])) {
                                 echo '<td>';
                                 echo xlt('Not Applicable');
+                                echo '</td>';
+                                echo '<td>';
+                                echo xlt('Not Applicable');
+                                echo '</td>';
                             } else {
                                 echo '<td id="login-counter-' . attr($iter["username"]) .  '">';
-                                $queryCounter = privQuery("SELECT `login_fail_counter`, `last_login_fail`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$iter["username"]]);
+                                $queryCounter = privQuery("SELECT `login_fail_counter`, `last_login_fail`, `mfa_fail_counter`, `mfa_last_fail`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail`, TIMESTAMPDIFF(SECOND, `mfa_last_fail`, NOW()) as `seconds_mfa_last_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$iter["username"]]);
                                 if (!empty($queryCounter['login_fail_counter'])) {
                                     echo text($queryCounter['login_fail_counter']);
                                     if (!empty($queryCounter['last_login_fail'])) {
@@ -769,8 +856,60 @@ function resetCounter(username) {
                                 } else {
                                     echo '0';
                                 }
+                                echo '</td>';
+                                // Narrow the mixed row values coming out of privQuery into typed locals
+                                // so the new MFA column doesn't grow the phpstan baseline for this
+                                // legacy renderer.
+                                $mfaCounter = is_numeric($queryCounter['mfa_fail_counter'] ?? null)
+                                    ? (int) $queryCounter['mfa_fail_counter']
+                                    : 0;
+                                $mfaLastFail = is_string($queryCounter['mfa_last_fail'] ?? null)
+                                    ? $queryCounter['mfa_last_fail']
+                                    : '';
+                                $mfaSeconds = is_numeric($queryCounter['seconds_mfa_last_fail'] ?? null)
+                                    ? (int) $queryCounter['seconds_mfa_last_fail']
+                                    : 0;
+                                $iterUsername = is_string($iter["username"] ?? null) ? $iter["username"] : '';
+                                echo '<td id="mfa-counter-' . attr($iterUsername) . '">';
+                                if ($mfaCounter > 0) {
+                                    echo text((string) $mfaCounter);
+                                    if ($mfaLastFail !== '') {
+                                        echo ' (' . xlt('last on') . ' ' . text(DateFormatterUtils::oeFormatDateTime($mfaLastFail)) . ')';
+                                    }
+                                    echo ' ' . '<button type="button" class="btn btn-sm btn-danger ml-1" onclick="resetMfaCounter(' . attr_js($iterUsername) . ')">' . xlt("Reset Counter") . '</button>';
+                                    // MFA lockout mirrors the password lockout thresholds
+                                    // (password_max_failed_logins + time_reset_password_max_failed_logins).
+                                    // The gate in AuthUtils::isMfaChallengeBlocked() uses `>=` on the
+                                    // counter and only expires the block when elapsed seconds are strictly
+                                    // greater than the window — match both boundaries here so this display
+                                    // doesn't disagree at counter == max or at seconds == window. The
+                                    // password display above intentionally keeps `<` on the seconds
+                                    // comparison to preserve pre-existing behaviour.
+                                    $mfaAutoBlocked = false;
+                                    $mfaAutoBlockEnd = null;
+                                    $passwordMaxFailed = OEGlobalsBag::getInstance()->getInt('password_max_failed_logins');
+                                    $passwordResetWindow = OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins');
+                                    if ($passwordMaxFailed !== 0 && $mfaCounter >= $passwordMaxFailed) {
+                                        if ($passwordResetWindow !== 0) {
+                                            if ($mfaSeconds <= $passwordResetWindow) {
+                                                $mfaAutoBlocked = true;
+                                                $mfaAutoBlockEnd = date('Y-m-d H:i:s', time() + ($passwordResetWindow - $mfaSeconds));
+                                            }
+                                        } else {
+                                            $mfaAutoBlocked = true;
+                                        }
+                                    }
+                                    if ($mfaAutoBlocked) {
+                                        echo '<br>' . xlt("Currently Autoblocked");
+                                        if ($mfaAutoBlockEnd !== null) {
+                                            echo ' (' . xlt("Autoblock ends on") . ' ' . text(DateFormatterUtils::oeFormatDateTime($mfaAutoBlockEnd)) . ')';
+                                        }
+                                    }
+                                } else {
+                                    echo '0';
+                                }
+                                echo '</td>';
                             }
-                            echo '</td>';
                             print "</tr>\n";
                         }
                         ?>
@@ -803,7 +942,7 @@ function resetCounter(username) {
 </div>
 <script>
 <?php
-if ($alertmsg = trim($alertmsg)) {
+if ($alertmsg = trim($alertmsg . ' ' . $taxonomyAlert)) {
     echo "alert(" . js_escape($alertmsg) . ");\n";
 }
 ?>

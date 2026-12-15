@@ -18,6 +18,7 @@
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . "/library/options.inc.php");
 
+use GuzzleHttp\Exception\GuzzleException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -133,7 +134,7 @@ class C_Prescription extends Controller
         return $this->twig->render("prescription/" . $this->template_mod . "_edit.html.twig", $vars);
     }
 
-    public function edit_action($id = "", $patient_id = "")
+    public function edit_action($id = "", $patient_id = ""): string
     {
         if (!(($this->prescriptions[0] ?? null) instanceof Prescription)) {
             $this->prescriptions[0] = new Prescription($id);
@@ -205,22 +206,32 @@ class C_Prescription extends Controller
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
                     $rxcui_list = implode("+", array_filter($nameList));
-                    // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                    $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
-                    $data = $response->body();
-                    $json = json_decode((string) $data, true);
-                    if (!empty($json['fullInteractionTypeGroup'][0]['fullInteractionType'])) {
-                        foreach ($json['fullInteractionTypeGroup'][0]['fullInteractionType'] as $item) {
-                            $interaction .= '<div class="alert alert-danger">';
-                            $interaction .= xlt('Comment') . ":" . text($item['comment']) . "<br />";
-                            $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item['minConcept'][0]['name']) . "<br />";
-                            $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item['minConcept'][1]['name']) . "<br />";
-                            $interaction .= xlt('Severity') . ":" . text($item['interactionPair'][0]['severity']) . "<br />";
-                            $interaction .= xlt('Description') . ":" . text($item['interactionPair'][0]['description']);
-                            $interaction .= '</div>';
+                    $interactionFailureMessage = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
+                    try {
+                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
+                        $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        if ($response->status() < 200 || $response->status() >= 300) {
+                            $interaction = $interactionFailureMessage;
+                        } else {
+                            $interactionTypes = $this->getDrugInteractionTypes($response->body());
+                            if ($interactionTypes === null) {
+                                $interaction = $interactionFailureMessage;
+                            } elseif ($interactionTypes === []) {
+                                $interaction = xlt('No interactions found');
+                            } else {
+                                foreach ($interactionTypes as $displayValues) {
+                                    $interaction .= '<div class="alert alert-danger">';
+                                    $interaction .= xlt('Comment') . ":" . text($displayValues['comment']) . "<br />";
+                                    $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($displayValues['drug1Name']) . "<br />";
+                                    $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($displayValues['drug2Name']) . "<br />";
+                                    $interaction .= xlt('Severity') . ":" . text($displayValues['severity']) . "<br />";
+                                    $interaction .= xlt('Description') . ":" . text($displayValues['description']);
+                                    $interaction .= '</div>';
+                                }
+                            }
                         }
-                    } else {
-                        $interaction = xlt('No interactions found');
+                    } catch (GuzzleException) {
+                        $interaction = $interactionFailureMessage;
                     }
                 }
             }
@@ -250,6 +261,102 @@ class C_Prescription extends Controller
         // Pass prescription ID to auto-print on page load (used by Save and Print workflow)
         $vars['printPrescriptionId'] = $printPrescriptionId;
         echo $this->twig->render("prescription/" . $this->template_mod . "_list.html.twig", $vars);
+    }
+
+    /**
+     * @return list<array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}>|null
+     */
+    private function getDrugInteractionTypes(string $responseBody): ?array
+    {
+        $json = json_decode($responseBody);
+        if (
+            json_last_error() !== JSON_ERROR_NONE
+            || !($json instanceof \stdClass)
+            || !isset($json->fullInteractionTypeGroup)
+            || !is_array($json->fullInteractionTypeGroup)
+        ) {
+            return null;
+        }
+
+        if ($json->fullInteractionTypeGroup === []) {
+            return [];
+        }
+
+        $firstGroup = $json->fullInteractionTypeGroup[0] ?? null;
+        if (
+            !($firstGroup instanceof \stdClass)
+            || !isset($firstGroup->fullInteractionType)
+            || !is_array($firstGroup->fullInteractionType)
+        ) {
+            return null;
+        }
+
+        $displayItems = [];
+        foreach ($firstGroup->fullInteractionType as $item) {
+            $displayValues = $this->getDrugInteractionDisplayValues($item);
+            if ($displayValues === null) {
+                return null;
+            }
+            $displayItems[] = $displayValues;
+        }
+
+        return $displayItems;
+    }
+
+    /**
+     * @return array{comment: string, drug1Name: string, drug2Name: string, severity: string, description: string}|null
+     */
+    private function getDrugInteractionDisplayValues(mixed $item): ?array
+    {
+        if (!($item instanceof \stdClass)) {
+            return null;
+        }
+
+        $comment = $item->comment ?? null;
+        if (!is_string($comment)) {
+            return null;
+        }
+
+        $minConcept = $item->minConcept ?? null;
+        if (!is_array($minConcept)) {
+            return null;
+        }
+
+        $firstConcept = $minConcept[0] ?? null;
+        $secondConcept = $minConcept[1] ?? null;
+        if (!($firstConcept instanceof \stdClass) || !($secondConcept instanceof \stdClass)) {
+            return null;
+        }
+
+        $firstDrugName = $firstConcept->name ?? null;
+        $secondDrugName = $secondConcept->name ?? null;
+        if (!is_string($firstDrugName) || !is_string($secondDrugName)) {
+            return null;
+        }
+
+        $interactionPair = $item->interactionPair ?? null;
+        if (!is_array($interactionPair)) {
+            return null;
+        }
+
+        $firstInteraction = $interactionPair[0] ?? null;
+        if (!($firstInteraction instanceof \stdClass)) {
+            return null;
+        }
+
+        $severity = $firstInteraction->severity ?? null;
+        $description = $firstInteraction->description ?? null;
+        if (!is_string($severity) || !is_string($description)) {
+            return null;
+        }
+
+        return [
+            'comment' => $comment,
+            'drug1Name' => $firstDrugName,
+            'drug2Name' => $secondDrugName,
+            'severity' => $severity,
+            'description' => $description,
+        ];
     }
 
     public function block_action($id, $sort = "")
@@ -580,11 +687,13 @@ class C_Prescription extends Controller
         echo ('<span class="large">' . $facilityAddr . '</span>');
         echo ("</td>\n");
         echo ("<td>\n");
-        echo ('<b><span class="large">' .  $p->provider->get_name_display() . '</span></b>' . '<br />');
+        $providerName = $p->provider->get_name_display();
+        echo ('<b><span class="large">' . text(is_string($providerName) ? $providerName : '') . '</span></b>' . '<br />');
 
         if (OEGlobalsBag::getInstance()->getBoolean('rx_enable_DEA')) {
             if (OEGlobalsBag::getInstance()->getBoolean('rx_show_DEA')) {
-                echo ('<span class="large"><b>' . xl('DEA') . ':</b>' . $p->provider->federal_drug_id . '</span><br />');
+                $providerDea = $p->provider->federal_drug_id ?? null;
+                echo ('<span class="large"><b>' . xl('DEA') . ':</b>' . text(is_string($providerDea) ? $providerDea : '') . '</span><br />');
             } else {
                 echo ('<b><span class="large">' . xl('DEA') . ':</span></b> ________________________<br />' );
             }
@@ -592,7 +701,8 @@ class C_Prescription extends Controller
 
         if (OEGlobalsBag::getInstance()->getBoolean('rx_enable_NPI')) {
             if (OEGlobalsBag::getInstance()->getBoolean('rx_show_NPI')) {
-                echo ('<span class="large"><b>' . xl('NPI') . ':</b>' . $p->provider->npi . '</span><br />');
+                $providerNpi = $p->provider->npi ?? null;
+                echo ('<span class="large"><b>' . xl('NPI') . ':</b>' . text(is_string($providerNpi) ? $providerNpi : '') . '</span><br />');
             } else {
                 echo ('<b><span class="large">' . xl('NPI') . ':</span></b> ________________________<br />');
             }
@@ -600,7 +710,8 @@ class C_Prescription extends Controller
 
         if (OEGlobalsBag::getInstance()->getBoolean('rx_enable_SLN')) {
             if (OEGlobalsBag::getInstance()->getBoolean('rx_show_SLN')) {
-                echo ('<span class="large"><b>' . xl('State Lic. #') . ':</b>' . $p->provider->state_license_number . '</span><br />');
+                $providerSln = $p->provider->state_license_number ?? null;
+                echo ('<span class="large"><b>' . xl('State Lic. #') . ':</b>' . text(is_string($providerSln) ? $providerSln : '') . '</span><br />');
             } else {
                 echo ('<b><span class="large">' . xl('State Lic. #') . ':</span></b> ________________________<br />');
             }
@@ -630,13 +741,14 @@ class C_Prescription extends Controller
         echo ("</td>\n");
         echo ("<td class='bordered'>\n");
         echo ('<b><span class="small">' . xl('Date of Birth') . '</span></b>' . '<br />');
-        echo ($p->patient->date_of_birth );
+        $patientDob = $p->patient->date_of_birth ?? null;
+        echo (text(is_string($patientDob) ? $patientDob : ''));
         echo ("</td>\n");
         echo ("</tr>\n");
         echo ("<tr>\n");
         echo ("<td class='bordered'>\n");
         echo ('<b><span class="small">' . xl('Medical Record #') . '</span></b>' . '<br />');
-        echo (str_pad((string) $p->patient->get_pubpid(), 10, "0", STR_PAD_LEFT));
+        echo text(str_pad((string) $p->patient->get_pubpid(), 10, "0", STR_PAD_LEFT));
         echo ("</td>\n");
         echo ("</tr>\n");
         echo ("<tr>\n");
@@ -769,7 +881,7 @@ class C_Prescription extends Controller
         echo("</html>\n");
     }
 
-    public function get_prescription_body_text($p)
+    public function get_prescription_body_text($p): string
     {
         $body = '<b>' . xlt('Rx') . ': ' . text($p->get_drug()) . ' ' . text($p->get_size()) . ' ' . text($p->get_unit_display());
         if ($p->get_form()) {
@@ -844,7 +956,7 @@ class C_Prescription extends Controller
         $d = $this->get_prescription_body_text($p);
         $patterns =  ['/\n/','/     /'];
         $replace =  ['<br />','&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'];
-        $d = preg_replace($patterns, $replace, (string) $d);
+        $d = preg_replace($patterns, $replace, $d);
         echo ("<div class='scriptdiv'>\n" . $d . "</div>\n");
     }
 
@@ -883,7 +995,7 @@ class C_Prescription extends Controller
             $parts[] = $res['street'];
             if (!empty($res['city'])) {
                 $parts[] = $res['city'] ?? '' . ', ' . $res['state'] ?? '' . ' ' . $res['postal_code'] ?? '';
-            } else if (!empty($res['state']) && !empty($res['postal_code'])) {
+            } elseif (!empty($res['state']) && !empty($res['postal_code'])) {
                 $parts[] = $res['state'] ?? '' . ' ' . $res['postal_code'] ?? '';
             }
             if (!empty($res['phone'])) {
@@ -939,7 +1051,7 @@ class C_Prescription extends Controller
             $parts[] = $res['street'];
             if (!empty($res['city'])) {
                 $parts[] = $res['city'] ?? '' . ', ' . $res['state'] ?? '' . ' ' . $res['postal_code'] ?? '';
-            } else if (!empty($res['state']) && !empty($res['postal_code'])) {
+            } elseif (!empty($res['state']) && !empty($res['postal_code'])) {
                 $parts[] = $res['state'] ?? '' . ' ' . $res['postal_code'] ?? '';
             }
 
@@ -1000,7 +1112,7 @@ class C_Prescription extends Controller
             }
 
             // we don't want any html in the plain text rendering
-            echo strip_tags((string) $this->get_prescription_body_text($p));
+            echo strip_tags($this->get_prescription_body_text($p));
         }
 
         $this->multiprintplain_footer();
@@ -1217,7 +1329,6 @@ class C_Prescription extends Controller
     }
 
     /**
-     * @param mixed $id
      * @return array
      */
     private function generatePdfObjectForPrescriptionIds(mixed $id): array
@@ -1254,7 +1365,7 @@ class C_Prescription extends Controller
         return [$pdf, $p->patient];
     }
 
-    private function generateHtmlObjectForPrescriptionIds($id)
+    private function generateHtmlObjectForPrescriptionIds($id): array
     {
         ob_start();
         $this->multiprintcss_action($id);
@@ -1266,7 +1377,7 @@ class C_Prescription extends Controller
         return [$html, $prescription->patient];
     }
 
-    private function getDiagnosisCodesList(Prescription $prescription)
+    private function getDiagnosisCodesList(Prescription $prescription): array
     {
         $codeTypesService = $this->getCodeTypesService();
         $listsService = new PatientIssuesService();

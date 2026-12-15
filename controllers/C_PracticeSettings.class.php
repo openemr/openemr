@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 class C_PracticeSettings extends Controller
@@ -24,7 +25,8 @@ class C_PracticeSettings extends Controller
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
         $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings" . "&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
-        $this->direction = (OEGlobalsBag::getInstance()->get('_SESSION')['language_direction'] == 'rtl') ? 'right' : 'left';
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $this->direction = $session->get('language_direction') === 'rtl' ? 'right' : 'left';
     }
 
     public function default_action($display = ""): string
@@ -34,7 +36,7 @@ class C_PracticeSettings extends Controller
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "practice_settings/" . $this->template_mod . "_list.html");
     }
 
-    public function pharmacy_action($arg)
+    public function pharmacy_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();
@@ -46,7 +48,7 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 
-    public function insurance_company_action($arg)
+    public function insurance_company_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();
@@ -58,7 +60,7 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 
-    public function insurance_numbers_action($arg)
+    public function insurance_numbers_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();
@@ -70,7 +72,7 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 
-    public function document_action($arg)
+    public function document_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();
@@ -82,7 +84,7 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 
-    public function document_category_action($arg)
+    public function document_category_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();
@@ -94,7 +96,7 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 
-    public function x12_partner_action($arg)
+    public function x12_partner_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();
@@ -107,7 +109,7 @@ class C_PracticeSettings extends Controller
     }
 
 
-    public function hl7_action($arg)
+    public function hl7_action($arg): string
     {
         $c = new Controller();
         $fga = func_get_args();

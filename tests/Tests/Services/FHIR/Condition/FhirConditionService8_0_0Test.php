@@ -251,9 +251,6 @@ class FhirConditionService8_0_0Test extends TestCase
         );
     }
 
-    /**
-     * Test encounter diagnosis profile conformance
-     */
     public function testEncounterDiagnosisProfileConformance(): void
     {
         // Arrange
@@ -301,9 +298,6 @@ class FhirConditionService8_0_0Test extends TestCase
         );
     }
 
-    /**
-     * Test recorded date population for encounter diagnoses
-     */
     public function testRecordedDatePopulationForEncounterDiagnoses(): void
     {
         // Arrange

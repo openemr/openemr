@@ -73,25 +73,25 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * The type of manufacturing operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $operationType = null;
+    public $operationType;
 
     /**
      * Regulatory authorization reference number.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $authorisationReferenceNumber = null;
+    public $authorisationReferenceNumber;
 
     /**
      * Regulatory authorization date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDate = null;
+    public $effectiveDate;
 
     /**
      * To indicate if this process is commercially confidential.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $confidentialityIndicator = null;
+    public $confidentialityIndicator;
 
     /**
      * The manufacturer or establishment associated with the process.
@@ -103,7 +103,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * A regulator which oversees the operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $regulator = null;
+    public $regulator;
 
     /**
      * @var string
@@ -333,10 +333,8 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
         if (isset($this->confidentialityIndicator)) {
             $this->confidentialityIndicator->xmlSerialize(true, $sxe->addChild('confidentialityIndicator'));
         }
-        if (0 < count($this->manufacturer)) {
-            foreach ($this->manufacturer as $manufacturer) {
-                $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
-            }
+        foreach ($this->manufacturer as $manufacturer) {
+            $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
         }
         if (isset($this->regulator)) {
             $this->regulator->xmlSerialize(true, $sxe->addChild('regulator'));

@@ -76,19 +76,17 @@ class CcdaUserPreferencesTransformer
             if (!$body instanceof \DOMElement) {
                 continue;
             }
-            if (!empty($sortedSections)) {
-                foreach ($sortedSections as $section) {
-                    $foundSectionNodes = $xpath->query("n1:component[n1:section/n1:templateId/@root = '" . $section . "']", $body);
-                    if ($foundSectionNodes !== false && $foundSectionNodes->length > 0) {
-                        foreach ($foundSectionNodes as $node) {
-                            if (!$node instanceof \DOMNode) {
-                                continue;
-                            }
-                            // if our found node is already the first child we will just leave it alone and skip over.
-                            if ($node !== $body->firstChild) {
-                                // if firstChild is empty it will just append
-                                $body->insertBefore($node, $body->firstChild);
-                            }
+            foreach ($sortedSections as $section) {
+                $foundSectionNodes = $xpath->query("n1:component[n1:section/n1:templateId/@root = '" . $section . "']", $body);
+                if ($foundSectionNodes !== false && $foundSectionNodes->length > 0) {
+                    foreach ($foundSectionNodes as $node) {
+                        if (!$node instanceof \DOMNode) {
+                            continue;
+                        }
+                        // if our found node is already the first child we will just leave it alone and skip over.
+                        if ($node !== $body->firstChild) {
+                            // if firstChild is empty it will just append
+                            $body->insertBefore($node, $body->firstChild);
                         }
                     }
                 }
@@ -121,7 +119,6 @@ class CcdaUserPreferencesTransformer
     }
 
     /**
-     * @param array $sortPreferences
      * @return CcdaUserPreferencesTransformer
      */
     public function setSortPreferences(array $sortPreferences): CcdaUserPreferencesTransformer
@@ -139,7 +136,6 @@ class CcdaUserPreferencesTransformer
     }
 
     /**
-     * @param int $maxSections
      * @return CcdaUserPreferencesTransformer
      */
     public function setMaxSections(int $maxSections): CcdaUserPreferencesTransformer

@@ -52,7 +52,6 @@ class SendNotificationEvent extends Event
     }
 
     /**
-     * @param string $sendNotificationMethod
      * @return void
      */
     public function setSendNotificationMethod(string $sendNotificationMethod): void
@@ -86,7 +85,6 @@ class SendNotificationEvent extends Event
     }
 
     /**
-     * @param $id
      * @return bool|array
      */
     public function fetchPatientDetails($id): bool|array
@@ -123,9 +121,6 @@ class SendNotificationEvent extends Event
     }
 
     /**
-     * @param string $sect
-     * @param string $v
-     * @param string $u
      * @return bool
      */
     public function verifyAcl(string $sect = 'patients', string $v = 'docs', string $u = ''): bool

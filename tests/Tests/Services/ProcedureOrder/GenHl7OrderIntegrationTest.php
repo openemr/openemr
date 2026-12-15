@@ -606,7 +606,12 @@ class GenHl7OrderIntegrationTest extends TestCase
             QueryUtils::sqlStatementThrowException(
                 <<<'SQL'
                 INSERT INTO procedure_type
-                SET name = ?, procedure_code = ?, procedure_type = 'ord', specimen = 'BLOOD', description = ?
+                SET
+                    name = ?,
+                    procedure_code = ?,
+                    procedure_type = 'ord',
+                    specimen = 'BLOOD',
+                    description = ?
                 SQL,
                 [$name, (string) $code, self::PROCEDURE_TYPE_MARKER]
             );
@@ -641,7 +646,14 @@ class GenHl7OrderIntegrationTest extends TestCase
         $vitalsId = QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO form_vitals
-            SET pid = ?, activity = 1, date = NOW(), weight = ?, height = ?, bps = ?, bpd = ?,
+            SET
+                pid = ?,
+                activity = 1,
+                date = NOW(),
+                weight = ?,
+                height = ?,
+                bps = ?,
+                bpd = ?,
                 waist_circ = ?, note = ?
             SQL,
             [$patientId, '180.500000', '70.000000', '120', '80', '34.000000', self::VITALS_MARKER]
@@ -650,7 +662,8 @@ class GenHl7OrderIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO forms
-            SET date = NOW(), encounter = ?, form_name = 'Vitals', form_id = ?, pid = ?,
+            SET
+                date = NOW(), encounter = ?, form_name = 'Vitals', form_id = ?, pid = ?,
                 user = 'admin', groupname = 'Default', authorized = 1, formdir = 'vitals'
             SQL,
             [$encounter, $vitalsId, $patientId]
@@ -720,9 +733,19 @@ class GenHl7OrderIntegrationTest extends TestCase
     {
         $value = QueryUtils::fetchSingleValue(
             <<<'SQL'
-            SELECT pd.fname, pd.lname, pd.mname, pd.DOB, pd.sex, pd.city, pd.state, pd.postal_code
+            SELECT
+                pd.fname,
+                pd.lname,
+                pd.mname,
+                pd.DOB,
+                pd.sex,
+                pd.city,
+                pd.state,
+                pd.postal_code
             FROM procedure_order po
-            JOIN forms f ON f.formdir = 'procedure_order' AND f.form_id = po.procedure_order_id
+            JOIN
+                forms f
+                ON f.formdir = 'procedure_order' AND f.form_id = po.procedure_order_id
             JOIN patient_data pd ON pd.pid = f.pid
             WHERE po.procedure_order_id = ?
             SQL,
@@ -737,7 +760,12 @@ class GenHl7OrderIntegrationTest extends TestCase
     {
         $value = QueryUtils::fetchSingleValue(
             <<<'SQL'
-            SELECT pp.send_app_id, pp.send_fac_id, pp.recv_app_id, pp.recv_fac_id, pp.name
+            SELECT
+                pp.send_app_id,
+                pp.send_fac_id,
+                pp.recv_app_id,
+                pp.recv_fac_id,
+                pp.name
             FROM procedure_order po
             JOIN procedure_providers pp ON pp.ppid = po.lab_id
             WHERE po.procedure_order_id = ?

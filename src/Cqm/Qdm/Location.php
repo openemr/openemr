@@ -17,7 +17,7 @@ class Location extends Entity
     /**
      * @property BaseTypes\Code $locationType
      */
-    public $locationType = null;
+    public $locationType;
 
     /**
      * @property string $hqmfOid

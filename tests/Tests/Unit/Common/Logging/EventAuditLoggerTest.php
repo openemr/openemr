@@ -7,7 +7,7 @@
  * @package   OpenEMR\Tests\Unit\Common\Logging
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @license   GNU General Public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @link      https://www.open-emr.org
  */
 
@@ -1472,9 +1472,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertIsObject($result);
     }
 
-    /**
-     * Test getEvents with direction parameter
-     */
     public function testGetEventsWithDirectionParameter(): void
     {
         // Setup database mock for getEvents with direction

@@ -10,14 +10,19 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -32,15 +37,16 @@ require_once("../../globals.php");
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
-require_once("$srcdir/api.inc.php");
 require_once("$srcdir/formatting.inc.php");
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 
 $returnurl = 'encounter_top.php';
 $formid = (int)($_GET['id'] ?? 0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
+(new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), EncounterSessionUtil::getEncounter());
 
 $clinicalNotesService = new ClinicalNotesService();
 $alertMessage = '';
@@ -125,7 +131,7 @@ $viewArgs = [
     ,'defaultType' => $defaultType
     ,'defaultCategory' => $defaultCategory
     ,'csrfToken' => CsrfUtils::collectCsrfToken($session, 'api')
-    ,'resultCategories' => $resultCategories ?? []
+    ,'resultCategories' => $resultCategories
 ];
 $templatePageEvent = new TemplatePageEvent(
     'clinical_notes/new.php',

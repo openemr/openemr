@@ -50,11 +50,6 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
     const FHIR_PROCEDURE_STATUS_IN_PROGRESS = EventStatusEnum::IN_PROGRESS->value;
 
     /**
-     * @deprecated use EventStatusEnum::STOPPED.
-     */
-    const FHIR_PROCEDURE_STATUS_STOPPED = EventStatusEnum::STOPPED->value;
-
-    /**
      * @deprecated use EventStatusEnum::UNKNOWN.
      */
     const FHIR_PROCEDURE_STATUS_UNKNOWN = EventStatusEnum::UNKNOWN->value;
@@ -82,7 +77,7 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),

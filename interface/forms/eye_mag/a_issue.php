@@ -19,12 +19,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 /*
 TODO: Code cleanup */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -35,22 +40,21 @@ $form_folder = "eye_mag";
 require_once('../../globals.php');
 
 
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/lists.inc.php');
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/patient.inc.php');
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 require_once("../../forms/" . $form_folder . "/php/" . $form_folder . "_functions.php");
 
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid = (int) ($_REQUEST['pid'] ?? $session->get('pid', 0));
+// Deep-linked page opened via URL with ?pid=X; use the query bag (typed int,
+// no in-band sentinel). Falls back to the current session pid when the URL
+// omits pid (in-encounter navigation).
+$requestPid = CurrentRequest::get()->query->getInt('pid');
+$pid = $requestPid > 0 ? $requestPid : PatientSessionUtil::getPid();
 $info_msg = "";
 
-// $ISSUE_TYPES and $ISSUE_CLASSIFICATIONS are populated by lists.inc.php
-// (required above) at file scope; declare defaults so PHPStan can verify the
-// reads below.
-$ISSUE_TYPES ??= [];
-$ISSUE_CLASSIFICATIONS ??= [];
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+$ISSUE_CLASSIFICATIONS = IssueTypeRegistry::issueClassifications();
 
 // A nonempty thisenc means we are to link the issue to the encounter.
 // ie. we are going to use this as a billing issue?
@@ -76,6 +80,17 @@ if (
     ])
 ) {
     AccessDeniedHelper::deny('Adding eye exam issue is not authorized');
+}
+
+// Align session pid with the URL patient so the wrapping chart header and
+// menu render for the same patient the queries below load. Placed after the
+// ACL check above so an unauthorized caller cannot pollute session pid.
+// Fires on bootstrap (empty session) AND on context switch (bookmark for a
+// different patient while another chart is open). Both need a CSRF token
+// in the link.
+if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $requestPid);
+    setpid($requestPid);
 }
 
 $PMSFH = build_PMSFH($pid);
@@ -143,7 +158,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             echo " aitypes['" . attr($key) . "'] = '0';\n";
 
             // FH, SocHx and ROS have no quick-pick list of their own; they are built below.
-            $panel = is_string($key) ? IssueQuickPick::tryFrom($key) : null;
+            $panel = IssueQuickPick::tryFrom($key);
             if ($panel === null) {
                 continue;
             }
@@ -550,7 +565,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
 
     <?php Header::setupHeader(['datetime-picker', 'purecss', 'shortcut', 'opener', 'dialog'  ]); ?>
 
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css">
+    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
 </head>
 
@@ -586,7 +601,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         "POS"        => ['', xlt("POS")],
                         "FH"         => ['', xlt("FH")],
                         "ROS"        => ['', xlt("ROS")],
-                        default      => ['', is_string($key) ? text($key) : ''],
+                        default      => ['', text($key)],
                     };
                     $keyAttr = attr($key);
                     $inputId = "PMSFH_{$keyAttr}";
@@ -856,7 +871,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         <tr>
                             <td></td>
                             <td>
-                                <select name="form_tobacco" id="form_tobacco" onchange="radioChange(this.options[this.selectedIndex].value)" title="<?php xla('Tobacco use'); ?>">
+                                <select name="form_tobacco" id="form_tobacco" onchange="radioChange(this.options[this.selectedIndex].value)" title="<?php echo xla('Tobacco use'); ?>">
                                     <option value="" <?php if (($result2['tobacco']['reslist'] ?? '') == '') {
                                         echo "selected";
                                                      } ?>><?php echo xlt('Unassigned'); ?></option>

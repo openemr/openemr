@@ -7,38 +7,53 @@
  * @link      https://www.open-emr.org
  * @author    Joe Slam <trackanything@produnis.de>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Joe Slam <trackanything@produnis.de>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/api.inc.php");
+declare(strict_types=1);
 
+require_once(__DIR__ . "/../../globals.php");
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
+// Tracks are clinical measurements: patients/med, plus the form's own permission
+// since this page is also opened from the encounter form.
+if (!AclMain::aclCheckCore('patients', 'med') || !AclMain::aclCheckForm('track_anything')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med and the track_anything form: Track history", xl("Tracker"));
+}
+
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $pid = PatientSessionUtil::getPid();
 $web_root = OEGlobalsBag::getInstance()->getWebRoot();
+$request = CurrentRequest::get();
 
 $returnurl = 'encounter_top.php';
-$fromencounter = 0;
-if (empty($formid)) {
-    $formid = $_POST['formid'] ?? null; // call from track_anything encounter
-    $fromencounter = 1;
-    if (!$formid) {
-        $formid = $_GET['formid']; // call from demographic-widget "track_anything_fragement.php"
-        $fromencounter = 0;
-    }
+// A POST comes from the encounter form's report, a GET from the dashboard's Tracks card.
+$formid = $request->request->getInt('formid');
+$fromencounter = 1;
+if ($formid <= 0) {
+    $formid = $request->query->getInt('formid');
+    $fromencounter = 0;
 }
 
-if (!empty($_POST['fromencounter'])) {
-    $fromencounter = $_POST['fromencounter'];
+$postedFromEncounter = $request->request->getInt('fromencounter');
+if ($postedFromEncounter !== 0) {
+    $fromencounter = $postedFromEncounter;
 }
+
+// The track definition is read through the form id, so it must be the session patient's own track.
+EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'track_anything', $pid);
 
 // get $_POSTed vars
 //----------------------
@@ -85,7 +100,7 @@ echo "<html><head>";
 <title><?php echo xlt('Tracker')?></title>
 
 
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
 
 <script>
 //-------------- checkboxes checked checker --------------------
@@ -168,8 +183,8 @@ if ($ASC_DESC != 'ASC') {
 echo " value='DESC'> " . xlt('DESC');
 echo "</td>";
 echo "<td class='menu'><input class='graph_button' type='submit' name='submit' value='" . xla('Order Tracks') . "' /></td>";
-echo "<input type='hidden' name='formid' value='" . attr($formid) . "'>";
-echo "<input type='hidden' name='fromencounter' value='" . attr($fromencounter) . "'>";
+echo "<input type='hidden' name='formid' value='" . attr((string) $formid) . "'>";
+echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromencounter) . "'>";
 //--------/end Choose output ASC/DESC
 
 // go to encounter or go to demographics
@@ -245,7 +260,8 @@ while ($myrow = sqlFetchArray($query)) {
     // get every single tracks
     echo "<div id='graph" . attr($track_count) . "' class='chart-dygraphs'> </div><br />"; // here goes the graph
     echo "<small>[" . xlt('Data from') . " ";
-    echo "<a href='../../patient_file/encounter/encounter_top.php?set_encounter=" . attr_url($the_encounter) . "' target='RBot'>" . xlt('encounter') . " #" . text($the_encounter) . "</a>]";
+    $encounterQuery = http_build_query(['set_encounter' => $the_encounter, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]);
+    echo "<a href='../../patient_file/encounter/encounter_top.php?" . attr($encounterQuery) . "' target='RBot'>" . xlt('encounter') . " #" . text($the_encounter) . "</a>]";
     echo "</small>";
     echo "<table border='1'>";
     $spell2  = "SELECT DISTINCT track_timestamp ";
@@ -424,8 +440,8 @@ if ($ASC_DESC != 'ASC') {
 echo " value='DESC'> " . xlt('DESC');
 echo "</td>";
 echo "<td class='menu'><input class='graph_button' type='submit' name='submit' value='" . xlt('Order Tracks') . "' /></td>";
-echo "<input type='hidden' name='formid' value='" . attr($formid) . "'>";
-echo "<input type='hidden' name='fromencounter' value='" . attr($fromencounter) . "'>";
+echo "<input type='hidden' name='formid' value='" . attr((string) $formid) . "'>";
+echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromencounter) . "'>";
 //--------/end Choose output ASC/DESC
 
 

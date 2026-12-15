@@ -73,13 +73,13 @@ class FHIRSearchParameterComponent extends FHIRBackboneElement implements \JsonS
      * The definition of the search parameter that describes this part.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * A sub-expression that defines how to extract values for this component from the output of the main SearchParameter.expression.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * @var string

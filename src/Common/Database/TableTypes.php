@@ -110,6 +110,9 @@ namespace OpenEMR\Common\Database;
  *   allow_patient_portal: string,
  *   deceased_date: ?string,
  *   deceased_reason: string,
+ *   active: numeric-string,
+ *   inactive_reason: string,
+ *   inactive_date: ?string,
  *   soap_import_status: ?numeric-string,
  *   cmsportal_login: string,
  *   care_team_provider: ?string,
@@ -242,6 +245,7 @@ namespace OpenEMR\Common\Database;
  *   last_stmt_date: ?string,
  *   stmt_count: numeric-string,
  *   provider_id: ?numeric-string,
+ *   provider_taxonomy: ?string,
  *   supervisor_id: ?numeric-string,
  *   invoice_refno: string,
  *   referral_source: string,
@@ -329,7 +333,9 @@ namespace OpenEMR\Common\Database;
  *   external_id: ?string,
  *   pricelevel: ?string,
  *   revenue_code: string,
- *   chargecat: ?string
+ *   chargecat: ?string,
+ *   referring_provider_id: ?numeric-string,
+ *   ordering_provider_id: ?numeric-string
  * }
  *
  * @phpstan-type BackgroundServicesRow array{
@@ -391,6 +397,7 @@ namespace OpenEMR\Common\Database;
  *   ped_bmi: ?numeric-string,
  *   ped_head_circ: ?numeric-string,
  *   inhaled_oxygen_concentration: ?numeric-string,
+ *   questionnaire_response_id: ?numeric-string,
  *   last_updated: string
  * }
  *

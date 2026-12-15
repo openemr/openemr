@@ -78,7 +78,6 @@ class RenderEvent extends Event
     /**
      * Add content to the end of a card
      *
-     * @param RenderInterface $object
      * @param int|null $position Specific position in array, optional. Defaults to end.
      * @return void
      */
@@ -90,7 +89,6 @@ class RenderEvent extends Event
     /**
      * Add content to the beginning of a card
      *
-     * @param RenderInterface $object
      * @param int|null $position Specific position in array, optional. Defaults to end.
      * @return void
      */

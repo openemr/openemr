@@ -63,14 +63,6 @@ class oeHttpRequest extends oeHttp
         return $this->tap($this, fn($request): array => $this->options = array_merge_recursive($this->options, $options));
     }
 
-    /**
-     * @deprecated - use the constructor
-     */
-    public static function newArgs(ClientInterface $client): oeHttpRequest
-    {
-        return new self($client);
-    }
-
     public function setDebug($port = '')
     {
         if ($port) {

@@ -22,6 +22,14 @@ setup() {
     assert_file_exists "${UTILS}/devtools"
 }
 
+@test "flex utilities: devtools runs its tools as apache" {
+    # Every code-quality, fixer and test handler goes through
+    # run_at_openemr_root, which must drop to apache so the files the tools
+    # write stay owned by the host user.
+    assert_script_contains "${UTILS}/devtoolsLibrary.source" 'run_tool_as_apache()'
+    assert_script_contains "${UTILS}/devtools" 'run_tool_as_apache "$@"'
+}
+
 @test "flex Dockerfile: demo_5_0_0_5.sql fetch is wired up" {
     # The 50 MB demo SQL is no longer committed to the repo; it's fetched at
     # build time from openemr-devops pinned to a specific commit SHA, with

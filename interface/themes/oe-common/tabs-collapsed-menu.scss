@@ -1,0 +1,114 @@
+/**
+ * Collapsed main menu (below the navbar-expand-xl breakpoint)
+ *
+ * When the top menu collapses behind the toggler, the opened menu becomes a
+ * vertical sidebar on the inline-start side that pushes the page over instead
+ * of pushing it down. Submenus fly out over the page instead of expanding
+ * inline. On phones the sidebar lies over the page instead, and second-level
+ * submenus expand in place so they stay on screen.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+/*
+ * The importing tabs layout must set these first, to match its own menu:
+ * - $oe-menu-dropdown-top: how far a dropdown sits above its parent row,
+ *   cancelling the dropdown's own top padding and border so its first item
+ *   lines up with the parent.
+ * - $oe-collapsed-menu-item-padding-block / -inline: padding of the sidebar's
+ *   top-level items.
+ */
+
+/* Matches Bootstrap's xl breakpoint used by navbar-expand-xl in main.php */
+@media (width < 1200px) {
+  #mainBox > nav #mainMenu {
+    background-color: var(--light);
+    border-inline-end: 1px solid color-mix(in srgb, var(--dark) 12%, transparent);
+    inset-inline-start: 0;
+
+    /* Percentages resolve against the nav, so this runs from the bottom of the
+       top bar to the bottom of the viewport. */
+    min-height: calc(100vh - 100%);
+    position: absolute;
+    top: 100%;
+
+    /* main.php sets the variable to the longest item plus 1rem when the menu opens */
+    width: var(--oe-collapsed-menu-width, max-content);
+    z-index: 1000;
+
+    /* Open and close in place; the default height animation reads oddly for a sidebar */
+    &.collapsing {
+      transition: none;
+    }
+
+    .appMenu {
+      flex-direction: column;
+
+      /* Keep the layout's menu font size; a global tablet rule in oe-mobile.scss
+         sets every .navbar-nav to 1rem below 1024px, which undoes the compact
+         layout's smaller bar */
+      font-size: inherit;
+      width: 100%;
+    }
+
+    /* The top-bar padding is too tall for a vertical list, and its side
+       padding shrinks with the viewport to fit one row, which a sidebar
+       does not need */
+    .appMenu > div > .menuLabel,
+    .appMenu > div > .menuSection > .menuLabel {
+      padding: $oe-collapsed-menu-item-padding-block $oe-collapsed-menu-item-padding-inline;
+    }
+
+    /* The bar marks the hovered or open item with an underline; in a vertical
+       list, mark it on the inline-start edge instead */
+    .appMenu > div > .menuLabel:hover,
+    .appMenu > div > .menuSection:hover > .menuLabel,
+    .appMenu > div > .menuSection.show > .menuLabel {
+      box-shadow: inset if-ltr(3px, -3px) 0 0 var(--primary);
+    }
+
+    .appMenu > div > .closeButton {
+      top: $oe-collapsed-menu-item-padding-block;
+    }
+
+    /* The first level flies out to the side of its row, over the page, like
+       the second level already does in the bar */
+    .appMenu > div > .menuSection > .menuEntries {
+      inset-inline-start: 100%;
+      position: absolute;
+      top: $oe-menu-dropdown-top;
+    }
+  }
+}
+
+/* Push the page over by the width of the open sidebar (main.php toggles the
+   class). Only the page sections; viewport-level dialogs such as the
+   registration modal stay put. Not on phones, where too little would be left. */
+@media (576px <= width < 1200px) {
+  #mainBox.oe-collapsed-menu-open > #attendantData,
+  #mainBox.oe-collapsed-menu-open > #tabs_div,
+  #mainBox.oe-collapsed-menu-open > #mainFrames_div {
+    margin-inline-start: var(--oe-collapsed-menu-width, 0);
+  }
+}
+
+/* Phones (below Bootstrap's sm breakpoint): there is no room for a second
+   flyout beside the first, so second-level submenus expand in place under
+   their parent item. */
+@media (width < 576px) {
+  #mainBox > nav #mainMenu .menuSection > .menuEntries .menuEntries {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    float: none;
+    margin: 0;
+    padding-bottom: 0;
+    padding-inline-start: 1rem;
+    padding-top: 0;
+    position: static;
+  }
+}

@@ -73,30 +73,30 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $ageRange = null;
+    public $ageRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $ageCodeableConcept = null;
+    public $ageCodeableConcept;
 
     /**
      * The gender of the specific population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * Race of the specific population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $race = null;
+    public $race;
 
     /**
      * The existing physiological conditions of the specific population to which this applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $physiologicalCondition = null;
+    public $physiologicalCondition;
 
     /**
      * @var string

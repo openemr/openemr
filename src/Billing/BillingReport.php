@@ -21,6 +21,57 @@ namespace OpenEMR\Billing;
 
 class BillingReport
 {
+    /**
+     * Search criteria key for the primary insurance company in effect on the
+     * date of service. It is not a column of the report queries: the company
+     * is looked up per encounter by primaryInsuranceCondition().
+     */
+    public const PRIMARY_INSURANCE_KEY = 'insurance_companies.id';
+
+    /**
+     * The companies offered for the primary insurance criteria, in the
+     * name and id columns buildArrayForReport() expects.
+     */
+    public const PRIMARY_INSURANCE_OPTIONS_QUERY = 'SELECT name, id FROM insurance_companies ORDER BY name, id';
+
+    /**
+     * SQL condition for encounters whose primary insurance on the date of
+     * service is the given company.
+     *
+     * The "Insurance Company" criteria goes by claims.payer_id, and a claims
+     * row exists only once a claim has been generated, so it cannot find
+     * charges that were never billed. This one reads the policy instead, by
+     * the rule of EffectiveInsuranceRule, which getEffectiveInsurances() and
+     * so the Billing Manager's own payer list follow: of the primary policies
+     * that started on or before the day (a blank start counts) and have not
+     * ended before it (a blank or 0000-00-00 end counts), the latest start
+     * wins, then the higher id. The date of service counts as its day, and a
+     * company is read as a whole number, surrounding whitespace and leading
+     * zeros ignored.
+     *
+     * @param string $companyId insurance_companies.id as sent by the search form
+     * @return string Condition for a WHERE clause of a query on form_encounter
+     */
+    public static function primaryInsuranceCondition(string $companyId): string
+    {
+        $companyId = ctype_digit($companyId) ? ltrim($companyId, '0') : '';
+        if ($companyId === '') {
+            // Not a company id, so no encounter can match it.
+            return '1 = 0';
+        }
+
+        // The company as the rule reads it: surrounding whitespace (TRIM() alone
+        // takes spaces only), then leading zeros, removed.
+        $storedCompany = "TRIM(LEADING '0' FROM REGEXP_REPLACE(primary_insurance.provider, '^[[:space:]]+|[[:space:]]+$', ''))";
+
+        return "(SELECT " . $storedCompany . " FROM insurance_data AS primary_insurance " .
+            "WHERE primary_insurance.pid = form_encounter.pid AND primary_insurance.type = 'primary' " .
+            "AND (primary_insurance.date IS NULL OR primary_insurance.date <= DATE(form_encounter.date)) " .
+            "AND (primary_insurance.date_end IS NULL OR primary_insurance.date_end = '0000-00-00' " .
+            "OR primary_insurance.date_end >= DATE(form_encounter.date)) " .
+            "ORDER BY primary_insurance.date DESC, primary_insurance.id DESC LIMIT 1) = '" . $companyId . "'";
+    }
+
     public static function generateTheQueryPart($daysheet = false)
     {
         global $query_part, $query_part2, $billstring, $auth;
@@ -39,11 +90,17 @@ class BillingReport
         if (isset($_REQUEST['final_this_page_criteria'])) {
             foreach ($_REQUEST['final_this_page_criteria'] as $criteria_value) {
                 //---------------------------------------------------------
-                if (str_contains((string) $criteria_value, "billing.billed|=|1")) {
+                if (is_string($criteria_value) && str_starts_with($criteria_value, self::PRIMARY_INSURANCE_KEY . '|=|')) {
+                    // First, by its prefix: the branches below look for their key anywhere in the value.
+                    $query_part .= ' AND ' . self::primaryInsuranceCondition(substr($criteria_value, strlen(self::PRIMARY_INSURANCE_KEY . '|=|')));
+                } elseif (str_contains((string) $criteria_value, "billing.billed|=|1")) {
                     $billstring .= ' AND ' . "billing.billed = '1'";
                 } elseif (str_contains((string) $criteria_value, "billing.billed|=|0")) {
-                    //3 is an error condition
-                    $billstring .= ' AND ' . "(billing.billed = '0' OR billing.billed IS NULL OR (billing.billed = '1' AND billing.bill_process = '3'))";
+                    // 3 is an error condition. A NULL billed flag counts only on an
+                    // existing charge row: billing is LEFT JOINed, so encounters with
+                    // no charges also have billing.billed NULL ("Encounters without
+                    // billing" lists those).
+                    $billstring .= ' AND ' . "(billing.billed = '0' OR (billing.id IS NOT NULL AND billing.billed IS NULL) OR (billing.billed = '1' AND billing.bill_process = '3'))";
                 } elseif (str_contains((string) $criteria_value, "billing.billed|=|7")) {
                     $billstring .= ' AND ' . "billing.bill_process = '7'";
                 } elseif (str_contains((string) $criteria_value, "billing.id|=|null")) {
@@ -125,7 +182,7 @@ class BillingReport
     public static function getBillsBetween(
         $code_type,
         $cols = "id,date,pid,code_type,code,user,authorized,x12_partner_id"
-    ) {
+    ): array {
         self::generateTheQueryPart();
         global $query_part, $billstring, $auth;
         // Selecting by the date in the billing table is wrong, because that is
@@ -198,7 +255,7 @@ class BillingReport
     public static function getBillsListBetween(
         $code_type,
         $cols = "billing.id, form_encounter.date, billing.pid, billing.code_type, billing.code, billing.user"
-    ) {
+    ): array {
         self::generateTheQueryPart();
         global $query_part, $billstring, $auth;
         // See above comment in self::getBillsBetween().
@@ -239,7 +296,7 @@ class BillingReport
         return;
     }
 
-    public static function returnOFXSql()
+    public static function returnOFXSql(): string
     {
         self::generateTheQueryPart();
         global $query_part, $billstring, $auth;
@@ -259,13 +316,19 @@ class BillingReport
         return $sql;
     }
 
-    //Parses the database value and prepares for display.
-    public static function buildArrayForReport($Query)
+    /**
+     * Parses the database value and prepares for display.
+     * @return string[]
+     */
+    public static function buildArrayForReport($Query): array
     {
         $array_data = [];
         $res = sqlStatement($Query);
         while ($row = sqlFetchArray($res)) {
-            $array_data[$row['id']] = attr($row['name']);
+            // Not escaped here: the criteria template escapes the names where
+            // it prints them, and escaping twice shows "&amp;" for an "&".
+            $name = $row['name'];
+            $array_data[$row['id']] = is_string($name) ? $name : '';
         }
 
         return $array_data;

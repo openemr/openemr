@@ -43,7 +43,6 @@
     </include>
     <exclude>
       <directory>bin</directory>
-      <directory>ccdaservice</directory>
       <directory>ccr</directory>
       <directory>ci</directory>
       <directory>config</directory>
@@ -53,6 +52,7 @@
       <directory>public</directory>
       <directory>sphere</directory>
       <directory>templates/super/rules</directory>
+      <directory>tools/event-catalog</directory>
       <directory>tools/release</directory>
       <directory>vendor</directory>
       <file>rector-bootstrap.php</file>

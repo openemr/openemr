@@ -24,6 +24,7 @@
  * @link       https://www.open-emr.org
  * @package    OpenEMR
  * @subpackage ediHistory
+  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -36,9 +37,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * Extract information on rejected files or transactions
  *
  * @param mixed $obj997
- * @return array
  */
-function edih_997_errdata($obj997)
+function edih_997_errdata($obj997): array
 {
     //
     $segments = $obj997->edih_segments();
@@ -198,9 +198,8 @@ function edih_997_errdata($obj997)
  * @uses edih_rsp_st_match()
  *
  * @param mixed $err_array
- * @return array
  */
-function edih_997_err_report($err_array)
+function edih_997_err_report($err_array): string
 {
     //
     if (!is_array($err_array) || !count($err_array)) {
@@ -215,13 +214,14 @@ function edih_997_err_report($err_array)
     //
     if (isset($err_array['summary'])) {
         extract($err_array['summary'], EXTR_OVERWRITE);
+        $escapeValue = static fn(mixed $value): string => is_string($value) ? text($value) : '';
         //
         $str_html .= "<p class='rpt997'>" . PHP_EOL;
         $str_html .= (isset($sub_icn)) ? "<em>Submitted ICN</em>" . text($sub_icn) : "Submitted file unknown";
         $str_html .= (isset($subdate)) ? " <em>Date</em> " . text(edih_format_date($subdate)) : "";
         $str_html .= (isset($subtime)) ? " <em>Time</em> " . text($subtime) . "<br />" : "<br />";
-        $str_html .= (isset($ackcode)) ? " TA1 $ackcode : " . text(edih_997_ta1_code($ackcode)) . " <br />" : "";
-        $str_html .= (isset($acknote)) ? " TA1 $acknote : " . text(edih_997_ta1_code($acknote)) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
+        $str_html .= (isset($ackcode)) ? " TA1 " . $escapeValue($ackcode) . " : " . text(edih_997_ta1_code($ackcode)) . " <br />" : "";
+        $str_html .= (isset($acknote)) ? " TA1 " . $escapeValue($acknote) . " : " . text(edih_997_ta1_code($acknote)) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         if (isset($fg_type)) {
             $fgtp = is_string($fg_type) ? csv_file_type($fg_type) : '';
             $str_html .= " <em>Functional Group Type</em> " . text($fg_type) . " (" . text($fgtp) . ")";
@@ -231,15 +231,15 @@ function edih_997_err_report($err_array)
         //
         //$str_html .= "</p>".PHP_EOL;
         //
-        $str_html .= (isset($ak901)) ? "999/997 $ak901 " . text(edih_997_code_text('ak501', $ak901)) . "<br />" : "";
-        $str_html .= (isset($ak902)) ? " Transactions: submitted $ak902" : " ";
-        $str_html .= (isset($ak903)) ? " received $ak903" : "";
-        $str_html .= (isset($ak904)) ? " accepted $ak904" : "";
-        $str_html .= (isset($ak905) && $ak905) ? "<br />$ak905 " . text(edih_997_code_text('ak502', $ak905)) . "<br />" : "";
-        $str_html .= (isset($ak906) && $ak906) ? $ak906 . " " . text(edih_997_code_text('ak502', $ak906)) . "<br />" : "";
-        $str_html .= (isset($ak907) && $ak907) ? $ak907 . " " . text(edih_997_code_text('ak502', $ak907)) . "<br />" : "";
-        $str_html .= (isset($ak908) && $ak908) ? $ak908 . " " . text(edih_997_code_text('ak502', $ak908)) . "<br />" : "";
-        $str_html .= (isset($ak909) && $ak909) ? $ak909 . " " . text(edih_997_code_text('ak502', $ak909)) . "<br />" : "";
+        $str_html .= (isset($ak901)) ? "999/997 " . $escapeValue($ak901) . " " . text(edih_997_code_text('ak501', $ak901)) . "<br />" : "";
+        $str_html .= (isset($ak902)) ? " Transactions: submitted " . $escapeValue($ak902) : " ";
+        $str_html .= (isset($ak903)) ? " received " . $escapeValue($ak903) : "";
+        $str_html .= (isset($ak904)) ? " accepted " . $escapeValue($ak904) : "";
+        $str_html .= (isset($ak905) && $ak905) ? "<br />" . $escapeValue($ak905) . " " . text(edih_997_code_text('ak502', $ak905)) . "<br />" : "";
+        $str_html .= (isset($ak906) && $ak906) ? $escapeValue($ak906) . " " . text(edih_997_code_text('ak502', $ak906)) . "<br />" : "";
+        $str_html .= (isset($ak907) && $ak907) ? $escapeValue($ak907) . " " . text(edih_997_code_text('ak502', $ak907)) . "<br />" : "";
+        $str_html .= (isset($ak908) && $ak908) ? $escapeValue($ak908) . " " . text(edih_997_code_text('ak502', $ak908)) . "<br />" : "";
+        $str_html .= (isset($ak909) && $ak909) ? $escapeValue($ak909) . " " . text(edih_997_code_text('ak502', $ak909)) . "<br />" : "";
         //
         $str_html .= "</p>" . PHP_EOL;
     }
@@ -317,7 +317,7 @@ function edih_997_err_report($err_array)
  * @param string $filepath
  * @return string
  */
-function edih_997_error($filepath)
+function edih_997_error($filepath): string
 {
     //
     $html_str = '';
