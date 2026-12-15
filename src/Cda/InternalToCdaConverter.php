@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Converts internal clinical data to a C-CDA document.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
@@ -1531,7 +1533,7 @@ class InternalToCdaConverter
         $shaExt = $this->xpathValue('sha_extension', $allergy);
         $id = $this->xpathValue('id', $allergy);
         $obsId = $this->createElement('id');
-        $obsId->setAttribute('root', $shaExt !== '' ? $shaExt : '2a620155-9d11-439e-92b3-5d9815ff4ee8');
+        $obsId->setAttribute('root', $shaExt !== '' ? $shaExt : $this->generateUuid());
         $obsId->setAttribute('extension', $id !== '' ? $id . '1' : '');
         $obs->appendChild($obsId);
 
