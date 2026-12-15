@@ -18,6 +18,7 @@
 // of the License, or (at your option) any later version.
 //
 
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once(__DIR__ . "/../../../../clinical_rules.php");
@@ -159,18 +160,24 @@ abstract class AbstractCqmReport implements RsReportIF
                 // tally results, run exclusion on each numerator
                 $pass_filt = $denominatorPatientPopulation;
                 $exclude_filt = $exclusionsPatientPopulation;
+                $itemizingReportId = OEGlobalsBag::getInstance()->getInt('report_itemizing_temp_flag_and_id');
+                $itemizedTestId = OEGlobalsBag::getInstance()->getInt('report_itemized_test_id_iterator');
                 foreach ($numeratorPatientPopulations as $title => $pass_targ) {
+                    if (!is_string($title)) {
+                        throw new \UnexpectedValueException('CQM numerator title must be a string');
+                    }
+
                     foreach ($patExclArr as $patVal) {
                         // If itemization is turned on, then record the "excluded" item
-                        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
-                            insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 2, $patVal, $title);
+                        if ($itemizingReportId !== 0) {
+                            insertItemReportTracker($itemizingReportId, $itemizedTestId, 2, $this->requirePatientId($patVal), $title);
                         }
                     }
 
                     foreach ($patExceptArr as $patVal) {
                         // If itemization is turned on, then record the "exception" item
-                        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
-                            insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 4, $patVal, $title);
+                        if ($itemizingReportId !== 0) {
+                            insertItemReportTracker($itemizingReportId, $itemizedTestId, 4, $this->requirePatientId($patVal), $title);
                         }
                     }
 
@@ -205,6 +212,15 @@ abstract class AbstractCqmReport implements RsReportIF
         }
 
         return $numeratorPatientPopulations;
+    }
+
+    private function requirePatientId(mixed $patientId): int
+    {
+        $pid = ValidationUtils::parsePositiveInt($patientId);
+        if ($pid === null) {
+            throw new \UnexpectedValueException('CQM patient ID must be a positive integer');
+        }
+        return $pid;
     }
 
     private function testNumerator($patient, $numerator, &$numeratorPatientPopulations)

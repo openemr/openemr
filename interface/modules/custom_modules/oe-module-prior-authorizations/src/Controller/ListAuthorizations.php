@@ -12,6 +12,7 @@
 
 namespace Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller;
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class ListAuthorizations
@@ -62,19 +63,34 @@ class ListAuthorizations
         if (is_array($moduleAuths) && is_array($array_merger)) {
             $insertArray = array_diff($moduleAuths, $array_merger);
 
+            $priorAuthFormInstalled = QueryUtils::existsTable('form_prior_auth');
             foreach ($insertArray as $auth) {
-                $isinstalled = sqlQuery("SELECT 1 FROM `form_prior_auth` LIMIT 1");
-                if ($isinstalled !== false) {
-                    $getinfo = sqlQuery("SELECT date_from, date_to FROM `form_prior_auth` WHERE `prior_auth_number` = ? ORDER BY `id` DESC LIMIT 1 ", [$auth]);
+                $dateFrom = null;
+                $dateTo = null;
+                $getinfo = $priorAuthFormInstalled
+                    ? QueryUtils::querySingleRow(
+                        'SELECT date_from, date_to FROM `form_prior_auth` WHERE `prior_auth_number` = ? ORDER BY `id` DESC LIMIT 1',
+                        [$auth]
+                    )
+                    : false;
+                if (is_array($getinfo)) {
+                    $dateFrom = $getinfo['date_from'] ?? null;
+                    $dateTo = $getinfo['date_to'] ?? null;
                 }
-                if (!empty($getinfo['date_from'])) {
-                    $saveInfoWithDate = "INSERT INTO `module_prior_authorizations` SET `id` = '', `pid` = ?, `auth_num` = ?, `start_date` = ?, `end_date` = ?";
-                    $bindArray = [$session->get('pid'), $auth, $getinfo['date_from'], $getinfo['date_to']];
-                    sqlStatement($saveInfoWithDate, $bindArray);
-                } elseif (!empty($auth)) {
-                    $saveInfoWithDate = "INSERT INTO `module_prior_authorizations` SET `id` = '', `pid` = ?, `auth_num` = ?";
+                if ($dateFrom !== null && $dateFrom !== '') {
+                    $saveInfoWithDate = <<<'SQL'
+                        INSERT INTO `module_prior_authorizations` SET
+                            `id` = '', `pid` = ?, `auth_num` = ?, `start_date` = ?, `end_date` = ?
+                        SQL;
+                    $bindArray = [$session->get('pid'), $auth, $dateFrom, $dateTo];
+                    QueryUtils::sqlStatementThrowException($saveInfoWithDate, $bindArray);
+                } elseif ($auth !== null && $auth !== '') {
+                    $saveInfoWithDate = <<<'SQL'
+                        INSERT INTO `module_prior_authorizations` SET
+                            `id` = '', `pid` = ?, `auth_num` = ?
+                        SQL;
                     $bindArray = [$session->get('pid'), $auth];
-                    sqlStatement($saveInfoWithDate, $bindArray);
+                    QueryUtils::sqlStatementThrowException($saveInfoWithDate, $bindArray);
                 }
             }
         }
