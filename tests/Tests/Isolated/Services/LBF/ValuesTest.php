@@ -106,6 +106,11 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->assertSame([0.5, 0.9], Values::measurementSpan('.5-.9'));
             $this->assertSame([0.5, 0.5], Values::measurementSpan('.5%'));
             $this->assertNull(Values::measurementSpan('.9-.1'));
+            $this->assertSame([5.0, 5.0], Values::measurementSpan('+5'));
+            $this->assertSame([5.0, 5.0], Values::measurementSpan('5.'));
+            $this->assertSame([5.0, 5.0], Values::measurementSpan('+5 mmHg'));
+            $this->assertNull(Values::measurementSpan('+'));
+            $this->assertNull(Values::measurementSpan('.'));
         }
 
         /**
@@ -142,6 +147,13 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 StatementParagraph::fromActions([
                     ['sentence' => 'One'],
                     ['sentence' => 'Two!'],
+                ])
+            );
+            $this->assertSame(
+                '(No interval change.) One.',
+                StatementParagraph::fromActions([
+                    ['sentence' => '(No interval change.)'],
+                    ['sentence' => 'One'],
                 ])
             );
         }
