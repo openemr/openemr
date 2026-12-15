@@ -144,7 +144,9 @@ final class EraCheckPosting
      * The payer ids the check's earlier payment sessions may carry: its payer (payerFor()), and
      * for a payer choosePayers() found, also 0. An upload from the EOB search page posted under
      * payer 0 before choosePayers() existed, and re-posting such a check must reuse that session
-     * and skip its claims, not post them again under a new one.
+     * and skip its claims, not post them again under a new one. The queries take a payer-0
+     * session only when ERA posting made it (insurance, "ePay - <check>"): patient payments
+     * are payer 0 too, and one with the same reference and date is not this check.
      *
      * @return array{string, string}
      */
@@ -225,10 +227,11 @@ final class EraCheckPosting
     {
         [$bare, $era] = self::references($checkNumber);
         $sessionId = QueryUtils::fetchSingleValue(
-            "SELECT session_id FROM ar_session WHERE reference IN (?, ?) AND payer_id IN (?, ?) AND (? = '' OR check_date = ?) "
+            "SELECT session_id FROM ar_session WHERE reference IN (?, ?) AND payer_id IN (?, ?) "
+            . "AND (payer_id <> 0 OR (payment_type = 'insurance' AND reference = ?)) AND (? = '' OR check_date = ?) "
             . "ORDER BY session_id LIMIT 1",
             'session_id',
-            [$bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $checkDate, $checkDate]
+            [$bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $era, $checkDate, $checkDate]
         );
         return is_numeric($sessionId) ? (int) $sessionId : 0;
     }
@@ -365,9 +368,10 @@ final class EraCheckPosting
         $count = QueryUtils::fetchSingleValue(
             "SELECT COUNT(*) AS n FROM ar_activity AS a JOIN ar_session AS s ON s.session_id = a.session_id "
             . "WHERE a.pid = ? AND a.encounter = ? AND a.deleted IS NULL "
-            . "AND s.reference IN (?, ?) AND s.payer_id IN (?, ?) AND (? = '' OR s.check_date = ?)",
+            . "AND s.reference IN (?, ?) AND s.payer_id IN (?, ?) "
+            . "AND (s.payer_id <> 0 OR (s.payment_type = 'insurance' AND s.reference = ?)) AND (? = '' OR s.check_date = ?)",
             'n',
-            [$pid, $encounter, $bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $checkDate, $checkDate]
+            [$pid, $encounter, $bare, $era, ...$this->sessionPayers($checkNumber, $checkDate), $era, $checkDate, $checkDate]
         );
         return is_numeric($count) && (int) $count > 0;
     }

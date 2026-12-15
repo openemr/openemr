@@ -20,6 +20,7 @@ use OpenEMR\Billing\EraAutoPost\RemittanceCheck;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Common\Database\QueryUtils;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class EraCheckPostingPayersTest extends TestCase
@@ -136,6 +137,40 @@ class EraCheckPostingPayersTest extends TestCase
         $this->assertSame([''], $named->otherPayers(self::CHECK_A, self::CHECK_DATE));
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function otherPayerZeroSessionProvider(): array
+    {
+        return [
+            'patient payment, bare check number' => ['patient', self::CHECK_A],
+            'patient payment, ERA reference' => ['patient', 'ePay - ' . self::CHECK_A],
+            'manual posting, bare check number' => ['', self::CHECK_A],
+        ];
+    }
+
+    #[DataProvider('otherPayerZeroSessionProvider')]
+    public function testAPayerZeroSessionNotMadeByEraPostingIsNotReused(string $paymentType, string $reference): void
+    {
+        // A patient's payment is payer 0 too; this one shares the check's number and date.
+        $other = $this->session(self::CHECK_A, 0, $paymentType, $reference);
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO ar_activity (pid, encounter, sequence_no, code_type, code, modifier, payer_type, post_user, "
+            . "session_id, pay_amount, adj_amount, account_code) VALUES (?, ?, 1, 'CPT4', '99213', '', 0, 1, ?, 20.00, 0.00, 'PCP')",
+            [self::PID, self::ENC, $other]
+        );
+
+        $run = new EraCheckPosting('');
+        $run->choosePayers(new Remittance([
+            $this->check(self::CHECK_A, [$this->claim(self::CHECK_A, 0)]),
+        ], ''));
+
+        $this->assertSame(0, $run->existingSession(self::CHECK_A, self::CHECK_DATE));
+        $this->assertFalse($run->postedBefore(self::PID, self::ENC, self::CHECK_A, self::CHECK_DATE), 'The claim still posts');
+    }
+
     public function testADenialIsCheckedForThePayerItWasPostedFor(): void
     {
         QueryUtils::sqlInsert(
@@ -149,13 +184,16 @@ class EraCheckPostingPayersTest extends TestCase
         $this->assertFalse($run->denialRecorded(self::PID, self::ENC, 1, '99213__CO_16'));
     }
 
-    private function session(string $checkNumber, int $payerId): int
+    /**
+     * A payment session for the check, by default as ERA posting creates it.
+     */
+    private function session(string $checkNumber, int $payerId, string $paymentType = 'insurance', ?string $reference = null): int
     {
         return QueryUtils::sqlInsert(
             "INSERT INTO ar_session (payer_id, user_id, closed, reference, check_date, pay_total, post_to_date, deposit_date, "
             . "patient_id, payment_type, adjustment_code, payment_method) "
-            . "VALUES (?, 1, 0, ?, ?, 70.00, '2026-10-21', '2026-10-21', 0, 'insurance', 'insurance_payment', 'electronic')",
-            [$payerId, 'ePay - ' . $checkNumber, self::CHECK_DATE]
+            . "VALUES (?, 1, 0, ?, ?, 70.00, '2026-10-21', '2026-10-21', 0, ?, 'insurance_payment', 'electronic')",
+            [$payerId, $reference ?? 'ePay - ' . $checkNumber, self::CHECK_DATE, $paymentType]
         );
     }
 
