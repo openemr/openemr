@@ -14,7 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\ESign;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 
 final class SignatureWriteLock
 {
@@ -37,11 +39,19 @@ final class SignatureWriteLock
         if (!self::applies($table, $id)) {
             return;
         }
-        QueryUtils::fetchSingleValue(
-            "SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE()))) AS rel",
-            "rel",
-            [self::name($table, $id)]
-        );
+        try {
+            QueryUtils::fetchSingleValue(
+                "SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE()))) AS rel",
+                "rel",
+                [self::name($table, $id)]
+            );
+        } catch (SqlQueryException $failure) {
+            // The signature row is already stored. A failed release must not
+            // turn that success into an error.
+            ServiceContainer::getLogger()->error('Could not release the signature lock.', [
+                'exception' => $failure,
+            ]);
+        }
     }
 
     private static function applies(string $table, int $id): bool
