@@ -55,31 +55,27 @@ final readonly class CqmExclusionItemizer
     }
 
     /**
-     * @param array<mixed> $excludedPatientIds
-     * @param array<mixed> $exceptionPatientIds
-     * @throws \UnexpectedValueException if the title is not a string or a patient ID is not a positive integer
+     * @param list<int> $excludedPatientIds
+     * @param list<int> $exceptionPatientIds
      */
-    public function record(mixed $numeratorTitle, array $excludedPatientIds, array $exceptionPatientIds): void
+    public function record(string $numeratorTitle, array $excludedPatientIds, array $exceptionPatientIds): void
     {
-        if (!is_string($numeratorTitle)) {
-            throw new \UnexpectedValueException('CQM numerator title must be a string');
-        }
-        $excluded = self::parsePatientIds($excludedPatientIds);
-        $exceptions = self::parsePatientIds($exceptionPatientIds);
-
-        foreach ($excluded as $patientId) {
+        foreach ($excludedPatientIds as $patientId) {
             ($this->writeItem)($this->reportId, $this->itemizedTestId, self::PASS_EXCLUDED, $patientId, $numeratorTitle);
         }
-        foreach ($exceptions as $patientId) {
+        foreach ($exceptionPatientIds as $patientId) {
             ($this->writeItem)($this->reportId, $this->itemizedTestId, self::PASS_EXCEPTION, $patientId, $numeratorTitle);
         }
     }
 
     /**
+     * Parses the patient IDs a legacy CQM report collected.
+     *
      * @param array<mixed> $patientIds
      * @return list<int>
+     * @throws \UnexpectedValueException if a patient ID is not a positive integer
      */
-    private static function parsePatientIds(array $patientIds): array
+    public static function parsePatientIds(array $patientIds): array
     {
         $parsed = [];
         foreach ($patientIds as $patientId) {

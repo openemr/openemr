@@ -53,7 +53,7 @@ class CqmExclusionItemizerIsolatedTest extends TestCase
 
     public function testRecordWritesExcludedThenExceptionPatients(): void
     {
-        $this->itemizer()->record('Numerator 1', ['12', 34], ['56']);
+        $this->itemizer()->record('Numerator 1', [12, 34], [56]);
 
         $this->assertSame([
             [7, 3, CqmExclusionItemizer::PASS_EXCLUDED, 12, 'Numerator 1'],
@@ -62,21 +62,16 @@ class CqmExclusionItemizerIsolatedTest extends TestCase
         ], $this->written);
     }
 
-    public function testRecordRejectsNonStringTitle(): void
+    public function testParsePatientIdsAcceptsIntsAndDigitStrings(): void
     {
-        $this->expectException(\UnexpectedValueException::class);
-        $this->itemizer()->record(1, ['12'], []);
+        $this->assertSame([12, 34], CqmExclusionItemizer::parsePatientIds(['12', 34]));
     }
 
     #[DataProvider('invalidPatientIdProvider')]
-    public function testRecordRejectsInvalidPatientIdBeforeWriting(mixed $patientId): void
+    public function testParsePatientIdsRejectsInvalidId(mixed $patientId): void
     {
-        try {
-            $this->itemizer()->record('Numerator', ['12'], [$patientId]);
-            $this->fail('Expected UnexpectedValueException');
-        } catch (\UnexpectedValueException) {
-            $this->assertSame([], $this->written);
-        }
+        $this->expectException(\UnexpectedValueException::class);
+        CqmExclusionItemizer::parsePatientIds(['12', $patientId]);
     }
 
     /**

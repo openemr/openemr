@@ -162,7 +162,16 @@ abstract class AbstractCqmReport implements RsReportIF
                 $exclude_filt = $exclusionsPatientPopulation;
                 $itemizer = CqmExclusionItemizer::fromGlobals(OEGlobalsBag::getInstance());
                 foreach ($numeratorPatientPopulations as $title => $pass_targ) {
-                    $itemizer?->record($title, $patExclArr, $patExceptArr);
+                    if ($itemizer !== null) {
+                        if (!is_string($title)) {
+                            throw new \UnexpectedValueException('CQM numerator title must be a string');
+                        }
+                        $itemizer->record(
+                            $title,
+                            CqmExclusionItemizer::parsePatientIds($patExclArr),
+                            CqmExclusionItemizer::parsePatientIds($patExceptArr),
+                        );
+                    }
                     $percentage = calculate_percentage($pass_filt, $exclude_filt, $pass_targ);
                     $this->_resultsArray[] = new CqmResult(
                         $this->_rowRule,
