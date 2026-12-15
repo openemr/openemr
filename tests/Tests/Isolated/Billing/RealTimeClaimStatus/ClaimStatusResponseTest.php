@@ -81,16 +81,30 @@ final class ClaimStatusResponseTest extends TestCase
                     'description' => 'Invalid/Missing Subscriber/Insured ID',
                     'followupAction' => 'Please Correct and Resubmit',
                 ],
-                ['location' => 'only a location'],
+                ['location' => 'body', 'value' => 'subscriber'],
+                ['other' => 'nothing to show'],
                 'not an error',
             ],
         ]);
 
         self::assertSame(
-            ['72 - subscriber.memberId - Invalid/Missing Subscriber/Insured ID - Please Correct and Resubmit'],
+            [
+                '72 - subscriber.memberId - Invalid/Missing Subscriber/Insured ID - Please Correct and Resubmit',
+                'body - subscriber',
+            ],
             $response->errors(),
         );
         self::assertSame([], $response->statuses());
+    }
+
+    public function testFailedRequestShowsNoStatusWhateverItsBody(): void
+    {
+        $claims = ['claims' => [['claimStatus' => ['statusCategoryCode' => 'F1', 'amountPaid' => '65']]]];
+
+        self::assertCount(1, (new ClaimStatusResponse(200, $claims))->statuses());
+        $failed = new ClaimStatusResponse(500, $claims);
+        self::assertFalse($failed->isSuccessful());
+        self::assertSame([], $failed->statuses());
     }
 
     public function testUnexpectedShapesGiveNothing(): void

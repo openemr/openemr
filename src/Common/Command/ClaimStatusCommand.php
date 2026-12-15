@@ -120,7 +120,7 @@ class ClaimStatusCommand extends Command
 
     private static function exitCode(ClaimStatusResponse $response): int
     {
-        return $response->httpStatus >= 200 && $response->httpStatus < 300 && $response->errors() === []
+        return $response->isSuccessful() && $response->errors() === []
             ? Command::SUCCESS
             : Command::FAILURE;
     }

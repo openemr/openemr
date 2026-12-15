@@ -173,7 +173,7 @@ final class ClaimStatusRepositoryTest extends TestCase
         $this->resetEncounter(lastLevelClosed: 0, billingFacility: 0);
 
         $expected = QueryUtils::fetchSingleValue(
-            'SELECT name FROM facility ORDER BY billing_location DESC, id DESC LIMIT 1',
+            'SELECT name FROM facility WHERE billing_location = 1 ORDER BY id DESC LIMIT 1',
             'name'
         );
 

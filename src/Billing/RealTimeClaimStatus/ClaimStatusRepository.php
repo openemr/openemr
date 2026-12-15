@@ -138,7 +138,8 @@ readonly class ClaimStatusRepository
                 `federal_ein`,
                 `facility_npi`
             FROM `facility`
-            ORDER BY `billing_location` DESC, `id` DESC
+            WHERE `billing_location` = 1
+            ORDER BY `id` DESC
             LIMIT 1
             SQL,
         ) ?? throw new ClaimStatusException('No billing facility was found');

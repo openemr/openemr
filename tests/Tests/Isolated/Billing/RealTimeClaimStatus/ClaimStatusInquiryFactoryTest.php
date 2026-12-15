@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Billing\RealTimeClaimStatus;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusException;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusInquiry;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusInquiryFactory;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -170,12 +171,25 @@ final class ClaimStatusInquiryFactoryTest extends TestCase
         self::inquiry(['payer' => ['eligibility_id' => null, 'cms_id' => null]]);
     }
 
-    public function testZeroDateIsRefused(): void
+    #[DataProvider('invalidDates')]
+    public function testInvalidDateIsRefused(string $date): void
     {
         $this->expectException(ClaimStatusException::class);
         $this->expectExceptionMessage('The date of birth is not a valid date');
 
-        self::inquiry(['insurance' => ['subscriber_DOB' => '0000-00-00']]);
+        self::inquiry(['insurance' => ['subscriber_DOB' => $date]]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidDates(): array
+    {
+        return [
+            'zero date' => ['0000-00-00'],
+            'zero day, would become 1959-11-30' => ['1960-00-00'],
+            'no such day' => ['1961-02-29'],
+        ];
     }
 
     public function testPartnerSecretIsDecrypted(): void
@@ -195,6 +209,60 @@ final class ClaimStatusInquiryFactoryTest extends TestCase
         self::assertSame('client', $partner->clientId);
         self::assertSame('the-secret', $partner->clientSecret);
         self::assertStringNotContainsString('the-secret', print_r($partner, true));
+    }
+
+    #[DataProvider('endpoints')]
+    public function testEndpointMustUseHttpsExceptOnThisMachine(string $url, bool $allowed): void
+    {
+        if (!$allowed) {
+            $this->expectException(ClaimStatusException::class);
+            $this->expectExceptionMessage('The X12 partner Claim Status Endpoint must be an https URL');
+        }
+
+        $partner = ClaimStatusInquiryFactory::partner(self::partnerRow(['x12_claim_status_endpoint' => $url]), $this->createStub(CryptoInterface::class));
+
+        self::assertSame($url, $partner->claimStatusEndpoint);
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function endpoints(): array
+    {
+        return [
+            'https' => ['HTTPS://api.example.com/claimstatus', true],
+            'http to a payer' => ['http://api.example.com/claimstatus', false],
+            'http to localhost' => ['http://localhost:8099/claimstatus', true],
+            'http to 127.0.0.1' => ['http://127.0.0.1:8099/claimstatus', true],
+            'http to ::1' => ['http://[::1]:8099/claimstatus', true],
+            'http to a host named like localhost' => ['http://localhost.example.com/claimstatus', false],
+            'no scheme' => ['api.example.com/claimstatus', false],
+        ];
+    }
+
+    public function testSecretThatCannotBeDecryptedIsReported(): void
+    {
+        $crypto = $this->createStub(CryptoInterface::class);
+        $crypto->method('decryptFromDatabase')->willThrowException(new CryptoGenException('Decryption failed'));
+
+        $this->expectException(ClaimStatusException::class);
+        $this->expectExceptionMessage('The X12 partner Client Secret could not be decrypted; save it again');
+
+        ClaimStatusInquiryFactory::partner(self::partnerRow([]), $crypto);
+    }
+
+    /**
+     * @param array<string, string> $overrides
+     * @return array<string, string>
+     */
+    private static function partnerRow(array $overrides): array
+    {
+        return $overrides + [
+            'x12_token_endpoint' => 'https://api.example.com/token',
+            'x12_claim_status_endpoint' => 'https://api.example.com/claimstatus',
+            'x12_client_id' => 'client',
+            'x12_client_secret' => 'secret',
+        ];
     }
 
     public function testPartnerWithoutATokenEndpointIsRefused(): void

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\RealTimeClaimStatus;
 
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 
 final class ClaimStatusInquiryFactory
@@ -87,14 +88,35 @@ final class ClaimStatusInquiryFactory
      */
     public static function partner(array $partner, CryptoInterface $crypto): ClaimStatusPartner
     {
-        return new ClaimStatusPartner(
-            tokenEndpoint: self::required($partner, 'x12_token_endpoint', 'X12 partner Token Endpoint'),
-            claimStatusEndpoint: self::required($partner, 'x12_claim_status_endpoint', 'X12 partner Claim Status Endpoint'),
-            clientId: self::required($partner, 'x12_client_id', 'X12 partner Client ID'),
-            clientSecret: $crypto->decryptFromDatabase(
-                self::required($partner, 'x12_client_secret', 'X12 partner Client Secret')
-            ),
-        );
+        $tokenEndpoint = self::endpoint($partner, 'x12_token_endpoint', 'X12 partner Token Endpoint');
+        $claimStatusEndpoint = self::endpoint($partner, 'x12_claim_status_endpoint', 'X12 partner Claim Status Endpoint');
+        $clientId = self::required($partner, 'x12_client_id', 'X12 partner Client ID');
+        $secret = self::required($partner, 'x12_client_secret', 'X12 partner Client Secret');
+        try {
+            $secret = $crypto->decryptFromDatabase($secret);
+        } catch (CryptoGenException $e) {
+            throw new ClaimStatusException('The X12 partner Client Secret could not be decrypted; save it again', 0, $e);
+        }
+        return new ClaimStatusPartner($tokenEndpoint, $claimStatusEndpoint, $clientId, $secret);
+    }
+
+    /**
+     * The client secret, bearer token and patient go to these URLs, so they must use
+     * https. Plain http is allowed only to this machine, for a local mock of the API.
+     *
+     * @param array<mixed> $partner
+     * @throws ClaimStatusException
+     */
+    private static function endpoint(array $partner, string $key, string $label): string
+    {
+        $url = self::required($partner, $key, $label);
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $host = strtolower(trim((string) parse_url($url, PHP_URL_HOST), '[]'));
+        $loopback = in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+        if ($scheme !== 'https' && !($scheme === 'http' && $loopback)) {
+            throw new ClaimStatusException('The ' . $label . ' must be an https URL');
+        }
+        return $url;
     }
 
     /**
@@ -115,8 +137,11 @@ final class ClaimStatusInquiryFactory
      */
     private static function date(string $value, string $label): \DateTimeImmutable
     {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', substr($value, 0, 10));
-        if ($date === false || str_starts_with($value, '0000')) {
+        $text = substr($value, 0, 10);
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $text);
+        // A date that doesn't read back as the same text (1960-00-00 becomes 1959-11-30)
+        // would send the payer a different date.
+        if ($date === false || $date->format('Y-m-d') !== $text || str_starts_with($value, '0000')) {
             throw new ClaimStatusException('The ' . $label . ' is not a valid date');
         }
         return $date;

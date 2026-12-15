@@ -25,13 +25,22 @@ final readonly class ClaimStatusResponse
     ) {
     }
 
+    public function isSuccessful(): bool
+    {
+        return $this->httpStatus >= 200 && $this->httpStatus < 300;
+    }
+
     /**
-     * Each claim's status, then the informational statuses under it.
+     * Each claim's status, then the informational statuses under it. None when the
+     * request failed (non-2xx), whatever the body holds.
      *
      * @return list<ClaimStatusLine>
      */
     public function statuses(): array
     {
+        if (!$this->isSuccessful()) {
+            return [];
+        }
         $claims = $this->body['claims'] ?? [];
         if (!is_array($claims)) {
             return [];
@@ -79,6 +88,8 @@ final readonly class ClaimStatusResponse
             $parts = array_filter([
                 self::text($error, 'code'),
                 self::text($error, 'field'),
+                self::text($error, 'location'),
+                self::text($error, 'value'),
                 self::text($error, 'description'),
                 self::text($error, 'followupAction'),
             ], static fn(string $part): bool => $part !== '');
