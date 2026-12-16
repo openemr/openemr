@@ -24,6 +24,7 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\HeldDocumentNotice;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -37,11 +38,7 @@ class Document extends ORDataObject
 
     private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
 
-    /** Whether createDocument() holds its notice to listeners for sendHeldCreatedNotice(). */
-    private bool $holdsCreatedNotice = false;
-
-    /** The notice createDocument() held, until it is sent. */
-    private ?\Closure $heldCreatedNotice = null;
+    private readonly HeldDocumentNotice $createdNotice;
 
     public const TABLE_NAME = "documents";
 
@@ -292,6 +289,7 @@ class Document extends ORDataObject
             $this->eventDispatcher,
             ServiceContainer::getLogger(),
         );
+        $this->createdNotice = new HeldDocumentNotice();
     }
 
     /**
@@ -1178,19 +1176,14 @@ class Document extends ORDataObject
         $mimetype = $this->mimetype;
         $hash = $this->hash;
         $notifier = $this->documentCreatedNotifier;
-        $notice = static fn() => $notifier->notify(
+        $this->createdNotice->send(static fn() => $notifier->notify(
             $documentId,
             $uuidString,
             $pid,
             is_string($mimetype) ? $mimetype : '',
             is_string($hash) ? $hash : '',
             static fn(): string => $data,
-        );
-        if ($this->holdsCreatedNotice) {
-            $this->heldCreatedNotice = $notice;
-        } else {
-            $notice();
-        }
+        ));
 
         return '';
     }
@@ -1202,18 +1195,13 @@ class Document extends ORDataObject
      */
     public function holdCreatedNotice(): void
     {
-        $this->holdsCreatedNotice = true;
+        $this->createdNotice->hold();
     }
 
     /** Sends the notice createDocument() held, once; does nothing when none was held. */
     public function sendHeldCreatedNotice(): void
     {
-        $notice = $this->heldCreatedNotice;
-        $this->heldCreatedNotice = null;
-        $this->holdsCreatedNotice = false;
-        if ($notice !== null) {
-            $notice();
-        }
+        $this->createdNotice->release();
     }
 
     /**
