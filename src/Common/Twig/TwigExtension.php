@@ -124,7 +124,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'generateFormField',
-                function ($frow, $currentValue) {
+                function ($frow, $currentValue): string|false {
                     // generate_form_field() echo's the form, here we capture the echo into
                     // the output buffer, assign it to a variable and return the variable
                     // this allows twig templates to call generate_form_field().
@@ -136,7 +136,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'generateDisplayField',
-                function ($row, $currentValue) {
+                function ($row, $currentValue): string|false {
                     ob_start();
                     generate_display_field($row, $currentValue);
                     return ob_get_clean();
@@ -178,7 +178,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'tabRow',
-                function ($formType, $result1, $result2) {
+                function ($formType, $result1, $result2): string|false {
                     ob_start();
                     display_layout_tabs($formType, $result1, $result2);
                     return ob_get_clean();
@@ -187,7 +187,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'tabData',
-                function ($formType, $result1, $result2) {
+                function ($formType, $result1, $result2): string|false {
                     ob_start();
                     display_layout_tabs_data($formType, $result1, $result2);
                     return ob_get_clean();
@@ -196,7 +196,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'imageWidget',
-                function ($id, $category) {
+                function ($id, $category): string|false {
                     ob_start();
                     image_widget($id, $category);
                     return ob_get_clean();
@@ -204,7 +204,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
             new TwigFunction(
                 'fireEvent',
-                function ($eventName, $eventData = []) {
+                function ($eventName, $eventData = []): string|false {
                     if (empty($this->kernel)) {
                         return '';
                     }
@@ -215,7 +215,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
             new TwigFunction(
                 'csrfToken',
-                function ($subject = 'default', $fieldName = "_token") use ($session) {
+                function ($subject = 'default', $fieldName = "_token") use ($session): string {
                     if (empty($subject)) {
                         $subject = 'default';
                     }
@@ -228,7 +228,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
             new TwigFunction(
                 'jqueryDateTimePicker',
-                function ($domSelector, $datetimepicker_timepicker = true, $datetimepicker_showseconds = true, $datetimepicker_formatInput = true) {
+                function ($domSelector, $datetimepicker_timepicker = true, $datetimepicker_showseconds = true, $datetimepicker_formatInput = true): string|false {
                     ob_start();
                     // In the event we need to pass the this objecto to the datetimepicker, we cannot use quotations because `this` would not be a string
                     $selector = ($domSelector == "this") ? $domSelector : "\"$domSelector\"";
@@ -241,7 +241,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
             new TwigFunction(
                 'DateToYYYYMMDD_js',
-                function () {
+                function (): string|false {
                     ob_start();
                     $srcDir = $this->getKernel()?->getSrcDir() ?? $this->globals->getString('srcdir');
                     require $srcDir . "/formatting_DateToYYYYMMDD_js.js.php";
@@ -263,7 +263,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             }),
             new TwigFunction(
                 'oemrUiBelowContainerDiv',
-                function ($oemr_settings) {
+                function ($oemr_settings): string|false {
                     $oemrUi = $this->getOemrUiInstance($oemr_settings);
                     ob_start();
                     $oemrUi->oeBelowContainerDiv();

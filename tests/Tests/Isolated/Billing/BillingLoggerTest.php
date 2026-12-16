@@ -102,7 +102,7 @@ class BillingLoggerTest extends TestCase
         $logger = $this->createLogger();
         $callbackExecuted = false;
 
-        $callback = function () use (&$callbackExecuted) {
+        $callback = function () use (&$callbackExecuted): string {
             $callbackExecuted = true;
             return 'callback_result';
         };
@@ -177,7 +177,7 @@ class BillingLoggerTest extends TestCase
         $logger = $this->createLogger();
         $callbackArgs = null;
 
-        $callback = function (...$args) use (&$callbackArgs) {
+        $callback = function (...$args) use (&$callbackArgs): bool {
             $callbackArgs = $args;
             return true;
         };

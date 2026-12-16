@@ -106,14 +106,14 @@ class AppointmentService extends BaseService
         $validator->required('pc_facility')->numeric();
         $validator->required('pc_billing_location')->numeric();
         $validator->optional('pc_aid')->numeric()
-            ->callback(function ($value, $data) {
+            ->callback(function ($value, $data): bool {
                 $id = QueryUtils::fetchSingleValue('Select id FROM users WHERE id = ? ', 'id', [$value]);
                 if (empty($id)) {
                     throw new InvalidValueException('pc_aid must be for a valid user', 'pc_aid');
                 }
                 return true;
             });
-        $validator->optional('pid')->callback(function ($value, $data) {
+        $validator->optional('pid')->callback(function ($value, $data): bool {
             // The plain number the pc_pid lookups match ('05' is patient 5). Text the numeric comparison would
             // also read as 5 ('5abc', '5e0') names no patient: stored as given, no lookup would find it again.
             $pid = is_int($value) || is_string($value) ? self::calendarPid($value) : '';

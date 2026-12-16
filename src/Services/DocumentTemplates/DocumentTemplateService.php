@@ -369,7 +369,7 @@ class DocumentTemplateService extends QuestionnaireService
 
     public function updateGroupsInPatients($patients): bool
     {
-        return QueryUtils::inTransaction(function () use ($patients) {
+        return QueryUtils::inTransaction(function () use ($patients): bool {
             $rtn = false;
             try {
                 $rtn = sqlQuery('UPDATE `patient_data` SET `patient_groups` = ? WHERE `pid` > ?', [null, 0]);

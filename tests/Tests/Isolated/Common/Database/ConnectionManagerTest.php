@@ -31,7 +31,7 @@ class ConnectionManagerTest extends TestCase
         $callCount = 0;
         $mockConn = $this->createMock(Connection::class);
 
-        $manager->register(ConnectionType::Main, function () use ($mockConn, &$callCount) {
+        $manager->register(ConnectionType::Main, function () use ($mockConn, &$callCount): MockObject {
             $callCount++;
             return $mockConn;
         });

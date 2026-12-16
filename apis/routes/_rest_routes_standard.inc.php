@@ -47,6 +47,9 @@ use OpenEMR\RestControllers\TransactionRestController;
 use OpenEMR\RestControllers\UserRestController;
 use OpenEMR\RestControllers\VersionRestController;
 use OpenEMR\Services\Search\SearchQueryConfig;
+use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 return [
     "GET /api/facility" => function (HttpRestRequest $request) {
@@ -426,7 +429,7 @@ return [
 
         return $return;
     },
-    "GET /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "patients", "appt");
         return (new AppointmentRestController())->getOneScopedByPatient($pid, $eid);
     },
@@ -570,13 +573,13 @@ return [
 
     // Reopening charges is a billing action, so both methods need acct/bill/write
     // on top of the demographics ACL the other insurance routes check.
-    'GET /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request) {
+    'GET /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "demo");
         RestConfig::request_authorization_check($request, "acct", "bill", 'write');
 
         return (new InsuranceReopenChargesRestController())->getCandidates($request, $puuid, $insuranceUuid);
     },
-    'POST /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request) {
+    'POST /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "demo");
         RestConfig::request_authorization_check($request, "acct", "bill", 'write');
 
@@ -679,28 +682,28 @@ return [
     // endpoints. Write operations (POST, DELETE) additionally require the
     // `write` (or `addonly` on POST) permission bit, so a caller with only
     // `patients/rx` view access cannot create or deactivate prescriptions.
-    "GET /api/prescription" => function (HttpRestRequest $request) {
+    "GET /api/prescription" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx");
         return (new PrescriptionRestController())->getAll($request);
     },
-    "GET /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx");
         return (new PrescriptionRestController())->getOne($uuid, $request);
     },
-    "POST /api/prescription" => function (HttpRestRequest $request) {
+    "POST /api/prescription" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         return (new PrescriptionRestController())->post($data, $request);
     },
-    "DELETE /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "DELETE /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx", ['write']);
         return (new PrescriptionRestController())->delete($uuid, $request);
     },
-    "GET /api/background_service" => function (HttpRestRequest $request) {
+    "GET /api/background_service" => function (HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "admin", "super");
         return (new BackgroundServiceRestController())->listAll();
     },
-    "GET /api/background_service/:name" => function (string $name, HttpRestRequest $request) {
+    "GET /api/background_service/:name" => function (string $name, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "admin", "super");
         return (new BackgroundServiceRestController())->getOne($name);
     },
@@ -711,7 +714,7 @@ return [
     // rather than `<scope>/run.c`, which would require a resource scope
     // that does not and should not exist. The run-all-due operation below
     // uses the same convention for the same reason.
-    'POST /api/background_service/:name/$run' => function (string $name, HttpRestRequest $request) {
+    'POST /api/background_service/:name/$run' => function (string $name, HttpRestRequest $request): JsonResponse|Response {
         RestConfig::request_authorization_check($request, "admin", "super");
         $body = file_get_contents("php://input");
         $data = [];

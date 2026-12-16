@@ -86,7 +86,7 @@ final class PractitionerAttributionPolicyIsolatedTest extends TestCase
             $policy->resolveAndAssert(
                 'not-a-uuid',
                 'Encounter.participant performer',
-                static function (string $bytes) use (&$called) {
+                static function (string $bytes) use (&$called): int {
                     $called = true;
                     return 7;
                 }

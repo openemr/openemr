@@ -63,7 +63,7 @@ $encounter = isset($_POST['encounter']) ? (int)$_POST['encounter'] : null;
 $uid = $session->get('authUserID');
 
 $clean = fn($k): string => trim($_POST[$k] ?? '');
-$intOrNull = function ($k) {
+$intOrNull = function ($k): ?int {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : (int)$v;
 };

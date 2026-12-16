@@ -172,7 +172,7 @@ function getFormsByCategory($state = '1', $lbfonly = false): array
     }
 
     // Sort by category, priority, is lbf, name.
-    usort($all, function ($a, $b) {
+    usort($all, function ($a, $b): int {
         // Anonymous functions supported as of PHP 5.3. Yay!
         if ($a['category'] == $b['category']) {
             if ($a['priority'] == $b['priority']) {
