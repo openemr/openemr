@@ -54,7 +54,7 @@ class Kernel
     /**
      * Setup the initial container
      */
-    private function prepareContainer()
+    private function prepareContainer(): void
     {
         if (!$this->container) {
             $builder = new ContainerBuilder(new ParameterBag());

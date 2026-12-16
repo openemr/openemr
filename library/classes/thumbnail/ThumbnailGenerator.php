@@ -210,7 +210,7 @@ class ThumbnailGenerator
      * save error in error log
      * @param $url
      */
-    private function error_log($url)
+    private function error_log($url): void
     {
 
         error_log('Failed to create thumbnail of ' . errorLogEscape($url));

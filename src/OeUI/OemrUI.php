@@ -381,7 +381,7 @@ class OemrUI
      * @todo Move this to a twig file, RD 1/12/2023
      *
      */
-    private function helpFileModal($help_file = '')
+    private function helpFileModal($help_file = ''): void
     {
         $help_file = $this->help_file;
         $close = xla("Close");
@@ -453,7 +453,7 @@ class OemrUI
      * @todo Move this to a twig file, RD 1/12/2023
      *
      */
-    private function headerExpandJs($arrFiles = [])
+    private function headerExpandJs($arrFiles = []): void
     {
         $expandTitle = xlj("Click to Contract and set to henceforth open in Centered mode");
         $contractTitle = xlj("Click to Expand and set to henceforth open in Expanded mode");
@@ -536,7 +536,7 @@ class OemrUI
      * @todo Move this to a twig file, RD 1/12/2023
      *
      */
-    private function headerActionJs($arrAction = [])
+    private function headerActionJs($arrAction = []): void
     {
         $arrAction = $this->arrAction;
         $page = attr(str_replace(" ", "", $this->heading));

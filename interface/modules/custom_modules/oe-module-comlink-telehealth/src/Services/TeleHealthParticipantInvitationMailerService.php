@@ -137,7 +137,7 @@ class TeleHealthParticipantInvitationMailerService
         return $oneTime;
     }
 
-    private function sendMessageToPatient($htmlMsg, $plainMsg, $patient, $joinLink, $messageId)
+    private function sendMessageToPatient($htmlMsg, $plainMsg, $patient, $joinLink, $messageId): void
     {
         // TODO: @adunsulag need to check to see if the SMTP notifications are configured.  If they are not we need to
         // skip over the email notifications.

@@ -152,7 +152,7 @@ class Measure extends AbstractType
         return $population_set_array;
     }
 
-    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array)
+    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array): void
     {
         $stratification_id = null;
 

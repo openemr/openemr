@@ -730,7 +730,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
      * @param  CodeTypesService $codeTypesService
      * @return void
      */
-    private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService)
+    private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService): void
     {
         $participant = new FHIRCareTeamParticipant();
 

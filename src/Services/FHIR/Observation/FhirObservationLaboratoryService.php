@@ -172,7 +172,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         return $processingResult;
     }
 
-    private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record)
+    private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record): void
     {
         $patient = $record['patient'] ?? null;
 

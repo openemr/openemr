@@ -38,7 +38,7 @@ class CurlRequest
         $this->restoreSession();
     }
 
-    private function restoreSession()
+    private function restoreSession(): void
     {
         if (file_exists($this->sessionFile)) {
             $this->cookies = json_decode(file_get_contents($this->sessionFile), true);
@@ -85,7 +85,7 @@ class CurlRequest
         return implode('; ', $cookies);
     }
 
-    private function saveSession()
+    private function saveSession(): void
     {
         if (empty($this->sessionFile)) {
             return;
@@ -2654,7 +2654,7 @@ class Display extends Base
         }
         return $pat;
     }
-    private function recall_board_top(bool $has_recall = false)
+    private function recall_board_top(bool $has_recall = false): void
     {
         if (!$has_recall) {
             echo '<div id="no_recalls_message" class="alert alert-info text-center">' . xlt('No Recalls Found') . '</div>';
@@ -2699,7 +2699,7 @@ class Display extends Base
                 <tbody>
         <?php
     }
-    private function recall_board_bot()
+    private function recall_board_bot(): void
     {
         ?>      </tbody>
         </table>

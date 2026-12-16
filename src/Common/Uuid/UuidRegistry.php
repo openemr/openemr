@@ -287,7 +287,7 @@ class UuidRegistry
 
 
     // Helper function for above populateAllMissingUuids function
-    private static function appendPopulateLog($table, $count, &$logEntry)
+    private static function appendPopulateLog($table, $count, &$logEntry): void
     {
         if ($count > 0) {
             $logEntry .= 'added ' . $count . ' uuids to ' . $table . ', ';

@@ -25,7 +25,7 @@ class FixtureManagerTest extends TestCase
      * Executes assertions on Patient Fixture Fields
      * @param $patientFixture - The patient fixture to validate
      */
-    private function assertPatientFields($patientFixture)
+    private function assertPatientFields($patientFixture): void
     {
         $this->assertNotNull($patientFixture);
 
@@ -48,7 +48,7 @@ class FixtureManagerTest extends TestCase
      * Executes assertions on FHIR Patient resource fields
      * @param $fhirPatientFixture The FHIR patient fixture to validate
      */
-    private function assertFhirPatientFields($fhirPatientFixture)
+    private function assertFhirPatientFields($fhirPatientFixture): void
     {
         $this->assertNotNull($fhirPatientFixture);
 

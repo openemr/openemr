@@ -155,7 +155,7 @@ class HandleImageService
      * @param $imageType
      * @return void
      */
-    private function preserveTransparency($targetImage, $imageType)
+    private function preserveTransparency($targetImage, $imageType): void
     {
         if ($imageType == IMAGETYPE_PNG) {
             imagealphablending($targetImage, false);

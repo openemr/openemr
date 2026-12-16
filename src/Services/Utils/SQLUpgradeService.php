@@ -84,14 +84,14 @@ class SQLUpgradeService implements ISQLUpgradeService
         return $this->failureCount;
     }
 
-    private function flush()
+    private function flush(): void
     {
         if ($this->isRenderOutputToScreen()) {
             flush();
         }
     }
 
-    private function echo($msg)
+    private function echo($msg): void
     {
         if ($this->isRenderOutputToScreen()) {
             echo $msg;
@@ -1078,7 +1078,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      *  Note this function is only run once in the sql upgrade script (from 4.1.1 to 4.1.2) if the
      *  issue_types sql table does not exist.
      */
-    private function clickOptionsMigrate()
+    private function clickOptionsMigrate(): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $site_id = (string) $session->get('site_id');
@@ -1122,7 +1122,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      *  Function to create list Occupation.
      *  Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
      */
-    private function CreateOccupationList()
+    private function CreateOccupationList(): void
     {
         $res = sqlStatement("SELECT DISTINCT occupation FROM patient_data WHERE occupation <> ''");
         $records = [];
@@ -1145,7 +1145,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      *  Function to create list reaction.
      *  Note this function is only run once in the sql upgrade script  if the list reaction does not exist
      */
-    private function CreateReactionList()
+    private function CreateReactionList(): void
     {
         $res = sqlStatement("SELECT DISTINCT reaction FROM lists WHERE reaction <> ''");
         $records = [];
@@ -1167,7 +1167,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     * Function to add existing values in the immunization table to the new immunization manufacturer list
     * This function will be executed always, but only missing values will ne inserted to the list
     */
-    private function CreateImmunizationManufacturerList()
+    private function CreateImmunizationManufacturerList(): void
     {
         $res = sqlStatement("SELECT DISTINCT manufacturer FROM immunizations WHERE manufacturer <> ''");
         $records = [];
@@ -1189,7 +1189,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     /*
      *  This function is to populate the weno drug table if the feature is enabled before upgrade.
      */
-    private function ImportDrugInformation()
+    private function ImportDrugInformation(): void
     {
         if (OEGlobalsBag::getInstance()->get('weno_rx_enable') ?? false) {
             $drugs = file_get_contents('contrib/weno/erx_weno_drugs.sql');
@@ -1259,7 +1259,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     }
 
 
-    private function convertLayoutProperties()
+    private function convertLayoutProperties(): void
     {
         $res = sqlStatement("SELECT DISTINCT form_id FROM layout_options ORDER BY form_id");
         while ($row = sqlFetchArray($res)) {
@@ -1609,7 +1609,7 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientData() {
+    private function cleanupCareTeamUUIDMappingsForPatientData(): void {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL
@@ -1623,7 +1623,7 @@ SQL;
         QueryUtils::sqlStatementThrowException($sql, [], true);
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientHistory() {
+    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL

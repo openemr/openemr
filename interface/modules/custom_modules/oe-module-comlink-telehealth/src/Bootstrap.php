@@ -405,7 +405,7 @@ class Bootstrap
         return $service;
     }
 
-    private function storeService($className, $obj)
+    private function storeService($className, $obj): void
     {
         $this->serviceRegistry[$className] = $obj;
     }

@@ -312,7 +312,7 @@ class AclController extends AbstractActionController
      * @param String $prevLevel Prev Depth of Tree
      *
      **/
-    private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1)
+    private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1): void
     {
       /** Html Escape Function */
         $escapeHtml         = $this->htmlEscaper;

@@ -404,7 +404,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         };
     }
 
-    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord)
+    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord): void
     {
         if (!empty($dataRecord['location_role_type'])) {
             // ensure two digit format as the codeset has some leading zeros but in the database its stored as a tinyint

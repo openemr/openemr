@@ -109,7 +109,7 @@ class RouteControllerTest extends TestCase
         $this->assertEquals(200, $response->getStatusCode());
     }
 
-    private function setupDSIServiceForClientEntity(string $id, string $name)
+    private function setupDSIServiceForClientEntity(string $id, string $name): void
     {
         $client = new ClientEntity();
         $client->setIdentifier($id);
