@@ -284,7 +284,7 @@ class C_Document extends Controller
                     if (substr((string) $filetext, 128, 4) === 'DICM') { // the DICOM marker is only valid at offset 128, not anywhere in the file (a stored zip can contain it)
                         $mimetype = 'application/dicom';
                         $parts = pathinfo((string) $fname);
-                        if (!$parts['extension']) {
+                        if (!($parts['extension'] ?? '')) {
                             $fname .= '.dcm';
                         }
                     }
