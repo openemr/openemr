@@ -172,8 +172,6 @@ class SetupController extends AbstractActionController
     /**
     * Function getTitle
     * Setup Title settings at Configuration View
-    *
-    * @return string
     */
     public function getTitle(): string
     {

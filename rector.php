@@ -20,7 +20,6 @@ use Rector\CodeQuality\Rector\Ternary\UnnecessaryTernaryExpressionRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
-use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\ValueObject\PhpVersion;
@@ -124,11 +123,12 @@ return RectorConfig::configure()
         CatchExceptionToThrowableRector::class,
         ConsolidateImportsRector::class,
         OEGlobalsBagTypedGettersRector::class,
-        RemoveNullPropertyInitializationRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
-    ->withDeadCodeLevel(6)
+    ->withDeadCodeLevel(14)
     ->withCodeQualityLevel(5)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
-    ->withTypeCoverageLevel(19);
+    ->withTypeCoverageLevel(19)
+    // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels
+    ->withTypeCoverageDocblockLevel(0);

@@ -34,7 +34,7 @@ use Twig\TwigFunction;
 
 #[Group('isolated')]
 #[Group('twig')]
-class ReasonCodeWidgetWebRootTest extends TestCase
+final class ReasonCodeWidgetWebRootTest extends TestCase
 {
     /** @var array<string, Environment> */
     private static array $twig = [];

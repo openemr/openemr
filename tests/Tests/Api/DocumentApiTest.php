@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class DocumentApiTest extends TestCase
+final class DocumentApiTest extends TestCase
 {
     /**
      * A category path is a slash delimited list of `categories`.`name` values where spaces in the

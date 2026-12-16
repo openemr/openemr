@@ -46,9 +46,6 @@ class AppointmentRenderEvent extends Event
     ) {
     }
 
-    /**
-     * @return array
-     */
     public function getAppt(): array
     {
         return $this->appt;

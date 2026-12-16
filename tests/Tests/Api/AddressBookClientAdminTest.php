@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class AddressBookClientAdminTest extends TestCase
+final class AddressBookClientAdminTest extends TestCase
 {
     private const SCREEN = '/interface/smart/admin-client.php';
 

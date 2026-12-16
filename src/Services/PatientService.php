@@ -76,10 +76,7 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    /**
-     * @var PatientValidator
-     */
-    private $patientValidator;
+    private readonly PatientValidator $patientValidator;
 
     private readonly PatientActiveStatus $activeStatus;
 
@@ -160,7 +157,6 @@ class PatientService extends BaseService
      * returns the newly-created patient data array, or false in the case of
      * an error with the sql insert
      *
-     * @param $data
      * @return false|int
      */
     public function databaseInsert($data)

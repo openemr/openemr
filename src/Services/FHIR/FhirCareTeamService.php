@@ -299,7 +299,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
      * in this implementation — the FHIR resource still parses, but only Practitioner
      * members are written. This matches the typical OpenEMR care-team data model.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -725,12 +724,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * in FHIR terminology the patient is part of the care team even though the resource still populates the identified patient
      *
-     * @param  FHIRCareTeam     $careTeamResource
-     * @param  array            $dataRecord
-     * @param  CodeTypesService $codeTypesService
      * @return void
      */
-    private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService)
+    private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService): void
     {
         $participant = new FHIRCareTeamParticipant();
 

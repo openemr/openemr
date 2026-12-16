@@ -44,7 +44,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class InsufficientScopeDenyApiTest extends TestCase
+final class InsufficientScopeDenyApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

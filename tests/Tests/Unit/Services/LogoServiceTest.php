@@ -18,7 +18,7 @@ use OpenEMR\Services\LogoService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class LogoServiceTest extends TestCase
+final class LogoServiceTest extends TestCase
 {
     protected function setUp(): void
     {

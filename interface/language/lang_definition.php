@@ -187,14 +187,14 @@ if (!empty($_POST['edit'])) {
     $lang_filter_def .= '%';
 
     $bind_sql_array = [];
-    array_push($bind_sql_array, $lang_filter);
+    $bind_sql_array[] = $lang_filter;
     $sql = "SELECT lc.cons_id, lc.constant_name, ld.def_id, ld.definition, ld.lang_id " .
     "FROM lang_definitions AS ld " .
     "RIGHT JOIN ( lang_constants AS lc, lang_languages AS ll ) ON " .
     "( lc.cons_id = ld.cons_id AND ll.lang_id = ld.lang_id ) " .
     "WHERE lc.constant_name " . $case_insensitive_collation . " LIKE ? AND ( ll.lang_id = 1 ";
     if ($lang_id != 1) {
-                array_push($bind_sql_array, $lang_id);
+                $bind_sql_array[] = $lang_id;
         $sql .= "OR ll.lang_id=? ";
         $what = "SELECT * from lang_languages where lang_id=? LIMIT 1";
         $res = sqlStatement($what, [$lang_id]);

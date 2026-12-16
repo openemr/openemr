@@ -449,7 +449,6 @@ class Date_Calc
         // dateFormat call site since that helper is string-typed.
         $year = (int) $year;
         $month = (int) $month;
-        $day = (int) $day;
 
         if ($month > 1) {
             $month -= 1;

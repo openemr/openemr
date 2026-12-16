@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModelResponderIsolatedTest extends TestCase
+final class ZendModelResponderIsolatedTest extends TestCase
 {
     public function testViewModelDelegatesToRenderer(): void
     {

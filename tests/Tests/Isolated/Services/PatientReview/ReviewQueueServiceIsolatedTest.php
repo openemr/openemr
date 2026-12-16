@@ -39,7 +39,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\UuidFactory;
 
-class ReviewQueueServiceIsolatedTest extends TestCase
+final class ReviewQueueServiceIsolatedTest extends TestCase
 {
     private const PID = 7;
 

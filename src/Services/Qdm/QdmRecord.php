@@ -18,9 +18,6 @@ class QdmRecord
 
     /**
      * QdmRecord constructor.
-     *
-     * @param array $data
-     * @param $pid
      */
     public function __construct(array $data, int $pid, int $entityCount)
     {
@@ -34,9 +31,6 @@ class QdmRecord
         return $this->data;
     }
 
-    /**
-     * @param array $data
-     */
     public function setData(array $data): void
     {
         $this->data = $data;
@@ -63,9 +57,6 @@ class QdmRecord
         return $this->entityCount;
     }
 
-    /**
-     * @param int $entityCount
-     */
     public function setEntityCount(int $entityCount): void
     {
         $this->entityCount = $entityCount;

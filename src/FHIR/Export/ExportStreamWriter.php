@@ -134,7 +134,6 @@ class ExportStreamWriter
 
     /**
      * Checks if the max execution time for this writer has been reached and the writer will shut down.
-     * @return bool
      */
     public function willShutdown(): bool
     {

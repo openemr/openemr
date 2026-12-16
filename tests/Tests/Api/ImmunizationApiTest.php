@@ -27,7 +27,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ImmunizationApiTest extends TestCase
+final class ImmunizationApiTest extends TestCase
 {
     private const IMMUNIZATION_API_ENDPOINT = "/apis/default/api/immunization";
 

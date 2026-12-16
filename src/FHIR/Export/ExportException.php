@@ -20,7 +20,6 @@ class ExportException extends \Exception
      * @param string $message
      * @param int $code
      * @param string $lastExportedId The last FHIR resource id that was exported by the system.
-     * @param ?Throwable $previous
      */
     public function __construct(
         $message = "",

@@ -244,7 +244,6 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Checks if a given entity
-     * @param $scope
      */
     public function hasScope($scope): bool
     {
@@ -298,7 +297,6 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Set the trusted user records (these come from the oauth2_trusted_users table
-     * @param array $trustedUsers
      */
     public function setTrustedUsers(array $trustedUsers)
     {

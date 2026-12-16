@@ -187,7 +187,7 @@ class RuleManager
      * passed to it, evaluating the *_flag columns.
      * @param Rule $rule
      */
-    private function fillRuleTypes($rule, $ruleResult)
+    private function fillRuleTypes($rule, $ruleResult): void
     {
         if ($ruleResult['active_alert_flag'] == 1) {
             $rule->addRuleType(RuleType::from(RuleType::ActiveAlert));
@@ -217,7 +217,7 @@ class RuleManager
      * rows in this table into concrete subtypes of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria.
      * @param Rule $rule
      */
-    private function fillRuleFilterCriteria($rule)
+    private function fillRuleFilterCriteria($rule): void
     {
         $stmt = sqlStatement(self::SQL_RULE_FILTER, [$rule->id]);
         $criterion = $this->gatherCriteria($rule, $stmt, $this->filterCriteriaFactory);
@@ -228,7 +228,7 @@ class RuleManager
         }
     }
 
-    private function fillRuleTargetActionGroups($rule)
+    private function fillRuleTargetActionGroups($rule): void
     {
         $ruleTargetGroups = $this->fetchRuleTargetCriteria($rule);
         $ruleActionGroups = $this->fetchRuleActions($rule);
@@ -438,7 +438,7 @@ class RuleManager
             }
 
             // else
-            array_push($criterion, $criteria);
+            $criterion[] = $criteria;
         }
 
         return $criterion;
@@ -449,7 +449,7 @@ class RuleManager
      * and sets it in the supplied OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule.
      * @param Rule $rule
      */
-    private function fillRuleReminderIntervals($rule)
+    private function fillRuleReminderIntervals($rule): void
     {
         $stmt = sqlStatement(self::SQL_RULE_REMINDER_INTERVAL, [$rule->id]);
         $reminderInterval = new ReminderIntervals();
@@ -683,7 +683,7 @@ class RuleManager
         $allowed = [];
         foreach (RuleCriteriaType::values() as $type) {
             $criteria = RuleCriteriaType::from($type);
-            array_push($allowed, $criteria);
+            $allowed[] = $criteria;
         }
 
         return $allowed;
@@ -692,9 +692,9 @@ class RuleManager
     public function getAllowedTargetCriteriaTypes(): array
     {
         $allowed = [];
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::lifestyle));
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::custom));
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::custom_bucket));
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::lifestyle);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom_bucket);
         return $allowed;
     }
 
@@ -790,7 +790,7 @@ class RuleManager
         }
     }
 
-    private function doRuleLabel($exists, $listId, $optionId, $title)
+    private function doRuleLabel($exists, $listId, $optionId, $title): void
     {
         if ($exists) {
             // edit

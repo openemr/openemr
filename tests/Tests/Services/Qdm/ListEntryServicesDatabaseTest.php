@@ -31,7 +31,7 @@ use OpenEMR\Services\Qdm\Services\EncounterService;
 use OpenEMR\Services\Qdm\Services\SymptomService;
 use PHPUnit\Framework\TestCase;
 
-class ListEntryServicesDatabaseTest extends TestCase
+final class ListEntryServicesDatabaseTest extends TestCase
 {
     // Synthetic patients; no patient_data rows are needed, and every row made here is removed.
     private const PID = 990615;

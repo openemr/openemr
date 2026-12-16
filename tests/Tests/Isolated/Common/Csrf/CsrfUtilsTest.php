@@ -19,7 +19,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class CsrfUtilsTest extends TestCase
+final class CsrfUtilsTest extends TestCase
 {
     public function testCsrfViolationSetsHttp403(): void
     {

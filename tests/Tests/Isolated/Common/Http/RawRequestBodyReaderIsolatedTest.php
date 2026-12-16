@@ -21,7 +21,7 @@ use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Http\RawRequestBodyReader;
 use PHPUnit\Framework\TestCase;
 
-class RawRequestBodyReaderIsolatedTest extends TestCase
+final class RawRequestBodyReaderIsolatedTest extends TestCase
 {
     public function testReadsStreamContents(): void
     {

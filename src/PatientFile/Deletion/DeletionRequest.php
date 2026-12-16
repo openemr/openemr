@@ -209,7 +209,6 @@ final readonly class DeletionRequest
      * this record" because filter_input's failure value was collapsed with ?:.
      *
      * @param array<string, mixed> $parameters
-     * @return int|false|null
      */
     private static function positiveInt(array $parameters, string $key): int|false|null
     {
@@ -229,7 +228,6 @@ final readonly class DeletionRequest
      * under a patient. A non-integer value refuses the whole request.
      *
      * @param array<string, mixed> $parameters
-     * @return int|false
      */
     private static function documentContext(array $parameters): int|false
     {

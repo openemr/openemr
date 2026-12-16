@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class BaseValidatorTest extends TestCase
+final class BaseValidatorTest extends TestCase
 {
     private BaseValidatorTestStub $validator;
 
@@ -311,7 +311,7 @@ class BaseValidatorCustomStub extends BaseValidator
     protected function configureValidator(): void
     {
         // Only support insert context, not update
-        array_push($this->supportedContexts, self::DATABASE_INSERT_CONTEXT);
+        $this->supportedContexts[] = self::DATABASE_INSERT_CONTEXT;
 
         // Configure validation rule for insert context
         $this->validator->context(

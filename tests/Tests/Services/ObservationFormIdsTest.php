@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\ObservationFormIds;
 use PHPUnit\Framework\TestCase;
 
-class ObservationFormIdsTest extends TestCase
+final class ObservationFormIdsTest extends TestCase
 {
     private ?int $saved = null;
 

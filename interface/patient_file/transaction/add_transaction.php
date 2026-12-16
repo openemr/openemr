@@ -86,10 +86,10 @@ if ($mode) {
     $sqlBindArray = [$form_id, $session->get('authUser'), $session->get('authProvider'), $userauthorized];
 
     if ($transid) {
-        array_push($sqlBindArray, $transid);
+        $sqlBindArray[] = $transid;
         sqlStatement("UPDATE transactions SET $sets WHERE id = ?", $sqlBindArray);
     } else {
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
         $sets .= ", pid = ?";
         $newid = sqlInsert("INSERT INTO transactions SET $sets", $sqlBindArray);
     }

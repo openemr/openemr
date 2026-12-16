@@ -24,7 +24,7 @@ use OpenEMR\Cqm\Cql\Elm\ElmRepository;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ElmRepositoryTest extends TestCase
+final class ElmRepositoryTest extends TestCase
 {
     /** The ELM node types the 2025 measures use. */
     private const NODE_TYPES = [

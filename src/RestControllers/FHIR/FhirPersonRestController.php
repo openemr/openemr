@@ -27,12 +27,9 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
  */
 class FhirPersonRestController
 {
-    /**
-     * @var FhirPersonService
-     */
-    private $fhirPersonService;
+    private readonly FhirPersonService $fhirPersonService;
 
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
     private $logger;
 
     public function __construct()
@@ -311,7 +308,7 @@ class FhirPersonRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle(FhirPersonService::RESOURCE_NAME, $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

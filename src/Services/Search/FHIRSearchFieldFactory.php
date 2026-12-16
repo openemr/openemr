@@ -51,8 +51,6 @@ class FHIRSearchFieldFactory
     }
 
     /**
-     * @param $fhirSearchField
-     * @param FhirSearchParameterDefinition $definition
      * @return void
      */
     public function setSearchFieldDefinition(string $fhirSearchField, FhirSearchParameterDefinition $definition)
@@ -62,7 +60,6 @@ class FHIRSearchFieldFactory
 
     /**
      * Checks whethere the factory has a search definition for the passed in search field name
-     * @param $fhirSearchField
      */
     public function hasSearchField($fhirSearchField): bool
     {
@@ -137,7 +134,6 @@ class FHIRSearchFieldFactory
 
     /**
      * Given a user provided search field that may contain search modifiers we extract the search name from the field.
-     * @param $fhirSearchField
      */
     private function extractSearchFieldName($fhirSearchField): string
     {
@@ -328,7 +324,6 @@ class FHIRSearchFieldFactory
     /**
      * Given a search field that may or may not contain FHIR modifiers (noted by a : after the field name) it will remove
      * all the modifiers and return them as an array of strings to the caller.
-     * @param $fhirSearchField
      * @return list<string>
      */
     private function extractFieldModifiers($fhirSearchField): array

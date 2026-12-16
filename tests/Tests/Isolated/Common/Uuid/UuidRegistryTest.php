@@ -16,9 +16,9 @@ use Ramsey\Uuid\UuidFactory;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class UuidRegistryTest extends TestCase
+final class UuidRegistryTest extends TestCase
 {
-    private $uuidFactory;
+    private UuidFactory $uuidFactory;
 
     protected function setUp(): void
     {

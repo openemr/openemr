@@ -271,12 +271,6 @@ class InstallerController extends AbstractActionController
         exit(0);
     }
 
-    /**
-     * @param $action
-     * @param $modId
-     * @param $dirModule
-     * @param $currentStatus
-     */
     private function notifyModuleListener($action, $modId, $dirModule, $currentStatus): mixed
     {
         $modPath = OEGlobalsBag::getInstance()->getProjectDir() . "/" . OEGlobalsBag::getInstance()->get('baseModDir') . "custom_modules/" . $dirModule;
@@ -324,7 +318,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param $version
      * @return int|string
      */
     private function upgradeAclFromVersion($ACL_UPGRADE, $version)
@@ -342,7 +335,6 @@ class InstallerController extends AbstractActionController
      * Function to install ACL for the installed modules
      *
      * @param string $dir Location of the php file which calling functions to add sections,aco etc.
-     * @return bool
      */
     private function installACL($dir): bool
     {
@@ -358,7 +350,6 @@ class InstallerController extends AbstractActionController
      * Used to recreate the application config file
      *
      * @param unknown_type $data
-     * @return string
      */
     private function getContent($data): string
     {
@@ -547,9 +538,6 @@ class InstallerController extends AbstractActionController
         return $arr;
     }
 
-    /**
-     * @return void
-     */
     public function nickNameAction(): never
     {
         if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
@@ -564,7 +552,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param $modId
      * @return false|string
      */
     public function getModuleVersionFromFile($modId)
@@ -591,11 +578,6 @@ class InstallerController extends AbstractActionController
         return false;
     }
 
-    /**
-     * @param $modDirectory
-     * @param $sqldir
-     * @return array|false
-     */
     public function getFilesForUpgrade($modDirectory, $sqldir): false|array
     {
         $ModulePath = OEGlobalsBag::getInstance()->getSrcDir() . "/../" . OEGlobalsBag::getInstance()->get('baseModDir') . "zend_modules/module/" . $modDirectory;
@@ -625,7 +607,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param InstModule $mod
      * @return InstModule
      */
     public function makeButtonForSqlAction(InstModule $mod)
@@ -663,7 +644,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param InstModule $mod
      * @return InstModule
      */
     public function makeButtonForACLAction(InstModule $mod)
@@ -707,9 +687,6 @@ class InstallerController extends AbstractActionController
         return null;
     }
 
-    /**
-     * @return bool
-     */
     public function InstallModuleSQL(int $modId): bool
     {
         $registryEntry = $this->InstallerTable->getRegistryEntry($modId, "mod_directory");

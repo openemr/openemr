@@ -493,7 +493,6 @@ class Document extends ORDataObject
 
     /**
      * Returns all of the documents for a specific patient
-     * @param int $patient_id
      * @return array
      */
     public static function getDocumentsForPatient(int $patient_id)
@@ -504,7 +503,6 @@ class Document extends ORDataObject
 
     /**
      * Return an array of documents that are connected to another table record in the system.
-     * @param int $foreign_id
      * @return Document[]
      */
     public static function getDocumentsForForeignReferenceId(string $foreign_table, int $foreign_id)
@@ -580,7 +578,6 @@ class Document extends ORDataObject
 
     /**
      * The unique database reference to another table record (Foreign Key)
-     * @return int|null
      */
     public function get_foreign_reference_id(): ?int
     {
@@ -589,7 +586,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the database table name for the foreign reference id
-     * @return string|null
      */
     public function get_foreign_reference_table(): ?string
     {
@@ -1240,7 +1236,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the content from the filesystem for this document
-     * @return string
      * @throws BadMethodCallException If you attempt to retrieve a document that is not stored on the file system
      * @throws RuntimeException if the filesystem file does not exist or content cannot be accessed.
      */

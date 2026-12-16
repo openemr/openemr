@@ -106,7 +106,6 @@ class FhirOperationExportRestController
 
     /**
      * @param HttpRestRequest $request The current http request object
-     * @param OEGlobalsBag $globalsBag
      */
     public function __construct(
         private readonly HttpRestRequest $request,
@@ -589,7 +588,7 @@ class FhirOperationExportRestController
      * @param $preferHeader The request 'Prefer' header
      * @throws InvalidExportHeaderException if the header is invalid.
      */
-    private function validateHeaders($acceptHeader, $preferHeader)
+    private function validateHeaders($acceptHeader, $preferHeader): void
     {
         if ($acceptHeader !== self::ACCEPT_HEADER_OPERATION_OUTCOME) {
             throw new InvalidExportHeaderException("'Accept' " . xlt("header invalid"));
@@ -601,7 +600,6 @@ class FhirOperationExportRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
      * @return ResponseInterface
      */
     private function createResponseForCode($statusCode)
@@ -733,7 +731,6 @@ class FhirOperationExportRestController
 
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
-     * @param $text
      */
     private function createOperationOutcomeError($text): FHIROperationOutcome
     {

@@ -166,8 +166,8 @@ repos:
     # Configuration in .codespellrc
 
 # actionlint for verifying correct syntax in GitHub Actions workflows.
-- repo: https://github.com/rhysd/actionlint
-  rev: v1.7.10
+- repo: https://github.com/kjanat/actionlint
+  rev: v1.17.1
   hooks:
   - id: actionlint-docker
 

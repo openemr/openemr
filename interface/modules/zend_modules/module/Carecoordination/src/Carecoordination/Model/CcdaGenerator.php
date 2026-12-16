@@ -48,7 +48,6 @@ class CcdaGenerator
      * Generates the CCDA document
      * @param $date_options has the format of ['date_start' => 'YYYY-MM-DD HH:mm:ss', 'date_end' => 'YYYY-MM-DD HH:mm:ss', 'filter_content' => boolean]
      * @param ?int $referralId the referral staff chose this C-CDA for, or null for the patient's most recent
-     * @return GeneratedCcdaResult
      * @throws \Exception
      */
     public function generate(

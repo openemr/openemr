@@ -211,7 +211,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         return false;
     }
 
-    private function updateSNOMEDCTMappings($logger = null)
+    private function updateSNOMEDCTMappings($logger = null): void
     {
         $this->updateSNOMEDCTMappingsForList(
             self::SNOMED_ENCOUNTER_TYPE_MAPPINGS,
@@ -225,7 +225,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         );
     }
 
-    private function updateSNOMEDCTMappingsForList($mappings, $list_id, $logger = null)
+    private function updateSNOMEDCTMappingsForList($mappings, $list_id, $logger = null): void
     {
         // update our list options
         $sql = null;
@@ -252,7 +252,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         }
     }
 
-    private function updateCPT4Mappings($logger = null)
+    private function updateCPT4Mappings($logger = null): void
     {
         // update our list options
         try {

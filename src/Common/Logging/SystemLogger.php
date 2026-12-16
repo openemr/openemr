@@ -72,7 +72,6 @@ class SystemLogger implements LoggerInterface
      *
      * @param mixed $level
      * @param string|Stringable $message
-     * @param array $context
      */
     public function log($level, $message, array $context = []): void
     {
@@ -114,7 +113,6 @@ class SystemLogger implements LoggerInterface
 
     /**
      * Safely escape a single value that can be written out to a log file.
-     * @param $var
      */
     private function escapeValue($var): string
     {

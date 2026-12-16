@@ -25,7 +25,6 @@ class PatientRetrieveOffsiteDocument extends Event
 
     /**
      * Returns the OpenEMR document class that represents this document in the file system
-     * @return Document|null
      */
     public function getOpenEMRDocument(): ?Document
     {

@@ -30,8 +30,6 @@ abstract class AbstractBoundFilterEvent extends Event
     }
 
     /**
-     * @param $customWhereFilter
-     *
      * Add a custom filter to the WHERE clause of patient finder query
      */
     public function setBoundFilter(BoundFilter $boundFilter)

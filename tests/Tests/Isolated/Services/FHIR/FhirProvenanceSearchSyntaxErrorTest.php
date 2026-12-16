@@ -27,7 +27,7 @@ use OpenEMR\Services\Search\SearchParameterSyntaxException;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class FhirProvenanceSearchSyntaxErrorTest extends TestCase
+final class FhirProvenanceSearchSyntaxErrorTest extends TestCase
 {
     public function testASyntaxErrorInAServiceMarksTheProvenanceSearch(): void
     {

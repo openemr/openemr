@@ -1181,7 +1181,6 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     /**
      * Parses a FHIR Observation carrying a vital sign into the columns it writes.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

@@ -241,7 +241,6 @@ class ModulesApplication
      * Checks to make sure the file originates in a module directory and is safe to include.
      *
      * @param string $file
-     * @return bool
      */
     public static function isSafeModuleFileForInclude($file): bool
     {
@@ -262,7 +261,6 @@ class ModulesApplication
      * of the array list
      *
      * @param $files The list of files to safely filter
-     * @return array
      */
     public static function filterSafeLocalModuleFiles(array $files): array
     {

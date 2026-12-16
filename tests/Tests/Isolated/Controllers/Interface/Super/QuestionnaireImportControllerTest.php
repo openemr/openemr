@@ -38,7 +38,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class QuestionnaireImportControllerTest extends TestCase
+final class QuestionnaireImportControllerTest extends TestCase
 {
     private FakeQuestionnaireImporter $importer;
     private FakeLoincClient $loinc;

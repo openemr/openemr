@@ -29,7 +29,7 @@ use OpenEMR\Core\OEGlobalsBag;
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
-    private $thumb_obj;
+    private readonly \Thumbnail $thumb_obj;
     private $couch_obj;
 
     /**
@@ -110,7 +110,6 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in hard disk
-     * @param $url
      * @return bool|string
      */
     private function generate_HD_file($url, $path_depth)
@@ -162,7 +161,6 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in CouchDB
-     * @param $doc_id
      * @return bool|string
      */
     private function generate_couch_file($doc_id, $file_name)
@@ -198,7 +196,6 @@ class ThumbnailGenerator
 
     /**
      * Return file name for thumbnail (adding 'th_')
-     * @param $file_name
      */
     private function get_thumb_name($file_name): string
     {
@@ -208,9 +205,8 @@ class ThumbnailGenerator
 
     /**
      * save error in error log
-     * @param $url
      */
-    private function error_log($url)
+    private function error_log($url): void
     {
 
         error_log('Failed to create thumbnail of ' . errorLogEscape($url));

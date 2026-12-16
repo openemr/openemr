@@ -34,7 +34,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class LegacyRescheduleStoreTest extends TestCase
+final class LegacyRescheduleStoreTest extends TestCase
 {
     private const MARKER = 'test-fixture-reschedule-store';
     private const DATE = '2031-03-10';

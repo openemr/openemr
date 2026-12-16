@@ -19,7 +19,7 @@ use OpenEMR\Gacl\GaclApi;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class DuplicateAclMergerTest extends TestCase
+final class DuplicateAclMergerTest extends TestCase
 {
     private const MED = ['patients' => ['med'], 'camos' => ['administer']];
     private const APPT = ['patients' => ['appt'], 'admin' => ['drugs']];

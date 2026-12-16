@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Group('isolated')]
 #[Group('security')]
-class DocumentRestControllerDownloadFileIsolatedTest extends TestCase
+final class DocumentRestControllerDownloadFileIsolatedTest extends TestCase
 {
     private DocumentService&MockObject $documentService;
     private PatientService&MockObject $patientService;

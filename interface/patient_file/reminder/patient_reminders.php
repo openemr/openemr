@@ -162,7 +162,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 $sqlBindArray = [];
                 if (!empty($patient_id)) {
                     $add_sql = "AND a.pid=? ";
-                    array_push($sqlBindArray, $patient_id);
+                    $sqlBindArray[] = $patient_id;
                 }
 
                 $sql = "SELECT a.id, a.due_status, a.category, a.item, a.date_created, a.date_sent, b.fname, b.lname " .

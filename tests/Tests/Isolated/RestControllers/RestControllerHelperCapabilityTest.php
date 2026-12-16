@@ -23,7 +23,7 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatement
 use OpenEMR\RestControllers\RestControllerHelper;
 use PHPUnit\Framework\TestCase;
 
-class RestControllerHelperCapabilityTest extends TestCase
+final class RestControllerHelperCapabilityTest extends TestCase
 {
     private RestControllerHelper $helper;
 

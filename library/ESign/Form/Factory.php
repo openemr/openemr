@@ -37,7 +37,6 @@ class Form_Factory implements FactoryIF
 
     public function createSignable(): SignableIF
     {
-        $signable = null;
         if (str_starts_with((string) $this->_formDir, 'LBF')) {
             $signable = new Form_LBF_Signable($this->_formId, $this->_formDir, $this->_encounterId);
         } else {

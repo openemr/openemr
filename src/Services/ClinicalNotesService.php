@@ -362,7 +362,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Retrieve all of the clinical notes for a given patient
-     * @param $pid
      */
     public function getClinicalNotesForPatient($pid): ProcessingResult
     {
@@ -444,7 +443,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
      */
     protected function getLinkedDocumentsBatch(array $clinicalNoteIds): array
     {
@@ -488,7 +486,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
      */
     protected function getLinkedProcedureResultsBatch(array $clinicalNoteIds): array
     {

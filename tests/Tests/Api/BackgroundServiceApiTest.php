@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 
 use function OpenEMR\Tests\Api\Fixtures\BackgroundService\Probe\apiProbeSentinelPath;
 
-class BackgroundServiceApiTest extends TestCase
+final class BackgroundServiceApiTest extends TestCase
 {
     private const LIST_ENDPOINT = "/apis/default/api/background_service";
     private const PROBE_NAME = '_api_background_service_probe';

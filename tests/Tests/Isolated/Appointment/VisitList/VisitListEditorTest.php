@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class VisitListEditorTest extends TestCase
+final class VisitListEditorTest extends TestCase
 {
     /** @var list<array{string, array<mixed>}> Each query run: SQL and binds. */
     private array $queries = [];

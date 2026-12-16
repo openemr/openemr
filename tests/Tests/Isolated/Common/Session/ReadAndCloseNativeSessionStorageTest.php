@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class ReadAndCloseNativeSessionStorageTest extends TestCase
+final class ReadAndCloseNativeSessionStorageTest extends TestCase
 {
     protected function setUp(): void
     {

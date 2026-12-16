@@ -53,7 +53,6 @@ final readonly class StripeAppInfoClient implements ClientInterface
      * @param array<mixed>                          $headers
      * @param resource|string|StreamInterface|null  $body
      * @param string                                $protocolVersion
-     * @return ResponseInterface
      */
     public function request($method, $uri, array $headers = [], $body = null, $protocolVersion = '1.1'): ResponseInterface
     {

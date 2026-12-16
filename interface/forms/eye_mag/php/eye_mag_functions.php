@@ -1638,7 +1638,6 @@ margin: 2px 0 2px 2px;">
  * via display_PMSFH('2') and show_PMSFH_panel($PMSFH) respectively,
  * to javascript to display changes to the user.
  * @param array $PMSFH associative if it exists
- * @return void
  */
 function send_json_values($PMSFH = ""): void
 {
@@ -3393,7 +3392,6 @@ function build_CODING_items($pid, $encounter)
  *  Each document info from documents table is added to these as arrays
  *
  *  @param string $pid patient_id
- *  @return array
  */
 function document_engine($pid): array
 {
@@ -3473,7 +3471,6 @@ function document_engine($pid): array
  *  @param string $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
  *                These values are taken from the "value" field in the Documents' table "categories".
  *                They allow us to regroup the categories how we like them.
- *  @return array
  */
 function display($pid, $encounter, $category_value): array
 {
@@ -3555,8 +3552,6 @@ function display($pid, $encounter, $category_value): array
  *  @param string $pid is the patient id
  *  @param string $encounter is the encounter_id
  *  @param string $title is the form title
- *
- *  @return void
  */
 function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
 {
@@ -3703,7 +3698,6 @@ function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
  *
  *  @param string $pid patient_id
  *  @param string $encounter is the current encounter number
- *  @return void
  */
 function menu_overhaul_left($pid, $encounter): void
 {
@@ -3839,7 +3833,6 @@ function menu_overhaul_left($pid, $encounter): void
  *
  *  @param string $pid patient_id
  *  @param string $encounter is the current encounter number
- *  @return void
  */
 
 function menu_overhaul_bottom($pid, $encounter): void
@@ -4436,7 +4429,6 @@ function cmp($a, $b): int
  *
  * @param int    $pid
  * @param string $bywhat == byday or byhour
- * @return string
  */
 function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
 {
@@ -5268,7 +5260,6 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
  * and 3rd row on: the leftmost/first column containing Date of visit, then the actual measurements obtained
  *
  * @param int $pid
- * @return string
  */
 function display_VisualAcuities($pid = 0): string
 {
@@ -6337,7 +6328,6 @@ function display_refractive_data($encounter_data): void
  * Would be nice if it returned the location in the array too but it it doesn't.
  * Only returns true or false.
  * @param bool $strict
- * @return bool
  */
 function in_array_r($needle, $haystack, $strict = false): bool
 {

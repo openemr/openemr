@@ -55,8 +55,8 @@ class C_EncounterVisitForm
 
     private readonly EventDispatcherInterface $eventDispatcher;
 
-    private string $mode = '';
-    private bool $viewmode = false;
+    private string $mode;
+    private bool $viewmode;
 
     /**
      * @throws \Exception
@@ -76,7 +76,7 @@ class C_EncounterVisitForm
         $this->mode = 'edit';
     }
 
-    private function setMode(?string $mode)
+    private function setMode(?string $mode): void
     {
         if (in_array($mode, ['new', 'edit', 'followup'])) {
             $this->mode = $mode;

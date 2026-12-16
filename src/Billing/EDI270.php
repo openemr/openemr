@@ -1079,7 +1079,7 @@ HTML;
                             'message' => '' // any MSG segments that may be assoc with this EB.
                         ];
                         $loop['context'] = "EB";
-                        array_push($benefits, $eb);
+                        $benefits[] = $eb;
                         break;
 
                     case 'AAA':
@@ -1088,7 +1088,7 @@ HTML;
                             'reason_code' => $elements[3] . " : " . $codes->get_271_code("AAA03", $elements[3]),
                             'follow_up' => $elements[4] . " : " . $codes->get_271_code("AAA04", $elements[4])
                         ];
-                        array_push($AAA, $error);
+                        $AAA[] = $error;
                         break;
 
                     case 'MSG':
@@ -1102,7 +1102,7 @@ HTML;
                     case 'SE':
                         $in['benefits'] = $benefits ?: [];
                         if ($in['pid']) {
-                            array_push($subscribers, $in);
+                            $subscribers[] = $in;
                         }
                         $loop['context'] = $elements[0];
                         $benefits = [];

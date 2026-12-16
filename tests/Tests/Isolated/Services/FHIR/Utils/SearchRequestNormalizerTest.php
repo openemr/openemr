@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class SearchRequestNormalizerTest extends TestCase
+final class SearchRequestNormalizerTest extends TestCase
 {
     public function testNormalizeSearchRequest(): void
     {

@@ -78,8 +78,6 @@ class ResultsCalculator
     }
 
     /**
-     * @param  array $measures
-     * @param  array $individual_results
      * @return mixed
      *
      * Ported from Ryby

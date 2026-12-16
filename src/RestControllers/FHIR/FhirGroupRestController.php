@@ -21,12 +21,9 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirGroupRestController
 {
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
 
-    /**
-     * @var FhirGroupService
-     */
-    private $service;
+    private readonly FhirGroupService $service;
 
     public function __construct()
     {
@@ -152,7 +149,7 @@ class FhirGroupRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $fhirGroup = new FHIRGroup();
         $bundleSearchResult = $this->fhirService->createBundle($fhirGroup->get_fhirElementName(), $bundleEntries, false);

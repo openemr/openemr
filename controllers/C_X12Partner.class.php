@@ -14,6 +14,7 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -54,6 +55,18 @@ class C_X12Partner extends Controller
             $this->x12_partners[0]->set_x12_sftp_pass($cryptoGen->decryptFromDatabase(is_string($sftpPass) ? $sftpPass : null));
         }
 
+        // Same for the claim status API client secret; a secret saved before it was encrypted reads as is.
+        // One that can't be decrypted shows as empty, so it can be entered and saved again.
+        $clientSecret = $this->x12_partners[0]->get_x12_client_secret();
+        if ($clientSecret !== null) {
+            try {
+                $clientSecret = ServiceContainer::getCrypto()->decryptFromDatabase($clientSecret);
+            } catch (CryptoGenException) {
+                $clientSecret = '';
+            }
+            $this->x12_partners[0]->set_x12_client_secret($clientSecret);
+        }
+
         $this->assign("partner", $this->x12_partners[0]);
         $this->assign("auto_post_users", (new ReceivePartnerRepository())->autoPostUserChoices(
             $this->x12_partners[0]->get_x12_era_auto_post_user()
@@ -85,6 +98,11 @@ class C_X12Partner extends Controller
             $cryptoGen = ServiceContainer::getCrypto();
             $currentPass = $this->x12_partners[0]->x12_sftp_pass;
             $this->x12_partners[0]->x12_sftp_pass = $cryptoGen->encryptForDatabase(is_string($currentPass) ? $currentPass : null);
+        }
+
+        $savingPartner = $this->x12_partners[0];
+        if ($savingPartner instanceof X12Partner && CurrentRequest::get()->request->getString('x12_client_secret') !== '') {
+            $savingPartner->x12_client_secret = ServiceContainer::getCrypto()->encryptForDatabase($savingPartner->x12_client_secret);
         }
 
         // Reject sender/receiver IDs over 15 characters. ISA06 and ISA08 are

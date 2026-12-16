@@ -31,7 +31,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class DcrEdgeCaseApiTest extends TestCase
+final class DcrEdgeCaseApiTest extends TestCase
 {
     private Client $http;
 

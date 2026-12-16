@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class EraFilenameValidatorTest extends TestCase
+final class EraFilenameValidatorTest extends TestCase
 {
     #[DataProvider('sanitizeProvider')]
     public function testSanitize(string $candidate, ?string $expected): void

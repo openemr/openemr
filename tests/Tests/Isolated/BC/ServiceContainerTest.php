@@ -43,7 +43,7 @@ use Twig\Environment as TwigEnvironment;
 /**
  * Smoke tests intentionally verify runtime types match declared types.
  */
-class ServiceContainerTest extends TestCase
+final class ServiceContainerTest extends TestCase
 {
     public function testGetClock(): void
     {

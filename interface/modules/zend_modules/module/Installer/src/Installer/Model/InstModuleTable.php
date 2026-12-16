@@ -59,7 +59,6 @@ class InstModuleTable
 
     /**
      * @param string $dir
-     * @return bool
      */
     public function installSQL($modId, $mod_type, $dir): bool
     {
@@ -321,7 +320,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -435,7 +434,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -458,7 +457,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -571,7 +570,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -1023,7 +1022,6 @@ class InstModuleTable
      * Returns true if the given module at the module directory actually exists in the codebase
      *
      * @param  $moduleDirectory The directory path of the module
-     * @return bool
      */
     private function existsModuleConfigFile($moduleDirectory): bool
     {

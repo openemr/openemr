@@ -19,7 +19,7 @@ use OpenEMR\Services\ClinicalNotesService;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class ClinicalNotesServiceTest extends TestCase
+final class ClinicalNotesServiceTest extends TestCase
 {
     private ClinicalNotesService $service;
 

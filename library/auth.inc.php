@@ -71,8 +71,6 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
     $passTemp = $_POST['clearPass'];
-
-    $login_success = false;
     if ($firstFactor === FirstFactor::GoogleSignIn) {
         // google sign-in
         $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token']);
