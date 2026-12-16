@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  */
 class MiscBillingOptionsTest extends TestCase
 {
-    private $options;
+    private MiscBillingOptions $options;
 
     protected function setUp(): void
     {

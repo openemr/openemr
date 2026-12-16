@@ -35,7 +35,7 @@ final class FhirConditionService3_1_1Test extends TestCase
     /**
      * @var FhirConditionService
      */
-    private $fhirConditionService;
+    private FhirConditionProblemListItemService $fhirConditionService;
 
     private ConditionFixtureManager $fixtureManager;
 

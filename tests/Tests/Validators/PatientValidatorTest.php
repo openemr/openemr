@@ -9,9 +9,9 @@ use PHPUnit\Framework\TestCase;
 
 class PatientValidatorTest extends TestCase
 {
-    private $patientValidator;
+    private PatientValidator $patientValidator;
     private $patientFixture;
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

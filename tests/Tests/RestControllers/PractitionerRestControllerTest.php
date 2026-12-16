@@ -25,8 +25,8 @@ final class PractitionerRestControllerTest extends TestCase
     /**
      * @var PractitionerRestController
      */
-    private $practitionerController;
-    private $fixtureManager;
+    private PractitionerRestController $practitionerController;
+    private PractitionerFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
