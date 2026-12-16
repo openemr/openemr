@@ -106,13 +106,13 @@ class FhirDocRefService
         return false;
     }
 
-    private function shouldReturnMostCurrentCCD($oeSearchparameters): bool
+    private function shouldReturnMostCurrentCCD(array $oeSearchparameters): bool
     {
         // if start and end date is empty then we return the most current ccd
         return empty($oeSearchparameters['start']) && empty($oeSearchparameters['end']);
     }
 
-    private function getPatientRecordForSearchParameters($oeSearchParameters): array
+    private function getPatientRecordForSearchParameters(array $oeSearchParameters): array
     {
         $mappedFields = $this->getPatientContextSearchField()->getMappedFields();
         $mappedField = reset($mappedFields); // grab the first one
@@ -144,7 +144,7 @@ class FhirDocRefService
      * medical history as their most current
      * @throws \Exception
      */
-    private function getMostCurrentCCDReference($oeSearchParameters): FHIRDocumentReference
+    private function getMostCurrentCCDReference(array $oeSearchParameters): FHIRDocumentReference
     {
         // let's grab our patient
         // while these are right now 100% the same field names, the underlying data models can change so we have to handle that.
@@ -163,7 +163,7 @@ class FhirDocRefService
         return $this->getDocumentReferenceForCCDAEvent($event);
     }
 
-    private function generateCCD($oeSearchParameters): FHIRDocumentReference
+    private function generateCCD(array $oeSearchParameters): FHIRDocumentReference
     {
         $patient = $this->getPatientRecordForSearchParameters($oeSearchParameters);
         $event = new PatientDocumentCreateCCDAEvent($patient['pid']);

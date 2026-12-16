@@ -531,7 +531,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         ];
     }
 
-    private function parseVitalsIntoObservationRecords(ProcessingResult $processingResult, $record, $observationCodesToReturn): void
+    private function parseVitalsIntoObservationRecords(ProcessingResult $processingResult, $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getVitalSignsUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array
@@ -606,7 +606,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
     }
 
-    private function getVitalSignsUuidMappings($uuid): array
+    private function getVitalSignsUuidMappings(string $uuid): array
     {
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
@@ -736,7 +736,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
     }
 
-    private function getColumnsForCode($code): array
+    private function getColumnsForCode(string $code): array
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {
@@ -814,7 +814,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
     }
 
-    private function isVitalSignPanelCodes($code)
+    private function isVitalSignPanelCodes(int|string $code)
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {
@@ -823,7 +823,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return false;
     }
 
-    private function populateBasicQuantityObservation($column, FHIRObservation $observation, $record): void
+    private function populateBasicQuantityObservation(string $column, FHIRObservation $observation, $record): void
     {
         $quantity = $this->getFHIRQuantityForColumn($column, $record);
         if ($quantity != null) {
@@ -837,7 +837,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
     }
 
-    private function getInterpretationForColumn($record, $column): ?FHIRCodeableConcept
+    private function getInterpretationForColumn($record, string $column): ?FHIRCodeableConcept
     {
         if (isset($record['details'][$column])) {
             $code = $record['details'][$column]['interpretation_codes'];
@@ -849,7 +849,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return null;
     }
 
-    private function getFHIRQuantityForColumn($column, $record): ?FHIRQuantity
+    private function getFHIRQuantityForColumn(string $column, $record): ?FHIRQuantity
     {
         if ($this->columnHasPositiveFloatValue($column, $record)) {
             $quantity = new FHIRQuantity();
@@ -874,7 +874,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return null;
     }
 
-    private function columnHasPositiveFloatValue($column, $record): bool
+    private function columnHasPositiveFloatValue(string $column, $record): bool
     {
         return (isset($record[$column]) && floatval($record[$column]) > 0.00);
     }

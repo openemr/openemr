@@ -124,7 +124,7 @@ class HandleImageService
     /**
      * @return array|float[]|int[]
      */
-    private function calculateNewDimensions($targetWidth, $targetHeight, $aspectRatio): array
+    private function calculateNewDimensions($targetWidth, $targetHeight, int|float $aspectRatio): array
     {
         if ($targetWidth / $targetHeight > $aspectRatio) {
             $newWidth = $targetHeight * $aspectRatio;
@@ -139,7 +139,7 @@ class HandleImageService
     /**
      * @return void
      */
-    private function preserveTransparency($targetImage, $imageType): void
+    private function preserveTransparency(\GdImage|bool $targetImage, int $imageType): void
     {
         if ($imageType == IMAGETYPE_PNG) {
             imagealphablending($targetImage, false);
@@ -149,7 +149,7 @@ class HandleImageService
         }
     }
 
-    private function saveImageToFile($sourceImage, $targetImage, $imageType): string
+    private function saveImageToFile($sourceImage, \GdImage|bool $targetImage, int $imageType): string
     {
         $base = pathinfo((string) $sourceImage, PATHINFO_FILENAME);
         $outputImage = $base . '_resized' . ($imageType == IMAGETYPE_PNG ? '.png' : '.jpg');
@@ -162,7 +162,7 @@ class HandleImageService
         return $outputImage;
     }
 
-    private function getImageAsBase64($targetImage, $imageType): string
+    private function getImageAsBase64(\GdImage|bool $targetImage, int $imageType): string
     {
         ob_start();
         switch ($imageType) {

@@ -526,7 +526,7 @@ class FhirOperationExportRestController
         return $this->getResultForResourceDocument($resource, $document);
     }
 
-    private function createOutputResultForData(ExportJob $job, $resource, &$data): array
+    private function createOutputResultForData(ExportJob $job, $resource, string &$data): array
     {
         $jobUuidString = $job->getUuidString();
         $fileName = $resource . "-" . $jobUuidString . ".ndjson";
@@ -542,7 +542,7 @@ class FhirOperationExportRestController
         ];
     }
 
-    private function createExportJobFile(ExportJob $job, string $fileName, &$data): \Document
+    private function createExportJobFile(ExportJob $job, string $fileName, string|bool &$data): \Document
     {
         $document = new \Document();
         $folder = self::FHIR_DOCUMENT_FOLDER;
@@ -602,7 +602,7 @@ class FhirOperationExportRestController
      * Create a response object for the given status code with our default set of headers.
      * @return ResponseInterface
      */
-    private function createResponseForCode($statusCode)
+    private function createResponseForCode(int $statusCode)
     {
         $response = (new Psr17Factory())->createResponse($statusCode);
         return $response->withAddedHeader('Content-Type', 'application/json');
@@ -615,7 +615,7 @@ class FhirOperationExportRestController
      * @throws AccessDeniedException if the resource is not valid or the user does not have access to it.
      * @return bool true if the resource can be exported, false otherwise.
      */
-    private function isValidResource($resource, $exportType)
+    private function isValidResource($resource, string $exportType)
     {
         $scope = 'system/' . $resource . '.read';
         // export cannot filter by constraint, so a category-restricted scope does not qualify
@@ -732,7 +732,7 @@ class FhirOperationExportRestController
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
      */
-    private function createOperationOutcomeError($text): FHIROperationOutcome
+    private function createOperationOutcomeError(string $text): FHIROperationOutcome
     {
         $issue = new FHIROperationOutcomeIssue();
         $issueType = new FHIRIssueType();

@@ -790,7 +790,7 @@ class RuleManager
         }
     }
 
-    private function doRuleLabel($exists, string $listId, $optionId, $title): void
+    private function doRuleLabel(bool $exists, string $listId, $optionId, $title): void
     {
         if ($exists) {
             // edit

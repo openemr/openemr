@@ -491,7 +491,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         exit();
     }
 
-    private function getTransactionTypeWord($transactionType): string
+    private function getTransactionTypeWord(int $transactionType): string
     {
         $transactionTypes = [
             '0' => xlt('Received'),

@@ -79,7 +79,7 @@ class SystemLogger implements LoggerInterface
         $this->logger->log($level, $message, $context);
     }
 
-    private function escapeVariables($dictionary, $recurseLimit = 0)
+    private function escapeVariables(array $dictionary, int|float $recurseLimit = 0)
     {
         if ($recurseLimit > 25) {
             return "Cannot escape further. Maximum nested limit reached";

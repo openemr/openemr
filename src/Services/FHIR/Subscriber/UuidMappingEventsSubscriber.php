@@ -101,7 +101,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         };
     }
 
-    private function createMappingRecordsForService($targetUuid, string $resource, $table, $keysToCreate): void
+    private function createMappingRecordsForService($targetUuid, string $resource, string $table, $keysToCreate): void
     {
         // uuid_mapping.target_uuid is NOT NULL, so a save event carrying no uuid used to
         // abort the save with a SQL error rather than simply having nothing to map.
@@ -183,12 +183,12 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirPatientDataObservationResourcePaths;
     }
 
-    private function getSocialResourcePathForCode($code): string
+    private function getSocialResourcePathForCode(string $code): string
     {
         return "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=" . $code;
     }
 
-    private function getVitalsResourcePathForCode($code): string
+    private function getVitalsResourcePathForCode(string $code): string
     {
         return "category=" . FhirObservationVitalsService::CATEGORY . "&code=" . $code;
     }

@@ -159,7 +159,7 @@ class DocumentTemplateRender
      *
      * @return mixed|string
      */
-    private function doSubs($s, array $formData): mixed
+    private function doSubs(string|array $s, array $formData): mixed
     {
         $this->nextLocation = 0;
         $this->groupLevel = 0;
@@ -548,7 +548,7 @@ class DocumentTemplateRender
     /**
      * Check if the current location has the specified {string}.
      */
-    private function keySearch($s, string $key): bool
+    private function keySearch(string|array $s, string $key): bool
     {
         $this->keyLength = strlen($key);
         if ($this->keyLength == 0) {
@@ -562,7 +562,7 @@ class DocumentTemplateRender
      * Replace the {string} at the current location with the specified data.
      * Also update the location to resume scanning accordingly.
      */
-    private function keyReplace($s, $data): string
+    private function keyReplace(string|array $s, string|array $data): string
     {
         $this->nextLocation = $this->keyLocation + strlen((string) $data);
         return substr((string) $s, 0, $this->keyLocation) . $data . substr((string) $s, $this->keyLocation + $this->keyLength);

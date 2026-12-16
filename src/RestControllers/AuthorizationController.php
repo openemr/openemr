@@ -27,6 +27,7 @@ use Lcobucci\JWT\Token\Parser as JwtParser;
 use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
+use Lcobucci\JWT\Validation\ConstraintViolation;
 use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
 use Lcobucci\JWT\Validation\Validator as JwtValidator;
 use League\OAuth2\Server\AuthorizationServer;
@@ -1466,7 +1467,7 @@ class AuthorizationController implements LoggerAwareInterface
         return $this->getSmartAuthController()->dispatchRoute($end_point, $request);
     }
 
-    private function verifyLogin($username, $password, $email = '', $type = 'api'): bool
+    private function verifyLogin(string|int|float|bool|null $username, string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
     {
         $session = $this->session;
         $auth = new AuthUtils($type);
@@ -1759,7 +1760,7 @@ class AuthorizationController implements LoggerAwareInterface
         return $filtered;
     }
 
-    private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, $approvedScopes): AuthorizationRequest
+    private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, array $approvedScopes): AuthorizationRequest
     {
         $this->logger->debug(
             "AuthorizationController->updateAuthRequestWithUserApprovedScopes() attempting to update auth request with user approved scopes",
@@ -2023,7 +2024,7 @@ class AuthorizationController implements LoggerAwareInterface
         } catch (RequiredConstraintsViolated $e) {
             $this->logger->debug(
                 'AuthorizationController->parseAndVerifyIdTokenHint() constraint violation',
-                ['violations' => array_map(static fn ($v): string => (string) $v, $e->violations())]
+                ['violations' => array_map(static fn (ConstraintViolation $v): string => (string) $v, $e->violations())]
             );
             throw new OAuthServerException(
                 'Id token hint failed verification',

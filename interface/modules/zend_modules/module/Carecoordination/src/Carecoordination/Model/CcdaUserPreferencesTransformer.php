@@ -139,7 +139,7 @@ class CcdaUserPreferencesTransformer
      * @param \DOMXPath $xpath
      * @param array $sortedSections
      */
-    private function getDocumentSortPreferencesForCcda(&$xpath, $sortedSections)
+    private function getDocumentSortPreferencesForCcda(\DOMXPath &$xpath, $sortedSections)
     {
         $baseQuery = "/n1:ClinicalDocument/n1:templateId";
         foreach ($sortedSections as $docTemplateOid => $sections) {

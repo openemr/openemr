@@ -38,7 +38,7 @@ class Barcode
         return self::_draw(__FUNCTION__, $res, $color, $x, $y, $angle, $type, $datas, $width, $height);
     }
 
-    private static function _draw($call, $res, $color, $x, $y, $angle, $type, $datas, $width, $height)
+    private static function _draw(string $call, $res, $color, $x, $y, $angle, $type, $datas, $width, $height)
     {
         $digit = '';
         $hri   = '';
@@ -144,7 +144,7 @@ class Barcode
         return([$d]);
     }
 
-    private static function digitToRenderer($fn, $xi, $yi, $angle, $mw, $mh, $digit)
+    private static function digitToRenderer(\Closure $fn, $xi, $yi, $angle, $mw, $mh, $digit)
     {
         $lines = count($digit);
         $columns = count($digit[0]);
@@ -225,7 +225,7 @@ class Barcode
         return self::digitToRenderer($fn, $xi, $yi, $angle, $mw, $mh, $digit);
     }
 
-    private static function result($xi, $yi, int $columns, int $lines, $mw, $mh, float $cos, float $sin): array
+    private static function result(int|float $xi, int|float $yi, int $columns, int $lines, $mw, $mh, float $cos, float $sin): array
     {
         self::_rotate(0, 0, $cos, $sin, $x1, $y1);
         self::_rotate($columns * $mw, 0, $cos, $sin, $x2, $y2);
@@ -254,7 +254,7 @@ class Barcode
         ];
     }
 
-    private static function _rotate($x1, $y1, float $cos, float $sin, &$x, &$y)
+    private static function _rotate(int|float $x1, int|float $y1, float $cos, float $sin, &$x, &$y)
     {
         $x = $x1 * $cos - $y1 * $sin;
         $y = $x1 * $sin + $y1 * $cos;
@@ -1033,7 +1033,7 @@ class BarcodeDatamatrix
 
         return $dataCodeWords;
     }
-    private static function addPadCW(&$tab, int $from, $to)
+    private static function addPadCW(array &$tab, int $from, $to)
     {
         if ($from >= $to) {
             return ;
@@ -1045,7 +1045,7 @@ class BarcodeDatamatrix
             $tab[$i] = (129 + $r) % 254;
         }
     }
-    private static function calculSolFactorTable($solomonCWCount): array
+    private static function calculSolFactorTable(int|float $solomonCWCount): array
     {
  // CALCULATE THE REED SOLOMON FACTORS
         $g = array_fill(0, $solomonCWCount + 1, 1);
@@ -1060,7 +1060,7 @@ class BarcodeDatamatrix
 
         return $g;
     }
-    private static function addReedSolomonCW($nSolomonCW, $coeffTab, $nDataCW, &$dataTab, $blocks)
+    private static function addReedSolomonCW($nSolomonCW, array $coeffTab, $nDataCW, &$dataTab, $blocks)
     {
  // Add the Reed Solomon codewords
         $errorBlocks = $nSolomonCW / $blocks;
@@ -1102,7 +1102,7 @@ class BarcodeDatamatrix
 
         return $bits;
     }
-    private static function next(int $etape, $totalRows, $totalCols, array $codeWordsBits, &$datamatrix, &$assigned)
+    private static function next(int $etape, int|float $totalRows, int|float $totalCols, array $codeWordsBits, array &$datamatrix, array &$assigned)
     {
  // Place codewords into the matrix
         $chr = 0; // Place of the 8st bit from the first character to [4][0]
@@ -1152,7 +1152,7 @@ class BarcodeDatamatrix
             $col += 1;
         } while (($row < $totalRows) || ($col < $totalCols));
     }
-    private static function patternShapeStandard(&$datamatrix, &$assigned, $bits, int $row, int $col, $totalRows, $totalCols)
+    private static function patternShapeStandard(&$datamatrix, &$assigned, $bits, int $row, int $col, int|float $totalRows, int|float $totalCols)
     {
  // Place bits in the matrix (standard or special case)
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[0], $row - 2, $col - 2, $totalRows, $totalCols);
@@ -1164,7 +1164,7 @@ class BarcodeDatamatrix
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[6], $row, $col - 1, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[7], $row, $col, $totalRows, $totalCols);
     }
-    private static function patternShapeSpecial1(&$datamatrix, &$assigned, $bits, $totalRows, $totalCols)
+    private static function patternShapeSpecial1(&$datamatrix, &$assigned, $bits, int|float $totalRows, int|float $totalCols)
     {
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[0], $totalRows - 1, 0, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[1], $totalRows - 1, 1, $totalRows, $totalCols);
@@ -1175,7 +1175,7 @@ class BarcodeDatamatrix
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[6], 2, $totalCols - 1, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[7], 3, $totalCols - 1, $totalRows, $totalCols);
     }
-    private static function patternShapeSpecial2(&$datamatrix, &$assigned, $bits, $totalRows, $totalCols)
+    private static function patternShapeSpecial2(&$datamatrix, &$assigned, $bits, int|float $totalRows, int|float $totalCols)
     {
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[0], $totalRows - 3, 0, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[1], $totalRows - 2, 0, $totalRows, $totalCols);
@@ -1186,7 +1186,7 @@ class BarcodeDatamatrix
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[6], 0, $totalCols - 1, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[7], 1, $totalCols - 1, $totalRows, $totalCols);
     }
-    private static function patternShapeSpecial3(&$datamatrix, &$assigned, $bits, $totalRows, $totalCols)
+    private static function patternShapeSpecial3(&$datamatrix, &$assigned, $bits, int|float $totalRows, int|float $totalCols)
     {
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[0], $totalRows - 3, 0, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[1], $totalRows - 2, 0, $totalRows, $totalCols);
@@ -1197,7 +1197,7 @@ class BarcodeDatamatrix
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[6], 2, $totalCols - 1, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[7], 3, $totalCols - 1, $totalRows, $totalCols);
     }
-    private static function patternShapeSpecial4(&$datamatrix, &$assigned, $bits, $totalRows, $totalCols)
+    private static function patternShapeSpecial4(&$datamatrix, &$assigned, $bits, int|float $totalRows, int|float $totalCols)
     {
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[0], $totalRows - 1, 0, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[1], $totalRows - 1, $totalCols - 1, $totalRows, $totalCols);
@@ -1208,7 +1208,7 @@ class BarcodeDatamatrix
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[6], 1, $totalCols - 2, $totalRows, $totalCols);
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[7], 1, $totalCols - 1, $totalRows, $totalCols);
     }
-    private static function placeBitInDatamatrix(&$datamatrix, &$assigned, $bit, $row, $col, $totalRows, $totalCols)
+    private static function placeBitInDatamatrix(&$datamatrix, &$assigned, $bit, int|float $row, int|float $col, int|float $totalRows, int|float $totalCols)
     {
  // Put a bit into the matrix
         if ($row < 0) {

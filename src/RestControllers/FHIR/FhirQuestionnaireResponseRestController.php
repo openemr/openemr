@@ -201,7 +201,7 @@ class FhirQuestionnaireResponseRestController
      * @param  list<array<array-key, mixed>> $held held patient app writes to list after the chart's records
      * @return false|FHIRBundle|ResponseInterface FHIR bundle with query results, or a 400 OperationOutcome for a search value that didn't parse
      */
-    private function getAll($searchParams, $puuidBind = null, array $held = []): FHIRBundle|ResponseInterface|false
+    private function getAll(array $searchParams, ?string $puuidBind = null, array $held = []): FHIRBundle|ResponseInterface|false
     {
         $processingResult = $this->resourceService->getAll($searchParams, $puuidBind);
         $searchError = RestControllerHelper::getFhirSearchErrorPsrResponse($processingResult);

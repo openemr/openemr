@@ -125,7 +125,7 @@ class FhirOperationDefinitionRestController
      * @param $statusCode
      * @return \Psr\Http\Message\ResponseInterface
      */
-    private function createResponseForCode($statusCode)
+    private function createResponseForCode(int $statusCode)
     {
         $response = (new Psr17Factory())->createResponse($statusCode);
         return $response->withAddedHeader('Content-Type', 'application/json');

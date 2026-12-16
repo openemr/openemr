@@ -208,10 +208,10 @@ class OneTimeAuth
         return $rtn;
     }
 
-    private function encodeLink($site_addr, $token_encrypt): string
+    private function encodeLink(string $site_addr, string $token_encrypt): string
     {
         $site_id = $this->session->get('site_id', 'default');
-        if (stripos((string)$site_addr, "portal") !== false) {
+        if (stripos($site_addr, "portal") !== false) {
             $site_addr = strtok($site_addr, '?');
             if (stripos($site_addr, "index.php") !== false) {
                 $site_addr = dirname($site_addr);

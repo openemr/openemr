@@ -771,7 +771,7 @@ class EncounterccdadispatchTable
      * @param array $data
      * @param int   $pid
      */
-    private function convertAdvanceDirectivesToXml($data, $pid): string
+    private function convertAdvanceDirectivesToXml(array $data, $pid): string
     {
         $advance_directives = "<advance_directives>";
 
@@ -3826,7 +3826,7 @@ class EncounterccdadispatchTable
      * @param $pid        number The patient identifier
      * @param $referralId number The id of the referral stored in the transactions table
      */
-    private function logAmc($pid, $referralId): void
+    private function logAmc($pid, ?int $referralId): void
     {
         if (empty($referralId)) {
             // user is sending a CCDA w/o any kind of connecting referral... we will log the error and continue

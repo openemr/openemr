@@ -1044,7 +1044,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine  engine name ( myisam, memory, innodb )...
      * @return bool true if the table has been created using specified engine
      */
-    private function tableHasEngine($tblname, $engine): bool
+    private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
         return !empty($row);
@@ -1208,7 +1208,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param array $arg possible arguments: engine, table_name
      * @return array<string, string> table names, keyed by table name
      */
-    private function getTablesList($arg = []): array
+    private function getTablesList(array $arg = []): array
     {
         $binds = [$this->databaseName()];
         $sql = 'SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema = ? AND table_type = "BASE TABLE"';
@@ -1388,7 +1388,7 @@ class SQLUpgradeService implements ISQLUpgradeService
         } // end form
     }
 
-    private function updateLayoutEditOptions(string $mode, $form_id, $add_option, $values): bool
+    private function updateLayoutEditOptions(string $mode, string $form_id, string $add_option, string $values): bool
     {
         $flag = true;
         $subject = explode(',', str_replace(' ', '', $values));
@@ -1535,7 +1535,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             }
             $userRoleFacilities = QueryUtils::fetchRecords("SELECT fui.facility_id AS role_facility_id, "
                 . " u.facility_id FROM users u LEFT JOIN facility_user_ids fui ON fui.uid = u.id WHERE (fui.id IS NULL OR fui.field_id='provider_id') AND u.id = ? ", [$providerId]);
-            $userRoleFacilityIds = array_map(static fn($item): int => intval($item['role_facility_id'] ?? $item['facility_id']), $userRoleFacilities);
+            $userRoleFacilityIds = array_map(static fn(array $item): int => intval($item['role_facility_id'] ?? $item['facility_id']), $userRoleFacilities);
             if (!empty($facilitiesIds)) {
                 // intersect user role facilities with care team facilities
                 $facilitiesIds = array_values(array_intersect($facilitiesIds, $userRoleFacilityIds));

@@ -170,7 +170,7 @@ class Header
         // Filter out any empty strings in case assets array contains them
         $assets = array_filter($assets, is_string(...));
         $assets = array_map(trim(...), $assets);
-        $assets = array_filter($assets, fn ($asset): bool => $asset !== '');
+        $assets = array_filter($assets, fn (string $asset): bool => $asset !== '');
 
         // @TODO Hard coded the path to the config file, not good RD 2017-05-27
         $projectDir = OEGlobalsBag::getInstance()->getKernel()->getProjectDir();
@@ -198,7 +198,7 @@ class Header
      * @param array $selectedAssets
      * @return void
      */
-    private static function parseConfigFile($map, $selectedAssets = []): void
+    private static function parseConfigFile($map, array $selectedAssets = []): void
     {
         $foundAssets = [];
         $excludedCount = 0;

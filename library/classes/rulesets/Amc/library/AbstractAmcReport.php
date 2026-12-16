@@ -190,7 +190,7 @@ abstract class AbstractAmcReport implements RsReportIF
         $this->logger->debug(static::class . "->execute() leaving rule");
     }
 
-    private function executeForPatients(?\AmcFilterIF $numerator, ?\AmcFilterIF $denominator, &$numeratorObjects, &$denominatorObjects)
+    private function executeForPatients(?\AmcFilterIF $numerator, ?\AmcFilterIF $denominator, int &$numeratorObjects, &$denominatorObjects)
     {
         $numeratorObjects = 0;
         $denominatorObjects = 0;
@@ -246,7 +246,7 @@ abstract class AbstractAmcReport implements RsReportIF
         return $tempBeginMeasurement;
     }
 
-    private function executeForPatientObjects(?\AmcFilterIF $numerator, ?\AmcFilterIF $denominator, $object_to_count, &$numeratorObjects, &$denominatorObjects)
+    private function executeForPatientObjects(?\AmcFilterIF $numerator, ?\AmcFilterIF $denominator, $object_to_count, int &$numeratorObjects, &$denominatorObjects)
     {
         foreach ($this->_amcPopulation as $patient) {
             // If begin measurement is empty, then make the begin

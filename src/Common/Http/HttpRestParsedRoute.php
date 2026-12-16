@@ -142,10 +142,10 @@ class HttpRestParsedRoute
     /**
      * Returns the regex for a given path we use to match against a route.
      */
-    private function getRouteMatchExpression($path): string
+    private function getRouteMatchExpression(string $path): string
     {
         // Taken from https://stackoverflow.com/questions/11722711/url-routing-regex-php/11723153#11723153
-        return "@^" . preg_replace('/\\\:[a-zA-Z0-9\_\-]+/', '([a-zA-Z0-9\-\_\$\:]+)', preg_quote((string) $path)) . "$@D";
+        return "@^" . preg_replace('/\\\:[a-zA-Z0-9\_\-]+/', '([a-zA-Z0-9\-\_\$\:]+)', preg_quote($path)) . "$@D";
     }
 
     /**

@@ -130,7 +130,7 @@ class WenoValidate extends ModuleService
      * @param $response
      * @return string|bool
      */
-    private function extractValidationResult($response): string|bool
+    private function extractValidationResult(string|array $response): string|bool
     {
         if (isset($response['Body']['Error'])) {
             return $response['Body']['Error']['Description'] ?? '0' . ' ' . 'error.';

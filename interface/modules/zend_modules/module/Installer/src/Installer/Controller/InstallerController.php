@@ -271,7 +271,7 @@ class InstallerController extends AbstractActionController
         exit(0);
     }
 
-    private function notifyModuleListener($action, $modId, $dirModule, $currentStatus): mixed
+    private function notifyModuleListener($action, int $modId, $dirModule, $currentStatus): mixed
     {
         $modPath = OEGlobalsBag::getInstance()->getProjectDir() . "/" . OEGlobalsBag::getInstance()->get('baseModDir') . "custom_modules/" . $dirModule;
         $moduleClassPath = $modPath . '/ModuleManagerListener.php';
@@ -351,7 +351,7 @@ class InstallerController extends AbstractActionController
      *
      * @param unknown_type $data
      */
-    private function getContent($data): string
+    private function getContent(array $data): string
     {
         $string = "";
         foreach ($data as $key => $value) {
