@@ -550,7 +550,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
-        $querytypes = ["select", "update", "insert", "delete", "replace"];
+        $querytypes = ["select", "update", "insert", "delete", "replace", "alter"];
         foreach ($querytypes as $qtype) {
             if (stripos($classified, $qtype) === 0) {
                 $querytype = $qtype;

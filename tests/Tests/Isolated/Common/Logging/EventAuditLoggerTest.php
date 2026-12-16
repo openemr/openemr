@@ -1196,6 +1196,32 @@ class EventAuditLoggerTest extends TestCase
     }
 
     /**
+     * ALTER is a schema change, not a chart read held until shutdown.
+     */
+    public function testAnAlterOfTheChartIsNotASelect(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('ALTER TABLE patient_data ADD COLUMN middle varchar(255)', true);
+
+        self::assertSame('patient-record-alter', $captured[0]->event);
+    }
+
+    /**
      * A WITH clause that updates is the update, not a select summary.
      */
     public function testACommonTableExpressionUpdateIsNotASelectSummary(): void
