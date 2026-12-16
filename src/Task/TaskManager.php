@@ -89,12 +89,14 @@ final readonly class TaskManager implements TaskCommands
         // Done or cancelled, a repeating task hands the repeat on to the next copy. The close is
         // saved either way: if the copy can't be made now, the task keeps its repeat and the
         // background sweep makes the copy (repeatClosed()).
-        if ($outcome->isSaved() && self::repeatsWhen($action->target())) {
+        if ($outcome->isSaved() && self::repeatsWhen($action->target()) && $task->recurrence !== null) {
             try {
-                // A listener that failed for the copy is reported as the close's own would be.
-                if ($this->repeat($task, $version + 1, $actor, $actor->userId) === TaskWriteOutcome::DoneListenerFailed) {
+                // A listener that failed for the copy is reported as the close's own would be, even
+                // if taking the repeat off then fails: that is left for the sweep, which finds the copy.
+                if ($this->next($task, $actor) === TaskWriteOutcome::DoneListenerFailed) {
                     $outcome = TaskWriteOutcome::DoneListenerFailed;
                 }
+                $this->tasks->update($task->uuid, ['recurrence' => null], $actor->userId, $version + 1);
             } catch (\DomainException | SqlQueryException) {
                 // The close is saved; the copy is left for the sweep, which logs why if it still can't.
             }
@@ -108,9 +110,12 @@ final readonly class TaskManager implements TaskCommands
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it and no task holds the source
+     * @throws \LogicException inside a transaction, before anything is written: listeners are told after a commit
      */
     public function createFor(NewTask $task, string $source): string
     {
+        // Listeners are told only after a commit, so inside the module's transaction nothing is written.
+        FailOpenEventDispatch::refuseInsideTransaction(TaskCreatedEvent::EVENT_NAME);
         return $this->list->taskForSource($source) ?? $this->insertOnce($task, null, $source)->uuid;
     }
 
@@ -118,9 +123,12 @@ final readonly class TaskManager implements TaskCommands
      * Closes an open staff task whose work was dealt with somewhere else, as OpenEMR, keeping why.
      * False when it is closed already, isn't the practice's to close, or changed meanwhile. With
      * $repeat false, a repeating task's next occurrence is left for the sweep.
+     *
+     * @throws \LogicException inside a transaction, before anything is written: listeners are told after a commit
      */
     public function closeFor(string $uuid, TaskStatus $status, TaskAutoReason $reason, bool $repeat = true): bool
     {
+        FailOpenEventDispatch::refuseInsideTransaction(TaskChangedEvent::EVENT_NAME);
         $task = $this->list->task($uuid);
         if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $status->isOpen()) {
             return false;
@@ -181,7 +189,7 @@ final readonly class TaskManager implements TaskCommands
         try {
             // Taken off as whoever closed it (its last change), as when the copy is made straight away:
             // the bookkeeping doesn't make the requester's own close look like someone else's change.
-            return $this->repeat($task, $task->version, null, $task->updatedBy) !== null;
+            return $this->repeat($task, $task->version, null, $task->updatedBy);
         } catch (\DomainException $e) {
             // Only a lasting refusal ends the series: nothing to copy, no patient to copy it for, a
             // task now owned outside the practice, or one now part of another task.
@@ -504,21 +512,20 @@ final readonly class TaskManager implements TaskCommands
     /**
      * Makes the next copy of a closed repeating task, then takes the repeat off it, at the version
      * it has after closing. The copy is keyed to it (task.source repeat:{uuid}), so a second try
-     * after a failure finds the copy rather than making another. The copy's outcome, which says
-     * whether a listener failed for it; null when it doesn't repeat or changed meanwhile.
+     * after a failure finds the copy rather than making another. False when it changed meanwhile.
      *
      * The repeat is taken off as $closedBy, whoever closed it, so the close stays theirs and not OpenEMR's.
      *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
      * @throws SqlQueryException when the database refuses the copy for another reason
      */
-    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor, ?int $closedBy): ?TaskWriteOutcome
+    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor, ?int $closedBy): bool
     {
         if ($closed->recurrence === null) {
-            return null;
+            return false;
         }
-        $copy = $this->next($closed, $actor);
-        return $this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version) ? $copy : null;
+        $this->next($closed, $actor);
+        return $this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version);
     }
 
     /**

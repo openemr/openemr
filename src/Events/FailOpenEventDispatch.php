@@ -73,11 +73,11 @@ final class FailOpenEventDispatch
         array $context = [],
         bool $allowOpenTransaction = false,
     ): array {
-        if (!$allowOpenTransaction && self::inTransaction()) {
+        if (!$allowOpenTransaction) {
             // A listener would hear of work that may yet roll back, and a database failure in one
             // would be swallowed while the open transaction is already lost. Dispatch after the
             // outermost commit instead.
-            throw new \LogicException('Listeners are told about work after it commits, not inside a transaction: ' . $eventName);
+            self::refuseInsideTransaction($eventName);
         }
         if (!$dispatcher instanceof ListenerRegistry) {
             // A dispatcher that can't list its listeners is called whole; the first failure stops it.
@@ -152,6 +152,19 @@ final class FailOpenEventDispatch
             'exception' => $e,
         ]);
         return new ListenerFailure($listener, $e);
+    }
+
+    /**
+     * Throws when a transaction is open, for a caller that will dispatch $eventName after its own
+     * write and checks first, so it refuses before writing anything rather than after.
+     *
+     * @throws \LogicException when a transaction is open on the application connection
+     */
+    public static function refuseInsideTransaction(string $eventName): void
+    {
+        if (self::inTransaction()) {
+            throw new \LogicException('Listeners are told about work after it commits, not inside a transaction: ' . $eventName);
+        }
     }
 
     /**
