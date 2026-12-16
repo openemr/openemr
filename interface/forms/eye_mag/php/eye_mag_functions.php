@@ -2044,7 +2044,8 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     // We are building the PMSFH panel.
     // Let's put half in each of the 2 rows... or try to at least.
     // Find out the number of items present now and put half in each column.
-    $lines = PmsfhLineCount::count($PMSFH[0]);
+    // The panel prints no CHRONIC section.
+    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC']);
     $count = $lines->sections;
     $total_PMSFH = $lines->total;
 
