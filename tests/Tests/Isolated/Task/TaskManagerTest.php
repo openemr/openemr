@@ -278,13 +278,10 @@ final class TaskManagerTest extends TestCase
     /**
      * A listener that fails after a change is saved doesn't make the saved change look failed, nor
      * hide that it failed: the change, the note and the new task come back saved with a listener's
-     * failure, and the failure is logged, as critical for a defect (a LogicException).
-     *
-     * @param \Exception $failure what the listener throws
+     * failure, and each failure is logged.
      */
     #[Test]
-    #[DataProvider('listenerFailures')]
-    public function aListenerThatFailsIsReportedWithoutUndoingTheSave(\Exception $failure, string $level): void
+    public function aListenerThatFailsIsReportedWithoutUndoingTheSave(): void
     {
         $logger = new class extends AbstractLogger {
             /** @var list<string> */
@@ -296,7 +293,7 @@ final class TaskManagerTest extends TestCase
                 $this->levels[] = is_string($level) ? $level : '';
             }
         };
-        $manager = $this->failingManager($failure, $logger);
+        $manager = $this->failingManager(new \RuntimeException('The listener is down'), $logger);
         $this->list->method('task')->willReturn($this->stored());
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
         $this->tasks->expects(self::once())->method('addNote')->willReturn('requested');
@@ -305,42 +302,43 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
         self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->note(self::TASK, 'Called', $this->me, self::everything()));
         self::assertEquals(new TaskCreated(self::TASK, TaskWriteOutcome::DoneListenerFailed), $manager->create(new NewTask('Call', 7), $this->me));
-        self::assertSame([$level, $level, $level], $logger->levels);
+        self::assertSame(['error', 'error', 'error'], $logger->levels);
     }
 
-    /**
-     * @return array<string, array{\Exception, string}>
-     *
-     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
-     */
-    public static function listenerFailures(): array
-    {
-        return [
-            'a failure (RuntimeException)' => [new \RuntimeException('The listener is down'), 'error'],
-            'a defect (LogicException)' => [new \DomainException('The listener has a bug'), 'critical'],
-        ];
-    }
-
-    /** An \Error in a listener is a defect in PHP terms and still propagates, after the save. */
+    /** A defect in a listener, a LogicException or an \Error, still propagates, after the save. */
     #[Test]
-    public function aListenersErrorStillPropagates(): void
+    #[DataProvider('listenerDefects')]
+    public function aListenersDefectStillPropagates(\Throwable $defect): void
     {
-        $manager = $this->failingManager(null, new NullLogger());
+        $manager = $this->failingManager($defect, new NullLogger());
         $this->list->method('task')->willReturn($this->stored());
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
 
-        $this->expectException(\TypeError::class);
+        $this->expectException($defect::class);
         $manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null);
     }
 
     /**
-     * A manager whose every listener throws $failure, or a TypeError when null.
+     * @return array<string, array{\Throwable}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    private function failingManager(?\Exception $failure, \Psr\Log\LoggerInterface $logger): TaskManager
+    public static function listenerDefects(): array
+    {
+        return [
+            'a LogicException' => [new \DomainException('The listener has a bug')],
+            'an Error' => [new \TypeError('The listener was given the wrong thing')],
+        ];
+    }
+
+    /**
+     * A manager whose every listener throws $failure.
+     */
+    private function failingManager(\Throwable $failure, \Psr\Log\LoggerInterface $logger): TaskManager
     {
         $dispatcher = new EventDispatcher();
         $throw = static function () use ($failure): never {
-            throw $failure ?? new \TypeError('The listener was given the wrong thing');
+            throw $failure;
         };
         $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, $throw);
         $dispatcher->addListener(TaskCreatedEvent::EVENT_NAME, $throw);
