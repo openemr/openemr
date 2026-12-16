@@ -206,6 +206,16 @@ function create_HTML_statement($stmt)
         $logoHtml = is_file($statementLogo)
             ? "<img src='" . attr($statementLogo) . "' alt='' style='width:1.6in;height:auto;margin:0 0 8pt 0;' />\n"
             : '';
+        $toLines = [];
+        foreach ([0, 1, 2, 3] as $toIndex) {
+            $toLine = StatementEnvelope::stmtToLine($stmt, $toIndex);
+            if ($toLine !== '') {
+                $toLines[] = $toLine;
+            }
+        }
+        if (!$env->recipientFits($toLines) || !$env->remitFits($remit_name, $remit_addr, $remit_csz)) {
+            throw new \OpenEMR\Billing\Statement\StatementAddressException('The address does not fit the envelope window');
+        }
         $header = StatementSiteTemplate::openWindowSheet($env)
             . $env->windowHtml($remit_name, $remit_addr, $remit_csz, [
                 StatementEnvelope::stmtToLine($stmt, 0),
@@ -716,8 +726,7 @@ function create_statement($stmt, bool $forPortal = false): string
     $remit_name = StatementEnvelope::stmtString($row, 'name');
     [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, $windowed);
     if ($windowed && !$env->remitFits($remit_name, $remit_addr, $remit_csz)) {
-        // The window is too small. The stock payment block keeps the mailing address.
-        $windowed = false;
+        throw new \OpenEMR\Billing\Statement\StatementAddressException('The address does not fit the envelope window');
     }
 
 
@@ -990,7 +999,7 @@ function create_statement($stmt, bool $forPortal = false): string
         $footerRows = 0;
         $columns = StatementEnvelope::textPageColumns();
         foreach ($pieces as $piece) {
-            $footerRows += StatementEnvelope::textRows($piece, $columns);
+            $footerRows += count(StatementEnvelope::plainTextLines($piece, $columns));
         }
         $padTo = min(42, $pageLines - $footerRows);
         if ($padTo < 1) {
@@ -1060,7 +1069,12 @@ function create_statement($stmt, bool $forPortal = false): string
     if ($windowed) {
         $rowCounts = [];
         foreach ($windowedLines as $windowedLine) {
-            $rowCounts[] = StatementEnvelope::textRows(rtrim($windowedLine, "\r\n"), $columns);
+            $detailRows = 0;
+            $detailText = rtrim($windowedLine, "\r\n");
+            foreach (\Composer\Pcre\Preg::split("/\r\n|\n|\r/", $detailText) as $detailPart) {
+                $detailRows += StatementEnvelope::textRows($detailPart, $columns);
+            }
+            $rowCounts[] = max(1, $detailRows);
         }
         $heading = StatementEnvelope::textChargeHeading(
             $label_visit,
