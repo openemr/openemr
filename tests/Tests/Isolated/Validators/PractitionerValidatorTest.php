@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\PractitionerValidator;
 use PHPUnit\Framework\TestCase;
 
-class PractitionerValidatorTest extends TestCase
+final class PractitionerValidatorTest extends TestCase
 {
     private PractitionerValidatorStub $validator;
 

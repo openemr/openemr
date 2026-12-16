@@ -37,7 +37,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFactory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class BearerTokenAuthorizationStrategyTest extends TestCase
+final class BearerTokenAuthorizationStrategyTest extends TestCase
 {
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
     const ISSUER = 'http://example.com';
@@ -62,7 +62,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     public function testShouldProcessRequest(): void
@@ -130,8 +129,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     }
 
     /**
-     * @param array $user
-     * @return UserService
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     private function getMockUserServiceForUser(array $user): UserService

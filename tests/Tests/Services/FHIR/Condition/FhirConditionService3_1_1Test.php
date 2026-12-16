@@ -30,17 +30,14 @@ use PHPUnit\Framework\TestCase;
  * http://hl7.org/fhir/us/core/STU3.1.1/StructureDefinition-us-core-condition.html
  * This class was generated with the assistance of Claude.AI and Microsoft Copilot
  */
-class FhirConditionService3_1_1Test extends TestCase
+final class FhirConditionService3_1_1Test extends TestCase
 {
     /**
      * @var FhirConditionService
      */
     private $fhirConditionService;
 
-    /**
-     * @var ConditionFixtureManager
-     */
-    private $fixtureManager;
+    private ConditionFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

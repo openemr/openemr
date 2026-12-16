@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Common\Billing;
 use OpenEMR\Common\Billing\PaymentDistributionIdentifier;
 use PHPUnit\Framework\TestCase;
 
-class PaymentDistributionIdentifierTest extends TestCase
+final class PaymentDistributionIdentifierTest extends TestCase
 {
     /**
      * Encoded separators and special characters round-trip without changing field boundaries.

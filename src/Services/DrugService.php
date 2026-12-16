@@ -143,7 +143,6 @@ class DrugService extends BaseService
     /**
      * Updates an existing drugs row by uuid.
      *
-     * @param string $uuid
      * @param array<string, mixed> $data Column => value pairs. The `uuid` key is ignored.
      */
     public function update(string $uuid, array $data): ProcessingResult

@@ -610,16 +610,14 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     {
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
-        if (!empty($mappedRecords)) {
-            foreach ($mappedRecords as $record) {
-                $resourcePath = $record['resource_path'] ?? '';
-                $code = $this->getCodeFromResourcePath($resourcePath);
-                if (empty($code)) {
-                    // TODO: @adunsulag handle this exception
-                    continue;
-                }
-                $codeMappings[$code] = $record['uuid'];
+        foreach ($mappedRecords as $record) {
+            $resourcePath = $record['resource_path'] ?? '';
+            $code = $this->getCodeFromResourcePath($resourcePath);
+            if (empty($code)) {
+                // TODO: @adunsulag handle this exception
+                continue;
             }
+            $codeMappings[$code] = $record['uuid'];
         }
         return $codeMappings;
     }
@@ -1183,7 +1181,6 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     /**
      * Parses a FHIR Observation carrying a vital sign into the columns it writes.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

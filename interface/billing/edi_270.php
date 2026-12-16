@@ -78,12 +78,12 @@ $where  = "e.pc_eid in($ids) ";
 
 if ($form_facility != "") {
     $where .= " AND f.id = ? ";
-    array_push($sqlBindArray, $form_facility);
+    $sqlBindArray[] = $form_facility;
 }
 
 if ($form_provider != "") {
     $where .= " AND d.id = ? ";
-    array_push($sqlBindArray, $form_provider);
+    $sqlBindArray[] = $form_provider;
 }
 
 if ($exclude_policy != "") {
@@ -94,7 +94,7 @@ if ($exclude_policy != "") {
         // grab the string between the _ character and the ending ' character (and then drop these characters)
         $processExclude = strstr($processExclude, '_');
         $processExclude = substr($processExclude, 1, strlen($processExclude) - 2);
-        array_push($sqlBindArray, $processExclude);
+        $sqlBindArray[] = $processExclude;
         if ($firstFlag) {
             $excludePlacemakers = "?";
             $firstFlag = false;

@@ -27,7 +27,7 @@ use OpenEMR\Tests\Fixtures\PortalPatientFixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalCustomReportFormScopeTest extends TestCase
+final class PortalCustomReportFormScopeTest extends TestCase
 {
     private const OWN_DATE = '1986-04-15';
     private const OTHER_DATE = '1987-06-23';

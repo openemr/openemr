@@ -41,10 +41,7 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitionerrole';
 
-    /**
-     * @var PractitionerRoleService
-     */
-    private $practitionerRoleService;
+    private PractitionerRoleService $practitionerRoleService;
 
     public function __construct()
     {
@@ -186,7 +183,6 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
      * direct match, the raw code string is passed through and the validator will reject
      * it at insert time.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

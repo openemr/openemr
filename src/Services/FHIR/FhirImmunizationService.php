@@ -52,10 +52,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var ImmunizationService
-     */
-    private $immunizationService;
+    private ImmunizationService $immunizationService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-immunization';
 

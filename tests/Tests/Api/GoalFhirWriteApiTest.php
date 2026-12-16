@@ -29,7 +29,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class GoalFhirWriteApiTest extends TestCase
+final class GoalFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Goal';
     private const RESOURCE_TYPE = 'Goal';

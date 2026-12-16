@@ -16,7 +16,7 @@ use OpenEMR\Common\Http\HttpRestParsedRoute;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class HttpRestParsedRouteTest extends TestCase
+final class HttpRestParsedRouteTest extends TestCase
 {
     public function testGetResource(): void
     {

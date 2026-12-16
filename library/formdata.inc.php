@@ -264,7 +264,6 @@ function formData($name, $type = 'P', $isTrim = false): string
  *
  * @param string $s
  * @param bool $istrim whether to use trim() on the data.
- * @return string
  */
 function formDataCore($s, $isTrim = false): string
 {

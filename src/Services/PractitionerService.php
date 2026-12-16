@@ -28,10 +28,7 @@ use OpenEMR\Validators\ProcessingResult;
 class PractitionerService extends BaseService
 {
     private const PRACTITIONER_TABLE = "users";
-    /**
-     * @var PractitionerValidator
-     */
-    private $practitionerValidator;
+    private readonly PractitionerValidator $practitionerValidator;
 
     /**
      * Default constructor.
@@ -263,7 +260,7 @@ class PractitionerService extends BaseService
 
 
         $uuidBinary = UuidRegistry::uuidToBytes($uuid);
-        array_push($query['bind'], $uuidBinary);
+        $query['bind'][] = $uuidBinary;
 
         $sqlResult = sqlStatement($sql, $query['bind']);
 

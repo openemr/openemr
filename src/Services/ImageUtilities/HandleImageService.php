@@ -18,10 +18,6 @@ use ImagickException;
 
 class HandleImageService
 {
-    /**
-     * @param $imageContent
-     * @param $pdfOutPath
-     */
     public function convertImageToPdfUseImagick($imageContent, $pdfOutPath = ''): false|string
     {
         try {
@@ -62,9 +58,6 @@ class HandleImageService
      * $sourceImage = 'C:\xampp\htdocs\openemr\public\images\balloons-154949_960_720.png';
      * $resizedImage = $control->resizeImage($sourceImage, 200, 200);
      *
-     * @param $sourceImage
-     * @param $targetWidth
-     * @param $targetHeight
      * @return string
      * @throws Exception
      */
@@ -80,10 +73,6 @@ class HandleImageService
     }
 
     /**
-     * @param $sourceImage
-     * @param $targetWidth
-     * @param $targetHeight
-     * @param $doSavePath
      * @throws Exception
      */
     public function resizeImage($sourceImage, $targetWidth, $targetHeight, $doSavePath = false): string
@@ -133,9 +122,6 @@ class HandleImageService
     }
 
     /**
-     * @param $targetWidth
-     * @param $targetHeight
-     * @param $aspectRatio
      * @return array|float[]|int[]
      */
     private function calculateNewDimensions($targetWidth, $targetHeight, $aspectRatio): array
@@ -151,11 +137,9 @@ class HandleImageService
     }
 
     /**
-     * @param $targetImage
-     * @param $imageType
      * @return void
      */
-    private function preserveTransparency($targetImage, $imageType)
+    private function preserveTransparency($targetImage, $imageType): void
     {
         if ($imageType == IMAGETYPE_PNG) {
             imagealphablending($targetImage, false);
@@ -165,11 +149,6 @@ class HandleImageService
         }
     }
 
-    /**
-     * @param $sourceImage
-     * @param $targetImage
-     * @param $imageType
-     */
     private function saveImageToFile($sourceImage, $targetImage, $imageType): string
     {
         $base = pathinfo((string) $sourceImage, PATHINFO_FILENAME);
@@ -183,10 +162,6 @@ class HandleImageService
         return $outputImage;
     }
 
-    /**
-     * @param $targetImage
-     * @param $imageType
-     */
     private function getImageAsBase64($targetImage, $imageType): string
     {
         ob_start();
@@ -205,7 +180,6 @@ class HandleImageService
 
 
     /**
-     * @param                    $imageData
      * @param string             $pdfPath
      * @param string             $useExt
      * @throws Exception

@@ -25,7 +25,7 @@ use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SmartLaunchControllerTest extends TestCase
+final class SmartLaunchControllerTest extends TestCase
 {
     /**
      * Client the launch is for. Every case here is refused or ignored before the

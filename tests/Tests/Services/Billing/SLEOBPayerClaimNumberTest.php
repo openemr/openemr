@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @deprecated The SUT is deprecated
  */
-class SLEOBPayerClaimNumberTest extends TestCase
+final class SLEOBPayerClaimNumberTest extends TestCase
 {
     /**
      * Synthetic ids, clear of the demo data. ar_activity has no foreign keys, so

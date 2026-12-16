@@ -749,7 +749,6 @@ class ImmunizationController extends AbstractActionController
 
     /**
      * @param string $ethnicity
-     * @return string
      */
     public function format_ethnicity($ethnicity): string
     {
@@ -763,7 +762,6 @@ class ImmunizationController extends AbstractActionController
 
     /**
      * @param string $a
-     * @return string
      */
     public function tr($a): string
     {

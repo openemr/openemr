@@ -20,7 +20,7 @@ use OpenEMR\Validators\InsuranceCompanyValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class InsuranceCompanyValidatorTest extends TestCase
+final class InsuranceCompanyValidatorTest extends TestCase
 {
     private InsuranceCompanyValidatorStub $validator;
 

@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class PatientInsuranceApiTest extends TestCase
+final class PatientInsuranceApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;

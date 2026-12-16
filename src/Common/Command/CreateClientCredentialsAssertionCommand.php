@@ -31,7 +31,6 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 
     /**
      * Returns the summary description of this command.
-     * @param CommandContext $context
      */
     public function getDescription(CommandContext $context): string
     {
@@ -40,7 +39,6 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 
     /**
      * Prints out how to use this command.
-     * @param CommandContext $context
      */
     public function printUsage(CommandContext $context): void
     {
@@ -54,7 +52,6 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 
     /**
      * Runs the command
-     * @param CommandContext $context
      * @throws \Exception
      */
     public function execute(CommandContext $context): void

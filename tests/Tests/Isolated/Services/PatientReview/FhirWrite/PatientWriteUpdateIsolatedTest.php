@@ -30,7 +30,7 @@ use OpenEMR\Services\PatientReview\ReviewStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientWriteUpdateIsolatedTest extends TestCase
+final class PatientWriteUpdateIsolatedTest extends TestCase
 {
     use PatientWriteQueueFixture;
 

@@ -38,7 +38,7 @@ class CurlRequest
         $this->restoreSession();
     }
 
-    private function restoreSession()
+    private function restoreSession(): void
     {
         if (file_exists($this->sessionFile)) {
             $this->cookies = json_decode(file_get_contents($this->sessionFile), true);
@@ -85,7 +85,7 @@ class CurlRequest
         return implode('; ', $cookies);
     }
 
-    private function saveSession()
+    private function saveSession(): void
     {
         if (empty($this->sessionFile)) {
             return;
@@ -1068,8 +1068,6 @@ class Events extends Base
 
 /**
  * This function will check recurring appt entries in calendar.
- * @param $appt
- * @param $result
  * @return int Number of occurrences split out into standalone appointments
  */
     private function addRecurrent($appt, $interval, $timing, $timing2, $M_group = "REMINDER"): int
@@ -1168,8 +1166,6 @@ class Events extends Base
 /**
  *  This function deletes Recalls from MedEx when they are completed and no further processing is
  *   needed. They are in an array = $data.
- * @param $token
- * @param $data
  * @return bool
  */
     private function process_deletes($token, $data)
@@ -1189,8 +1185,6 @@ class Events extends Base
 
 /**
  *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
- * @param $token
- * @param $appts
  * @return bool
  */
     private function process($token, $appts)
@@ -1510,10 +1504,10 @@ class Events extends Base
         $iDateTo = mktime(1, 0, 0, substr($end, 5, 2), substr($end, 8, 2), substr($end, 0, 4));
 
         if ($iDateTo >= $iDateFrom) {
-            array_push($aryRange, date('Y-m-d', $iDateFrom)); // first entry
+            $aryRange[] = date('Y-m-d', $iDateFrom); // first entry
             while ($iDateFrom < $iDateTo) {
                 $iDateFrom += 86400; // add 24 hours
-                array_push($aryRange, date('Y-m-d', $iDateFrom));
+                $aryRange[] = date('Y-m-d', $iDateFrom);
             }
         }
         return $aryRange;
@@ -2405,7 +2399,6 @@ class Display extends Base
 
 /**
  *  This function looks at a single recall and assesses its status.
- * @param $recall
  * @param string $events
  * @return mixed
  * @internal param string $possibleModalities
@@ -2654,7 +2647,7 @@ class Display extends Base
         }
         return $pat;
     }
-    private function recall_board_top(bool $has_recall = false)
+    private function recall_board_top(bool $has_recall = false): void
     {
         if (!$has_recall) {
             echo '<div id="no_recalls_message" class="alert alert-info text-center">' . xlt('No Recalls Found') . '</div>';
@@ -2699,7 +2692,7 @@ class Display extends Base
                 <tbody>
         <?php
     }
-    private function recall_board_bot()
+    private function recall_board_bot(): void
     {
         ?>      </tbody>
         </table>
@@ -3046,8 +3039,6 @@ class Display extends Base
 
 /**
  *  This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
- * @param $logged_in
- * @return bool
  */
 
     public function SMS_bot($logged_in): bool
@@ -3104,8 +3095,6 @@ class Display extends Base
 
 /**
  * This function synchronizes a patient demographic data with MedEx
- * @param $pid
- * @param $logged_in
  * @return mixed
  */
     public function syncPat($pid, $logged_in)
@@ -3603,7 +3592,7 @@ class MedEx
     {
         return $this->url . $method; }
 
-    public function checkModality($event, $appt, $icon = '')
+    public function checkModality($event, $appt, $icon = ''): array
     {
         if ($event['M_type'] == "SMS") {
             if (($appt['phone_cell'] ?? '') === '' || ($appt["hipaa_allowsms"] == "NO")) {

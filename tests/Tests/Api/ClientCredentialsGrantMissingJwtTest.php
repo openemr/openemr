@@ -37,7 +37,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ClientCredentialsGrantMissingJwtTest extends TestCase
+final class ClientCredentialsGrantMissingJwtTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;

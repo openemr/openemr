@@ -2302,7 +2302,6 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 }
 
 /**
- * @param $list_id
  * @param bool $translate
  *
  * Generate a key-value array containing each row of the specified list,
@@ -4826,8 +4825,6 @@ EOD;
  *  Test if modifier($test) is in array of options for data type.
  * @deprecated use LayoutsUtils::isOption
  * @param mixed $options legacy callers pass raw layout values; only a string holds options
- * @param string $test
- * @return bool
  */
 function isOption($options, string $test): bool
 {

@@ -42,7 +42,7 @@ namespace OpenEMR\Tests\Isolated\RestRoutes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirRouteAclEnforcementIsolatedTest extends TestCase
+final class FhirRouteAclEnforcementIsolatedTest extends TestCase
 {
     private string $routeContent = '';
 

@@ -23,7 +23,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth;
 use OpenEMR\Common\Auth\AuthHash;
 use PHPUnit\Framework\TestCase;
 
-class PasswordVerifyTest extends TestCase
+final class PasswordVerifyTest extends TestCase
 {
     public function testBlankPassword(): void
     {

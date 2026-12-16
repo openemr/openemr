@@ -29,8 +29,6 @@ if (!empty($_POST)) {
 
 /**
  * Render a line item for the inventory transactions report HTML table.
- *
- * @return void
  */
 function inventoryTransactionsLineItem(array $row, bool $xfer = false): void
 {

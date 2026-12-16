@@ -28,7 +28,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleContainerFactoryIsolatedTest extends TestCase
+final class ZendModuleContainerFactoryIsolatedTest extends TestCase
 {
     /**
      * @param array<value-of<ZendModuleServiceScope>, array<array-key, mixed>> $scopeConfig

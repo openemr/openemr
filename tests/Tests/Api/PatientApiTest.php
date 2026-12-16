@@ -15,11 +15,11 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PatientApiTest extends TestCase
+final class PatientApiTest extends TestCase
 {
     const PATIENT_API_ENDPOINT = "/apis/default/api/patient";
     private $testClient;
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
     private $patientRecord;
 
     protected function setUp(): void

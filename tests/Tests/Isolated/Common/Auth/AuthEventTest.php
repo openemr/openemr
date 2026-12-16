@@ -18,7 +18,7 @@ use OpenEMR\Common\Auth\AuthEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AuthEventTest extends TestCase
+final class AuthEventTest extends TestCase
 {
     public function testConstructorStoresValue(): void
     {

@@ -16,7 +16,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestRequestTest extends TestCase
+final class HttpRestRequestTest extends TestCase
 {
     /**
      * Store original superglobals to restore after each test

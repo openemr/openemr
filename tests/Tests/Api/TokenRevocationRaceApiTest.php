@@ -43,7 +43,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class TokenRevocationRaceApiTest extends TestCase
+final class TokenRevocationRaceApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

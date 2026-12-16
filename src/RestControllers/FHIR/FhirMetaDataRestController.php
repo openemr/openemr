@@ -7,8 +7,6 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Vishnu Yarmaneni
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2020-2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -147,7 +145,6 @@ class FhirMetaDataRestController
 
     /**
      * Creates the Security Capability Statement and returns it.
-     * @return FHIRCapabilityStatementSecurity
      */
     private function getRestSecurity(): FHIRCapabilityStatementSecurity
     {
@@ -171,7 +168,6 @@ class FhirMetaDataRestController
 
     /**
      * Adds all of the FHIR REST Extensions needed for things such as SMART on FHIR
-     * @param FHIRCapabilityStatementSecurity $statement
      */
     private function addOauthSecurityExtensions(FHIRCapabilityStatementSecurity $statement): void
     {

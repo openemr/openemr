@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Ramsey\Uuid\Uuid;
 
-class JwtAssertionExtendedNegativesTest extends TestCase
+final class JwtAssertionExtendedNegativesTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 

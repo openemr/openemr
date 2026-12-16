@@ -33,7 +33,7 @@ use Symfony\Component\Process\Process;
  * repos carry this check.
  */
 #[Group('isolated')]
-class ModuleSqlIdempotencyTest extends TestCase
+final class ModuleSqlIdempotencyTest extends TestCase
 {
     /**
      * Directives SQLUpgradeService evaluates, each with the argument pattern

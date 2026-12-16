@@ -16,7 +16,7 @@ namespace OpenEMR\Tests\Unit\FHIR\SMART;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use PHPUnit\Framework\TestCase;
 
-class SMARTLaunchTokenTest extends TestCase
+final class SMARTLaunchTokenTest extends TestCase
 {
     public function testConstructor(): void
     {

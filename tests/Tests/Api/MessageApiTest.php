@@ -28,7 +28,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class MessageApiTest extends TestCase
+final class MessageApiTest extends TestCase
 {
     private const FIXTURE_TITLE = "test-fixture-MessageApiTest";
     private const DEMO_PATIENT_PID = 1;

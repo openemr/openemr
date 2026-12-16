@@ -268,7 +268,6 @@ class FhirQuestionnaireRestController
      * - patient (puuid)
      * - date {gt|lt|ge|le}
      *
-     * @param  array   $searchParams
      * @param  ?string $puuidBind    - Optional variable to only allow visibility of the patient with this puuid.
      * @return FHIRBundle|ResponseInterface FHIR bundle with query results, or a 400 OperationOutcome for a search value that didn't parse
      */

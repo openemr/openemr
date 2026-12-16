@@ -17,6 +17,7 @@ from testing or reuse.
 | [`upgrade-parity.sh`](upgrade-parity.sh) (+ [`upgrade-parity-run.php`](upgrade-parity-run.php)) | [`.github/workflows/upgrade-parity.yml`](../workflows/upgrade-parity.yml) | Runs on itself whenever the workflow, these scripts or [`lib/derive-from-version.sh`](lib/derive-from-version.sh) change; no BATS (needs MySQL and OpenEMR's upgrade service). Exit codes are in the script's header. |
 | [`legacy-new-files.sh`](legacy-new-files.sh) | [`.github/workflows/legacy-directories.yml`](../workflows/legacy-directories.yml) | [`tests/bats/ci-scripts/legacy-new-files/`](../../tests/bats/ci-scripts/legacy-new-files/) (BATS, synthetic git repo) |
 | [`admin-approval.sh`](admin-approval.sh) | [`.github/actions/admin-approval/`](../actions/admin-approval/action.yml) | [`tests/bats/ci-scripts/admin-approval/`](../../tests/bats/ci-scripts/admin-approval/) (BATS, gh mocked via PATH shim) |
+| [`welcome-new-contributors.sh`](welcome-new-contributors.sh) | [`.github/workflows/welcome-new-contributors.yml`](../workflows/welcome-new-contributors.yml) | [`tests/bats/ci-scripts/welcome-new-contributors/`](../../tests/bats/ci-scripts/welcome-new-contributors/) (BATS, gh mocked via PATH shim) |
 
 ## Running the tests locally
 

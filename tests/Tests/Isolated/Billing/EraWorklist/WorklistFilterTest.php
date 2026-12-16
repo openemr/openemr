@@ -121,7 +121,7 @@ final class WorklistFilterTest extends TestCase
     public function offersEveryReasonAClaimIsLeftForReviewFor(): void
     {
         self::assertSame(
-            ['claim_not_found', 'claim_id_ambiguous', 'denied', 'reversal', 'charge_mismatch', 'code_not_on_invoice', 'unpaid_adjustment', 'lines_pended'],
+            ['claim_not_found', 'claim_id_ambiguous', 'line_control_mismatch', 'denied', 'reversal', 'charge_mismatch', 'code_not_on_invoice', 'unpaid_adjustment', 'lines_pended'],
             WorklistFilter::reviewReasons()
         );
         foreach (WorklistFilter::reviewReasons() as $reason) {

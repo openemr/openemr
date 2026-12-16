@@ -106,7 +106,6 @@ class FhirOperationExportRestController
 
     /**
      * @param HttpRestRequest $request The current http request object
-     * @param OEGlobalsBag $globalsBag
      */
     public function __construct(
         private readonly HttpRestRequest $request,
@@ -517,7 +516,7 @@ class FhirOperationExportRestController
         return $this->fhirExportJobService->updateJob($processedJob);
     }
 
-    private function createErrorResultForOutcomeOperation(ExportJob $job, FHIROperationOutcome $errorOutcome)
+    private function createErrorResultForOutcomeOperation(ExportJob $job, FHIROperationOutcome $errorOutcome): array
     {
         $jobUuidString = $job->getUuidString();
         $resource = $errorOutcome->get_fhirElementName();
@@ -527,7 +526,7 @@ class FhirOperationExportRestController
         return $this->getResultForResourceDocument($resource, $document);
     }
 
-    private function createOutputResultForData(ExportJob $job, $resource, &$data)
+    private function createOutputResultForData(ExportJob $job, $resource, &$data): array
     {
         $jobUuidString = $job->getUuidString();
         $fileName = $resource . "-" . $jobUuidString . ".ndjson";
@@ -589,7 +588,7 @@ class FhirOperationExportRestController
      * @param $preferHeader The request 'Prefer' header
      * @throws InvalidExportHeaderException if the header is invalid.
      */
-    private function validateHeaders($acceptHeader, $preferHeader)
+    private function validateHeaders($acceptHeader, $preferHeader): void
     {
         if ($acceptHeader !== self::ACCEPT_HEADER_OPERATION_OUTCOME) {
             throw new InvalidExportHeaderException("'Accept' " . xlt("header invalid"));
@@ -601,7 +600,6 @@ class FhirOperationExportRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
      * @return ResponseInterface
      */
     private function createResponseForCode($statusCode)
@@ -702,7 +700,7 @@ class FhirOperationExportRestController
      * Return the array hashmap of resources to Fhir resource services that can export resources
      * @return IFhirExportableResourceService[]
      */
-    private function getExportServiceRegistry()
+    private function getExportServiceRegistry(): array
     {
         if ($this->resourceRegistry !== []) {
             return $this->resourceRegistry;
@@ -726,14 +724,13 @@ class FhirOperationExportRestController
         return $service;
     }
 
-    private function getExportTimeoutExportError()
+    private function getExportTimeoutExportError(): FHIROperationOutcome
     {
         return $this->createOperationOutcomeError(xlt("Export process timed out"));
     }
 
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
-     * @param $text
      */
     private function createOperationOutcomeError($text): FHIROperationOutcome
     {

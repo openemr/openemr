@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class PasswordGrantMissingParametersTest extends TestCase
+final class PasswordGrantMissingParametersTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;

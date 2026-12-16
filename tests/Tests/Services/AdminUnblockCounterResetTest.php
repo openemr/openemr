@@ -42,7 +42,7 @@ use OpenEMR\Tests\Fixtures\PortalPatientFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class AdminUnblockCounterResetTest extends TestCase
+final class AdminUnblockCounterResetTest extends TestCase
 {
     private ?PortalPatientFixtureManager $portalFixtures = null;
 

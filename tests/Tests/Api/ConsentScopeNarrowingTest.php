@@ -37,7 +37,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ConsentScopeNarrowingTest extends TestCase
+final class ConsentScopeNarrowingTest extends TestCase
 {
     private string $baseUrl;
     /** @var array<string, mixed>|null */
@@ -324,7 +324,7 @@ class ConsentScopeNarrowingTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

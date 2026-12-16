@@ -18,7 +18,7 @@ use OpenEMR\Billing\NoChargeLine;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class NoChargeLineTest extends TestCase
+final class NoChargeLineTest extends TestCase
 {
     #[DataProvider('feeProvider')]
     public function testAZeroFeeIsNoChargeHoweverItIsWritten(mixed $fee, bool $expected): void

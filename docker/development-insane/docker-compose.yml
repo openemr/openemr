@@ -3,9 +3,9 @@
 # (Recommend not running it from your git repo and instead mirroring your
 #  git repo to a testing directory (such as your web directory).)
 #
-# Brief instructions on how to use (for fuller instructions and examples,
-#  see the document at contrib/util/docker/README.md):
-#   1. go to contrib/util/docker directory
+# For full instructions and examples, see docker/development-insane/README.md.
+# Quick start from the repository root:
+#   1. cd docker/development-insane
 #   2. docker compose up -d
 #   3. Choose one of any of the following links:
 #        http://localhost:8086 (with Alpine 3.23 (Apache and PHP 8.4))
@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.4@sha256:e95c61f9d94d10d9325c458bac78b3de8678b6a515dc42cae47f87476f07b5b2
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:e0aaa4fcb4b26fc6b63d2f3d08dcbb62f421d595f6dd6234498336464bca1304
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:9fd9bd7764a0feddf828e22e5be23f66572b4059bac32f47ab5507cf9a400504
     ports:
     - 8087:80
     - 9087:443
@@ -158,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:e2a357741a5c925b9da75defa7ff8131d5bec9e437d6b92de844a2fe9eb42626
+    image: openemr/openemr:flex-edge@sha256:94c2eee3fa50d0461004514df86fbbc28d33d48ac76432a025df286e042f3f90
     ports:
     - 8088:80
     - 9088:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.4@sha256:e95c61f9d94d10d9325c458bac78b3de8678b6a515dc42cae47f87476f07b5b2
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:e0aaa4fcb4b26fc6b63d2f3d08dcbb62f421d595f6dd6234498336464bca1304
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.5@sha256:d8d0ef2792f88e8e7fb0f31317032272e74c4e872dd71f9c2988eb589d4bdc5e
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:9fd9bd7764a0feddf828e22e5be23f66572b4059bac32f47ab5507cf9a400504
     ports:
     - 8097:80
     - 9097:443
@@ -262,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:e2a357741a5c925b9da75defa7ff8131d5bec9e437d6b92de844a2fe9eb42626
+    image: openemr/openemr:flex-edge@sha256:94c2eee3fa50d0461004514df86fbbc28d33d48ac76432a025df286e042f3f90
     ports:
     - 8098:80
     - 9098:443
@@ -410,7 +410,7 @@ services:
       retries: 3
   mysql-old:
     restart: always
-    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    image: mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
     command: [mysqld, --character-set-server=utf8mb4]
     environment:
       MYSQL_ROOT_PASSWORD: root
@@ -432,7 +432,7 @@ services:
       PMA_HOSTS: mariadb,mariadb-old,mariadb-very-old,mariadb-very-very-old,mysql,mysql-old,mariadb-ssl
   couchdb:
     restart: always
-    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
+    image: couchdb:3.5.4@sha256:7a230ebf27b5889f263108ea3d3bb37ae3337302c4a40520ded6571690425214
     ports:
     - 5984:5984
     - 6984:6984
@@ -487,7 +487,7 @@ services:
     - dev-php-fpm-8-7-redis
   dev-php-fpm-8-4:
     restart: always
-    image: openemr/dev-php-fpm:8.4@sha256:d33d3ad9dec1a82b45b6924986ab94ec91b5216fe2e6e19b33288682131327c4
+    image: openemr/dev-php-fpm:8.4@sha256:06d889c64bd6a9bf67c75af20e9acaee2836bc21a0b80530f0c3cd599a6eff17
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-4/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -496,7 +496,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-5:
     restart: always
-    image: openemr/dev-php-fpm:8.5@sha256:d2fb9c2ce4c376e33e008142b17741e22d94094df6f5ae04c243170fdfac7b3c
+    image: openemr/dev-php-fpm:8.5@sha256:0a6ccad41ad5dc605dfadaf7c9c75376da24940d54ede80942b2295c6e230100
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-5/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -505,7 +505,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-6:
     restart: always
-    image: openemr/dev-php-fpm:8.6@sha256:161d8036eadaff18b8d6f8677129f4b85cd479e08fbe46f98063478024ae8b5b
+    image: openemr/dev-php-fpm:8.6@sha256:f46c6bb42bbf4cc8f062b9efdc6f67364dc2ee91ce8ec9498380a508e563da07
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-6/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -514,7 +514,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-7:
     restart: always
-    image: openemr/dev-php-fpm:8.7@sha256:c5b9a76905fb60ecf1d2e0c678a185453bc1b0ace53a06be311793cae2a14d40
+    image: openemr/dev-php-fpm:8.7@sha256:1e943a93dc3f7bc6362b846c760aae788677dd07b697061c6c8d1c13ac5b34de
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-7/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -523,7 +523,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-4-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.4@sha256:d33d3ad9dec1a82b45b6924986ab94ec91b5216fe2e6e19b33288682131327c4
+    image: openemr/dev-php-fpm:8.4@sha256:06d889c64bd6a9bf67c75af20e9acaee2836bc21a0b80530f0c3cd599a6eff17
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-4/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -532,7 +532,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-5-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.5@sha256:d2fb9c2ce4c376e33e008142b17741e22d94094df6f5ae04c243170fdfac7b3c
+    image: openemr/dev-php-fpm:8.5@sha256:0a6ccad41ad5dc605dfadaf7c9c75376da24940d54ede80942b2295c6e230100
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-5/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -541,7 +541,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-6-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.6@sha256:161d8036eadaff18b8d6f8677129f4b85cd479e08fbe46f98063478024ae8b5b
+    image: openemr/dev-php-fpm:8.6@sha256:f46c6bb42bbf4cc8f062b9efdc6f67364dc2ee91ce8ec9498380a508e563da07
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-6/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -550,7 +550,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-7-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.7@sha256:c5b9a76905fb60ecf1d2e0c678a185453bc1b0ace53a06be311793cae2a14d40
+    image: openemr/dev-php-fpm:8.7@sha256:1e943a93dc3f7bc6362b846c760aae788677dd07b697061c6c8d1c13ac5b34de
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-7/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -575,7 +575,7 @@ services:
     - 9443:9443
   selenium:
     restart: always
-    image: selenium/standalone-chromium:156.0.8078.108@sha256:63b48b7cfab51ae3604bd11f83d62146961f707bebbce4f98ac542e0be29b645
+    image: selenium/standalone-chromium:156.0.8078.149@sha256:d0e779c70b1a656007100111274aebef9e40075a24bb6c138de2025de092e1b3
     ports:
     - 4444:4444    # Selenium WebDriver interface
     - 7900:7900    # VNC port for viewing browser during tests (to work, will require SELENIUM_FORCE_HEADLESS to be "false" in openemr service)
@@ -595,7 +595,7 @@ services:
       retries: 3
   mailpit:
     restart: unless-stopped
-    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
     - 8025:8025    # Web UI and API
     - 1025:1025    # SMTP server

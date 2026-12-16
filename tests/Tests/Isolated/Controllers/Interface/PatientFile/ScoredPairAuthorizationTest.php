@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class ScoredPairAuthorizationTest extends TestCase
+final class ScoredPairAuthorizationTest extends TestCase
 {
     /**
      * Merge and Keep and Merge and Discard submit the same charts in opposite roles, so the key

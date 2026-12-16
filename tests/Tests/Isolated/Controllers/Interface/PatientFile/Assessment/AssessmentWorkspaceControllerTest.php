@@ -27,7 +27,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class AssessmentWorkspaceControllerTest extends TestCase
+final class AssessmentWorkspaceControllerTest extends TestCase
 {
     use TranslationOff;
 

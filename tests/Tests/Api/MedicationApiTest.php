@@ -33,7 +33,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class MedicationApiTest extends TestCase
+final class MedicationApiTest extends TestCase
 {
     private const FIXTURE_TITLE_PREFIX = "test-fixture-MedicationApiTest";
     // pid=1 is the first demo patient seeded by drid. Scoping cleanup to

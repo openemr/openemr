@@ -26,12 +26,9 @@ use OpenEMR\Validators\ProcessingResult;
 
 class FhirDocumentReferenceRestController
 {
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
 
-    /**
-     * @var FhirDocumentReferenceService
-     */
-    private $service;
+    private readonly FhirDocumentReferenceService $service;
 
     private readonly ResourceConstraintFilterer $constraintFilterer;
 
@@ -249,7 +246,7 @@ class FhirDocumentReferenceRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('DocumentReference', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

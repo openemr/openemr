@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
-class G10ApiTestTraitTeardownTest extends TestCase
+final class G10ApiTestTraitTeardownTest extends TestCase
 {
     private string $original;
 

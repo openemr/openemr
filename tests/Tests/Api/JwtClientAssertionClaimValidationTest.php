@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\DomCrawler\Crawler;
 
-class JwtClientAssertionClaimValidationTest extends TestCase
+final class JwtClientAssertionClaimValidationTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'jwt-claim-state';

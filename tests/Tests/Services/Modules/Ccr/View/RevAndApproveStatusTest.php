@@ -27,7 +27,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
 
-class RevAndApproveStatusTest extends TestCase
+final class RevAndApproveStatusTest extends TestCase
 {
     private const PID = 990000321;
 

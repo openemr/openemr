@@ -29,7 +29,7 @@ use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class LegacyRescheduleStoreListLinesTest extends TestCase
+final class LegacyRescheduleStoreListLinesTest extends TestCase
 {
     private const MARKER = 'test-fixture-reschedule-list-lines';
     private const DATE = '2031-03-10';

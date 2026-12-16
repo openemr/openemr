@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @deprecated The SUT is deprecated
  */
-class KeyTest extends TestCase
+final class KeyTest extends TestCase
 {
     /**
      * @return array<string, array{KeyVersion, KeySource, Key}>
