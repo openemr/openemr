@@ -38,16 +38,12 @@ on:
 
 permissions: {}
 
-# Sweeps share a group, so two can't both find a pull request unwelcomed
-# and comment twice; a newer sweep replacing a queued one loses nothing.
-# Each manual run gets its own group, so a scheduled sweep can't replace a
-# queued backfill. A backfill that targets an item while another run is
-# posting to it could welcome it twice, so preview with dry_run first.
+# Run one at a time, so two runs can't both find an item unwelcomed and
+# comment twice. queue: max keeps every waiting run instead of replacing
+# the older one, so a sweep never drops a queued backfill or issue welcome.
 concurrency:
-  group: >-
-    ${{ github.workflow }}-${{ github.event.issue.number
-    || (github.event_name == 'workflow_dispatch' && github.run_id)
-    || 'sweep' }}
+  group: ${{ github.workflow }}
+  queue: max
 
 jobs:
   welcome:
