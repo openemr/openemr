@@ -332,16 +332,37 @@ final class TaskManagerTest extends TestCase
     }
 
     /**
-     * A manager whose every listener throws $failure.
+     * A closed repeating task whose copy's listener fails comes back saved with that failure, so
+     * the list warns, though the close's own listener was told.
      */
-    private function failingManager(\Throwable $failure, \Psr\Log\LoggerInterface $logger): TaskManager
+    #[Test]
+    public function aListenerThatFailsForTheNextCopyIsReportedOnTheClose(): void
     {
+        $manager = $this->failingManager(new \RuntimeException('The listener is down'), new NullLogger(), [TaskCreatedEvent::EVENT_NAME]);
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly));
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+    }
+
+    /**
+     * A manager whose listeners for the named events throw $failure.
+     *
+     * @param list<string> $events
+     */
+    private function failingManager(
+        \Throwable $failure,
+        \Psr\Log\LoggerInterface $logger,
+        array $events = [TaskChangedEvent::EVENT_NAME, TaskCreatedEvent::EVENT_NAME],
+    ): TaskManager {
         $dispatcher = new EventDispatcher();
         $throw = static function () use ($failure): never {
             throw $failure;
         };
-        $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, $throw);
-        $dispatcher->addListener(TaskCreatedEvent::EVENT_NAME, $throw);
+        foreach ($events as $name) {
+            $dispatcher->addListener($name, $throw);
+        }
         return new TaskManager($this->tasks, $this->list, $dispatcher, new class implements ClockInterface {
             public function now(): \DateTimeImmutable
             {
