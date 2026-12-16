@@ -78,7 +78,6 @@ return ['includes' => [
     __DIR__ . '/method.nameCase.php',
     __DIR__ . '/method.nonObject.php',
     __DIR__ . '/method.notFound.php',
-    __DIR__ . '/method.resultUnused.php',
     __DIR__ . '/method.unused.php',
     __DIR__ . '/method.void.php',
     __DIR__ . '/missingType.generics.php',
