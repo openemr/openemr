@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 class ControllerEditTest extends TestCase
 {
-    private $controller;
+    private ControllerEdit $controller;
     private \PHPUnit\Framework\MockObject\MockObject $ruleManagerMock;
     private \PHPUnit\Framework\MockObject\MockObject $codeManagerMock;
 
