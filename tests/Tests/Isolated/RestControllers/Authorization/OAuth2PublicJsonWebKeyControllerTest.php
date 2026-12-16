@@ -6,6 +6,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\Authorization\OAuth2PublicJsonWebKeyController;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFactory;
 
@@ -27,7 +28,7 @@ class OAuth2PublicJsonWebKeyControllerTest extends TestCase
         $sessionId = $session->getId();
         $response = $controller->getJsonWebKeyResponse($request);
 
-        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
         $content = $response->getContent();
         $this->assertNotEmpty($content, 'Response content should not be empty');
 

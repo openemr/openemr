@@ -308,7 +308,7 @@ final class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVitals('1', '2');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetVitalSuccess(): void
@@ -320,7 +320,7 @@ final class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVital('1', '2', '3');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetVitalNotFound(): void
@@ -332,7 +332,7 @@ final class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVital('1', '2', '99');
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     // ---------------------------------------------------------------
@@ -426,7 +426,7 @@ final class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNotes('1', '2');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetSoapNoteSuccess(): void
@@ -438,7 +438,7 @@ final class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNote('1', '2', '3');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetSoapNoteNotFound(): void
@@ -450,7 +450,7 @@ final class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNote('1', '2', '99');
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     // ---------------------------------------------------------------

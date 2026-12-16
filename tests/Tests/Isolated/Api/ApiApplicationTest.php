@@ -7,6 +7,7 @@ use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\RestControllers\ApiApplication;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 class ApiApplicationTest extends TestCase
 {
@@ -41,7 +42,7 @@ class ApiApplicationTest extends TestCase
         $response = $application->run($restRequest);
 
         $this->assertNotNull($response, "Expected response to be not null");
-        $this->assertEquals(200, $response->getStatusCode(), "Expected response status code to be 200 Response: " . $response->getContent());
+        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());
     }
 
 //    public function testRunWithAuthenticatedRoute() {
