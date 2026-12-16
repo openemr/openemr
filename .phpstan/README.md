@@ -350,7 +350,12 @@ Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile
 
 **What it catches:** a file whose first statement is not `declare(strict_types=1)`, including `declare(strict_types=0)` and a `declare` of something else. A shebang line before `<?php` is allowed.
 
-**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. PHPStan reports most of those calls whether or not the file declares strict types, under `argument.type`, `return.type` and `assign.propertyType`, but not all: while the declaration is missing, it accepts a `Stringable` object for a `string` parameter, which strict mode rejects. So add the declaration to a listed file in a change of its own: add it first, run PHPStan, fix every error it reports in the file, and remove the file's baseline entry in the same change.
+**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. PHPStan reports most of those calls whether or not the file declares strict types, under `argument.type`, `return.type` and `assign.propertyType`, but not all: while the declaration is missing, it accepts a `Stringable` object for a `string` parameter, which strict mode rejects. The baseline hides the rest: a normal run still suppresses the file's existing `argument.type`, `return.type` and `assign.propertyType` entries, and each of those can be a call that throws once the declaration is in. So add the declaration to a listed file in a change of its own:
+
+1. Add the declaration.
+2. Run PHPStan with the baseline emptied, as `AGENTS.md` describes under "Avoid baselines", and keep the errors it reports in the file.
+3. Fix every `argument.type`, `return.type` and `assign.propertyType` error in the file.
+4. Restore the baseline, then remove the file's `openemr.strictTypesMissing` entry and lower or remove its entries for the errors you fixed.
 
 ## Baseline
 
