@@ -124,6 +124,7 @@ final readonly class TaskManager implements TaskCommands
      * False when it is closed already, isn't the practice's to close, or changed meanwhile. With
      * $repeat false, a repeating task's next occurrence is left for the sweep.
      *
+     * @throws SqlQueryException when the database refuses the close, as when the row is held past the lock wait
      * @throws \LogicException inside a transaction, before anything is written: listeners are told after a commit
      */
     public function closeFor(string $uuid, TaskStatus $status, TaskAutoReason $reason, bool $repeat = true): bool
