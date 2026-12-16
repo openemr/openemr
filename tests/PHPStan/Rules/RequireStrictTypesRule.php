@@ -3,7 +3,7 @@
 /**
  * Custom PHPStan Rule to require declare(strict_types=1)
  *
- * Reports every analysed PHP file whose first statement is not
+ * Reports every analyzed PHP file whose first statement is not
  * declare(strict_types=1). The baseline holds the files that predated the
  * rule, so in practice it fails new files only.
  *
@@ -57,7 +57,7 @@ class RequireStrictTypesRule implements Rule
     }
 
     /**
-     * PHP only honors strict_types in the file's first statement. The parser
+     * PHP accepts strict_types only as the file's first statement. The parser
      * returns a shebang line as inline HTML, which PHP itself skips, so a
      * leading shebang does not count as the first statement.
      *
