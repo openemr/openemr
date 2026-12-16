@@ -44,7 +44,6 @@ trait ResourceServiceSearchTrait
      *
      * to either add search fields or change the functionality of the created ISearchFields.
      *
-     * @param array $fhirSearchParameters
      * @param string|null $puuidBind The patient unique id if searching in a patient context
      * @return ISearchField[] where the keys are the search fields.
      */

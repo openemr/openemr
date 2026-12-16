@@ -18,7 +18,7 @@ use OpenEMR\Common\Utils\FormatMoney;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class FormatMoneyTest extends TestCase
+final class FormatMoneyTest extends TestCase
 {
     private function createGlobals(
         int $decimals = 2,

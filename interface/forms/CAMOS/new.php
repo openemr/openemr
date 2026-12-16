@@ -175,7 +175,6 @@ if (str_starts_with($hidden_mode, 'add')) {
   //preselect column items
   //either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
   //or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
-  $preselect_mode = '';
 if ($preselect_category == '' && !$out_of_encounter) {
     $preselect_mode = 'by name';
     //at this point, if this variable has not been set, CAMOS must have been start over

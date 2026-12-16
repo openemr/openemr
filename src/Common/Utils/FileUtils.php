@@ -19,6 +19,7 @@ class FileUtils
 {
     /**
      * Map of file extensions to MIME types.
+     * @var array<string, string>
      */
     private static array $mimeTypes = [
         'txt' => 'text/plain',

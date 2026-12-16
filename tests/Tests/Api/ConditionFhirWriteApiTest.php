@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class ConditionFhirWriteApiTest extends TestCase
+final class ConditionFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Condition';
     private const RESOURCE_TYPE = 'Condition';

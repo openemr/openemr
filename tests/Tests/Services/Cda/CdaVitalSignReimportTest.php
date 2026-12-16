@@ -23,7 +23,7 @@ use OpenEMR\Services\Cda\XmlExtended;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class CdaVitalSignReimportTest extends TestCase
+final class CdaVitalSignReimportTest extends TestCase
 {
     // A synthetic patient; no patient_data row is needed, and every row made here is removed.
     private const PID = 990641;

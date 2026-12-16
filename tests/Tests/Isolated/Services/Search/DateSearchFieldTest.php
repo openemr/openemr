@@ -23,7 +23,7 @@ use OpenEMR\Services\Search\SearchFieldComparableValue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class DateSearchFieldTest extends TestCase
+final class DateSearchFieldTest extends TestCase
 {
     private const RANGE_FORMAT = 'Y-m-d\TH:i:s.v';
 

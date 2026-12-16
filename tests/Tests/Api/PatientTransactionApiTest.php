@@ -32,7 +32,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PatientTransactionApiTest extends TestCase
+final class PatientTransactionApiTest extends TestCase
 {
     private const FIXTURE_BODY_PREFIX = "test-fixture-PatientTransactionApiTest";
     private const DEMO_PATIENT_PID = 1;

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Cache;
 
+use Psr\SimpleCache\CacheInterface;
 use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\Adapter\ApcuAdapter;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -60,6 +61,27 @@ final class CacheFactory
             return new ApcuAdapter(self::namespaceFor($siteDir));
         }
         return new ArrayAdapter();
+    }
+
+    /**
+     * Build the claim store for one site: APCu's atomic add when APCu is enabled for this
+     * process, or else claims kept in $siteCache, which forSite() then builds per request.
+     */
+    public static function claimStoreForSite(string $siteDir, CacheInterface $siteCache): ClaimStoreInterface
+    {
+        return self::claimStore($siteDir, $siteCache, self::apcuEnabled());
+    }
+
+    /**
+     * @param bool $apcuSupported Whether APCu is enabled in this process.
+     */
+    public static function claimStore(string $siteDir, CacheInterface $siteCache, bool $apcuSupported): ClaimStoreInterface
+    {
+        if ($apcuSupported) {
+            // forSite()'s ApcuAdapter keys start with the namespace and a colon, so this prefix can't collide.
+            return new ApcuClaimStore(self::namespaceFor($siteDir) . '.claim:');
+        }
+        return new CacheClaimStore($siteCache);
     }
 
     /**

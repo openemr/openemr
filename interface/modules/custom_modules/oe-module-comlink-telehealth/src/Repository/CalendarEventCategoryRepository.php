@@ -36,7 +36,7 @@ class CalendarEventCategoryRepository
         $categories = $apptRepo->getCalendarCategories();
         $filteredCategories = [];
         foreach ($categories as $category) {
-            if (array_search($category['pc_constant_id'], self::TELEHEALTH_EVENT_CATEGORY_CONSTANT_IDS) !== false) {
+            if (in_array($category['pc_constant_id'], self::TELEHEALTH_EVENT_CATEGORY_CONSTANT_IDS)) {
                 $filteredCategories[$category['pc_catid']] = $category;
             }
         }

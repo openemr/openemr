@@ -36,7 +36,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class RefreshTokenPropertiesTest extends TestCase
+final class RefreshTokenPropertiesTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

@@ -25,7 +25,7 @@ use OpenEMR\Billing\Statement\StatementVisit;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
-class StatementRunTest extends TestCase
+final class StatementRunTest extends TestCase
 {
     private const TODAY = '2026-10-30';
 

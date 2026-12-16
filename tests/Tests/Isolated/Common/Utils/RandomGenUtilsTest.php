@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Utils;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use PHPUnit\Framework\TestCase;
 
-class RandomGenUtilsTest extends TestCase
+final class RandomGenUtilsTest extends TestCase
 {
     public function testProduceRandomStringDefaultLength(): void
     {

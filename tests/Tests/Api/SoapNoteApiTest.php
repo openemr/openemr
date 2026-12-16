@@ -35,7 +35,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SoapNoteApiTest extends TestCase
+final class SoapNoteApiTest extends TestCase
 {
     private const SUBJECTIVE_FIXTURE_PREFIX = "test-fixture-SoapNoteApiTest";
 

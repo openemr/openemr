@@ -23,7 +23,7 @@ class Hcfa1500
 {
     protected $hcfa_curr_line;
     protected $hcfa_curr_col;
-    protected $hcfa_data;
+    protected string $hcfa_data;
     protected $hcfa_proc_index;
     public function __construct()
     {
@@ -43,7 +43,7 @@ class Hcfa1500
      * @param string $strip regular expression for what to strip from the data. period and hash are the defaults.
      *                      02/12 version needs to include periods in the diagnoses hence the need to override
      */
-    private function putHcfa($line, $col, $maxlen, $data, $strip = '/[.#]/')
+    private function putHcfa($line, $col, $maxlen, $data, $strip = '/[.#]/'): void
     {
         if ($line < $this->hcfa_curr_line) {
             die("Data item at ($line, $col) precedes current line $this->hcfa_curr_line and $data");
@@ -76,7 +76,7 @@ class Hcfa1500
      * @param Claim $claim
      * @param string $log
      */
-    private function processDiagnoses0212($claim, &$log)
+    private function processDiagnoses0212($claim, &$log): void
     {
         $hcfa_entries = [];
         $diags = $claim->diagArray(false);
@@ -121,7 +121,7 @@ class Hcfa1500
      * @param int $number
      * @param string $diag
      */
-    private function addDiagnosis(&$hcfa_entries, $number, $diag)
+    private function addDiagnosis(&$hcfa_entries, $number, $diag): void
     {
         /*
          * The diagnoses go across the page.
@@ -173,7 +173,7 @@ class Hcfa1500
     /**
      * @param Claim $claim
      */
-    private function genHcfa1500Page($pid, $encounter, &$log, $claim)
+    private function genHcfa1500Page($pid, $encounter, &$log, $claim): void
     {
 
         $this->hcfa_curr_line = 1;

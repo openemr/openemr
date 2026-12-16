@@ -22,7 +22,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[Group('isolated')]
-class InstallCommandTest extends TestCase
+final class InstallCommandTest extends TestCase
 {
     public function testOptionToParamMapping(): void
     {

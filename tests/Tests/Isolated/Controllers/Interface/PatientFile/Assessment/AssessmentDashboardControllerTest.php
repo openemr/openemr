@@ -34,7 +34,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class AssessmentDashboardControllerTest extends TestCase
+final class AssessmentDashboardControllerTest extends TestCase
 {
     use TranslationOff;
 

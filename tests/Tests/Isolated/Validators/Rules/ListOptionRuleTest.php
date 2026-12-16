@@ -20,7 +20,7 @@ use OpenEMR\Validators\Rules\ListOptionRule;
 use Particle\Validator\Rule;
 use PHPUnit\Framework\TestCase;
 
-class ListOptionRuleTest extends TestCase
+final class ListOptionRuleTest extends TestCase
 {
     public function testRuleInheritsFromParticleRule(): void
     {

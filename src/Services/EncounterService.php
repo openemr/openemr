@@ -40,10 +40,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 {
     use ServiceEventTrait;
 
-    /**
-     * @var EncounterValidator
-     */
-    private $encounterValidator;
+    private EncounterValidator $encounterValidator;
 
     public const ENCOUNTER_TABLE = "form_encounter";
     private const PATIENT_TABLE = "patient_data";
@@ -367,11 +364,9 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
 
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                    $processingResult->addData($resultRecord);
-                }
+            foreach ($records as $row) {
+                $resultRecord = $this->createResultRecordFromDatabaseResult($row);
+                $processingResult->addData($resultRecord);
             }
         } catch (SqlQueryException $exception) {
             // we shouldn't hit a query exception
@@ -542,8 +537,8 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         $sql .= " WHERE encounter = ?";
         $sql .= " AND pid = ?";
 
-        array_push($query['bind'], $encounter);
-        array_push($query['bind'], $pid);
+        $query['bind'][] = $encounter;
+        $query['bind'][] = $pid;
         $results = sqlStatement(
             $sql,
             $query['bind']
@@ -721,7 +716,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;
@@ -784,7 +779,6 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
     /**
      * The result of this function returns the format needed by the frontend with the window.left_nav.setPatientEncounter function
-     * @param $pid
      */
     public function getPatientEncounterListWithCategories($pid): array
     {
@@ -922,7 +916,6 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
     /**
      * Returns the default POS code that is set in the facility table.
      *
-     * @param $facility_id
      * @return mixed
      */
     public function getPosCode($facility_id)

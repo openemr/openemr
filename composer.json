@@ -51,6 +51,7 @@
         "bacon/bacon-qr-code": "^3.0.3",
         "claimrevolution/oe-module-claimrev-connect": "^2.1",
         "claimrevolution/oe-module-dorn": "^2.0.1",
+        "composer/pcre": "^3.4",
         "digitickets/lalit": "^3.4.0",
         "doctrine/dbal": "^4.4",
         "doctrine/migrations": "^3.9",
@@ -93,6 +94,7 @@
         "nikic/php-parser": "^5.7",
         "nyholm/psr7": "^1.8.2",
         "nyholm/psr7-server": "^1.1.0",
+        "omnipay/common": "^3.5",
         "omnipay/stripe": "^3.2.0",
         "openemr/mustache": "^2.15.2",
         "openemr/oe-cqm-parsers": "^7.0.4",
@@ -244,6 +246,7 @@
     "autoload-dev": {
         "psr-4": {
             "OpenEMR\\": "tests",
+            "OpenEMR\\EventCatalog\\": "tools/event-catalog/src",
             "OpenEMR\\Release\\": "tools/release/src",
             "OpenEMR\\Tests\\Acceptance\\": "tests/Acceptance"
         }

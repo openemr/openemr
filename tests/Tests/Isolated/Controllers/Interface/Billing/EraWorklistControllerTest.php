@@ -82,7 +82,7 @@ final class EraWorklistControllerTest extends TestCase
 
         $response = $this->controller->show(Request::create('/interface/billing/era_worklist.php'));
 
-        self::assertSame('review|0/0/500|view=review|4,2|ACME HEALTH,OTHER PLAN|8|2026-11-27|token|', $response->getContent());
+        self::assertSame('review|0/0/500|view=review|4,2|ACME HEALTH,OTHER PLAN|9|2026-11-27|token|', $response->getContent());
         self::assertSame('text/html; charset=utf-8', $response->headers->get('Content-Type'));
     }
 

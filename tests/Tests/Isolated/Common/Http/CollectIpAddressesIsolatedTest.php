@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\Http;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
-class CollectIpAddressesIsolatedTest extends TestCase
+final class CollectIpAddressesIsolatedTest extends TestCase
 {
     /**
      * Saved verbatim and restored verbatim; never indexed.

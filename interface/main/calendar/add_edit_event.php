@@ -88,7 +88,7 @@ if (isset($_GET['group'])) {
 if (isset($_GET['prov'])) {
     // The calendar passes the category type (1). The provider tab link passes the word true.
     $provFlag = $_GET['prov'];
-    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
+    $_GET['prov'] = in_array($provFlag, [true, 'true', '1', 1], true);
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;
@@ -397,7 +397,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
-                array_push($days_every_week_arr, $i);
+                $days_every_week_arr[] = $i;
             }
         }
 
@@ -1340,7 +1340,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";

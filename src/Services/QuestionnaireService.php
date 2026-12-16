@@ -50,7 +50,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param      $name
      * @param ?string $q_id
      * @param ?string $uuid
      */
@@ -70,9 +69,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param $name
-     * @param $q_id
-     * @param $uuid
      * @return array
      */
     public function fetchQuestionnaireResource($name, $q_id = null, $uuid = null)
@@ -92,13 +88,8 @@ class QuestionnaireService extends BaseService
 
     /**
      * TODO: There are so many arguments here this should be refactored to use a data object.
-     * @param $q
-     * @param $name
      * @param int|array<string, mixed>|null $q_record_id the `questionnaire_repository` row being updated, either as
      *                                      the bare row id or as a row array carrying `id` and `version`
-     * @param $q_id
-     * @param $lform
-     * @param $type
      * @param ?string $category the grouping category of the questionnaire. Null on an update keeps
      *                          the stored category: category availability rules read it, and a
      *                          caller with no opinion must not take the questionnaire out of them
@@ -232,9 +223,6 @@ class QuestionnaireService extends BaseService
         return $id;
     }
 
-    /**
-     * @param $name
-     */
     public function fetchEncounterQuestionnaireForm($name): array
     {
         $sql = "Select `form_foreign_id` From `registry` Where `state` = 1 And `name` = ?";
@@ -265,10 +253,6 @@ class QuestionnaireService extends BaseService
         return $response;
     }
 
-    /**
-     * @param $id
-     * @param $uuid
-     */
     public function fetchQuestionnaireById($id, $uuid = null): array
     {
         $sql = "Select * From `questionnaire_repository` Where (`id` = ?) Or (`uuid` IS NOT NULL And `uuid` = ?)";
@@ -285,7 +269,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param $questionnaire
      * @throws Exception
      */
     public function createQuestionnaireFormDictionary($questionnaire): array
@@ -366,8 +349,6 @@ class QuestionnaireService extends BaseService
     }
 
     /**
-     * @param $parents
-     * @param $fieldAction
      * @throws Exception
      */
     private function walkQuestionnaireForms($parents, $fieldAction): void
@@ -394,10 +375,6 @@ class QuestionnaireService extends BaseService
         }
     }
 
-    /**
-     * @param $parents
-     * @param $formName
-     */
     private function getQuestionnairePath($parents, $formName): string
     {
         $parts = [];
@@ -409,9 +386,6 @@ class QuestionnaireService extends BaseService
         return implode('/', $parts);
     }
 
-    /**
-     * @param $groups
-     */
     private function checkForNestedRepeatingGroups($groups): int
     {
         $repeatingCount = 0;
@@ -424,9 +398,6 @@ class QuestionnaireService extends BaseService
         return $repeatingCount;
     }
 
-    /**
-     * @param $item
-     */
     private function getAnswerChoices($item): ?string
     {
         if (empty($item->getAnswerOption())) {
@@ -440,9 +411,6 @@ class QuestionnaireService extends BaseService
         return implode('|', $choices);
     }
 
-    /**
-     * @param $item
-     */
     private function getQuestionnaireAnswers($item): array
     {
         // TODO add enableWhen properties to results

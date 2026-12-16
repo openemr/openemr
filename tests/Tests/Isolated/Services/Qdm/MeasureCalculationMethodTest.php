@@ -20,7 +20,7 @@ use OpenEMR\Services\Qdm\Measure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class MeasureCalculationMethodTest extends TestCase
+final class MeasureCalculationMethodTest extends TestCase
 {
     #[DataProvider('measureProvider')]
     public function testMeasureKeepsTheBundleCalculationMethod(string $path): void

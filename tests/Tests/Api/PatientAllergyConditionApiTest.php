@@ -21,7 +21,7 @@ use Psr\Http\Message\ResponseInterface;
  * @author    studebaker8
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PatientAllergyConditionApiTest extends TestCase
+final class PatientAllergyConditionApiTest extends TestCase
 {
     private const PATIENT_API_ENDPOINT = "/apis/default/api/patient";
 

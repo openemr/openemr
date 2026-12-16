@@ -26,7 +26,7 @@ use OpenEMR\Services\Qdm\Measure;
 use OpenEMR\Services\Qdm\ResultsCalculator;
 use PHPUnit\Framework\TestCase;
 
-class IndividualResultTest extends TestCase
+final class IndividualResultTest extends TestCase
 {
     public function testKeepsThePopulationCountsOfAnEngineResult(): void
     {

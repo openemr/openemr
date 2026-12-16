@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
 #[Small]
-class MessageTest extends TestCase
+final class MessageTest extends TestCase
 {
     private CryptoFixtureManager $fixtures;
 

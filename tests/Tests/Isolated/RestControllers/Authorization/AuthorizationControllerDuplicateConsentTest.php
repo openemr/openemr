@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class AuthorizationControllerDuplicateConsentTest extends TestCase
+final class AuthorizationControllerDuplicateConsentTest extends TestCase
 {
     /**
      * A repeated consent submission after its authorization request was consumed is ignored.

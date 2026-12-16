@@ -102,8 +102,6 @@ class RestConfig
 
     /**
      * Basic paths when GLOBALS are not yet available.
-     *
-     * @return void
      */
     private static function SetPaths(): void
     {

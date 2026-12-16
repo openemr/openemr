@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Small]
 #[BackupGlobals(true)]
-class TranslationDisabledPathTest extends TestCase
+final class TranslationDisabledPathTest extends TestCase
 {
     /**
      * @return array<string, array{string, string}>

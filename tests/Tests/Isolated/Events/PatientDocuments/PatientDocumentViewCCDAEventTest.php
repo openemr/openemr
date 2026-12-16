@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class PatientDocumentViewCCDAEventTest extends TestCase
+final class PatientDocumentViewCCDAEventTest extends TestCase
 {
     public function testDefaultValues(): void
     {

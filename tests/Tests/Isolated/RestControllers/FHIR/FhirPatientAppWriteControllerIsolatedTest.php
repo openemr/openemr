@@ -30,7 +30,7 @@ use OpenEMR\Tests\Isolated\Services\PatientReview\FhirWrite\PatientWriteQueueFix
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirPatientAppWriteControllerIsolatedTest extends TestCase
+final class FhirPatientAppWriteControllerIsolatedTest extends TestCase
 {
     use PatientWriteQueueFixture;
 

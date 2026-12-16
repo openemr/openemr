@@ -179,10 +179,6 @@ function getContent()
             $ar = count($_GET) > 0 ? $_GET : $_POST;
 
             if ($printable) {
-                /*******************************************************************
-                 * $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-                 *******************************************************************/
-                $facility = null;
                 if ($session->get('pc_facility')) {
                     $facility = $facilityService->getById($session->get('pc_facility'));
                 } else {

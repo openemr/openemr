@@ -17,7 +17,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class EdihArchiveNamePatternTest extends TestCase
+final class EdihArchiveNamePatternTest extends TestCase
 {
     private const PATTERN = '/\A[\w.-]+\.zip\z/';
 

@@ -56,7 +56,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class ConsentUxEdgeCasesTest extends TestCase
+final class ConsentUxEdgeCasesTest extends TestCase
 {
     private string $baseUrl;
 
@@ -661,7 +661,7 @@ class ConsentUxEdgeCasesTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

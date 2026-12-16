@@ -55,7 +55,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $time
      * @return false|int
      */
     private function str_to_time($time)
@@ -69,10 +68,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $allergy_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertAllergies($allergy_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -236,12 +231,6 @@ class CdaTemplateImportDispose
         }
     }
 
-    /**
-     * @param                       $care_plan_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
-     */
     public function InsertCarePlan($care_plan_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
         if (empty($care_plan_array)) {
@@ -312,12 +301,6 @@ class CdaTemplateImportDispose
     }
 
 
-    /**
-     * @param                       $clinical_note_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
-     */
     public function InsertClinicalNote($clinical_note_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
         if (empty($clinical_note_array)) {
@@ -365,12 +348,6 @@ class CdaTemplateImportDispose
         }
     }
 
-    /**
-     * @param                       $proc_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
-     */
     public function InsertProcedures($proc_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
         if (empty($proc_array)) {
@@ -577,10 +554,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $enc_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertEncounter($enc_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -823,10 +796,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $imm_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertImmunization($imm_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1104,10 +1073,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $pres_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertPrescriptions($pres_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1422,10 +1387,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $med_pblm_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertMedicalProblem($med_pblm_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1555,8 +1516,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $value
-     * @param $create_user_name
      * @return mixed
      */
     public function insertImportedUser($value, $create_user_name = false)
@@ -1611,9 +1570,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $lab_results
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
      * @return void
      */
     public function InsertLabResults($lab_results, $pid, CarecoordinationTable $carecoordinationTable)
@@ -1717,10 +1673,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $functional_cognitive_status_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertFunctionalCognitiveStatus($functional_cognitive_status_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1839,9 +1791,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $arr_referral
-     * @param $pid
-     * @param $revapprove
      * @return void
      */
     public function InsertReferrals($arr_referral, $pid, $revapprove = 1)
@@ -1864,8 +1813,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $pid
-     * @param $doc_id
      * @return void
      */
     public function InsertReconcilation($pid, $doc_id)
@@ -1896,10 +1843,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $vitals_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertVitals($vitals_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -2124,10 +2067,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $observation_preformed_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertObservationPerformed($observation_preformed_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -2216,10 +2155,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $payer
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertPayers($payer, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -2396,9 +2331,6 @@ class CdaTemplateImportDispose
 
 
     /**
-     * @param $item_date
-     * @param $item_pid
-     * @param $form
      * @return int|mixed
      */
     public function findClosestEncounterWithForm($item_date, $item_pid, $form = ''): int
@@ -2419,10 +2351,6 @@ class CdaTemplateImportDispose
 
     /**
      * Checks duplicate by hash then inserts document
-     *
-     * @param $arr_file
-     * @param $pid
-     * @param $revapprove
      */
     public function InsertImportedFiles($arr_file, $pid, $revapprove = 1): void
     {

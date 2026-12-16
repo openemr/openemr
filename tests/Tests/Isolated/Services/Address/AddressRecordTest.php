@@ -18,7 +18,7 @@ use OpenEMR\Services\Address\AddressRecord;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AddressRecordTest extends TestCase
+final class AddressRecordTest extends TestCase
 {
     public function testConstructor(): void
     {

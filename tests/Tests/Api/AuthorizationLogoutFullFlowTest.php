@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationLogoutFullFlowTest extends TestCase
+final class AuthorizationLogoutFullFlowTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const LOGOUT_URI = 'https://client.example/logged-out';

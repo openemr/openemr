@@ -19,7 +19,7 @@ use OpenEMR\Services\Cda\CdaSocialHistoryWriter;
 use OpenEMR\Services\SocialHistoryService;
 use PHPUnit\Framework\TestCase;
 
-class CdaSocialHistoryWriterTest extends TestCase
+final class CdaSocialHistoryWriterTest extends TestCase
 {
     private const TOBACCO = 'imported|currenttobacco|2024-01-21';
 

@@ -274,7 +274,7 @@ class CarePlanService extends BaseService
                 $recordIndex = $recordsByKey[$key];
 
                 // DON'T concatenate - just add as new array element
-                array_push($orderedRecords[$recordIndex]['details'], $resultRecord['details'][0]);
+                $orderedRecords[$recordIndex]['details'][] = $resultRecord['details'][0];
             }
         }
         foreach ($orderedRecords as $record) {
@@ -291,7 +291,7 @@ class CarePlanService extends BaseService
      * @param TokenSearchField $fieldUUID The uuid search field with the 1..* values to search on
      * @param                  $search    Hashmap of search operators
      */
-    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, &$search)
+    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, &$search): void
     {
         $formId = $search['form_id'] ?? new TokenSearchField('form_id', []);
         $encounter = $search['encounter'] ?? new ReferenceSearchField('euuid', [], true);

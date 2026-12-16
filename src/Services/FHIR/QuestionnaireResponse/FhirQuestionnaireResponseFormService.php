@@ -95,7 +95,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      * and the R4 models keep their top-level members as the raw decoded values, so
      * `getMeta()->getVersionId()` and friends are reading a plain array on this path.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

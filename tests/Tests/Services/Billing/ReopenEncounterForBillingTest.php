@@ -20,7 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
 
-class ReopenEncounterForBillingTest extends TestCase
+final class ReopenEncounterForBillingTest extends TestCase
 {
     private const PID = 99990091;
     /** A checked-out visit with a service and a product, and a payment. */
