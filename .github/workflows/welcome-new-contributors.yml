@@ -38,10 +38,16 @@ on:
 
 permissions: {}
 
-# Serialize sweeps, and runs for the same issue, so two runs can't both
-# find an item unwelcomed and comment twice. Nothing is cancelled.
+# Sweeps share a group, so two can't both find a pull request unwelcomed
+# and comment twice; a newer sweep replacing a queued one loses nothing.
+# Each manual run gets its own group, so a scheduled sweep can't replace a
+# queued backfill. A backfill that targets an item while another run is
+# posting to it could welcome it twice, so preview with dry_run first.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || 'sweep' }}
+  group: >-
+    ${{ github.workflow }}-${{ github.event.issue.number
+    || (github.event_name == 'workflow_dispatch' && github.run_id)
+    || 'sweep' }}
 
 jobs:
   welcome:
@@ -71,7 +77,7 @@ jobs:
         REPO: ${{ github.repository }}
         ISSUE_NUMBER: ${{ github.event.issue.number }}
         NUMBERS: ${{ inputs.numbers }}
-        LOOKBACK_HOURS: ${{ inputs.lookback_hours || 3 }}
+        LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
         DRY_RUN: ${{ inputs.dry_run }}
       shell: bash
       # The script rejects anything in NUMBERS that isn't a number.
