@@ -493,8 +493,7 @@ function create_HTML_statement($stmt)
     $out .= "      </div></div>";
     $out .= "\014";
     echo $out;
-    $output = ob_get_clean();
-    return $output;
+    return ob_get_clean();
 }
 
     // This function builds a printable statement or collection letter from
@@ -1172,6 +1171,5 @@ function osp_create_HTML_statement($stmt)
     $out .= "\014
   <br /><br />"; // this is a form feed
     echo $out;
-    $output = ob_get_clean();
-    return $output;
+    return ob_get_clean();
 }

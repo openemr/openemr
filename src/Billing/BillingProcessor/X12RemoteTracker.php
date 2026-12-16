@@ -312,12 +312,10 @@ class X12RemoteTracker extends BaseService
         $sql = " INSERT INTO x12_remote_tracker SET ";
         $sql .= $setQueryPart['set'];
 
-        $results = sqlInsert(
+        return sqlInsert(
             $sql,
             $setQueryPart['bind']
         );
-
-        return $results;
     }
 
     /**
@@ -334,8 +332,7 @@ class X12RemoteTracker extends BaseService
         $sql .= $query['set'];
         $sql .= "WHERE id = ?";
         array_push($query['bind'], $fields['id']);
-        $results = sqlStatement($sql, $query['bind']);
-        return $results;
+        return sqlStatement($sql, $query['bind']);
     }
 
     /**
@@ -369,23 +366,19 @@ class X12RemoteTracker extends BaseService
      */
     public function fetchByStatus($status = self::STATUS_WAITING)
     {
-        $waiting = self::selectHelper(self::SELECT, [
+        return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
             'where' => "WHERE `status` = ?",
             'order' => 'ORDER BY R.created_at DESC',
             'data' => [$status]
         ]);
-
-        return $waiting;
     }
 
     public function fetchAll()
     {
-        $all = self::selectHelper(self::SELECT, [
+        return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
             'order' => 'ORDER BY R.updated_at DESC'
         ]);
-
-        return $all;
     }
 }

@@ -142,8 +142,7 @@ class FHIRSearchFieldFactory
     private function extractSearchFieldName($fhirSearchField): string
     {
         $fieldNameWithModifiers = explode(":", (string) $fhirSearchField);
-        $fieldName = $fieldNameWithModifiers[0];
-        return $fieldName;
+        return $fieldNameWithModifiers[0];
     }
 
     /**

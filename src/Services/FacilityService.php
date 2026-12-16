@@ -283,11 +283,10 @@ class FacilityService extends BaseService
 
     public function getPrimaryBillingLocation()
     {
-        $record = $this->get([
+        return $this->get([
             "order" => "ORDER BY FAC.billing_location DESC, FAC.id DESC",
             "limit" => 1
         ]);
-        return $record;
     }
 
     public function getAllBillingLocations()
@@ -309,21 +308,19 @@ class FacilityService extends BaseService
         $result = $this->search(['id' => new TokenSearchField('id', (string) $id, false)]);
         if (!empty($result->getData())) {
             $facility_result = $result->getData();
-            $facility = array_pop($facility_result);
-            return $facility;
+            return array_pop($facility_result);
         }
         return null;
     }
 
     public function getFacilityForUser($userId)
     {
-        $record = $this->get([
+        return $this->get([
             "where" => "WHERE USER.id = ?",
             "data" => [$userId],
             "join" => "JOIN users USER ON FAC.id = USER.facility_id",
             "limit" => 1
         ]);
-        return $record;
     }
 
     public function getFacilityForUserFormatted($userId): array
@@ -350,13 +347,12 @@ class FacilityService extends BaseService
 
     public function getFacilityForEncounter($encounterId)
     {
-        $record = $this->get([
+        return $this->get([
             "where" => "WHERE ENC.encounter = ?",
             "data" => [$encounterId],
             "join" => "JOIN form_encounter ENC ON FAC.id = ENC.facility_id",
             "limit" => 1
         ]);
-        return $record;
     }
 
     /**
@@ -572,11 +568,10 @@ class FacilityService extends BaseService
 
     private function getPrimaryBusinessEntityLegacy()
     {
-        $record = $this->get([
+        return $this->get([
             "order" => "ORDER BY FAC.billing_location DESC, FAC.accepts_assignment DESC, FAC.id ASC",
             "limit" => 1
         ]);
-        return $record;
     }
 
     public function getAllWithIds(array $ids)

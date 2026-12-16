@@ -156,8 +156,7 @@ class ImmunizationController extends AbstractActionController
         if ($codes != '') {
             $form->get('codes')->setValueOptions($codes);
         }
-
-        $view = new ViewModel([
+        return new ViewModel([
             'listenerObject' => $this->listenerObject,
             'form' => $form,
             'view' => $rows,
@@ -165,7 +164,6 @@ class ImmunizationController extends AbstractActionController
             'form_data' => $params,
             'commonplugin' => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /**

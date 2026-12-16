@@ -352,11 +352,10 @@ class CarePlanService extends BaseService
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
         $parts = explode($delimiter, (string)$key);
-        $key = [
+        return [
             "euuid" => $parts[0] ?? "",
             "form_id" => $parts[1] ?? ""
         ];
-        return $key;
     }
 
     /**

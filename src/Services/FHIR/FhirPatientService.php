@@ -1028,8 +1028,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         if ($updatedOpenEMRRecord instanceof ProcessingResult) {
             return $updatedOpenEMRRecord;
         }
-        $processingResult = $this->patientService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->patientService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     /**

@@ -63,8 +63,7 @@ class QueryPagination implements \JsonSerializable
 
     public function copy(): QueryPagination
     {
-        $copy = clone $this;
-        return $copy;
+        return clone $this;
     }
 
     /**

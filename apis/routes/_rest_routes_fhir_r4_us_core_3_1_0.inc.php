@@ -609,14 +609,13 @@ return [
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
         $exportParams = $request->getQueryParams();
         $exportParams['groupId'] = $groupId;
-        $return = $fhirExportService->processExport(
+
+        return $fhirExportService->processExport(
             $exportParams,
             'Group',
             $request->getHeader('Accept')[0] ?? '',
             $request->getHeader('Prefer')[0] ?? ''
         );
-
-        return $return;
     },
 
     // Group writes are not implemented. OpenEMR's FHIR Group is a virtual/computed
@@ -682,14 +681,10 @@ return [
     },
 
     "GET /fhir/Location" => function (HttpRestRequest $request) {
-        $return = (new FhirLocationRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString());
-
-        return $return;
+        return (new FhirLocationRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString());
     },
     "GET /fhir/Location/:uuid" => function (string $uuid, HttpRestRequest $request) {
-        $return = (new FhirLocationRestController($request))->getOne($uuid, $request->getPatientUUIDString());
-
-        return $return;
+        return (new FhirLocationRestController($request))->getOne($uuid, $request->getPatientUUIDString());
     },
 
     // Location writes are deliberately not implemented. In OpenEMR, Location is a virtual
@@ -743,9 +738,8 @@ return [
     },
     "GET /fhir/Medication" => function (HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "patients", "med");
-        $return = (new FhirMedicationRestController())->getAll($request->getQueryParams());
 
-        return $return;
+        return (new FhirMedicationRestController())->getAll($request->getQueryParams());
     },
     "GET /fhir/Medication/:uuid" => function (string $uuid, HttpRestRequest $request) {
         if ($request->isPatientRequest()) {
@@ -896,9 +890,8 @@ return [
         if (!$request->isPatientRequest()) {
             RestConfig::request_authorization_check($request, "admin", "users");
         }
-        $return = (new FhirOrganizationRestController())->getAll($request->getQueryParams());
 
-        return $return;
+        return (new FhirOrganizationRestController())->getAll($request->getQueryParams());
     },
     "GET /fhir/Organization/:uuid" => function (string $uuid, HttpRestRequest $request) {
         $patientUUID = null;
@@ -907,10 +900,8 @@ return [
         } else {
             $patientUUID = $request->getPatientUUIDString();
         }
-        $return = (new FhirOrganizationRestController())->getOne($uuid, $patientUUID);
 
-
-        return $return;
+        return (new FhirOrganizationRestController())->getOne($uuid, $patientUUID);
     },
     "GET /fhir/Specimen" => function (HttpRestRequest $request) {
         $getParams = $request->getQueryParams();
@@ -941,9 +932,8 @@ return [
         if ($data instanceof Response) {
             return $data;
         }
-        $return = (new FhirOrganizationRestController())->post($data);
 
-        return $return;
+        return (new FhirOrganizationRestController())->post($data);
     },
     "PUT /fhir/Organization/:uuid" => function (string $uuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "admin", "super");
@@ -951,9 +941,8 @@ return [
         if ($data instanceof Response) {
             return $data;
         }
-        $return = (new FhirOrganizationRestController())->patch($uuid, $data);
 
-        return $return;
+        return (new FhirOrganizationRestController())->patch($uuid, $data);
     },
     "POST /fhir/Patient" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         RestConfig::request_authorization_check($request, "patients", "demo", ['write', 'addonly']);
@@ -963,9 +952,8 @@ return [
         }
         $restController = new FhirPatientRestController();
         $restController->setOEGlobals($globalsBag);
-        $return = $restController->post($data);
 
-        return $return;
+        return $restController->post($data);
     },
     "PUT /fhir/Patient/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         RestConfig::request_authorization_check($request, "patients", "demo", 'write');
@@ -975,9 +963,8 @@ return [
         }
         $restController = new FhirPatientRestController();
         $restController->setOEGlobals($globalsBag);
-        $return = $restController->put($uuid, $data);
 
-        return $return;
+        return $restController->put($uuid, $data);
     },
     "GET /fhir/Patient" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         $params = $request->getQueryParams();
@@ -1002,14 +989,13 @@ return [
     'GET /fhir/Patient/$export' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         RestConfig::request_authorization_check($request, "admin", "users");
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
-        $return = $fhirExportService->processExport(
+
+        return $fhirExportService->processExport(
             $request->getQueryParams(),
             'Patient',
             $request->getHeader('Accept')[0] ?? '',
             $request->getHeader('Prefer')[0] ?? ''
         );
-
-        return $return;
     },
     "GET /fhir/Patient/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         if ($request->isPatientRequest()) {
@@ -1023,9 +1009,8 @@ return [
         }
         $controller = new FhirPatientRestController();
         $controller->setOEGlobals($globalsBag);
-        $return = $controller->getOne($uuid);
 
-        return $return;
+        return $controller->getOne($uuid);
     },
     "GET /fhir/Person" => function (HttpRestRequest $request) {
         if ($request->isPatientRequest()) {
@@ -1035,9 +1020,8 @@ return [
             throw new AccessDeniedHttpException('Person is not available to patient-scoped callers.');
         }
         RestConfig::request_authorization_check($request, "admin", "users");
-        $return = (new FhirPersonRestController())->getAll($request->getQueryParams());
 
-        return $return;
+        return (new FhirPersonRestController())->getAll($request->getQueryParams());
     },
     "GET /fhir/Person/:uuid" => function (string $uuid, HttpRestRequest $request) {
         // The self-branch is retained for staff tokens whose requestUserUUID
@@ -1108,9 +1092,8 @@ return [
         if ($data instanceof Response) {
             return $data;
         }
-        $return = (new FhirPractitionerRestController())->post($data);
 
-        return $return;
+        return (new FhirPractitionerRestController())->post($data);
     },
     "PUT /fhir/Practitioner/:uuid" => function (string $uuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "admin", "users", 'write');
@@ -1118,9 +1101,8 @@ return [
         if ($data instanceof Response) {
             return $data;
         }
-        $return = (new FhirPractitionerRestController())->patch($uuid, $data);
 
-        return $return;
+        return (new FhirPractitionerRestController())->patch($uuid, $data);
     },
     "GET /fhir/PractitionerRole" => function (HttpRestRequest $request) {
         // PractitionerRole is the US Core surface for provider specialty /
@@ -1374,8 +1356,7 @@ return [
         $fhirQuestionnaireService = new FhirQuestionnaireService();
         $fhirFormService = new FhirQuestionnaireFormService();
         $fhirQuestionnaireService->addMappedService($fhirFormService);
-        $return = (new FhirQuestionnaireRestController($logger, $fhirQuestionnaireService))->list($request);
-        return $return;
+        return (new FhirQuestionnaireRestController($logger, $fhirQuestionnaireService))->list($request);
     },
     "GET /fhir/Questionnaire/:uuid" => function (string $uuid, HttpRestRequest $request) {
         // Matches the sibling list route's posture: Questionnaire is definitional rather than
@@ -1383,8 +1364,7 @@ return [
         $logger = ServiceContainer::getLogger();
         $fhirQuestionnaireService = new FhirQuestionnaireService();
         $fhirQuestionnaireService->addMappedService(new FhirQuestionnaireFormService());
-        $return = (new FhirQuestionnaireRestController($logger, $fhirQuestionnaireService))->one($request, $uuid);
-        return $return;
+        return (new FhirQuestionnaireRestController($logger, $fhirQuestionnaireService))->one($request, $uuid);
     },
 
     "POST /fhir/Questionnaire" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
@@ -1430,8 +1410,7 @@ return [
             : [];
         $fhirQuestionnaireService = new FhirQuestionnaireResponseService();
         $fhirQuestionnaireService->addMappedService(new FhirQuestionnaireResponseFormService());
-        $return = (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->list($request, $held);
-        return $return;
+        return (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->list($request, $held);
     },
     "GET /fhir/QuestionnaireResponse/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         // See sibling list route above — same ACL rationale.
@@ -1447,8 +1426,7 @@ return [
         }
         $fhirQuestionnaireService = new FhirQuestionnaireResponseService();
         $fhirQuestionnaireService->addMappedService(new FhirQuestionnaireResponseFormService());
-        $return = (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->one($request, $uuid);
-        return $return;
+        return (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->one($request, $uuid);
     },
     "POST /fhir/QuestionnaireResponse" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         // Same gate the sibling read routes use. A patient app's write is held for staff review
@@ -1486,54 +1464,46 @@ return [
 
     "GET /fhir/ValueSet" => function (HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "admin", "super");
-        $return = (new FhirValueSetRestController())->getAll($request->getQueryParams());
 
-        return $return;
+        return (new FhirValueSetRestController())->getAll($request->getQueryParams());
     },
     "GET /fhir/ValueSet/:uuid" => function (string $uuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "admin", "super");
-        $return = (new FhirValueSetRestController())->getOne($uuid);
 
-        return $return;
+        return (new FhirValueSetRestController())->getOne($uuid);
     },
 
     // other endpoints
     "GET /fhir/metadata" => function (\OpenEMR\Common\Http\HttpRestRequest $request) {
-        $return = (new FhirMetaDataRestController())->getMetaData();
-        return $return;
+        return (new FhirMetaDataRestController())->getMetaData();
     },
     "GET /fhir/.well-known/smart-configuration" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        $return = (new SMARTConfigurationController($globalsBag, new ScopeRepository(), new ServerConfig()))->getConfig();
-
-        return $return;
+        return (new SMARTConfigurationController($globalsBag, new ScopeRepository(), new ServerConfig()))->getConfig();
     },
     "GET /fhir/OperationDefinition" => function (HttpRestRequest $request) {
         // for now we will just hard code the custom resources
         $operationDefinitionController = new FhirOperationDefinitionRestController();
-        $return = $operationDefinitionController->getAll($request->getQueryParams());
 
-        return $return;
+        return $operationDefinitionController->getAll($request->getQueryParams());
     },
     "GET /fhir/OperationDefinition/:operation" => function ($operation, HttpRestRequest $request) {
         // for now we will just hard code the custom resources
         $operationDefinitionController = new FhirOperationDefinitionRestController();
-        $return = $operationDefinitionController->getOne($operation);
 
-        return $return;
+        return $operationDefinitionController->getOne($operation);
     },
 
     // FHIR root level operations
     'GET /fhir/$export' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         RestConfig::request_authorization_check($request, "admin", "users");
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
-        $return = $fhirExportService->processExport(
+
+        return $fhirExportService->processExport(
             $request->getQueryParams(),
             'System',
             $request->getHeader('Accept')[0] ?? '',
             $request->getHeader('Prefer')[0] ?? ''
         );
-
-        return $return;
     },
 
     // these two operations are adopted based on the documentation used in the IBM FHIR Server
@@ -1545,16 +1515,14 @@ return [
         // if we were truly async we would return 202 here to say we are in progress with a JSON response
         // since OpenEMR data is so small we just return the JSON from the database
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
-        $return = $fhirExportService->processExportStatusRequestForJob($jobUuidString);
 
-        return $return;
+        return $fhirExportService->processExportStatusRequestForJob($jobUuidString);
     },
     'DELETE /fhir/$bulkdata-status' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
         RestConfig::request_authorization_check($request, "admin", "users", 'write');
         $job = $request->getQueryParam('job');
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
-        $return = $fhirExportService->processDeleteExportForJob($job);
 
-        return $return;
+        return $fhirExportService->processDeleteExportForJob($job);
     },
 ];

@@ -219,8 +219,7 @@ function edih_list_denied_claims($filetype, $filename, $trace = ''): string
     //
     $ft = csv_file_type($filetype);
     if ($ft == 'f997') {
-        $str_html = edih_997_error($filename);
-        return $str_html;
+        return edih_997_error($filename);
     } elseif (strpos('|f271|f277|f835', $ft)) {
         $row_ar = csv_denied_by_file($ft, $filename, $trace);
     } else {

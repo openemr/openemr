@@ -218,7 +218,6 @@ class RouteController
         }
 
         $saveResponseUrl = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'edit', $service->getId()], ['queryParams' => ['status' => $status]]);
-        $response = new Response("", 302, ['Location' => $saveResponseUrl]);
-        return $response;
+        return new Response("", 302, ['Location' => $saveResponseUrl]);
     }
 }

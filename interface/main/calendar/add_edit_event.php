@@ -216,8 +216,7 @@ function InsertEventFull()
         $args['starttime'] = $starttime;
         $args['endtime'] = $endtime;
         $args['locationspec'] = $locationspec;
-        $pc_eid = InsertEvent($args);
-        return $pc_eid;
+        return InsertEvent($args);
     }
 }
 

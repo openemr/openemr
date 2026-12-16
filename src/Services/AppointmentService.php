@@ -662,8 +662,7 @@ class AppointmentService extends BaseService
     public function getAppointmentStatuses(): array
     {
         $listService = new ListService();
-        $options = $listService->getOptionsByListName('apptstat', ['activity' => 1]);
-        return $options;
+        return $listService->getOptionsByListName('apptstat', ['activity' => 1]);
     }
 
     /**

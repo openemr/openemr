@@ -158,9 +158,8 @@ function normalizeDirectoryName(string $input): string
     $normalized = preg_replace('/[^A-Za-z0-9_-]/', '', $normalized);
     $normalized = preg_replace('/_+/', '_', (string) $normalized);
     $normalized = trim((string) $normalized, '_-');
-    $normalized = strtolower($normalized);
 
-    return $normalized;
+    return strtolower($normalized);
 }
 
 // do not change from $_REQUEST.

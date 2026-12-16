@@ -91,10 +91,8 @@ function content_parser(string $input): string
    //reduce more than two empty lines to no more than two.
     $content = preg_replace("/([^\n]\r[^\n]){2,}/", "\r\r", $content) ?? $content;
     $content = preg_replace("/([^\r]\n[^\r]){2,}/", "\n\n", $content) ?? $content;
-    $content = preg_replace("/(\r\n){2,}/", "\r\n\r\n", $content) ?? $content;
 
-
-    return $content;
+    return preg_replace("/(\r\n){2,}/", "\r\n\r\n", $content) ?? $content;
 }
 
 // implement C style comments ie remove anything between /* and */

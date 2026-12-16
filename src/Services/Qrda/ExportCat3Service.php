@@ -108,9 +108,8 @@ class ExportCat3Service
         // inside the view.  We could skip some of the double formatting to consolidate all of this but until we've
         // verified we match cypress validation we will try to match the ruby code flow as much as we possibly can.
         $cat3 = new Cat3($results, $measureObjs, $options);
-        $string = $cat3->renderXml();
 
-        return $string;
+        return $cat3->renderXml();
     }
 
     /**

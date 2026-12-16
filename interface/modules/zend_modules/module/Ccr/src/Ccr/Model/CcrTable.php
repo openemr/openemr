@@ -465,8 +465,7 @@ class CcrTable
   */
     public function getDocument($document_id)
     {
-        $content = \Documents\Plugin\Documents::getDocument($document_id);
-        return $content;
+        return \Documents\Plugin\Documents::getDocument($document_id);
     }
 
   /*

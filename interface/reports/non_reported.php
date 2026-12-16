@@ -55,15 +55,14 @@ function mapCodeType($incode): string
 {
     $outcode = null;
     $code = explode(":", (string) $incode);
-    $outcode = match ($code[0]) {
+
+    return match ($code[0]) {
         "ICD9" => "I9CDX",
         "ICD10" => "I10",
         "SNOMED-CT" => "SCT",
         "US Ext SNOMEDCT" => "SCT",
         default => "I9CDX",
     };
-
-    return $outcode;
 }
 
 

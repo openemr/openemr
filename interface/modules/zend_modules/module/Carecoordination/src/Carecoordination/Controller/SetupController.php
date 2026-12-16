@@ -48,8 +48,7 @@ class SetupController extends AbstractActionController
         $table_list = $this->getSetupTable()->getTableList();
         $folders    = $this->getSetupTable()->getDocuments();
         $ccda_saved = $this->getSetupTable()->getMappedFields(1);
-
-        $index      = new ViewModel([
+        return new ViewModel([
             'menu'                      => ['system_based_forms' => 'System Based Forms','layout_based_forms' => 'Layout Based Forms', 'database_tables' => 'Database Tables', 'folders' => 'Document Folders'],
             'sections'                  => $index,
             'system_based_forms'        => $forms,
@@ -59,7 +58,6 @@ class SetupController extends AbstractActionController
             'folders'                   => $folders,
             'listenerObject'          => $this->listenerObject,
         ]);
-        return $index;
     }
 
     public function savedataAction()
@@ -177,7 +175,6 @@ class SetupController extends AbstractActionController
     */
     public function getTitle(): string
     {
-        $title = "Mapper";
-        return $title;
+        return "Mapper";
     }
 }

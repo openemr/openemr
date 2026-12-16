@@ -440,9 +440,7 @@ function getTheNextAppointment($appointment_date, $freq)
         $date = date('Y-m-d', strtotime("next " . $day, strtotime((string) $appointment_date)));
         array_push($date_arr, $date);
     }
-
-    $next_appointment = getEarliestDate($date_arr);
-    return $next_appointment;
+    return getEarliestDate($date_arr);
 }
 
 function getDayName($day_num)

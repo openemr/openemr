@@ -120,8 +120,7 @@ function getLabProviders($prov_id): ?array
 function getLabconfig(): bool|array|null
 {
     $sql = "SELECT recv_app_id, recv_fac_id FROM procedure_providers ";
-    $res = sqlQuery($sql);
-    return $res;
+    return sqlQuery($sql);
 }
 
 function saveBarCode($bar, $pid, $order): void

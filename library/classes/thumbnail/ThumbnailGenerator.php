@@ -191,9 +191,7 @@ class ThumbnailGenerator
         $couch_row['th_data'] = json_encode(base64_encode($new_file_content));
         $array_update = array_values($couch_row);
         $update_couch = $this->couch_obj->update_doc($array_update);
-
-        $thumb_name = $this->get_thumb_name($file_name);
-        return $thumb_name;
+        return $this->get_thumb_name($file_name);
     }
 
     /**

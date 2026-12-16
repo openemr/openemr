@@ -489,13 +489,12 @@ class AuthorizationGrantFlowTest extends TestCase
 
     private function getAuthorizationController(Session $session, OEHttpKernel $kernel): AuthorizationController
     {
-        $authController = new AuthorizationController(
+        return new AuthorizationController(
             session: $session,
             kernel: $kernel,
             providerForm: true,
             logger: $this->createMock(LoggerInterface::class)
         );
-        return $authController;
     }
 
     /**

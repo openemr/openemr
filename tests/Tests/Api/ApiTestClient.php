@@ -508,12 +508,10 @@ class ApiTestClient
     public function put(string $url, string $id, array $body, array $headers = []): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $putResponse = $this->client->put($resourceUrl, [
+        return $this->client->put($resourceUrl, [
             "headers" => array_merge($this->headers, $headers),
             "body" => json_encode($body)
         ]);
-        return $putResponse;
     }
 
     /**
@@ -524,12 +522,10 @@ class ApiTestClient
     public function patch(string $url, string $id, array $body): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $patchResponse = $this->client->patch($resourceUrl, [
+        return $this->client->patch($resourceUrl, [
             "headers" => $this->headers,
             "body" => json_encode($body)
         ]);
-        return $patchResponse;
     }
 
     /**

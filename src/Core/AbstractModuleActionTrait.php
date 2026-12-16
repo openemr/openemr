@@ -26,9 +26,8 @@ trait AbstractModuleActionTrait
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $id = $session->get('authUserID', 1);
         $query = "SELECT fname, lname, fax, facility, username FROM users WHERE id = ?";
-        $result = sqlQuery($query, [$id]);
 
-        return $result;
+        return sqlQuery($query, [$id]);
     }
 
     /**

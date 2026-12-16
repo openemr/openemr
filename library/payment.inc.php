@@ -48,11 +48,9 @@ function frontPayment($patient_id, $encounter, $method, $source, $amount1, $amou
               $amount1 = 0;
         }
     }
-
-    $payid = sqlInsert("INSERT INTO payments ( " .
+    return sqlInsert("INSERT INTO payments ( " .
     "pid, encounter, dtime, user, method, source, amount1, amount2 " .
     ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?)", [$patient_id,$encounter,$timestamp,$auth,$method,$source,$amount1,$amount2]);
-    return $payid;
 }
 
 //===============================================================================

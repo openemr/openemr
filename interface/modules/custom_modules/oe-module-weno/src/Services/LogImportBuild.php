@@ -43,8 +43,7 @@ class LogImportBuild
     {
         $sql = "SELECT MAX(id) as id FROM prescriptions";
         $record = sqlQuery($sql);
-        $rec = 1 + $record['id'];
-        return $rec;
+        return 1 + $record['id'];
     }
 
     public function drugForm($title)

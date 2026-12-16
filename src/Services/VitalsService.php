@@ -411,9 +411,8 @@ class VitalsService extends BaseService
             $updatedDetails[$column] = $this->saveVitalDetails($detail);
         }
         $vitalsData['details'] = $updatedDetails;
-        $vitalsData = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $vitalsData);
 
-        return $vitalsData;
+        return $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $vitalsData);
     }
 
     /**

@@ -106,7 +106,7 @@ class CcrController extends AbstractActionController
         }
 
         $records = $this->getCcrTable()->document_fetch(['cat_title' => 'CCR']);
-        $view = new ViewModel([
+        return new ViewModel([
             'records'       => $records,
             'category_id'   => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
@@ -114,7 +114,6 @@ class CcrController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'commonplugin'  => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /*
@@ -449,8 +448,7 @@ class CcrController extends AbstractActionController
 
         $lab_results        = $this->getCcrTable()->getLabResults(['pid' => $pid]);
         $lab_results_audit  = $this->getCcrTable()->createAuditArray($audit_master_id, 'procedure_result,procedure_type');
-
-        $view = new ViewModel([
+        return new ViewModel([
             'demographics'      => $demographics,
             'demographics_old'  => $demographics_old,
             'problems'          => $problems,
@@ -470,7 +468,6 @@ class CcrController extends AbstractActionController
             'commonplugin'      => $this->CommonPlugin(),
 
         ]);
-        return $view;
     }
 
     /**

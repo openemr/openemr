@@ -88,7 +88,7 @@ class TeleHealthParticipantInvitationMailerService
         $logoService = new LogoService();
         $logoPath = $this->config->getQualifiedSiteAddress() . $logoService->getLogo('core/login/primary');
         $name = $this->config->getOpenEMRName();
-        $data = [
+        return [
             'url' => $this->getJoinLink($patient, $session, $thirdPartyLaunchAction)
             ,'pc_eid' => $session['pc_eid']
             ,'launchAction' => $thirdPartyLaunchAction
@@ -97,7 +97,6 @@ class TeleHealthParticipantInvitationMailerService
             ,'logoAlt' => $name ?? 'OpenEMR'
             ,'title' => $name ?? 'OpenEMR'
         ];
-        return $data;
     }
 
     private function getJoinLink($patient, $session, $thirdPartyLaunchAction)

@@ -128,8 +128,7 @@ class FhirMediaRestController
             array_push($bundleEntries, $fhirBundleEntry);
         }
         $bundleSearchResult = (new FhirResourcesService())->createBundle('Media', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
     /**

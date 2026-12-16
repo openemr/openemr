@@ -30,7 +30,7 @@ class PatientService extends AbstractQdmService implements QdmServiceInterface
 {
     public function getSqlStatement(): string
     {
-        $sql = "SELECT
+        return "SELECT
                     P.pid,
                     fname,
                     lname,
@@ -59,7 +59,6 @@ class PatientService extends AbstractQdmService implements QdmServiceInterface
             LEFT JOIN insurance_data INS ON P.pid = INS.pid AND INS.type = 'primary'
             LEFT JOIN insurance_companies INSCO ON INS.provider = INSCO.id
             ";
-        return $sql;
     }
 
     public static function makeQdmIdentifier($namingSystem, $value): Identifier

@@ -56,8 +56,7 @@ class ReferenceSearchValue implements \Stringable
             $resource = $parts[0];
             $id = end($parts);
         }
-        $reference = new ReferenceSearchValue($id, $resource, $isUuid);
-        return $reference;
+        return new ReferenceSearchValue($id, $resource, $isUuid);
     }
 
     /**

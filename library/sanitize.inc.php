@@ -106,9 +106,8 @@ function basename_international($path): string
 
     $encoded_path = implode("/", $parts);
     $encoded_file_name = basename($encoded_path);
-    $decoded_file_name = urldecode($encoded_file_name);
 
-    return $decoded_file_name;
+    return urldecode($encoded_file_name);
 }
 
 

@@ -149,9 +149,8 @@ class TreatmentPreferenceViewCard extends CardModel
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
 

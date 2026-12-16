@@ -1583,9 +1583,7 @@ class FeeSheet
             $this->code_is_in_fee_sheet = !empty($crow['id']);
             $cbarray = [$codetype, $code];
         }
-
-        $cbval = json_encode($cbarray);
-        return $cbval;
+        return json_encode($cbarray);
     }
 
     // Get price for a charge item and its price level.

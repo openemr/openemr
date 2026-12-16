@@ -1353,8 +1353,7 @@ class TeleconferenceRoomController
         if (!empty($session['pid_related'])) {
             $thirdPartyPatient = $this->getPatientForPid($session['pid_related']);
         }
-
-        $data = [
+        return [
             'calleeName' => $patientResult['fname'] . ' ' . $patientResult['lname']
             , 'calleeUuid' => $patientTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($providerTelehealthSettings->getAuthToken())
@@ -1375,7 +1374,6 @@ class TeleconferenceRoomController
             , 'sessionId' => $session['id']
             , 'thirdPartyPatient' => $thirdPartyPatient
         ];
-        return $data;
     }
 
 
@@ -1428,8 +1426,7 @@ class TeleconferenceRoomController
 
         $patientTelehealthSettings = $this->getOrCreateTelehealthPatient($patientResult);
         $providerTelehealthSettings = $this->getOrCreateTelehealthProvider($user);
-
-        $data = [
+        return [
             'calleeName' => $user['fname'] . ' ' . $user['lname']
             , 'calleeUuid' => $providerTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($patientTelehealthSettings->getAuthToken())
@@ -1446,7 +1443,6 @@ class TeleconferenceRoomController
             , 'participantList' => $this->getParticipantListForAppointment($user, $session)
             , 'serviceUrl' => OEGlobalsBag::getInstance()->get(Bootstrap::COMLINK_VIDEO_TELEHEALTH_API)
         ];
-        return $data;
     }
 
     /**

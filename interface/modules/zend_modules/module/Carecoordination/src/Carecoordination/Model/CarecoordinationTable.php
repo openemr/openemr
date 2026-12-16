@@ -987,9 +987,8 @@ class CarecoordinationTable
         $day = substr((string) $unformatted_date, 6, 2);
         $month = substr((string) $unformatted_date, 4, 2);
         $year = substr((string) $unformatted_date, 0, 4);
-        $formatted_date = $ymd == 1 ? $year . "/" . $month . "/" . $day : $day . "/" . $month . "/" . $year;
 
-        return $formatted_date;
+        return $ymd == 1 ? $year . "/" . $month . "/" . $day : $day . "/" . $month . "/" . $year;
     }
 
     /*

@@ -79,8 +79,7 @@ class PractitionerFixtureManager
     {
         $idQuery = "SELECT IFNULL(MAX(id), 0) + 1 FROM users";
         $idResult = sqlQueryNoLog($idQuery);
-        $idValue = intval(array_values($idResult)[0]);
-        return $idValue;
+        return intval(array_values($idResult)[0]);
     }
 
     /**

@@ -404,9 +404,7 @@ class InstallerController extends AbstractActionController
         } else {
             $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("No Hooks enabled for this Module")];
         }
-
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function configureAction(): ViewModel
@@ -509,8 +507,7 @@ class InstallerController extends AbstractActionController
 
         $data = [];
         $returnArr = ['modeId' => $moduleId];
-        $return = new JsonModel($returnArr);
-        return $return;
+        return new JsonModel($returnArr);
     }
 
     public function DeleteAclAction(): JsonModel
@@ -526,8 +523,7 @@ class InstallerController extends AbstractActionController
         $request = $this->getRequest();
         $this->InstallerTable->DeleteAcl($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     public function DeleteHooksAction(): JsonModel
@@ -543,8 +539,7 @@ class InstallerController extends AbstractActionController
         $request = $this->getRequest();
         $this->InstallerTable->DeleteHooks($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
     /**
@@ -585,8 +580,7 @@ class InstallerController extends AbstractActionController
             $v_minor = '0';
             $v_patch = '0';
             include_once($version_of_module);
-            $version = $v_major . "." . $v_minor . "." . $v_patch;
-            return $version;
+            return $v_major . "." . $v_minor . "." . $v_patch;
         }
         return false;
     }

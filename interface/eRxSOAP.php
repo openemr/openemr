@@ -257,13 +257,11 @@ class eRxSOAP
      */
     public function getTTL($process)
     {
-        $return = match ($process) {
+        return match ($process) {
             self::ACTION_ALLERGIES => $this->getGlobals()->getTTLSoapAllergies(),
             self::ACTION_MEDICATIONS => $this->getGlobals()->getTTLSoapMedications(),
             default => false,
         };
-
-        return $return;
     }
 
     /**
@@ -310,9 +308,7 @@ class eRxSOAP
                 $this->getPatientId()
             );
 
-        $return = is_array($status) ? in_array($currentStatus, $status) : $currentStatus == $status;
-
-        return $return;
+        return is_array($status) ? in_array($currentStatus, $status) : $currentStatus == $status;
     }
 
     /**

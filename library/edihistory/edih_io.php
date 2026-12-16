@@ -25,9 +25,8 @@ function edih_php_inivals()
     $ival['maxfuploads'] = ini_get('max_file_uploads');
     $ival['postmaxsize'] = ini_get('post_max_size');
     $ival['tmpdir'] = $td;
-    $json = json_encode($ival);
     //
-    return $json;
+    return json_encode($ival);
 }
 
 /**
@@ -42,9 +41,7 @@ function edih_disp_log(): string
     if (isset($_GET['log_select'])) {
         $lfn = filter_input(INPUT_GET, 'log_select', FILTER_UNSAFE_RAW);
     }
-
-    $str_html = csv_log_html($lfn);
-    return $str_html;
+    return csv_log_html($lfn);
 }
 
 function edih_disp_logfiles()
@@ -699,10 +696,8 @@ function edih_disp_csvtable()
             $f_type = 'f' . $f_type;
         }
     }
-
-    $str_html = edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);
     //
-    return $str_html;
+    return edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);
 }
 
 

@@ -121,8 +121,7 @@ class CareTeamViewCard extends CardModel
         $templateVars['prependedInjection'] = $dispatchResult->getPrependedInjection();
         $templateVars['appendedInjection'] = $dispatchResult->getAppendedInjection();
         $templateVars['hasActiveTeam'] = $this->getCareTeamService()->hasActiveCareTeam($this->pid);
-        $templateVars = array_merge($templateVars, $this->getFormManagementData($this->pid));
-        return $templateVars;
+        return array_merge($templateVars, $this->getFormManagementData($this->pid));
     }
 
     private function handleFormSubmission()

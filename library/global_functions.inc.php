@@ -561,8 +561,7 @@ function hl7Text($s)
     $s = str_replace('|', '\\F\\', $s);
     $s = str_replace('~', '\\R\\', $s);
     $s = str_replace('&', '\\T\\', $s);
-    $s = str_replace("\r", '\\X0d\\', $s);
-    return $s;
+    return str_replace("\r", '\\X0d\\', $s);
 }
 
 /**

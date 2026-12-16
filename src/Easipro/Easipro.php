@@ -37,24 +37,21 @@ class Easipro
     public static function listForms()
     {
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Forms/.json');
-        $data = $response->body();
-        return $data;
+        return $response->body();
     }
 
     // Order form (returns json)
     public static function orderForm($form_oid)
     {
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Assessments/' . $form_oid . '.json');
-        $data = $response->body();
-        return $data;
+        return $response->body();
     }
 
     // Start assessment (returns json)
     public static function startAssessment($assessment_oid)
     {
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json');
-        $data = $response->body();
-        return $data;
+        return $response->body();
     }
 
     // Select response during assessment (returns json)
@@ -63,16 +60,14 @@ class Easipro
         $query = ['ItemResponseOID' => $itemresponse_oid, 'Response' => $response];
         //$query = "ItemResponseOID=" . $itemresponse_oid . "&Response=" . $response;
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
-        $data = $response->body();
-        return $data;
+        return $response->body();
     }
 
     // Collect results after completing assessment (returns json)
     public static function collectResults($assessment_oid)
     {
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Results/' . $assessment_oid . '.json');
-        $data = $response->body();
-        return $data;
+        return $response->body();
     }
 
     // Obtain assessments that are assigned to a patient (returns array)

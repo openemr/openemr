@@ -51,26 +51,22 @@ function validation($val_check, $val, $msg)
 
 function stripSpecialCharacterFacility($str)
 {
-    $str = preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
-    return $str;
+    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
 function stripSpecialCharacter($str)
 {
-    $str = preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
-    return $str;
+    return preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
 function stripPhoneSlashes($str)
 {
-    $str = preg_replace('/-/', '', (string) $str);
-    return $str;
+    return preg_replace('/-/', '', (string) $str);
 }
 
 function trimData($str, $length): string
 {
-    $str = substr((string) $str, 0, ($length - 1));
-    return $str;
+    return substr((string) $str, 0, ($length - 1));
 }
 
 function stringToNumeric($str)
@@ -89,9 +85,7 @@ function stringToNumeric($str)
 
         return [$num,$txt];
     }
-
-    $str = substr((string) $str, 0, ($length - 1));
-    return $str;
+    return substr((string) $str, 0, ($length - 1));
 }
 function credentials($doc, $r): void
 {

@@ -77,9 +77,7 @@ class CdaValidateDocuments
             $schema_results = $this->validateSchematron($documentXml, $schemaType);
         }
 
-        $totals = array_merge($xsd, $schema_results);
-
-        return $totals;
+        return array_merge($xsd, $schema_results);
     }
 
     /**

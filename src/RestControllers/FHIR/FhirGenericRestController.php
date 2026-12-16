@@ -221,8 +221,7 @@ class FhirGenericRestController implements IGlobalsAware {
             array_push($bundleEntries, $fhirBundleEntry);
         }
         $bundleSearchResult = $this->getFhirResourcesService()->createBundle($resourceName, $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
     public function canAccessResource(FHIRDomainResource $resource): bool {

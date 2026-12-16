@@ -178,8 +178,7 @@ class RuleManager
 
     public function newRule(): Rule
     {
-        $rule = new Rule();
-        return $rule;
+        return new Rule();
     }
 
     /**
@@ -552,8 +551,7 @@ class RuleManager
     public function getNextRuleId(): string
     {
         $result = sqlQuery("select count(*)+1 AS id from clinical_rules");
-        $ruleId = "rule_" . $result['id'];
-        return $ruleId;
+        return "rule_" . $result['id'];
     }
 
     /**
