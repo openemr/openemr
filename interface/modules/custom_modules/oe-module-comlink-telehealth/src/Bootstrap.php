@@ -59,7 +59,7 @@ class Bootstrap
      */
     private $twig;
 
-    private TelehealthGlobalConfig $globalsConfig;
+    private readonly TelehealthGlobalConfig $globalsConfig;
 
     const COMLINK_VIDEO_TELEHEALTH_API = 'comlink_telehealth_video_uri';
 

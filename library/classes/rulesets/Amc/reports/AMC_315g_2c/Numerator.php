@@ -36,7 +36,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_PATIENT_OPT_OUT = 'patient_opt_out';
     const ACTION_DETAILS_KEY_MISSING_CREDENTIALS = 'missing_creds';
 
-    private \AmcItemizedActionData $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {

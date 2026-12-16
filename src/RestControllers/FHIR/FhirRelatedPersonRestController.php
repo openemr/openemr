@@ -30,9 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FhirRelatedPersonRestController
 {
-    private FhirRelatedPersonService $fhirRelatedPersonService;
+    private readonly FhirRelatedPersonService $fhirRelatedPersonService;
 
-    private FhirResourcesService $fhirService;
+    private readonly FhirResourcesService $fhirService;
     private $fhirValidate;
     private $logger;
 

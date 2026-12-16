@@ -28,7 +28,7 @@ use OpenEMR\Validators\ProcessingResult;
 class PractitionerService extends BaseService
 {
     private const PRACTITIONER_TABLE = "users";
-    private PractitionerValidator $practitionerValidator;
+    private readonly PractitionerValidator $practitionerValidator;
 
     /**
      * Default constructor.

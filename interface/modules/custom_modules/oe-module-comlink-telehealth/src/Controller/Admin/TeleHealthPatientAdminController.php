@@ -25,7 +25,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class TeleHealthPatientAdminController
 {
-    private TelehealthRegistrationCodeService $registrationCodeService;
+    private readonly TelehealthRegistrationCodeService $registrationCodeService;
 
     public function __construct(private readonly TelehealthGlobalConfig $globalConfig, private readonly TeleHealthUserRepository $userRepository, private readonly TeleHealthRemoteRegistrationService $remoteRegistrationService)
     {

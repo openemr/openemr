@@ -76,7 +76,7 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    private PatientValidator $patientValidator;
+    private readonly PatientValidator $patientValidator;
 
     private readonly PatientActiveStatus $activeStatus;
 

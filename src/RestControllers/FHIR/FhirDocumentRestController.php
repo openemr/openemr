@@ -38,7 +38,7 @@ class FhirDocumentRestController
     /**
      * @var BaseDocumentDownloader Default document downloader
      */
-    private BaseDocumentDownloader $defaultMimeTypeHandler;
+    private readonly BaseDocumentDownloader $defaultMimeTypeHandler;
 
     private readonly LoggerInterface $logger;
 

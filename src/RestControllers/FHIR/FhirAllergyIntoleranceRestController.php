@@ -24,8 +24,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirAllergyIntoleranceRestController
 {
-    private FhirAllergyIntoleranceService $fhirAllergyIntoleranceService;
-    private FhirResourcesService $fhirService;
+    private readonly FhirAllergyIntoleranceService $fhirAllergyIntoleranceService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct(HttpRestRequest $request)
     {

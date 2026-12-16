@@ -18,7 +18,7 @@ use OpenEMR\Services\DrugService;
 
 class DrugRestController
 {
-    private DrugService $drugService;
+    private readonly DrugService $drugService;
 
     public function __construct()
     {

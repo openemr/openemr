@@ -17,8 +17,8 @@ use OpenEMR\Services\PhoneNumberService;
 
 class CdaComponentParseHelpers
 {
-    private \DOMDocument $dom;
-    private \DOMXPath $xpath;
+    private readonly \DOMDocument $dom;
+    private readonly \DOMXPath $xpath;
 
     public function __construct(string $rawXmlContent)
     {

@@ -41,9 +41,9 @@ class SphereRevert
      */
     private $custpass;
 
-    private AuthGlobal $authGlobalPin;
+    private readonly AuthGlobal $authGlobalPin;
 
-    private Client $client;
+    private readonly Client $client;
 
     /**
      * @var string

@@ -18,7 +18,7 @@ use OpenEMR\Services\ImmunizationService;
 
 class ImmunizationRestController
 {
-    private ImmunizationService $immunizationService;
+    private readonly ImmunizationService $immunizationService;
 
     /**
      * White list of immunization search fields

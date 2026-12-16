@@ -20,7 +20,7 @@ use Psr\Http\Message\ResponseInterface;
 
 class FacilityRestController
 {
-    private FacilityService $facilityService;
+    private readonly FacilityService $facilityService;
 
     /**
      * White list of facility search fields

@@ -30,7 +30,7 @@ class CareExperiencePreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'carepref_ps_expand';
     private const CARD_ID = 'card_care_experience';
 
-    private CareExperiencePreferenceService $service;
+    private readonly CareExperiencePreferenceService $service;
 
     /** @var string|null */
     private $flashMessage;

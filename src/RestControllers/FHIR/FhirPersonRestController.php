@@ -27,9 +27,9 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
  */
 class FhirPersonRestController
 {
-    private FhirPersonService $fhirPersonService;
+    private readonly FhirPersonService $fhirPersonService;
 
-    private FhirResourcesService $fhirService;
+    private readonly FhirResourcesService $fhirService;
     private $logger;
 
     public function __construct()

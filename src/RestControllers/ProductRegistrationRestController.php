@@ -17,7 +17,7 @@ use OpenEMR\Services\ProductRegistrationService;
 
 class ProductRegistrationRestController
 {
-    private ProductRegistrationService $productRegistrationService;
+    private readonly ProductRegistrationService $productRegistrationService;
 
     public function __construct()
     {

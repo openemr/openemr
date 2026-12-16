@@ -63,7 +63,7 @@ class AuthUtils
     private $portalApiAuth = false;   // patient portal api login authentication
     private $otherAuth = false; // other use
 
-    private AuthHash $authHashAuth; // Store the private AuthHash instance.
+    private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
     private $errorMessage; // Error messages (in updatePassword() function)
 
@@ -1104,7 +1104,7 @@ class AuthUtils
      * @param $password
      * @return \s|string|void
      */
-    private function rehashPassword($username, &$password)
+    private function rehashPassword($username, &$password): string
     {
         if (self::useActiveDirectory($username)) {
             // rehash for LDAP

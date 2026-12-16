@@ -27,7 +27,7 @@ class FhirLocationRestController
      */
     private readonly FhirLocationService $fhirLocationService;
 
-    private FhirResourcesService $fhirService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct(private readonly HttpRestRequest $request)
     {

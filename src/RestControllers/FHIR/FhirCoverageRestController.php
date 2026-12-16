@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirCoverageRestController
 {
-    private FhirCoverageService $fhirCoverage;
-    private FhirResourcesService $fhirService;
+    private readonly FhirCoverageService $fhirCoverage;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {

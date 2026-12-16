@@ -39,7 +39,7 @@ use OpenEMR\Services\MessageService;
 )]
 class MessageRestController
 {
-    private MessageService $messageService;
+    private readonly MessageService $messageService;
 
     public function __construct()
     {

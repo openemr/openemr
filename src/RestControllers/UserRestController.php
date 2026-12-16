@@ -21,7 +21,7 @@ use OpenEMR\Validators\ProcessingResult;
 
 class UserRestController
 {
-    private UserService $userService;
+    private readonly UserService $userService;
 
     /**
      * White list of practitioner search fields

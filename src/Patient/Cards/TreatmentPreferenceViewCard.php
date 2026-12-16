@@ -30,7 +30,7 @@ class TreatmentPreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'treatmentpref_ps_expand';
     private const CARD_ID = 'card_treatment_preferences';
 
-    private TreatmentInterventionPreferenceService $service;
+    private readonly TreatmentInterventionPreferenceService $service;
 
     /** @var string|null */
     private $flashMessage;
