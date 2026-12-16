@@ -629,7 +629,8 @@ if ($type) { // note this only happens when its new
 
 <script>
 <?php
-$currentType = AddressBookReferrerFields::asString($row['abook_type'] ?? '');
+$rawType = $row['abook_type'] ?? null;
+$currentType = is_string($rawType) ? AddressBookReferrerFields::asString($rawType) : '';
 $typeOptionsJs = '';
 if ($currentType !== '') {
     $inactiveType = QueryUtils::querySingleRow(
@@ -637,7 +638,8 @@ if ($currentType !== '') {
         [$currentType]
     );
     if (is_array($inactiveType)) {
-        $inactiveId = AddressBookReferrerFields::asString($inactiveType['option_id'] ?? '');
+        $rawId = $inactiveType['option_id'] ?? null;
+        $inactiveId = is_string($rawId) ? AddressBookReferrerFields::asString($rawId) : '';
         if ($inactiveId !== '') {
             $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::optionValueText(AddressBookReferrerFields::rowText($inactiveType['option_value'] ?? null))) . ";\n";
         }
