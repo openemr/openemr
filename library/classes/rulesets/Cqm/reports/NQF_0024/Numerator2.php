@@ -7,6 +7,12 @@
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
 //
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0024_Numerator2 implements CqmFilterIF
 {
     public function getTitle(): string
@@ -23,10 +29,6 @@ class NQF_0024_Numerator2 implements CqmFilterIF
         $nutrition = sqlQuery("SELECT * FROM `rule_patient_data` " .
                               "WHERE `category`='act_cat_edu' AND `item`='act_nutrition' AND `complete`='YES' " .
                               "AND `pid`=? AND `date`>=? AND `date`<=?", [$patient->id,$beginDate,$endDate]);
-        if (!empty($nutrition)) {
-            return true;
-        }
-
-        return false;
+        return !empty($nutrition);
     }
 }

@@ -89,12 +89,7 @@ class Date_Calc
         if ($month < 1 || $month > 12) {
             return false;
         }
-
-        if ($day < 1 || $day > 31 || $day > Date_Calc::daysInMonth($month, $year)) {
-            return false;
-        }
-
-        return true;
+        return !($day < 1 || $day > 31 || $day > Date_Calc::daysInMonth($month, $year));
     } // end func isValidDate
 
     public static function isLeapYear($year = ""): bool

@@ -7,6 +7,12 @@
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
 //
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0041_Denominator implements CqmFilterIF
 {
     public function getTitle(): string
@@ -18,13 +24,7 @@ class NQF_0041_Denominator implements CqmFilterIF
     {
         $periodPlus89Days = date('Y-m-d 00:00:00', strtotime('+89 day', strtotime((string) $beginDate)));
         $periodMinus92Days = date('Y-m-d 00:00:00', strtotime('-92 day', strtotime((string) $endDate)));
-        if (
-            Helper::checkEncounter(Encounter::ENC_INFLUENZA, $patient, $beginDate, $periodPlus89Days) ||
-            Helper::checkEncounter(Encounter::ENC_INFLUENZA, $patient, $periodMinus92Days, $endDate)
-        ) {
-            return true;
-        }
-
-        return false;
+        return Helper::checkEncounter(Encounter::ENC_INFLUENZA, $patient, $beginDate, $periodPlus89Days) ||
+        Helper::checkEncounter(Encounter::ENC_INFLUENZA, $patient, $periodMinus92Days, $endDate);
     }
 }

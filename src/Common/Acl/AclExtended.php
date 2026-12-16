@@ -352,11 +352,7 @@ class AclExtended
                 $acl = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
             }
         }
-        if (!empty($acl)) {
-            return true;
-        }
-
-        return false;
+        return !empty($acl);
     }
 
     //

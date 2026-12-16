@@ -117,10 +117,7 @@ class SMARTAuthorizationController
         if (false !== stripos($end_point, self::EHR_SMART_LAUNCH_AUTOSUBMIT)) {
             return true;
         }
-        if (false !== stripos($end_point, self::SMART_STYLE_URL)) {
-            return true;
-        }
-        return false;
+        return false !== stripos($end_point, self::SMART_STYLE_URL);
     }
 
     /**

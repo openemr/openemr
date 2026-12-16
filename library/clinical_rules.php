@@ -3404,13 +3404,8 @@ function dueStatusCompare(string $old, string $new): bool
     if (!array_key_exists($old, $comparisonArray) || !array_key_exists($new, $comparisonArray)) {
         return false;
     }
-
     // return true if $new is higher priority or same priority as $old
-    if ($comparisonArray[$new] >= $comparisonArray[$old]) {
-        return true;
-    }
-
-    return false;
+    return $comparisonArray[$new] >= $comparisonArray[$old];
 }
 
 /**
