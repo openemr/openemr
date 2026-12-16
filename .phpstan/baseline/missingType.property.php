@@ -10102,11 +10102,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Events/Patient/Summary/Card/CardModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientRetrieveOffsiteDocument\\:\\:\\$offsiteUrl has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/PatientDocuments/PatientRetrieveOffsiteDocument.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Events\\\\RestApiExtend\\\\RestApiSecurityCheckEvent\\:\\:\\$scopeType has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/RestApiExtend/RestApiSecurityCheckEvent.php',

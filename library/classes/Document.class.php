@@ -661,9 +661,9 @@ class Document extends ORDataObject
     {
         $this->url = $url;
     }
-    public function get_url()
+    public function get_url(): ?string
     {
-        return $this->url;
+        return is_string($this->url) ? $this->url : null;
     }
     public function set_thumb_url($url): void
     {
@@ -886,9 +886,9 @@ class Document extends ORDataObject
         $this->couch_docid = $str;
     }
 
-    public function get_couch_docid()
+    public function get_couch_docid(): ?string
     {
-        return $this->couch_docid;
+        return is_string($this->couch_docid) ? $this->couch_docid : null;
     }
 
     public function set_couch_revid($str): void
@@ -896,9 +896,9 @@ class Document extends ORDataObject
         $this->couch_revid = $str;
     }
 
-    public function get_couch_revid()
+    public function get_couch_revid(): ?string
     {
-        return $this->couch_revid;
+        return is_string($this->couch_revid) ? $this->couch_revid : null;
     }
 
     public function set_uuid(?string $uuid): void

@@ -18,7 +18,7 @@ use Symfony\Contracts\EventDispatcher\Event;
 class PatientRetrieveOffsiteDocument extends Event
 {
     const REMOTE_DOCUMENT_LOCATION = 'remote.document.retrieve.location';
-    private $offsiteUrl;
+    private ?string $offsiteUrl = null;
     public function __construct(private readonly string $url, private readonly ?Document $document = null)
     {
     }
@@ -41,7 +41,7 @@ class PatientRetrieveOffsiteDocument extends Event
         $this->offsiteUrl = $offsiteUrl;
     }
 
-    public function getOffsiteUrl()
+    public function getOffsiteUrl(): ?string
     {
         return $this->offsiteUrl;
     }
