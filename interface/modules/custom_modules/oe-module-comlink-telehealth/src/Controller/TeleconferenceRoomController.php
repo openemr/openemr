@@ -170,8 +170,6 @@ class TeleconferenceRoomController
             if (empty($session)) {
                 throw new InvalidArgumentException("session was not found for pc_eid of " + $pc_eid);
             }
-
-            $verifiedUser = null;
             // need to check for access denied exception on user and patient
             if (!$this->isPatient && !empty($queryVars['authUser'])) {
                 // throws exception if the user is not found

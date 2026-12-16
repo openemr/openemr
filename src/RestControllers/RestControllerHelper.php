@@ -368,7 +368,6 @@ class RestControllerHelper
     {
         if (property_exists($validationResult, 'isValid') && !$validationResult->isValid()) {
             http_response_code(400);
-            $validationMessages = null;
             if (property_exists($validationResult, 'getValidationMessages')) {
                 $validationMessages = $validationResult->getValidationMessages();
             } else {

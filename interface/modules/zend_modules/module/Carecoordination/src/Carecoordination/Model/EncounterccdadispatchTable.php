@@ -1416,7 +1416,6 @@ class EncounterccdadispatchTable
             $careTeamStatus = 'inactive';
         }
         // Primary Care Provider fallback (unchanged)
-        $primary_care_provider = '';
         if (!empty($details) && $team_count === 0) {
             $primary_care_provider =
                 " <primary_care_provider>
