@@ -19,7 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 
 final class PatientFlagsCardEntryPoint
 {

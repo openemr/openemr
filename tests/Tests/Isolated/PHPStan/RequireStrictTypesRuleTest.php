@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\RequireStrictTypesRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**

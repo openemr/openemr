@@ -13,8 +13,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Core\Routing\Fixture;
 
-use Laminas\Mvc\Controller\AbstractActionController;
-
 /**
  * Loads the real Application\Controller\IndexController (the migration canary).
  *
