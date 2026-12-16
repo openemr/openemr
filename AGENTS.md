@@ -570,21 +570,20 @@ you mean, such as `Doctrine\DBAL\Exception` or `\RuntimeException`. A
 `ForbiddenCatchTypeRule` enforces the `throw`; the `\LogicException` part is
 checked in review.
 
-The one exception is an event listener that fails after the write it was told
-about has committed. The caller can't undo the write, and if the exception
-propagates, the user sees the save reported as failed, tries again, and may
-create a duplicate. Catch the listener's `\LogicException` or
-`\RuntimeException` there, log it in full (a `\LogicException` at `critical`),
-and return an outcome that the caller shows to the user as "saved, but an
-add-on failed". Never catch an `\Error`. `TaskManager::tell()` is the model.
-
 **Tell the user when clinical data is skipped.** If a write drops data it can't
 store (a code system with no code type, an unmapped unit), log it and also say so
 where the user who saved it will see it. A log line alone looks like a bug.
 
 **Let exceptions propagate.** Only catch when the caller can meaningfully
-recover. Do not catch-log-continue — it hides failures from callers. (A listener
-failing after a committed write, above, is caught and reported, not hidden.)
+recover. Do not catch-log-continue — it hides failures from callers.
+
+**Telling listeners about a committed write.** Dispatch the event after the
+outermost commit, through `OpenEMR\Events\FailOpenEventDispatch`. It calls each
+listener on its own, logs a listener's `\RuntimeException` with the listener's
+name, and returns the failures, so the caller can report the write as saved
+with a listener's failure instead of failed. A `\LogicException` or `\Error`
+from a listener still propagates. It throws a `\LogicException` if a
+transaction is open, because the write may not commit.
 
 **Never expose `$e->getMessage()` in user-facing output.** Exception messages
 may contain internal details (SQL, file paths). Log the exception and return a
