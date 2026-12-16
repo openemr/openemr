@@ -372,13 +372,7 @@ class C_Document extends Controller
                 $resp = $couch->retrieve_doc($couch_docid);
                 $content = $resp->data;
                 if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                    //$log_content .= date('Y-m-d H:i:s')." ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                    $this->document_upload_download_log($d->get_foreign_id(), $log_content);
+                    $this->logCouchDbFetchFailure($d, $url, $couch_docid, $couch_revid);
                     die(xlt("File retrieval from CouchDB failed"));
                 }
                 // place it in a temporary file and will remove the file below after emailed
@@ -698,13 +692,7 @@ class C_Document extends Controller
             //Take thumbnail file when is not null and file is presented online
             $content = !$as_file && !is_null($th_url) && !$show_original ? $resp->th_data : $resp->data;
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                $this->document_upload_download_log($d->get_foreign_id(), $log_content);
+                $this->logCouchDbFetchFailure($d, $url, $couch_docid, $couch_revid);
                 die(xlt("File retrieval from CouchDB failed"));
             }
             $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : base64_decode((string) $content);
@@ -748,13 +736,7 @@ class C_Document extends Controller
                     $contentM = base64_decode((string) $respM->data);
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                    $this->document_upload_download_log($d->get_foreign_id(), $log_content);
+                    $this->logCouchDbFetchFailure($d, $url, $couch_docid, $couch_revid);
                     die(xlt("File retrieval from CouchDB failed"));
                 }
                 // place the from-file into a temporary file
@@ -1400,6 +1382,26 @@ class C_Document extends Controller
             }
         }
         return $node;
+    }
+
+    /**
+     * Log a failed CouchDB document fetch, stamping every line with one time.
+     */
+    private function logCouchDbFetchFailure(Document $d, mixed $url, mixed $couchDocId, mixed $couchRevId): void
+    {
+        $now = date('Y-m-d H:i:s');
+        $url = is_string($url) ? $url : '';
+        $couchDocId = is_string($couchDocId) ? $couchDocId : '';
+        $couchRevId = is_string($couchRevId) ? $couchRevId : '';
+        $this->document_upload_download_log($d->get_foreign_id(), <<<LOG
+            {$now} ==> Retrieving document
+            {$now} ==> URL: {$url}
+            {$now} ==> CouchDB Document Id: {$couchDocId}
+            {$now} ==> CouchDB Revision Id: {$couchRevId}
+            {$now} ==> Failed to fetch document content from CouchDB.
+
+
+            LOG);
     }
 
     //public function for logging  the errors in writing file to CouchDB/Hard Disk
