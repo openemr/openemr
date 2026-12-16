@@ -54,7 +54,6 @@ final class FailOpenEventDispatch
     /**
      * Calls each listener in turn, as the dispatcher would, honoring a stopped event, and catches
      * a listener's recoverable failure on its own so the listeners after it still run.
-     * With $allowOpenTransaction, the first failure stops the run instead.
      *
      * @param array<string, mixed> $context Extra PSR-3 context (ids, etc.)
      * @return list<ListenerFailure> the listeners that failed, each logged; empty when all completed
@@ -95,11 +94,6 @@ final class FailOpenEventDispatch
                 $listener($event, $eventName, $dispatcher);
             } catch (\RuntimeException | CryptoGenException $e) {
                 $failures[] = self::failed($logger, $eventName, self::describe($listener), $e, $context);
-                if ($allowOpenTransaction) {
-                    // A later listener's defect would roll back the caller's save, so the first failure
-                    // stops the run, as a whole dispatch does.
-                    break;
-                }
             }
         }
         return $failures;
