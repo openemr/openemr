@@ -23,9 +23,9 @@ use OpenEMR\Services\LBF\Controller\GenerateController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-final class OpenForm
+final readonly class OpenForm
 {
-    private readonly ScreenAccess $access;
+    private ScreenAccess $access;
 
     /**
      * @param ScreenAccess|null $access Token and permission checks, or the real ones when omitted.
