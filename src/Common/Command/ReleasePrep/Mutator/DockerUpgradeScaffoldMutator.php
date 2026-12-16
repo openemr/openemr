@@ -255,7 +255,7 @@ final readonly class DockerUpgradeScaffoldMutator implements MutatorInterface
         $priorVersion = $context->fromVersion
             ?? $this->derivePriorOpenemrVersionFromSql($context->projectDir);
         $target = $context->versionString();
-        if (version_compare($priorVersion, $target, '<') !== true) {
+        if (!version_compare($priorVersion, $target, '<')) {
             throw new \RuntimeException(sprintf(
                 'priorOpenemrVersion %s must be strictly less than target %s. '
                 . 'This usually indicates SqlUpgradeSkeletonMutator ran before '
