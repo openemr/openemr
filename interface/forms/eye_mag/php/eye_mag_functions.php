@@ -2620,7 +2620,7 @@ function show_PMSFH_report($PMSFH): void
 
     // Find out the number of items present now and put 1/4 in each column.
     // The report prints no CHRONIC or Eye Meds section.
-    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC', 'Eye Meds']);
+    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC', PmsfhPanel::EyeMeds->value]);
     $count = $lines->sections;
     $total_PMSFH = $lines->total;
 

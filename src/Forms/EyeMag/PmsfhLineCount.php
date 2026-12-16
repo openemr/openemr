@@ -15,10 +15,9 @@ declare(strict_types=1);
 namespace OpenEMR\Forms\EyeMag;
 
 /**
- * The PMSFH panel and report split their sections into columns. To balance
- * them, they estimate the lines each section prints: its shown items, a title
- * line, and a spacer. SocHx, FH and ROS list every field, even a negative
- * one, so only the fields with something to display count.
+ * A section prints its shown items, a title line and a spacer. SocHx, FH and
+ * ROS list every field, even a negative one, so only the fields with
+ * something to display count.
  */
 final readonly class PmsfhLineCount
 {
