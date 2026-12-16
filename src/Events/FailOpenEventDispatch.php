@@ -9,8 +9,8 @@
  * `\LogicException` is not caught (coding error). `\Error`, `\TypeError`, and `\ErrorException`
  * are not caught (see `openemr.forbiddenCatchType`).
  *
- * Fail-open only holds once that work has committed, so the helper refuses to dispatch while a
- * transaction is open on the application connection.
+ * Fail-open only holds once that work has committed, so by default the helper refuses to dispatch
+ * while a transaction is open on the application connection.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,18 +28,20 @@ namespace OpenEMR\Events;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
-use Psr\EventDispatcher\StoppableEventInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface as ListenerRegistry;
+use Symfony\Contracts\EventDispatcher\Event;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class FailOpenEventDispatch
 {
     /**
      * @param array<string, mixed> $context Extra PSR-3 context (ids, etc.)
+     * @param bool $allowOpenTransaction tell listeners even inside a transaction, for a caller that
+     *        still dispatches before its commit; new callers dispatch after the commit instead
      * @return bool True when every listener completed; false when a caught listener failure was logged
      *
-     * @throws \LogicException when a transaction is open, so the work may not commit
+     * @throws \LogicException when a transaction is open and not allowed, so the work may not commit
      */
     public static function dispatch(
         EventDispatcherInterface $dispatcher,
@@ -47,8 +49,9 @@ final class FailOpenEventDispatch
         object $event,
         string $eventName,
         array $context = [],
+        bool $allowOpenTransaction = false,
     ): bool {
-        return self::dispatchEach($dispatcher, $logger, $event, $eventName, $context) === [];
+        return self::dispatchEach($dispatcher, $logger, $event, $eventName, $context, $allowOpenTransaction) === [];
     }
 
     /**
@@ -56,9 +59,11 @@ final class FailOpenEventDispatch
      * a listener's recoverable failure on its own so the listeners after it still run.
      *
      * @param array<string, mixed> $context Extra PSR-3 context (ids, etc.)
+     * @param bool $allowOpenTransaction tell listeners even inside a transaction, for a caller that
+     *        still dispatches before its commit; new callers dispatch after the commit instead
      * @return list<ListenerFailure> the listeners that failed, each logged; empty when all completed
      *
-     * @throws \LogicException when a transaction is open, so the work may not commit
+     * @throws \LogicException when a transaction is open and not allowed, so the work may not commit
      */
     public static function dispatchEach(
         EventDispatcherInterface $dispatcher,
@@ -66,8 +71,9 @@ final class FailOpenEventDispatch
         object $event,
         string $eventName,
         array $context = [],
+        bool $allowOpenTransaction = false,
     ): array {
-        if (self::inTransaction()) {
+        if (!$allowOpenTransaction && self::inTransaction()) {
             // A listener would hear of work that may yet roll back, and a database failure in one
             // would be swallowed while the open transaction is already lost. Dispatch after the
             // outermost commit instead.
@@ -88,7 +94,9 @@ final class FailOpenEventDispatch
             if (!is_callable($listener)) {
                 continue;
             }
-            if ($event instanceof StoppableEventInterface && $event->isPropagationStopped()) {
+            // A stopped event ends the run, as EventDispatcher::callListeners() does. OpenEMR's events
+            // extend Symfony's Event, whose stopPropagation() sets this.
+            if ($event instanceof Event && $event->isPropagationStopped()) {
                 break;
             }
             try {

@@ -50,4 +50,26 @@ final class FailOpenEventDispatchTransactionTest extends TestCase
         self::assertTrue($tell());
         self::assertCount(1, $heard, 'after the commit, the listener is told');
     }
+
+    /** A caller that still dispatches before its commit, as the C-CDA document save does, may opt in. */
+    #[Test]
+    public function aCallerMayAllowAnOpenTransaction(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $heard = new \ArrayObject();
+        $dispatcher->addListener('test.event', static function () use ($heard): void {
+            $heard->append('told');
+        });
+
+        $told = QueryUtils::inTransaction(static fn(): bool => FailOpenEventDispatch::dispatch(
+            $dispatcher,
+            new NullLogger(),
+            new GenericEvent(),
+            'test.event',
+            allowOpenTransaction: true,
+        ));
+
+        self::assertTrue($told);
+        self::assertCount(1, $heard);
+    }
 }
