@@ -639,7 +639,7 @@ if ($currentType !== '') {
     if (is_array($inactiveType)) {
         $inactiveId = AddressBookReferrerFields::asString($inactiveType['option_id'] ?? '');
         if ($inactiveId !== '') {
-            $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::rowText($inactiveType['option_value'] ?? null)) . ";\n";
+            $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::optionValueText(AddressBookReferrerFields::rowText($inactiveType['option_value'] ?? null))) . ";\n";
         }
     }
 }

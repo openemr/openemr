@@ -156,6 +156,10 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertSame('3', AddressBookReferrerFields::optionValueText(' 3 '));
         $this->assertSame('', AddressBookReferrerFields::rowText(null));
         $this->assertSame('', AddressBookReferrerFields::rowText(3.5));
+        $this->assertSame('007', AddressBookReferrerFields::rowText('007'));
+        $this->assertSame('3.5', AddressBookReferrerFields::rowText('3.5'));
+        $this->assertSame('1e3', AddressBookReferrerFields::rowText('1e3'));
+        $this->assertSame('00501', AddressBookReferrerFields::rowText('00501'));
     }
 
     /**
