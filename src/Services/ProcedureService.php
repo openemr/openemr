@@ -654,11 +654,11 @@ class ProcedureService extends BaseService
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
                 if ($fieldName === 'patient.uuid') {
-                    array_push($whereClauses, 'patient.uuid = ?');
+                    $whereClauses[] = 'patient.uuid = ?';
                 } else {
-                    array_push($whereClauses, 'porder.' . $fieldName . ' = ?');
+                    $whereClauses[] = 'porder.' . $fieldName . ' = ?';
                 }
-                array_push($sqlBindArray, $fieldValue);
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= ' AND ' . implode(' ' . $sqlCondition . ' ', $whereClauses);
@@ -1243,7 +1243,7 @@ class ProcedureService extends BaseService
         $dataArray = explode(";", (string) $data);
         foreach ($dataArray as $diagnosis) {
             $diagnosisSplit = explode(":", $diagnosis);
-            array_push($diagnosisArray, $diagnosisSplit);
+            $diagnosisArray[] = $diagnosisSplit;
         }
         return $diagnosisArray;
     }

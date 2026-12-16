@@ -64,7 +64,7 @@ class FixtureManagerTest extends TestCase
         $actualIdentifierCodes = [];
         foreach ($actualIdentifiers as $actualIdentifier) {
             $actualCode = $actualIdentifier['type']['coding'][0]['code'];
-            array_push($actualIdentifierCodes, $actualCode);
+            $actualIdentifierCodes[] = $actualCode;
         }
 
         $this->assertContains('SS', $actualIdentifierCodes);

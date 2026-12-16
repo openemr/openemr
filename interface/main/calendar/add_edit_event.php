@@ -397,7 +397,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
-                array_push($days_every_week_arr, $i);
+                $days_every_week_arr[] = $i;
             }
         }
 

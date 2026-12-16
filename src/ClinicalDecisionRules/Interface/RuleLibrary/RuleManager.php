@@ -438,7 +438,7 @@ class RuleManager
             }
 
             // else
-            array_push($criterion, $criteria);
+            $criterion[] = $criteria;
         }
 
         return $criterion;
@@ -683,7 +683,7 @@ class RuleManager
         $allowed = [];
         foreach (RuleCriteriaType::values() as $type) {
             $criteria = RuleCriteriaType::from($type);
-            array_push($allowed, $criteria);
+            $allowed[] = $criteria;
         }
 
         return $allowed;
@@ -692,9 +692,9 @@ class RuleManager
     public function getAllowedTargetCriteriaTypes(): array
     {
         $allowed = [];
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::lifestyle));
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::custom));
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::custom_bucket));
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::lifestyle);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom_bucket);
         return $allowed;
     }
 

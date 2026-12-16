@@ -321,7 +321,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -435,7 +435,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -458,7 +458,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -571,7 +571,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;

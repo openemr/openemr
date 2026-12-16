@@ -55,32 +55,32 @@ $query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option FROM
   "WHERE u.active = 1 AND ( u.authorized = 1 OR ( u.username = '' OR u.username IS NULL )) ";
 if ($form_organization) {
     $query .= "AND u.organization LIKE ? ";
-    array_push($sqlBindArray, $form_organization . "%");
+    $sqlBindArray[] = $form_organization . "%";
 }
 
 if ($form_lname) {
     $query .= "AND u.lname LIKE ? ";
-    array_push($sqlBindArray, $form_lname . "%");
+    $sqlBindArray[] = $form_lname . "%";
 }
 
 if ($form_fname) {
     $query .= "AND u.fname LIKE ? ";
-    array_push($sqlBindArray, $form_fname . "%");
+    $sqlBindArray[] = $form_fname . "%";
 }
 
 if ($form_specialty) {
     $query .= "AND u.specialty LIKE ? ";
-    array_push($sqlBindArray, "%" . $form_specialty . "%");
+    $sqlBindArray[] = "%" . $form_specialty . "%";
 }
 
 if ($form_npi) {
     $query .= "AND u.npi LIKE ? ";
-    array_push($sqlBindArray, "%" . $form_npi . "%");
+    $sqlBindArray[] = "%" . $form_npi . "%";
 }
 
 if ($form_abook_type) {
     $query .= "AND u.abook_type LIKE ? ";
-    array_push($sqlBindArray, $form_abook_type);
+    $sqlBindArray[] = $form_abook_type;
 }
 
 if ($form_external) {

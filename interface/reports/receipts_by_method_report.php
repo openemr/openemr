@@ -544,13 +544,13 @@ if (!empty($_POST['form_refresh'])) {
             // If a facility was specified.
             if ($form_facility) {
                 $query .= " AND fe.facility_id = ?";
-                array_push($sqlBindArray, $form_facility);
+                $sqlBindArray[] = $form_facility;
             }
 
             // If a provider was specified.
             if ($form_provider) {
                 $query .= " AND fe.provider_id = ?";
-                array_push($sqlBindArray, $form_provider);
+                $sqlBindArray[] = $form_provider;
             }
 
             $query .= " ORDER BY fe.date, b.pid, b.encounter, fe.id";
@@ -611,7 +611,7 @@ if (!empty($_POST['form_refresh'])) {
         // If a facility was specified.
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         // If a provider was specified.

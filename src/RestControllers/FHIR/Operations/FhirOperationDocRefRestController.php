@@ -105,7 +105,7 @@ class FhirOperationDocRefRestController
                     'resource' => $searchResult
                 ];
                 $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-                array_push($bundleEntries, $fhirBundleEntry);
+                $bundleEntries[] = $fhirBundleEntry;
             }
             $bundleSearchResult = $this->fhirService->createBundle('DocumentReference', $bundleEntries, false);
             $response = $this->createResponseForCode(StatusCode::OK);

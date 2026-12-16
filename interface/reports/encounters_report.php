@@ -128,12 +128,12 @@ if ($form_to_date) {
 
 if ($form_provider) {
     $query .= "AND fe.provider_id = ? ";
-    array_push($sqlBindArray, $form_provider);
+    $sqlBindArray[] = $form_provider;
 }
 
 if ($form_facility) {
     $query .= "AND fe.facility_id = ? ";
-    array_push($sqlBindArray, $form_facility);
+    $sqlBindArray[] = $form_facility;
 }
 
 if ($form_new_patients) {

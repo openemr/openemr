@@ -596,12 +596,12 @@ function icd_import($type)
                     $sql_place .= "?, ";
                     // concat this fields template in the sql string
                     // The order files are fixed-width: drop the space padding and the CRLF line ending
-                    array_push($sql_values, rtrim(substr((string) $value, $incoming[$this_key][$pos], $incoming[$this_key][$len])));
+                    $sql_values[] = rtrim(substr((string) $value, $incoming[$this_key][$pos], $incoming[$this_key][$len]));
                     if (!array_key_exists($nxtfld, $incoming[$this_key])) {
                         $run_sql .= "active, revision) VALUES ";
                         $sql_place .= "?, ?)";
-                        array_push($sql_values, 1);
-                        array_push($sql_values, $incoming[$this_key]['REV']);
+                        $sql_values[] = 1;
+                        $sql_values[] = $incoming[$this_key]['REV'];
                         sqlStatementNoLog($run_sql . $sql_place, $sql_values);
                         break;
                     } else {

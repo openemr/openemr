@@ -1285,7 +1285,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= " ORDER BY ds.pid, ds.encounter, ds.drug_id";
@@ -1452,7 +1452,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= "AND fe.facility_id = ? ";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= "ORDER BY fe.pid, fe.encounter, b.code";

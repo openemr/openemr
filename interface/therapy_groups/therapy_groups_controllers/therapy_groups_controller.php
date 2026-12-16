@@ -277,7 +277,7 @@ class TherapyGroupsController extends BaseController
             $counselor_id = $counselor['user_id'];
             $counselor_name = $users_model->getUserNameById($counselor_id);
             if (is_array($new_array[$group_id_of_counselor])) {
-                array_push($new_array[$group_id_of_counselor]['counselors'], $counselor_name);
+                $new_array[$group_id_of_counselor]['counselors'][] = $counselor_name;
             }
         }
 

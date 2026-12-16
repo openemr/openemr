@@ -444,7 +444,7 @@ class QueryUtils
         $results = [];
 
         while ($row = self::fetchArrayFromResultSet($multipleResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         if ($limit === 1) {

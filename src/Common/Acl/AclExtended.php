@@ -164,12 +164,12 @@ class AclExtended
         if (is_array($group)) {
             foreach ($group as $value) {
                 if (!in_array($value, $current_user_groups)) {
-                    array_push($current_user_groups, $value);
+                    $current_user_groups[] = $value;
                 }
             }
         } else {
             if (!in_array($group, $current_user_groups)) {
-                array_push($current_user_groups, $group);
+                $current_user_groups[] = $group;
             }
         }
         $user_data = sqlFetchArray(sqlStatement("SELECT * FROM users WHERE username = ?", [$username]));
@@ -196,13 +196,13 @@ class AclExtended
         if (is_array($group)) {
             foreach ($current_user_groups as $value) {
                 if (!in_array($value, $group)) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         } else {
             foreach ($current_user_groups as $value) {
                 if ($value != $group) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         }
@@ -510,7 +510,7 @@ class AclExtended
         $arr2 = [];
         foreach ($arr as $value) {
             if ($value != $val) {
-                array_push($arr2, $value);
+                $arr2[] = $value;
             }
         }
         return $arr2;
@@ -746,7 +746,7 @@ class AclExtended
                     $message .= "\t\t<returntitle>" . xlx($retLabel)  . "</returntitle>\n";
                     $message .= "\t</return>\n";
 
-                    array_push($returns, $ret);
+                    $returns[] = $ret;
                 }
             }
         }

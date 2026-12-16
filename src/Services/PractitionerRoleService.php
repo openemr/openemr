@@ -572,12 +572,12 @@ class PractitionerRoleService extends BaseService
             foreach ($search as $fieldName => $fieldValue) {
                 // support wildcard match on specific fields
                 if (in_array($fieldName, $wildcardFields)) {
-                    array_push($whereClauses, $fieldName . ' LIKE ?');
-                    array_push($sqlBindArray, '%' . $fieldValue . '%');
+                    $whereClauses[] = $fieldName . ' LIKE ?';
+                    $sqlBindArray[] = '%' . $fieldValue . '%';
                 } else {
                     // equality match
-                    array_push($whereClauses, $fieldName . ' = ?');
-                    array_push($sqlBindArray, $fieldValue);
+                    $whereClauses[] = $fieldName . ' = ?';
+                    $sqlBindArray[] = $fieldValue;
                 }
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';

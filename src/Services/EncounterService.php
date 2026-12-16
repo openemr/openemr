@@ -540,8 +540,8 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         $sql .= " WHERE encounter = ?";
         $sql .= " AND pid = ?";
 
-        array_push($query['bind'], $encounter);
-        array_push($query['bind'], $pid);
+        $query['bind'][] = $encounter;
+        $query['bind'][] = $pid;
         $results = sqlStatement(
             $sql,
             $query['bind']
@@ -719,7 +719,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;

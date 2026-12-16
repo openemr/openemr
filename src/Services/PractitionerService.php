@@ -263,7 +263,7 @@ class PractitionerService extends BaseService
 
 
         $uuidBinary = UuidRegistry::uuidToBytes($uuid);
-        array_push($query['bind'], $uuidBinary);
+        $query['bind'][] = $uuidBinary;
 
         $sqlResult = sqlStatement($sql, $query['bind']);
 

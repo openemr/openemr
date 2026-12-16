@@ -1028,7 +1028,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                             array_push($sqlBindArray, $code_types[$code_type]['id'], $brow['code']);
                                             if ($brow['modifier']) {
                                                 $query .= "modifier = ?";
-                                                array_push($sqlBindArray, $brow['modifier']);
+                                                $sqlBindArray[] = $brow['modifier'];
                                             } else {
                                                 $query .= "(modifier IS NULL OR modifier = '')";
                                             }
