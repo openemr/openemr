@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // Test cases for the custom rules in /semgrep.yaml. Run them with:
 //   semgrep --test --config semgrep.yaml tests/semgrep/fixtures/semgrep.php
 // Each "ruleid:" comment marks a line the rule must report, and each "ok:"
@@ -25,6 +27,14 @@ sqlInsert("INSERT INTO transactions SET $sets", $binds);
 privQuery("SELECT * FROM users_secure WHERE username = '" . $username . "'");
 // ruleid: openemr-sql-injection-dynamic-query
 sqlStatement("SELECT * FROM " . $table . " WHERE id = ?", [$id]);
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM patient_data WHERE pid = " . "$pid");
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM lists WHERE id IN (" . implode(',', array_fill(0, 1, $pid)) . ")");
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM lists WHERE id IN (" . str_repeat("$pid", 1) . ")");
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM lists WHERE id IN (" . rtrim(str_repeat("$pid,", 2), ',') . ")");
 
 // ok: openemr-sql-injection-dynamic-query
 sqlStatement("SELECT * FROM patient_data WHERE pid = ?", [$pid]);
@@ -62,6 +72,10 @@ QueryUtils::fetchRecords("SELECT * FROM lists WHERE pid = ?", [$pid]);
 QueryUtils::fetchRecords("SELECT * FROM " . QueryUtils::escapeTableName($table) . " WHERE id = ?", [$id]);
 // ok: openemr-sql-injection-dynamic-query
 QueryUtils::fetchRecords("SELECT * FROM lists WHERE id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")", $ids);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords("SELECT * FROM lists WHERE id IN (" . rtrim(str_repeat('?,', count($ids)), ',') . ")", $ids);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords("SELECT * FROM lists WHERE note LIKE " . "'%\$%'" . " AND id = ?", [$id]);
 // ok: openemr-sql-injection-dynamic-query
 QueryUtils::fetchRecords("SELECT * FROM lists LIMIT " . intval($limit));
 // ok: openemr-sql-injection-dynamic-query

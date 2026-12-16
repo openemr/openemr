@@ -185,7 +185,10 @@ rules:
   #
   # A concatenation operand is allowed when it is a string literal, an int or
   # float cast, intval(), an identifier escaper, a class constant, a "?"
-  # placeholder list, or a ternary between two literals. Semgrep binds
+  # placeholder list, or a ternary between two literals. A double-quoted
+  # literal counts only when it interpolates nothing. Semgrep can hand the
+  # regex a truncated operand in files with multibyte characters, so a
+  # literal's closing quote is optional. Semgrep binds
   # concatenation operands associatively, so the regex checks only the start
   # of each operand; the operands after it are checked on their own.
   #
@@ -215,7 +218,7 @@ rules:
         - metavariable-regex:
             metavariable: $V
             regex: >-
-              ^(?!"|'|\((int|float)\)|intval\(|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\b(?!\s*\()|implode\(\s*('[^']*'|"[^"]*")\s*,\s*array_fill\(|(rtrim\()?str_repeat\(\s*('[^']*'|"[^"]*")|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
+              ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|\((int|float)\)|intval\(|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\b(?!\s*\()|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
   message: >-
     SQL text built from a dynamic value. Pass values as bind parameters (`?`
     placeholders and the binds array). Escape identifiers that cannot be
