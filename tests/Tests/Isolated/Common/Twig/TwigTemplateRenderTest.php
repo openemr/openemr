@@ -1441,6 +1441,8 @@ class TwigTemplateRenderTest extends TestCase
         ];
 
         $tasksCard = [
+            // Another test can leave a webroot in the globals; pin it as the calendar cases do.
+            'webroot' => '',
             'id' => 'card_tasks_expand',
             'now' => new \DateTimeImmutable('2026-12-06 09:30:00'),
             'listUrl' => '/interface/main/tasks/tasks.php?scope=all&pid=3',
