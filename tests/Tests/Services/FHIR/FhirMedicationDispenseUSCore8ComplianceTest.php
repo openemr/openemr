@@ -26,8 +26,8 @@ use PHPUnit\Framework\TestCase;
 
 class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
 {
-    private FhirMedicationDispenseService $medicationDispenseService;
-    private FhirMedicationDispenseLocalDispensaryService $localDispensaryService;
+    private $medicationDispenseService;
+    private $localDispensaryService;
 //    private $immunizationService;
     private MedicationDispenseFixtureManager $fixtureManager;
 

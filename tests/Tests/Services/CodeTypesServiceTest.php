@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 
 class CodeTypesServiceTest extends TestCase
 {
-    private CodeTypesService $codeTypesService;
+    private $codeTypesService;
     private $originalCodeTypes;
 
     protected function setUp(): void

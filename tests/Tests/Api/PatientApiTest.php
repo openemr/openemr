@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 class PatientApiTest extends TestCase
 {
     const PATIENT_API_ENDPOINT = "/apis/default/api/patient";
-    private ApiTestClient $testClient;
+    private $testClient;
     private FixtureManager $fixtureManager;
     private $patientRecord;
 

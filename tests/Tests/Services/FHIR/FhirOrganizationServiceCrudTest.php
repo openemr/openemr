@@ -118,9 +118,7 @@ class FhirOrganizationServiceCrudTest extends TestCase
     public function testAddressSearchDoesNotError(string $param, string $value): void
     {
         // facility and insurance company rows have different address columns
-        $service = $this->fhirOrganizationService;
-        $this->assertInstanceOf(FhirOrganizationService::class, $service);
-        $result = $service->getAll([$param => $value]);
+        $result = $this->fhirOrganizationService->getAll([$param => $value]);
 
         $this->assertTrue($result->isValid());
         $this->assertEmpty($result->getInternalErrors());

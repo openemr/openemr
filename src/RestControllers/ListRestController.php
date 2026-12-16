@@ -55,7 +55,7 @@ use Symfony\Component\HttpFoundation\Response;
 )]
 class ListRestController
 {
-    private readonly ListService $listService;
+    private $listService;
 
     public function __construct()
     {

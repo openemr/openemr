@@ -78,7 +78,7 @@ class FhirPatientRestController
 
     /**
      * Creates a new FHIR patient resource
-     * @param $fhirJson array The FHIR patient resource
+     * @param array<mixed> $fhirJson The FHIR patient resource
      * @returns 201 if the resource is created, 400 if the resource is invalid
      */
     #[OA\Post(

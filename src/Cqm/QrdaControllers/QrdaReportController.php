@@ -24,7 +24,7 @@ use XSLTProcessor;
 
 class QrdaReportController
 {
-    private readonly QrdaReportService $reportService;
+    private $reportService;
     public $reportMeasures;
 
     public function __construct()

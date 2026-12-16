@@ -21,7 +21,7 @@ use Psr\Http\Message\ResponseInterface;
 
 class PractitionerRestController
 {
-    private readonly PractitionerService $practitionerService;
+    private $practitionerService;
 
     /**
      * White list of practitioner search fields

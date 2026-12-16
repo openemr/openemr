@@ -103,7 +103,6 @@ class FixtureManagerTest extends TestCase
     public function testGetPatientFixtures(): void
     {
         $patientFixtures = $this->fixtureManager->getPatientFixtures();
-        $this->assertIsArray($patientFixtures);
         $this->assertGreaterThan(0, count($patientFixtures));
 
         foreach ($patientFixtures as $patientFixture) {
@@ -134,7 +133,6 @@ class FixtureManagerTest extends TestCase
     public function testGetFhirPatientFixtures(): void
     {
         $fhirPatientFixtures = $this->fixtureManager->getFhirPatientFixtures();
-        $this->assertIsArray($fhirPatientFixtures);
         $this->assertGreaterThan(0, count($fhirPatientFixtures));
 
         foreach ($fhirPatientFixtures as $fhirPatientFixture) {

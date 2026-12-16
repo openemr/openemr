@@ -33,7 +33,7 @@ use OpenEMR\Validators\ProcessingResult;
 )]
 class AllergyIntoleranceRestController
 {
-    private readonly AllergyIntoleranceService $allergyIntoleranceService;
+    private $allergyIntoleranceService;
 
     /**
      * White list of search/insert fields

@@ -1102,7 +1102,7 @@ class AuthUtils
      *
      * @param $username
      * @param $password
-     * @return \s|string|void
+     * @return string
      */
     private function rehashPassword($username, &$password): string
     {

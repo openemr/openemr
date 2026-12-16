@@ -37,6 +37,7 @@ class FhirPractitionerRoleRestController
      * Search parameters include:
      * - specialty
      * - practitioner
+     * @param array<string, mixed> $searchParams
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(

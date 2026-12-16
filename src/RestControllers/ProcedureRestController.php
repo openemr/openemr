@@ -19,7 +19,7 @@ use OpenEMR\Services\ProcedureService;
 
 class ProcedureRestController
 {
-    private readonly ProcedureService $procedureService;
+    private $procedureService;
 
     public function __construct()
     {
