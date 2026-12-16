@@ -344,6 +344,14 @@ return new Response($twig->render('example/rows.html.twig', [
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
 
+### RequireStrictTypesRule
+
+**Purpose:** Requires every PHP file to start with `declare(strict_types=1)`, as `AGENTS.md` asks of new files.
+
+**What it catches:** a file whose first statement is not `declare(strict_types=1)`, including `declare(strict_types=0)` and a `declare` of something else. A shebang line before `<?php` is allowed.
+
+**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. PHPStan already reports those calls whether or not the file declares strict types, under `argument.type`, `return.type` and `assign.propertyType`. Add the declaration to a listed file in a change of its own, once PHPStan reports none of those errors in it, and remove its baseline entry in the same change.
+
 ## Baseline
 
 Existing violations are recorded in `.phpstan/baseline/` as individual PHP files, organized by error type. The `loader.php` file includes all baseline files. New code should follow the patterns documented above.
