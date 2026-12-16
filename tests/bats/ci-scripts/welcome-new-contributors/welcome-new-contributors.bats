@@ -5,7 +5,10 @@
 #   - a first issue and a first pull request get their own messages
 #   - bots, members and contributors are skipped
 #   - an author with an earlier item of the same kind is skipped
-#   - an item that already has the welcome is skipped
+#   - an item that already has the welcome is skipped, but only when the
+#     bot posted the marker
+#   - an incomplete search fails the item
+#   - a non-numeric argument fails the item
 #   - the sweep picks recent pull requests by new authors only
 #   - DRY_RUN prints instead of posting
 #   - read, search or post failures warn, keep going, and exit 1
@@ -72,19 +75,51 @@ teardown() {
     [[ ! -e posted ]]
 }
 
-@test "already welcomed -> skipped" {
+@test "already welcomed by the bot -> skipped" {
     item 13 issue newbie NONE
-    MOCK_COMMENTS='[[{"body":"hi"}],[{"body":"<!-- welcome-new-contributors -->\nWelcome"}]]' \
+    MOCK_COMMENTS="[[$(comment someone hi)],[$(comment 'github-actions[bot]' '<!-- welcome-new-contributors -->')]]" \
         run bash "${WELCOME_SCRIPT}" 13
     [[ ${status} -eq 0 ]]
     [[ ${output} = '#13: skipped, already welcomed' ]]
     [[ ! -e posted ]]
 }
 
-@test "sweep -> only recent pull requests by new authors" {
+@test "marker in someone else's comment -> still welcomed" {
+    item 13 issue newbie NONE
+    MOCK_COMMENTS="[[$(comment someone '<!-- welcome-new-contributors -->')]]" \
+        run bash "${WELCOME_SCRIPT}" 13
+    [[ ${status} -eq 0 ]]
+    [[ -e posted/13.md ]]
+}
+
+@test "WELCOME_BOT_LOGIN names the posting account" {
+    item 13 issue newbie NONE
+    MOCK_COMMENTS="[[$(comment welcome-app '<!-- welcome-new-contributors -->')]]" \
+        WELCOME_BOT_LOGIN=welcome-app run bash "${WELCOME_SCRIPT}" 13
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = '#13: skipped, already welcomed' ]]
+}
+
+@test "incomplete search -> warns, exit 1, no welcome" {
+    item 7 issue newbie NONE
+    MOCK_INCOMPLETE=true run bash "${WELCOME_SCRIPT}" 7
+    [[ ${status} -eq 1 ]]
+    [[ ${output} = *'warning: The search for earlier items of newbie was incomplete.'* ]]
+    [[ ! -e posted ]]
+}
+
+@test "non-numeric argument -> warns, keeps going, exit 1" {
+    item 8 pr newbie NONE
+    run bash "${WELCOME_SCRIPT}" '8;rm' 8
+    [[ ${status} -eq 1 ]]
+    [[ ${output} = *'warning: Not an issue or pull request number: 8;rm'* ]]
+    [[ -e posted/8.md ]]
+}
+
+@test "sweep -> only recent pull requests by new authors, across pages" {
     item 20 pr newbie FIRST_TIME_CONTRIBUTOR
     item 22 pr later FIRST_TIMER
-    MOCK_PULLS="[$(pull 20 FIRST_TIME_CONTRIBUTOR 1),$(pull 21 MEMBER 1),$(pull 22 FIRST_TIMER 2),$(pull 23 NONE 5)]" \
+    MOCK_PULLS="[[$(pull 20 FIRST_TIME_CONTRIBUTOR 1),$(pull 21 MEMBER 1)],[$(pull 22 FIRST_TIMER 2),$(pull 23 NONE 5)]]" \
         run bash "${WELCOME_SCRIPT}"
     [[ ${status} -eq 0 ]]
     [[ -e posted/20.md ]]
@@ -94,7 +129,7 @@ teardown() {
 
 @test "sweep honors LOOKBACK_HOURS" {
     item 23 pr newbie NONE
-    MOCK_PULLS="[$(pull 23 NONE 5)]" LOOKBACK_HOURS=6 run bash "${WELCOME_SCRIPT}"
+    MOCK_PULLS="[[$(pull 23 NONE 5)]]" LOOKBACK_HOURS=6 run bash "${WELCOME_SCRIPT}"
     [[ ${status} -eq 0 ]]
     [[ -e posted/23.md ]]
 }

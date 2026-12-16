@@ -11,7 +11,8 @@
 #     author_association is FIRST_TIMER, FIRST_TIME_CONTRIBUTOR or NONE);
 #   - the author opened no earlier item of the same kind here, so a first
 #     pull request is welcomed even after earlier issues;
-#   - no earlier run already welcomed it.
+#   - no earlier run already welcomed it (a marker in a comment by
+#     WELCOME_BOT_LOGIN; the same marker from anyone else doesn't count).
 #
 # Inputs (env)
 #   REPO            owner/name of the repository
@@ -21,10 +22,13 @@
 #   MESSAGE_DIR     directory holding issue.md and pr.md. Default
 #                   .github/welcome next to this script.
 #   DRY_RUN         when true, print each welcome instead of posting it
+#   WELCOME_BOT_LOGIN  the account that posts the welcome. Default
+#                   github-actions[bot].
 #
 # Exit codes
 #   0  every item was welcomed or skipped
-#   1  at least one item could not be read or commented on
+#   1  at least one item could not be read or commented on, or a
+#      number was not a number
 
 set -euo pipefail
 
@@ -50,8 +54,13 @@ fail() {
 # Welcome one issue or pull request if it is its author's first.
 welcome() {
     local repo=$1 number=$2 message_dir=$3
-    local item fields login user_type kind created association prior comments template body
+    local item fields login user_type kind created association search prior comments template body
+    local bot=${WELCOME_BOT_LOGIN:-github-actions[bot]}
 
+    if [[ ! ${number} =~ ^[0-9]+$ ]]; then
+        fail "Not an issue or pull request number: ${number}"
+        return
+    fi
     if ! item=$(gh api "repos/${repo}/issues/${number}"); then
         fail "Could not read #${number}."
         return
@@ -69,10 +78,14 @@ welcome() {
         return
     fi
 
-    if ! prior=$(gh api -X GET search/issues \
-        -f q="repo:${repo} is:${kind} author:${login} created:<${created}" \
-        --jq '.total_count'); then
+    if ! search=$(gh api -X GET search/issues \
+        -f q="repo:${repo} is:${kind} author:${login} created:<${created}"); then
         fail "Could not search the earlier items of ${login}."
+        return
+    fi
+    # A timed-out search can return a partial count, so treat it as unknown.
+    if ! prior=$(jq -er 'select(.incomplete_results | not) | .total_count' <<< "${search}"); then
+        fail "The search for earlier items of ${login} was incomplete."
         return
     fi
     if (( prior > 0 )); then
@@ -84,7 +97,8 @@ welcome() {
         fail "Could not read the comments on #${number}."
         return
     fi
-    if jq -e --arg m "${MARKER}" 'any(.[][]; .body | contains($m))' <<< "${comments}" > /dev/null; then
+    if jq -e --arg m "${MARKER}" --arg bot "${bot}" \
+        'any(.[][]; .user.login == $bot and (.body | contains($m)))' <<< "${comments}" > /dev/null; then
         printf '#%s: skipped, already welcomed\n' "${number}"
         return
     fi
@@ -111,14 +125,14 @@ main() {
     local numbers=("$@") number pulls recent
 
     if (( ${#numbers[@]} == 0 )); then
-        if ! pulls=$(gh api "repos/${repo}/pulls?state=open&sort=created&direction=desc&per_page=100"); then
+        if ! pulls=$(gh api --paginate --slurp "repos/${repo}/pulls?state=open&sort=created&direction=desc&per_page=100"); then
             warn 'Could not list the open pull requests.'
             exit 1
         fi
         # Keep those created in the lookback window by authors who have
         # never committed here.
         recent=$(jq -r --argjson hours "${hours}" --argjson new "${NEW_ASSOCIATIONS}" '
-            .[]
+            .[][]
             | select((.created_at | fromdateiso8601) >= (now - $hours * 3600))
             | select(.author_association as $a | $new | index($a))
             | .number' <<< "${pulls}")

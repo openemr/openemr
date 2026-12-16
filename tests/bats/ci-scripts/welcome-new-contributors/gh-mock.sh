@@ -3,9 +3,9 @@
 # Mock `gh` for BATS tests of welcome-new-contributors.sh.
 #
 # The script makes five kinds of call:
-#   gh api repos/<repo>/pulls?state=open&...
+#   gh api --paginate --slurp repos/<repo>/pulls?state=open&...
 #   gh api repos/<repo>/issues/<n>
-#   gh api -X GET search/issues -f q=<query> --jq .total_count
+#   gh api -X GET search/issues -f q=<query>
 #   gh api --paginate --slurp repos/<repo>/issues/<n>/comments
 #   gh api repos/<repo>/issues/<n>/comments -f body=<body>
 #
@@ -15,8 +15,11 @@
 #                      a missing file is a 404. The mock appends each search
 #                      query to search.log and writes each posted comment
 #                      body to posted/<n>.md.
-#   MOCK_PULLS         JSON printed for the pull request list. Default [].
+#   MOCK_PULLS         JSON printed for the pull request list, already in
+#                      --slurp shape (an array of pages). Default [[]].
 #   MOCK_PRIOR         total_count printed for the search. Default 0.
+#   MOCK_INCOMPLETE    incomplete_results printed for the search.
+#                      Default false.
 #   MOCK_SEARCH_EXIT   exit code for the search. Default 0.
 #   MOCK_COMMENTS      JSON printed for the comments read, already in
 #                      --slurp shape (an array of pages). Default [[]].
@@ -36,7 +39,7 @@ mock_dir=${MOCK_DIR:?MOCK_DIR must be set}
 path='' query='' body='' is_post=false
 while (( $# > 0 )); do
     case $1 in
-        -X|--jq) shift ;;
+        -X) shift ;;
         -f)
             shift
             case $1 in
@@ -53,7 +56,7 @@ done
 
 case ${path} in
     repos/*/pulls\?*)
-        printf '%s\n' "${MOCK_PULLS:-[]}"
+        printf '%s\n' "${MOCK_PULLS:-[[]]}"
         ;;
     search/issues)
         printf '%s\n' "${query}" >> "${mock_dir}/search.log"
@@ -61,7 +64,7 @@ case ${path} in
             echo 'gh: Validation Failed (HTTP 422)' >&2
             exit "${MOCK_SEARCH_EXIT}"
         fi
-        printf '%s\n' "${MOCK_PRIOR:-0}"
+        printf '{"total_count":%s,"incomplete_results":%s}\n' "${MOCK_PRIOR:-0}" "${MOCK_INCOMPLETE:-false}"
         ;;
     repos/*/issues/*/comments)
         number=${path%/comments}

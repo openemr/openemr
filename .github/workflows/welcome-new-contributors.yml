@@ -10,6 +10,9 @@
 #
 # The messages are in .github/welcome/; who gets one is decided by
 # .github/scripts/welcome-new-contributors.sh.
+#
+# To catch up after Actions was down, run it by hand with item numbers or a
+# longer lookback, and preview with dry_run first.
 name: Welcome New Contributors
 
 on:
@@ -19,6 +22,19 @@ on:
   schedule:
   - cron: '7,37 * * * *'
   workflow_dispatch:
+    inputs:
+      numbers:
+        description: Issue or pull request numbers, separated by spaces. Leave empty to sweep recent pull requests.
+        type: string
+        default: ''
+      lookback_hours:
+        description: How far back the sweep looks, in hours
+        type: number
+        default: 3
+      dry_run:
+        description: Print each welcome instead of posting it
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -54,4 +70,11 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
         ISSUE_NUMBER: ${{ github.event.issue.number }}
-      run: .github/scripts/welcome-new-contributors.sh ${ISSUE_NUMBER:+"${ISSUE_NUMBER}"}
+        NUMBERS: ${{ inputs.numbers }}
+        LOOKBACK_HOURS: ${{ inputs.lookback_hours || 3 }}
+        DRY_RUN: ${{ inputs.dry_run }}
+      shell: bash
+      # The script rejects anything in NUMBERS that isn't a number.
+      run: |
+        read -ra numbers <<< "${ISSUE_NUMBER:-${NUMBERS}}"
+        .github/scripts/welcome-new-contributors.sh "${numbers[@]}"

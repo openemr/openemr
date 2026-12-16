@@ -17,8 +17,8 @@ setup_test_dir() {
     export PATH="${mock_dir}:${PATH}"
     export MOCK_DIR="${CWD}"
     cd "${CWD}" || exit 1
-    unset GITHUB_ACTIONS DRY_RUN LOOKBACK_HOURS MESSAGE_DIR
-    unset MOCK_PULLS MOCK_PRIOR MOCK_SEARCH_EXIT MOCK_COMMENTS MOCK_POST_EXIT
+    unset GITHUB_ACTIONS DRY_RUN LOOKBACK_HOURS MESSAGE_DIR WELCOME_BOT_LOGIN
+    unset MOCK_PULLS MOCK_PRIOR MOCK_INCOMPLETE MOCK_SEARCH_EXIT MOCK_COMMENTS MOCK_POST_EXIT
     export REPO='openemr/openemr'
 }
 
@@ -26,7 +26,7 @@ teardown_test_dir() {
     cd / || exit 1
     export PATH="${PATH#"${CWD}/.mocks":}"
     rm -rf "${CWD}"
-    unset REPO MOCK_DIR MOCK_PULLS MOCK_PRIOR MOCK_SEARCH_EXIT MOCK_COMMENTS MOCK_POST_EXIT
+    unset REPO MOCK_DIR MOCK_PULLS MOCK_PRIOR MOCK_INCOMPLETE MOCK_SEARCH_EXIT MOCK_COMMENTS MOCK_POST_EXIT
 }
 
 # Write an item fixture: item <number> <issue|pr> <login> <association> [<user type>].
@@ -44,4 +44,9 @@ pull() {
     local created
     created=$(jq -nr --argjson h "$3" 'now - $h * 3600 | floor | todate')
     printf '{"number":%s,"created_at":"%s","author_association":"%s"}' "$1" "${created}" "$2"
+}
+
+# Print one comment object: comment <login> <body>.
+comment() {
+    jq -nc --arg login "$1" --arg body "$2" '{user: {login: $login}, body: $body}'
 }
