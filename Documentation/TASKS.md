@@ -274,11 +274,17 @@ $event = new TaskResolvedEvent('weno:refill:8812', TaskStatus::Completed);
 $dispatcher->dispatch($event, TaskResolvedEvent::EVENT_NAME);
 ```
 
+Dispatch both after the module's own transaction commits. Core refuses to tell task listeners
+inside a transaction, so a dispatch inside one throws a `LogicException` and the module's whole save
+rolls back, even with no listeners.
+
 Core also dispatches `TaskCreatedEvent` and `TaskChangedEvent` after a task is saved, through
 `FailOpenEventDispatch`, which calls each listener on its own. A listener that fails with a
 `RuntimeException` can't undo the save and doesn't stop the other listeners: it is logged with the
 listener's name, and the task list says the change was saved but something told about it failed, so
-no one makes it again. A `LogicException` or `\Error` is a defect in the listener and propagates.
+no one makes it again. That includes the next copy of a repeating task closed from the list. A task a
+module opens or closes, and a copy the sweep makes, have no list to warn: their failures are only
+logged. A `LogicException` or `\Error` is a defect in the listener and propagates.
 
 ## The FHIR Task API
 

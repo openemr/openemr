@@ -91,7 +91,10 @@ final readonly class TaskManager implements TaskCommands
         // background sweep makes the copy (repeatClosed()).
         if ($outcome->isSaved() && self::repeatsWhen($action->target())) {
             try {
-                $this->repeat($task, $version + 1, $actor, $actor->userId);
+                // A listener that failed for the copy is reported as the close's own would be.
+                if ($this->repeat($task, $version + 1, $actor, $actor->userId) === TaskWriteOutcome::DoneListenerFailed) {
+                    $outcome = TaskWriteOutcome::DoneListenerFailed;
+                }
             } catch (\DomainException | SqlQueryException) {
                 // The close is saved; the copy is left for the sweep, which logs why if it still can't.
             }
@@ -108,7 +111,7 @@ final readonly class TaskManager implements TaskCommands
      */
     public function createFor(NewTask $task, string $source): string
     {
-        return $this->list->taskForSource($source) ?? $this->insertOnce($task, null, $source);
+        return $this->list->taskForSource($source) ?? $this->insertOnce($task, null, $source)->uuid;
     }
 
     /**
@@ -178,7 +181,7 @@ final readonly class TaskManager implements TaskCommands
         try {
             // Taken off as whoever closed it (its last change), as when the copy is made straight away:
             // the bookkeeping doesn't make the requester's own close look like someone else's change.
-            return $this->repeat($task, $task->version, null, $task->updatedBy);
+            return $this->repeat($task, $task->version, null, $task->updatedBy) !== null;
         } catch (\DomainException $e) {
             // Only a lasting refusal ends the series: nothing to copy, no patient to copy it for, a
             // task now owned outside the practice, or one now part of another task.
@@ -501,55 +504,58 @@ final readonly class TaskManager implements TaskCommands
     /**
      * Makes the next copy of a closed repeating task, then takes the repeat off it, at the version
      * it has after closing. The copy is keyed to it (task.source repeat:{uuid}), so a second try
-     * after a failure finds the copy rather than making another. False when it changed meanwhile.
+     * after a failure finds the copy rather than making another. The copy's outcome, which says
+     * whether a listener failed for it; null when it doesn't repeat or changed meanwhile.
      *
      * The repeat is taken off as $closedBy, whoever closed it, so the close stays theirs and not OpenEMR's.
      *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
      * @throws SqlQueryException when the database refuses the copy for another reason
      */
-    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor, ?int $closedBy): bool
+    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor, ?int $closedBy): ?TaskWriteOutcome
     {
         if ($closed->recurrence === null) {
-            return false;
+            return null;
         }
-        $this->next($closed, $actor);
-        return $this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version);
+        $copy = $this->next($closed, $actor);
+        return $this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version) ? $copy : null;
     }
 
     /**
      * Inserts a task keyed by its source; when another request stored the same key first, the
-     * unique task.source refuses this one, and the task already there is the answer.
+     * unique task.source refuses this one, and the task already there is the answer. A task found
+     * rather than made was told about when it was made, so its outcome is Done.
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      * @throws SqlQueryException when the database refuses it and no task holds the source
      */
-    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source, ?TaskActor $requester = null): string
+    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source, ?TaskActor $requester = null): TaskCreated
     {
         // Made by an earlier run that then failed to take the repeat off: found, not inserted again.
         $existing = $this->list->taskForSource($source);
         if ($existing !== null) {
-            return $existing;
+            return new TaskCreated($existing, TaskWriteOutcome::Done);
         }
         try {
-            return $this->insert($task, $actor, $source, $requester)->uuid;
+            return $this->insert($task, $actor, $source, $requester);
         } catch (SqlQueryException $e) {
-            return $this->list->taskForSource($source) ?? throw $e;
+            return new TaskCreated($this->list->taskForSource($source) ?? throw $e, TaskWriteOutcome::Done);
         }
     }
 
     /**
      * The next copy of a repeating task just closed: the same work for the same patient, person
      * and queue, due one interval on, keyed to the closed one so it is made once. A task made
-     * through the API without a description isn't repeated.
+     * through the API without a description isn't repeated. The copy's outcome: whether a listener
+     * failed for it.
      *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
      * @throws SqlQueryException when the database refuses the copy
      */
-    private function next(TaskSummary $closed, ?TaskActor $actor): void
+    private function next(TaskSummary $closed, ?TaskActor $actor): TaskWriteOutcome
     {
         if ($closed->recurrence === null) {
-            return;
+            return TaskWriteOutcome::Done;
         }
         if ($closed->description === null) {
             // An API client cleared it: there is nothing to copy, and the sweep says so in the log.
@@ -576,7 +582,7 @@ final readonly class TaskManager implements TaskCommands
         // Asked for by whoever asked for the series, so it stays in their "I asked for" and can go
         // back to them; the closer, when that person isn't a user here who signs in.
         $requester = $closed->requesterUserId === null ? null : $this->list->actor($closed->requesterUserId);
-        $this->insertOnce(new NewTask(
+        return $this->insertOnce(new NewTask(
             $closed->description,
             $closed->patientId,
             $priority,
@@ -588,7 +594,7 @@ final readonly class TaskManager implements TaskCommands
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
-        ), $actor, self::REPEAT_PREFIX . $closed->uuid, $requester);
+        ), $actor, self::REPEAT_PREFIX . $closed->uuid, $requester)->outcome;
     }
 
     /**
