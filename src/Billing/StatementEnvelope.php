@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
 
@@ -237,7 +238,7 @@ final readonly class StatementEnvelope
         $returnPad = self::textWindowPad($g['return']['left']);
         $toPad = self::textWindowPad($g['to']['left']);
         $returnLines = [$remitName];
-        foreach (preg_split("/\n/", $remitStreet) ?: [] as $ln) {
+        foreach (Preg::split("/\n/", $remitStreet) ?: [] as $ln) {
             $ln = trim($ln);
             if ($ln !== '') {
                 $returnLines[] = $ln;
@@ -334,7 +335,7 @@ final readonly class StatementEnvelope
         if ($name !== '') {
             $lines[] = $name;
         }
-        foreach (preg_split("/\n/", $street) ?: [] as $line) {
+        foreach (Preg::split("/\n/", $street) ?: [] as $line) {
             $line = trim($line);
             if ($line !== '') {
                 $lines[] = $line;
@@ -485,7 +486,7 @@ body { margin: 0; padding: 0; }
             return '';
         }
         $returnLines = [$returnName];
-        foreach (preg_split("/\n/", $returnStreet) ?: [] as $ln) {
+        foreach (Preg::split("/\n/", $returnStreet) ?: [] as $ln) {
             $ln = trim((string) $ln);
             if ($ln !== '') {
                 $returnLines[] = $ln;
@@ -795,10 +796,10 @@ body { margin: 0; padding: 0; }
         if (str_ends_with($s, '"')) {
             return 'in';
         }
-        if (preg_match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1) {
+        if (Preg::match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1) {
             return 'cm';
         }
-        if (preg_match('/(?:inches|inch|in)\.?$/', $s) === 1) {
+        if (Preg::match('/(?:inches|inch|in)\.?$/', $s) === 1) {
             return 'in';
         }
         return null;
@@ -818,7 +819,7 @@ body { margin: 0; padding: 0; }
         if ($columns < 1 || self::displayColumns($line) <= $columns) {
             return 1;
         }
-        if (preg_match('/\d+\.\d{2}$/', $line) !== 1) {
+        if (Preg::match('/\d+\.\d{2}$/', $line) !== 1) {
             return 1;
         }
 
@@ -847,10 +848,7 @@ body { margin: 0; padding: 0; }
      */
     private static function wrappedAmountRows(string $line, int $columns): int
     {
-        $words = preg_split('/\s+/u', trim($line));
-        if ($words === false) {
-            return 1;
-        }
+        $words = Preg::split('/\s+/u', trim($line));
         $rows = 1;
         $used = 0;
         foreach ($words as $word) {
@@ -925,8 +923,8 @@ body { margin: 0; padding: 0; }
     private static function conflictingUnits(string $text): bool
     {
         $s = strtolower(trim($text));
-        $centimeter = preg_match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1;
-        $inchWord = preg_match('/(?:inches|inch|in)\.?$/', $s) === 1;
+        $centimeter = Preg::match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1;
+        $inchWord = Preg::match('/(?:inches|inch|in)\.?$/', $s) === 1;
         $quote = str_contains($s, '"');
         if ($quote && $centimeter) {
             return true;
@@ -964,27 +962,39 @@ body { margin: 0; padding: 0; }
             return null;
         }
         $s = strtolower(trim($value));
-        $s = preg_replace(
+        $s = Preg::replace(
             '/(?:centimeters|centimetres|centimeter|centimetre|inches|inch|cm|in)\.?$/',
             '',
             $s
-        ) ?? $s;
+        );
         if (str_ends_with($s, '"')) {
             $s = substr($s, 0, -1);
         }
-        $s = trim(preg_replace('/\s+/', ' ', $s) ?? $s);
+        $s = trim(Preg::replace('/\s+/', ' ', $s));
         if ($s === '') {
             return null;
         }
-        if (preg_match('/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1) {
+        if (
+            Preg::match('/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
+            && isset($m[1], $m[2], $m[3])
+           
+        ) {
             $den = (int) $m[3];
             return $den === 0 ? null : (float) $m[1] + ((float) $m[2] / $den);
         }
-        if (preg_match('/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1) {
+        if (
+            Preg::match('/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
+            && isset($m[1], $m[2], $m[3])
+           
+        ) {
             $den = (int) $m[3];
             return $den === 0 ? null : (float) $m[1] + ((float) $m[2] / $den);
         }
-        if (preg_match('/^(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1) {
+        if (
+            Preg::match('/^(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
+            && isset($m[1], $m[2])
+           
+        ) {
             $den = (int) $m[2];
             return $den === 0 ? null : (float) $m[1] / $den;
         }
@@ -1051,7 +1061,7 @@ body { margin: 0; padding: 0; }
                 $out[] = $line;
                 continue;
             }
-            $words = preg_split('/\s+/', $line) ?: [$line];
+            $words = Preg::split('/\s+/', $line) ?: [$line];
             $cur = '';
             foreach ($words as $word) {
                 if (self::textWidthIn($word, $pt) > $maxWidthIn) {
@@ -1200,7 +1210,7 @@ body { margin: 0; padding: 0; }
      */
     private static function wrapMonospace(string $line, int $maxChars): array
     {
-        $words = preg_split('/\s+/u', $line) ?: [$line];
+        $words = Preg::split('/\s+/u', $line) ?: [$line];
         $out = [];
         $cur = '';
         foreach ($words as $word) {
@@ -1540,10 +1550,7 @@ body { margin: 0; padding: 0; }
      */
     public static function stripTextBatchMarks(string $batch): string
     {
-        $pieces = preg_split("/\014/", $batch);
-        if ($pieces === false) {
-            return $batch;
-        }
+        $pieces = Preg::split("/\014/", $batch);
         $ends = str_ends_with($batch, "\014");
         if ($ends && $pieces !== []) {
             array_pop($pieces);
@@ -1580,7 +1587,7 @@ body { margin: 0; padding: 0; }
         if ($columns < 1 || self::displayColumns($line) <= $columns) {
             return [$line];
         }
-        if (preg_match('/\d+\.\d{2}$/', $line) === 1) {
+        if (Preg::match('/\d+\.\d{2}$/', $line) === 1) {
             return [$line];
         }
         $fitted = self::fitPlainTextLine($line, $columns);
@@ -1596,7 +1603,7 @@ body { margin: 0; padding: 0; }
         if ($columns < 1 || self::displayColumns($line) <= $columns) {
             return $line;
         }
-        if (preg_match('/\d+\.\d{2}$/', $line) === 1) {
+        if (Preg::match('/\d+\.\d{2}$/', $line) === 1) {
             return $line;
         }
         $text = ltrim($line);
