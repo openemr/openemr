@@ -372,8 +372,7 @@ class C_Document extends Controller
                 $resp = $couch->retrieve_doc($couch_docid);
                 $content = $resp->data;
                 if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $this->logCouchDbFetchFailure($d, $url, $couch_docid, $couch_revid);
-                    die(xlt("File retrieval from CouchDB failed"));
+                    $this->failCouchDbFetch($d, $url, $couch_docid, $couch_revid);
                 }
                 // place it in a temporary file and will remove the file below after emailed
                 $temp_couchdb_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/couch_' . date("YmdHis") . $d->get_url_file();
@@ -692,8 +691,7 @@ class C_Document extends Controller
             //Take thumbnail file when is not null and file is presented online
             $content = !$as_file && !is_null($th_url) && !$show_original ? $resp->th_data : $resp->data;
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                $this->logCouchDbFetchFailure($d, $url, $couch_docid, $couch_revid);
-                die(xlt("File retrieval from CouchDB failed"));
+                $this->failCouchDbFetch($d, $url, $couch_docid, $couch_revid);
             }
             $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : base64_decode((string) $content);
             if ($disable_exit == true) {
@@ -736,8 +734,7 @@ class C_Document extends Controller
                     $contentM = base64_decode((string) $respM->data);
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $this->logCouchDbFetchFailure($d, $url, $couch_docid, $couch_revid);
-                    die(xlt("File retrieval from CouchDB failed"));
+                    $this->failCouchDbFetch($d, $url, $couch_docid, $couch_revid);
                 }
                 // place the from-file into a temporary file
                 $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
@@ -1385,9 +1382,10 @@ class C_Document extends Controller
     }
 
     /**
-     * Log a failed CouchDB document fetch, stamping every line with one time.
+     * Log a failed CouchDB document fetch, stamping every line with one time,
+     * then end the request with a 500.
      */
-    private function logCouchDbFetchFailure(Document $d, mixed $url, mixed $couchDocId, mixed $couchRevId): void
+    private function failCouchDbFetch(Document $d, mixed $url, mixed $couchDocId, mixed $couchRevId): never
     {
         $now = date('Y-m-d H:i:s');
         $url = is_string($url) ? $url : '';
@@ -1402,6 +1400,7 @@ class C_Document extends Controller
 
 
             LOG);
+        (new RequestTerminator())->error(500, xlt("File retrieval from CouchDB failed"));
     }
 
     //public function for logging  the errors in writing file to CouchDB/Hard Disk
