@@ -61,6 +61,15 @@ final class VisitSummary
         ];
     }
 
+    /**
+     * Whether to look up and show the visit's dispensed medications: only with
+     * the in-house pharmacy on, and never for a visit the user may not see.
+     */
+    public static function showsDispensedMedications(bool $hasAccess, bool $inhousePharmacy): bool
+    {
+        return $hasAccess && $inhousePharmacy;
+    }
+
     private static function name(mixed $value): string|false
     {
         return is_string($value) && $value !== '' ? $value : false;

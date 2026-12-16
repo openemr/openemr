@@ -65,4 +65,25 @@ class VisitSummaryTest extends TestCase
             ],
         ];
     }
+
+    #[DataProvider('dispensedMedicationsProvider')]
+    public function testShowsDispensedMedications(bool $hasAccess, bool $inhousePharmacy, bool $expected): void
+    {
+        $this->assertSame($expected, VisitSummary::showsDispensedMedications($hasAccess, $inhousePharmacy));
+    }
+
+    /**
+     * @return array<string, array{bool, bool, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function dispensedMedicationsProvider(): array
+    {
+        return [
+            'pharmacy on, user may see the visit' => [true, true, true],
+            'pharmacy on, user may not see the visit' => [false, true, false],
+            'pharmacy off' => [true, false, false],
+            'pharmacy off, user may not see the visit' => [false, false, false],
+        ];
+    }
 }

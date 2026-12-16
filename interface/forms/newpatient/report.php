@@ -79,7 +79,8 @@ function newpatient_report($pid, $encounter, $cols, $id): void
         ];
         // interface/globals.php stores inhouse_pharmacy as a boolean (true for db
         // values 1/2/3, false for 0/unset), so getInt() throws on the boolean.
-        if (OEGlobalsBag::getInstance()->getBoolean(GlobalFeaturesEnum::INHOUSE_PHARMACY->value)) {
+        $inhousePharmacy = OEGlobalsBag::getInstance()->getBoolean(GlobalFeaturesEnum::INHOUSE_PHARMACY->value);
+        if (VisitSummary::showsDispensedMedications($hasAccess, $inhousePharmacy)) {
             $encounterUuid = UuidRegistry::uuidToString($result['uuid']);
             $patientService = new PatientService();
             $patientUuid = UuidRegistry::uuidToString($patientService->getUuid($pid));
