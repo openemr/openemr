@@ -25,6 +25,9 @@ jobs:
   build:
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix:
         php_version: ${{ fromJson(inputs.php_versions) }}
@@ -85,3 +88,7 @@ jobs:
           PHP_VERSION=${{ matrix.php_version }}
         push: true
         no-cache: true
+    - name: Mirror flex ${{ inputs.alpine_version }} docker (PHP ${{ matrix.php_version }}) to GHCR
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: ${{ steps.build_tags.outputs.tags }}

@@ -623,6 +623,10 @@ jobs:
     # Analogous to build-release.yml's dry_run gating on its own
     # publish job.
     if: inputs.gate_with_acceptance && !inputs.dry_run
+    # packages: write lets the reusable's mirror-ghcr job push to GHCR.
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/reusable-docker-publish.yml
     with:
       candidate_tag: ${{ needs.merge-manifest.outputs.candidate_tag }}

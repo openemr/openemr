@@ -420,6 +420,10 @@ jobs:
       && needs.fetch-source-run-outputs.result == 'success'
       && needs.acceptance-gate.result != 'failure'
       && needs.acceptance-gate.result != 'cancelled'
+    # packages: write lets the reusable's mirror-ghcr job push to GHCR.
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/reusable-docker-publish.yml
     with:
       candidate_tag: ${{ needs.fetch-source-run-outputs.outputs.candidate_tag }}

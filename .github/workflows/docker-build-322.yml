@@ -24,6 +24,10 @@ on:
 
 jobs:
   build:
+    # packages: write lets docker-build-flex-core.yml mirror the images to GHCR.
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/docker-build-flex-core.yml
     with:
       is_default_flex: false
