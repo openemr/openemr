@@ -147,10 +147,20 @@ function reload_IMPPLAN() {
  * away a plan the user is still typing.
  */
 function loaded_IMPPLAN(localImpPlan, gen) {
+    if (IMPPLAN_loading) {
+        // Only the reload's own reply ends a takeover reload; any other reply
+        // (an exam autosave, an older refresh) leaves the list and the gate alone.
+        if (gen === IMPPLAN_load_gen) {
+            IMPPLAN_loading = false;
+            build_IMPPLAN(obj.IMPPLAN_items);
+        } else {
+            obj.IMPPLAN_items = (localImpPlan !== null) ? localImpPlan : undefined;
+        }
+        return;
+    }
     var current = (typeof gen === 'undefined') || gen === IMPPLAN_load_gen;
-    if (current && (IMPPLAN_loading || localImpPlan === null)) {
-        // First load, or the reload after a takeover: take the stored list.
-        IMPPLAN_loading = false;
+    if (current && localImpPlan === null) {
+        // First load: take the stored list.
         build_IMPPLAN(obj.IMPPLAN_items);
         return;
     }
