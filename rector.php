@@ -21,7 +21,25 @@ use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstCl
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Class_\PropertyTypeFromStrictSetterGetterRector;
+use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddParamFromDimFetchKeyUseRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeFromPropertyTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnTypeDeclarationBasedOnParentClassMethodRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNeverTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictParamRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
+use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -91,6 +109,33 @@ return RectorConfig::configure()
         AddArrowFunctionReturnTypeRector::class => [
             __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
         ],
+        // The container compiler inlines these closures, see above.
+        ClosureReturnTypeRector::class => [
+            __DIR__ . '/config/database.php',
+        ],
+        // Skipped rules of the enabled sets, to be removed one by one.
+        // Return types on public and protected methods break overrides in
+        // modules outside of this repository.
+        AddVoidReturnTypeWhereNoReturnRector::class,
+        ReturnNullableTypeRector::class,
+        ReturnTypeFromStrictTypedPropertyRector::class,
+        ReturnTypeFromStrictNativeCallRector::class,
+        ReturnTypeFromStrictTypedCallRector::class,
+        ReturnUnionTypeRector::class,
+        ReturnTypeFromStrictParamRector::class,
+        ReturnTypeFromStrictFluentReturnRector::class,
+        ReturnNeverTypeRector::class,
+        AddReturnTypeDeclarationBasedOnParentClassMethodRector::class,
+        // Param types guessed from the method body, callers may pass other types.
+        AddParamTypeFromPropertyTypeRector::class,
+        AddParamFromDimFetchKeyUseRector::class,
+        StrictArrayParamDimFetchRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
+        // Property types guessed from assigns, values read from the database differ.
+        TypedPropertyFromAssignsRector::class,
+        PropertyTypeFromStrictSetterGetterRector::class,
+        // Event listeners here return the event on purpose.
+        EventSubscriberMethodReturnVoidRector::class,
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -126,9 +171,13 @@ return RectorConfig::configure()
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
+    ->withPreparedSets(
+        typeDeclarations: true,
+        privatization: true,
+        doctrineCodeQuality: true,
+        symfonyCodeQuality: true,
+    )
     ->withDeadCodeLevel(20)
     ->withCodeQualityLevel(14)
-    // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
-    ->withTypeCoverageLevel(22)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels
     ->withTypeCoverageDocblockLevel(0);
