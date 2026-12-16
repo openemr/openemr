@@ -10,7 +10,7 @@ For larger changes — new features, architectural changes, or anything that wou
 
 - **Forum** — Post on the [community forum](https://community.open-emr.org/) to get early feedback on an idea.
 - **Issues** — Create a well-scoped issue describing the problem and proposed approach.
-- **Conference call** — Join the [twice-weekly conference call](https://www.open-emr.org/wiki/index.php/OpenEMR_Twice_Weekly_Conference_Call_Details) (Tuesdays at 11 AM PT are much better attended than Saturdays) to discuss with maintainers. Look for the current admin meeting notes thread on the forum to post agenda items ahead of time.
+- **Conference call** — Join the [weekly conference call](https://www.open-emr.org/wiki/index.php/OpenEMR_Once_Weekly_Conference_Call_Details) (Tuesdays at 11 AM PT) to discuss with maintainers. Look for the current admin meeting notes thread on the forum to post agenda items ahead of time.
 
 ## Which Repository?
 
