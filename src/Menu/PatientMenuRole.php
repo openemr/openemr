@@ -188,7 +188,7 @@ class PatientMenuRole extends MenuRole
                 $subEntry->on_click = 'top.restoreSession()';
                 $subEntry->pid = 'false';
 
-                array_push($menu_list->children, $subEntry);
+                $menu_list->children[] = $subEntry;
             }
         }
     }

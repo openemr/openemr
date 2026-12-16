@@ -561,7 +561,7 @@ class BaseService implements BaseServiceInterface
             $data = sqlQuery("SELECT uuid
                     FROM $table WHERE $primaryId = ?", [$field]);
             if ($data) {
-                array_push($result, UuidRegistry::uuidToString($data['uuid']));
+                $result[] = UuidRegistry::uuidToString($data['uuid']);
             }
         }
         return $result;

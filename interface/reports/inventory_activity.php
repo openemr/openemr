@@ -644,7 +644,7 @@ if ($form_action) { // if submit or export
     // If a product was specified.
     if ($form_product) {
         $query .= " AND di.drug_id = ?";
-        array_push($sqlBindArray, $form_product);
+        $sqlBindArray[] = $form_product;
     }
 
     if ($product_first) {

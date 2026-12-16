@@ -550,12 +550,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY lo.title, b.code, fe.date, fe.id";
@@ -588,12 +588,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY d.name, fe.date, fe.id";

@@ -54,7 +54,7 @@ class ListService
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
             $row['uuid'] = self::uuidOrNull($row['uuid'] ?? null);
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;
@@ -147,7 +147,7 @@ class ListService
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;

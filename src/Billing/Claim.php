@@ -1650,7 +1650,7 @@ class Claim
         $cln_mods = [];
         $mods = preg_split("/[: ]/", trim((string) $this->procs[$prockey]['modifier']));
         foreach ($mods as $mod) {
-            array_push($cln_mods, $this->x12Clean($mod));
+            $cln_mods[] = $this->x12Clean($mod);
         }
 
         return (implode(':', $cln_mods));

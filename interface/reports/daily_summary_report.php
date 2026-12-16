@@ -189,7 +189,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         // index, so its range still reads every payment. pc_eventDate is already a date.
         if ($dateSet != 1 && $facilitySet != 1) {
             $whereNewPatientConditions .= ' AND `OPE`.`pc_eventDate` = ? ';
-            array_push($sqlBindArrayNewPatient, date("Y-m-d"));
+            $sqlBindArrayNewPatient[] = date("Y-m-d");
             $whereTotalVisitConditions .= ' AND `fc`.`date` >= ? AND `fc`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';
             array_push($sqlBindArrayTotalVisit, date("Y-m-d"), date("Y-m-d"));
             $whereTotalPaymentConditions .= ' AND `b`.`date` >= ? AND `b`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';
@@ -202,13 +202,13 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         if (1 === $facilitySet) {
             $facilityID = $selectedFacility;
             $whereNewPatientConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayNewPatient, $selectedFacility);
+            $sqlBindArrayNewPatient[] = $selectedFacility;
             $whereTotalVisitConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayTotalVisit, $selectedFacility);
+            $sqlBindArrayTotalVisit[] = $selectedFacility;
             $whereTotalPaymentConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayTotalPayment, $selectedFacility);
+            $sqlBindArrayTotalPayment[] = $selectedFacility;
             $wherePaidConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayPaid, $selectedFacility);
+            $sqlBindArrayPaid[] = $selectedFacility;
         }
 
         // if date range wise search then append condition for date search
@@ -227,13 +227,13 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         if (isset($selectedProvider) && !empty($selectedProvider)) {
             $providerID = $selectedProvider;
             $whereNewPatientConditions .= ' AND `OPE`.`pc_aid` = ?';
-            array_push($sqlBindArrayNewPatient, $selectedProvider);
+            $sqlBindArrayNewPatient[] = $selectedProvider;
             $whereTotalVisitConditions .= ' AND `fc`.`provider_id` = ?';
-            array_push($sqlBindArrayTotalVisit, $selectedProvider);
+            $sqlBindArrayTotalVisit[] = $selectedProvider;
             $whereTotalPaymentConditions .= ' AND `fe`.`provider_id` = ?';
-            array_push($sqlBindArrayTotalPayment, $selectedProvider);
+            $sqlBindArrayTotalPayment[] = $selectedProvider;
             $wherePaidConditions .= ' AND `fe`.`provider_id` = ?';
-            array_push($sqlBindArrayPaid, $selectedProvider);
+            $sqlBindArrayPaid[] = $selectedProvider;
         }
 
         // pass last parameter as Boolean,  which is getting the facility name in the resulted array

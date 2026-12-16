@@ -343,7 +343,7 @@ class CoverageValidatorStub extends CoverageValidator
     {
         // Configure only the basic contexts without calling parent which has database calls
         array_push($this->supportedContexts, self::DATABASE_INSERT_CONTEXT, self::DATABASE_UPDATE_CONTEXT);
-        array_push($this->supportedContexts, self::DATABASE_SWAP_CONTEXT);
+        $this->supportedContexts[] = self::DATABASE_SWAP_CONTEXT;
 
         // Very simplified insert validations for testing - avoid all database calls
         $this->validator->context(

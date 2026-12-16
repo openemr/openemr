@@ -184,7 +184,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
             [$codeTyX, ] = explode(":", $listCode2);
 
             if (in_array($codeTyX, $allowCodes2)) {
-                array_push($memberCodes[$akey1], $listCode2);
+                $memberCodes[$akey1][] = $listCode2;
             }
         }
     }

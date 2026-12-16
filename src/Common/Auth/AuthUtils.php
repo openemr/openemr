@@ -792,20 +792,20 @@ class AuthUtils
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
             $updateSQL .= ", `password` = ?";
-            array_push($updateParams, $newHash);
+            $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {
                 $updateSQL .= ", `password_history1` = ?";
-                array_push($updateParams, $userInfo['password']);
+                $updateParams[] = $userInfo['password'];
                 $updateSQL .= ", `password_history2` = ?";
-                array_push($updateParams, $userInfo['password_history1']);
+                $updateParams[] = $userInfo['password_history1'];
                 $updateSQL .= ", `password_history3` = ?";
-                array_push($updateParams, $userInfo['password_history2']);
+                $updateParams[] = $userInfo['password_history2'];
                 $updateSQL .= ", `password_history4` = ?";
-                array_push($updateParams, $userInfo['password_history3']);
+                $updateParams[] = $userInfo['password_history3'];
             }
 
             $updateSQL .= " WHERE `id` = ?";
-            array_push($updateParams, $targetUser);
+            $updateParams[] = $targetUser;
 
             // Password write + OAuth2 token revocations must succeed or
             // fail together. Without the transaction, a UUID lookup or

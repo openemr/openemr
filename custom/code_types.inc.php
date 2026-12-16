@@ -180,12 +180,12 @@ if (!$isStaticAnalysis) {
     // For disorders, use the preferred term (DescriptionType=1)
     define_external_table($code_external_tables, 2, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only disorders. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(disorder)'");
+    $code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(disorder)'";
 
     // SNOMED-PR definition
     define_external_table($code_external_tables, 9, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only procedures. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(procedure)'");
+    $code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(procedure)'";
 
     // SNOMED RF2 definitions
     define_external_table($code_external_tables, 11, 'sct2_description', 'conceptId', 'term', 'term', ["active=1"], "", [], "", [CODE_COLUMN_TYPE => CODE_COLUMN_TYPE_NUMERIC, SKIP_TOTAL_TABLE_COUNT => true]);

@@ -187,7 +187,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 
         foreach ($fhirPatientResource->getTelecom() as $telecomEntry) {
             if ($telecomEntry->getSystem() == $telecomSystem && $telecomEntry->getUse() == $telecomUse) {
-                array_push($matchingEntries, $telecomEntry);
+                $matchingEntries[] = $telecomEntry;
             }
         }
         return $matchingEntries;

@@ -400,17 +400,17 @@ class EventAuditLogger implements AuditLoggerInterface
 
             if ($user != "") {
                 $sql .= " AND user LIKE ?";
-                array_push($sqlBindArray, $user);
+                $sqlBindArray[] = $user;
             }
 
             if ($patient != "") {
                 $sql .= " AND patient_id LIKE ?";
-                array_push($sqlBindArray, $patient);
+                $sqlBindArray[] = $patient;
             }
 
             if ($levent != "") {
                 $sql .= " AND event LIKE ?";
-                array_push($sqlBindArray, $levent . "%");
+                $sqlBindArray[] = $levent . "%";
             }
 
             if ($sortby != "") {
@@ -430,22 +430,22 @@ class EventAuditLogger implements AuditLoggerInterface
 
             if ($user != "") {
                 $sql .= " AND l.`user` LIKE ?";
-                array_push($sqlBindArray, $user);
+                $sqlBindArray[] = $user;
             }
 
             if ($patient != "") {
                 $sql .= " AND l.`patient_id` LIKE ?";
-                array_push($sqlBindArray, $patient);
+                $sqlBindArray[] = $patient;
             }
 
             if ($levent != "") {
                 $sql .= " AND l.`event` LIKE ?";
-                array_push($sqlBindArray, $levent . "%");
+                $sqlBindArray[] = $levent . "%";
             }
 
             if ($tevent != "") {
                 $sql .= " AND l.`event` LIKE ?";
-                array_push($sqlBindArray, "%" . $tevent);
+                $sqlBindArray[] = "%" . $tevent;
             }
 
             if ($apiClientId != "") {
@@ -454,7 +454,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 // the api_log LEFT JOIN into a match requirement, restricting
                 // results to API events from this client.
                 $sql .= " AND al.`client_id` = ?";
-                array_push($sqlBindArray, $apiClientId);
+                $sqlBindArray[] = $apiClientId;
             }
 
             if ($sortby != "") {

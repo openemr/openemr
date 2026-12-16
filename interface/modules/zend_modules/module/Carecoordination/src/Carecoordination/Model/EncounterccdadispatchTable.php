@@ -1999,7 +1999,7 @@ class EncounterccdadispatchTable
         JOIN procedure_report AS pr ON pr.procedure_order_id = po.procedure_order_id
         JOIN procedure_result AS prs ON prs.procedure_report_id = pr.procedure_report_id
         WHERE $wherCon po.patient_id = ? AND prs.result NOT IN ('DNR','TNP')";
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
 
         $res = QueryUtils::fetchRecords($query, $sqlBindArray);
 
@@ -2112,7 +2112,7 @@ class EncounterccdadispatchTable
         LEFT JOIN openemr_postcalendar_categories AS cat ON cat.pc_catid=fe.pc_catid
         LEFT JOIN list_options AS lo ON lo.list_id = 'physician_type' AND lo.option_id = u.physician_type
         WHERE $wherCon fe.pid = ? ORDER BY fe.date";
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
         $res = QueryUtils::fetchRecords($query, $sqlBindArray);
 
         $primary_diagnosis = '';

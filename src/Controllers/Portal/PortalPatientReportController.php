@@ -153,7 +153,7 @@ class PortalPatientReportController
         $html_strings = [];
         $registry_form_name = [];
         while ($result2 = sqlFetchArray($res2)) {
-            array_push($registry_form_name, trim((string) $result2['name']));
+            $registry_form_name[] = trim((string) $result2['name']);
         }
 
         $encounter = null;
