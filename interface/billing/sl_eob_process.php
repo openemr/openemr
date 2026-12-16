@@ -237,7 +237,7 @@ function eob_process_era_callback_check(array &$out): void
         $StringToEcho .= "<td><input type='submit' name='CheckSubmit' value='Submit'/></td>";
         $StringToEcho .= "</tr>";
 
-        if ($WarningFlag === true) {
+        if ($WarningFlag) {
             $StringToEcho .= "<tr class='table-danger'><td colspan='4' align='center'>" . xlt('Warning, Check Number already exist in the database') . "</td></tr>";
         }
         foreach ($otherPayerChecks as [$otherCheck, $otherDate, $otherPayers]) {

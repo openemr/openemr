@@ -598,7 +598,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                     }
 
                     $res = $this->MigrateTableEngine($t, 'InnoDB');
-                    if ($res === true) {
+                    if ($res) {
                         printf('<p class="text-success">Table %s migrated to InnoDB.</p>', $t);
                     } else {
                         $this->failureCount++;

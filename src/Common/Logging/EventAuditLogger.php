@@ -812,11 +812,11 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($event == 'delete') {
             if (str_starts_with((string) $sql, "lists:")) {
                 $fieldValues    = explode("'", (string) $sql);
-                if (in_array('medical_problem', $fieldValues) === true) {
+                if (in_array('medical_problem', $fieldValues)) {
                     return 'Problem List';
-                } elseif (in_array('medication', $fieldValues) === true) {
+                } elseif (in_array('medication', $fieldValues)) {
                     return 'Medication';
-                } elseif (in_array('allergy', $fieldValues) === true) {
+                } elseif (in_array('allergy', $fieldValues)) {
                     return 'Allergy';
                 }
             }
@@ -825,11 +825,11 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($table == 'lists' || $table == 'lists_touch') {
             $trimSQL        = stristr((string) $sql, (string) $table);
             $fieldValues    = explode("'", $trimSQL);
-            if (in_array('medical_problem', $fieldValues) === true) {
+            if (in_array('medical_problem', $fieldValues)) {
                 return 'Problem List';
-            } elseif (in_array('medication', $fieldValues) === true) {
+            } elseif (in_array('medication', $fieldValues)) {
                 return 'Medication';
-            } elseif (in_array('allergy', $fieldValues) === true) {
+            } elseif (in_array('allergy', $fieldValues)) {
                 return 'Allergy';
             }
         } elseif ($table == 'immunizations') {

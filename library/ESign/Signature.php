@@ -59,7 +59,7 @@ class Signature implements SignatureIF
     public function getClass(): string
     {
         $class = "";
-        if ($this->isLock() === true) {
+        if ($this->isLock()) {
             $class .= " locked";
         }
 

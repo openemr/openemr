@@ -63,7 +63,7 @@ class CarePlanService extends BaseService
 
     public function __construct($carePlanType = self::TYPE_PLAN_OF_CARE)
     {
-        if (in_array($carePlanType, self::CARE_PLAN_TYPES) !== false) {
+        if (in_array($carePlanType, self::CARE_PLAN_TYPES)) {
             $this->carePlanType = $carePlanType;
         } else {
             throw new \InvalidArgumentException("Invalid care plan type of " . $carePlanType);

@@ -519,7 +519,7 @@ class HttpRestRequest extends Request implements Stringable
 
     public function isPatientRequest(): bool
     {
-        return $this->patientRequest === true;
+        return $this->patientRequest;
     }
 
     public function isFhirRequest(): bool
@@ -557,7 +557,7 @@ class HttpRestRequest extends Request implements Stringable
     public function isFhirSearchRequest(): bool
     {
         if ($this->isFhir() && $this->getMethod() === 'POST') {
-            return str_ends_with((string) $this->getRequestPath(), '_search') !== false;
+            return str_ends_with((string) $this->getRequestPath(), '_search');
         }
         return false;
     }

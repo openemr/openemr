@@ -291,7 +291,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
             }
 
-            return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
+            return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
         } catch (\Throwable $e) {
             error_log('SignalWire Fax Error: ' . $e->getMessage());
             return 'Error: ' . text(js_escape($e->getMessage()));

@@ -175,7 +175,7 @@ class HttpRestParsedRoute
             $finalArg = end($parts);
         }
 
-        if (str_starts_with($finalArg, ':') !== false) {
+        if (str_starts_with($finalArg, ':')) {
             // valid match so every part should be accounted for, so the ending part is the instance identifier
             $this->instanceIdentifier = end($routeParams);
             array_pop($parts);
