@@ -18,6 +18,67 @@ var IMPPLAN_redraw_owed = false; // a redraw was asked for and no current reply 
 var IMPPLAN_load_gen = 0;        // bumped by each reload of the stored list
 var IMPPLAN_loading = false;     // a reload is out: no Impression/Plan saves until it lands
 var IMPPLAN_save_typed = false;  // the next store_IMPPLAN() call comes from typing
+var IMPPLAN_load_failed = false; // the reload failed: the area stays read-only
+
+function IMPPLAN_xl(msg) {
+    return typeof xl === 'function' ? xl(msg) : msg;
+}
+
+/*
+ * A line of text above the Impression/Plan items (id), or none if text is ''.
+ */
+function IMPPLAN_message(id, text) {
+    $('#' + id).remove();
+    if (text === '') return;
+    $('<div class="text-danger font-weight-bold"></div>').attr('id', id).text(text).insertBefore('#IMPPLAN_text');
+}
+
+/*
+ * While the stored list loads after a takeover, nothing entered in the
+ * Impression/Plan area could be kept, so the area is read-only. state is
+ * 'loading', 'failed' (stays read-only until the form is reloaded), or ''.
+ */
+function IMPPLAN_set_locked(state) {
+    var locked = state !== '';
+    $('#IMP').prop('readonly', locked);
+    $('#IMPPLAN_zone').find('textarea').prop('readonly', locked);
+    $('#IMPPLAN_zone').find('[contenteditable]').attr('contenteditable', locked ? 'false' : 'true');
+    $('#IMPPLAN_zone, #IMPPLAN_text').css({'pointer-events': locked ? 'none' : '', 'opacity': locked ? '0.6' : ''});
+    IMPPLAN_load_failed = state === 'failed';
+    var text = '';
+    if (state === 'loading') {
+        text = IMPPLAN_xl('Loading the Impression/Plan...');
+    } else if (state === 'failed') {
+        text = IMPPLAN_xl('The Impression/Plan could not be loaded. Reload the form before changing it.');
+    }
+    IMPPLAN_message('IMPPLAN_lock_msg', text);
+}
+
+/*
+ * True while the stored list is loading: a change to the Impression/Plan made
+ * now would be lost, so the caller makes none. say: tell the user (for a click
+ * or a drop; typing is already blocked by the read-only area).
+ */
+function IMPPLAN_busy(say) {
+    if (!IMPPLAN_loading) return false;
+    if (say) {
+        window.alert(IMPPLAN_load_failed
+            ? IMPPLAN_xl('The Impression/Plan could not be loaded. Reload the form before changing it.')
+            : IMPPLAN_xl('The Impression/Plan is still loading. Try again in a moment.'));
+    }
+    return true;
+}
+
+/*
+ * The reply to a save stored fewer items than were sent: an item has the same
+ * title and plan start as another, and only the first of them is stored.
+ * Shown until a save stores the whole list.
+ */
+function IMPPLAN_collision_notice(show) {
+    IMPPLAN_message('IMPPLAN_collision_msg', show
+        ? IMPPLAN_xl('Two Impression/Plan items have the same title and plan start, so only one of them is saved. Change the title or plan of one.')
+        : '');
+}
 
 function store_IMPPLAN(storage,nodisplay) {
     var typed = IMPPLAN_save_typed;
@@ -71,13 +132,16 @@ function send_IMPPLAN() {
                    // reply can be short a row the user still has, e.g. while a plan being
                    // typed briefly matches another item's. Keep the user's list; the next
                    // save stores the row again.
-                   if (Array.isArray(result) && result.length >= pending.count) {
+                   var whole = Array.isArray(result) && result.length >= pending.count;
+                   // Typing pauses get the notice too: the page may be closed before
+                   // a finished save shows the alert.
+                   IMPPLAN_collision_notice(!whole);
+                   if (whole) {
                        obj.IMPPLAN_items = result;
                    } else if (!pending.typed) {
                        // A save the user finished, not a pause in typing: the collision is
                        // real, and the extra item would be gone when the chart is reopened.
-                       var msg = 'An Impression/Plan item has the same title and plan start as another, so only one of them is saved. Change its title or plan.';
-                       window.alert(typeof xl === 'function' ? xl(msg) : msg);
+                       window.alert(IMPPLAN_xl('An Impression/Plan item has the same title and plan start as another, so only one of them is saved. Change its title or plan.'));
                    }
                    if (!IMPPLAN_redraw_owed) {
                        build_IMPPLAN(obj.IMPPLAN_items, '1');
@@ -124,7 +188,8 @@ function plan_typed_IMPPLAN(item, text) {
  * After this page takes the form over from another user, its list may be older
  * than what that user saved. Drop it, and anything queued from before, and load
  * the stored list, so the next save doesn't write the old list back. No
- * Impression/Plan save goes out until that load lands (or ever, if it fails).
+ * Impression/Plan save goes out until that load lands (or ever, if it fails),
+ * and the area is read-only until then.
  */
 function reload_IMPPLAN() {
     clearTimeout(IMPPLAN_typing_timer);
@@ -133,6 +198,7 @@ function reload_IMPPLAN() {
     IMPPLAN_edits++;        // a reply still on its way is older than the reload
     IMPPLAN_load_gen++;     // so is a refresh sent before now
     IMPPLAN_loading = true;
+    IMPPLAN_set_locked('loading');
     if (obj) obj.IMPPLAN_items = undefined;
     refresh_page();
 }
@@ -152,7 +218,12 @@ function loaded_IMPPLAN(localImpPlan, gen) {
         // (an exam autosave, an older refresh) leaves the list and the gate alone.
         if (gen === IMPPLAN_load_gen) {
             IMPPLAN_loading = false;
+            IMPPLAN_set_locked('');
             build_IMPPLAN(obj.IMPPLAN_items);
+            // A New Dx typed and left during the load waited in its box: add it now.
+            if ($('#IMP').val() !== '' && document.activeElement !== document.getElementById('IMP')) {
+                $('#IMP').trigger('blur');
+            }
         } else {
             obj.IMPPLAN_items = (localImpPlan !== null) ? localImpPlan : undefined;
         }
@@ -167,6 +238,14 @@ function loaded_IMPPLAN(localImpPlan, gen) {
     // Keep the page's list; a refresh sent before a reload never replaces it.
     obj.IMPPLAN_items = (localImpPlan !== null) ? localImpPlan : undefined;
     if (localImpPlan !== null) build_IMPPLAN(obj.IMPPLAN_items, '1'); // coding lists only
+}
+
+/*
+ * refresh_page()'s request failed. If it was the takeover reload, the stored
+ * list is still unknown: keep the area read-only and say so.
+ */
+function load_failed_IMPPLAN(gen) {
+    if (IMPPLAN_loading && gen === IMPPLAN_load_gen) IMPPLAN_set_locked('failed');
 }
 
 /*

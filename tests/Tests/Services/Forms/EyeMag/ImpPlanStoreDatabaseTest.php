@@ -36,7 +36,7 @@ final class ImpPlanStoreDatabaseTest extends TestCase
 
     public function testTheListIsStoredInOrder(): void
     {
-        ImpPlanStore::replace(self::FORM_ID, self::PID, [
+        $skipped = ImpPlanStore::replace(self::FORM_ID, self::PID, [
             $this->item('Cataract OU', 'Discussed surgery'),
             $this->item('Dry eye', 'Artificial tears QID'),
         ]);
@@ -45,6 +45,7 @@ final class ImpPlanStoreDatabaseTest extends TestCase
             ['title' => 'Cataract OU', 'plan' => 'Discussed surgery', 'IMPPLAN_order' => '0'],
             ['title' => 'Dry eye', 'plan' => 'Artificial tears QID', 'IMPPLAN_order' => '1'],
         ], $this->stored());
+        $this->assertSame([], $skipped);
     }
 
     public function testASaveReplacesTheWholeList(): void
@@ -70,14 +71,16 @@ final class ImpPlanStoreDatabaseTest extends TestCase
         $this->assertSame([], $this->stored());
     }
 
-    public function testADuplicateItemIsStoredOnce(): void
+    public function testADuplicateItemIsStoredOnceAndReported(): void
     {
-        ImpPlanStore::replace(self::FORM_ID, self::PID, [
+        $skipped = ImpPlanStore::replace(self::FORM_ID, self::PID, [
             $this->item('Cataract OU', 'Discussed surgery'),
+            $this->item('Dry eye', 'Artificial tears QID'),
             $this->item('Cataract OU', 'Discussed surgery'),
         ]);
 
-        $this->assertCount(1, $this->stored());
+        $this->assertCount(2, $this->stored());
+        $this->assertSame([2], $skipped);
     }
 
     /**

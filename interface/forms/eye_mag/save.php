@@ -306,6 +306,11 @@ if ($encounter == "") {
 }
 
 $form_id = $_REQUEST['form_id'] ?? '';
+// Every action below uses the form id in a query: refuse one that is not a number.
+if (!is_string($form_id) || ($form_id !== '' && !ctype_digit($form_id))) {
+    http_response_code(400);
+    exit;
+}
 $zone = $_REQUEST['zone'] ?? '';
 
 $providerID = findProvider($pid, $encounter);
@@ -483,7 +488,14 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             exit;
         }
         // Replace what is there with this list, in one transaction.
-        ImpPlanStore::replace($impPlanFormId, $impPlanPid, $impPlanItems);
+        $impPlanSkipped = ImpPlanStore::replace($impPlanFormId, $impPlanPid, $impPlanItems);
+        if ($impPlanSkipped !== []) {
+            // The page tells the user; the titles are clinical, so only positions are logged.
+            ServiceContainer::getLogger()->warning('Eye form Impression/Plan items not stored: same title and plan start as another item', [
+                'form_id' => $impPlanFormId,
+                'positions' => $impPlanSkipped,
+            ]);
+        }
 
         //Since we are potentially ignoring duplicates, build json IMPPLAN_items and return it to the user to rebuild IMP/Plan area
         $IMPPLAN_items = build_IMPPLAN_items($pid, $form_id);

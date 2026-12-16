@@ -72,11 +72,16 @@ final class ImpPlanStore
     /**
      * Replaces the stored list for one form with $items, in their order.
      *
+     * The table keeps one row per title and plan start (INSERT IGNORE), so an
+     * item matching an earlier one in both is not stored.
+     *
      * @param list<array<string, string>> $items as returned by parse()
+     * @return list<int> the positions in $items of the items not stored
      */
-    public static function replace(int $formId, int $pid, array $items): void
+    public static function replace(int $formId, int $pid, array $items): array
     {
-        QueryUtils::inTransaction(static function () use ($formId, $pid, $items): void {
+        $skipped = [];
+        QueryUtils::inTransaction(static function () use ($formId, $pid, $items, &$skipped): void {
             QueryUtils::sqlStatementThrowException(
                 'DELETE FROM form_eye_mag_impplan WHERE form_id = ? AND pid = ?',
                 [$formId, $pid]
@@ -108,7 +113,11 @@ final class ImpPlanStore
                     $order,
                     $item['PMSFH_link'],
                 ]);
+                if (QueryUtils::affectedRows() === 0) {
+                    $skipped[] = $order;
+                }
             }
         });
+        return $skipped;
     }
 }

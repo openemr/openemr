@@ -536,7 +536,7 @@ function refresh_page() {
            data     : formData,
            success:(function(result) {
                     populate_form(result, gen);
-                    })
+                    }), error: function() { load_failed_IMPPLAN(gen); }
            });
         //Make the height of the panels equal if they grow really large
     if ($('#PMH_right').height() > $('#PMH_left').height()) {
@@ -1425,7 +1425,7 @@ function build_IMPPLAN(items,nodisplay) {
                                          '<i class="float-right fa fa-times" id="BUTTON_IMPPLAN_'+index+'"></i>'+
                                          contents_here+'</div>');
                $('#BUTTON_IMPPLAN_'+index).on('click', function() {//delete/close icon
-                                                 var item = this.id.match(/BUTTON_IMPPLAN_(.*)/)[1];
+                                                 if (IMPPLAN_busy(true)) return; var item = this.id.match(/BUTTON_IMPPLAN_(.*)/)[1];
                                                  obj.IMPPLAN_items.splice(item,1);
                                                  build_IMPPLAN(obj.IMPPLAN_items);
                                                  store_IMPPLAN(obj.IMPPLAN_items,'1');
@@ -1461,7 +1461,7 @@ function build_IMPPLAN(items,nodisplay) {
             // The IMPRESSION DXs are "contenteditable" spans.
             // If the user changes the words in an IMPRESSION Diagnosis area, store it.
         $('#IMPPLAN_zone').find('[id^=IMPRESSION_]').on('blur.impplan', function(e) {
-                                    e.preventDefault();
+                                    e.preventDefault(); if (IMPPLAN_busy(false)) return false;
                                     var item = this.id.match(/IMPRESSION_(.*)/)[1];
                                     var content = this.innerText || this.innerHTML;
 
@@ -1478,7 +1478,7 @@ function build_IMPPLAN(items,nodisplay) {
                                     //$(this).css('background-color','#F0F8FF');
                                     return false;
                                     });
-        $('#IMPPLAN_zone').find('[id^=CODE_]').on('blur.impplan', function() {
+        $('#IMPPLAN_zone').find('[id^=CODE_]').on('blur.impplan', function() { if (IMPPLAN_busy(false)) return;
                               var item = this.id.match(/CODE_(.*)/)[1];
                               var new_code = this.innerText || this.innerHTML;
                               obj.IMPPLAN_items[item].code =  new_code;
@@ -1493,7 +1493,7 @@ function build_IMPPLAN(items,nodisplay) {
                                 });
         $('#IMPPLAN_zone').find('[id^=PLAN_]').on('change.impplan', function() {
                                 var item = this.id.match(/PLAN_(.*)/)[1];
-                                if (!obj.IMPPLAN_items[item]) return;
+                                if (IMPPLAN_busy(false) || !obj.IMPPLAN_items[item]) return;
                                 obj.IMPPLAN_items[item].plan =  $(this).val();
                                 clearTimeout(IMPPLAN_typing_timer);
                                 store_IMPPLAN(obj.IMPPLAN_items,'1');
@@ -1571,7 +1571,7 @@ function CODING_to_feesheet(CODING_items) {
  * This function allows the user to drag a DX from the Impression/Plan Builder list directly onto the Impression Plan list.
  * This item is appended to the $('#IMPPLAN_zone').
  */
-function dragto_IMPPLAN_zone(event, ui) {
+function dragto_IMPPLAN_zone(event, ui) { if (IMPPLAN_busy(true)) return;
     var findme = ui.draggable.find("span").attr("id");
     var group = findme.match(/DX_(.*)_(.*)/)[1];
     var location = findme.match(/DX_(.*)_(.*)/)[2];
@@ -4027,7 +4027,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                    data   : data,
                                                    success  : function(result) {
                                                    //we have to process impplan differently
-                                                   if (zone =='IMPPLAN') {
+                                                   if (zone =='IMPPLAN') { if (IMPPLAN_busy(true)) return;
                                                    //we get a json result.IMPPLAN back from the prior visit
                                                    //we need to add that to the current list? Replace for now.
                                                    build_IMPPLAN(result.IMPPLAN);
@@ -4188,7 +4188,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                    codetype:  obj.PMSFH['POH'][value]['codetype']
                    */
 
-                  $('#make_new_IMP').on("click", function() {
+                  $('#make_new_IMP').on("click", function() { if (IMPPLAN_busy(true)) return;
                                            var issue='';
                                            if (IMP_order.length ==0) rebuild_IMP($( "#build_DX_list" ));
                                            if (obj.IMPPLAN_items ==null) obj.IMPPLAN_items = [];
@@ -4286,7 +4286,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                 });
 
 
-                  $('#IMP').on("blur", function() {
+                  $('#IMP').on("blur", function() { if (IMPPLAN_busy(false)) return; // a load is out: the text waits in the box
                                  //add this DX to the obj.IMPPLAN_items array
                                  //take the first line as the impression and the rest as the plan
                                  var total_imp = $('#IMP').val();
