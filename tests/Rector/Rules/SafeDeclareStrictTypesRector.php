@@ -20,10 +20,35 @@ declare(strict_types=1);
 
 namespace OpenEMR\Rector\Rules;
 
+use PhpParser\Comment;
+use PhpParser\Comment\Doc;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\Const_;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Nop;
+use PHPStan\Reflection\FunctionReflection;
+use PHPStan\Reflection\MethodReflection;
+use PHPStan\Reflection\ParameterReflection;
+use Rector\NodeTypeResolver\PHPStan\ParametersAcceptorSelectorVariantsWrapper;
+use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PhpParser\Node\FileNode;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
+use Rector\Reflection\ReflectionResolver;
 use Rector\TypeDeclaration\NodeAnalyzer\DeclareStrictTypeFinder;
 use Rector\TypeDeclaration\NodeAnalyzer\StrictTypeSafetyChecker;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
@@ -37,6 +62,8 @@ final class SafeDeclareStrictTypesRector extends AbstractRector
     public function __construct(
         private readonly DeclareStrictTypeFinder $declareStrictTypeFinder,
         private readonly StrictTypeSafetyChecker $strictTypeSafetyChecker,
+        private readonly BetterNodeFinder $betterNodeFinder,
+        private readonly ReflectionResolver $reflectionResolver,
     ) {
     }
 
@@ -100,22 +127,134 @@ CODE_SAMPLE
         if ($this->declareStrictTypeFinder->hasDeclareStrictTypes($node)) {
             return null;
         }
-        if (!$this->strictTypeSafetyChecker->isFileStrictTypeSafe($node)) {
+        $split = self::splitHeader($first);
+        if ($split === null) {
+            return null;
+        }
+        if (!$this->strictTypeSafetyChecker->isFileStrictTypeSafe($node) || $this->hasUncheckedPropertyWrite($node)) {
             return null;
         }
 
         // The parser attaches the file header comment to the first statement.
         // Move it to a statement of its own so the declaration prints below
         // it. An empty Nop prints as a blank line.
-        $header = [];
-        $comments = $first->getComments();
-        if ($comments !== []) {
-            $first->setAttribute('comments', []);
-            $header = [new Nop(['comments' => $comments]), new Nop()];
+        [$header, $own] = $split;
+        $headerStmts = [];
+        if ($header !== []) {
+            $first->setAttribute('comments', $own);
+            $headerStmts = [new Nop(['comments' => $header]), new Nop()];
         }
 
         $declare = $this->nodeFactory->createDeclaresStrictType();
-        $node->stmts = [...$header, $declare, new Nop(), ...$node->stmts];
+        $node->stmts = [...$headerStmts, $declare, new Nop(), ...$node->stmts];
         return $node;
+    }
+
+    /**
+     * Split the first statement's comments into the file header, which goes
+     * above the declaration, and the statement's own docblock, which stays
+     * with it so reflection and PHPDoc types still see it.
+     *
+     * @return ?array{list<Comment>, list<Comment>} null when one docblock could be either
+     */
+    private static function splitHeader(Stmt $first): ?array
+    {
+        $comments = array_values($first->getComments());
+        $last = end($comments);
+        if (!$last instanceof Doc || !self::ownsDocComment($first, $last)) {
+            return [$comments, []];
+        }
+        array_pop($comments);
+        if ($comments === []) {
+            return null;
+        }
+        return [$comments, [$last]];
+    }
+
+    private static function ownsDocComment(Stmt $stmt, Doc $doc): bool
+    {
+        if ($stmt instanceof ClassLike || $stmt instanceof Function_ || $stmt instanceof Const_) {
+            return true;
+        }
+        // An inline `@var` (or `@phpstan-var`) types the expression it sits on.
+        return $stmt instanceof Expression && str_contains($doc->getText(), 'var ');
+    }
+
+    /**
+     * StrictTypeSafetyChecker checks only `$obj->prop = value`. A typed
+     * property can also be written by destructuring, a compound operator,
+     * a reference, a foreach target or a by-reference argument, and each of
+     * those coerces the same way. Treat any such write as unsafe.
+     */
+    private function hasUncheckedPropertyWrite(FileNode $node): bool
+    {
+        foreach ($this->betterNodeFinder->findInstancesOf($node->stmts, [Assign::class, AssignOp::class, AssignRef::class, Foreach_::class, CallLike::class]) as $write) {
+            $unchecked = match (true) {
+                $write instanceof Assign => ($write->var instanceof List_ || $write->var instanceof Array_)
+                    && $this->containsPropertyFetch($write->var),
+                $write instanceof AssignOp => self::isPropertyFetch($write->var),
+                $write instanceof AssignRef => self::isPropertyFetch($write->var) || self::isPropertyFetch($write->expr),
+                $write instanceof Foreach_ => $this->containsPropertyFetch($write->valueVar)
+                    || ($write->keyVar !== null && $this->containsPropertyFetch($write->keyVar)),
+                $write instanceof CallLike => $this->passesPropertyByReference($write),
+                default => false,
+            };
+            if ($unchecked) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function passesPropertyByReference(CallLike $call): bool
+    {
+        if ($call->isFirstClassCallable()) {
+            return false;
+        }
+        $args = $call->getArgs();
+        $propertyArgs = array_filter($args, static fn(Arg $arg): bool => self::isPropertyFetch($arg->value));
+        if ($propertyArgs === []) {
+            return false;
+        }
+        $reflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($call);
+        if (!$reflection instanceof FunctionReflection && !$reflection instanceof MethodReflection) {
+            return true;
+        }
+        $parameters = ParametersAcceptorSelectorVariantsWrapper::select($reflection, $call, ScopeFetcher::fetch($call))->getParameters();
+        foreach ($propertyArgs as $position => $arg) {
+            $parameter = self::parameterFor($arg, $position, $parameters);
+            if (!$parameter instanceof ParameterReflection || !$parameter->passedByReference()->no()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param list<ParameterReflection> $parameters
+     */
+    private static function parameterFor(Arg $arg, int $position, array $parameters): ?ParameterReflection
+    {
+        if ($arg->name !== null) {
+            foreach ($parameters as $parameter) {
+                if ($parameter->getName() === $arg->name->name) {
+                    return $parameter;
+                }
+            }
+            return null;
+        }
+        $last = end($parameters);
+        return $parameters[$position] ?? ($last !== false && $last->isVariadic() ? $last : null);
+    }
+
+    private function containsPropertyFetch(Node $node): bool
+    {
+        return self::isPropertyFetch($node)
+            || $this->betterNodeFinder->hasInstancesOf($node, [PropertyFetch::class, NullsafePropertyFetch::class, StaticPropertyFetch::class]);
+    }
+
+    private static function isPropertyFetch(Node $node): bool
+    {
+        return $node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch || $node instanceof StaticPropertyFetch;
     }
 }

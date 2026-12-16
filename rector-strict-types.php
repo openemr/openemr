@@ -29,7 +29,13 @@ return RectorConfig::configure()
     ])
     // The paths in rector.php, less interface/, library/ and portal/. Those
     // directories are frozen (CONTRIBUTING.md), so their files get the
-    // declaration when their code moves to src/.
+    // declaration when their code moves to src/. Paths given on the command
+    // line replace this list, so the skip below keeps them out as well.
+    ->withSkip([
+        __DIR__ . '/interface',
+        __DIR__ . '/library',
+        __DIR__ . '/portal',
+    ])
     ->withPaths([
         __DIR__ . '/Documentation',
         __DIR__ . '/_rest_routes.inc.php',
