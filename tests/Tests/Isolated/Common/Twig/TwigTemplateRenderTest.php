@@ -1020,6 +1020,40 @@ final class TwigTemplateRenderTest extends TestCase
             'negated' => ['code' => 'negated', 'description' => 'Negated'],
         ];
 
+        yield 'forms/newpatient report with billing facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => 'Follow up',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => '11',
+                    'facility' => 'Main Street Clinic',
+                    'billingFacility' => 'Main Street Group',
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-billing-facility.html',
+        ];
+
+        yield 'forms/newpatient report with no facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => '',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => false,
+                    'facility' => null,
+                    'billingFacility' => false,
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-no-facility.html',
+        ];
+
         yield 'forms/care_plan reason row (empty)' => [
             '/forms/care_plan/templates/partials/_reason_row.html.twig',
             [
