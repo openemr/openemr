@@ -36,6 +36,8 @@ class ClaimHoldTest extends TestCase
 
     private const KEPT_ID = '11-21';
 
+    private const SECOND_SHORT_ID = '13-23';
+
     private const HOLD_SETTING = 'gbl_hold_claims_that_will_deny';
 
     private ?SessionInterface $priorSession = null;
@@ -124,6 +126,32 @@ class ClaimHoldTest extends TestCase
         self::assertSame(self::heldLine() . "\n", $probe->log());
     }
 
+    public function testValidateOnlyNamesEachBillingZipForTheSamePartner(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $key = 'gen_x12_based_on_ins_co';
+        $had = $globals->has($key);
+        $before = $had ? $globals->get($key) : null;
+        $globals->set($key, true);
+        try {
+            $probe = $this->probe(true, ['bn_x12' => '1'], '10101', self::SECOND_SHORT_ID);
+
+            $claims = $probe->prepared(BillingProcessor::VALIDATE_ONLY);
+
+            self::assertSame([self::DENYING_ID, self::SECOND_SHORT_ID], $this->ids($claims));
+            self::assertSame([
+                self::heldLine(),
+                self::heldLineFor(self::SECOND_SHORT_ID),
+            ], $probe->screen());
+        } finally {
+            if ($had) {
+                $globals->set($key, $before);
+            } else {
+                $globals->remove($key);
+            }
+        }
+    }
+
     public function testAnInstitutionalBatchIsNotThisHold(): void
     {
         $probe = $this->probe(true, ['bn_ub04_x12' => '1']);
@@ -137,21 +165,30 @@ class ClaimHoldTest extends TestCase
 
     private static function heldLine(): string
     {
-        return 'Claim held ' . self::DENYING_ID . ': ' . FacilityZipDenial::BILLING_ZIP_LOG;
+        return self::heldLineFor(self::DENYING_ID);
+    }
+
+    private static function heldLineFor(string $claimId): string
+    {
+        return 'Claim held ' . $claimId . ': ' . FacilityZipDenial::BILLING_ZIP_LOG;
     }
 
     /**
      * @param array<string, mixed> $task
      */
-    private function probe(bool $holdOn, array $task): PreparedClaimProbe
-    {
+    private function probe(
+        bool $holdOn,
+        array $task,
+        string $secondZip = '123456789',
+        string $secondId = self::KEPT_ID,
+    ): PreparedClaimProbe {
         OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, $holdOn);
         $denying = $this->billingClaim(self::DENYING_ID, '10', '20');
-        $kept = $this->billingClaim(self::KEPT_ID, '11', '21');
+        $kept = $this->billingClaim($secondId, '11', '21');
         $post = $task + [
             'claims' => [
                 self::DENYING_ID => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-                self::KEPT_ID => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                $secondId => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
                 '12-22' => ['partner' => 3, 'payer' => 'P1'],
             ],
         ];
@@ -163,10 +200,10 @@ class ClaimHoldTest extends TestCase
 
         return new class($post, [
             self::DENYING_ID => $denying,
-            self::KEPT_ID => $kept,
+            $secondId => $kept,
         ], [
             self::DENYING_ID => $this->denial('10101'),
-            self::KEPT_ID => $this->denial('123456789'),
+            $secondId => $this->denial($secondZip),
         ], $logger) extends BillingProcessor implements PreparedClaimProbe {
             /**
              * @param array<string, mixed> $post

@@ -140,10 +140,16 @@ class BillingProcessor
                 $partnerKey = $billingClaim->getPartner();
                 $partnerKey = is_int($partnerKey) || is_string($partnerKey) ? (string) $partnerKey : '';
                 $billingAlreadySent = $this->directGroupsByPartner() && ($billingLoopOpen[$partnerKey] ?? false);
-                if ($this->holdDenyingClaim($billingClaim, $processing_task_action, $billingAlreadySent)) {
-                    continue;
-                }
-                if ($this->directGroupsByPartner()) {
+                $heldDenial = $this->denialHeldFromBatch($billingClaim, $billingAlreadySent);
+                if ($heldDenial !== null) {
+                    $this->logHeldClaim($billingClaim, $heldDenial);
+                    // Validate Only names the claim and still checks it.
+                    // The claim is not in the generated file, so it does not
+                    // open the billing provider loop for the next claim.
+                    if ($processing_task_action !== self::VALIDATE_ONLY) {
+                        continue;
+                    }
+                } elseif ($this->directGroupsByPartner()) {
                     $billingLoopOpen[$partnerKey] = true;
                 }
 
@@ -273,26 +279,34 @@ class BillingProcessor
     }
 
     /**
-     * Leave the claim out of an 837P batch when the hold is on and the
-     * facility ZIP will deny it. Validate Only still processes the claim
-     * and prints the same line. The line leads with the claim, then the
-     * sentences the 837 log writes, on the screen and in the billing log.
+     * The denial a normal batch would leave out of the file, or null when
+     * this claim would be sent. Direct writes loop 2010AA once per partner,
+     * so a later claim does not repeat a billing ZIP that was already sent.
      */
-    private function holdDenyingClaim(BillingClaim $billingClaim, mixed $action, bool $billingAlreadySent = false): bool
+    private function denialHeldFromBatch(BillingClaim $billingClaim, bool $billingAlreadySent): ?FacilityZipDenial
     {
         if (!$this->x12ProfessionalSelected()) {
-            return false;
+            return null;
         }
         if (!OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny')) {
-            return false;
+            return null;
         }
         $denial = $this->zipDenialFor($billingClaim);
         if ($billingAlreadySent) {
             $denial = $denial->withoutBillingLoop();
         }
         if (!$denial->willDeny()) {
-            return false;
+            return null;
         }
+
+        return $denial;
+    }
+
+    /**
+     * The same line the 837 log writes, on the screen and in the billing log.
+     */
+    private function logHeldClaim(BillingClaim $billingClaim, FacilityZipDenial $denial): void
+    {
         $claimId = $billingClaim->getId();
         if (is_int($claimId)) {
             $claimId = sprintf('%d', $claimId);
@@ -303,8 +317,6 @@ class BillingProcessor
         $line = xl('Claim held') . ' ' . $claimId . ': ' . $denial->logText();
         $this->logger->printToScreen($line);
         $this->logger->appendToLog($line . "\n");
-
-        return $action !== self::VALIDATE_ONLY;
     }
 
     /**
