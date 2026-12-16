@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use Composer\Pcre\Preg;
+
 class StatementEngine
 {
     /**
@@ -355,8 +357,8 @@ class StatementEngine
         if ($tokens === '' || trim($raw) === '') {
             return false;
         }
-        $parts = preg_split('/\s*,\s*/', $tokens, -1, PREG_SPLIT_NO_EMPTY);
-        if ($parts === false) {
+        $parts = Preg::split('/\s*,\s*/', $tokens, -1, PREG_SPLIT_NO_EMPTY);
+        if ($parts === []) {
             return false;
         }
         foreach ($parts as $token) {
@@ -400,7 +402,7 @@ class StatementEngine
         // character is not a separator, so "mild" does not match "prémild".
         $edge = '[^\p{L}\p{M}\p{N}_]';
 
-        return preg_match('/(?:^|' . $edge . ')' . $quoted . '(?:' . $edge . '|$)/iu', $raw) === 1;
+        return Preg::match('/(?:^|' . $edge . ')' . $quoted . '(?:' . $edge . '|$)/iu', $raw) === 1;
     }
 
     /**
