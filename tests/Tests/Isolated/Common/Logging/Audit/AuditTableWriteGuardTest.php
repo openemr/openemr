@@ -76,6 +76,11 @@ class AuditTableWriteGuardTest extends TestCase
             'multi-table update of another table' => ['UPDATE patient_data, lists SET lists.title = 1 WHERE lists.id = 1', false],
             'drop database' => ['DROP DATABASE openemr', true],
             'drop schema if exists' => ['DROP SCHEMA IF EXISTS openemr', true],
+            'spaced qualifier upsert' => ["INSERT INTO openemr . log (id) VALUES (1) ON DUPLICATE KEY UPDATE comments = 'x'", true],
+            'hyphenated qualifier upsert' => ["INSERT INTO `open-emr`.`log` (id) VALUES (1) ON DUPLICATE KEY UPDATE comments = 'x'", true],
+            'form feed comment then truncate' => ["--\f note\nTRUNCATE TABLE log", true],
+            'vertical tab comment then delete' => ["--\v note\nDELETE FROM log", true],
+            'dashes without whitespace are not a comment' => ["--not a comment\nTRUNCATE TABLE log", false],
         ];
     }
 

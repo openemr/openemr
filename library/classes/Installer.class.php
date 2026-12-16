@@ -1665,7 +1665,7 @@ $config = ' . $configMarker . '; /////////////
      */
     private function auditTableIsPresent(string $table): bool
     {
-        if (preg_match('/^[A-Za-z0-9_]+$/', $table) !== 1) {
+        if (\Composer\Pcre\Preg::match('/^[A-Za-z0-9_]+$/', $table) !== 1) {
             return false;
         }
         $result = $this->execute_sql(

@@ -894,6 +894,9 @@ class SQLUpgradeService implements ISQLUpgradeService
             $this->echo("<p class='text-danger'>The above statement failed: "
                 . $exception->sqlError . "<br />Upgrading will continue.<br /></p>\n");
             $this->flush_echo();
+            if ($this->isThrowExceptionOnError()) {
+                throw $exception;
+            }
 
             return false;
         }

@@ -99,7 +99,7 @@ final class AuditTableWriteGuard
         }
         if (Preg::match(
             '/^insert(?:\s+(?:low_priority|delayed|high_priority|ignore))*\s+(?:into\s+)?'
-            . '((?:`?[A-Za-z0-9_]+`?\.)?`?[A-Za-z0-9_]+`?)/i',
+            . '((?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?[A-Za-z0-9_]+`?)/i',
             $statement,
             $match,
         ) !== 1) {
@@ -384,9 +384,10 @@ final class AuditTableWriteGuard
                 $i = $end === false ? $length : $end + 2;
                 continue;
             }
+            $next = ($i + 2) < $length ? $sql[$i + 2] : '';
             $lineComment = ($ch === '#')
                 || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
-                    && (($i + 2) >= $length || $sql[$i + 2] === ' ' || $sql[$i + 2] === "\t" || $sql[$i + 2] === "\n" || $sql[$i + 2] === "\r"));
+                    && (($i + 2) >= $length || ctype_space($next)));
             if ($lineComment) {
                 $end = strpos($sql, "\n", $i);
                 $i = $end === false ? $length : $end + 1;
