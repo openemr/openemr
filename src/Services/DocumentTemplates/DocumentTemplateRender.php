@@ -550,7 +550,7 @@ class DocumentTemplateRender
      */
     private function keySearch($s, string $key): bool
     {
-        $this->keyLength = strlen((string) $key);
+        $this->keyLength = strlen($key);
         if ($this->keyLength == 0) {
             return false;
         }
