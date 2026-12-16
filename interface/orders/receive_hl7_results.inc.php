@@ -738,6 +738,8 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     // 'fid' - unique lab-provided identifier for this report
     //
     $amain = [];
+    $report_count = 0;
+    $patient_group_start = 0;
 
     // End-of-line delimiter for text in procedure_result.comments and other multi-line notes.
     $commentdelim = "\n";
@@ -830,6 +832,8 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             }
 
             $amain = [];
+            $report_count = 0;
+            $patient_group_start = 0;
 
             if ('MDM' == $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
@@ -866,6 +870,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $in_message_lab_name = rhl7Text($a[3]);
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
+            $patient_group_start = $report_count;
 
             if ('MDM' == $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
@@ -1036,8 +1041,12 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $in_parent_obrkey = str_replace($d5, $d2, $tmp[1]);
                 $tmp = explode($d2, $a[26]);
                 $in_parent_obxkey = str_replace($d5, $d2, $tmp[0]) . $d1 . $tmp[1];
-                // Look for the parent report.
+                // Look for the parent report in this patient group.
+                $report_index = 0;
                 foreach ($amain as $arr) {
+                    if ($report_index++ < $patient_group_start) {
+                        continue;
+                    }
                     if (isset($arr['fid']) && $arr['fid'] == $in_parent_obrkey) {
                         $parent_arep = $arr['rep'];
                         // Now look for the parent result within that report.
@@ -1387,6 +1396,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // Create the main array entry for this report and its results.
             $i = count($amain);
             $amain[$i] = [];
+            ++$report_count;
             $amain[$i]['rep'] = $arep;
             $amain[$i]['fid'] = $in_filler_id;
             $amain[$i]['res'] = [];
