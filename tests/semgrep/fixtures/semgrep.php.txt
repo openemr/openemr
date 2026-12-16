@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 // Test cases for the custom rules in /semgrep.yaml. Run them with:
-//   semgrep --test --config semgrep.yaml tests/semgrep/fixtures/semgrep.php
+//   semgrep --test --config semgrep.yaml tests/semgrep/fixtures/semgrep.php.txt
 // Each "ruleid:" comment marks a line the rule must report, and each "ok:"
 // comment a line it must not. Double-quoted strings appear only where a case
-// is about interpolation or about double-quoted literals.
+// is about interpolation or about double-quoted literals. Nothing executes
+// this file, so the .txt extension keeps PHP tooling from treating it as
+// source; Semgrep parses it as PHP because the command names it directly.
 
 use OpenEMR\Common\Database\QueryUtils;
 

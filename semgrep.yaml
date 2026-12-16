@@ -195,7 +195,7 @@ rules:
   #
   # Known gap, a Semgrep limit: the rule does not check a query that code
   # assembles in a variable before the call.
-  # Tests: tests/semgrep/fixtures/semgrep.php (semgrep --test).
+  # Tests: tests/semgrep/fixtures/semgrep.php.txt (semgrep --test).
 - id: openemr-sql-injection-dynamic-query
   patterns:
   - pattern-either:

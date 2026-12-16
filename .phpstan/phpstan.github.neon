@@ -16,10 +16,6 @@ parameters:
     # patterns the rule should flag; excluding them keeps full-codebase
     # PHPStan runs from reporting those intentional bugs.
     - ../tests/Tests/Isolated/PHPStan/Sql/data
-    # Test cases for the custom Semgrep rules in semgrep.yaml. They
-    # deliberately build SQL from variables and call the legacy SQL functions,
-    # so the rules have something to report.
-    - ../tests/semgrep/fixtures
     # Fixture for ForbiddenSessionSuperglobalRuleTest — deliberately reads and
     # writes $_SESSION so the rule has something to flag.
     - ../tests/Tests/Isolated/PHPStan/data
