@@ -193,7 +193,10 @@ $aclRepairPending = $aclMerger->pending('Clinicians', 'write') !== [];
 if (!$isCli && !$pendingUpgrades->any() && !$aclRepairPending) {
     (new Response(ServiceContainer::getTwig()->render(
         'core/upgrade-not-needed.html.twig',
-        ['siteId' => $session->get('site_id')],
+        [
+            'siteId' => $session->get('site_id'),
+            'auditStatus' => \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure(),
+        ],
     )))->send();
     return;
 }
@@ -643,8 +646,11 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
-                        echo "<p class='text-success'>" . $line . "...</p><br />\n"
-                            . "<p class='text-success'>" . text(\OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure()) . "</p><br />\n";
+                        $triggerStatus = ServiceContainer::getTwig()->render(
+                            'core/audit-trigger-status.html.twig',
+                            ['message' => \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure()],
+                        );
+                        echo "<p class='text-success'>" . $line . "...</p><br />\n" . $triggerStatus;
                         $versionService->update($desiredVersion);
 
                         $outcome = $aclStillBehind
