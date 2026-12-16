@@ -528,13 +528,14 @@ function refresh_page() {
         'pid'              : $('#pid').val(),
         'refresh'          : 'page'
     };
+    var gen = IMPPLAN_load_gen;
     top.restoreSession();
     $.ajax({
            type     : 'POST',
            url          : url,
            data     : formData,
            success:(function(result) {
-                    populate_form(result);
+                    populate_form(result, gen);
                     })
            });
         //Make the height of the panels equal if they grow really large
@@ -620,11 +621,7 @@ function populate_GFS(result) {
  *  the Impression Plan area
  *  and the CHRONIC fields.
  */
-function populate_form(result) {
-    // Only store_IMPPLAN writes the Impression/Plan. Once this page has it, the
-    // page's copy is the current one: a reply to another save can carry rows read
-    // before a pending Impression/Plan save landed, and redrawing the area would
-    // also throw away a plan the user is still typing.
+function populate_form(result, gen) {
     var localImpPlan = (obj && Array.isArray(obj.IMPPLAN_items)) ? obj.IMPPLAN_items : null;
     obj = JSON.parse(result);
     $("#QP_PMH").html(obj.PMH_panel);
@@ -632,12 +629,7 @@ function populate_form(result) {
         $('#PMH_left').height($('#PMH_right').height());
     } else { $('#PMH_left').height($('#PMH_right').height()); }
     $("#right_panel_refresh").html(obj.right_panel);
-    if (localImpPlan !== null) {
-        obj.IMPPLAN_items = localImpPlan;
-        build_IMPPLAN(obj.IMPPLAN_items, '1'); // refresh the coding lists only
-    } else {
-        build_IMPPLAN(obj.IMPPLAN_items);
-    }
+    loaded_IMPPLAN(localImpPlan, gen); // in impplan_store.js
     build_Chronics(obj);
     build_DX_list(obj); //build the list of DXs to show in the Impression/Plan Builder
 }

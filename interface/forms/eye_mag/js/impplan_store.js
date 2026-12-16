@@ -15,9 +15,17 @@ var IMPPLAN_typing_timer = null;
 var IMPPLAN_save_active = false;
 var IMPPLAN_save_pending = null;
 var IMPPLAN_redraw_owed = false; // a redraw was asked for and no current reply has done it yet
+var IMPPLAN_load_gen = 0;        // bumped by each reload of the stored list
+var IMPPLAN_loading = false;     // a reload is out: no Impression/Plan saves until it lands
+var IMPPLAN_save_typed = false;  // the next store_IMPPLAN() call comes from typing
 
 function store_IMPPLAN(storage,nodisplay) {
+    var typed = IMPPLAN_save_typed;
+    IMPPLAN_save_typed = false;
     if (typeof storage === "undefined") return;
+    // Until the stored list has loaded, the page's list may be empty or old, and
+    // saving it would replace what is stored.
+    if (IMPPLAN_loading) return;
     // One save at a time, oldest first: the server replaces the whole list on
     // each save, so two in flight can land out of order. A newer list replaces
     // a queued one.
@@ -25,7 +33,7 @@ function store_IMPPLAN(storage,nodisplay) {
     clearTimeout(IMPPLAN_typing_timer);
     IMPPLAN_typing_timer = null;
     IMPPLAN_edits++;
-    IMPPLAN_save_pending = {parameter: JSON.stringify(storage), count: storage.length, edits: IMPPLAN_edits};
+    IMPPLAN_save_pending = {parameter: JSON.stringify(storage), count: storage.length, edits: IMPPLAN_edits, typed: typed};
     if (IMPPLAN_save_active) return;
     send_IMPPLAN();
 }
@@ -65,6 +73,11 @@ function send_IMPPLAN() {
                    // save stores the row again.
                    if (Array.isArray(result) && result.length >= pending.count) {
                        obj.IMPPLAN_items = result;
+                   } else if (!pending.typed) {
+                       // A save the user finished, not a pause in typing: the collision is
+                       // real, and the extra item would be gone when the chart is reopened.
+                       var msg = 'An Impression/Plan item has the same title and plan start as another, so only one of them is saved. Change its title or plan.';
+                       window.alert(typeof xl === 'function' ? xl(msg) : msg);
                    }
                    if (!IMPPLAN_redraw_owed) {
                        build_IMPPLAN(obj.IMPPLAN_items, '1');
@@ -96,12 +109,13 @@ function send_IMPPLAN() {
  * Leaving the plan box saves it at once (its change handler).
  */
 function plan_typed_IMPPLAN(item, text) {
-    if (!obj.IMPPLAN_items || !obj.IMPPLAN_items[item]) return;
+    if (IMPPLAN_loading || !obj.IMPPLAN_items || !obj.IMPPLAN_items[item]) return;
     obj.IMPPLAN_items[item].plan = text;
     IMPPLAN_edits++;
     clearTimeout(IMPPLAN_typing_timer);
     IMPPLAN_typing_timer = setTimeout(function() {
         IMPPLAN_typing_timer = null;
+        IMPPLAN_save_typed = true;
         store_IMPPLAN(obj.IMPPLAN_items, '1');
     }, 1500);
 }
@@ -109,15 +123,40 @@ function plan_typed_IMPPLAN(item, text) {
 /*
  * After this page takes the form over from another user, its list may be older
  * than what that user saved. Drop it, and anything queued from before, and load
- * the stored list, so the next save doesn't write the old list back.
+ * the stored list, so the next save doesn't write the old list back. No
+ * Impression/Plan save goes out until that load lands (or ever, if it fails).
  */
 function reload_IMPPLAN() {
     clearTimeout(IMPPLAN_typing_timer);
     IMPPLAN_typing_timer = null;
     IMPPLAN_save_pending = null;
     IMPPLAN_edits++;        // a reply still on its way is older than the reload
+    IMPPLAN_load_gen++;     // so is a refresh sent before now
+    IMPPLAN_loading = true;
     if (obj) obj.IMPPLAN_items = undefined;
     refresh_page();
+}
+
+/*
+ * populate_form()'s Impression/Plan part. localImpPlan is the page's list from
+ * before the reply (null if it had none); gen is the reload number the refresh
+ * was sent under (undefined for other replies).
+ * Only store_IMPPLAN writes the Impression/Plan, so once this page has a list it
+ * is the current one: a reply to another save can carry rows read before a
+ * pending Impression/Plan save landed, and redrawing the area would also throw
+ * away a plan the user is still typing.
+ */
+function loaded_IMPPLAN(localImpPlan, gen) {
+    var current = (typeof gen === 'undefined') || gen === IMPPLAN_load_gen;
+    if (current && (IMPPLAN_loading || localImpPlan === null)) {
+        // First load, or the reload after a takeover: take the stored list.
+        IMPPLAN_loading = false;
+        build_IMPPLAN(obj.IMPPLAN_items);
+        return;
+    }
+    // Keep the page's list; a refresh sent before a reload never replaces it.
+    obj.IMPPLAN_items = (localImpPlan !== null) ? localImpPlan : undefined;
+    if (localImpPlan !== null) build_IMPPLAN(obj.IMPPLAN_items, '1'); // coding lists only
 }
 
 /*
@@ -127,7 +166,7 @@ function reload_IMPPLAN() {
  */
 window.addEventListener('pagehide', function() {
     var unsent = (IMPPLAN_typing_timer !== null) || (IMPPLAN_save_pending !== null);
-    if (!unsent || IMPPLAN_save_active || !obj || !Array.isArray(obj.IMPPLAN_items)) return;
+    if (!unsent || IMPPLAN_save_active || IMPPLAN_loading || !obj || !Array.isArray(obj.IMPPLAN_items)) return;
     if (typeof navigator.sendBeacon !== 'function') return;
     clearTimeout(IMPPLAN_typing_timer);
     IMPPLAN_typing_timer = null;
