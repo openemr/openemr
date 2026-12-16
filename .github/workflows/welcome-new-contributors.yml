@@ -1,0 +1,57 @@
+# Welcomes people on their first issue and their first pull request.
+#
+# Issues get the welcome as soon as they open. Pull requests can't:
+# GitHub blocks `pull_request_target` on public repositories by default
+# (enforced 2026-12-02; see https://gh.io/securely-using-pull_request_target),
+# a `pull_request` run from a fork gets a read-only GITHUB_TOKEN, and a
+# first-time contributor's runs wait for a maintainer's approval anyway.
+# So a scheduled sweep welcomes new pull requests within about half an
+# hour. It runs this repository's own code, never the pull request's.
+#
+# The messages are in .github/welcome/; who gets one is decided by
+# .github/scripts/welcome-new-contributors.sh.
+name: Welcome New Contributors
+
+on:
+  issues:
+    types:
+    - opened
+  schedule:
+  - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# Serialize sweeps, and runs for the same issue, so two runs can't both
+# find an item unwelcomed and comment twice. Nothing is cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number || 'sweep' }}
+
+jobs:
+  welcome:
+    name: Welcome
+    # Skip on forks, and skip issues opened by people who have committed
+    # here, without starting a runner.
+    if: >-
+      github.repository == 'openemr/openemr' &&
+      (github.event_name != 'issues' ||
+       contains(fromJSON('["FIRST_TIMER","FIRST_TIME_CONTRIBUTOR","NONE"]'), github.event.issue.author_association))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        sparse-checkout: |
+          .github/scripts
+          .github/welcome
+        persist-credentials: false
+
+    - name: Welcome new contributors
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        ISSUE_NUMBER: ${{ github.event.issue.number }}
+      run: .github/scripts/welcome-new-contributors.sh ${ISSUE_NUMBER:+"${ISSUE_NUMBER}"}
