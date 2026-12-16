@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -31,8 +32,8 @@ class ActiveMedicationListService extends BaseService
     }
 
     /**
-     * @param list<array<string, mixed>> $issues
-     * @param list<array<string, mixed>> $prescriptions
+     * @param list<array<mixed>> $issues
+     * @param list<array<mixed>> $prescriptions
      * @return list<array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string}>
      */
     public static function merge(array $issues, array $prescriptions): array
@@ -165,18 +166,18 @@ class ActiveMedicationListService extends BaseService
         $hide = $this->hideUploadedErx() ? 1 : 0;
         $issues = QueryUtils::fetchRecords(
             <<<'SQL'
-            SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
-            FROM lists l
-            LEFT JOIN lists_medication m ON m.list_id = l.id
-            WHERE l.pid = ? AND l.type = 'medication' AND l.activity = 1
-            AND COALESCE(l.outcome, 0) != 1
-            AND (? = 0 OR l.erx_uploaded != '1')
-            AND (
-                l.enddate IS NULL OR l.enddate = '0000-00-00'
-                OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()
-            )
-            ORDER BY l.begdate, l.id
-            SQL,
+SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
+FROM lists l
+LEFT JOIN lists_medication m ON m.list_id = l.id
+WHERE l.pid = ? AND l.type = 'medication' AND l.activity = 1
+AND COALESCE(l.outcome, 0) != 1
+AND (? = 0 OR l.erx_uploaded != '1')
+AND (
+l.enddate IS NULL OR l.enddate = '0000-00-00'
+OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()
+)
+ORDER BY l.begdate, l.id
+SQL,
             [$pid, $hide]
         );
         $prescriptions = [];
@@ -184,15 +185,15 @@ class ActiveMedicationListService extends BaseService
             $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
                 self::prescriptionSelectSql() . "\n"
                 . self::prescriptionFromSql() . "\n"
-                . <<<'SQL'
-                WHERE p.patient_id = ? AND p.active = '1'
-                AND (? = 0 OR p.erx_uploaded != '1')
-                AND (
-                    p.end_date IS NULL OR p.end_date = '0000-00-00'
-                    OR p.end_date = '0000-00-00 00:00:00' OR p.end_date >= CURDATE()
-                )
-                ORDER BY p.start_date, p.id
-                SQL,
+                . <<<'MYSQL'
+WHERE p.patient_id = ? AND p.active = '1'
+AND (? = 0 OR p.erx_uploaded != '1')
+AND (
+p.end_date IS NULL OR p.end_date = '0000-00-00'
+OR p.end_date = '0000-00-00 00:00:00' OR p.end_date >= CURDATE()
+)
+ORDER BY p.start_date, p.id
+MYSQL,
                 [$pid, $hide]
             ));
         }
@@ -214,21 +215,21 @@ class ActiveMedicationListService extends BaseService
         $hide = $this->hideUploadedErx() ? 1 : 0;
         $issues = QueryUtils::fetchRecords(
             <<<'SQL'
-            SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
-            FROM lists l
-            LEFT JOIN lists_medication m ON m.list_id = l.id
-            WHERE l.pid = ? AND l.type = 'medication'
-            AND (? = 0 OR l.erx_uploaded != '1')
-            AND (
-                COALESCE(l.activity, 0) != 1
-                OR COALESCE(l.outcome, 0) = 1
-                OR (
-                    l.enddate IS NOT NULL AND l.enddate != '0000-00-00'
-                    AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE()
-                )
-            )
-            ORDER BY l.begdate, l.id
-            SQL,
+SELECT l.title, l.begdate, l.enddate, l.comments, m.drug_dosage_instructions
+FROM lists l
+LEFT JOIN lists_medication m ON m.list_id = l.id
+WHERE l.pid = ? AND l.type = 'medication'
+AND (? = 0 OR l.erx_uploaded != '1')
+AND (
+COALESCE(l.activity, 0) != 1
+OR COALESCE(l.outcome, 0) = 1
+OR (
+l.enddate IS NOT NULL AND l.enddate != '0000-00-00'
+AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE()
+)
+)
+ORDER BY l.begdate, l.id
+SQL,
             [$pid, $hide]
         );
         $prescriptions = [];
@@ -236,18 +237,18 @@ class ActiveMedicationListService extends BaseService
             $prescriptions = self::translateListTitles(QueryUtils::fetchRecords(
                 self::prescriptionSelectSql() . "\n"
                 . self::prescriptionFromSql() . "\n"
-                . <<<'SQL'
-                WHERE p.patient_id = ?
-                AND (? = 0 OR p.erx_uploaded != '1')
-                AND (
-                    p.active != '1'
-                    OR (
-                        p.end_date IS NOT NULL AND p.end_date != '0000-00-00'
-                        AND p.end_date != '0000-00-00 00:00:00' AND p.end_date < CURDATE()
-                    )
-                )
-                ORDER BY p.start_date, p.id
-                SQL,
+                . <<<'MYSQL'
+WHERE p.patient_id = ?
+AND (? = 0 OR p.erx_uploaded != '1')
+AND (
+p.active != '1'
+OR (
+p.end_date IS NOT NULL AND p.end_date != '0000-00-00'
+AND p.end_date != '0000-00-00 00:00:00' AND p.end_date < CURDATE()
+)
+)
+ORDER BY p.start_date, p.id
+MYSQL,
                 [$pid, $hide]
             ));
         }
@@ -270,7 +271,7 @@ class ActiveMedicationListService extends BaseService
      * Free-text instructions stay as written. Otherwise the line uses the
      * dosage, the form, the interval, and the strength.
      *
-     * @param array<string, mixed> $row
+     * @param array<mixed> $row
      */
     private static function prescriptionDose(array $row): string
     {
@@ -291,7 +292,7 @@ class ActiveMedicationListService extends BaseService
     /**
      * Strength is the size plus the unit title.
      *
-     * @param array<string, mixed> $row
+     * @param array<mixed> $row
      */
     private static function strength(array $row): string
     {
@@ -328,11 +329,11 @@ class ActiveMedicationListService extends BaseService
      */
     private static function prescriptionSelectSql(): string
     {
-        return <<<'SQL'
-        SELECT p.drug, p.dosage, p.drug_dosage_instructions, p.start_date, p.end_date,
-        p.note, p.size, form_opt.title AS form_title,
-        interval_opt.title AS interval_title, unit_opt.title AS unit_title
-        SQL;
+        return <<<'MYSQL'
+SELECT p.drug, p.dosage, p.drug_dosage_instructions, p.start_date, p.end_date,
+p.note, p.size, form_opt.title AS form_title,
+interval_opt.title AS interval_title, unit_opt.title AS unit_title
+MYSQL;
     }
 
     /**
@@ -345,25 +346,25 @@ class ActiveMedicationListService extends BaseService
      */
     private static function prescriptionFromSql(): string
     {
-        return <<<'SQL'
-        FROM prescriptions p
-        LEFT JOIN list_options AS form_opt
-        ON form_opt.list_id = 'drug_form'
-        AND p.form > 0 AND form_opt.option_id = CAST(p.form AS CHAR)
-        LEFT JOIN list_options AS interval_opt
-        ON interval_opt.list_id = 'drug_interval'
-        AND p.`interval` > 0 AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
-        LEFT JOIN list_options AS unit_opt
-        ON unit_opt.list_id = 'drug_units'
-        AND p.unit > 0 AND unit_opt.option_id = CAST(p.unit AS CHAR)
-        SQL;
+        return <<<'MYSQL'
+FROM prescriptions p
+LEFT JOIN list_options AS form_opt
+ON form_opt.list_id = 'drug_form'
+AND p.form > 0 AND form_opt.option_id = CAST(p.form AS CHAR)
+LEFT JOIN list_options AS interval_opt
+ON interval_opt.list_id = 'drug_interval'
+AND p.`interval` > 0 AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
+LEFT JOIN list_options AS unit_opt
+ON unit_opt.list_id = 'drug_units'
+AND p.unit > 0 AND unit_opt.option_id = CAST(p.unit AS CHAR)
+MYSQL;
     }
 
     /**
      * Translate the list titles the dose line prints.
      *
-     * @param list<array<string, mixed>> $rows
-     * @return list<array<string, mixed>>
+     * @param list<array<mixed>> $rows
+     * @return list<array<mixed>>
      */
     private static function translateListTitles(array $rows): array
     {
@@ -493,11 +494,12 @@ class ActiveMedicationListService extends BaseService
             return null;
         }
         if (
-            preg_match(
+            Preg::match(
                 '/^(\d{4})-(\d{2})-(\d{2})(?: (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)?$/D',
                 $s,
                 $m
             ) !== 1
+            || !isset($m[1], $m[2], $m[3])
         ) {
             return null;
         }
