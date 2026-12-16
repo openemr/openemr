@@ -643,8 +643,11 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
-                        echo "<p class='text-success'>" . $line . "...</p><br />\n"
-                            . "<p class='text-success'>" . text(\OpenEMR\Common\Logging\Audit\AuditDatabaseAccountApplicator::ensure()) . "</p><br />\n";
+                        $accountStatus = ServiceContainer::getTwig()->render(
+                            'core/audit-account-status.html.twig',
+                            ['message' => \OpenEMR\Common\Logging\Audit\AuditDatabaseAccountApplicator::ensure()],
+                        );
+                        echo "<p class='text-success'>" . $line . "...</p><br />\n" . $accountStatus;
                         $versionService->update($desiredVersion);
 
                         $outcome = $aclStillBehind
