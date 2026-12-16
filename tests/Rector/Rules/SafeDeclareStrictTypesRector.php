@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Rector\Rules;
 
+use Composer\Pcre\Preg;
 use PhpParser\Comment;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
@@ -31,6 +32,10 @@ use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PostDec;
+use PhpParser\Node\Expr\PostInc;
+use PhpParser\Node\Expr\PreDec;
+use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Stmt;
@@ -177,22 +182,27 @@ CODE_SAMPLE
             return true;
         }
         // An inline `@var` (or `@phpstan-var`) types the expression it sits on.
-        return $stmt instanceof Expression && str_contains($doc->getText(), 'var ');
+        return $stmt instanceof Expression && Preg::isMatch('/@(?:phpstan-|psalm-)?var\s/', $doc->getText());
     }
 
     /**
      * StrictTypeSafetyChecker checks only `$obj->prop = value`. A typed
      * property can also be written by destructuring, a compound operator,
-     * a reference, a foreach target or a by-reference argument, and each of
-     * those coerces the same way. Treat any such write as unsafe.
+     * an increment or decrement, a reference, a foreach target or a
+     * by-reference argument, and each of those coerces the same way. Treat
+     * any such write as unsafe.
      */
     private function hasUncheckedPropertyWrite(FileNode $node): bool
     {
-        foreach ($this->betterNodeFinder->findInstancesOf($node->stmts, [Assign::class, AssignOp::class, AssignRef::class, Foreach_::class, CallLike::class]) as $write) {
+        $writes = $this->betterNodeFinder->findInstancesOf($node->stmts, [
+            Assign::class, AssignOp::class, AssignRef::class, PreInc::class, PostInc::class, PreDec::class, PostDec::class, Foreach_::class, CallLike::class,
+        ]);
+        foreach ($writes as $write) {
             $unchecked = match (true) {
                 $write instanceof Assign => ($write->var instanceof List_ || $write->var instanceof Array_)
                     && $this->containsPropertyFetch($write->var),
-                $write instanceof AssignOp => self::isPropertyFetch($write->var),
+                $write instanceof AssignOp, $write instanceof PreInc, $write instanceof PostInc,
+                $write instanceof PreDec, $write instanceof PostDec => self::isPropertyFetch($write->var),
                 $write instanceof AssignRef => self::isPropertyFetch($write->var) || self::isPropertyFetch($write->expr),
                 $write instanceof Foreach_ => $this->containsPropertyFetch($write->valueVar)
                     || ($write->keyVar !== null && $this->containsPropertyFetch($write->keyVar)),
