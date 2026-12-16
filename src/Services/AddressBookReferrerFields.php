@@ -33,18 +33,21 @@ final class AddressBookReferrerFields
     }
 
     /**
-     * Text of one database cell. A whole number stays digits. Anything else is empty.
+     * Text of one database cell.
+     *
+     * A string is kept, so a ZIP of 00501 and a street of 3.5 stay text.
+     * A whole number becomes digits. List option values use optionValueText().
      */
     public static function rowText(mixed $value): string
     {
         if (is_string($value)) {
-            return self::optionValueText($value);
+            return trim($value);
         }
         if (is_int($value)) {
-            return self::optionValueText(sprintf('%d', $value));
+            return sprintf('%d', $value);
         }
         if (is_float($value) && is_finite($value) && fmod($value, 1.0) === 0.0) {
-            return self::optionValueText(sprintf('%.0F', $value));
+            return sprintf('%.0F', $value);
         }
         if (is_bool($value)) {
             return $value ? '1' : '0';
