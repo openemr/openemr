@@ -33,6 +33,7 @@ Header("Content-Security-Policy: frame-ancestors 'none'");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\LoginAppChoice;
+use OpenEMR\Common\Auth\LoginFacilityCookie;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -189,8 +190,7 @@ $facilitySelected = false;
 if ($globalsBag->getBoolean('login_into_facility')) {
     $facilityService = new FacilityService();
     $facilities = $facilityService->getAllFacility();
-    $facilityCookie = $request->cookies->all()['pc_facility'] ?? null;
-    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && is_string($facilityCookie)) ? $facilityCookie : null;
+    $facilitySelected = LoginFacilityCookie::fromRequest($request, $globalsBag->getBoolean('set_facility_cookie'));
 }
 
 $defaultLanguage = getDefaultLanguage();
