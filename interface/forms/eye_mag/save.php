@@ -1257,22 +1257,6 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 } elseif (($_REQUEST["mode"]  ?? '') == "retrieve") {
     if ($_REQUEST['PRIORS_query']) {
         if ($_REQUEST['zone'] == 'REFRACTIONS') {
-            //TODO:  Fix this so it works!
-//have to do query to join with _base pn pid since pid is not in sub files
-            //get the last 3 encounters with refraction data, not Wear data, and display all that encounters Rx/W data.
-            $sql = "SELECT id,date FROM form_eye_refraction WHERE
-                    pid=? AND id < ? AND
-                    (MRODVA <> '' OR
-                      MROSVA <> '' OR
-                      ARODVA <> '' OR
-                      AROSVA <> '' OR
-                      CRODVA <> '' OR
-                      CROSVA <> '' OR
-                      CTLODVA <> '' OR
-                      CTLOSVA <> ''
-                    )
-                    ORDER BY id DESC LIMIT 3";
-
             //$result = sqlStatement($sql, array($pid, $_REQUEST['orig_id']));
 
             $sql = "SELECT id from form_eye_refraction where

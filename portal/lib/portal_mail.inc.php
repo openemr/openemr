@@ -317,7 +317,6 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
             $result = array_merge($result_notes, $result_notifications);
             return $result;
         } elseif ($dotype == "deleted") {
-            $result = [];
             $result = getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
             return $result;
         }

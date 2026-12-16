@@ -454,7 +454,6 @@ class Installer implements InstallerInterface
     {
         $sql_results = ''; // information string which is returned
         foreach ($this->dumpfiles as $filename => $title) {
-            $sql_results_temp = '';
             $sql_results_temp = $this->load_file($filename, $title);
             if ($sql_results_temp == false) {
                 return false;

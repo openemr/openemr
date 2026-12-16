@@ -610,7 +610,7 @@ class ImmunizationController extends AbstractActionController
                     if (is_array($imm_obs_res) && $imm_obs_res !== []) {
                         $last_key = 1;
                         foreach ($imm_obs_res as $key_obs => $val_obs) {
-                            $criteria_code = $criteria_notes = $obs_value_notes = $obs_value = $obs_method = $date_obs = $value_type = $criteria_value = '';
+                            $obs_value = $obs_method = $value_type = '';
                             $criteria_code = $this->getImmunizationTable()->getCodes($val_obs['imo_criteria'], 'immunization_observation');
                             $criteria_notes = $this->getImmunizationTable()->getNotes($val_obs['imo_criteria'], 'immunization_observation');
                             $obs_value_notes = $this->getImmunizationTable()->getNotes($val_obs['imo_criteria_value'], 'imm_vac_eligibility_results');
