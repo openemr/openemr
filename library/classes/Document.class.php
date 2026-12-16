@@ -37,6 +37,12 @@ class Document extends ORDataObject
 
     private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
 
+    /** Whether createDocument() holds its notice to listeners for sendHeldCreatedNotice(). */
+    private bool $holdsCreatedNotice = false;
+
+    /** The notice createDocument() held, until it is sent. */
+    private ?\Closure $heldCreatedNotice = null;
+
     public const TABLE_NAME = "documents";
 
     /**
@@ -1171,7 +1177,8 @@ class Document extends ORDataObject
 
         $mimetype = $this->mimetype;
         $hash = $this->hash;
-        $this->documentCreatedNotifier->notify(
+        $notifier = $this->documentCreatedNotifier;
+        $notice = static fn() => $notifier->notify(
             $documentId,
             $uuidString,
             $pid,
@@ -1179,8 +1186,34 @@ class Document extends ORDataObject
             is_string($hash) ? $hash : '',
             static fn(): string => $data,
         );
+        if ($this->holdsCreatedNotice) {
+            $this->heldCreatedNotice = $notice;
+        } else {
+            $notice();
+        }
 
         return '';
+    }
+
+    /**
+     * Holds the notice createDocument() sends listeners until sendHeldCreatedNotice(), for a caller
+     * that stores the document inside its own transaction: listeners are told once it commits, and
+     * never about a document that rolled back.
+     */
+    public function holdCreatedNotice(): void
+    {
+        $this->holdsCreatedNotice = true;
+    }
+
+    /** Sends the notice createDocument() held, once; does nothing when none was held. */
+    public function sendHeldCreatedNotice(): void
+    {
+        $notice = $this->heldCreatedNotice;
+        $this->heldCreatedNotice = null;
+        $this->holdsCreatedNotice = false;
+        if ($notice !== null) {
+            $notice();
+        }
     }
 
     /**
