@@ -96,45 +96,48 @@ class ActiveMedicationListEligibilityTest extends TestCase
         $this->insertPrescription('Inactive metformin', 0, 'none', 0, 0, 0, 0);
         $this->insertPrescription('Uploaded rosuvastatin', 1, 'none', 0, 0, 0, 1);
 
-        $service = new ActiveMedicationListService();
-        $active = $service->getActiveList($this->pid);
-        $inactive = $service->getInactiveList($this->pid, $active);
-        $activeTitles = $this->titles($active);
-        $inactiveTitles = $this->titles($inactive);
-
-        $this->assertContains('Current lisinopril', $activeTitles);
-        $this->assertContains('Uploaded rosuvastatin', $activeTitles);
-        $this->assertNotContains('Ended atorvastatin', $activeTitles);
-        $this->assertNotContains('Inactive metformin', $activeTitles);
-        $this->assertContains('Ended atorvastatin', $inactiveTitles);
-        $this->assertContains('Inactive metformin', $inactiveTitles);
-
-        $current = null;
-        $ended = null;
-        foreach ($active as $row) {
-            if ($row['title'] === 'Current lisinopril') {
-                $current = $row;
-            }
-        }
-        foreach ($inactive as $row) {
-            if ($row['title'] === 'Ended atorvastatin') {
-                $ended = $row;
-            }
-        }
-        $this->assertIsArray($current);
-        $this->assertStringContainsString('Tablet', $current['dose']);
-        $this->assertStringContainsString('Daily', $current['dose']);
-        $this->assertStringContainsString('mg', $current['dose']);
-        $this->assertIsArray($ended);
-        $this->assertStringNotContainsString('Tablet', $ended['dose']);
-        $this->assertStringContainsString('10', $ended['dose']);
-
         $globals = OEGlobalsBag::getInstance();
-        $previousEnable = $globals->get('erx_enable');
-        $previousDisplay = $globals->get('erx_medication_display');
-        $globals->set('erx_enable', '1');
-        $globals->set('erx_medication_display', '1');
+        $previousEnable = $globals->getBoolean('erx_enable');
+        $previousDisplay = $globals->getBoolean('erx_medication_display');
+        $globals->set('erx_enable', '0');
+        $globals->set('erx_medication_display', '0');
+        $service = new ActiveMedicationListService();
+        $hidden = [];
         try {
+            $active = $service->getActiveList($this->pid);
+            $inactive = $service->getInactiveList($this->pid, $active);
+            $activeTitles = $this->titles($active);
+            $inactiveTitles = $this->titles($inactive);
+
+            $this->assertContains('Current lisinopril', $activeTitles);
+            $this->assertContains('Uploaded rosuvastatin', $activeTitles);
+            $this->assertNotContains('Ended atorvastatin', $activeTitles);
+            $this->assertNotContains('Inactive metformin', $activeTitles);
+            $this->assertContains('Ended atorvastatin', $inactiveTitles);
+            $this->assertContains('Inactive metformin', $inactiveTitles);
+
+            $current = null;
+            $ended = null;
+            foreach ($active as $row) {
+                if ($row['title'] === 'Current lisinopril') {
+                    $current = $row;
+                }
+            }
+            foreach ($inactive as $row) {
+                if ($row['title'] === 'Ended atorvastatin') {
+                    $ended = $row;
+                }
+            }
+            $this->assertIsArray($current);
+            $this->assertStringContainsString('Tablet', $current['dose']);
+            $this->assertStringContainsString('Daily', $current['dose']);
+            $this->assertStringContainsString('mg', $current['dose']);
+            $this->assertIsArray($ended);
+            $this->assertStringNotContainsString('Tablet', $ended['dose']);
+            $this->assertStringContainsString('10', $ended['dose']);
+
+            $globals->set('erx_enable', '1');
+            $globals->set('erx_medication_display', '1');
             $hidden = $this->titles($service->getActiveList($this->pid));
         } finally {
             $globals->set('erx_enable', $previousEnable);
