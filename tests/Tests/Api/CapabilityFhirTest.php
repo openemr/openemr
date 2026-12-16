@@ -57,7 +57,7 @@ final class CapabilityFhirTest extends TestCase
         $this->assertCapabilityHasSMARTRequirements($statement);
     }
 
-    private function assertCapabilityHasSMARTRequirements($statement)
+    private function assertCapabilityHasSMARTRequirements($statement): void
     {
 
         $this->assertArrayHasKey('rest', $statement, "Rest capability must be defined");

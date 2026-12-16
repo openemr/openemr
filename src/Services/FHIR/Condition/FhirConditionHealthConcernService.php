@@ -315,7 +315,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
         return new FhirProvenanceService();
     }
 
-    private function populateScreeningAssessmentCategory(array $dataRecord, FHIRCondition $conditionResource)
+    private function populateScreeningAssessmentCategory(array $dataRecord, FHIRCondition $conditionResource): void
     {
         // NOTE: version 8.0 changes the system URL to be
         if (!empty($dataRecord['health_concern_subtype']) && !empty($dataRecord['health_concern_subtype_title'])) {

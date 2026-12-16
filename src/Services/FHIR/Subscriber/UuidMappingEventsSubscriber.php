@@ -101,7 +101,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         };
     }
 
-    private function createMappingRecordsForService($targetUuid, $resource, $table, $keysToCreate)
+    private function createMappingRecordsForService($targetUuid, $resource, $table, $keysToCreate): void
     {
         // uuid_mapping.target_uuid is NOT NULL, so a save event carrying no uuid used to
         // abort the save with a SQL error rather than simply having nothing to map.

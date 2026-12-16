@@ -48,13 +48,13 @@ class PortalCard extends CardModel
      *
      * @return void
      */
-    private function processCard()
+    private function processCard(): void
     {
         $this->renderCard();
         $this->addListener();
     }
 
-    private function renderCard()
+    private function renderCard(): void
     {
         $dispatchResult = $this->ed->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->opts['templateVariables']['prependedInjection'] = $dispatchResult->getPrependedInjection();
@@ -62,7 +62,7 @@ class PortalCard extends CardModel
     }
 
     // used in twigs
-    private function setOpts()
+    private function setOpts(): void
     {
         global $pid;
         // RM get name for 'choices' group, i.e. group 4 in 'layout_gropu_properties' table in db
@@ -99,7 +99,7 @@ class PortalCard extends CardModel
         return $this->opts;
     }
 
-    private function addListener()
+    private function addListener(): void
     {
         $this->ed->addListener(SectionEvent::EVENT_HANDLE, $this->addPatientCardToSection(...));
     }

@@ -2040,7 +2040,7 @@ class CarecoordinationTable
     /**
      * Initialize or reset our private member variables used for importing.
      */
-    private function resetData()
+    private function resetData(): void
     {
         $this->documentData = [];
         $this->is_qrda_import = false;

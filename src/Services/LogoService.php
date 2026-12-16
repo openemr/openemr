@@ -62,7 +62,7 @@ class LogoService
         $this->dispatcher = $dispatcher ?? OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
     }
 
-    private function resetFinder()
+    private function resetFinder(): void
     {
         $this->finder = new Finder();
     }

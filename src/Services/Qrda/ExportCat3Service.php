@@ -602,7 +602,7 @@ XML;
      *
      * @throws \Exception
      */
-    private function logCalculationResults($patients, $results)
+    private function logCalculationResults($patients, $results): void
     {
         $logger = ServiceContainer::getLogger();
         $patientsById = [];

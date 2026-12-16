@@ -66,7 +66,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
      * @param $percentage
      * @param $yearly_limit
      */
-    private function random_drug_test($tracker_id, $percentage, $yearly_limit)
+    private function random_drug_test($tracker_id, $percentage, $yearly_limit): void
     {
 
         # Check if randomization has not yet been done (is random_drug_test NULL). If already done, then exit.

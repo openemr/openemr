@@ -1956,7 +1956,7 @@ class AuthUtils
      *
      * @return void
      */
-    private function preventTimingAttack()
+    private function preventTimingAttack(): void
     {
         $dummyPassword = "heyheyhey";
         if (OEGlobalsBag::getInstance()->getBoolean('gbl_ldap_enabled')) {
@@ -1976,7 +1976,7 @@ class AuthUtils
      * @return void
      * @throws SodiumException
      */
-    private function clearFromMemory(&$password)
+    private function clearFromMemory(&$password): void
     {
         if (function_exists('sodium_memzero')) {
             sodium_memzero($password);

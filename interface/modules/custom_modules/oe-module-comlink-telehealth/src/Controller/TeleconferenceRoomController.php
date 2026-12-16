@@ -214,7 +214,7 @@ class TeleconferenceRoomController
      * @return void
      * @throws AccessDeniedException
      */
-    private function verifyPidCanAccessSession($pid, $session)
+    private function verifyPidCanAccessSession($pid, $session): void
     {
         $primaryPid = intval($session['pid'] ?? 0);
         $pidRelated = intval($session['pid_related'] ?? 0);
@@ -628,7 +628,7 @@ class TeleconferenceRoomController
     /**
      * @return void
      */
-    private function sendSessionInvitationToRelatedParty($session, $pid, $isNewPatient = false)
+    private function sendSessionInvitationToRelatedParty($session, $pid, $isNewPatient = false): void
     {
         // need to send out the invitation to the patient
         // for new patients we need to send out a different invitation versus an existing patient

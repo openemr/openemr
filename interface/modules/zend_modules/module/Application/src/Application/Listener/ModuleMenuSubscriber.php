@@ -80,7 +80,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
      * Load modules created by modules system  This was originally in the core codebase but has been moved into the
      * module system as it really deals with module code.
      */
-    private function updateModulesModulesMenu(&$menu_list)
+    private function updateModulesModulesMenu(&$menu_list): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // TODO: there's a lot of globals here.. these really need to be injected or extracted
@@ -155,7 +155,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
      * load reports created by modules system
      * @param $menu_list  A tree of stdClass objects that represent a menu.
      */
-    private function updateModulesReportsMenu(&$menu_list)
+    private function updateModulesReportsMenu(&$menu_list): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 

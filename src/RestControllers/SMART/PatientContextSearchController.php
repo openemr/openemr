@@ -74,7 +74,7 @@ class PatientContextSearchController
     /**
      * @throws AccessDeniedException If the user fails to have permissions to patient data
      */
-    private function checkUserAccessPatientData($user)
+    private function checkUserAccessPatientData($user): void
     {
         if (empty($user) || AclMain::aclCheckCore('patients', 'demo', $user['username']) !== true) {
             throw new AccessDeniedException('patients', 'demo', "Illegal access to patients requested");

@@ -588,7 +588,7 @@ class FhirOperationExportRestController
      * @param $preferHeader The request 'Prefer' header
      * @throws InvalidExportHeaderException if the header is invalid.
      */
-    private function validateHeaders($acceptHeader, $preferHeader)
+    private function validateHeaders($acceptHeader, $preferHeader): void
     {
         if ($acceptHeader !== self::ACCEPT_HEADER_OPERATION_OUTCOME) {
             throw new InvalidExportHeaderException("'Accept' " . xlt("header invalid"));

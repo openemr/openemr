@@ -198,7 +198,7 @@ class Header
      * @param array $selectedAssets
      * @return void
      */
-    private static function parseConfigFile($map, $selectedAssets = [])
+    private static function parseConfigFile($map, $selectedAssets = []): void
     {
         $foundAssets = [];
         $excludedCount = 0;
