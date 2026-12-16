@@ -22,6 +22,7 @@ use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -91,6 +92,16 @@ return RectorConfig::configure()
         AddArrowFunctionReturnTypeRector::class => [
             __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
         ],
+        // These files have no @license tag yet.
+        AddMethodCallBasedStrictParamTypeRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/ParticipantListService.php',
+            __DIR__ . '/interface/modules/custom_modules/oe-module-weno/src/Services/WenoValidate.php',
+            __DIR__ . '/library/classes/php-barcode.php',
+            __DIR__ . '/library/classes/rulesets/Amc/library/AbstractAmcReport.php',
+            __DIR__ . '/src/ClinicalDecisionRules/Interface/Controller/ControllerLog.php',
+            __DIR__ . '/src/RestControllers/FHIR/Operations/FhirOperationDefinitionRestController.php',
+            __DIR__ . '/src/Services/DecisionSupportInterventionService.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -119,6 +130,7 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_82)
     ->withRules([
+        AddMethodCallBasedStrictParamTypeRector::class,
         CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
         ConsolidateImportsRector::class,
