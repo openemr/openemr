@@ -54,7 +54,7 @@ class X12Partner extends ORDataObject
     public ?string $x12_sftp_receive_worked_dir = null;
     public ?string $x12_era_auto_post_user = null; // users.id received 835s are posted as, unattended
     public $x12_client_id;
-    public $x12_client_secret;
+    public ?string $x12_client_secret = null;
     public $x12_token_endpoint;
     public $x12_eligibility_endpoint;
     public $x12_claim_status_endpoint;
@@ -504,12 +504,12 @@ class X12Partner extends ORDataObject
         return $this->x12_client_id;
     }
 
-    public function set_x12_client_secret($string)
+    public function set_x12_client_secret(string $string): void
     {
         $this->x12_client_secret = $string;
     }
 
-    public function get_x12_client_secret()
+    public function get_x12_client_secret(): ?string
     {
         return $this->x12_client_secret;
     }
