@@ -347,6 +347,21 @@ final class TaskManagerTest extends TestCase
     }
 
     /**
+     * The copy's listener failure is still reported when taking the repeat off then fails because
+     * the closed task changed meanwhile; the sweep takes it off later and finds the copy.
+     */
+    #[Test]
+    public function aCopysListenerFailureSurvivesAFailedRepeatClear(): void
+    {
+        $manager = $this->failingManager(new \RuntimeException('The listener is down'), new NullLogger(), [TaskCreatedEvent::EVENT_NAME]);
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, recurrence: TaskRecurrence::Weekly));
+        $this->tasks->expects(self::exactly(2))->method('update')->willReturnOnConsecutiveCalls(true, false);
+        $this->tasks->expects(self::once())->method('insert')->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertSame(TaskWriteOutcome::DoneListenerFailed, $manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+    }
+
+    /**
      * A manager whose listeners for the named events throw $failure.
      *
      * @param list<string> $events

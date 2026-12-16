@@ -274,9 +274,9 @@ $event = new TaskResolvedEvent('weno:refill:8812', TaskStatus::Completed);
 $dispatcher->dispatch($event, TaskResolvedEvent::EVENT_NAME);
 ```
 
-Dispatch both after the module's own transaction commits. Core refuses to tell task listeners
-inside a transaction, so a dispatch inside one throws a `LogicException` and the module's whole save
-rolls back, even with no listeners.
+Dispatch both after the module's own transaction commits. Core tells task listeners only after a
+commit, so a dispatch inside a transaction throws a `LogicException` before the task is written, and
+the module's whole save rolls back, even with no listeners.
 
 Core also dispatches `TaskCreatedEvent` and `TaskChangedEvent` after a task is saved, through
 `FailOpenEventDispatch`, which calls each listener on its own. A listener that fails with a
