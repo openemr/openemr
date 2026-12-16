@@ -196,7 +196,7 @@ class InsuranceViewCard extends CardModel
         return $output;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }

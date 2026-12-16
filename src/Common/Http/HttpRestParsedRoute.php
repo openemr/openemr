@@ -160,7 +160,7 @@ class HttpRestParsedRoute
      * Sets up the operation and resource definitions for this parsed route
      * @return mixed|void
      */
-    private function parseRouteParams($routeParams, $routeDefinition)
+    private function parseRouteParams(array $routeParams, $routeDefinition)
     {
         $parts = explode("/", (string) $routeDefinition);
         if (empty($parts)) {

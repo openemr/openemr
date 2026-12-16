@@ -82,7 +82,7 @@ class ControllerLog extends BaseController
         return $response;
     }
 
-    private function getLogRecordsFromRequest($form_begin_date, $form_end_date): array
+    private function getLogRecordsFromRequest(string $form_begin_date, string $form_end_date): array
     {
         $res = listingCDRReminderLog($form_begin_date, $form_end_date);
 

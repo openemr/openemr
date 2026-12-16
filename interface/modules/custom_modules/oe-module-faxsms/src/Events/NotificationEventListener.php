@@ -121,7 +121,7 @@ class NotificationEventListener implements EventSubscriberInterface
         }
     }
 
-    private function getRCCredentials($serviceType = 'voice'): array
+    private function getRCCredentials(string $serviceType = 'voice'): array
     {
         AppDispatch::setModuleType($serviceType);
         try {

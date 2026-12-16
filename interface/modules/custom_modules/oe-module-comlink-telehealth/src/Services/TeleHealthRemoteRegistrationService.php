@@ -190,7 +190,7 @@ class TeleHealthRemoteRegistrationService
         }
     }
 
-    private function getEndpointUrl($endpoint): string
+    private function getEndpointUrl(string $endpoint): string
     {
         return $this->apiURL . $endpoint;
     }

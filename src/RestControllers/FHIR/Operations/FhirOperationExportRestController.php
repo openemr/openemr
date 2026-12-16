@@ -542,7 +542,7 @@ class FhirOperationExportRestController
         ];
     }
 
-    private function createExportJobFile(ExportJob $job, $fileName, &$data): \Document
+    private function createExportJobFile(ExportJob $job, string $fileName, &$data): \Document
     {
         $document = new \Document();
         $folder = self::FHIR_DOCUMENT_FOLDER;

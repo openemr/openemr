@@ -142,7 +142,7 @@ class FhirOperationDocRefRestController
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
      */
-    private function createOperationOutcomeError($text, $type): FHIROperationOutcome
+    private function createOperationOutcomeError($text, string $type): FHIROperationOutcome
     {
         $issue = new FHIROperationOutcomeIssue();
         $issueType = new FHIRIssueType();

@@ -119,7 +119,7 @@ class WenoValidate extends ModuleService
      * @param string $desc
      * @return void
      */
-    private function handleValidationFailure($code, string $desc = 'invalid'): void
+    private function handleValidationFailure(string $code, string $desc = 'invalid'): void
     {
         error_log($desc . ': ' . date('Y-d-m H:i:s', time()));
         $wenoLog = new WenoLogService();
@@ -211,7 +211,7 @@ class WenoValidate extends ModuleService
      * @param $payload
      * @return array|false
      */
-    private function sendRequest($payload): false|array|string
+    private function sendRequest(string $payload): false|array|string
     {
         try {
             $response = $this->client->post($this->requestUrl, [

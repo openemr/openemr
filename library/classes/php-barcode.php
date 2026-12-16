@@ -225,7 +225,7 @@ class Barcode
         return self::digitToRenderer($fn, $xi, $yi, $angle, $mw, $mh, $digit);
     }
 
-    private static function result($xi, $yi, $columns, $lines, $mw, $mh, $cos, $sin): array
+    private static function result($xi, $yi, int $columns, int $lines, $mw, $mh, float $cos, float $sin): array
     {
         self::_rotate(0, 0, $cos, $sin, $x1, $y1);
         self::_rotate($columns * $mw, 0, $cos, $sin, $x2, $y2);
@@ -968,7 +968,7 @@ class BarcodeDatamatrix
 
         return self::$aLogTab[(self::$logTab[$a] + self::$logTab[$b]) % 255];
     }
-    private static function champGaloisDoub($a, $b)
+    private static function champGaloisDoub($a, int $b)
     {
   // THE OPERATION a * 2^b IN GALOIS FIELD GF(2^8)
         if (!$a) {
@@ -986,7 +986,7 @@ class BarcodeDatamatrix
  // SUM IN GALOIS FIELD GF(2^8)
         return $a ^ $b;
     }
-    private static function selectIndex($dataCodeWordsCount, $rectangular): int
+    private static function selectIndex(int $dataCodeWordsCount, $rectangular): int
     {
  // CHOOSE THE GOOD INDEX FOR TABLES
         if (($dataCodeWordsCount < 1 || $dataCodeWordsCount > 1558) && !$rectangular) {
@@ -1033,7 +1033,7 @@ class BarcodeDatamatrix
 
         return $dataCodeWords;
     }
-    private static function addPadCW(&$tab, $from, $to)
+    private static function addPadCW(&$tab, int $from, $to)
     {
         if ($from >= $to) {
             return ;
@@ -1102,7 +1102,7 @@ class BarcodeDatamatrix
 
         return $bits;
     }
-    private static function next($etape, $totalRows, $totalCols, $codeWordsBits, &$datamatrix, &$assigned)
+    private static function next(int $etape, $totalRows, $totalCols, array $codeWordsBits, &$datamatrix, &$assigned)
     {
  // Place codewords into the matrix
         $chr = 0; // Place of the 8st bit from the first character to [4][0]
@@ -1152,7 +1152,7 @@ class BarcodeDatamatrix
             $col += 1;
         } while (($row < $totalRows) || ($col < $totalCols));
     }
-    private static function patternShapeStandard(&$datamatrix, &$assigned, $bits, $row, $col, $totalRows, $totalCols)
+    private static function patternShapeStandard(&$datamatrix, &$assigned, $bits, int $row, int $col, $totalRows, $totalCols)
     {
  // Place bits in the matrix (standard or special case)
         self::placeBitInDatamatrix($datamatrix, $assigned, $bits[0], $row - 2, $col - 2, $totalRows, $totalCols);

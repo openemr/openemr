@@ -1000,7 +1000,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return json_encode($responseMsg ?: [xlt("Nothing to report"), xlt("Nothing to report"), xlt("Nothing to report")]);
     }*/
 
-    private function processMessageStoreList($messageStoreList, $serviceType): false|array|string
+    private function processMessageStoreList($messageStoreList, string $serviceType): false|array|string
     {
         $responseMsg = ['', '', ''];
         $count = count($messageStoreList ?? []);

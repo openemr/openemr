@@ -96,7 +96,7 @@ class IndexController extends AbstractActionController
     /**
      * @return array<string, mixed>
      */
-    private function listAutoSuggest($post, $limit): array
+    private function listAutoSuggest($post, int $limit): array
     {
         $limitEnd = is_numeric($limit) ? (int) $limit : 0;
 

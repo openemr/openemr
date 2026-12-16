@@ -96,7 +96,7 @@ class EtherFaxClient
     /**
      * Our HTTP GET
      */
-    private function clientHttpGet($url, ?array $get = null): string
+    private function clientHttpGet(string $url, ?array $get = null): string
     {
         // create full uri request
         $uri = EtherFaxClient::EFAX_API_URL . $url;
@@ -212,7 +212,7 @@ class EtherFaxClient
      *
      * @throws \Exception
      */
-    private function clientHttpPost($url, ?array $post = null): bool|string
+    private function clientHttpPost(string $url, ?array $post = null): bool|string
     {
         // create full uri
         $uri = EtherFaxClient::EFAX_API_URL . $url;

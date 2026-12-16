@@ -143,7 +143,7 @@ class EncounterccdadispatchTable
         }
     }
 
-    private function getDateQueryClauseForColumn($column): SearchQueryFragment
+    private function getDateQueryClauseForColumn(string $column): SearchQueryFragment
     {
         $searchField = $this->convertDateSearchFieldForColumn($this->searchDateField, $column);
 
@@ -1717,7 +1717,7 @@ class EncounterccdadispatchTable
     /**
      * @return mixed
      */
-    private function getAmcCount($pid, $list_type, $current_count)
+    private function getAmcCount($pid, string $list_type, $current_count)
     {
         if (empty($current_count)) {
             $no_list_count = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = ?", [$pid, $list_type]);
@@ -3797,7 +3797,7 @@ class EncounterccdadispatchTable
      *
      * @return int|null
      */
-    private function getMostRecentPatientReferral($pid)
+    private function getMostRecentPatientReferral(int $pid)
     {
         // this segment of code is attempting to connect a CCDA to a Referral form (stored in the transactions)
         // table so we can track for Automated Measure Calculation (AMC) purposes.  This assumes that a referral

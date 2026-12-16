@@ -1070,7 +1070,7 @@ class Events extends Base
  * This function will check recurring appt entries in calendar.
  * @return int Number of occurrences split out into standalone appointments
  */
-    private function addRecurrent($appt, $interval, $timing, $timing2, $M_group = "REMINDER"): int
+    private function addRecurrent($appt, $interval, $timing, $timing2, string $M_group = "REMINDER"): int
     {
         //get dates in this request
         if ($M_group == "REMINDER") {
@@ -1187,7 +1187,7 @@ class Events extends Base
  *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
  * @return bool
  */
-    private function process($token, $appts)
+    private function process($token, array $appts)
     {
         if (empty($appts)) {
             throw new InvalidDataException("You have no appointments that need processing at this time.");
@@ -2262,7 +2262,7 @@ class Display extends Base
         return $recalls;
     }
 
-    private function recall_board_process($logged_in, $recalls, $events = '')
+    private function recall_board_process($logged_in, array $recalls, $events = '')
     {
         global $MedEx;
         $count_facilities = 0;

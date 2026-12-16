@@ -243,7 +243,7 @@ class CustomAuthCodeGrant extends AuthCodeGrant
      * the code_method_challenges supported by SMART ON FHIR.
      * @throws OAuthServerException
      */
-    private function validateCodeChallengeMethod($request): void
+    private function validateCodeChallengeMethod(ServerRequestInterface $request): void
     {
 
         $codeChallenge = $this->getQueryStringParameter('code_challenge', $request);

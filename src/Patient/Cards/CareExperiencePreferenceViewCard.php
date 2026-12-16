@@ -79,7 +79,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         return $newOpts;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }

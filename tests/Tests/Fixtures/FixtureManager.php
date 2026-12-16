@@ -99,7 +99,7 @@ class FixtureManager
      * @param $tableName The target OpenEMR DB table name.
      * @return string uuid
      */
-    private function getUuid($tableName)
+    private function getUuid(string $tableName)
     {
         return (new UuidRegistry(['table_name' => $tableName]))->createUuid();
     }
@@ -122,7 +122,7 @@ class FixtureManager
      * @param $fixtures Array of fixture objects to install.
      * @return int the number of fixtures installed.
      */
-    private function installFixtures($tableName, $fixtures): int
+    private function installFixtures(string $tableName, $fixtures): int
     {
         $insertCount = 0;
         $sqlInsert = "INSERT INTO " . escape_table_name($tableName) . " SET ";

@@ -85,7 +85,7 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function echo($msg): void
+    private function echo(string $msg): void
     {
         if ($this->isRenderOutputToScreen()) {
             echo $msg;
@@ -1056,7 +1056,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $option_id Sql List Option ID
      * @return bool returns true if the list exists
      */
-    private function listExists($option_id): bool
+    private function listExists(string $option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
         if (empty($row)) {
@@ -1241,7 +1241,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine has to be set to InnoDB 8-7-24
      *                       ADODB will fail if there was an error during conversion
      */
-    private function MigrateTableEngine($table, $engine): bool
+    private function MigrateTableEngine($table, string $engine): bool
     {
         if ($engine != "InnoDB") {
             return false;

@@ -104,7 +104,7 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir . $this->pageName;
     }
 
-    private function validatePath($path): void
+    private function validatePath(string $path): void
     {
         $path = realpath($path);
         if ($path === false) {

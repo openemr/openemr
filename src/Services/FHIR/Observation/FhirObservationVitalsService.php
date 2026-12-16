@@ -754,7 +754,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         return "";
     }
 
-    private function populateCoding(FHIRObservation $observation, $code): void
+    private function populateCoding(FHIRObservation $observation, string $code): void
     {
         // add additional oxygen-saturation coding
         $oxSaturation = new FHIRCoding();
@@ -906,7 +906,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     /**
      * @param literal-string $description
      */
-    private function populateComponentColumn(FHIRObservation $observation, $dataRecord, $column, $code, $description): void
+    private function populateComponentColumn(FHIRObservation $observation, $dataRecord, string $column, string $code, string $description): void
     {
         $component = new FHIRObservationComponent();
         $coding = UtilsService::createCodeableConcept(
