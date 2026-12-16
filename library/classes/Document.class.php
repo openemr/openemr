@@ -1141,7 +1141,7 @@ class Document extends ORDataObject
         }
 
         $rawPid = $this->get_foreign_id();
-        if ($rawPid === '' || $rawPid === null || $rawPid === 0 || $rawPid === '0') {
+        if (in_array($rawPid, ['', null, 0, '0'], true)) {
             $rawPid = $patient_id;
         }
         // Patient-document event only: positive numeric pid (rejects folder names
