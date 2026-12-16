@@ -17,12 +17,12 @@ class PatientCharacteristicExpired extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $expiredDatetime
      */
-    public $expiredDatetime = null;
+    public $expiredDatetime;
 
     /**
      * @property BaseTypes\Code $cause
      */
-    public $cause = null;
+    public $cause;
 
     /**
      * @property string $qdmTitle

@@ -73,25 +73,25 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * Type or variable this rule applies to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $context = null;
+    public $context;
 
     /**
      * How to interpret the context.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapContextType
      */
-    public $contextType = null;
+    public $contextType;
 
     /**
      * Field to create in the context.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $element = null;
+    public $element;
 
     /**
      * Named context for field, if desired, and a field is specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $variable = null;
+    public $variable;
 
     /**
      * If field is a list, how to manage the list.
@@ -103,13 +103,13 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * Internal rule reference for shared list items.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $listRuleId = null;
+    public $listRuleId;
 
     /**
      * How the data is copied / created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapTransform
      */
-    public $transform = null;
+    public $transform;
 
     /**
      * Parameters to the transform.
@@ -406,10 +406,8 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
         if (isset($this->variable)) {
             $this->variable->xmlSerialize(true, $sxe->addChild('variable'));
         }
-        if (0 < count($this->listMode)) {
-            foreach ($this->listMode as $listMode) {
-                $listMode->xmlSerialize(true, $sxe->addChild('listMode'));
-            }
+        foreach ($this->listMode as $listMode) {
+            $listMode->xmlSerialize(true, $sxe->addChild('listMode'));
         }
         if (isset($this->listRuleId)) {
             $this->listRuleId->xmlSerialize(true, $sxe->addChild('listRuleId'));
@@ -417,10 +415,8 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
         if (isset($this->transform)) {
             $this->transform->xmlSerialize(true, $sxe->addChild('transform'));
         }
-        if (0 < count($this->parameter)) {
-            foreach ($this->parameter as $parameter) {
-                $parameter->xmlSerialize(true, $sxe->addChild('parameter'));
-            }
+        foreach ($this->parameter as $parameter) {
+            $parameter->xmlSerialize(true, $sxe->addChild('parameter'));
         }
         if ($returnSXE) {
             return $sxe;

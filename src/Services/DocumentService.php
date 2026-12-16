@@ -39,7 +39,7 @@ class DocumentService extends BaseService
      * OpenEMR session
      * @return string The absolute path download link to retrieve a document
      */
-    public function getDownloadLink($documentId, $pid = null)
+    public function getDownloadLink($documentId, $pid = null): string
     {
         $queryParams = ['document' => '', 'retrieve' => '','patient_id' => '', 'document_id' => $documentId];
         if (isset($pid)) {
@@ -54,6 +54,9 @@ class DocumentService extends BaseService
         $docPathParts = explode("/", (string) $path);
 
         unset($docPathParts[0]);
+        if ($docPathParts === []) {
+            return false;
+        }
 
         $categoriesSql  = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
@@ -62,7 +65,15 @@ class DocumentService extends BaseService
         $lastParent = null;
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
-            $categoryResults = sqlQuery($categoriesSql, [str_replace("_", "", $part)]);
+            $categoryName = str_replace('_', '', $part);
+            // Reject an empty segment ("/", "a//b", a trailing slash) before it can match a nameless category.
+            if (str_replace(' ', '', $categoryName) === '') {
+                return false;
+            }
+            $categoryResults = sqlQuery($categoriesSql, [$categoryName]);
+            if (!is_array($categoryResults)) {
+                return false;
+            }
 
             if ($index === 1) {
                 $lastParent = $categoryResults["id"];
@@ -165,7 +176,7 @@ class DocumentService extends BaseService
 
         $filename = empty($filenameSql['name']) ? "unknownName" : $filenameSql['name'];
 
-        $obj = new \C_Document();
+        $obj = new \C_Document(withCsrfToken: false);
         $obj->onReturnRetrieveKey();
         $document = $obj->retrieve_action($pid, $did, true, true, true);
         if (empty($document)) {
@@ -184,10 +195,8 @@ class DocumentService extends BaseService
      * @param ISearchField[] $search  $search         search array parameters
      * @param bool   $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @param array  $options        - Optional array of sql clauses like LIMIT, ORDER, etc
-     * @return bool|ProcessingResult|true|null ProcessingResult which contains validation messages, internal error messages, and the data
-     *                               payload.
      */
-    public function search($search, $isAndCondition = true, $options = [])
+    public function search($search, $isAndCondition = true, $options = []): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 

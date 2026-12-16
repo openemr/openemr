@@ -71,6 +71,25 @@
         ]
     },
     {
+        "label": "Tasks",
+        "menu_id": "tsk0",
+        "target": "tsk",
+        "url": "/interface/main/tasks/tasks.php",
+        "children": [],
+        "requirement": 0,
+        "global_req": "!disable_tasks",
+        "acl_req": [
+            [
+                "patients",
+                "med"
+            ],
+            [
+                "patients",
+                "notes"
+            ]
+        ]
+    },
+    {
         "label": "Patient",
         "menu_id": "patimg",
         "children": [
@@ -455,6 +474,34 @@
                 ]
             },
             {
+                "label": "ERA Worklist",
+                "menu_id": "erawl",
+                "target": "erawl",
+                "url": "/interface/billing/era_worklist.php",
+                "children": [],
+                "requirement": 0,
+                "global_req": "enable_posting",
+                "acl_req": [
+                    "acct",
+                    "eob",
+                    "write"
+                ]
+            },
+            {
+                "label": "Patient Statements",
+                "menu_id": "stmt",
+                "target": "stm",
+                "url": "/interface/billing/patient_statements.php",
+                "children": [],
+                "requirement": 0,
+                "global_req": "enable_posting",
+                "acl_req": [
+                    "acct",
+                    "eob",
+                    "write"
+                ]
+            },
+            {
                 "label": "EDI History",
                 "menu_id": "edi0",
                 "target": "edi",
@@ -511,8 +558,14 @@
         ],
         "requirement": 0,
         "acl_req": [
-            "menus",
-            "modle"
+            [
+                "menus",
+                "modle"
+            ],
+            [
+                "admin",
+                "manage_modules"
+            ]
         ]
     },
     {
@@ -849,8 +902,8 @@
                         "children": [],
                         "requirement": 0,
                         "acl_req": [
-                            "admin",
-                            "super"
+                            "patients",
+                            "merge"
                         ]
                     },
                     {
@@ -861,8 +914,8 @@
                         "children": [],
                         "requirement": 0,
                         "acl_req": [
-                            "admin",
-                            "super"
+                            "patients",
+                            "merge"
                         ]
                     }
                 ],
@@ -871,6 +924,10 @@
                     [
                         "admin",
                         "super"
+                    ],
+                    [
+                        "patients",
+                        "merge"
                     ]
                 ]
             },
@@ -883,6 +940,18 @@
                         "menu_id": "adm0",
                         "target": "adm",
                         "url": "/controller.php?practice_settings&pharmacy&action=list",
+                        "children": [],
+                        "requirement": 0,
+                        "acl_req": [
+                            "admin",
+                            "practice"
+                        ]
+                    },
+                    {
+                        "label": "Patient Flags",
+                        "menu_id": "adm0",
+                        "target": "adm",
+                        "url": "/interface/super/patient_flags.php",
                         "children": [],
                         "requirement": 0,
                         "acl_req": [
@@ -1178,6 +1247,19 @@
                 ]
             },
             {
+                "label": "Task Queues",
+                "menu_id": "tsq0",
+                "target": "adm",
+                "url": "/interface/main/tasks/tasks.php?view=queues",
+                "global_req": "!disable_tasks",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "admin",
+                    "users"
+                ]
+            },
+            {
                 "label": "Address Book",
                 "menu_id": "adb0",
                 "target": "adm",
@@ -1290,7 +1372,7 @@
                         "requirement": 0,
                         "acl_req": [
                             "patients",
-                            "demo"
+                            "pat_rep"
                         ]
                     },
                     {
@@ -1586,7 +1668,11 @@
                         "target": "rep",
                         "url": "/interface/reports/services_by_category.php",
                         "children": [],
-                        "requirement": 0
+                        "requirement": 0,
+                        "acl_req": [
+                            "acct",
+                            "rep_a"
+                        ]
                     },
                     {
                         "label": "Syndromic Surveillance",
@@ -1835,7 +1921,7 @@
                         "requirement": 0,
                         "acl_req": [
                             "patients",
-                            "demo"
+                            "pat_rep"
                         ]
                     }
                 ],
@@ -1975,6 +2061,18 @@
                             "admin",
                             "super"
                         ]
+                    },
+                    {
+                        "label": "Portal Lockout Tracker",
+                        "menu_id": "rep0",
+                        "target": "rep",
+                        "url": "/interface/reports/portal_lockout_tracker.php",
+                        "children": [],
+                        "requirement": 0,
+                        "acl_req": [
+                            "admin",
+                            "super"
+                        ]
                     }
                 ],
                 "requirement": 0,
@@ -2004,6 +2102,18 @@
                 ]
             },
             {
+                "label": "Patient App Submissions",
+                "menu_id": "pas0",
+                "target": "pas",
+                "url": "/interface/main/patient_app_submissions.php",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "med"
+                ]
+            },
+            {
                 "label": "Dicom Viewer",
                 "menu_id": "dvwr",
                 "target": "msc",
@@ -2021,7 +2131,11 @@
                 "target": "msc",
                 "url": "/interface/reports/patient_edu_web_lookup.php",
                 "children": [],
-                "requirement": 0
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "med"
+                ]
             },
             {
                 "label": "Authorizations",

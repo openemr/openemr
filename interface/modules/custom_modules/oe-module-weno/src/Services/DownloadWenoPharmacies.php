@@ -154,7 +154,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @param bool   $isFullRebuild
      * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int
@@ -192,7 +191,7 @@ class DownloadWenoPharmacies
                 QueryUtils::sqlStatementThrowException('DELETE FROM weno_pharmacy');
             }
 
-            $csv = Reader::createFromPath($filePath, 'r');
+            $csv = Reader::from($filePath, 'r');
             $csv->setEscape('\\');
             $headerOffset = $this->detectHeaderOffset($filePath);
             $csv->setHeaderOffset($headerOffset);
@@ -471,10 +470,8 @@ class DownloadWenoPharmacies
         if ($kind === 'error_html') {
             $scrape = file_get_contents($storeLocation) ?: '';
             $scraped = $wenoLog->scrapeWenoErrorHtml($scrape);
-            $scraped = is_array($scraped) ? $scraped : [];
-            if (($scraped['is_error'] ?? false) === true) {
-                $messageText = $scraped['messageText'] ?? '';
-                $messageText = is_scalar($messageText) ? trim((string) $messageText) : '';
+            if ($scraped['is_error'] === true) {
+                $messageText = trim($scraped['messageText']);
                 $message = 'Pharmacy download failed: ' . ($messageText !== '' ? $messageText : 'Weno returned an error page');
                 $wenoLog->insertWenoLog($logContext, $message);
                 $this->logger->error($message);
@@ -872,7 +869,7 @@ class DownloadWenoPharmacies
     private function normalizeDateTime(string $value): ?string
     {
         $value = trim($value);
-        if ($value === '' || $value === '0000-00-00' || $value === '0000-00-00 00:00:00') {
+        if (in_array($value, ['', '0000-00-00', '0000-00-00 00:00:00'], true)) {
             return null;
         }
         $dt = \DateTime::createFromFormat('m/d/Y h:i:s A', $value);

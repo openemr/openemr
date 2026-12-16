@@ -214,7 +214,7 @@ class ExportJob
         return $this->resourceIncludeTime;
     }
 
-    public function getResourceIncludeSearchParamValue()
+    public function getResourceIncludeSearchParamValue(): string
     {
         return SearchComparator::GREATER_THAN_OR_EQUAL_TO . $this->getResourceIncludeISO8601Date();
     }
@@ -245,7 +245,7 @@ class ExportJob
      */
     public function setOutputFormat(string $outputFormat): void
     {
-        if (array_search($outputFormat, self::ALLOWED_OUTPUT_FORMATS) === false) {
+        if (!in_array($outputFormat, self::ALLOWED_OUTPUT_FORMATS)) {
             throw new \InvalidArgumentException("outputFormat is invalid");
         }
         $this->outputFormat = $outputFormat;
@@ -273,7 +273,7 @@ class ExportJob
         }
     }
 
-    public function getResourcesString()
+    public function getResourcesString(): string
     {
         return implode(",", $this->resources);
     }
@@ -371,7 +371,7 @@ class ExportJob
      */
     public function setStatus(string $status): void
     {
-        if (array_search($status, self::ALLOWED_STATII) === false) {
+        if (!in_array($status, self::ALLOWED_STATII)) {
             throw new \InvalidArgumentException("status is invalid");
         }
         $this->status = $status;
@@ -406,13 +406,13 @@ class ExportJob
     /**
      * @return string
      */
-    public function getStatusReportURL()
+    public function getStatusReportURL(): string
     {
         $baseUrl = $this->getApiBaseUrl() ?? "";
         return $baseUrl . self::STATUS_REPORT_PREFIX . $this->getUuidString();
     }
 
-    public function isComplete()
+    public function isComplete(): bool
     {
         return $this->getStatus() === self::STATUS_COMPLETED;
     }
@@ -446,7 +446,7 @@ class ExportJob
      */
     public function setExportType(string $exportType): void
     {
-        if (array_search($exportType, self::ALLOWED_EXPORT_OPERATIONS) === false) {
+        if (!in_array($exportType, self::ALLOWED_EXPORT_OPERATIONS)) {
             throw new \InvalidArgumentException("exportType is invalid");
         }
         $this->exportType = $exportType;

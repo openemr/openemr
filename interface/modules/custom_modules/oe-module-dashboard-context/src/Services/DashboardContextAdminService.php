@@ -288,9 +288,6 @@ class DashboardContextAdminService
         ) !== false;
     }
 
-    /**
-     * Assign a context to a user
-     */
     public function assignContextToUser(int $userId, string $contextKey, int $assignedBy, bool $isLocked = false, ?int $contextId = null): bool
     {
         $currentContext = QueryUtils::querySingleRow(

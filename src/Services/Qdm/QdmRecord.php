@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm;
@@ -29,9 +29,6 @@ class QdmRecord
         $this->entityCount = $entityCount;
     }
 
-    /**
-     * @return array
-     */
     public function getData(): array
     {
         return $this->data;
@@ -61,9 +58,6 @@ class QdmRecord
         $this->pid = $pid;
     }
 
-    /**
-     * @return int
-     */
     public function getEntityCount(): int
     {
         return $this->entityCount;

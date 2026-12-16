@@ -13,6 +13,8 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
 
 class C_X12Partner extends Controller
@@ -53,6 +55,9 @@ class C_X12Partner extends Controller
         }
 
         $this->assign("partner", $this->x12_partners[0]);
+        $this->assign("auto_post_users", (new ReceivePartnerRepository())->autoPostUserChoices(
+            $this->x12_partners[0]->get_x12_era_auto_post_user()
+        ));
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "x12_partners/" . $this->template_mod . "_edit.html");
     }
 
@@ -82,7 +87,30 @@ class C_X12Partner extends Controller
             $this->x12_partners[0]->x12_sftp_pass = $cryptoGen->encryptForDatabase(is_string($currentPass) ? $currentPass : null);
         }
 
+        // Reject sender/receiver IDs over 15 characters. ISA06 and ISA08 are
+        // fixed at 15 characters (AN 15/15); an oversized value would shift
+        // the ISA separators and make the interchange unparsable. Do not
+        // truncate: a truncated ID would send the wrong value to the payer.
+        $partner = $this->x12_partners[0];
+        if ($partner instanceof X12Partner) {
+            $idError = $this->x12IdLengthError($partner);
+            if ($idError !== null) {
+                $this->assign("ERROR", $idError);
+                $this->_state = false;
+                return $this->edit_action(null, $partner);
+            }
+        }
+
         $this->x12_partners[0]->persist();
+        // persist() skips empty fields, so a receive folder that was emptied is cleared here.
+        $savedPartner = $this->x12_partners[0];
+        $partnerId = $savedPartner instanceof X12Partner ? $savedPartner->get_id() : null;
+        if (is_numeric($partnerId)) {
+            (new ReceivePartnerRepository())->clearFolders(
+                (int) $partnerId,
+                ReceivePartnerRepository::emptiedFolderColumns(CurrentRequest::get()->request->all())
+            );
+        }
         //insurance numbers need to be repopulated so that insurance_company_name receives a value
         $this->x12_partners[0]->populate();
 
@@ -91,5 +119,23 @@ class C_X12Partner extends Controller
         $this->_state = false;
         header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&action=list");//Z&H
         //return $this->edit_action(null,$this->x12_partner[0]);
+    }
+
+    /**
+     * ISA06 and ISA08 are AN 15/15. The ISA is fixed at 106 characters so a
+     * receiver can locate the separators by position; an oversized ID shifts
+     * them and the interchange cannot be parsed. The ID is rejected, never
+     * truncated, because a truncated ID would send the wrong value.
+     *
+     * @return string|null translated error, or null when both IDs fit in 15 characters
+     */
+    private function x12IdLengthError(X12Partner $partner): ?string
+    {
+        $senderId = $partner->get_x12_sender_id();
+        $receiverId = $partner->get_x12_receiver_id();
+        if ((is_string($senderId) && strlen($senderId) > 15) || (is_string($receiverId) && strlen($receiverId) > 15)) {
+            return xl("Sender ID and Receiver ID must be 15 characters or fewer. Please shorten the value and try again.");
+        }
+        return null;
     }
 }

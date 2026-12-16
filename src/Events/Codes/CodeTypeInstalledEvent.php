@@ -48,7 +48,6 @@ class CodeTypeInstalledEvent extends Event
     }
 
     /**
-     * @param string $code_type
      * @return CodeTypeInstalledEvent
      */
     public function setCodeType(string $code_type): CodeTypeInstalledEvent

@@ -30,7 +30,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class FormVitals extends ORDataObject
 {
     /**
-     *
      * @access public
      */
     const TABLE_NAME = "form_vitals";
@@ -43,7 +42,6 @@ class FormVitals extends ORDataObject
     const MEASUREMENT_PERSIST_IN_METRIC = 2;
     const MEASUREMENT_PERSIST_IN_USA = 1;
     /**
-     *
      * static
      */
     public $id;
@@ -112,7 +110,7 @@ class FormVitals extends ORDataObject
         //$this->temp_methods = parent::_load_enum("temp_locations",false);
     }
 
-    public function toString($html = false)
+    public function toString($html = false): string
     {
         $string = "\n" . "ID: " . $this->id . "\n";
         return $html ? nl2br($string) : $string;
@@ -217,7 +215,7 @@ class FormVitals extends ORDataObject
         return $this->weight;
     }
 
-    public function get_weight_metric()
+    public function get_weight_metric(): string
     {
         return MeasurementUtils::lbToKg($this->get_weight());
     }
@@ -242,7 +240,7 @@ class FormVitals extends ORDataObject
     {
         return $this->height;
     }
-    public function get_height_metric()
+    public function get_height_metric(): string
     {
         return MeasurementUtils::inchesToCm($this->get_height());
     }
@@ -256,7 +254,7 @@ class FormVitals extends ORDataObject
     {
         return $this->temperature;
     }
-    public function get_temperature_metric()
+    public function get_temperature_metric(): string
     {
         return MeasurementUtils::fhToCelsius($this->get_temperature());
     }
@@ -303,7 +301,7 @@ class FormVitals extends ORDataObject
     }
     public function set_note($n)
     {
-        if (!empty($n)) {
+        if (is_string($n)) {
             $this->note = $n;
         }
     }
@@ -339,7 +337,7 @@ class FormVitals extends ORDataObject
     {
         return $this->waist_circ;
     }
-    public function get_waist_circ_metric()
+    public function get_waist_circ_metric(): string
     {
         return MeasurementUtils::inchesToCm($this->get_waist_circ());
     }
@@ -353,7 +351,7 @@ class FormVitals extends ORDataObject
     {
         return $this->head_circ;
     }
-    public function get_head_circ_metric()
+    public function get_head_circ_metric(): string
     {
         return MeasurementUtils::inchesToCm($this->get_head_circ());
     }
@@ -440,7 +438,7 @@ class FormVitals extends ORDataObject
         }
     }
 
-    public function get_uuid_string()
+    public function get_uuid_string(): string
     {
         if (empty($this->uuid)) {
             return "";
@@ -539,6 +537,7 @@ class FormVitals extends ORDataObject
                     }
                 }
             }
+            $this->recordLoadedFields($results);
         }
         $encounter = $results['eid'] ?? $results['encounter'] ?? null;
         $this->set_encounter($encounter);

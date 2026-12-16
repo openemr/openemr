@@ -32,8 +32,6 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
     use LoginTrait;
     use EncounterOpenTrait;
 
-    private $crawler;
-
     #[DataProvider('menuLinkProvider')]
     #[Depends('testEncounterOpen')]
     #[Depends('testLoginAuthorized')]
@@ -72,8 +70,12 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3?: bool, 4?: string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Patient -> Visits -> Current menu link' => ['Patient||Visits||Current', 'Encounter', false, true],

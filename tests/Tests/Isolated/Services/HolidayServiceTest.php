@@ -51,14 +51,14 @@ class HolidayServiceTest extends TestCase
             'driver' => 'pdo_sqlite',
             'memory' => true,
         ]);
-        $this->connection->executeStatement(<<<'SQL'
+        $this->connection->executeStatement(<<<'SQLITE'
             CREATE TABLE calendar_external (
                 date TEXT,
                 description TEXT,
                 source TEXT
             )
-            SQL);
-        $this->connection->executeStatement(<<<'SQL'
+            SQLITE);
+        $this->connection->executeStatement(<<<'SQLITE'
             CREATE TABLE openemr_postcalendar_events (
                 pc_eid INTEGER PRIMARY KEY AUTOINCREMENT,
                 pc_catid INTEGER,
@@ -74,7 +74,7 @@ class HolidayServiceTest extends TestCase
                 pc_facility INTEGER,
                 pc_sharing INTEGER
             )
-            SQL);
+            SQLITE);
 
         $this->filesystem = new Filesystem();
         $this->siteDir = sys_get_temp_dir() . '/holiday-service-test-' . bin2hex(random_bytes(6));

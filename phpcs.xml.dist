@@ -74,13 +74,21 @@
 
   <exclude-pattern>*/gacl/gacl.ini.php</exclude-pattern>
   <!--
-      oe-module-claimrev-connect is a Composer dependency
-      (claimrevolution/oe-module-claimrev-connect), relocated into this path by
-      the oe-module-installer-plugin during `composer install`. It is
-      third-party code, not maintained in this repo, so exclude it from style
-      checks the same way vendor/ is excluded.
+      oe-module-claimrev-connect and oe-module-dorn are Composer dependencies
+      (claimrevolution/oe-module-claimrev-connect, claimrevolution/oe-module-dorn),
+      relocated into these paths by the oe-module-installer-plugin during
+      `composer install`. They are third-party code, not maintained in this
+      repo, so exclude them from style checks the same way vendor/ is excluded.
   -->
   <exclude-pattern>*/interface/modules/custom_modules/oe-module-claimrev-connect/*</exclude-pattern>
+  <exclude-pattern>*/interface/modules/custom_modules/oe-module-dorn/*</exclude-pattern>
+  <!--
+      ci/api-explorer/run.sh clones openemr/oe-module-api-explorer into
+      /devtools/oe-module-api-explorer/ on every smoke run. It is third-party
+      code, not maintained in this repo, so exclude it from style checks the
+      same way vendor/ is excluded.
+  -->
+  <exclude-pattern>*/devtools/oe-module-api-explorer/*</exclude-pattern>
   <exclude-pattern>*/node_modules/*</exclude-pattern>
   <exclude-pattern>*/public/assets/*</exclude-pattern>
   <exclude-pattern>*/sites/default/documents/*</exclude-pattern>

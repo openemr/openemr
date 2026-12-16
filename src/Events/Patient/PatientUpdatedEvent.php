@@ -28,8 +28,6 @@ class PatientUpdatedEvent extends Event
 
     /**
      * PatientUpdatedEvent constructor.
-     * @param $dataBeforeUpdate
-     * @param $newPatientData
      */
     public function __construct(private $dataBeforeUpdate, private $newPatientData)
     {

@@ -110,13 +110,13 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
      * Indicates whether the plan is currently being acted upon, represents future intentions or is now a historical record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Indicates the level of authority/intentionality associated with the care plan and where the care plan fits into the workflow chain.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCarePlanIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Identifies what "kind" of plan this is to support differentiation between multiple co-existing plans; e.g. "Home health", "psychiatric", "asthma", "disease management", "wellness plan", etc.
@@ -128,43 +128,43 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
      * Human-friendly name for the care plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A description of the scope and nature of the plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Identifies the patient or group whose intended care is described by the plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this CarePlan was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Indicates when the plan did (or is intended to) come into effect and end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Represents when this particular CarePlan record was created in the system, which is often a system-generated date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * When populated, the author is responsible for the care plan.  The care plan is attributed to the author.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * Identifies the individual(s) or organization who provided the contents of the care plan.
@@ -1028,35 +1028,23 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<CarePlan xmlns="http://hl7.org/fhir"></CarePlan>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->instantiatesCanonical)) {
-            foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
-                $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
-            }
+        foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
+            $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
         }
-        if (0 < count($this->instantiatesUri)) {
-            foreach ($this->instantiatesUri as $instantiatesUri) {
-                $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
-            }
+        foreach ($this->instantiatesUri as $instantiatesUri) {
+            $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->replaces)) {
-            foreach ($this->replaces as $replaces) {
-                $replaces->xmlSerialize(true, $sxe->addChild('replaces'));
-            }
+        foreach ($this->replaces as $replaces) {
+            $replaces->xmlSerialize(true, $sxe->addChild('replaces'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -1064,10 +1052,8 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->intent)) {
             $this->intent->xmlSerialize(true, $sxe->addChild('intent'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->title)) {
             $this->title->xmlSerialize(true, $sxe->addChild('title'));
@@ -1090,46 +1076,30 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->author)) {
             $this->author->xmlSerialize(true, $sxe->addChild('author'));
         }
-        if (0 < count($this->contributor)) {
-            foreach ($this->contributor as $contributor) {
-                $contributor->xmlSerialize(true, $sxe->addChild('contributor'));
-            }
+        foreach ($this->contributor as $contributor) {
+            $contributor->xmlSerialize(true, $sxe->addChild('contributor'));
         }
-        if (0 < count($this->careTeam)) {
-            foreach ($this->careTeam as $careTeam) {
-                $careTeam->xmlSerialize(true, $sxe->addChild('careTeam'));
-            }
+        foreach ($this->careTeam as $careTeam) {
+            $careTeam->xmlSerialize(true, $sxe->addChild('careTeam'));
         }
-        if (0 < count($this->addresses)) {
-            foreach ($this->addresses as $addresses) {
-                $addresses->xmlSerialize(true, $sxe->addChild('addresses'));
-            }
+        foreach ($this->addresses as $addresses) {
+            $addresses->xmlSerialize(true, $sxe->addChild('addresses'));
         }
-        if (0 < count($this->supportingInfo)) {
-            foreach ($this->supportingInfo as $supportingInfo) {
-                $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
-            }
+        foreach ($this->supportingInfo as $supportingInfo) {
+            $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
         }
-        if (0 < count($this->goal)) {
-            foreach ($this->goal as $goal) {
-                $goal->xmlSerialize(true, $sxe->addChild('goal'));
-            }
+        foreach ($this->goal as $goal) {
+            $goal->xmlSerialize(true, $sxe->addChild('goal'));
         }
-        if (0 < count($this->activity)) {
-            foreach ($this->activity as $activity) {
-                $activity->xmlSerialize(true, $sxe->addChild('activity'));
-            }
+        foreach ($this->activity as $activity) {
+            $activity->xmlSerialize(true, $sxe->addChild('activity'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
 
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
 
         if ($returnSXE) {

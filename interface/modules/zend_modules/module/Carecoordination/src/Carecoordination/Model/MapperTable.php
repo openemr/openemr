@@ -10,34 +10,45 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace Carecoordination\Model;
 
 use OpenEMR\Common\Database\QueryUtils;
 
 class MapperTable
 {
-    /*
-    * This function will return an array of CCDA components and its sections, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $sections.
-    */
-    public function getSections()
+    /**
+     * Return each CCDA component with its sections for the configuration screen.
+     *
+     * @return list<array<mixed>>
+     */
+    public function getSections(): array
     {
-        $query      = "select com.ccda_components_field, com.ccda_components_name, ccda_sections_field, ccda_sections_name, ccda_sections_req_mapping
-                        from ccda_components as com
-                        left join ccda_sections as sec on sec.ccda_components_id = com.ccda_components_id
-                        where 1=1 ORDER BY sec.ccda_components_id, sec.ccda_sections_id";
+        // Components without sections sort first, because their joined
+        // sec.ccda_components_id is NULL. Break that tie on the component's own ID
+        // so they come back in the same order on every load.
+        $query = <<<'SQL'
+            SELECT
+                com.ccda_components_field,
+                com.ccda_components_name,
+                sec.ccda_sections_field,
+                sec.ccda_sections_name,
+                sec.ccda_sections_req_mapping
+            FROM ccda_components AS com
+            LEFT JOIN
+                ccda_sections AS sec
+                ON com.ccda_components_id = sec.ccda_components_id
+            ORDER BY sec.ccda_components_id, com.ccda_components_id, sec.ccda_sections_id
+            SQL;
         return QueryUtils::fetchRecords($query, []);
     }
 
-    /*
-    * This function will return an array of all the HTML forms, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $forms.
-    */
-    public function getFormsList()
+    /**
+     * This function will return an array of all the HTML forms, which will be displayed in the configuration screen.
+     * @return array{mixed, non-falsy-string}[]
+     */
+    public function getFormsList(): array
     {
         $forms = [];
 
@@ -52,13 +63,11 @@ class MapperTable
         return $forms;
     }
 
-    /*
-    * This function will return an array of all the LBF forms and its elements, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $lbf.
-    */
-    public function getLbfList()
+    /**
+     * This function will return an array of all the LBF forms and its elements, which will be displayed in the configuration screen.
+     * @return array<int, non-empty-array<(0 | 1 | 2), mixed>>
+     */
+    public function getLbfList(): array
     {
         $lbf = [];
 
@@ -82,13 +91,11 @@ class MapperTable
         return $lbf;
     }
 
-    /*
-    * This function will return an array of all the tables and its fields in EMR, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $tables.
-    */
-    public function getTableList()
+    /**
+     * This function will return an array of all the tables and its fields in EMR, which will be displayed in the configuration screen.
+     * @return array<int, non-empty-array<(0 | 1 | 2), mixed>>
+     */
+    public function getTableList(): array
     {
         $tables = [];
 
@@ -113,13 +120,11 @@ class MapperTable
         return $tables;
     }
 
-    /*
-    * This function will return an array of document categories, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $document_categories.
-    */
-    public function getDocuments()
+    /**
+     * This function will return an array of document categories, which will be displayed in the configuration screen.
+     * @return array{mixed, non-falsy-string}[]
+     */
+    public function getDocuments(): array
     {
         $document_categories = [];
 
@@ -132,13 +137,11 @@ class MapperTable
         return $document_categories;
     }
 
-    /*
-    * Function to fetch the mapped CCDA components and forms
-
-    *  @param       None
-    *  @return      $mapped_values
-    */
-    public function getMappedFields($id)
+    /**
+     * Function to fetch the mapped CCDA components and forms
+     * @return non-empty-array<non-empty-array<int<0, max>, non-empty-array<('ccda_field' | 'class' | 'form_dir' | 'form_table' | 'form_type' | 'name'), mixed>>>[]
+     */
+    public function getMappedFields($id): array
     {
         $mapped_values  = [];
 

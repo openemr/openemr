@@ -13,7 +13,6 @@
 namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Services\BaseService;
 use OpenEMR\Services\FHIR\MedicationDispense\FhirMedicationDispenseLocalDispensaryService;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
@@ -46,17 +45,11 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var BaseService[]
-     */
-    private array $innerServices;
-
     const USCGI_PROFILE_URI = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationdispense";
 
     public function __construct()
     {
         parent::__construct();
-        $this->innerServices = [];
         $this->addMappedService(new FhirMedicationDispenseLocalDispensaryService());
         // Note: FhirMedicationDispenseImmunizationService will be added later
     }
@@ -84,7 +77,6 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
      * Retrieves all of the fhir medication dispense resources mapped to the underlying openemr data elements.
      * @param $fhirSearchParameters The FHIR resource search parameters
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult
      */
     public function getAll($fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
@@ -104,7 +96,7 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
                 $category = $fhirSearchParameters['type'];
 
                 $catServices = $this->getServiceListForCategory(
-                    new TokenSearchField('type', explode(",",$category))
+                    TokenSearchField::fromEscapedFHIRString('type', $category)
                 );
                 foreach ($catServices as $service) {
                     $servicesMap[$service::class] = $service;
@@ -156,7 +148,6 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
      * Performs a FHIR MedicationDispense Resource lookup by FHIR Resource ID
      * @param $fhirResourceId The OpenEMR uuid or mapped uuid that is to be looked up
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult
      */
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
     {

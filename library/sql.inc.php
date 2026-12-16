@@ -17,8 +17,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/sqlconf.php");
-
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
@@ -27,22 +25,9 @@ use OpenEMR\BC\{
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
+use OpenEMR\Common\System\MissingSiteException;
 
-/**
- * Variables set by sqlconf.php
- *
- * @var string $host
- * @var string $port
- * @var string $login
- * @var string $pass
- * @var string $dbase
- * @var string $secure_host
- * @var string $secure_port
- * @var string $secure_login
- * @var string $secure_pass
- * @var string $secure_dbase
- */
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (!defined('ADODB_FETCH_ASSOC')) {
     define('ADODB_FETCH_ASSOC', 2);
@@ -56,18 +41,22 @@ $ADODB_LASTDB = 'mysqli_log';
 // The OPENEMR_STATIC_ANALYSIS constant can be defined in static analysis tool bootstrap files
 if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     // Note: too early to use OEGlobalsBag reliably here.
-    $config = DatabaseConnectionOptions::forSite($GLOBALS['OE_SITE_DIR']);
+    $siteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+    if (!is_string($siteDir) || $siteDir === '') {
+        throw new MissingSiteException();
+    }
+    $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $database = DatabaseConnectionFactory::createAdodb($config, $persistent);
+    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
     $GLOBALS['adodb']['db'] = $database;
     $GLOBALS['dbh'] = $database->_connectionID;
 
 // This makes the login screen informative when no connection can be made
     if (!$GLOBALS['dbh']) {
-        if ($host === "localhost") {
+        if ($connectionOptions->host === null || $connectionOptions->host === "localhost") {
             echo "Check that mysqld is running.<p>";
         } else {
-            echo "Check that you can ping the server " . text($host) . ".<p>";
+            echo "Check that you can ping the server " . text($connectionOptions->host) . ".<p>";
         }
         HelpfulDie("Could not connect to server!", QueryUtils::getLastError());
     }
@@ -194,7 +183,7 @@ function sqlStatementCdrEngine($statement, $binds = false)
 * Function that will allow use of the adodb binding
 * feature to prevent sql-injection.
 * It will act upon the object returned from the
-* sqlStatement() function (and sqlQ() function).
+* sqlStatement() function.
 *
 * @param ADORecordSet|false $r
 * @return array|false
@@ -410,49 +399,6 @@ function HelpfulDie($statement, $sqlerr = ''): never
 function generate_id(): int
 {
     return QueryUtils::generateId();
-}
-
-/**
-* Deprecated function. Standard sql query in OpenEMR.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. Will continue to
-* be compatible with previous function calls that do
-* not use binding.
-* It will return a recordset object.
-* The sqlFetchArray() function should be used to
-* utilize the return object.
-*
-* @deprecated
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return ADORecordSet
-*/
-function sqlQ($statement, $binds = false)
-{
-    try {
-        return QueryUtils::sqlStatementThrowException($statement, $binds);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
-}
-
-
-/**
-* Sql close connection function (deprecated)
-*
-* No longer needed since PHP does this automatically.
-*
-* @deprecated
-* @return bool
-*/
-function sqlClose()
-{
-  //----------Close our mysql connection
-    $closed = $GLOBALS['adodb']['db']->close or
-    HelpfulDie("could not disconnect from mysql server link", QueryUtils::getLastError());
-    return $closed;
 }
 
 /**

@@ -22,7 +22,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
 class Form_Button implements ButtonIF
 {
-    private $_viewer = null;
+    private $_viewer;
 
     public function __construct($formId, $formDir, $encounterId)
     {
@@ -39,7 +39,7 @@ class Form_Button implements ButtonIF
         return OEGlobalsBag::getInstance()->getBoolean('esign_individual');
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
         return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/form/esign_button.php';
     }

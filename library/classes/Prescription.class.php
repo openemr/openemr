@@ -455,11 +455,10 @@ class Prescription extends ORDataObject
             $this->updated_by = $this->get_provider_id();
         }
 
-
-        // Initialize original values for change tracking
+        // Track from loaded values. A medication-list Rx still resyncs its list entry on save (FeeSheet edits rely on it).
         $this->original_drug = $this->drug;
         $this->original_medication = $this->medication;
-
+        $this->needs_medication_list_update = $this->medication !== 0;
     }
 
     public function toString(bool $html = false): string
@@ -539,7 +538,7 @@ class Prescription extends ORDataObject
 
     public function set_id($id): void
     {
-        if ($id !== null && $id !== '' && $id !== 0 && is_numeric($id)) {
+        if (!in_array($id, [null, '', 0], true) && is_numeric($id)) {
             $this->id = (int) $id;
         }
     }
@@ -590,10 +589,15 @@ class Prescription extends ORDataObject
         return $this->refills;
     }
 
-    public function set_size($size): void
+    /**
+     * Strength is free text in the prescriber's notation ("2,5", "1:1000",
+     * "5/325"), so store it as entered. Stripping characters changes the dose.
+     * Null keeps the current strength.
+     */
+    public function set_size(?string $size): void
     {
-        if (is_string($size) || is_numeric($size)) {
-            $this->size = preg_replace("/[^0-9\/\.\-]/", "", (string) $size) ?? '';
+        if ($size !== null) {
+            $this->size = trim($size);
         }
     }
     public function get_size(): string
@@ -647,7 +651,7 @@ class Prescription extends ORDataObject
     public function gen_lists_medication($list_id): void
     {
         $instructions = $this->size . ($this->unit_array[$this->unit] ?? '') . "\t\t" . $this->get_dosage_display();
-        if ($list_id !== null && $list_id !== '' && $list_id !== 0) {
+        if (!in_array($list_id, [null, '', 0], true)) {
             $listsMedication = QueryUtils::fetchRecords("select prescription_id,list_id from lists_medication where list_id = ? limit 1", [$list_id]);
             if ($listsMedication !== []) {
                 $bind = [$instructions, $this->usage_category ?? '', $this->usage_category_title ?? ''

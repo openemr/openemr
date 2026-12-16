@@ -1,0 +1,69 @@
+<?php
+
+/**
+ * Tests for ForbiddenFunctionsRule (the `mail` and `preg_*` entries).
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\PHPStan;
+
+use OpenEMR\PHPStan\Rules\ForbiddenFunctionsRule;
+use PHPStan\Rules\Rule;
+use PHPStan\Testing\RuleTestCase;
+
+/**
+ * @extends RuleTestCase<ForbiddenFunctionsRule>
+ */
+final class ForbiddenFunctionsRuleTest extends RuleTestCase
+{
+    protected function getRule(): Rule
+    {
+        return new ForbiddenFunctionsRule();
+    }
+
+    public function testFlagsMailAndLeavesOrdinaryFunctionsAlone(): void
+    {
+        $this->analyse(
+            [__DIR__ . '/data/forbidden_functions_mail_usage.php'],
+            [
+                [
+                    'Use MyMailer instead of mail(), so sends respect the configured EMAIL_METHOD/SMTP settings.',
+                    25,
+                    'See library/classes/postmaster.php; $mail = new MyMailer(); $mail->addAddress(...); $mail->send();',
+                ],
+            ],
+        );
+    }
+
+    public function testFlagsPregFunctionsAndLeavesPregClassAlone(): void
+    {
+        $tip = 'Preg methods throw Composer\Pcre\PcreException on error. Preg::isMatch() returns a bool, and Preg::match() always sets PREG_UNMATCHED_AS_NULL.';
+        $this->analyse(
+            [__DIR__ . '/data/forbidden_functions_preg_usage.php'],
+            [
+                [
+                    'Use Composer\Pcre\Preg::split() instead of preg_split(), which signals errors by returning false or null.',
+                    30,
+                    $tip,
+                ],
+                [
+                    'Use Composer\Pcre\Preg::replace() instead of preg_replace(), which signals errors by returning false or null.',
+                    31,
+                    $tip,
+                ],
+                [
+                    'Use Composer\Pcre\Preg::match() instead of preg_match(), which signals errors by returning false or null.',
+                    32,
+                    $tip,
+                ],
+            ],
+        );
+    }
+}

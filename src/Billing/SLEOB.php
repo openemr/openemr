@@ -14,16 +14,19 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
+use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
 
 class SLEOB
 {
-    // Try to figure out our invoice number (pid.encounter) from the
+    // Try to figure out our invoice number (pid-encounter, as the claim has it) from the
     // claim ID and other stuff in the ERA.  This should be straightforward
     // except that some payers mangle the claim ID that we give them.
+    // The fourth value is true when a claim ID without a separator fits more than one patient.
     //
-    public static function slInvoiceNumber(&$out)
+    public static function slInvoiceNumber(&$out): array
     {
         $invnumber = $out['our_claim_id'];
         $atmp = preg_split('/[ -]/', (string) $invnumber);
@@ -31,34 +34,46 @@ class SLEOB
 
         $pid = 0;
         $encounter = 0;
+        $ambiguous = false;
         if ($partCount == 2) {
             $pid = $atmp[0];
             $encounter = $atmp[1];
         } elseif ($partCount == 3) {
             $pid = $atmp[0];
             $brow = sqlQuery("SELECT encounter FROM billing WHERE " .
-                "pid = '$pid' AND encounter = ? AND activity = 1", [$atmp[1]]);
+                "pid = ? AND encounter = ? AND activity = 1", [$pid, $atmp[1]]);
 
             $encounter = $brow['encounter'];
         } elseif ($partCount == 1) {
-            $pres = sqlStatement("SELECT pid FROM patient_data WHERE " .
-                "lname LIKE ? AND " .
-                "fname LIKE ? " .
-                "ORDER BY pid DESC", [$out['patient_lname'], $out['patient_fname']]);
-            while ($prow = sqlFetchArray($pres)) {
-                if (str_starts_with((string) $invnumber, (string) $prow['pid'])) {
-                    $pid = $prow['pid'];
-                    $encounter = substr((string) $invnumber, strlen((string) $pid));
-                    break;
-                }
-            }
+            // No separator: "223" is patient 2 encounter 23 as well as patient 22 encounter 3.
+            $lname = $out['patient_lname'] ?? '';
+            $fname = $out['patient_fname'] ?? '';
+            $match = UnseparatedClaimId::resolve(
+                is_scalar($invnumber) ? (string) $invnumber : '',
+                is_string($lname) ? $lname : '',
+                is_string($fname) ? $fname : '',
+                self::lineControlNumbers($out)
+            );
+            $pid = $match->pid;
+            $encounter = $match->encounter;
+            $ambiguous = $match->ambiguous;
         }
 
         if ($pid && $encounter) {
-            $invnumber = "$pid.$encounter";
+            $invnumber = "$pid-$encounter";
         }
 
-        return [$pid, $encounter, $invnumber];
+        return [$pid, $encounter, $invnumber, $ambiguous];
+    }
+
+    /**
+     * The normalized billing-id candidates from a caller, or from raw ParseERA service lines.
+     *
+     * @return list<int>
+     */
+    private static function lineControlNumbers(mixed $out): array
+    {
+        return LineControlNumbers::fromEra($out);
     }
 
     // This gets a posting session ID.  If the payer ID is not 0 and a matching
@@ -216,9 +231,10 @@ class SLEOB
      * @param string $payer_type
      * @param string $reason
      * @param string $codetype
+     * @param ?string $payer_claim_number
      * @deprecated Use \OpenEMR\PaymentProcessing\Recorder::recordActivity directly
      */
-    public static function arPostAdjustment($patient_id, $encounter_id, $session_id, $amount, $code, $payer_type, $reason, $codetype = '')
+    public static function arPostAdjustment($patient_id, $encounter_id, $session_id, $amount, $code, $payer_type, $reason, $codetype = '', $payer_claim_number = null)
     {
         $codeonly = $code;
         $modifier = '';
@@ -242,6 +258,7 @@ class SLEOB
             'payAmount' => '0.0',
             'adjustmentAmount' => $amount,
             'memo' => $reason,
+            'payerClaimNumber' => $payer_claim_number,
         ]);
     }
 
@@ -264,9 +281,35 @@ class SLEOB
         return $nprow['provider'];
     }
 
-    // Make this invoice re-billable, new style.
-    //
-    public static function arSetupSecondary($patient_id, $encounter_id, $debug, $crossover = 0): void
+    /**
+     * An invoice's dunning count, as the statement list uses it: while any
+     * insurance level is still open, minus the number of open levels (the
+     * invoice is due from insurance); otherwise the number of statements
+     * the patient has been sent. Open levels are checked whatever the
+     * statement count, so an invoice moved back to insurance after a
+     * statement (to rebill after a denial, say) is not due from the
+     * patient until insurance is closed again.
+     *
+     * Deleting a payment lowers last_level_closed by one whatever it was, so
+     * it can be below zero. That still means no level is closed.
+     *
+     * @param int $statementCount form_encounter.stmt_count
+     * @param int $lastLevelClosed form_encounter.last_level_closed
+     * @param int $payerCount insurance levels on file for the date of service (0-3)
+     */
+    public static function dunningCount(int $statementCount, int $lastLevelClosed, int $payerCount): int
+    {
+        $openLevels = $payerCount - max(0, $lastLevelClosed);
+        return $openLevels > 0 ? -$openLevels : $statementCount;
+    }
+
+    /**
+     * Make this invoice re-billable, new style: queue the claim for the next
+     * insurance level's payer, or just reopen it when there is none.
+     *
+     * @return bool whether a payer was found to queue the claim for
+     */
+    public static function arSetupSecondary($patient_id, $encounter_id, $debug, $crossover = 0): bool
     {
         if ($crossover == 1) {
             //if claim forwarded setting a new status
@@ -298,5 +341,7 @@ class SLEOB
                 BillingUtilities::updateClaim(true, $patient_id, $encounter_id, -1, -1, $status, 0, '', '', '', $crossover);
             }
         }
+
+        return (bool) $new_payer_id;
     }
 }

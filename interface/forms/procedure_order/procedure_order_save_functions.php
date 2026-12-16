@@ -640,9 +640,10 @@ function saveProcedureAnswers($formid, $poseq, $ptid, $postData, $index): void
                     <<<'SQL'
                     SELECT IFNULL(MAX(answer_seq), 0) + 1 AS increment
                     FROM procedure_answers
-                    WHERE procedure_order_id = ?
-                      AND procedure_order_seq = ?
-                      AND question_code = ?
+                    WHERE
+                        procedure_order_id = ?
+                        AND procedure_order_seq = ?
+                        AND question_code = ?
                     SQL,
                     'increment',
                     [$formid, $poseq, $qcode]

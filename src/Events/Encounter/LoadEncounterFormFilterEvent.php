@@ -27,8 +27,6 @@ class LoadEncounterFormFilterEvent extends Event
 
     /**
      * @param mixed $formname
-     * @param string $dir
-     * @param string $pageName
      */
     public function __construct(string $formname, private string $dir, private string $pageName)
     {
@@ -59,18 +57,12 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->pid;
     }
 
-    /**
-     * @param int|null $pid
-     */
     public function setPid(?int $pid): void
     {
         $this->pid = $pid;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getDir()
+    public function getDir(): string
     {
         return $this->dir;
     }
@@ -83,9 +75,6 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->encounter;
     }
 
-    /**
-     * @param int|null $encounter
-     */
     public function setEncounter(?int $encounter): void
     {
         $this->encounter = $encounter;
@@ -119,7 +108,7 @@ class LoadEncounterFormFilterEvent extends Event
         $this->dir = $dir;
     }
 
-    public function getFormIncludePath()
+    public function getFormIncludePath(): string
     {
         return $this->dir . $this->pageName;
     }

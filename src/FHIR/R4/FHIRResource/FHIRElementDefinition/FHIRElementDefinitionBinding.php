@@ -74,19 +74,19 @@ class FHIRElementDefinitionBinding extends FHIRBackboneElement implements \JsonS
      * Indicates the degree of conformance expectations associated with this binding - that is, the degree to which the provided value set must be adhered to in the instances.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBindingStrength
      */
-    public $strength = null;
+    public $strength;
 
     /**
      * Describes the intended use of this particular set of codes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Refers to the value set that identifies the set of codes the binding refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $valueSet = null;
+    public $valueSet;
 
     /**
      * @var string

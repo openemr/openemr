@@ -92,8 +92,20 @@ function set_category() {
     if (s.selectedIndex >= 0) {
         var catid = s.options[s.selectedIndex].value;
         f.form_title.value = s.options[s.selectedIndex].text;
-        f.form_duration.value = addEditEventConfig.durations[catid];
+        // A Visit List patient has no duration, whatever the category's.
+        var minutes = addEditEventConfig.visitList ? 0 : addEditEventConfig.durations[catid];
+        f.form_duration.value = minutes;
+        var allDay = String(minutes) === '1440';
+        var allDayRadio = document.getElementById('rballday1');
+        var timedRadio = document.getElementById('rballday2');
+        if (allDayRadio && timedRadio) {
+            allDayRadio.checked = allDay;
+            timedRadio.checked = !allDay;
+        }
         set_display();
+        if (allDayRadio && timedRadio) {
+            set_allday();
+        }
     }
 }
 
@@ -127,7 +139,7 @@ function set_allday() {
     f.form_hour.disabled = timeDisabled;
     f.form_minute.disabled = timeDisabled;
     if (addEditEventConfig.timeDisplayFormat == 1 && f.form_ampm) {
-        f.form_ampm.disabled = durationDisabled;
+        f.form_ampm.disabled = timeDisabled;
     }
     f.form_duration.disabled = durationDisabled;
 }
@@ -264,6 +276,12 @@ function find_available(extra) {
         s = document.forms[0].form_provider.value;
         f = document.forms[0].facility.value;
     } else {
+        // With no active provider the list is empty and selectedIndex is -1,
+        // so say so instead of throwing.
+        if (s.selectedIndex === -1) {
+            alert(addEditEventConfig.translations.noProvider);
+            return;
+        }
         s = document.forms[0].form_provider.options[s.selectedIndex].value;
         f = document.forms[0].facility.options[f.selectedIndex].value;
     }
@@ -280,5 +298,17 @@ function find_available(extra) {
     url.searchParams.set('startdate', formDate.value);
     url.searchParams.set('evdur', document.forms[0].form_duration.value);
     url.searchParams.set('eid', addEditEventConfig.eid);
-    dlgopen(url.pathname + url.search + extra, '', 725, 200, '', title);
+    // Pass an explicit winname ('find_appt_popup') rather than the
+    // empty-string default so dlgclose() called from inside the popup
+    // can identify its own modal via window.name. With an empty
+    // winname, dlgclose falls back to searching its own document +
+    // parent document for .dialogModal, but for iframe-mode dlgopen
+    // the .dialogModal wrapper is appended to top's body (see
+    // library/dialog.js `where = top` at ~line 556), not to the
+    // popup's own document or its immediate parent. Empty winname ->
+    // dlgclose can't find the dialog -> logs "Unable to find dialog"
+    // and bails -> popup persists as blank modal titled
+    // "Available Appointments Calendar" after the parent form save
+    // completed.
+    dlgopen(url.pathname + url.search + extra, 'find_appt_popup', 725, 200, '', title);
 }

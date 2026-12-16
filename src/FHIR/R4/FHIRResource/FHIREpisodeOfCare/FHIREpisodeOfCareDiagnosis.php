@@ -73,19 +73,19 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      * A list of conditions/problems/diagnoses that this episode of care is intended to be providing care for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * Role that this diagnosis has within the episode of care (e.g. admission, billing, discharge …).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * Ranking of the diagnosis (for each role type).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * @var string

@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Patient\Cards;
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -131,6 +132,10 @@ class CareTeamViewCard extends CardModel
             return;
         }
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        // Saving takes the same permission the card's edit control is shown for
+        if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+            AccessDeniedHelper::deny('Care team save: patients/demo write required');
+        }
 
         $teamId = ValidationUtils::validateInt($request->getString('team_id'));
         $teamId = $teamId === false ? null : $teamId;
@@ -158,7 +163,7 @@ class CareTeamViewCard extends CardModel
      * Static method to get form management data for the care team edit page
      * Enhanced for USCDI v5 compliance
      */
-    public function getFormManagementData($pid)
+    public function getFormManagementData($pid): array
     {
 
         // Get existing care teams (support multiple teams)
@@ -361,7 +366,7 @@ class CareTeamViewCard extends CardModel
         ];
     }
 
-    private static function getTranslations()
+    private static function getTranslations(): array
     {
         return [
             'manage_care_team' => xl("Manage Care Team"),

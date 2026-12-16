@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for RestControllerHelper::handleProcessingResult()
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Dixon Whitmire <dixonwh@gmail.com>
+ * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\RestControllers;
 
 use OpenEMR\RestControllers\RestControllerHelper;
@@ -24,9 +34,9 @@ class HandleProcessingResultTest extends TestCase
         $actualValue = RestControllerHelper::handleProcessingResult($this->processingResult, 201, false);
 
         $this->assertEquals(400, http_response_code());
-        $this->assertEquals(1, count($actualValue["validationErrors"]));
-        $this->assertEquals(0, count($actualValue["internalErrors"]));
-        $this->assertEquals(0, count($actualValue["data"]));
+        $this->assertCount(1, $actualValue["validationErrors"]);
+        $this->assertCount(0, $actualValue["internalErrors"]);
+        $this->assertCount(0, $actualValue["data"]);
     }
 
     /**
@@ -38,9 +48,9 @@ class HandleProcessingResultTest extends TestCase
         $actualValue = RestControllerHelper::handleProcessingResult($this->processingResult, 201, false);
 
         $this->assertEquals(500, http_response_code());
-        $this->assertEquals(0, count($actualValue["validationErrors"]));
-        $this->assertEquals(1, count($actualValue["internalErrors"]));
-        $this->assertEquals(0, count($actualValue["data"]));
+        $this->assertCount(0, $actualValue["validationErrors"]);
+        $this->assertCount(1, $actualValue["internalErrors"]);
+        $this->assertCount(0, $actualValue["data"]);
     }
 
     /**
@@ -54,8 +64,8 @@ class HandleProcessingResultTest extends TestCase
         $actualValue = RestControllerHelper::handleProcessingResult($this->processingResult, 201, false);
 
         $this->assertEquals(201, http_response_code());
-        $this->assertEquals(0, count($actualValue["validationErrors"]));
-        $this->assertEquals(0, count($actualValue["internalErrors"]));
+        $this->assertCount(0, $actualValue["validationErrors"]);
+        $this->assertCount(0, $actualValue["internalErrors"]);
 
         $actualData = $actualValue["data"];
         $this->assertEquals($expectedData, $actualData);
@@ -73,8 +83,8 @@ class HandleProcessingResultTest extends TestCase
         $actualValue = RestControllerHelper::handleProcessingResult($this->processingResult, 200, true);
 
         $this->assertEquals(200, http_response_code());
-        $this->assertEquals(0, count($actualValue["validationErrors"]));
-        $this->assertEquals(0, count($actualValue["internalErrors"]));
+        $this->assertCount(0, $actualValue["validationErrors"]);
+        $this->assertCount(0, $actualValue["internalErrors"]);
 
         $actualData = $actualValue["data"];
         $this->assertEquals($expectedData, $actualData);
@@ -90,8 +100,8 @@ class HandleProcessingResultTest extends TestCase
         $actualValue = RestControllerHelper::handleProcessingResult($this->processingResult, 200, true);
 
         $this->assertEquals(200, http_response_code());
-        $this->assertEquals(0, count($actualValue["validationErrors"]));
-        $this->assertEquals(0, count($actualValue["internalErrors"]));
+        $this->assertCount(0, $actualValue["validationErrors"]);
+        $this->assertCount(0, $actualValue["internalErrors"]);
 
         $actualData = $actualValue["data"];
         $this->assertEquals($expectedData, $actualData);

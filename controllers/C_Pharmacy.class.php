@@ -16,7 +16,6 @@ class C_Pharmacy extends Controller
 {
     public $pharmacies;
     public $totalpages;
-    private $pageno;
     private $Pharmacy;
 
     public function __construct()
@@ -28,7 +27,6 @@ class C_Pharmacy extends Controller
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->Pharmacy = new Pharmacy();
         $this->totalpages = $this->Pharmacy->totalPages();
-        $this->pageno = $this->Pharmacy->getPageno();
     }
 
     public function default_action(): string

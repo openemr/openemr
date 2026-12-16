@@ -7,8 +7,10 @@
  * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,7 +18,11 @@
 $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -27,6 +33,8 @@ use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -80,6 +88,8 @@ $referring_provider_id = $_POST['referring_provider_id'] ?? null;
 //save therapy group if exist in external_id column
 $external_id = $_POST['form_gid'] ?? '';
 $ordering_provider_id = $_POST['ordering_provider_id'] ?? null;
+$taxonomyRequest = Request::createFromGlobals()->request;
+$provider_taxonomy = $taxonomyRequest->has('provider_taxonomy') ? $taxonomyRequest->getString('provider_taxonomy') : null;
 
 $discharge_disposition = $_POST['discharge_disposition'] ?? null;
 $discharge_disposition = $discharge_disposition != '_blank' ? $discharge_disposition : null;
@@ -155,6 +165,11 @@ $encounterData = [
     'group' => $session->get('authProvider'),
 ];
 
+// Only a posted field changes the choice: a form without the select leaves the stored one alone.
+if ($provider_taxonomy !== null) {
+    $encounterData['provider_taxonomy'] = $provider_taxonomy;
+}
+
 if ($mode == 'new') {
     $result = $encounterService->insertEncounter($puuid, $encounterData);
     if (!$result->isValid()) {
@@ -165,10 +180,18 @@ if ($mode == 'new') {
 } elseif ($mode == 'update') {
     $id = $_POST["id"];
     // Get encounter UUID
-    $encResult = sqlQuery("SELECT uuid FROM form_encounter WHERE id = ?", [$id]);
-    if (empty($encResult)) {
-        die("Encounter not found");
+    $encResult = QueryUtils::querySingleRow('SELECT `uuid`, `pid`, `encounter` FROM `form_encounter` WHERE `id` = ?', [$id]);
+    if (!is_array($encResult)) {
+        AccessDeniedHelper::deny('newpatient/save.php: encounter not found', 'security-access', Response::HTTP_NOT_FOUND);
     }
+    // The saved encounter becomes the session's below, so the user must hold its sensitivity,
+    // which also keeps them from lowering it.
+    $encPid = EncounterFormAccess::canonicalId($encResult['pid'] ?? null);
+    $encNumber = EncounterFormAccess::canonicalId($encResult['encounter'] ?? null);
+    if ($encPid === null || $encNumber === null) {
+        AccessDeniedHelper::deny('newpatient/save.php: encounter not found', 'security-access', Response::HTTP_NOT_FOUND);
+    }
+    (new EncounterSensitivityGuard())->requireMayOpen($encPid, $encNumber);
     $euuid = UuidRegistry::uuidToString($encResult['uuid']);
 
     $result = $encounterService->updateEncounter($puuid, $euuid, $encounterData);

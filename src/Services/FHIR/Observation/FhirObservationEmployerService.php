@@ -75,7 +75,7 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
     {
         return isset(self::COLUMN_MAPPINGS[$code]);
     }
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         return $category === self::CATEGORY_SOCIAL_HISTORY;
     }
@@ -187,7 +187,6 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

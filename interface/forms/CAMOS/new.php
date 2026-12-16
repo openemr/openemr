@@ -15,6 +15,8 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -32,7 +34,7 @@ if ((($session->get('encounter') == '') || ($session->get('pid') == '')) || (fil
 //  formHeader("Form: CAMOS");
 function myAuth(): int
 {
-    return 1;
+    return AclMain::aclCheckCore('camos', 'administer', '', 'write') ? 1 : 0;
 }
 ?>
 
@@ -73,6 +75,12 @@ $tbl_camos_item = escape_table_name("form_CAMOS_item");
 //handle changes to database
 $hidden_mode = filter_input(INPUT_POST, 'hidden_mode') ?: '';
 $hidden_selection = filter_input(INPUT_POST, 'hidden_selection') ?: '';
+if ($hidden_mode !== '') {
+    if (!AclMain::aclCheckCore('camos', 'administer', '', 'write')) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for camos/administer: CAMOS template administration", xl("CAMOS"));
+    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
 if (str_starts_with($hidden_mode, 'add')) {
     if ($hidden_selection == 'change_category') {
         $preselect_category_override = filter_input(INPUT_POST, 'change_category') ?: '';
@@ -167,7 +175,6 @@ if (str_starts_with($hidden_mode, 'add')) {
   //preselect column items
   //either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
   //or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
-  $preselect_mode = '';
 if ($preselect_category == '' && !$out_of_encounter) {
     $preselect_mode = 'by name';
     //at this point, if this variable has not been set, CAMOS must have been start over

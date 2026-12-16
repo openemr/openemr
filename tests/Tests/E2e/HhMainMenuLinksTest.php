@@ -29,8 +29,6 @@ class HhMainMenuLinksTest extends PantherTestCase
     use BaseTrait;
     use LoginTrait;
 
-    private $crawler;
-
     #[DataProvider('menuLinkProvider')]
     #[Depends('testLoginAuthorized')]
     #[Test]
@@ -61,8 +59,12 @@ class HhMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{0: string, 1: string, 2?: string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Calendar menu link' => ['Calendar', 'Calendar'],
@@ -70,6 +72,7 @@ class HhMainMenuLinksTest extends PantherTestCase
             'Flow menu link' => ['Flow', 'Flow Board', 'undefined...||Loading'],
             'Recalls menu link' => ['Recalls', 'Recall Board', 'undefined...||Loading'],
             'Messages menu link' => ['Messages', 'Message Center'],
+            'Tasks menu link' => ['Tasks', 'Tasks'],
             'Patient -> New/Search menu link' => ['Patient||New/Search', 'Search or Add Patient'],
             'Fees -> Billing Manager menu link' => ['Fees||Billing Manager', 'Billing Manager'],
             'Fees -> Batch Payments menu link' => ['Fees||Batch Payments', 'New Payment'],
@@ -148,6 +151,7 @@ class HhMainMenuLinksTest extends PantherTestCase
             'Reports -> Services -> Background Services menu link' => ['Reports||Services||Background Services', 'Background Services'],
             'Reports -> Services -> Direct Message Log menu link' => ['Reports||Services||Direct Message Log', 'Direct Message Log'],
             'Reports -> Services -> IP Tracker menu link' => ['Reports||Services||IP Tracker', 'IP Tracker'],
+            'Reports -> Services -> Portal Lockout Tracker menu link' => ['Reports||Services||Portal Lockout Tracker', 'Portal Lockout Tracker'],
             'Miscellaneous -> Dicom Viewer menu link' => ['Miscellaneous||Dicom Viewer', 'Dicom Viewer'],
             'Miscellaneous -> Patient Education menu link' => ['Miscellaneous||Patient Education', 'Web Search - Patient Education Materials'],
             'Miscellaneous -> Authorizations menu link' => ['Miscellaneous||Authorizations', 'Authorizations (More)'],

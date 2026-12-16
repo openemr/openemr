@@ -21,8 +21,11 @@ use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\UnencryptedToken;
+use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 class ClientCredentialsAssertionGeneratorTest extends TestCase
 {
@@ -86,7 +89,6 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
             $clientId
         );
 
-        $this->assertIsString($assertion);
         $this->assertNotEmpty($assertion);
 
         // JWT should have three parts separated by dots
@@ -372,49 +374,65 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
         $this->assertEquals('JWT', $token->headers()->get('typ'));
     }
 
-    public function testEmptyClientId(): void
+    public function testPutsTheKidInTheHeaderWhenGiven(): void
     {
-        $this->ensureKeysAvailable();
+        $token = (new Parser(new JoseEncoder()))->parse(self::assertionWithKid('client-key-1'));
 
-        $oauthTokenUrl = 'https://example.com/oauth/token';
-        $clientId = '';
-
-        $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
-            $this->privateKey,
-            $this->publicKey,
-            $oauthTokenUrl,
-            $clientId
-        );
-
-        $parser = new Parser(new JoseEncoder());
-        $token = $parser->parse($assertion);
-
-        $this->assertEquals('', $token->claims()->get('iss'));
-        $this->assertEquals('', $token->claims()->get('sub'));
+        $this->assertSame('client-key-1', $token->headers()->get('kid'));
     }
 
-    public function testEmptyOAuthUrl(): void
+    public function testLeavesTheKidOutWhenNotGiven(): void
     {
-        $this->ensureKeysAvailable();
+        $token = (new Parser(new JoseEncoder()))->parse(self::assertionWithKid(null));
 
-        $oauthTokenUrl = '';
-        $clientId = 'test-client';
+        $this->assertFalse($token->headers()->has('kid'));
+    }
 
-        $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
-            $this->privateKey,
-            $this->publicKey,
-            $oauthTokenUrl,
-            $clientId
+    public function testFirstKidReadsTheFixtureJwks(): void
+    {
+        $jwks = (new Filesystem())->readFile(__DIR__ . '/../../../data/Unit/Common/Auth/Grant/jwk-public-valid.json');
+
+        $this->assertSame('5c17409c-87f0-4713-814f-c864bfe876bc', ClientCredentialsAssertionGenerator::firstKid($jwks));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function jwksWithoutFirstKidProvider(): array
+    {
+        return [
+            'not an object' => ['"keys"'],
+            'no keys member' => ['{}'],
+            'empty key list' => ['{"keys":[]}'],
+            'key without kid' => ['{"keys":[{"kty":"RSA"}]}'],
+            'empty kid' => ['{"keys":[{"kid":""}]}'],
+            'numeric kid' => ['{"keys":[{"kid":7}]}'],
+        ];
+    }
+
+    #[DataProvider('jwksWithoutFirstKidProvider')]
+    public function testFirstKidRejectsAJwksWhoseFirstKeyHasNoKid(string $jwks): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('The first key in the JWKS has no kid');
+        ClientCredentialsAssertionGenerator::firstKid($jwks);
+    }
+
+    /**
+     * @param ?non-empty-string $kid
+     * @return non-empty-string
+     */
+    private static function assertionWithKid(?string $kid): string
+    {
+        $keyPair = RsaTestKeyPair::generate();
+        return ClientCredentialsAssertionGenerator::generateAssertion(
+            InMemory::plainText($keyPair->privateKeyPem),
+            InMemory::plainText($keyPair->publicKeyPem),
+            'https://example.com/oauth/token',
+            'test-client-id',
+            $kid,
         );
-
-        $parser = new Parser(new JoseEncoder());
-        $token = $parser->parse($assertion);
-
-        $audience = $token->claims()->get('aud');
-        if (is_array($audience)) {
-            $this->assertContains('', $audience);
-        } else {
-            $this->assertEquals('', $audience);
-        }
     }
 }

@@ -36,7 +36,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
     {
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             MenuEvent::MENU_UPDATE => 'onMenuUpdate',
@@ -49,7 +49,6 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
      * In this case we add any modules that have registered as 'hook's to the Modules sub menu
      * and the reports sub menu.
      *
-     * @param MenuEvent $menu
      * @return MenuEvent
      */
     public function onMenuUpdate(MenuEvent $menu)
@@ -80,7 +79,6 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
     /**
      * Load modules created by modules system  This was originally in the core codebase but has been moved into the
      * module system as it really deals with module code.
-     * @param $menu_list
      */
     private function updateModulesModulesMenu(&$menu_list)
     {
@@ -93,9 +91,6 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 $module_hooks =  sqlStatement("SELECT msh.*,ms.obj_name,ms.menu_name,ms.path,m.mod_ui_name,m.type, m.mod_relative_link FROM modules_hooks_settings AS msh LEFT OUTER JOIN modules_settings AS ms ON
                                     obj_name=enabled_hooks AND ms.mod_id=msh.mod_id LEFT OUTER JOIN modules AS m ON m.mod_id=ms.mod_id
                                     WHERE m.mod_id = ? AND fld_type=3 AND mod_active=1 AND sql_run=1 AND attached_to='modules' ORDER BY m.mod_id", [$modulerow['mod_id']]);
-
-                $modulePath = "";
-                $added      = "";
                 if ($modulerow['type'] == 0) {
                     $modulePath = OEGlobalsBag::getInstance()->get('customModDir');
                     $added      = "";

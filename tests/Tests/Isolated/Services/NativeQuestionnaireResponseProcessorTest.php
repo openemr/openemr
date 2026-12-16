@@ -15,11 +15,11 @@
 
 namespace OpenEMR\Services {
 
-    // Stub the unqualified xlt() the processor uses for its messages, in the same namespace as
+    // Stub the unqualified xl() the processor uses for its messages, in the same namespace as
     // the code under test so PHP resolves to this before the global fallback. Guarded so the
     // isolated suite can share a process without collision.
-    if (!function_exists('OpenEMR\\Services\\xlt')) {
-        function xlt(string $s): string
+    if (!function_exists('OpenEMR\\Services\\xl')) {
+        function xl(string $s): string
         {
             return $s;
         }
@@ -83,6 +83,34 @@ namespace OpenEMR\Tests\Isolated\Services {
         public function testNormalizeNonNegativeInt(mixed $input, ?int $expected): void
         {
             $this->assertSame($expected, $this->processor->normalizeNonNegativeInt($input));
+        }
+
+        // --- isPatientLevelEncounter -----------------------------------------------------
+
+        /**
+         * NULL is how a FHIR API save without an encounter (a SMART app launched from
+         * Available Assessments) stores a patient-level response; the native runtime stores 0.
+         *
+         * @return array<string, array{mixed, bool}>
+         *
+         * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+         */
+        public static function patientLevelEncounterProvider(): array
+        {
+            return [
+                'null from a FHIR API save' => [null, true],
+                'int zero from the native runtime' => [0, true],
+                'zero string from the database' => ['0', true],
+                'an encounter id' => [12, false],
+                'an encounter id string' => ['12', false],
+                'malformed' => ['abc', false],
+            ];
+        }
+
+        #[DataProvider('patientLevelEncounterProvider')]
+        public function testIsPatientLevelEncounter(mixed $encounter, bool $expected): void
+        {
+            $this->assertSame($expected, $this->processor->isPatientLevelEncounter($encounter));
         }
 
         // --- decodeAndValidateResponse ----------------------------------------------------

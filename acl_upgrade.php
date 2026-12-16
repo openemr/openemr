@@ -45,9 +45,13 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012-2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
@@ -60,11 +64,82 @@ $ignoreAuth = true; // no login required
 
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Acl\DuplicateAclMerger;
+use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Utils\PendingUpgrades;
+use OpenEMR\Services\Utils\UpgradeLock;
+use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
+use Symfony\Component\HttpFoundation\Response;
+
+// Installs from 8.2.0 through 8.4.x hold two Clinicians 'write' ACLs, and
+// 8.4.x records the current access-control version without merging them.
+// sql_upgrade.php includes this file only when the access controls are behind
+// or those duplicates remain.
+$aclVersionService = new VersionService();
+$aclInstalledVersion = $aclVersionService->fetch();
+$aclPendingUpgrades = PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclInstalledVersion);
+$duplicateAclMerger = new DuplicateAclMerger(new GaclApi());
+if (!$aclPendingUpgrades->acl && $duplicateAclMerger->pending('Clinicians', 'write') === []) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        [
+            'siteId' => SessionWrapperFactory::getInstance()->getActiveSession()->get('site_id'),
+            'databaseUpgradeNeeded' => $aclPendingUpgrades->database,
+        ],
+    )))->send();
+    return;
+}
+
+// sql_upgrade.php includes this file only after its own sign-in, from the
+// post of its own form.
+$aclSession = SessionWrapperFactory::getInstance()->getActiveSession();
+$aclRequest = CurrentRequest::get();
+$aclUpgradePage = UpgradeSignInPage::forSession($aclSession, $aclVersionService->getSoftwareVersion());
+$aclSignInResponse = $aclUpgradePage->respond(
+    $aclRequest,
+    $aclSession,
+    'acl_upgrade.php',
+    $aclInstalledVersion['v_major'] . '.' . $aclInstalledVersion['v_minor'] . '.' . $aclInstalledVersion['v_patch'],
+);
+// Run one upgrade at a time for the site. sql_upgrade.php already holds the
+// lock when it includes this file. While another run holds the lock, the
+// signed-in administrator sees that instead of the Run button.
+$aclUpgradeLock = get_included_files()[0] === __FILE__ ? UpgradeLock::forSiteDatabase() : null;
+if ($aclSignInResponse === null && $aclUpgradeLock instanceof UpgradeLock) {
+    $aclSignInResponse = ($aclUpgradeLock->heldByAnotherRun() ? $aclUpgradePage->busy() : null)
+        ?? $aclUpgradePage->confirmRun($aclRequest, $aclSession, 'acl_upgrade.php', xl('Upgrade Access Controls'))
+        ?? ($aclUpgradeLock->acquire('acl_upgrade.php') ? null : $aclUpgradePage->busy());
+}
+if ($aclSignInResponse instanceof Response) {
+    // The sign-in and the Run button are for browsers, so on the command line
+    // only the lock answers.
+    if (PHP_SAPI === 'cli') {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
+    $aclSignInResponse->send();
+    return;
+}
+if ($aclUpgradeLock instanceof UpgradeLock) {
+    register_shutdown_function($aclUpgradeLock->release(...));
+}
 
 $acl_version = AclExtended::getAclVersion();
 if (empty($acl_version)) {
     $acl_version = 0;
+}
+
+// Merge the duplicate Clinicians 'write' ACLs before any block below looks
+// that ACL up.
+$merged_acl_ids = $duplicateAclMerger->merge('Clinicians', 'write');
+if ($merged_acl_ids !== []) {
+    echo 'Merged ' . count($merged_acl_ids) . ' duplicate Clinicians group write ACL(s).</BR>';
 }
 
 // Upgrade for acl_version 1
@@ -809,11 +884,109 @@ if ($acl_version < $upgrade_acl) {
     $acl_version = $upgrade_acl;
 }
 
-
-
-/* This is a template for a new revision, when needed
 // Upgrade for acl_version 14
 $upgrade_acl = 14;
+if ($acl_version < $upgrade_acl) {
+    echo "<B>UPGRADING ACCESS CONTROLS TO VERSION " . $upgrade_acl . ":</B></BR>";
+
+    //Collect the ACL ID numbers.
+    echo "<B>Checking to ensure all the proper ACL(access control list) are present:</B></BR>";
+
+    //Add new object Sections
+    echo "<BR/><B>Adding new object sections</B><BR/>";
+
+    //Add new Objects
+    echo "<BR/><B>Adding new objects</B><BR/>";
+    // Deliberately not granted to any group here. Superusers already reach the merge tools through
+    // the admin/super short circuit in AclMain::aclCheckCore(); this object exists so an
+    // administrator can delegate merging without handing out admin/super.
+    AclExtended::addObjectAcl('patients', 'Patients', 'merge', 'Merge Duplicate Patients (write optional)');
+
+    //Update already existing Objects
+    echo "<BR/><B>Upgrading objects</B><BR/>";
+
+    //Add new ACLs here (will return the ACL ID of newly created or already existing ACL)
+    // (will also place in the appropriate group and CREATE a new group if needed)
+    echo "<BR/><B>Adding ACLs(Access Control Lists) and groups</B><BR/>";
+
+    //Update the ACLs
+    echo "<BR/><B>Updating the ACLs(Access Control Lists)</B><BR/>";
+
+    //DONE with upgrading to this version
+    $acl_version = $upgrade_acl;
+}
+
+
+
+// Upgrade for acl_version 15
+$upgrade_acl = 15;
+if ($acl_version < $upgrade_acl) {
+    echo "<B>UPGRADING ACCESS CONTROLS TO VERSION " . $upgrade_acl . ":</B></BR>";
+
+    //Collect the ACL ID numbers.
+    echo "<B>Checking to ensure all the proper ACL(access control list) are present:</B></BR>";
+    $admin_write = AclExtended::getAclIdNumber('Administrators', 'write');
+    $doc_write = AclExtended::getAclIdNumber('Physicians', 'write');
+    $clin_write = AclExtended::getAclIdNumber('Clinicians', 'write');
+    $emergency_write = AclExtended::getAclIdNumber('Emergency Login', 'write');
+
+    //Add new object Sections
+    echo "<BR/><B>Adding new object sections</B><BR/>";
+    AclExtended::addObjectSectionAcl('camos', 'CAMOS');
+
+    //Add new Objects
+    echo "<BR/><B>Adding new objects</B><BR/>";
+    AclExtended::addObjectAcl('camos', 'CAMOS', 'administer', 'CAMOS Template Curator');
+
+    //Update already existing Objects
+    echo "<BR/><B>Upgrading objects</B><BR/>";
+
+    //Add new ACLs here (will return the ACL ID of newly created or already existing ACL)
+    // (will also place in the appropriate group and CREATE a new group if needed)
+    echo "<BR/><B>Adding ACLs(Access Control Lists) and groups</B><BR/>";
+
+    //Update the ACLs
+    echo "<BR/><B>Updating the ACLs(Access Control Lists)</B><BR/>";
+    //Insert the 'administer' object from the 'camos' section into the Administrators group write ACL (added in 8.5.0)
+    AclExtended::updateAcl($admin_write, 'Administrators', 'camos', 'CAMOS', 'administer', 'CAMOS Template Curator', 'write');
+    //Insert the 'administer' object from the 'camos' section into the Physicians group write ACL (added in 8.5.0)
+    AclExtended::updateAcl($doc_write, 'Physicians', 'camos', 'CAMOS', 'administer', 'CAMOS Template Curator', 'write');
+    //Insert the 'administer' object from the 'camos' section into the Clinicians group write ACL (added in 8.5.0)
+    AclExtended::updateAcl($clin_write, 'Clinicians', 'camos', 'CAMOS', 'administer', 'CAMOS Template Curator', 'write');
+    //Insert the 'administer' object from the 'camos' section into the Emergency Login group write ACL (added in 8.5.0)
+    AclExtended::updateAcl($emergency_write, 'Emergency Login', 'camos', 'CAMOS', 'administer', 'CAMOS Template Curator', 'write');
+
+    //DONE with upgrading to this version
+    $acl_version = $upgrade_acl;
+}
+
+// Upgrade for acl_version 16
+// No section headings are echoed here: AclExtended reports each step as it runs.
+$upgrade_acl = 16;
+if ($acl_version < $upgrade_acl) {
+    $admin_write = AclExtended::getAclIdNumber('Administrators', 'write');
+    $doc_write = AclExtended::getAclIdNumber('Physicians', 'write');
+    $clin_write = AclExtended::getAclIdNumber('Clinicians', 'write');
+    $front_write = AclExtended::getAclIdNumber('Front Office', 'write');
+    $back_view = AclExtended::getAclIdNumber('Accounting', 'view');
+    $emergency_write = AclExtended::getAclIdNumber('Emergency Login', 'write');
+
+    AclExtended::addObjectAcl('patients', 'Patients', 'flags', 'Patient Flags (write optional)');
+
+    // Staff who see patients set flags; Accounting sees them (added in 8.7.0)
+    AclExtended::updateAcl($admin_write, 'Administrators', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($doc_write, 'Physicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($clin_write, 'Clinicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($front_write, 'Front Office', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($back_view, 'Accounting', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'view');
+    AclExtended::updateAcl($emergency_write, 'Emergency Login', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+
+    $acl_version = $upgrade_acl;
+}
+
+/* This is a template for a new revision, when needed
+// Upgrade for acl_version 17
+$upgrade_acl = 17;
 if ($acl_version < $upgrade_acl) {
     echo "<B>UPGRADING ACCESS CONTROLS TO VERSION " . $upgrade_acl . ":</B></BR>";
 
@@ -841,6 +1014,13 @@ if ($acl_version < $upgrade_acl) {
 }
 */
 
-//All done
-AclExtended::setAclVersion($acl_version);
-echo "DONE upgrading access controls";
+// A duplicate the merge could not fold in, or ACLs that could not be read,
+// leave the version behind, so the next upgrade tries the merge again.
+if ($duplicateAclMerger->pending('Clinicians', 'write') === []) {
+    AclExtended::setAclVersion($acl_version);
+    $aclUpgradeOutcome = 'DONE upgrading access controls';
+} else {
+    $aclUpgradeOutcome = xlt('The Clinicians write ACLs could not be checked or merged, so the access control version was not updated. Run the upgrade again.');
+}
+echo $aclUpgradeOutcome;
+$aclUpgradeLock?->release();

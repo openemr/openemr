@@ -17,17 +17,17 @@ class Practitioner extends Entity
     /**
      * @property BaseTypes\Code $role
      */
-    public $role = null;
+    public $role;
 
     /**
      * @property BaseTypes\Code $specialty
      */
-    public $specialty = null;
+    public $specialty;
 
     /**
      * @property BaseTypes\Code $qualification
      */
-    public $qualification = null;
+    public $qualification;
 
     /**
      * @property string $hqmfOid

@@ -73,55 +73,55 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * Structural unit composed of a nucleic acid molecule which controls its own replication through the interaction of specific proteins at one or more origins of replication ([SO:0000340](http://www.sequenceontology.org/browser/current_svn/term/SO:0000340)).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $chromosome = null;
+    public $chromosome;
 
     /**
      * The Genome Build used for reference, following GRCh build versions e.g. 'GRCh 37'.  Version number must be included if a versioned release of a primary build was used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $genomeBuild = null;
+    public $genomeBuild;
 
     /**
      * A relative reference to a DNA strand based on gene orientation. The strand that contains the open reading frame of the gene is the "sense" strand, and the opposite complementary strand is the "antisense" strand.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIROrientationType
      */
-    public $orientation = null;
+    public $orientation;
 
     /**
      * Reference identifier of reference sequence submitted to NCBI. It must match the type in the MolecularSequence.type field. For example, the prefix, “NG_” identifies reference sequence for genes, “NM_” for messenger RNA transcripts, and “NP_” for amino acid sequences.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $referenceSeqId = null;
+    public $referenceSeqId;
 
     /**
      * A pointer to another MolecularSequence entity as reference sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $referenceSeqPointer = null;
+    public $referenceSeqPointer;
 
     /**
      * A string like "ACGT".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $referenceSeqString = null;
+    public $referenceSeqString;
 
     /**
      * An absolute reference to a strand. The Watson strand is the strand whose 5'-end is on the short arm of the chromosome, and the Crick strand as the one whose 5'-end is on the long arm.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStrandType
      */
-    public $strand = null;
+    public $strand;
 
     /**
      * Start position of the window on the reference sequence. If the coordinate system is either 0-based or 1-based, then start position is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $windowStart = null;
+    public $windowStart;
 
     /**
      * End position of the window on the reference sequence. If the coordinate system is 0-based then end is exclusive and does not include the last position. If the coordinate system is 1-base, then end is inclusive and includes the last position.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $windowEnd = null;
+    public $windowEnd;
 
     /**
      * @var string

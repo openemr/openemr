@@ -74,37 +74,37 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * The purpose of this identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifierUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * A coded type for the identifier that can be used to determine which identifier to use for a specific purpose.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Establishes the namespace for the value - that is, a URL that describes a set values that are unique.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $system = null;
+    public $system;
 
     /**
      * The portion of the identifier typically relevant to the user and which is unique within the context of the system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * Time period during which identifier is/was valid for use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Organization that issued/manages the identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $assigner = null;
+    public $assigner;
 
     /**
      * @var string

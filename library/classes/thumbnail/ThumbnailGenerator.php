@@ -17,6 +17,7 @@
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -28,8 +29,8 @@ use OpenEMR\Core\OEGlobalsBag;
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
-    private $thumb_obj = null;
-    private $couch_obj = null;
+    private $thumb_obj;
+    private $couch_obj;
 
     /**
      * ThumbnailGenerator constructor.
@@ -67,7 +68,7 @@ class ThumbnailGenerator
      * Generating all files with match format that still isn't generated
      * @return array $result (count failed/success)
      */
-    public function generate_all()
+    public function generate_all(): array
     {
 
         $feedback = ['sum_success' => 0, 'sum_failed' => 0, 'success' => [], 'failed' => []];
@@ -199,7 +200,7 @@ class ThumbnailGenerator
      * Return file name for thumbnail (adding 'th_')
      * @param $file_name
      */
-    private function get_thumb_name($file_name)
+    private function get_thumb_name($file_name): string
     {
         return 'th_' . $file_name;
     }

@@ -46,10 +46,7 @@ class TeleHealthCalendarController
     private readonly TeleHealthProviderRepository $teleHealthProviderRepository;
 
     /**
-     * @param TelehealthGlobalConfig $config
      * @param Environment $twig Twig container
-     * @param LoggerInterface $logger
-     * @param string $assetPath
      * @param ?int $loggedInUserId Database record ID of the currently logged in user
      */
     public function __construct(
@@ -228,18 +225,18 @@ class TeleHealthCalendarController
         }
     }
 
-    private function isAppointmentPageInclude($pageName, $scriptPath)
+    private function isAppointmentPageInclude($pageName, $scriptPath): bool
     {
         // make sure our script path is in calendar
         return $pageName == "add_edit_event.php" && basename(dirname((string) $scriptPath)) == 'calendar';
     }
 
-    private function isCalendarPageInclude($pageName)
+    private function isCalendarPageInclude($pageName): bool
     {
         return $pageName == 'pnuserapi.php' || $pageName == 'pnadmin.php';
     }
 
-    private function getAssetPath()
+    private function getAssetPath(): string
     {
         return $this->assetPath;
     }

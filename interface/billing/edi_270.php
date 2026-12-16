@@ -23,6 +23,8 @@
 require_once("../globals.php");
 
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -33,6 +35,11 @@ require_once($srcDir . '/options.inc.php');
 require_once($srcDir . '/appointments.inc.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Same permission as the menu entry (patients/demo).
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('edi_270.php: patients/demo required', xl('Eligibility 270 Inquiry Batch'));
+}
 
 if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -197,7 +204,7 @@ if ($exclude_policy != "") {
     }
 
 // unique multidimensional array by key
-    function unique_by_key($source, $key)
+    function unique_by_key($source, $key): array
     {
         $i = 0;
         $rtn_array = [];

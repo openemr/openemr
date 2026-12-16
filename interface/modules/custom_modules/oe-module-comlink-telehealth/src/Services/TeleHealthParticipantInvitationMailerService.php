@@ -49,15 +49,12 @@ class TeleHealthParticipantInvitationMailerService
     /**
      * Returns the data that for the mailer invitation that can be used to manually send the invitation outside of
      * the OpenEMR mailer system. IE a user could take the html or link properties and send them via their own email.
-     * @param $patient
-     * @param $session
-     * @param $thirdPartyLaunchAction
      * @return array
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError
      * @throws \Twig\Error\SyntaxError
      */
-    public function getMailerInvitationForManualSend($patient, $session, $thirdPartyLaunchAction)
+    public function getMailerInvitationForManualSend($patient, $session, $thirdPartyLaunchAction): array
     {
         $data = $this->getInvitationData($patient, $session, $thirdPartyLaunchAction);
         $htmlMsg = $this->twig->render('comlink/emails/telehealth-invitation-existing.html.twig', $data);
@@ -86,7 +83,7 @@ class TeleHealthParticipantInvitationMailerService
         );
     }
 
-    private function getInvitationData($patient, $session, $thirdPartyLaunchAction)
+    private function getInvitationData($patient, $session, $thirdPartyLaunchAction): array
     {
         $logoService = new LogoService();
         $logoPath = $this->config->getQualifiedSiteAddress() . $logoService->getLogo('core/login/primary');

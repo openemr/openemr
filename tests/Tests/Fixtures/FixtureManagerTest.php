@@ -135,9 +135,7 @@ class FixtureManagerTest extends TestCase
     {
         $fhirPatientFixtures = $this->fixtureManager->getFhirPatientFixtures();
         $this->assertIsArray($fhirPatientFixtures);
-
-        $actualCount = count($fhirPatientFixtures);
-        $this->assertGreaterThanOrEqual(0, $actualCount);
+        $this->assertGreaterThan(0, count($fhirPatientFixtures));
 
         foreach ($fhirPatientFixtures as $fhirPatientFixture) {
             $this->assertFhirPatientFields($fhirPatientFixture);

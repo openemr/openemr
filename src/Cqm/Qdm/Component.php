@@ -17,12 +17,12 @@ class Component extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\Code $code
      */
-    public $code = null;
+    public $code;
 
     /**
      * @property BaseTypes\Any $result
      */
-    public $result = null;
+    public $result;
 
     /**
      * @property string $qdmVersion

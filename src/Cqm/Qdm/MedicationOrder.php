@@ -17,62 +17,62 @@ class MedicationOrder extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Integer $refills
      */
-    public $refills = null;
+    public $refills;
 
     /**
      * @property BaseTypes\Quantity $dosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * @property BaseTypes\Quantity $supply
      */
-    public $supply = null;
+    public $supply;
 
     /**
      * @property BaseTypes\Code $frequency
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * @property BaseTypes\Integer $daysSupplied
      */
-    public $daysSupplied = null;
+    public $daysSupplied;
 
     /**
      * @property BaseTypes\Code $route
      */
-    public $route = null;
+    public $route;
 
     /**
      * @property BaseTypes\Code $setting
      */
-    public $setting = null;
+    public $setting;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $prescriber
      */
-    public $prescriber = null;
+    public $prescriber;
 
     /**
      * @property array $relatedTo

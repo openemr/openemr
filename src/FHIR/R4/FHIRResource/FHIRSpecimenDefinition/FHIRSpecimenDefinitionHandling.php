@@ -73,25 +73,25 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      * It qualifies the interval of temperature, which characterizes an occurrence of handling. Conditions that are not related to temperature may be handled in the instruction element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $temperatureQualifier = null;
+    public $temperatureQualifier;
 
     /**
      * The temperature interval for this set of handling instructions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $temperatureRange = null;
+    public $temperatureRange;
 
     /**
      * The maximum time interval of preservation of the specimen with these conditions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $maxDuration = null;
+    public $maxDuration;
 
     /**
      * Additional textual instructions for the preservation or transport of the specimen. For instance, 'Protect from light exposure'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $instruction = null;
+    public $instruction;
 
     /**
      * @var string

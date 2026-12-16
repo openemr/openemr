@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesTranslation extends FHIRBackboneElement impleme
      * Whether the client must identify the map.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $needsMap = null;
+    public $needsMap;
 
     /**
      * @var string

@@ -80,7 +80,7 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * The reference to the definition for the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * Unique device identifier (UDI) assigned to device label or package.  Note that the Device may include multiple udiCarriers as it either may include just the udiCarrier for the jurisdiction it is sold, or for multiple jurisdictions it could have been sold.
@@ -92,7 +92,7 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * Status of the Device availability.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRDeviceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Reason for the dtatus of the Device availability.
@@ -104,37 +104,37 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * The distinct identification string as required by regulation for a human cell, tissue, or cellular and tissue-based product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $distinctIdentifier = null;
+    public $distinctIdentifier;
 
     /**
      * A name of the manufacturer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $manufacturer = null;
+    public $manufacturer;
 
     /**
      * The date and time when the device was manufactured.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $manufactureDate = null;
+    public $manufactureDate;
 
     /**
      * The date and time beyond which this device is no longer valid or should not be used (if applicable).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $expirationDate = null;
+    public $expirationDate;
 
     /**
      * Lot number assigned by the manufacturer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $lotNumber = null;
+    public $lotNumber;
 
     /**
      * The serial number assigned by the organization when the device was manufactured.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $serialNumber = null;
+    public $serialNumber;
 
     /**
      * This represents the manufacturer's name of the device as provided by the device, from a UDI label, or by a person describing the Device.  This typically would be used when a person provides the name(s) or when the device represents one of the names available from DeviceDefinition.
@@ -146,19 +146,19 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * The model number for the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $modelNumber = null;
+    public $modelNumber;
 
     /**
      * The part number of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $partNumber = null;
+    public $partNumber;
 
     /**
      * The kind or type of device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The capabilities supported on a  device, the standards to which the device conforms for a particular purpose, and used for the communication.
@@ -182,13 +182,13 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * Patient information, If the device is affixed to a person.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * An organization that is responsible for the provision and ongoing maintenance of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $owner = null;
+    public $owner;
 
     /**
      * Contact details for an organization or a particular human that is responsible for the device.
@@ -200,13 +200,13 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * The place where the device can be found.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * A network address on which the device may be contacted directly.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * Descriptive information, usage information or implantation information that is not captured in an existing element.
@@ -224,7 +224,7 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      * The parent device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $parent = null;
+    public $parent;
 
     /**
      * @var string
@@ -1044,26 +1044,20 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Device xmlns="http://hl7.org/fhir"></Device>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->definition)) {
             $this->definition->xmlSerialize(true, $sxe->addChild('definition'));
         }
-        if (0 < count($this->udiCarrier)) {
-            foreach ($this->udiCarrier as $udiCarrier) {
-                $udiCarrier->xmlSerialize(true, $sxe->addChild('udiCarrier'));
-            }
+        foreach ($this->udiCarrier as $udiCarrier) {
+            $udiCarrier->xmlSerialize(true, $sxe->addChild('udiCarrier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->statusReason)) {
-            foreach ($this->statusReason as $statusReason) {
-                $statusReason->xmlSerialize(true, $sxe->addChild('statusReason'));
-            }
+        foreach ($this->statusReason as $statusReason) {
+            $statusReason->xmlSerialize(true, $sxe->addChild('statusReason'));
         }
         if (isset($this->distinctIdentifier)) {
             $this->distinctIdentifier->xmlSerialize(true, $sxe->addChild('distinctIdentifier'));
@@ -1083,10 +1077,8 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->serialNumber)) {
             $this->serialNumber->xmlSerialize(true, $sxe->addChild('serialNumber'));
         }
-        if (0 < count($this->deviceName)) {
-            foreach ($this->deviceName as $deviceName) {
-                $deviceName->xmlSerialize(true, $sxe->addChild('deviceName'));
-            }
+        foreach ($this->deviceName as $deviceName) {
+            $deviceName->xmlSerialize(true, $sxe->addChild('deviceName'));
         }
         if (isset($this->modelNumber)) {
             $this->modelNumber->xmlSerialize(true, $sxe->addChild('modelNumber'));
@@ -1097,20 +1089,14 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->specialization)) {
-            foreach ($this->specialization as $specialization) {
-                $specialization->xmlSerialize(true, $sxe->addChild('specialization'));
-            }
+        foreach ($this->specialization as $specialization) {
+            $specialization->xmlSerialize(true, $sxe->addChild('specialization'));
         }
-        if (0 < count($this->version)) {
-            foreach ($this->version as $version) {
-                $version->xmlSerialize(true, $sxe->addChild('version'));
-            }
+        foreach ($this->version as $version) {
+            $version->xmlSerialize(true, $sxe->addChild('version'));
         }
-        if (0 < count($this->property)) {
-            foreach ($this->property as $property) {
-                $property->xmlSerialize(true, $sxe->addChild('property'));
-            }
+        foreach ($this->property as $property) {
+            $property->xmlSerialize(true, $sxe->addChild('property'));
         }
         if (isset($this->patient)) {
             $this->patient->xmlSerialize(true, $sxe->addChild('patient'));
@@ -1118,10 +1104,8 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->owner)) {
             $this->owner->xmlSerialize(true, $sxe->addChild('owner'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
         if (isset($this->location)) {
             $this->location->xmlSerialize(true, $sxe->addChild('location'));
@@ -1129,15 +1113,11 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->safety)) {
-            foreach ($this->safety as $safety) {
-                $safety->xmlSerialize(true, $sxe->addChild('safety'));
-            }
+        foreach ($this->safety as $safety) {
+            $safety->xmlSerialize(true, $sxe->addChild('safety'));
         }
         if (isset($this->parent)) {
             $this->parent->xmlSerialize(true, $sxe->addChild('parent'));

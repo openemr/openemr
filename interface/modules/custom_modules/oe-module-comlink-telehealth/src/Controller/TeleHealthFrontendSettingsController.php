@@ -20,9 +20,7 @@ use Twig\Environment;
 class TeleHealthFrontendSettingsController
 {
     /**
-     * @param string $assetPath
      * @param Environment $twig The twig environment
-     * @param TelehealthGlobalConfig $config
      */
     public function __construct(
         private readonly string $assetPath,
@@ -62,7 +60,7 @@ class TeleHealthFrontendSettingsController
         }
         echo $this->twig->render("comlink/telehealth-frontend-settings.js.twig", $data);
     }
-    public function getTranslationSettings()
+    public function getTranslationSettings(): array
     {
         $translations = [
                 'CALL_CONNECT_FAILED' => xl("Failed to connect the call."),

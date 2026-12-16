@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Isolated tests for SMARTAuthorizationController
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\RestControllers\SMART;
 
 use OpenEMR\BC\ServiceContainer;
@@ -35,7 +47,7 @@ class SMARTAuthorizationControllerTest extends TestCase
         $this->markTestIncomplete("Test is incomplete");
     }
 
-    private function getDefaultSMARTAuthorizationController(SessionInterface $session, HttpRestRequest $request)
+    private function getDefaultSMARTAuthorizationController(SessionInterface $session, HttpRestRequest $request): SMARTAuthorizationController
     {
         CsrfUtils::setupCsrfKey($session);
         $request->request->set("csrf_token", CsrfUtils::collectCsrfToken($session, "oauth2")); // Simulate a CSRF token in the request
@@ -53,7 +65,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             self::SMART_FINAL_REDIRECT_URL,
-            "",
             $this->createMock(Environment::class)
         );
     }
@@ -170,7 +181,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             self::SMART_FINAL_REDIRECT_URL,
-            "",
             $twig
         );
         $patientContextSearchController = $this->createMock(PatientContextSearchController::class);
@@ -220,7 +230,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             "",
-            "",
             $this->createMock(Environment::class)
         );
         $this->assertTrue($controller->needSMARTAuthorization(), "SMART Authorization should be needed ");
@@ -241,7 +250,6 @@ class SMARTAuthorizationControllerTest extends TestCase
         $controller = new SMARTAuthorizationController(
             $session,
             $kernel,
-            "",
             "",
             "",
             $this->createMock(Environment::class)
@@ -266,7 +274,6 @@ class SMARTAuthorizationControllerTest extends TestCase
         $controller = new SMARTAuthorizationController(
             $session,
             $kernel,
-            "",
             "",
             "",
             $this->createMock(Environment::class)
@@ -305,7 +312,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             self::SMART_FINAL_REDIRECT_URL,
-            "",
             $twig
         );
         $response = $controller->ehrLaunchAutoSubmit($request);

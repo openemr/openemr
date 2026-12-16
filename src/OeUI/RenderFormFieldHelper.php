@@ -41,8 +41,6 @@ class RenderFormFieldHelper
     ];
 
     /**
-     * shouldDisplayFormField
-     *
      * Static function returning a boolean if the given field should be displayed
      * based on the current mode of the form.
      *

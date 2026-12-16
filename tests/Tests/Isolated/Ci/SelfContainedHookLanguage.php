@@ -28,6 +28,16 @@ enum SelfContainedHookLanguage: string
 {
     case Fail = 'fail';
     case Pygrep = 'pygrep';
+    // Python 3.x is installed on every ubuntu-24.04 runner image. Hooks
+    // declaring `language: python` run inside a pre-commit-managed venv;
+    // `additional_dependencies:` in the hook config populates that venv
+    // from PyPI at first use (same mechanism external Python-based hooks
+    // like codespell and pre-commit-hooks already rely on and which the
+    // pre-commit workflow demonstrably supports today). The language needs
+    // no project toolchain (PHP, Composer, Node), so a local Python hook
+    // needs SKIP only when its entry calls one, which the SKIP-list test
+    // checks separately.
+    case Python = 'python';
 
     /**
      * Whether a hook declaring this `language` needs a toolchain the
@@ -36,7 +46,7 @@ enum SelfContainedHookLanguage: string
     public static function requiresToolchain(string $language): bool
     {
         return match (self::tryFrom($language)) {
-            self::Fail, self::Pygrep => false,
+            self::Fail, self::Pygrep, self::Python => false,
             null => true,
         };
     }

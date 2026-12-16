@@ -83,7 +83,6 @@ class IsAcceptedFileFilterEvent extends Event
     }
 
     /**
-     * @param string $file
      * @return IsAcceptedFileFilterEvent
      */
     public function setFile(string $file): IsAcceptedFileFilterEvent
@@ -101,7 +100,6 @@ class IsAcceptedFileFilterEvent extends Event
     }
 
     /**
-     * @param bool $allowedFile
      * @return IsAcceptedFileFilterEvent
      */
     public function setAllowedFile(bool $allowedFile): IsAcceptedFileFilterEvent
@@ -119,7 +117,6 @@ class IsAcceptedFileFilterEvent extends Event
     }
 
     /**
-     * @param string $mimeType
      * @return IsAcceptedFileFilterEvent
      */
     public function setMimeType(string $mimeType): IsAcceptedFileFilterEvent

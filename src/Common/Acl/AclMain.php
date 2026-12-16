@@ -41,6 +41,7 @@
  *   docs        Documents (write,addonly optional)
  *   docs_rm     Documents Delete
  *   pat_rep     Patient Report
+ *   flags       Patient Flags (write optional)
  *   notes       Patient Notes (write,addonly optional)
  *   sign        Sign Lab Results (write,addonly optional)
  *   reminder    Patient Reminders (write,addonly optional)
@@ -61,9 +62,6 @@
  *   relaxed     Less-private information (write,addonly optional)
  *               (e.g. the Sports Fitness encounter form)
  *
- * Section "squads" applies to sports team use only:
- *   acos in this section define the user-specified list of squads
- *
  * Section "sensitivities" (Sensitivities):
  *   normal     Normal
  *   high       High
@@ -80,6 +78,9 @@
  *
  * Section "nationnotes" (Nation Notes):
  *   nn_configure     Nation Notes
+ *
+ * Section "camos" (CAMOS):
+ *   administer     CAMOS Template Curator (add/rename/delete shared template categories, subcategories, items, and content)
  *
  * Section "patientportal" (Patient Portal):
  *   portal     Patient Portal
@@ -271,9 +272,8 @@ class AclMain
      *
      * @param String $user_id Auth user Id
      * $param String $section_identifier ACL Section id
-     * @return bool
      */
-    public static function zhAclCheck($user_id, $section_identifier)
+    public static function zhAclCheck($user_id, $section_identifier): bool
     {
         $sql_user_acl = " SELECT
                         COUNT(allowed) AS count
@@ -385,7 +385,7 @@ class AclMain
     // Permissions check for a specified issue type.
     // Note $return_value may be an array of return values.
     //
-    public static function aclCheckIssue($type, $user = '', $return_value = '')
+    public static function aclCheckIssue($type, $user = '', $return_value = ''): bool
     {
         $issueTypes = IssueTypeRegistry::issueTypes();
         if (empty($issueTypes[$type][5])) {

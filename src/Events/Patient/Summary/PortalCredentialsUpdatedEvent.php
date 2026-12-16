@@ -48,7 +48,6 @@ class PortalCredentialsUpdatedEvent extends Event
     }
 
     /**
-     * @param int $pid
      * @return PortalCredentialsUpdatedEvent
      */
     public function setPid(int $pid): PortalCredentialsUpdatedEvent
@@ -66,7 +65,6 @@ class PortalCredentialsUpdatedEvent extends Event
     }
 
     /**
-     * @param string $username
      * @return PortalCredentialsUpdatedEvent
      */
     public function setUsername(string $username): PortalCredentialsUpdatedEvent
@@ -84,7 +82,6 @@ class PortalCredentialsUpdatedEvent extends Event
     }
 
     /**
-     * @param string $loginUsername
      * @return PortalCredentialsUpdatedEvent
      */
     public function setLoginUsername(string $loginUsername): PortalCredentialsUpdatedEvent

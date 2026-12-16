@@ -61,7 +61,7 @@ class UserService
         }
     }
 
-    public function getUuidFields()
+    public function getUuidFields(): array
     {
         return ['uuid'];
     }
@@ -228,16 +228,10 @@ class UserService
         $query .= " ORDER BY lname, fname ";
         $records = QueryUtils::fetchRecords($query, $bind);
 
-        //if only one result returned take the key/value pairs in array [0] and merge them down into
-        // the base array so that $resultval[0]['key'] is also accessible from $resultval['key']
-        if (count($records) == 1) {
-            $akeys = array_keys($records[0]);
-        }
-
         return ($records ?? null);
     }
 
-    public function search(array $search, $isAndCondition = true)
+    public function search(array $search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT  id,
                         uuid,
@@ -304,7 +298,7 @@ class UserService
      * @param  $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @return array of users that matched the results.
      */
-    public function getAll(array $search = [], $isAndCondition = true)
+    public function getAll(array $search = [], $isAndCondition = true): array
     {
         $sqlBindArray = [];
 

@@ -22,7 +22,7 @@ class Entity extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\Identifier $identifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * @property string $qdmVersion

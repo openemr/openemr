@@ -909,7 +909,7 @@ class HistorySdohService extends BaseService
         return implode("\n", $lines);
     }
 
-    /** Map code system URI or short name → display string expected by serveccda. */
+    /** Map code system URI or short name → code type expected by the C-CDA generator. */
     private function ccSystemToCodeType(string $systemOrName): string
     {
         $s = strtolower(trim($systemOrName));
@@ -1041,7 +1041,7 @@ class HistorySdohService extends BaseService
 
     /**
      * Return ONLY SDOH-derived concerns from the most recent form_history_sdoh row.
-     * Output shape matches what your dispatcher/serveccda.js consumes.
+     * Output shape matches what EncounterccdadispatchTable consumes.
      */
     public static function concernsFromCurrentAssessment(int $pid): array
     {
@@ -1159,7 +1159,6 @@ class HistorySdohService extends BaseService
 
     /**
      * @param int $pid
-     * @return array|null
      */
     public function getCurrentGoalsResource(int $pid): ?array
     {
@@ -1441,7 +1440,6 @@ class HistorySdohService extends BaseService
     /**
      * @param ISearchField[]|string[] $openEMRSearchParameters
      * @param bool $andCondition
-     * @return ProcessingResult
      */
     public function search($openEMRSearchParameters = [], $isAndCondition = true): ProcessingResult
     {

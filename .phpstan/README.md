@@ -50,6 +50,7 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - Legacy `sql.inc.php` functions in the `src/` directory
 - `call_user_func()` and `call_user_func_array()` functions (use modern PHP syntax instead)
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
+- `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -110,6 +111,30 @@ $logger = ServiceContainer::getLogger();
 $logger->error("Something went wrong", ['error' => $error]);
 $logger->info("User logged in", ['userId' => $userId]);
 ```
+
+**Rationale for preg_* functions:** They report a failed match or a bad pattern by returning `false` or `null`, which a caller can miss and pass on as `''` or `0`. `Composer\Pcre\Preg` has the same methods, throws `Composer\Pcre\PcreException` instead, and returns only the success type. `preg_quote()` cannot fail and stays allowed.
+
+**Before (❌ Forbidden):**
+```php
+$names = preg_split('/\s+/', $given, 2);
+if ($names !== false && isset($names[1])) {
+```
+
+**After (✅ Recommended):**
+```php
+use Composer\Pcre\Preg;
+
+$names = Preg::split('/\s+/', $given, 2);
+if (isset($names[1])) {
+```
+
+`Preg::isMatch()` returns a `bool`, which reads better in a condition than `Preg::match() === 1`. `Preg::match()` always sets `PREG_UNMATCHED_AS_NULL`, so a group that did not take part in the match is `null`, not `''`.
+
+Some calls need more than a rename, because `Preg` rejects arguments that change the shape of the result. It throws `InvalidArgumentException` for these:
+
+- **`PREG_SET_ORDER`** in `matchAll()`: not supported. Restructure the loop to read the default pattern-ordered groups, for example `$matches[1][$i]` instead of `$matches[$i][1]`.
+- **`PREG_OFFSET_CAPTURE`** in a match: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`. `replaceCallback()` and `replaceCallbackArray()` accept the flag, so keep it there.
+- **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`. Each call resets `$count`, so if the caller uses it, add up the count from every iteration.
 
 ### ForbiddenClassesRule
 
@@ -265,6 +290,59 @@ $response = oeHttp::get('https://api.example.com/data', [
 
 $data = json_decode($response->getBody()->getContents(), true);
 ```
+
+### ForbiddenDirectOutputRule
+
+**Purpose:** Prevents PHP from writing to the output stream itself. PHP files hold classes; rendering for the browser goes through a Symfony `Response` or a Twig template.
+
+**What it catches** (everywhere except the top-level `tests/` directory):
+- Inline HTML outside a PHP block, one error per non-blank line
+- `echo`, including `<?= ?>`
+- `print`
+- `printf()`, `vprintf()`, `readfile()`, `fpassthru()`
+
+The rule reads the whole file, so output after an `exit` or `return`, which PHPStan otherwise skips as unreachable, still counts.
+
+**What it doesn't catch (yet):**
+- HTML built in a string and returned to a caller that already echoes it
+- Swaps within one file: removing one `echo` and adding another keeps the file's count, so the baseline still matches
+- Other ways to write output, such as `exit('message')`, `print_r()`, `var_dump()`, and writes to `php://output`
+
+**Baseline:** existing occurrences are in `.phpstan/baseline/openemr.forbiddenDirectOutput.php`, counted per file and per construct. A count can go down, never up: moving markup into Twig lowers it, and `reportUnmatchedIgnoredErrors` then requires the lower count to be committed.
+
+**Before (❌ Forbidden):**
+```php
+<?php
+$rows = $service->getRows();
+?>
+<table>
+<?php foreach ($rows as $row) { ?>
+    <tr><td><?php echo text($row['name']); ?></td></tr>
+<?php } ?>
+</table>
+```
+
+**After (✅ Recommended):**
+```php
+use OpenEMR\Common\Twig\TwigContainer;
+use Symfony\Component\HttpFoundation\Response;
+
+$twig = (new TwigContainer(null, $kernel))->getTwig();
+
+return new Response($twig->render('example/rows.html.twig', [
+    'rows' => $service->getRows(),
+]));
+```
+
+```twig
+<table>
+{% for row in rows %}
+    <tr><td>{{ row.name|text }}</td></tr>
+{% endfor %}
+</table>
+```
+
+Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
 
 ## Baseline
 

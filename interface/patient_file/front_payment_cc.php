@@ -17,10 +17,18 @@ $pid = $session->get('pid', 0);
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\PaymentGateway;
+use OpenEMR\Billing\StripeAppInfoClient;
 use OpenEMR\Core\OEGlobalsBag;
 use Stripe\PaymentIntent;
 use Stripe\Stripe;
 use Stripe\Terminal\ConnectionToken;
+
+// Identify OpenEMR to Stripe on every SDK call below (terminal and payment-intent modes).
+Stripe::setAppInfo(
+    'OpenEMR',
+    StripeAppInfoClient::openemrVersion(),
+    'https://www.open-emr.org'
+);
 
 if ($_POST['mode'] == 'AuthorizeNet') {
     $form_pid = $_POST['form_pid'];
@@ -89,10 +97,10 @@ if ($_POST['mode'] == 'Stripe') {
         $cc = [];
         $cc["cardHolderName"] = $_POST["cardHolderName"];
         $cc['status'] = $response->isSuccessful() ? "ok" : "failed";
-        $cc['authCode'] = $r['fingerprint'];
+        $cc['authCode'] = $r['fingerprint'] ?? null;
         $cc['transId'] = $response->getTransactionReference();
-        $cc['cardNumber'] = "******** " . $r['last4'];
-        $cc['cc_type'] = $r['brand'];
+        $cc['cardNumber'] = "******** " . ($r['last4'] ?? '');
+        $cc['cc_type'] = $r['brand'] ?? null;
         $cc['zip'] = $r['address_zip'] ?? null;
         $ccaudit = json_encode($cc);
     } catch (\Throwable $ex) {

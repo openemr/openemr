@@ -12,10 +12,12 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (C) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,8 +25,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Controllers\Interface\Forms\CarePlan;
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
@@ -49,6 +53,7 @@ class CarePlanController
         private readonly string $rootdir,
         private readonly string $webroot,
         private readonly string $jsIncludesVersion = '',
+        private readonly EncounterSensitivityGuard $sensitivityGuard = new EncounterSensitivityGuard(),
     ) {
     }
 
@@ -63,6 +68,9 @@ class CarePlanController
 
         $pid = $this->sessionInt('pid');
         $encounter = $this->sessionInt('encounter');
+        if (!$this->sensitivityGuard->mayOpen($pid, $encounter)) {
+            return $this->denySensitivity($pid, $encounter);
+        }
         $formId = $request->query->getInt('id');
 
         $existingFormMessage = '';
@@ -103,10 +111,14 @@ class CarePlanController
             return $this->denyAccess('save');
         }
 
-        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
         $pid = $this->sessionInt('pid');
         $encounter = $this->sessionInt('encounter');
+        if (!$this->sensitivityGuard->mayOpen($pid, $encounter)) {
+            return $this->denySensitivity($pid, $encounter);
+        }
+
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $formId = $request->query->getInt('id');
 
         /** @var array<string, mixed> $postData */
@@ -357,6 +369,18 @@ class CarePlanController
         ]);
 
         return $this->createResponse(xlt("Unauthorized access"), Response::HTTP_UNAUTHORIZED);
+    }
+
+    /**
+     * The audited 403 page that the encounter form loaders show for an encounter whose
+     * sensitivity the user lacks.
+     */
+    private function denySensitivity(int $pid, int $encounter): Response
+    {
+        return AccessDeniedHelper::createDeniedResponse(
+            sprintf('Encounter %d of patient %d needs a sensitivity permission the user lacks', $encounter, $pid),
+            xl('Care Plan'),
+        );
     }
 
     private function getTemplatePath(string $templateName): string

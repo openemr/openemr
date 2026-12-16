@@ -8,7 +8,9 @@
  * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,6 +21,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
+use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\MappedServiceCodeTrait;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
@@ -28,7 +31,12 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirQuestionnaireService extends FhirServiceBase implements IResourceReadableService, IResourceSearchableService
+class FhirQuestionnaireService extends FhirServiceBase implements
+    IResourceReadableService,
+    IResourceSearchableService,
+    IResourceCreatableService,
+    IResourceUpdateableService,
+    INonPatientCompartmentResourceService
 {
     /**
      * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
@@ -36,13 +44,64 @@ class FhirQuestionnaireService extends FhirServiceBase implements IResourceReada
     use FhirServiceBaseEmptyTrait;
     use MappedServiceCodeTrait;
 
+    private ?FhirQuestionnaireFormService $writeService = null;
+
+    /**
+     * The form-backed service the write operations are mapped onto.
+     *
+     * It is deliberately not registered with addMappedService(): the routes register their
+     * own instance for search, and a second registration here would duplicate every search
+     * result this aggregator returns.
+     */
+    private function getWriteService(): FhirQuestionnaireFormService
+    {
+        $this->writeService ??= new FhirQuestionnaireFormService($this->getFhirApiURL());
+        return $this->writeService;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
+    {
+        return $this->getWriteService()->parseFhirResource($fhirResource);
+    }
+
+    /**
+     * @param mixed $openEmrRecord
+     */
+    public function insertOpenEMRRecord($openEmrRecord): ProcessingResult
+    {
+        return $this->getWriteService()->insertOpenEMRRecord($openEmrRecord);
+    }
+
+    /**
+     * @param array<array-key, mixed> $updatedOpenEMRRecord
+     */
+    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
+    {
+        return $this->getWriteService()->updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord);
+    }
+
+    /**
+     * Re-emits a stored row as a FHIR resource. FhirServiceBase::update() calls this to build
+     * the body of a PUT response, so an aggregator that leaves it on the empty trait answers a
+     * successful update with a null body.
+     *
+     * @param array<array-key, mixed> $dataRecord
+     * @param bool $encode
+     */
+    public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRQuestionnaire
+    {
+        return $this->getWriteService()->parseOpenEMRRecord($dataRecord, $encode);
+    }
+
     /**
      * This method returns the FHIR search definition objects that are used to map FHIR search fields to OpenEMR fields.
      * Since the mapping can be one FHIR search object to many OpenEMR fields, we use the search definition objects.
      * Search fields can be combined as Composite fields and represent a host of search options.
      * @see https://www.hl7.org/fhir/search.html to see the types of search operations, and search types that are available
      * for use.
-     * @return array
      */
     protected function loadSearchParameters(): array
     {
