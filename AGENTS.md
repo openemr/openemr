@@ -484,6 +484,12 @@ Every new PHP file starts with `declare(strict_types=1)`. When the calling
 file does not declare it, PHP silently coerces scalar arguments to the
 declared type: `true` becomes `1` for an `int` parameter and `"1e3"` becomes
 `1000`, hiding bugs that surface later as data corruption.
+`RequireStrictTypesRule` enforces this, with the older files in its baseline.
+
+Don't add the declaration to an existing file as part of an unrelated change.
+It changes how every call in that file coerces scalars, so it is a behavior
+change of its own; see
+[RequireStrictTypesRule](.phpstan/README.md#requirestricttypesrule).
 
 Every property, parameter, and return type should have a native type
 declaration. Reserve PHPDoc types for information native types cannot express
