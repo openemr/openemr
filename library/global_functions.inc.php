@@ -586,7 +586,7 @@ function hl7Time($s, bool $withSeconds): string
  * @param string $s The input ZIP code
  * @return string The formatted ZIP code
  */
-function hl7Zip($s)
+function hl7Zip($s): string
 {
     return hl7Text(preg_replace('/[-\s]*/', '', (string) $s));
 }
