@@ -854,6 +854,28 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function childObrCannotUseParentReportFromEarlierPatientGroup(): void
+    {
+        $parentOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^Firstaccession', 7 => '19700101', 8 => 'M', 18 => ''], 20) . chr(13)
+            . self::segment('OBR', [1 => '1', 2 => (string) $parentOrderId, 3 => 'FILL-PARENT-GROUP', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '100', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13)
+            . self::segment('PID', [1 => '2', 5 => self::LAST_NAME . '^Secondaccession', 7 => '19800202', 8 => 'F', 18 => ''], 20) . chr(13)
+            . self::segment('OBR', [1 => '2', 2 => '', 3 => 'FILL-CHILD-GROUP', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F', 26 => '1^1', 29 => '1^FILL-PARENT-GROUP'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '300', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue($response['fatal'] ?? false, 'A child naming a parent report from another patient group must be rejected');
+        $this->assertStringContainsString('Procedure order not found: 0', $this->messageText($response));
+        $this->assertSame([], $this->resultsOnOrder($parentOrderId), 'The child must not file results on the first patient order');
+        $this->assertSame(0, $this->orderCount(self::SECOND_PUBPID), 'The rejected child must not create an order for the second patient');
+    }
+
+    #[Test]
     public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
