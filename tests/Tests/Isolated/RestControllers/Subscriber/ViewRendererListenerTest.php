@@ -60,7 +60,7 @@ final class ViewRendererListenerTest extends TestCase
 
         $response = $event->getResponse();
         $this->assertInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     /**
@@ -92,7 +92,7 @@ final class ViewRendererListenerTest extends TestCase
 
         $response = $event->getResponse();
         $this->assertInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     #[Test]
@@ -115,7 +115,7 @@ final class ViewRendererListenerTest extends TestCase
         $response = $event->getResponse();
         $this->assertInstanceOf(Response::class, $response);
         $this->assertNotInstanceOf(JsonResponse::class, $response);
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
         $this->assertSame('plain-text payload', $response->getContent());
         $this->assertSame('text/plain; charset=UTF-8', $response->headers->get('Content-Type'));
     }

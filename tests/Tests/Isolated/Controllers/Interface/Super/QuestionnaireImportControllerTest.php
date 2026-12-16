@@ -32,6 +32,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
@@ -181,7 +182,7 @@ final class QuestionnaireImportControllerTest extends TestCase
 
     public function testAnUnknownActionIsRejected(): void
     {
-        $this->assertSame(400, $this->controller()->handlePost(self::post(['action' => 'bogus']), true)->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $this->controller()->handlePost(self::post(['action' => 'bogus']), true)->getStatusCode());
     }
 
     public function testOnlyAdministratorsAreOfferedSurfaces(): void

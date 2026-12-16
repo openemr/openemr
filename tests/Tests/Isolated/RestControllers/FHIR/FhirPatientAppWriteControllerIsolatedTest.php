@@ -116,7 +116,7 @@ final class FhirPatientAppWriteControllerIsolatedTest extends TestCase
             static fn (int $pid): ?string => null,
         );
 
-        $this->assertSame(201, $controller->create($this->patientRequest(), $this->resourceOf(PatientWritableType::QuestionnaireResponse))->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $controller->create($this->patientRequest(), $this->resourceOf(PatientWritableType::QuestionnaireResponse))->getStatusCode());
         $this->assertSame(self::PATIENT, array_slice($this->trail->entries, -1)[0]['actor']);
     }
 

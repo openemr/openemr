@@ -236,7 +236,7 @@ final class EncounterRestControllerTest extends TestCase
         $response = $this->controller->postVital('1', '2', ['bps' => '120']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
 
     public function testPostVitalValidationFailure(): void
@@ -276,7 +276,7 @@ final class EncounterRestControllerTest extends TestCase
         $response = $this->controller->putVital('1', '2', '3', ['bps' => '130']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testPutVitalValidationFailure(): void
@@ -355,7 +355,7 @@ final class EncounterRestControllerTest extends TestCase
         $response = $this->controller->postSoapNote('1', '2', ['subjective' => 'pain']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
 
     public function testPostSoapNoteValidationFailure(): void
@@ -394,7 +394,7 @@ final class EncounterRestControllerTest extends TestCase
         $response = $this->controller->putSoapNote('1', '2', '3', ['subjective' => 'updated']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testPutSoapNoteValidationFailure(): void

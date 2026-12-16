@@ -78,7 +78,7 @@ class ControllerLog extends BaseController
             }
         }
         $fileName = date(\DateTimeImmutable::ATOM) . "_log.csv";
-        $response = new Response($writer->toString(), 200, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="' . $fileName . '"']);
+        $response = new Response($writer->toString(), Response::HTTP_OK, ['Content-Type' => 'text/csv', 'Content-Disposition' => 'attachment; filename="' . $fileName . '"']);
         return $response;
     }
 

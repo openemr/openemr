@@ -95,7 +95,7 @@ class ActionRouterTest extends TestCase
 
         // Assert the response is a redirect (status 302)
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals(302, $response->getStatusCode());
+        $this->assertEquals(Response::HTTP_FOUND, $response->getStatusCode());
         $this->assertEquals('www.example.com', $response->headers->get('Location'));
     }
 }
