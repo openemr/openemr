@@ -5304,6 +5304,7 @@ function display_VisualAcuities($pid = 0): string
         $array_va_CROSVA = [];
         $array_va_CTLODVA = [];
         $array_va_CTLOSVA = [];
+        $flip_priors_CC = [];
         foreach ($flip_priors as $prior) {
             if ($prior['visit_date'] > $visit_date) {
                 continue;
@@ -5441,9 +5442,8 @@ function display_VisualAcuities($pid = 0): string
                         ?>
                     </tr>
                     <?php
-                    if (!empty($flip_priors_CC)) {
-                        foreach ($flip_priors_CC as $prior) {
-                            ?>
+                    foreach ($flip_priors_CC as $prior) {
+                        ?>
                                 <tr>
                                     <td><?php echo text($prior['visit_date']); ?></td>
                                 <?php
@@ -5477,7 +5477,6 @@ function display_VisualAcuities($pid = 0): string
                                 </tr>
 
                                 <?php
-                        }
                     }
                     ?>
                 </table>

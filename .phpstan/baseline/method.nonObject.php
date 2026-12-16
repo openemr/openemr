@@ -7302,11 +7302,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/eventdispatcher/RestApiEventHookExample/Module.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method addToFHIRRouteMap\\(\\) on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/eventdispatcher/RestApiEventHookExample/Module.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Cannot call method addToRouteMap\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/eventdispatcher/RestApiEventHookExample/Module.php',
