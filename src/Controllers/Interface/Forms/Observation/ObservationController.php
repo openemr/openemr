@@ -659,7 +659,7 @@ class ObservationController
         return new Response($content, $status, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
-    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): Response
+    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): RedirectResponse
     {
         return new RedirectResponse($url, $status);
     }
