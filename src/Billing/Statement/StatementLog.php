@@ -45,4 +45,48 @@ final class StatementLog
             );
         }
     }
+
+    /**
+     * The statements a visit has been on, oldest first. A statement whose
+     * saved document has since been deleted has no document.
+     *
+     * @return list<StatementLogEntry>
+     */
+    public static function forVisit(int $pid, int $encounter): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT
+                    ps.statement_date,
+                    ps.method,
+                    ps.amount,
+                    d.id AS document_id
+                FROM patient_statements AS ps
+                LEFT JOIN documents AS d ON d.id = ps.document_id AND d.deleted = 0
+                WHERE ps.pid = ? AND ps.encounter = ?
+                ORDER BY ps.statement_date, ps.id
+                SQL,
+            [$pid, $encounter]
+        );
+        $entries = [];
+        foreach ($rows as $row) {
+            $documentId = $row['document_id'] ?? null;
+            $entries[] = new StatementLogEntry(
+                statementDate: self::string($row, 'statement_date'),
+                method: self::string($row, 'method'),
+                amount: self::string($row, 'amount'),
+                documentId: is_numeric($documentId) ? (int) $documentId : null,
+            );
+        }
+        return $entries;
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function string(array $row, string $key): string
+    {
+        $value = $row[$key] ?? '';
+        return is_scalar($value) ? (string) $value : '';
+    }
 }

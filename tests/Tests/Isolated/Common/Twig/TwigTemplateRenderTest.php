@@ -22,6 +22,8 @@ namespace OpenEMR\Tests\Isolated\Common\Twig;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -1184,6 +1186,35 @@ class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/misc-billing-options-icn.html',
+        ];
+
+        // Two statements logged, one counted twice: the warning shows.
+        $statementHistory = new InvoiceStatementHistory(3, [
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', 815),
+        ]);
+        yield 'billing/invoice_statement_count above the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => $statementHistory],
+            $fixtureDir . '/invoice-statement-count-above-log.html',
+        ];
+
+        yield 'billing/invoice_statement_count matches the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => new InvoiceStatementHistory(2, $statementHistory->entries)],
+            $fixtureDir . '/invoice-statement-count.html',
+        ];
+
+        yield 'billing/invoice_statement_history' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => $statementHistory, 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history.html',
+        ];
+
+        yield 'billing/invoice_statement_history none logged' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history-empty.html',
         ];
 
         yield 'billing/era_worklist review empty' => [
