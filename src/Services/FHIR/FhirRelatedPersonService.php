@@ -171,7 +171,6 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
      * FhirCodeSystemConstants::HL7_ROLE_CODE alias), which map 1:1 to OpenEMR's
      * `related_person_relationship` list_options.option_id values (MTH, FTH, SPS, etc.).
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

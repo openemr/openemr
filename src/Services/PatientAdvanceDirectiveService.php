@@ -102,10 +102,6 @@ class PatientAdvanceDirectiveService extends BaseService
 
     }
 
-    /**
-     * @param $openEMRSearchParameters
-     * @param $isAndCondition
-     */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
         $openEMRSearchParameters['deleted'] = new TokenSearchField('deleted', [new TokenSearchValue("0")]);

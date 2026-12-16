@@ -151,7 +151,6 @@ class NotificationEventListener implements EventSubscriberInterface
     /**
      * Send a onetime link to SMS and/or email.
      *
-     * @return string
      * @throws \Exception
      */
     public function onNotifyDocumentRenderOneTime(SendNotificationEvent $event): string
@@ -239,7 +238,6 @@ class NotificationEventListener implements EventSubscriberInterface
      * // Dispatch the event. In this case, the onetime is created and emailed to the recipient.
      * OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new SendNotificationEvent($e_pid, $data), SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME);
      *
-     * @return string
      * @throws \Exception
      */
     public function onNotifyUniversalOneTime(SendNotificationEvent $event): string
@@ -329,8 +327,6 @@ class NotificationEventListener implements EventSubscriberInterface
 
     /**
      * Use for SMS send and email
-     *
-     * @return string
      */
     public function onNotifySendEvent(SendNotificationEvent $event): string
     {
@@ -363,9 +359,6 @@ class NotificationEventListener implements EventSubscriberInterface
         return $status;
     }
 
-    /**
-     * @return string
-     */
     public function emailNotification($email, $content, $file = null): string
     {
         $send = '';
@@ -403,9 +396,6 @@ class NotificationEventListener implements EventSubscriberInterface
         return $send ? xlt("Email sent.") : xlt("Email failed to send.");
     }
 
-    /**
-     * @return void
-     */
     public function notificationButton(SendNotificationEvent $notificationEvent): void
     {
         $p_data = $notificationEvent->fetchPatientDetails($notificationEvent->getPid());
@@ -426,8 +416,6 @@ class NotificationEventListener implements EventSubscriberInterface
 
     /**
      * Available button to use.
-     *
-     * @return void
      */
     public function universalSubmitButton(SendNotificationEvent $notificationEvent): void
     {
@@ -439,9 +427,6 @@ class NotificationEventListener implements EventSubscriberInterface
         <button type="button" class="btn btn-success btn-sm btn-send-msg" onclick="sendUniversalNotification(<?php echo attr_js($e_pid) ?>)"><?php echo $buttonName; ?></button>
     <?php }
 
-    /**
-     * @return void
-     */
     public function notificationDialogFunction(SendNotificationEvent $event): void
     {
         $e = $event->getEventData();

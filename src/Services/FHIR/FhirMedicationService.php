@@ -164,7 +164,6 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Batch (lot/expiration) is read-only at this layer — those columns live on drug_inventory,
      * not drugs — so we ignore them on write.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

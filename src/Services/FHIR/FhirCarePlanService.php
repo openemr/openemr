@@ -717,7 +717,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * as opaque uuid strings here; they are resolved to numeric ids inside
      * insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> {
      *   uuid?: surrogate-key (encounter-uuid + "-SK-" + form_id) for updates,
      *   puuid?: patient uuid,

@@ -62,7 +62,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     public function testShouldProcessRequest(): void
@@ -130,8 +129,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
     }
 
     /**
-     * @param array $user
-     * @return UserService
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     private function getMockUserServiceForUser(array $user): UserService

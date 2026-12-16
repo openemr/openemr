@@ -1150,7 +1150,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  * Helper function to return only issues with an outcome not equal to resolved
                  *
                  * @param array $i An array of issues
-                 * @return array
                  */
                 function filterActiveIssues(array $i): array
                 {

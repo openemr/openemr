@@ -98,9 +98,6 @@ class LockingRedisSessionHandlerIntegrationTest extends TestCase
         return (new SentinelUtil())->configureClient();
     }
 
-    /**
-     * @return InnerHandlerInterface&MockObject
-     */
     private function makeInner(): InnerHandlerInterface&MockObject
     {
         $mock = $this->createMock(InnerHandlerInterface::class);

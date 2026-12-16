@@ -507,7 +507,6 @@ class PractitionerRoleService extends BaseService
     /**
      * Grabs all of the roles and groups them by practitioner.  The data result set will be a hashmap with the keys
      * being the practitioner id and the value being an array of practitioner role records.
-     * @param $practitionerIds
      * @return ProcessingResult
      */
     public function getAllByPractitioners($practitionerIds)

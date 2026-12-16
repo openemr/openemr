@@ -172,7 +172,6 @@ function getDetailLine(
  * Callback function for ERA check processing.
  *
  * @param array $out The ERA output data containing check information
- * @return void
  */
 function eob_process_era_callback_check(array &$out): void
 {
@@ -299,7 +298,6 @@ function eob_process_era_callback_check(array &$out): void
  * with ClaimPosting and writes its report lines.
  *
  * @param array $out The ERA output data containing claim information
- * @return void
  */
 function eob_process_era_callback(array &$out): void
 {

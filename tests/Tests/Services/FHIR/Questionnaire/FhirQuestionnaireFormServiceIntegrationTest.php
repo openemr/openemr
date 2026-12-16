@@ -46,7 +46,6 @@ class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testSearchByIdWillReturnSingleQuestionnaire(): void

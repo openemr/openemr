@@ -132,10 +132,6 @@ class CryptoGen implements CryptoInterface
     /**
      * Legacy decryption method for older encryption versions.
      * Note that aes256DecryptTwo is used for KeyVersion::THREE as well as KeyVersion::TWO.
-     *
-     * @param string     $trimmedValue
-     * @param KeySource  $keySourceEnum
-     * @param KeyVersion $encryptionVersion
      */
     protected function legacyDecrypt(string $trimmedValue, KeySource $keySourceEnum, KeyVersion $encryptionVersion): false|string
     {

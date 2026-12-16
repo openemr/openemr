@@ -100,11 +100,6 @@ class QrdaReportController
         return $this->reportService->generateConsolidatedCategoryIIIXml($pids, $measures);
     }
 
-    /**
-     * @param $pids
-     * @param $measures
-     * @return void
-     */
     public function downloadQrdaIAsZip($pids, $measures = '', $type = 'xml', $options = []): void
     {
         $bypid = false;

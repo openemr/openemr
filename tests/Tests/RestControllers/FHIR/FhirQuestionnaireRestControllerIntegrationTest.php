@@ -54,7 +54,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws MockException|Exception
      */
     public function testOneReturnsQuestionnaireResponseForUserContext(): void
@@ -88,7 +87,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws MockException|Exception
      */
     public function testListReturnsAllResults(): void
@@ -121,7 +119,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws MockException|Exception
      */
     public function testListWithSearchOnlyReturnsOneResult(): void
@@ -168,8 +165,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @param string $name
-     * @return string
      * @throws Exception
      */
     private function createQuestionnaireWithName(string $name): string

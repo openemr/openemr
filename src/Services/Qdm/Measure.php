@@ -95,8 +95,6 @@ class Measure extends AbstractType
     /**
      * Measure constructor.
      *
-     * @param $measure
-     *
      * wrap a CQM measure with some extra functionality for reports
      */
     public function __construct($measure)
@@ -176,7 +174,6 @@ class Measure extends AbstractType
     }
 
     /**
-     * @param string $population_set_key
      * @return PopulationSet[]
      */
     public function population_set_for_key(string $population_set_key): ?array

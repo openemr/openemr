@@ -117,7 +117,6 @@ class DateFormatterUtils
      * format of Y-m-d, d/m/Y, or m/d/Y depending on the global settings to be parsed correctly.
      * If an empty string is passed in then the current date is returned as a DateTime object.
      *
-     * @param string $DateValue
      * @param bool $includeSeconds Whether seconds are included in the time portion
      * @param ?ParameterBag $globals Optional globals bag for testing
      * @return bool|DateTime false if the date could not be parsed

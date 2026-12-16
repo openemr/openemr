@@ -430,9 +430,6 @@ class SmokingStatusType implements IOptionFormType {
         return implode('|', $smokingArray);
     }
 
-    /**
-     * @param ?string $currvalue
-     */
     private function getSmokingData(?string $currvalue): array
     {
         // An unset field takes the same defaults as an empty one.

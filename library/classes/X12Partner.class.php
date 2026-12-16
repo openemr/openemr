@@ -146,8 +146,6 @@ class X12Partner extends ORDataObject
 
     /**
      * SFTP credentials for direct submit to x-12 partners.
-     *
-     * @param $string
      */
     public function set_x12_sftp_login($string)
     {

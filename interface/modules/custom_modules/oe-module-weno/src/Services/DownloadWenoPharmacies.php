@@ -154,7 +154,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int
     {
@@ -400,7 +399,6 @@ class DownloadWenoPharmacies
      *
      * @param string $path_to_extract
      * @param string $storeLocation
-     * @return int|false|string
      */
     public function extractFile($path_to_extract, $storeLocation): int|false|string
     {

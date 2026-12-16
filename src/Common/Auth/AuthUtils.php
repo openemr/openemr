@@ -124,7 +124,6 @@ class AuthUtils
     }
 
     /**
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used in case of portal auth when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
@@ -139,7 +138,6 @@ class AuthUtils
     }
 
     /**
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
@@ -290,7 +288,6 @@ class AuthUtils
     }
 
     /**
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @return bool returns true if the password for the given user is correct, false otherwise.
      * @throws SodiumException
@@ -985,8 +982,6 @@ class AuthUtils
      * Check if the current or a specified user logs in with LDAP.
      *
      * This function is static since requires no class specific defines
-     *
-     * @param $user
      */
     public static function useActiveDirectory($user = ''): bool
     {
@@ -1010,9 +1005,6 @@ class AuthUtils
      * Validation of user and password using LDAP.
      *
      * $pass passed by reference to prevent storage of pass in memory
-     *
-     * @param $user
-     * @param $pass
      */
     private function activeDirectoryValidation($user, &$pass): bool
     {
@@ -1100,8 +1092,6 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @param $username
-     * @param $password
      * @return \s|string|void
      */
     private function rehashPassword($username, &$password)
@@ -1198,9 +1188,6 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @param $user
-     */
     private function checkPasswordNotExpired($user): bool
     {
         if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') === 0) || self::useActiveDirectory($user)) {
@@ -1222,9 +1209,6 @@ class AuthUtils
     }
 
     /**
-     * @param bool $showOnlyWithCount
-     * @param bool $showOnlyManuallyBlocked
-     * @param bool $showOnlyAutoBlocked
      * @return false|\ADORecordSet
      */
     public static function collectIpLoginFailsSql(bool $showOnlyWithCount, bool $showOnlyManuallyBlocked, bool $showOnlyAutoBlocked)
@@ -1360,9 +1344,6 @@ class AuthUtils
         return null;
     }
 
-    /**
-     * @param string $ipString
-     */
     private function setupIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1375,9 +1356,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $user
-     */
     private function checkLoginFailedCounter(string $user): array
     {
         if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') === 0) {
@@ -1405,9 +1383,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $ipString
-     */
     private function checkIpLoginFailedCounter(string $ipString): array
     {
         if (empty($ipString)) {
@@ -1448,7 +1423,6 @@ class AuthUtils
     }
 
     /**
-     * @param $user
      * @return void
      */
     public static function resetLoginFailedCounter($user)
@@ -1456,9 +1430,6 @@ class AuthUtils
         privStatement("UPDATE `users_secure` SET `login_fail_counter` = 0, `last_login_fail` = null, `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user]);
     }
 
-    /**
-     * @param string $ipString
-     */
     private function resetIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1862,9 +1833,6 @@ class AuthUtils
         );
     }
 
-    /**
-     * @param $user
-     */
     private function incrementLoginFailedCounter($user): void
     {
         // If there is a timeout set for the autoblock, then need to check it when incrementing the counter
@@ -1886,9 +1854,6 @@ class AuthUtils
         privStatement("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = login_fail_counter+1, `last_login_fail` = NOW() WHERE BINARY `username` = ?", [$user]);
     }
 
-    /**
-     * @param string $ipString
-     */
     private function incrementIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1915,41 +1880,26 @@ class AuthUtils
         sqlStatement("UPDATE `ip_tracking` SET `total_ip_login_fail_counter` = total_ip_login_fail_counter+1, `ip_login_fail_counter` = ip_login_fail_counter+1, `ip_last_login_fail` = NOW() WHERE `ip_string` = ?", [$ipString]);
     }
 
-    /**
-     * @param int $ipId
-     */
     public static function resetIpCounter(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_login_fail_counter` = 0, `ip_last_login_fail` = null, `ip_auto_block_emailed` = 0 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     */
     public static function disableIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_force_block` = 1 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     */
     public static function enableIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_force_block` = 0 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     */
     public static function skipTimingIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_no_prevent_timing_attack` = 1 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     */
     public static function noSkipTimingIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_no_prevent_timing_attack` = 0 WHERE `id` = ?", [$ipId]);
@@ -1981,9 +1931,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $username
-     */
     private function notifyUserBlock(string $username): bool
     {
         privStatement("UPDATE `users_secure` SET `auto_block_emailed` = 1 WHERE BINARY `username` = ?", [$username]);
@@ -2026,7 +1973,6 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @param $password
      * @return void
      * @throws SodiumException
      */
@@ -2042,8 +1988,6 @@ class AuthUtils
     /**
      * Validates a google ID token and returns true on success. If validation
      * fails, return false.
-     *
-     * @param $token
      */
     public static function verifyGoogleSignIn($token): bool
     {
@@ -2123,10 +2067,7 @@ class AuthUtils
 
     /**
      * Given an associative array representing the user, set the session variables
-     * @param $username
-     * @param $hash
      * @param array $userInfo
-     * @param $authGroup
      */
     public static function setUserSessionVariables($username, $hash, $userInfo, $authGroup)
     {

@@ -127,8 +127,6 @@ class FhirQuestionnaireResponseRestControllerIntegrationTest extends TestCase
         $this->assertEquals($questionnaireResponseUuid, $jsonBundle['entry'][0]['resource']['id']);
     }
     /**
-     * @param string $name
-     * @return string
      * @throws Exception
      */
     private function createQuestionnaireWithName(string $name): string

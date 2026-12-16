@@ -245,9 +245,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->contact_id;
     }
 
-    /**
-     * @param int $contact_id
-     */
     public function set_contact_id(int $contact_id): ContactAddress
     {
         $this->contact_id = $contact_id;
@@ -260,9 +257,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->address_id;
     }
 
-    /**
-     * @param int $address_id
-     */
     public function set_address_id(int $address_id): ContactAddress
     {
         $this->address_id = $address_id;
@@ -275,9 +269,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->priority;
     }
 
-    /**
-     * @param int $priority
-     */
     public function set_priority(int $priority): ContactAddress
     {
         $this->priority = $priority;
@@ -290,9 +281,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->type;
     }
 
-    /**
-     * @param string $type
-     */
     public function set_type(string $type): ContactAddress
     {
         $this->type = $type;
@@ -305,9 +293,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->notes;
     }
 
-    /**
-     * @param string $notes
-     */
     public function set_notes(string $notes): ContactAddress
     {
         $this->notes = $notes;
@@ -354,9 +339,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->createdDate;
     }
 
-    /**
-     * @param DateTime $createdDate
-     */
     public function set_created_date(DateTime $createdDate): ContactAddress
     {
         $this->createdDate = $createdDate;
@@ -384,9 +366,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->periodEnd;
     }
 
-    /**
-     * @param ?DateTime $periodEnd
-     */
     public function set_period_end(?DateTime $periodEnd): ContactAddress
     {
         $this->periodEnd = $periodEnd;
@@ -402,9 +381,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->author;
     }
 
-    /**
-     * @param string $author
-     */
     public function set_author(string $author): ContactAddress
     {
         $this->author = $author;
@@ -417,9 +393,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         return $this->inactivated_reason;
     }
 
-    /**
-     * @param string $inactivated_reason
-     */
     public function set_inactivated_reason(string $inactivated_reason): ContactAddress
     {
         $this->inactivated_reason = $inactivated_reason;

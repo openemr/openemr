@@ -562,7 +562,6 @@ class UuidRegistry
 
     /**
      * Given a batch of UUIDs it inserts them into the uuid registry.
-     * @param $batchUuids
      */
     public function insertUuidsIntoRegistry($batchUuids)
     {

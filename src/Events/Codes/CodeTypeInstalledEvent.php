@@ -39,17 +39,11 @@ class CodeTypeInstalledEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getCodeType(): string
     {
         return $this->code_type;
     }
 
-    /**
-     * @return CodeTypeInstalledEvent
-     */
     public function setCodeType(string $code_type): CodeTypeInstalledEvent
     {
         $this->code_type = $code_type;
@@ -66,7 +60,6 @@ class CodeTypeInstalledEvent extends Event
 
     /**
      * @param array<string, mixed> $details
-     * @return CodeTypeInstalledEvent
      */
     public function setDetails(array $details): CodeTypeInstalledEvent
     {

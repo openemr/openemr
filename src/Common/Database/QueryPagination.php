@@ -67,9 +67,6 @@ class QueryPagination implements \JsonSerializable
         return $copy;
     }
 
-    /**
-     * @param int|null $totalCount
-     */
     public function setTotalCount(?int $totalCount): void
     {
         $this->totalCount = $totalCount;

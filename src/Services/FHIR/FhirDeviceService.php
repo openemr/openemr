@@ -165,7 +165,6 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
      * and lists.udi respectively. Manufacturer / lot / serial / expiration / manufactureDate
      * land in udi_data.standard_elements to round-trip through the read side.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

@@ -51,8 +51,6 @@ $insarray = [];
 
 /**
  * Render a line item for the receipts by method html table.
- *
- * @return void
  */
 function receiptsByMethodLineItem(
     int $patient_id,

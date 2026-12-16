@@ -37,34 +37,22 @@ class LogoFilterEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getLogoType(): string
     {
         return $this->logoType;
     }
 
-    /**
-     * @return string
-     */
     public function getFilePath(): string
     {
         return $this->filePath;
     }
 
 
-    /**
-     * @return string
-     */
     public function getWebPath(): string
     {
         return $this->webPath;
     }
 
-    /**
-     * @return LogoFilterEvent
-     */
     public function setWebPath(string $webPath): LogoFilterEvent
     {
         $this->webPath = $webPath;

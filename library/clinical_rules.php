@@ -3403,7 +3403,6 @@ function reminder_results_integrate($reminderOldArray, $reminderNew, $mode): arr
  *
  * @param  string $old (options are past_due, due, soon_due, not_due)
  * @param  string $new (options are past_due, due, soon_due, not_due)
- * @return bool
  */
 function dueStatusCompare(string $old, string $new): bool
 {

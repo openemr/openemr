@@ -66,7 +66,6 @@ class Claim
     /**
      * @param $pid patient id
      * @param $encounter_id encounter id
-     * @param $x12_partner_id
      * @param ?string $payerId insurance company to build the claim for, in place of
      *   the payer on the encounter's billing rows; lets Validate Only show the claim
      *   for the payer selected in the billing manager without saving that choice
@@ -1158,9 +1157,6 @@ class Claim
         return $this->x12Clean($this->x12NpiDigits((string) $this->facility['facility_npi']));
     }
 
-    /**
-     * @return string
-     */
     public function facilityPOS(): string
     {
         if ($this->encounter['pos_code']) {
@@ -1633,8 +1629,6 @@ class Claim
     /**
      * This should be UNEMPLOYED, STUDENT, PT STUDENT, or anything else to
      * indicate employed.
-     *
-     * @return string
      */
     public function patientOccupation(): string
     {
@@ -1649,9 +1643,6 @@ class Claim
         return $this->x12Clean(trim((string) $this->procs[$prockey]['code']));
     }
 
-    /**
-     * @return string
-     */
     public function cptModifier($prockey): string
     {
         // Split on the colon or space and clean each modifier
@@ -1838,9 +1829,6 @@ class Claim
         return $this->onsetDate() !== '';
     }
 
-    /**
-     * @return string
-     */
     public function serviceDate(): string
     {
         return str_replace('-', '', substr((string) $this->encounter['date'], 0, 10));

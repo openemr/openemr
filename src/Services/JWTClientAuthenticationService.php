@@ -127,7 +127,6 @@ class JWTClientAuthenticationService
 
     /**
      * Allows the http client that retrieves jwks to be overridden.  Useful for unit testing
-     * @param ClientInterface $client
      */
     public function setHttpClient(ClientInterface $client): void
     {
@@ -233,8 +232,6 @@ class JWTClientAuthenticationService
 
     /**
      * Check if request contains JWT client assertion
-     *
-     * @param ServerRequestInterface $request
      */
     public function hasJWTClientAssertion(ServerRequestInterface $request): bool
     {
@@ -251,7 +248,6 @@ class JWTClientAuthenticationService
      * Extract client ID from JWT assertion without full validation
      * Used for initial client lookup
      *
-     * @param ServerRequestInterface $request
      * @return non-empty-string Client ID from the sub claim
      * @throws OAuthServerException
      */
@@ -309,7 +305,6 @@ class JWTClientAuthenticationService
     /**
      * Validate JWT client assertion according to RFC 7523 and SMART specifications
      *
-     * @param ServerRequestInterface $request
      * @param ClientEntity $client The client entity to validate against
      * @return Token The validated token
      * @throws OAuthServerException If validation fails
@@ -572,8 +567,6 @@ class JWTClientAuthenticationService
     /**
      * Perform additional SMART-specific validations
      *
-     * @param UnencryptedToken $token
-     * @param string $clientId
      * @throws OAuthServerException
      */
     private function performAdditionalValidations(UnencryptedToken $token, string $clientId): void
@@ -685,7 +678,6 @@ class JWTClientAuthenticationService
      * Validate client using either JWT assertion or traditional client secret
      * This is a convenience method for endpoints that support both authentication methods
      *
-     * @param ServerRequestInterface $request
      * @return ClientEntity The validated client
      * @throws OAuthServerException
      */

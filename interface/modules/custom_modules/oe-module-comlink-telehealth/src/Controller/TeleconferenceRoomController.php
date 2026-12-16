@@ -945,9 +945,6 @@ class TeleconferenceRoomController
         }
     }
 
-    /**
-     * @return bool
-     */
     public function shouldChangeProvider($appt, $userId): bool
     {
         if ($appt['pc_aid'] != $userId) {
@@ -1447,9 +1444,6 @@ class TeleconferenceRoomController
         return $data;
     }
 
-    /**
-     * @return bool
-     */
     private function isPatientPidAuthorizedForSession($pid, $session): bool
     {
         $convertedPid = intval($pid);
@@ -1489,9 +1483,6 @@ class TeleconferenceRoomController
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }
 
-    /**
-     * @return string
-     */
     private function getApiKeyForPassword($password): string
     {
         $decrypted = $this->telehealthUserRepo->decryptPassword($password);

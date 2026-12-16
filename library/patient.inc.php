@@ -419,8 +419,6 @@ function getInsuranceNameByDate(
  * To prevent sql injection on this function, if a variable is used for $given parameter, then
  * it needs to be escaped via whitelisting prior to using this function.
  * @deprecated use EmployerService->getMostRecentEmployerData()
- * @param $pid
- * @param $given
  * @return array|false
  */
 function getEmployerData($pid, $given = "*")
@@ -1142,8 +1140,6 @@ function pdValueOrNull($key, $value): string
  *
  * If successful, returns the pid of the patient
  *
- * @param $pid
- * @param $new
  * @param bool $create
  * @return mixed
  */
@@ -1196,12 +1192,7 @@ function newEmployerData(
 /**
  * Create or update employer data from an array.
  *
- * @param $pid
- * @param $new
- * @param $create
- * @param array|null $patientData
  * @deprecated Use EmployerService->updateEmployerData() instead.
- * @return void
  */
 function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
 {

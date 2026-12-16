@@ -110,7 +110,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check the validity of the authentication token
      * @return bool
      * @throws \Exception
@@ -294,7 +293,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check code from U2F Key
      */
     private function checkU2F($token): bool
@@ -354,7 +352,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * check if token valid
      * @return bool
      * @throws \Exception

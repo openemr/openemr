@@ -27,7 +27,6 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 class ClientCredentialsGrantFlowTest extends TestCase
 {
     /**
-     * @return void
      * @throws JsonException
      * @throws OAuthServerException
      * @throws Exception

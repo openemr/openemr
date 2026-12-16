@@ -725,8 +725,6 @@ function edih_archive_csv_combine($filetype, $csvtype): int
  *
  * @uses edih_archive_csv_combine
  * @param string $archive_name
- *
- * @return string
  */
 function edih_archive_restore($archive_name): string
 {
@@ -876,8 +874,6 @@ function edih_archive_restore($archive_name): string
  * @uses csv_edih_basedir()
  * @uses csv_edih_tmpdir()
  * @uses csv_parameters()
- *
- * @return string
  */
 function edih_archive_undo(): string
 {
@@ -1019,8 +1015,6 @@ function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array): int
  *
  * @param string $archivename name of archive file
  * @param array $types_ar array of types included in archive
- *
- * @return string
  */
 function edih_archive_cleanup($archivename, $types_ar): string
 {

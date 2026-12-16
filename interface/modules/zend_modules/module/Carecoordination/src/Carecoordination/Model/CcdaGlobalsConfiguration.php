@@ -89,7 +89,6 @@ class CcdaGlobalsConfiguration
      * Retrieves an mapped array of sorted section oids where each key in the map is the oid of a document template in CCD-A
      * that we support inside of OpenEMR.  This will retrieve the global settings that users have configured for their
      * carecoordination document types.
-     * @return array
      */
     public function getSectionDisplayOrder(): array
     {

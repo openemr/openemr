@@ -111,9 +111,6 @@ class RestControllerHelper
         return $psrFactory->createResponse($status)->withBody($psrFactory->createStream(json_encode($httpResponseBody)));
     }
 
-    /**
-     * @return ResponseInterface
-     */
     public static function getNotFoundResponse(): ResponseInterface
     {
         $psrFactory = new Psr17Factory();
@@ -328,7 +325,6 @@ class RestControllerHelper
     }
 
     /**
-     * @param  string $preferHeaderValue
      * @return 'minimal'|'representation'|'OperationOutcome'
      */
     public static function getReturnTypeFromPrefer(string $preferHeaderValue): string
@@ -344,9 +340,6 @@ class RestControllerHelper
     /**
      * Configures the HTTP status code and payload returned within a response.
      *
-     * @param $serviceResult
-     * @param $customRespPayload
-     * @param int $idealStatusCode
      * @return Response
      */
     public static function responseHandler($serviceResult, $customRespPayload = null, int $idealStatusCode = Response::HTTP_OK)
@@ -548,7 +541,6 @@ class RestControllerHelper
      *
      * @param        $processingResult  - The service processing result.
      * @param        $successStatusCode - The HTTP status code to return for a successful operation that completes without error.
-     * @return Response
      */
     public static function handleFhirProcessingResult(ProcessingResult $processingResult, $successStatusCode): Response
     {
@@ -853,9 +845,6 @@ class RestControllerHelper
     /**
      * Given a resource we've pulled from our rest route definitions figure out the type from our valueset
      * for the resource type: http://hl7.org/fhir/2021Mar/valueset-resource-types.html
-     *
-     * @param  string $resource
-     * @return string
      */
     private static function getResourceTypeForResource(string $resource): string
     {

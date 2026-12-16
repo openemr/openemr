@@ -76,8 +76,6 @@ class InsuranceCompanyServiceTest extends TestCase
 
     /**
      * Insert test data and track the ID for cleanup.
-     *
-     * @return int|string
      */
     private function insertAndTrack(): int|string
     {

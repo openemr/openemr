@@ -1068,8 +1068,6 @@ class Events extends Base
 
 /**
  * This function will check recurring appt entries in calendar.
- * @param $appt
- * @param $result
  * @return int Number of occurrences split out into standalone appointments
  */
     private function addRecurrent($appt, $interval, $timing, $timing2, $M_group = "REMINDER"): int
@@ -1168,8 +1166,6 @@ class Events extends Base
 /**
  *  This function deletes Recalls from MedEx when they are completed and no further processing is
  *   needed. They are in an array = $data.
- * @param $token
- * @param $data
  * @return bool
  */
     private function process_deletes($token, $data)
@@ -1189,8 +1185,6 @@ class Events extends Base
 
 /**
  *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
- * @param $token
- * @param $appts
  * @return bool
  */
     private function process($token, $appts)
@@ -2405,7 +2399,6 @@ class Display extends Base
 
 /**
  *  This function looks at a single recall and assesses its status.
- * @param $recall
  * @param string $events
  * @return mixed
  * @internal param string $possibleModalities
@@ -3046,8 +3039,6 @@ class Display extends Base
 
 /**
  *  This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
- * @param $logged_in
- * @return bool
  */
 
     public function SMS_bot($logged_in): bool
@@ -3104,8 +3095,6 @@ class Display extends Base
 
 /**
  * This function synchronizes a patient demographic data with MedEx
- * @param $pid
- * @param $logged_in
  * @return mixed
  */
     public function syncPat($pid, $logged_in)

@@ -154,7 +154,6 @@ trait FhirObservationTrait
     }
 
     /**
-     * @param FHIRObservation $observation
      * @throws \JsonException
      */
     protected function encodeObservation(FHIRObservation $observation): string
@@ -348,8 +347,6 @@ trait FhirObservationTrait
 
     /**
      * issued date (optional for US Core 7+ but mustSupport for US Core 3.1.1)
-     * @param FHIRObservation $observation
-     * @param array $dataRecord
      */
     protected function setObservationIssued(FHIRObservation $observation, array $dataRecord): void
     {

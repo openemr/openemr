@@ -30,7 +30,6 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFacto
 class OAuth2DiscoveryControllerTest extends TestCase
 {
     /**
-     * @return void
      * @throws Exception
      */
     public function testGetDiscoveryResponseWithPasswordGrant(): void

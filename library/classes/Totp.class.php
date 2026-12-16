@@ -67,7 +67,6 @@ class Totp
     /**
      * Validates a TOTP
      * @param $totp : unencrypted
-     * @return bool
      */
     public function validateCode($totp): bool
     {

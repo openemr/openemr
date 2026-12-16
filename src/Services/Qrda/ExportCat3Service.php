@@ -39,9 +39,6 @@ class ExportCat3Service
 
     /**
      * ExportCat3Service constructor.
-     *
-     * @param CqmCalculator       $calculator
-     * @param QdmRequestInterface $request
      */
     public function __construct(QdmBuilder $builder, CqmCalculator $calculator, QdmRequestInterface $request)
     {
@@ -603,8 +600,6 @@ XML;
      *
      * Future debugging could store these in a database file or something else for easier debugging.
      *
-     * @param $patients
-     * @param $results
      * @throws \Exception
      */
     private function logCalculationResults($patients, $results)

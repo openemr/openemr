@@ -110,8 +110,6 @@ function csv_edihist_log($msg_str)
 /**
  * read the edi_history_log.txt file into an
  * html formatted ordered list
- *
- * @return string
  */
 function csv_log_html($logname = ''): string
 {
@@ -261,7 +259,6 @@ function csv_log_manage($list = true)
  *
  * @param string $content
  * @param bool $open
- * @return string
  */
 function csv_notes_file($content = '', $open = true): string
 {
@@ -526,7 +523,6 @@ function csv_setup()
  * Empty all contents of tmp dir /documents/edi/history/tmp
  *
  * @uses csv_edih_tmpdir()
- * @return bool
  */
 function csv_clear_tmpdir(): bool
 {
@@ -576,7 +572,6 @@ function csv_clear_tmpdir(): bool
  *
  * @param  string $filepath  filepath or filename
  * @param  string $type      file x12 type
- * @return edih_x12_file|false
  */
 function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
 {
@@ -1234,8 +1229,6 @@ function csv_table_header($file_type, $csv_type)
  * adapted from http://scratch99.com/web-development/javascript/convert-bytes-to-mb-kb/
  *
  * @param int $bytes
- *
- * @return string
  */
 function csv_convert_bytes($bytes): string
 {

@@ -782,7 +782,6 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
     /**
      * The result of this function returns the format needed by the frontend with the window.left_nav.setPatientEncounter function
-     * @param $pid
      */
     public function getPatientEncounterListWithCategories($pid): array
     {
@@ -920,7 +919,6 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
     /**
      * Returns the default POS code that is set in the facility table.
      *
-     * @param $facility_id
      * @return mixed
      */
     public function getPosCode($facility_id)
