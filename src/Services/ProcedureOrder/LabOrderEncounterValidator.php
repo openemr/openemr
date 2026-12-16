@@ -46,6 +46,14 @@ final readonly class LabOrderEncounterValidator
             return self::invalidOrderEncounterMessage($orderId);
         }
 
+        if (
+            $reportedVisitNumber !== null
+            && $reportedVisitNumber !== ''
+            && !ctype_digit($reportedVisitNumber)
+        ) {
+            return self::invalidReportedEncounterMessage($orderId, $reportedVisitNumber);
+        }
+
         return LabOrderEncounterMismatch::between(
             $orderId,
             $orderEncounterId,
@@ -67,5 +75,11 @@ final readonly class LabOrderEncounterValidator
     {
         return xl('Procedure order') . " '{$orderId->value}' " .
             xl('has an invalid encounter ID');
+    }
+
+    private static function invalidReportedEncounterMessage(LabOrderId $orderId, string $visitNumber): string
+    {
+        return xl('Invalid PV1 encounter number') . " '{$visitNumber}' " .
+            xl('for OBR placer order number') . " '{$orderId->value}'";
     }
 }
