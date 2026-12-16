@@ -350,7 +350,7 @@ Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile
 
 **What it catches:** a file whose first statement is not `declare(strict_types=1)`, including `declare(strict_types=0)` and a `declare` of something else. A shebang line before `<?php` is allowed.
 
-**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. PHPStan already reports those calls whether or not the file declares strict types, under `argument.type`, `return.type` and `assign.propertyType`. Add the declaration to a listed file in a change of its own, once PHPStan reports none of those errors in it, and remove its baseline entry in the same change.
+**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. PHPStan reports most of those calls whether or not the file declares strict types, under `argument.type`, `return.type` and `assign.propertyType`, but not all: while the declaration is missing, it accepts a `Stringable` object for a `string` parameter, which strict mode rejects. So add the declaration to a listed file in a change of its own: add it first, run PHPStan, fix every error it reports in the file, and remove the file's baseline entry in the same change.
 
 ## Baseline
 
