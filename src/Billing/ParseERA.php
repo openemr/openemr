@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * The functions of this class support the billing process like the script billing_process.php.
  *
  * @package OpenEMR
@@ -51,7 +51,8 @@ class ParseERA
                 $paytotal = round($paytotal, 2);
                 $adjtotal = round($adjtotal, 2);
                 if ($paytotal != 0 || $adjtotal != 0) {
-                    if ($out['svc'][0]['code'] != 'Claim') {
+                    // A claim can arrive with no service lines (claim-level MIA, no SVC or CAS).
+                    if (($out['svc'][0]['code'] ?? '') != 'Claim') {
                         array_unshift($out['svc'], []);
                         $out['svc'][0]['code'] = 'Claim';
                         $out['svc'][0]['mod'] = '';
@@ -336,8 +337,12 @@ class ParseERA
                 $out['corrected_mbi'] = trim($seg[9] ?? ''); // Usually MBI from Medicare
             } elseif ($segid == 'NM1' && $out['loopid'] == '2100') { // PR = Corrected Payer
                 // $out['warnings'] .= "NM1 segment at claim level ignored.\n";
-            } elseif ($segid == 'MOA' && $out['loopid'] == '2100') {
-                $out['warnings'] .= "MOA segment at claim level ignored.\n";
+            } elseif (($segid == 'MOA' || $segid == 'MIA') && $out['loopid'] == '2100') {
+                // Claim-level outpatient (MOA) / inpatient (MIA) adjudication: informational
+                // only, not part of claim balancing. MIA is ignored without a warning.
+                if ($segid == 'MOA') {
+                    $out['warnings'] .= "MOA segment at claim level ignored.\n";
+                }
             } elseif ($segid == 'REF' && $seg[1] == '1W' && $out['loopid'] == '2100') {
                 // REF segments may provide various identifying numbers, where REF02
                 // indicates the type of number.
