@@ -21,8 +21,8 @@ use PHPUnit\Framework\TestCase;
 final class MeasureResultsTest extends TestCase
 {
     /** @var array<string, string> measure name => measure directory */
-    private array $measureOptions = [];
-    private $measure_result_map = [];
+    protected array $measureOptions = [];
+    protected $measure_result_map = [];
 
     public function setUp(): void
     {

@@ -99,6 +99,7 @@ return RectorConfig::configure()
         ],
         // These files have no @license tag yet.
         TypedPropertyFromStrictSetUpRector::class => [
+            __DIR__ . '/tests/Tests/Unit/Services/FHIR/Subscriber/UuidMappingEventsSubscriberTest.php',
             __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',

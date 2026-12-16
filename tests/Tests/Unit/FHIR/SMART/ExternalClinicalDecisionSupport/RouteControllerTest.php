@@ -22,7 +22,6 @@ use OpenEMR\FHIR\SMART\ActionUrlBuilder;
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\PredictiveDSIServiceEntity;
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\RouteController;
 use OpenEMR\Services\DecisionSupportInterventionService;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -32,15 +31,15 @@ use Twig\Environment;
 
 final class RouteControllerTest extends TestCase
 {
-    private RouteController $controller;
-    private MockObject $mockRepository;
-    private MockObject $mockLogger;
+    protected RouteController $controller;
+    protected \PHPUnit\Framework\MockObject\MockObject $mockRepository;
+    protected \PHPUnit\Framework\MockObject\MockObject $mockLogger;
 
-    private MockObject $mockTwig;
+    protected \PHPUnit\Framework\MockObject\MockObject $mockTwig;
 
-    private MockObject $actionUrlBuilder;
+    protected \PHPUnit\Framework\MockObject\MockObject $actionUrlBuilder;
 
-    private MockObject $dsiService;
+    protected \PHPUnit\Framework\MockObject\MockObject $dsiService;
 
     private SessionInterface $session;
 
