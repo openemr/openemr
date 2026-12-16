@@ -23,16 +23,13 @@ use Psr\Log\LoggerInterface;
 
 class FhirOrganizationServiceCrudTest extends TestCase
 {
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
     /**
      * @var FHIROrganization
      */
     private $fhirOrganizationFixture;
-    private $fhirOrganizationService;
+    private FhirOrganizationService $fhirOrganizationService;
 
     protected function setUp(): void
     {

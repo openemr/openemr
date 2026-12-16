@@ -76,10 +76,7 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    /**
-     * @var PatientValidator
-     */
-    private $patientValidator;
+    private PatientValidator $patientValidator;
 
     private readonly PatientActiveStatus $activeStatus;
 

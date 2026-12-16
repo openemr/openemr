@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 class FixtureManagerTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     public function setUp(): void
     {

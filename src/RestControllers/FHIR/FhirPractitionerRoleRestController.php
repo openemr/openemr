@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirPractitionerRoleRestController
 {
-    private $fhirPractitionerRoleService;
-    private $fhirService;
+    private FhirPractitionerRoleService $fhirPractitionerRoleService;
+    private FhirResourcesService $fhirService;
 
     public function __construct()
     {

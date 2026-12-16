@@ -32,8 +32,8 @@ class FhirPatientRestController
     use SystemLoggerAwareTrait;
 
     private ?FhirPatientService $fhirPatientService = null;
-    private $fhirService;
-    private $fhirValidate;
+    private FhirResourcesService $fhirService;
+    private FhirValidationService $fhirValidate;
 
     private ?OEGlobalsBag $oeGlobalsBag = null;
 

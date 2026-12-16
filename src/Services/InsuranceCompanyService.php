@@ -37,7 +37,7 @@ class InsuranceCompanyService extends BaseService
     private const INSURANCE_TABLE = "insurance_companies";
     private readonly InsuranceCompanyValidator $insuranceCompanyValidator;
     private readonly AddressService $addressService;
-    private $phoneNumberService;
+    private PhoneNumberService $phoneNumberService;
 
     /**
      * @var null | array $cqm_sops cached CQM SOPS

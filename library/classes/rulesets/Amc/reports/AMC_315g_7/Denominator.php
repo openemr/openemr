@@ -16,7 +16,7 @@
 class AMC_315g_7_Denominator implements AmcFilterIF, IAmcItemizedReport
 {
     const ACTION_LABEL = 'referral_within_period';
-    private $actionData;
+    private \AmcItemizedActionData $actionData;
     public function __construct()
     {
         $this->actionData = new AmcItemizedActionData();

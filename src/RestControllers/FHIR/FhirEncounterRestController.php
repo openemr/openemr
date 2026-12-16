@@ -21,8 +21,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirEncounterRestController
 {
-    private $fhirEncounterService;
-    private $fhirService;
+    private FhirEncounterService $fhirEncounterService;
+    private FhirResourcesService $fhirService;
 
     public function __construct()
     {

@@ -55,7 +55,7 @@ use Symfony\Component\HttpFoundation\Response;
 )]
 class ListRestController
 {
-    private $listService;
+    private ListService $listService;
 
     public function __construct()
     {

@@ -29,7 +29,7 @@ class ConditionService extends BaseService
     private const CONDITION_TABLE = "lists";
     private const PATIENT_TABLE = "patient_data";
     private const ENCOUNTER_TABLE = "form_encounter";
-    private $conditionValidator;
+    private ConditionValidator $conditionValidator;
 
     /**
      * Default constructor.

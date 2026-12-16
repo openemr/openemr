@@ -24,15 +24,9 @@ use PHPUnit\Framework\TestCase;
 
 class AppointmentServiceTest extends TestCase
 {
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private AppointmentService $appointmentService;
 
-    /**
-     * @var AppointmentFixtureManager
-     */
-    private $fixtureManager;
+    private AppointmentFixtureManager $fixtureManager;
 
     /**
      * @var int Patient ID from test fixtures

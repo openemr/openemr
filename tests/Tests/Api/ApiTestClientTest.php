@@ -23,10 +23,7 @@ class ApiTestClientTest extends TestCase
     const EXAMPLE_API_ENDPOINT_SCOPE = "user/facility.read";
     const API_ROUTE_SCOPE = "api:oemr";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $client;
+    private ApiTestClient $client;
 
     /**
      * Configures the test client using environment variables and reasonable defaults

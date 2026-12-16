@@ -17,10 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class IntrospectionTest extends TestCase
 {
-    /**
-     * @var ApiTestClient
-     */
-    private $client;
+    private ApiTestClient $client;
 
     protected function setUp(): void
     {

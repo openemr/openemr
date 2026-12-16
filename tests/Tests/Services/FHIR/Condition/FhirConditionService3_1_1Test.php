@@ -35,12 +35,9 @@ class FhirConditionService3_1_1Test extends TestCase
     /**
      * @var FhirConditionService
      */
-    private $fhirConditionService;
+    private FhirConditionProblemListItemService $fhirConditionService;
 
-    /**
-     * @var ConditionFixtureManager
-     */
-    private $fixtureManager;
+    private ConditionFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

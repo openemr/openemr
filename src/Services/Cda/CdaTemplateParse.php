@@ -37,7 +37,7 @@ class CdaTemplateParse
     ];
 
     private $templateData;
-    private $codeService;
+    private CodeTypesService $codeService;
     private $currentOid;
     protected $is_qrda_import;
 

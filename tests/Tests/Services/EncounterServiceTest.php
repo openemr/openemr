@@ -21,15 +21,9 @@ use PHPUnit\Framework\TestCase;
 
 class EncounterServiceTest extends TestCase
 {
-    /**
-     * @var EncounterService
-     */
-    private $service;
+    private EncounterService $service;
 
-    /**
-     * @var EncounterFixtureManager
-     */
-    private $fixtureManager;
+    private EncounterFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

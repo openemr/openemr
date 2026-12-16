@@ -26,10 +26,10 @@ use PHPUnit\Framework\TestCase;
 
 class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
 {
-    private $medicationDispenseService;
-    private $localDispensaryService;
+    private FhirMedicationDispenseService $medicationDispenseService;
+    private FhirMedicationDispenseLocalDispensaryService $localDispensaryService;
 //    private $immunizationService;
-    private $fixtureManager;
+    private MedicationDispenseFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

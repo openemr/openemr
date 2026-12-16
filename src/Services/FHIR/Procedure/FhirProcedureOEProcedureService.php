@@ -59,10 +59,7 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
      */
     const PROCEDURE_ORDER_TEST_TYPE = "laboratory_test";
 
-    /**
-     * @var ProcedureService
-     */
-    private $service;
+    private ProcedureService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 

@@ -22,8 +22,8 @@ use OpenEMR\Services\FHIR\FhirServiceRequestService;
 
 class FhirServiceRequestRestController
 {
-    private $fhirServiceRequestService;
-    private $fhirService;
+    private FhirServiceRequestService $fhirServiceRequestService;
+    private FhirResourcesService $fhirService;
 
     /**
      * Takes the request, not the limit, so no route can leave the limit off: a client limited to an

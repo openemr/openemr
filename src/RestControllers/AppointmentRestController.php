@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AppointmentRestController
 {
-    private $appointmentService;
+    private AppointmentService $appointmentService;
 
     public function __construct()
     {

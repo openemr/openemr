@@ -21,11 +21,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirDiagnosticReportRestController
 {
-    private $fhirService;
-    /**
-     * @var FhirDiagnosticReportService
-     */
-    private $service;
+    private FhirResourcesService $fhirService;
+    private FhirDiagnosticReportService $service;
 
     public function __construct(HttpRestRequest $request)
     {

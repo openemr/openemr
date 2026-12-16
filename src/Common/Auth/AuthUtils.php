@@ -63,7 +63,7 @@ class AuthUtils
     private $portalApiAuth = false;   // patient portal api login authentication
     private $otherAuth = false; // other use
 
-    private $authHashAuth; // Store the private AuthHash instance.
+    private AuthHash $authHashAuth; // Store the private AuthHash instance.
 
     private $errorMessage; // Error messages (in updatePassword() function)
 

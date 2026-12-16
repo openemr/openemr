@@ -18,7 +18,7 @@ use OpenEMR\Services\VersionService;
 
 class VersionRestController
 {
-    private $versionService;
+    private VersionService $versionService;
 
     public function __construct()
     {

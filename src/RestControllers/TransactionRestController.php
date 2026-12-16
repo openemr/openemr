@@ -56,10 +56,7 @@ use OpenEMR\Validators\ProcessingResult;
 )]
 class TransactionRestController
 {
-    /**
-     * @var PatientTransactionService
-     */
-    private $patientTransactionService;
+    private PatientTransactionService $patientTransactionService;
 
     /**
      * White list of patient search fields

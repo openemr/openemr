@@ -21,8 +21,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirProcedureRestController
 {
-    private $fhirProcedureService;
-    private $fhirService;
+    private FhirProcedureService $fhirProcedureService;
+    private FhirResourcesService $fhirService;
 
     public function __construct()
     {

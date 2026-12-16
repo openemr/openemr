@@ -40,10 +40,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 {
     use ServiceEventTrait;
 
-    /**
-     * @var EncounterValidator
-     */
-    private $encounterValidator;
+    private EncounterValidator $encounterValidator;
 
     public const ENCOUNTER_TABLE = "form_encounter";
     private const PATIENT_TABLE = "patient_data";

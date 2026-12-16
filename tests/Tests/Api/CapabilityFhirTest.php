@@ -20,10 +20,7 @@ class CapabilityFhirTest extends TestCase
     const CAPABILITY_FHIR_ENDPOINT = "/apis/default/fhir/metadata";
     const CAPABILITY_FHIR_ENDPOINT_INVALID_SITE = "/apis/baddefault/fhir/metadata";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $testClient;
+    private ApiTestClient $testClient;
 
     protected function setUp(): void
     {

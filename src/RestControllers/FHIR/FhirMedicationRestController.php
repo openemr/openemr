@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirMedicationRestController
 {
-    private $fhirMedicationService;
-    private $fhirService;
+    private FhirMedicationService $fhirMedicationService;
+    private FhirResourcesService $fhirService;
 
     public function __construct()
     {

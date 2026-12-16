@@ -19,7 +19,7 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_SEEN = 'seen';
     const ACTION_DETAILS_KEY_NOT_SEEN = 'not_seen';
 
-    private $lastTestActionData;
+    private \AmcItemizedActionData $lastTestActionData;
 
     public function __construct(private $billingFacilityId, private $providerId)
     {

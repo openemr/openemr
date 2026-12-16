@@ -26,20 +26,14 @@ use Twig\Environment;
 
 class TeleHealthVideoRegistrationControllerTest extends TestCase
 {
-    /**
-     * @var TeleHealthVideoRegistrationController
-     */
-    private $controller;
+    private TeleHealthVideoRegistrationController $controller;
 
     /**
      * @var TelehealthGlobalConfig
      */
     private $telehealthConfig;
 
-    /**
-     * @var TelehealthRegistrationCodeService
-     */
-    private $registrationCodeService;
+    private TelehealthRegistrationCodeService $registrationCodeService;
 
     protected function setUp(): void
     {

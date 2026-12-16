@@ -33,7 +33,7 @@ use OpenEMR\Validators\ProcessingResult;
 )]
 class ConditionRestController
 {
-    private $conditionService;
+    private ConditionService $conditionService;
 
     /**
      * White list of search/insert fields

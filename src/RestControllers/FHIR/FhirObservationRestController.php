@@ -24,8 +24,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
  */
 class FhirObservationRestController
 {
-    private $fhirObservationService;
-    private $fhirService;
+    private FhirObservationService $fhirObservationService;
+    private FhirResourcesService $fhirService;
 
     public function __construct()
     {

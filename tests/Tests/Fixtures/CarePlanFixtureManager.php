@@ -20,7 +20,7 @@ class CarePlanFixtureManager extends BaseFixtureManager
     // use a prefix so we can easily remove fixtures
     const FIXTURE_PREFIX = "test-fixture";
 
-    private $encounterFixtureManager;
+    private EncounterFixtureManager $encounterFixtureManager;
 
     public function __construct()
     {

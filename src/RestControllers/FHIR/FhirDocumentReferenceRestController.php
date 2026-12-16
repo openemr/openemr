@@ -26,12 +26,9 @@ use OpenEMR\Validators\ProcessingResult;
 
 class FhirDocumentReferenceRestController
 {
-    private $fhirService;
+    private FhirResourcesService $fhirService;
 
-    /**
-     * @var FhirDocumentReferenceService
-     */
-    private $service;
+    private FhirDocumentReferenceService $service;
 
     private readonly ResourceConstraintFilterer $constraintFilterer;
 

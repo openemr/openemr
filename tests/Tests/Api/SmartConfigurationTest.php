@@ -17,10 +17,7 @@ class SmartConfigurationTest extends TestCase
 {
     const SMART_CONFIG_ENDPOINT = "/apis/default/fhir/.well-known/smart-configuration";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $testClient;
+    private ApiTestClient $testClient;
 
     /**
      * @var string

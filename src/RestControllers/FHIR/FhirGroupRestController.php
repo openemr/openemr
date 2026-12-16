@@ -21,12 +21,9 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirGroupRestController
 {
-    private $fhirService;
+    private FhirResourcesService $fhirService;
 
-    /**
-     * @var FhirGroupService
-     */
-    private $service;
+    private FhirGroupService $service;
 
     public function __construct()
     {

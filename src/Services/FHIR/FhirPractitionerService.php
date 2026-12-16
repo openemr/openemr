@@ -39,10 +39,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private PractitionerService $practitionerService;
 
     /**
      * When true, getAll() drops any FHIR search parameter not on

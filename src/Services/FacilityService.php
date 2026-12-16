@@ -36,7 +36,7 @@ use Particle\Validator\Validator;
 
 class FacilityService extends BaseService
 {
-    private $facilityValidator;
+    private FacilityValidator $facilityValidator;
     private const FACILITY_TABLE = "facility";
 
     /**

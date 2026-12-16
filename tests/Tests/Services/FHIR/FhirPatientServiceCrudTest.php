@@ -29,17 +29,14 @@ use Psr\Log\LoggerInterface;
 
 class FhirPatientServiceCrudTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     /**
      * @var FHIRPatient
      */
     private $fhirPatientFixture;
 
-    /**
-     * @var FhirPatientService
-     */
-    private $fhirPatientService;
+    private FhirPatientService $fhirPatientService;
 
     private PractitionerFixtureManager $practitionerFixtureManager;
 

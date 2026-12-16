@@ -23,15 +23,9 @@ class FacilityRestControllerTest extends TestCase
 
     private $facilityData;
 
-    /**
-     * @var FacilityRestController
-     */
-    private $facilityController;
+    private FacilityRestController $facilityController;
 
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

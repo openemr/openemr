@@ -40,7 +40,7 @@ class QuestionnaireResponseService extends BaseService
     public const TABLE_NAME = 'questionnaire_response';
     private $repeatingForms;
     private $formDisplayNames;
-    private $questionnaireService;
+    private QuestionnaireService $questionnaireService;
 
     /**
      * @throws Exception

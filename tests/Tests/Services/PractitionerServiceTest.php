@@ -20,12 +20,9 @@ use PHPUnit\Framework\TestCase;
 
 class PractitionerServiceTest extends TestCase
 {
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private PractitionerService $practitionerService;
 
-    private $fixtureManager;
+    private PractitionerFixtureManager $fixtureManager;
 
     private array $practitionerFixture;
 

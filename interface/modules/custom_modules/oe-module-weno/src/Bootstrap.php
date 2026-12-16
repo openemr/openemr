@@ -44,10 +44,7 @@ class Bootstrap
      */
     private $twig;
 
-    /**
-     * @var WenoGlobalConfig
-     */
-    private $globalsConfig;
+    private WenoGlobalConfig $globalsConfig;
 
     private readonly LoggerInterface $logger;
 
