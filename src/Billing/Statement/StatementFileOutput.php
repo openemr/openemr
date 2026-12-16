@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
+use Composer\Pcre\Preg;
 use Mpdf\Mpdf;
 use OpenEMR\Billing\StatementEnvelope;
 use Psr\Log\LoggerInterface;
@@ -192,8 +193,7 @@ final readonly class StatementFileOutput implements StatementOutput
                     $pdf->ezSetDy(6);
                 }
             }
-            $lines = preg_split('/(?<=\n)/', $page);
-            $lines = $lines === false ? [] : $lines;
+            $lines = Preg::split('/(?<=\n)/', $page);
             if ($lines !== [] && $lines[array_key_last($lines)] === '') {
                 array_pop($lines);
             }
@@ -302,8 +302,7 @@ final readonly class StatementFileOutput implements StatementOutput
     private static function textPageHtml(string $page, bool $windowed): string
     {
         $html = '';
-        $lines = preg_split("/\r\n|\n|\r/", $page);
-        $lines = $lines === false ? [] : $lines;
+        $lines = Preg::split("/\r\n|\n|\r/", $page);
         if ($lines !== [] && $lines[array_key_last($lines)] === '') {
             array_pop($lines);
         }
