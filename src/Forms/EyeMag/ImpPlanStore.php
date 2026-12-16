@@ -31,31 +31,34 @@ final class ImpPlanStore
     public const FIELDS = ['title', 'code', 'codetype', 'codedesc', 'codetext', 'plan', 'PMSFH_link'];
 
     /**
-     * Reads the list the form posts: a JSON array of items. A missing field, or
-     * one sent as null, is stored as ''.
+     * Reads the list the form posts: a JSON array of objects. A missing field,
+     * or one sent as null, is stored as ''. An empty array clears the list;
+     * anything else that is not an array of objects (`{}`, `[[]]`) is refused.
      *
      * @return list<array<string, string>>
-     * @throws \InvalidArgumentException when the text is not a JSON list of items with scalar fields
+     * @throws \InvalidArgumentException when the text is not a JSON array of objects with scalar fields
      */
     public static function parse(string $json): array
     {
         try {
-            $decoded = Json::decode($json);
+            // Objects stay objects, so {} is not mistaken for an empty list.
+            $decoded = Json::decodeObjects($json);
         } catch (\JsonException $e) {
             throw new \InvalidArgumentException('Impression/Plan list is not valid JSON', 0, $e);
         }
-        if (!is_array($decoded) || !array_is_list($decoded)) {
-            throw new \InvalidArgumentException('Impression/Plan list is not a list');
+        if (!is_array($decoded)) {
+            throw new \InvalidArgumentException('Impression/Plan list is not an array');
         }
 
         $items = [];
         foreach ($decoded as $item) {
-            if (!is_array($item)) {
+            if (!$item instanceof \stdClass) {
                 throw new \InvalidArgumentException('Impression/Plan item is not an object');
             }
+            $fields = get_object_vars($item);
             $row = [];
             foreach (self::FIELDS as $field) {
-                $value = $item[$field] ?? '';
+                $value = $fields[$field] ?? '';
                 if (!is_scalar($value)) {
                     throw new \InvalidArgumentException('Impression/Plan field is not a scalar');
                 }

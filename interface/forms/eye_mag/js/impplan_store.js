@@ -14,17 +14,31 @@ var IMPPLAN_edits = 0;          // bumped by every local Impression/Plan change
 var IMPPLAN_typing_timer = null;
 var IMPPLAN_save_active = false;
 var IMPPLAN_save_pending = null;
+var IMPPLAN_redraw_owed = false; // a redraw was asked for and no current reply has done it yet
+
 function store_IMPPLAN(storage,nodisplay) {
     if (typeof storage === "undefined") return;
     // One save at a time, oldest first: the server replaces the whole list on
-    // each save, so two in flight can land out of order. A newer snapshot
-    // replaces a queued one; a redraw asked for by either is kept.
-    var wantsDisplay = (typeof nodisplay === "undefined") ||
-        (IMPPLAN_save_pending !== null && IMPPLAN_save_pending.display);
+    // each save, so two in flight can land out of order. A newer list replaces
+    // a queued one.
+    if (typeof nodisplay === "undefined") IMPPLAN_redraw_owed = true;
+    clearTimeout(IMPPLAN_typing_timer);
+    IMPPLAN_typing_timer = null;
     IMPPLAN_edits++;
-    IMPPLAN_save_pending = {parameter: JSON.stringify(storage), display: wantsDisplay, edits: IMPPLAN_edits};
+    IMPPLAN_save_pending = {parameter: JSON.stringify(storage), count: storage.length, edits: IMPPLAN_edits};
     if (IMPPLAN_save_active) return;
     send_IMPPLAN();
+}
+
+function IMPPLAN_save_data(parameter) {
+    return {
+        parameter     : parameter,
+        action        : 'store_IMPPLAN',
+        pid           : $('#pid').val(),
+        form_id       : $('#form_id').val(),
+        encounter     : $('#encounter').val(),
+        uniqueID      : $('#uniqueID').val()
+    };
 }
 
 function send_IMPPLAN() {
@@ -37,14 +51,7 @@ function send_IMPPLAN() {
            type         : 'POST',
            url          : "../../forms/eye_mag/save.php?mode=update&store_IMPPLAN",
            dataType     : 'json',
-           data         : {
-             parameter     : pending.parameter,
-             action        : 'store_IMPPLAN',
-             pid           : $('#pid').val(),
-             form_id       : $('#form_id').val(),
-             encounter     : $('#encounter').val(),
-             uniqueID      : $('#uniqueID').val()
-           }
+           data         : IMPPLAN_save_data(pending.parameter)
            }).done(function(result) {
                    if (result == "Code 400") {
                        code_400(); //the user does not have write privileges!
@@ -52,11 +59,18 @@ function send_IMPPLAN() {
                    }
                    // Edits made since this save was sent are newer than its reply.
                    if (IMPPLAN_save_pending !== null || pending.edits !== IMPPLAN_edits) return;
-                   obj.IMPPLAN_items = result;
-                   if (!pending.display) {
+                   // The table keeps one row per title and plan start (INSERT IGNORE), so a
+                   // reply can be short a row the user still has, e.g. while a plan being
+                   // typed briefly matches another item's. Keep the user's list; the next
+                   // save stores the row again.
+                   if (Array.isArray(result) && result.length >= pending.count) {
+                       obj.IMPPLAN_items = result;
+                   }
+                   if (!IMPPLAN_redraw_owed) {
                        build_IMPPLAN(obj.IMPPLAN_items, '1');
                        return;
                    }
+                   IMPPLAN_redraw_owed = false;
                    // The redraw replaces the field the user may be in; put the cursor back.
                    var active = document.activeElement;
                    var activeId = $(active).closest('#IMPPLAN_zone').length > 0 ? active.id : '';
@@ -79,6 +93,7 @@ function send_IMPPLAN() {
 /*
  * Keeps the page's copy of a plan current while the user types, and saves it
  * once they pause, so a plan is not lost if the area is redrawn before it blurs.
+ * Leaving the plan box saves it at once (its change handler).
  */
 function plan_typed_IMPPLAN(item, text) {
     if (!obj.IMPPLAN_items || !obj.IMPPLAN_items[item]) return;
@@ -86,6 +101,39 @@ function plan_typed_IMPPLAN(item, text) {
     IMPPLAN_edits++;
     clearTimeout(IMPPLAN_typing_timer);
     IMPPLAN_typing_timer = setTimeout(function() {
+        IMPPLAN_typing_timer = null;
         store_IMPPLAN(obj.IMPPLAN_items, '1');
     }, 1500);
 }
+
+/*
+ * After this page takes the form over from another user, its list may be older
+ * than what that user saved. Drop it, and anything queued from before, and load
+ * the stored list, so the next save doesn't write the old list back.
+ */
+function reload_IMPPLAN() {
+    clearTimeout(IMPPLAN_typing_timer);
+    IMPPLAN_typing_timer = null;
+    IMPPLAN_save_pending = null;
+    IMPPLAN_edits++;        // a reply still on its way is older than the reload
+    if (obj) obj.IMPPLAN_items = undefined;
+    refresh_page();
+}
+
+/*
+ * The page is going away (tab closed, form left) with a plan typed but not yet
+ * sent: send the newest list. Not while a save is in flight: the beacon could
+ * reach the server first and the older save would then replace it.
+ */
+window.addEventListener('pagehide', function() {
+    var unsent = (IMPPLAN_typing_timer !== null) || (IMPPLAN_save_pending !== null);
+    if (!unsent || IMPPLAN_save_active || !obj || !Array.isArray(obj.IMPPLAN_items)) return;
+    if (typeof navigator.sendBeacon !== 'function') return;
+    clearTimeout(IMPPLAN_typing_timer);
+    IMPPLAN_typing_timer = null;
+    IMPPLAN_save_pending = null;
+    navigator.sendBeacon(
+        "../../forms/eye_mag/save.php?mode=update&store_IMPPLAN",
+        new URLSearchParams(IMPPLAN_save_data(JSON.stringify(obj.IMPPLAN_items)))
+    );
+});

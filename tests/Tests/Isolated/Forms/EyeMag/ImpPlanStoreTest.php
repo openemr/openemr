@@ -79,6 +79,10 @@ class ImpPlanStoreTest extends TestCase
             'not JSON' => ['[{"title":'],
             'empty text' => [''],
             'an object, not a list' => ['{"first":{"title":"x"}}'],
+            'an empty object' => ['{}'],
+            'an object with numeric keys' => ['{"0":{"title":"x"}}'],
+            'an item that is an empty array' => ['[[]]'],
+            'an item that is a list' => ['[["Cataract","Discussed surgery"]]'],
             'an item that is not an object' => ['["Cataract"]'],
             'a field that is not a scalar' => ['[{"title":"x","plan":["a"]}]'],
         ];

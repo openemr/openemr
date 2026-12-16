@@ -468,14 +468,17 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     // Store the IMPPLAN area.  This is separate from the rest of the form
     // It is in a separate table due to its one-to-many relationship with the form_id.
     if (($_REQUEST['action'] ?? '') == "store_IMPPLAN") {
-        $impPlanFormId = $request->request->getInt('form_id');
+        // The same form id the lock check above used, for the write and the readback.
+        $impPlanFormId = filter_var($form_id, FILTER_VALIDATE_INT);
         $impPlanPid = filter_var($session->get('pid'), FILTER_VALIDATE_INT);
+        // Read raw: the typed getters throw on an array, which would answer 500.
+        $impPlanJson = $request->request->all()['parameter'] ?? null;
         try {
-            $impPlanItems = ImpPlanStore::parse($request->request->getString('parameter'));
+            $impPlanItems = is_string($impPlanJson) ? ImpPlanStore::parse($impPlanJson) : null;
         } catch (\InvalidArgumentException) {
             $impPlanItems = null;
         }
-        if ($impPlanItems === null || $impPlanFormId <= 0 || !is_int($impPlanPid) || $impPlanPid <= 0) {
+        if ($impPlanItems === null || !is_int($impPlanFormId) || $impPlanFormId <= 0 || !is_int($impPlanPid) || $impPlanPid <= 0) {
             http_response_code(400);
             exit;
         }

@@ -208,6 +208,7 @@ function check_lock(modify) {
                    }).done(function(d) {
                            $("#LOCKEDBY").val(uniqueID);
                            toggle_active_flags("on");
+                           reload_IMPPLAN(); // the other user may have saved a newer plan
                            clearInterval(update_chart);
                            });
         }
@@ -226,6 +227,7 @@ function check_lock(modify) {
                        $("#LOCKEDBY").val(uniqueID);
                        $("#LOCKEDDATE").val(d);
                        toggle_active_flags("on");
+                       reload_IMPPLAN(); // the other user may have saved a newer plan
                        }
                        );
     } else if (locked =='1' && locked_by >'' && (uniqueID != locked_by)) {
@@ -245,6 +247,7 @@ function check_lock(modify) {
                    }).done(function(d) {
                            $("#LOCKEDBY").val(uniqueID);
                            toggle_active_flags("on");
+                           reload_IMPPLAN(); // the other user may have saved a newer plan
                            }
                            );
         } else {
