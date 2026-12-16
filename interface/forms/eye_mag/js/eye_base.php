@@ -618,13 +618,23 @@ function populate_GFS(result) {
  *  and the CHRONIC fields.
  */
 function populate_form(result) {
+    // Only store_IMPPLAN writes the Impression/Plan. Once this page has it, the
+    // page's copy is the current one: a reply to another save can carry rows read
+    // before a pending Impression/Plan save landed, and redrawing the area would
+    // also throw away a plan the user is still typing.
+    var localImpPlan = (obj && Array.isArray(obj.IMPPLAN_items)) ? obj.IMPPLAN_items : null;
     obj = JSON.parse(result);
     $("#QP_PMH").html(obj.PMH_panel);
     if ($('#PMH_right').height() > $('#PMH_left').height()) {
         $('#PMH_left').height($('#PMH_right').height());
     } else { $('#PMH_left').height($('#PMH_right').height()); }
     $("#right_panel_refresh").html(obj.right_panel);
-    build_IMPPLAN(obj.IMPPLAN_items);
+    if (localImpPlan !== null) {
+        obj.IMPPLAN_items = localImpPlan;
+        build_IMPPLAN(obj.IMPPLAN_items, '1'); // refresh the coding lists only
+    } else {
+        build_IMPPLAN(obj.IMPPLAN_items);
+    }
     build_Chronics(obj);
     build_DX_list(obj); //build the list of DXs to show in the Impression/Plan Builder
 }
@@ -1224,7 +1234,9 @@ function build_DX_list(obj) {
         $( "#build_DX_list" ).html(out);
         return;
     }
-    build_IMPPLAN(obj.IMPPLAN_items);
+    // The Builder list does not change the Impression/Plan, so refresh only its
+    // coding; a redraw here, after every autosave, wiped a plan being typed.
+    build_IMPPLAN(obj.IMPPLAN_items, '1');
     if ($('#inc_PE').is(':checked') && obj.Clinical) {
         $.each(obj.Clinical, function(key, value) {
                diagnosis='';
@@ -1446,9 +1458,14 @@ function build_IMPPLAN(items,nodisplay) {
             }
         });
 
+        // A coding-only rebuild ('nodisplay') runs after every autosave and must
+        // not bind these handlers a second time, so drop the old ones first.
+        // Scoped to the zone: other elements on the page have ids like CODE_HIGH_0.
+        $('#IMPPLAN_zone').find('[id^=IMPRESSION_],[id^=CODE_],[id^=PLAN_]').off('.impplan');
+
             // The IMPRESSION DXs are "contenteditable" spans.
             // If the user changes the words in an IMPRESSION Diagnosis area, store it.
-        $('[id^=IMPRESSION_]').on('blur', function(e) {
+        $('#IMPPLAN_zone').find('[id^=IMPRESSION_]').on('blur.impplan', function(e) {
                                     e.preventDefault();
                                     var item = this.id.match(/IMPRESSION_(.*)/)[1];
                                     var content = this.innerText || this.innerHTML;
@@ -1466,7 +1483,7 @@ function build_IMPPLAN(items,nodisplay) {
                                     //$(this).css('background-color','#F0F8FF');
                                     return false;
                                     });
-        $('[id^=CODE_]').on('blur', function() {
+        $('#IMPPLAN_zone').find('[id^=CODE_]').on('blur.impplan', function() {
                               var item = this.id.match(/CODE_(.*)/)[1];
                               var new_code = this.innerText || this.innerHTML;
                               obj.IMPPLAN_items[item].code =  new_code;
@@ -1476,18 +1493,17 @@ function build_IMPPLAN(items,nodisplay) {
                               store_IMPPLAN(obj.IMPPLAN_items);
                             });
 
-        $('[id^=PLAN_]').on('change', function() {
+        $('#IMPPLAN_zone').find('[id^=PLAN_]').on('input.impplan', function() {
+                                plan_typed_IMPPLAN(this.id.match(/PLAN_(.*)/)[1], $(this).val());
+                                });
+        $('#IMPPLAN_zone').find('[id^=PLAN_]').on('change.impplan', function() {
                                 var item = this.id.match(/PLAN_(.*)/)[1];
+                                if (!obj.IMPPLAN_items[item]) return;
                                 obj.IMPPLAN_items[item].plan =  $(this).val();
+                                clearTimeout(IMPPLAN_typing_timer);
                                 store_IMPPLAN(obj.IMPPLAN_items,'1');
                                 $(this).css('background-color','#F0F8FF');
                                 });
-
-        $('#IMPPLAN_zone').on( 'keyup', 'textarea', function (e){
-                              //$(this).css('height', 'auto' );
-                             // $(this).height( this.scrollHeight );
-                              });
-        $('#IMPPLAN_zone').find( 'textarea' ).keyup();
         obj.IMPPLAN_items = items;
     }
 }
@@ -1520,38 +1536,7 @@ function update_PMSFH_code(the_issue,new_code){
 }
 
 
-/*
- *  This function sends the obj.IMPPLAN_items to the server for storage
- */
-function store_IMPPLAN(storage,nodisplay) {
-    if (typeof storage !== "undefined") {
-        var url = "../../forms/eye_mag/save.php?mode=update&store_IMPPLAN";
-        var formData =  JSON.stringify(storage);
-        top.restoreSession();
-        $.ajax({
-               type         : 'POST',
-               url          :  url,
-               dataType     : 'json',
-               data         : {
-                 parameter     : formData,
-                 action        : 'store_IMPPLAN',
-                 pid           : $('#pid').val(),
-                 form_id       : $('#form_id').val(),
-                 encounter     : $('#encounter').val(),
-                 uniqueID      : $('#uniqueID').val()
-               }
-               }).done(function(result) {
-                       if (result == "Code 400") {
-                       code_400(); //the user does not have write privileges!
-                       return;
-                       }
-                       obj.IMPPLAN_items = result;
-                    //   if (typeof nodisplay === "undefined") {
-                          build_IMPPLAN(obj.IMPPLAN_items,nodisplay);
-                      // }
-                       });
-    }
-}
+// store_IMPPLAN() is in impplan_store.js.
 
 
 /*
@@ -4283,7 +4268,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $("input,textarea,text,checkbox").on("change", function(){
                                                            $(this).css("background-color","#F0F8FF");
                                                            if (this.name.match(/IOP/)) { color_IOP(this); }
-                                                           if ( ($(this).id != 'IMP') &&
+                                                           if ( (this.id !== 'IMP') &&
                                                                 (!this.name.match(/^inc_/)) &&
                                                                 (!this.name.match(/_modifier$/))
                                                               ) {

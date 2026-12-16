@@ -46,6 +46,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
 use OpenEMR\Forms\EyeMag\FeeSheetLine;
+use OpenEMR\Forms\EyeMag\ImpPlanStore;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
@@ -467,17 +468,19 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     // Store the IMPPLAN area.  This is separate from the rest of the form
     // It is in a separate table due to its one-to-many relationship with the form_id.
     if (($_REQUEST['action'] ?? '') == "store_IMPPLAN") {
-        $IMPPLAN = json_decode((string) $_REQUEST['parameter'], true);
-        //remove what is there and replace it with this data.
-        $query = "DELETE from form_" . $form_folder . "_impplan where form_id=? and pid=?";
-        sqlQuery($query, [$form_id, $pid]);
-
-        for ($i = 0; $i < count($IMPPLAN); $i++) {
-            $query = "INSERT IGNORE INTO form_" . $form_folder . "_impplan (form_id, pid, title, code, codetype, codedesc, codetext, plan, IMPPLAN_order, PMSFH_link) VALUES(?,?,?,?,?,?,?,?,?,?) ";
-            $response = sqlQuery($query, [$form_id, $pid, $IMPPLAN[$i]['title'], $IMPPLAN[$i]['code'], $IMPPLAN[$i]['codetype'], $IMPPLAN[$i]['codedesc'], $IMPPLAN[$i]['codetext'], $IMPPLAN[$i]['plan'], $i, $IMPPLAN[$i]['PMSFH_link']]);
-            //if it is a duplicate then delete this from the array and return the array via json.
-            //or rebuild it from mysql
+        $impPlanFormId = $request->request->getInt('form_id');
+        $impPlanPid = filter_var($session->get('pid'), FILTER_VALIDATE_INT);
+        try {
+            $impPlanItems = ImpPlanStore::parse($request->request->getString('parameter'));
+        } catch (\InvalidArgumentException) {
+            $impPlanItems = null;
         }
+        if ($impPlanItems === null || $impPlanFormId <= 0 || !is_int($impPlanPid) || $impPlanPid <= 0) {
+            http_response_code(400);
+            exit;
+        }
+        // Replace what is there with this list, in one transaction.
+        ImpPlanStore::replace($impPlanFormId, $impPlanPid, $impPlanItems);
 
         //Since we are potentially ignoring duplicates, build json IMPPLAN_items and return it to the user to rebuild IMP/Plan area
         $IMPPLAN_items = build_IMPPLAN_items($pid, $form_id);
