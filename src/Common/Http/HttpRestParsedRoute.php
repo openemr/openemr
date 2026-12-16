@@ -23,7 +23,7 @@ class HttpRestParsedRoute
      * Whether the route definition is a valid match against the current request
      * @var bool
      */
-    private bool $isValid = false;
+    private bool $isValid;
 
     /**
      * The endpoint resource that the api request is for.  Only populated if the route definition
