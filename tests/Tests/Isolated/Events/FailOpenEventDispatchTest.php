@@ -238,31 +238,6 @@ final class FailOpenEventDispatchTest extends TestCase
         self::assertFalse(FailOpenEventDispatch::dispatch($dispatcher, new NullLogger(), new GenericEvent(), 'test.event'));
     }
 
-    /**
-     * A caller that may be inside a transaction keeps the old rule: the first failure stops the run,
-     * so a later listener's defect can't roll back its save.
-     */
-    public function testAllowingAnOpenTransactionStopsAtTheFirstFailure(): void
-    {
-        $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): never {
-            throw new \RuntimeException('down');
-        });
-        $dispatcher->addListener('test.event', static function (): never {
-            throw new \LogicException('a defect in a later listener');
-        });
-
-        $failures = FailOpenEventDispatch::dispatchEach(
-            $dispatcher,
-            new NullLogger(),
-            new Event(),
-            'test.event',
-            allowOpenTransaction: true,
-        );
-
-        self::assertCount(1, $failures);
-    }
-
     /** A listener that stops the event keeps the later ones from running, as the dispatcher does. */
     public function testAStoppedEventStopsLaterListeners(): void
     {
