@@ -749,9 +749,8 @@ The OpenEMR development docker environment has a very rich advanced feature set.
 
 If you contribute with the help of AI coding agents (Claude Code, Codex, and
 similar), you may want a sandboxed environment that lets agents work against
-OpenEMR — each in its own git worktree with its own Docker stack — while
-keeping the rest of your host filesystem and host Docker daemon inaccessible
-to the agent. The directory you mount remains shared with the agent.
+OpenEMR — each in its own git worktree with its own Docker stack — without
+exposing your host filesystem or host Docker daemon to the agent.
 
 The repository's [`AGENTS.md`](AGENTS.md) documents the universal rules every
 agent environment must satisfy: required tools, the git directory layout, and
@@ -764,6 +763,7 @@ Reference configurations:
 |--------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------|
 | LXC appliance      | Jailed LXC container, NAT networking, own Docker daemon                             | Worktree stacks (`openemr-cmd`)                                                  | Linux host with LXC                    | [Setup guide](Documentation/contributors/claude-appliance-setup.md)    |
 | Incus VM appliance | KVM guest with its own kernel (hypervisor boundary), NAT networking, own Docker daemon | Worktree stacks + Kubernetes dev-stack (`openemr-devops/kubernetes/` via `kind`) | Linux host with Incus + KVM (`/dev/kvm`) | [Setup guide](Documentation/contributors/claude-appliance-vm-setup.md) |
+| Docker Sandboxes (`sbx`) | microVM per agent, own kernel and own Docker daemon | Worktree stacks (`openemr-cmd`) | Ubuntu 24.04+, KVM, a Docker account | [Setup guide](Documentation/contributors/docker-sandboxes-setup.md) |
 
 Other approaches — devcontainers, full VMs, and remote development hosts — work
 too. These guides are starting points, not requirements.

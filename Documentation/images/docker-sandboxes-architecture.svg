@@ -30,7 +30,7 @@
 
   <g class="c-teal">
     <rect x="40" y="82" width="170" height="126" rx="8" stroke-width="0.5"/>
-    <text class="th" x="125" y="104" text-anchor="middle">~/git/</text>
+    <text class="th" x="125" y="104" text-anchor="middle">~/openemr-agent/</text>
     <text class="ts" x="125" y="122" text-anchor="middle">openemr/</text>
     <text class="ts" x="125" y="138" text-anchor="middle">openemr-wt-1/</text>
     <text class="ts" x="125" y="154" text-anchor="middle">openemr-wt-2/</text>

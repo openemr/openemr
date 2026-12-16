@@ -30,20 +30,21 @@ whichever fits your machine and your comfort with the tradeoffs below.
 
 ## Tradeoffs to know before you start
 
-- **Requires Ubuntu 24.04 or later** (or another platform Docker supports for
-  `sbx`) with KVM available. It will not install on Ubuntu 22.04.
+- **This guide covers Ubuntu 24.04 or later** with KVM available. `sbx` did not
+  install on Ubuntu 22.04 in testing. Docker documents other platforms, which
+  this guide does not.
 - **Requires a Docker account.** Sign-in is mandatory. See the note on separate
   accounts below if you are a member of the OpenEMR Docker organization.
-- **The `sbx` CLI collects basic usage telemetry** (command name, success or
-  failure, duration, and your Docker username). Set `SBX_NO_TELEMETRY=1` to opt
-  out. Docker states it does not read prompts or code.
+- **The `sbx` CLI may collect usage telemetry.** Check Docker's current
+  documentation for what it collects and how to opt out. When this guide was
+  written, setting `SBX_NO_TELEMETRY=1` opted out.
 - **The agent can push to your fork but cannot open the pull request** — a
   fine-grained token covers one resource owner. See
   [Opening pull requests](#opening-pull-requests).
 - **SSH deploy keys do not work** from inside a sandbox — see
   [Push access](#push-access).
 - **Ports are not published to the host automatically** — see
-  [Step 8](#step-8--publish-ports-to-your-host).
+  [Step 7](#step-7--publish-ports-to-your-host).
 
 ## Requirements
 
@@ -51,6 +52,9 @@ whichever fits your machine and your comfort with the tradeoffs below.
 - KVM available and your user in the `kvm` group
 - A Docker account (free)
 - A fork of `openemr/openemr` on GitHub
+- The GitHub CLI (`gh`) on the host, signed in as yourself, for opening pull
+  requests (see [Opening pull requests](#opening-pull-requests))
+- Either an Anthropic API key or a Claude subscription, to use Claude Code
 
 Check KVM:
 
@@ -62,6 +66,9 @@ groups | grep -q kvm && echo "in kvm group" || sudo usermod -aG kvm "$USER"
 Log out and back in, or run `newgrp kvm`, if you had to add yourself.
 
 ## Step 1 — Install sbx
+
+These are the commands used when this guide was written. If they no longer work,
+use the install steps in [Docker's Sandboxes documentation](https://docs.docker.com/ai/sandboxes/get-started/).
 
 If you already run Docker Engine on this host, add Docker's apt repository
 without reinstalling the engine:
@@ -89,8 +96,8 @@ sbx login
 ```
 
 This prints a device code and a URL. Open the URL in a browser and enter the
-code — no browser is needed on the machine running `sbx`, which matters if you
-run it as a dedicated user (below).
+code — no browser is needed on the machine running `sbx`, which matters on a
+remote or headless machine.
 
 > **If you are a member of the OpenEMR organization on Docker Hub, use a
 > separate Docker account for sandboxes.** On hosts without a desktop keyring
@@ -119,71 +126,31 @@ The second should succeed and the first should not. If the LAN request goes
 through, tighten it — `Locked Down` plus explicit allow rules is the stricter
 starting point, at the cost of adding hosts as you hit them.
 
-## Step 3 — Recommended: a dedicated user account
+## Step 3 — Lay out the git parent directory
 
-The microVM is what isolates the agent's processes, so this step is not what
-makes the setup safe. What it does is bound what the agent can reach *through*
-credentials — and that matters more the more access you have.
-
-If you hold commit rights beyond your own fork, your account can reach every
-repository you maintain, your servers, and whatever else your keys and tokens
-open. Running agents under a separate account means their reach is defined by
-one narrowly scoped token instead: a distinct GitHub token limited to your fork,
-a distinct Docker account, no access to your SSH keys, and nothing of yours in
-the environment.
-
-It also keeps you out of the shared git directory by accident — see
-[The shared git directory is not protected](#the-shared-git-directory-is-not-protected).
-
-Four commands:
-
-```bash
-sudo useradd -m -s /bin/bash openemr-agent
-sudo usermod -aG kvm openemr-agent
-sudo chmod 750 /home/openemr-agent
-sudo chmod 750 "$HOME"          # if your home directory is world-readable
-```
-
-> `chmod 750` on your own home directory will break anything that reads into it
-> as another user — a `~/public_html` served by a local web server, some desktop
-> file-sharing setups. Check before running it on a machine that does more than
-> development.
-
-Enter it with `sudo -u openemr-agent -i`. Confirm the separation:
-
-```bash
-sudo -u openemr-agent ls "$HOME"   # expect: Permission denied
-```
-
-Do **not** add this user to the `docker` group. Docker group membership is
-root-equivalent on the host, and the sandbox provides its own daemon.
-
-Everything below is then done as that user. `sbx login`, the network policy, and
-stored secrets are all per-user.
-
-If you skip this step, the rest still works — run everything as yourself, and
-drop the `sudo` from the file handoff in
-[Opening pull requests](#opening-pull-requests).
-
-## Step 4 — Lay out the git directory
-
-`openemr-cmd` creates worktrees as *siblings* of the primary repository:
+`openemr-cmd` creates worktrees as *siblings* of the primary repository, so the
+clone needs a parent directory of its own. This guide calls it the git parent
+directory and uses `~/openemr-agent` for it. It is an ordinary directory, not a
+repository: the clone and the worktrees live under it. Use a directory that
+holds nothing else, because the sandbox can read and write everything in it (see
+[The shared git parent directory is not protected](#the-shared-git-parent-directory-is-not-protected)).
+Do not use a directory such as `~/git` that already holds your other clones.
 
 ```
-~/git/
+~/openemr-agent/
 ├── openemr/                  # primary repo
 ├── openemr-wt-<slug>/        # worktrees created by openemr-cmd
-└── sbx-bootstrap.sh          # see Step 6
+└── sbx-bootstrap.sh          # see Step 5
 ```
 
 ```bash
-mkdir -p ~/git && cd ~/git
+mkdir -p ~/openemr-agent && cd ~/openemr-agent
 git clone https://github.com/<your-username>/openemr.git
 ```
 
-## Step 5 — Start a sandbox from the git parent directory
+## Step 4 — Start a sandbox from the git parent directory
 
-**Run `sbx` from `~/git`, not from `~/git/openemr`.**
+**Run `sbx` from `~/openemr-agent`, not from `~/openemr-agent/openemr`.**
 
 `sbx` mounts the directory you invoke it in. If you start it inside the
 repository, the sandbox cannot write to the parent, and
@@ -194,11 +161,11 @@ fatal: could not create leading directories of
 '.../openemr-wt-<slug>/.git': Permission denied
 ```
 
-Starting from the parent mounts the whole git directory, so sibling worktrees
+Starting from the parent mounts the whole git parent directory, so sibling worktrees
 can be created normally.
 
 ```bash
-cd ~/git
+cd ~/openemr-agent
 sbx run claude
 ```
 
@@ -206,21 +173,34 @@ Substitute another agent name if you use a different tool — `sbx run shell`
 gives a plain shell, which is useful for verifying the stack without an agent.
 Run `sbx run --help` for the current list.
 
-## Step 6 — Bootstrap the sandbox
+Claude Code needs either an Anthropic API key or a Claude subscription. To use
+a key, store it on the host with `sbx secret set anthropic` and paste it at the
+prompt. Otherwise, run `/login` inside Claude Code the first time. Set up the
+GitHub secret in [Push access](#push-access) before the agent needs to push, or
+before you start if you prefer.
 
-Only the git directory is shared with the sandbox. Everything else in a
+Recent `sbx` releases deliver the agents as kits, so `sbx create` and
+`sbx run` may print a note such as "claude now ships as a kit". The command
+stays the same and nothing needs to change.
+
+## Step 5 — Bootstrap the sandbox
+
+Only the git parent directory is shared with the sandbox. Everything else in a
 sandbox's filesystem is discarded when it is removed, so `openemr-cmd` — which
 lives in `openemr-devops`, not in this repository — must be installed in each
 new sandbox.
 
-Save the following as `~/git/sbx-bootstrap.sh` and `chmod +x` it. Because it
-lives in the git directory, it is visible from inside every sandbox.
+Save the following as `~/openemr-agent/sbx-bootstrap.sh` and `chmod +x` it. Sandboxes
+started from the git parent directory (Step 4) can see it. Run it once inside each
+new sandbox. In Claude Code, type `! ./sbx-bootstrap.sh` to run it in the
+sandbox's shell, or start a plain shell sandbox with `sbx run shell` from the
+same directory and run it there.
 
 ````bash
 #!/bin/bash
 # sbx-bootstrap.sh — run INSIDE a Docker Sandbox, once per sandbox.
 #
-#   cd ~/git && sbx run claude       # or: sbx run shell
+#   cd ~/openemr-agent && sbx run claude       # or: sbx run shell
 #   ./sbx-bootstrap.sh               # inside the sandbox
 #
 # Installs openemr-cmd and creates an agent rules file in the git parent
@@ -228,14 +208,14 @@ lives in the git directory, it is visible from inside every sandbox.
 
 set -euo pipefail
 
-GIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PARENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEVOPS_DIR="${HOME}/openemr-devops"
-RULES_FILE="${GIT_DIR}/CLAUDE.md"
+RULES_FILE="${PARENT_DIR}/CLAUDE.md"
 
-echo "==> git directory: ${GIT_DIR}"
+echo "==> git parent directory: ${PARENT_DIR}"
 
-if [[ ! -d "${GIT_DIR}/openemr" ]]; then
-  echo "No openemr checkout found at ${GIT_DIR}/openemr." >&2
+if [[ ! -d "${PARENT_DIR}/openemr" ]]; then
+  echo "No openemr checkout found at ${PARENT_DIR}/openemr." >&2
   echo "Run this from the git parent directory, not from inside the repo." >&2
   exit 1
 fi
@@ -284,13 +264,13 @@ openemr-cmd worktree list       # worktrees, status, assigned ports
   missing, run that script rather than installing it by hand.
 - Ports are not published to the host automatically. After starting a stack,
   tell the human the assigned ports and that they need to run
-  `sbx ports <sandbox-name> --publish <port>:<port>` on the host. You cannot do
+  `sbx port publish <sandbox-name> <port>:<port>` on the host. You cannot do
   this from inside the sandbox.
 - Git pushes go over HTTPS; the token is attached by a host-side proxy. Do not
   try to configure SSH keys. Push from the sandbox yourself rather than asking
   the human to push from the shared directory.
 - You cannot open a pull request against `openemr/openemr`. Push the branch to
-  the fork, then write the PR body to `<git-dir>/pr-<branch-slug>.md` as plain
+  the fork, then write the PR body to `<git-parent-dir>/pr-<branch-slug>.md` as plain
   markdown — no title line, no code fences, no script — and tell the human the
   file name and a suggested title. Use one file per branch.
 
@@ -300,7 +280,8 @@ openemr-cmd worktree list       # worktrees, status, assigned ports
   `git worktree add/remove` or `docker compose` directly — it will corrupt the
   state `openemr-cmd` manages.
 - Never push to `master` or `main`, or to any branch you did not create.
-- Open pull requests as drafts unless explicitly asked otherwise.
+- Open pull requests as ready for review. Use a draft only when the human asks
+  for one, or when the work is knowingly incomplete and the body says so.
 - Never run `openemr-cmd worktree remove` on your own initiative. It deletes the
   worktree directory and its Docker volumes, including the database. Only run it
   when the human names a specific worktree, and only after confirming
@@ -321,30 +302,32 @@ Run it inside the sandbox:
 ./sbx-bootstrap.sh
 ```
 
-The rules file it writes lives in the git directory, so it persists across
+The rules file it writes lives in the git parent directory, so it persists across
 sandboxes and is written only once. The `openemr-cmd` install is per sandbox.
 
 ### Why the rules file sits in the git parent directory
 
 Agents are launched from the git parent so that sibling worktrees can be created
-(Step 5), which is one level above the repository's own `CLAUDE.md`. A rules
+(Step 4), which is one level above the repository's own `CLAUDE.md`. A rules
 file at the launch directory is picked up at startup and points the agent at
 `openemr/CLAUDE.md`, which remains the authoritative source. Edit the file
 freely — the script will not overwrite an existing one.
 
-## Step 7 — Create a worktree and start a stack
+## Step 6 — Create a worktree and start a stack
 
 From the repository directory inside the sandbox:
 
 ```bash
-cd <git-dir>/openemr
+cd <git-parent-dir>/openemr
 openemr-cmd worktree add <branch-name> -b --env easy-light --start
 openemr-cmd worktree list
 ```
 
-`worktree list` reports the assigned ports. The first boot of the OpenEMR flex
-image runs Composer and npm and takes several minutes; watch it with
-`openemr-cmd dl`.
+`-b` creates the new branch from `openemr/openemr` master. Leave it off to check
+out a branch that already exists. `worktree list` reports each worktree's port
+offset and ports; the examples below use offset 1, so substitute the ports you
+see. The first boot of the OpenEMR flex image runs Composer and npm and takes
+several minutes; watch the container log with `openemr-cmd dl`.
 
 Confirm it is serving from inside the sandbox before testing from your browser:
 
@@ -355,15 +338,15 @@ curl -k -I https://localhost:9301
 A `302` to `interface/login/login.php` means the stack is up. A broken pipe or
 connection reset means it is still building.
 
-## Step 8 — Publish ports to your host
+## Step 7 — Publish ports to your host
 
 Sandbox ports are **not** published to the host automatically, and this cannot
 be done from inside the sandbox. From the host:
 
 ```bash
 sbx ls                                              # find the sandbox name
-sbx ports <sandbox-name> --publish 9301:9301 --publish 8311:8311
-sbx ports <sandbox-name>                            # confirm
+sbx port publish <sandbox-name> 9301:9301 8311:8311
+sbx port ls <sandbox-name>                          # confirm
 ```
 
 Ports can be published on a running sandbox — no restart needed. Publishing
@@ -376,19 +359,26 @@ warning. You should see the OpenEMR login screen.
 
 Publish the ports for each worktree offset you use. At offset 1 that is 9301
 (HTTPS), 8301 (HTTP), 8311 (phpMyAdmin), and 8321 (MySQL); see the port table in
-`CLAUDE.md` for the offset formulas and the remaining services.
+`openemr/AGENTS.md` (which `openemr/CLAUDE.md` imports) for the offset formulas
+and the remaining services.
+
+If `sbx` runs on a remote or headless machine, forward the port to your own
+machine over SSH, for example `ssh -L 9301:localhost:9301 <host>`, and browse to
+`https://localhost:9301` there.
 
 ## Push access
 
 SSH deploy keys do **not** work from inside a sandbox. The sandbox mounts only
-your git directory, so it cannot read `~/.ssh/config` and cannot resolve a host
+your git parent directory, so it cannot read `~/.ssh/config` and cannot resolve a host
 alias defined there.
 
 Use an HTTPS remote and let `sbx` broker the token instead. The token is
 attached by a host-side proxy and never enters the sandbox filesystem.
 
 1. Create a fine-grained personal access token on GitHub with the resource owner
-   set to **your own account**, scoped to **only your fork**, with:
+   set to **your own account**, limited to **only the repositories you want the
+   agent to work in** (your fork, plus any of your own repositories where it
+   should open and merge pull requests), with:
 
    | Permission | Level |
    |------------|-------|
@@ -397,32 +387,39 @@ attached by a host-side proxy and never enters the sandbox filesystem.
    | Pull requests | Read and write |
    | Issues | Read and write |
 
-2. Authenticate `gh` on the host **as the agent user** with that token:
+   Pull requests and Issues let the agent open and manage pull requests and
+   issues inside the repositories the token covers. That includes merging, so
+   list only repositories where you are comfortable with the agent merging, and
+   protect `master` or `main` there with branch protection if you are not. The
+   token does not reach `openemr/openemr`.
+
+2. Store it as a sandbox secret. Run this on the host and paste the token at the
+   prompt:
 
    ```bash
-   sudo -u <agent-user> -i    # if you created one in Step 3
-   gh auth login              # GitHub.com → HTTPS → paste an authentication token
-   ```
-
-   Do not run this as yourself. It replaces your personal `gh` login with the
-   fork-only token, which breaks the `gh pr create` step below and mixes the
-   two identities this setup keeps apart.
-
-3. Store it as a sandbox secret. Storing the *command* rather than the value
-   means a rotated token is picked up automatically:
-
-   ```bash
-   sbx secret set github --command 'gh auth token'
+   sbx secret set github
    sbx secret ls
    ```
+
+   Do not use `--command 'gh auth token'` here. That hands the sandbox your
+   personal `gh` login instead of the fork-limited token. Do not pass the token
+   with `-t` either, because it ends up in your shell history. To rotate the
+   token, run the same command again.
+
+   If `sbx secret ls` lists the secret but a push from the sandbox still fails
+   with `could not read Username for 'https://github.com'`, save the secret
+   again. A re-save fixed it in testing even though the first save had shown as
+   uploaded.
+
    This stores the token globally for your user, so every sandbox you create uses
    it. Use `--sandbox <name>` if you want a particular sandbox to carry a
    different credential.
 
-4. Use an HTTPS origin in your clone:
+3. Use an HTTPS origin in your clone (skip this if you cloned over HTTPS in
+   Step 3):
 
    ```bash
-   cd ~/git/openemr
+   cd ~/openemr-agent/openemr
    git remote set-url origin https://github.com/<your-username>/openemr.git
    ```
 
@@ -432,11 +429,11 @@ Verify from inside a sandbox before relying on it:
 git push origin HEAD:refs/heads/sbx-auth-test --dry-run
 ```
 
-## The shared git directory is not protected
+## The shared git parent directory is not protected
 
 The microVM isolates the agent's processes, filesystem, and network. The
 directory you mount is shared by design, and the agent can write anywhere in it
-— the whole git directory, not just the repository: every worktree, the
+— the whole git parent directory, not just the repository: every worktree, the
 bootstrap script, and anything else you keep there.
 
 That includes git's own configuration. `.git/config` values such as
@@ -455,12 +452,6 @@ your own identity — signing, pushing to remotes you care about, or anything
 using your personal SSH key. Fetch the agent's branch there and work from there.
 Treat the shared directory as the agent's.
 
-The dedicated user account in [Step 3](#step-3--recommended-a-dedicated-user-account)
-mitigates the accidental version of this: with the agent's home directory at
-mode 750, your own account cannot read into the shared directory at all, so you
-cannot wander into it and run git by habit. Reaching it deliberately, with
-`sudo`, still works — which is what the pull request handoff below relies on.
-
 ## Opening pull requests
 
 An agent inside a sandbox can push to your fork but cannot open a pull request
@@ -473,11 +464,11 @@ fine-grained token belongs to a single resource owner, so one token cannot cover
 both your fork and the organization's repository. `sbx` stores one `github`
 secret per sandbox, so the agent has one identity to work with.
 
-Keeping the sandbox token scoped to your fork alone is the right trade. The
+Keeping the sandbox token off `openemr/openemr` is the right trade. The
 practical workflow:
 
 1. The agent pushes the branch to your fork.
-2. The agent writes the PR body to `<git-dir>/pr-<branch-slug>.md` as plain
+2. The agent writes the PR body to `<git-parent-dir>/pr-<branch-slug>.md` as plain
    markdown, and suggests a title.
 3. You read that file and pass it to `gh pr create --body-file` on the host,
    from a clone outside the shared directory, authenticated as yourself.
@@ -486,18 +477,40 @@ For example:
 
 ```bash
 body_file=$(mktemp)
-sudo -u <agent-user> cat /home/<agent-user>/git/pr-<branch-slug>.md > "$body_file"
-cd ~/src/openemr                       # your own clone, not the shared one
-git fetch origin <branch-name>
-gh pr create --repo openemr/openemr --draft \
+python3 -I - ~/openemr-agent/pr-<branch-slug>.md > "$body_file" <<'PY'
+import os, shutil, stat, sys
+fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)
+if not stat.S_ISREG(os.fstat(fd).st_mode):
+    raise SystemExit("PR body is not a regular file")
+with os.fdopen(fd, "rb") as source:
+    shutil.copyfileobj(source, sys.stdout.buffer)
+PY
+less "$body_file"                      # read it before you submit it
+cd ~/src/openemr                       # your own clone (not the shared one); see below
+gh pr create --repo openemr/openemr \
   --head <your-username>:<branch-name> \
   --title "<title>" \
   --body-file "$body_file"
 rm -f "$body_file"
 ```
 
+Add `--draft` only if the work is knowingly incomplete.
+
+Your own clone is any ordinary clone of your fork outside `~/openemr-agent`, for
+example `git clone https://github.com/<your-username>/openemr.git ~/src/openemr`.
+`gh pr create` uses it only to find the repository, and `--head` names the branch
+on your fork.
+
 Have the agent write a body file. The body is read as data. Supplying the title
 yourself is also worth it — it is the first thing a reviewer sees.
+
+The Python snippet stands in for a plain `cat` because the agent can write
+anywhere in the shared directory, including replacing the body file with a
+symlink. `cat` would follow it with your permissions and put whatever you can
+read, such as your SSH keys or the `gh` token in `~/.config/gh/hosts.yml`, into
+the pull request body. `O_NOFOLLOW` refuses a symlink at the file itself and the
+`fstat` check refuses anything that is not a regular file. It does not cover a
+symlinked parent directory, so read the body before you submit it.
 
 A per-branch filename matters if you run several agents at once. The rules file
 written by `sbx-bootstrap.sh` already instructs agents to follow this pattern.
@@ -506,11 +519,42 @@ Reading works normally, so the review cycle is not affected: an agent can run
 `gh pr view <n> --repo openemr/openemr --comments` and `gh pr checks`, act on
 the feedback, and push fixes to the fork — which updates the pull request.
 
+## Disk space
+
+Each sandbox has its own Docker daemon, and `/var/lib/docker` inside it is a
+fixed-size disk. Worktree stacks add up quickly: one OpenEMR stack takes about
+3.8 GB (about 2.2 GB of volumes, which include its own copy of `vendor/` at
+roughly 820 MB, plus about 1.6 GB of container layers). A sandbox running
+several worktrees can fill the default disk, and a full disk makes the next
+`openemr-cmd worktree up` fail partway through the install.
+
+- **Check the size before you create a sandbox.** `sbx settings get
+  sandbox.disk.dockerVolume` prints the size new sandboxes get. In `sbx` v0.56.0 an
+  existing sandbox's disk was not resized after the setting changed, so set it
+  with `sbx settings set` before `sbx create` or the first `sbx run`. The key is
+  not on Docker's CLI reference page; `sbx settings ls` lists the keys your
+  version has.
+- **The disk is a sparse file on the host.** It lives under
+  `~/.local/state/sandboxes/.../com.docker.volume.driver.v1.block/images/<name>-docker.img`,
+  on the host's root filesystem rather than the disk holding your git parent
+  directory. It grows as the sandbox uses space but does not shrink when you
+  free space inside the sandbox, so size it for what you expect to need.
+- **Look inside first.** Run `docker system df` in the sandbox, and stop or
+  remove worktree stacks you are done with using `openemr-cmd worktree stop`
+  or `openemr-cmd worktree remove`.
+- **From the host,** `sbx df` shows disk used by images, containers, and
+  managed volumes (`sbx df --verbose` lists each one). `sbx prune` removes all
+  stopped sandboxes (preview with `sbx prune --dry-run`) and `sbx rm
+  <sandbox-name>` removes a specific one. Removal cannot be undone. It deletes
+  everything in the sandbox, including secrets scoped to that sandbox, except
+  your mounted directories and any volumes `sbx volume ls --sandbox
+  <sandbox-name>` shows as retained.
+
 ## Notes and limitations
 
 - Sandboxes do not inherit your user-level agent configuration (for example
   files under `~/.claude`). Configuration in the workspace is available inside
-  the sandbox, which is what the rules file in Step 6 relies on.
+  the sandbox, which is what the rules file in Step 5 relies on.
 - Agents run without approval prompts by default, because the sandbox is the
   boundary. To re-enable prompts, change the permission mode inside the session,
   or define a sandbox kit that drops the permission-skipping flag from the
