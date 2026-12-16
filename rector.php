@@ -22,6 +22,12 @@ use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromDocblockSetUpDefinedRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProviderRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
+use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -91,6 +97,20 @@ return RectorConfig::configure()
         AddArrowFunctionReturnTypeRector::class => [
             __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
         ],
+        // These files have no @license tag yet.
+        TypedPropertyFromStrictSetUpRector::class => [
+            __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
+            __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
+            __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
+        ],
+        TypedPropertyFromDocblockSetUpDefinedRector::class => [
+            __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
+            __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
+            __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
+        ],
+        AddParamTypeBasedOnPHPUnitDataProviderRector::class => [
+            __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -119,10 +139,16 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_82)
     ->withRules([
+        AddParamTypeBasedOnPHPUnitDataProviderRector::class,
+        AddReturnTypeDeclarationFromYieldsRector::class,
         CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
         ConsolidateImportsRector::class,
+        KnownMagicClassMethodTypeRector::class,
+        NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        TypedPropertyFromDocblockSetUpDefinedRector::class,
+        TypedPropertyFromStrictSetUpRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
