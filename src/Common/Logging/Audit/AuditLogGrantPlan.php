@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use Composer\Pcre\Preg;
+
 final readonly class AuditLogGrantPlan
 {
     public function __construct(
@@ -36,7 +38,10 @@ final readonly class AuditLogGrantPlan
 
     private static function assertPart(string $name, string $pattern, string $message): void
     {
-        if (preg_match($pattern, $name) !== 1) {
+        if ($pattern === '') {
+            throw new \InvalidArgumentException($message);
+        }
+        if (Preg::match($pattern, $name) !== 1) {
             throw new \InvalidArgumentException($message);
         }
     }
@@ -96,8 +101,12 @@ final readonly class AuditLogGrantPlan
         }
         $kept = [];
         foreach ($statements as $statement) {
-            if (preg_match('/\bON\s+`([A-Za-z0-9_]+)`/i', $statement, $match) === 1
-                && !isset($known[strtolower($match[1])])) {
+            $table = null;
+            if (Preg::match('/\bON\s+`([A-Za-z0-9_]+)`/i', $statement, $match) === 1) {
+                $captured = $match[1] ?? null;
+                $table = is_string($captured) ? $captured : null;
+            }
+            if (is_string($table) && !isset($known[strtolower($table)])) {
                 continue;
             }
             $kept[] = $statement;
@@ -111,7 +120,7 @@ final readonly class AuditLogGrantPlan
      */
     public function accountStatements(string $password): array
     {
-        if (preg_match('/^[0-9a-f]+$/', $password) !== 1) {
+        if (Preg::match('/^[0-9a-f]+$/', $password) !== 1) {
             throw new \InvalidArgumentException('The audit password must be hexadecimal.');
         }
         $audit = $this->account($this->auditUser, $this->auditHost);
