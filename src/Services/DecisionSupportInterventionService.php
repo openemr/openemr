@@ -191,7 +191,7 @@ class DecisionSupportInterventionService extends BaseService
      * @param $listId
      * @param $dsiServiceId
      */
-    private function getAttributes($listId, ?string $dsiServiceId): array
+    private function getAttributes(string $listId, ?string $dsiServiceId): array
     {
         if (empty($dsiServiceId)) {
             $query =  "SELECT "

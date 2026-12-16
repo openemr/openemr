@@ -151,7 +151,7 @@ class EncounterccdadispatchTable
         return $queryClause;
     }
 
-    private function convertDateSearchFieldForColumn(DateSearchField $searchField, $column): DateSearchField
+    private function convertDateSearchFieldForColumn(DateSearchField $searchField, string $column): DateSearchField
     {
         return new DateSearchField($column, $searchField->getValues(), $searchField->getDateType(), $searchField->isAnd());
     }

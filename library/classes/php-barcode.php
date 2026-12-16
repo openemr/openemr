@@ -254,7 +254,7 @@ class Barcode
         ];
     }
 
-    private static function _rotate($x1, $y1, $cos, $sin, &$x, &$y)
+    private static function _rotate($x1, $y1, float $cos, float $sin, &$x, &$y)
     {
         $x = $x1 * $cos - $y1 * $sin;
         $y = $x1 * $sin + $y1 * $cos;

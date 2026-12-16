@@ -241,7 +241,7 @@ XML;
     /**
      * Generate the measure section containing all measures
      */
-    private function generateConsolidatedMeasureSection($measureObjs, $results, $patients): string
+    private function generateConsolidatedMeasureSection(array $measureObjs, $results, $patients): string
     {
         $reportingPeriod = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2023');
 
@@ -481,7 +481,7 @@ XML;
          */
     }
 
-    private function CqmExecutionCalcExecute($patients, $measures): array
+    private function CqmExecutionCalcExecute($patients, array $measures): array
     {
         $finalResults = [];
         foreach ($measures as $measure) {
