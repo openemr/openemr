@@ -51,7 +51,7 @@ final class CcdaDocumentNoticeTest extends TestCase
             ->addListener(PatientDocumentCreatedEvent::EVENT_NAME, $this->listener);
     }
 
-    /** Removes the listener, and the C-CDA with its document and file. */
+    /** Removes the listener, and the C-CDA with its document, category link and file. */
     protected function tearDown(): void
     {
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()
@@ -63,6 +63,10 @@ final class CcdaDocumentNoticeTest extends TestCase
         if (is_string($url) && is_file(substr($url, strlen('file://')))) {
             unlink(substr($url, strlen('file://')));
         }
+        QueryUtils::sqlStatementThrowException(
+            "DELETE c FROM categories_to_documents c JOIN documents d ON d.id = c.document_id WHERE d.foreign_reference_table = 'ccda' AND d.foreign_reference_id = ?",
+            [$this->ccdaId]
+        );
         QueryUtils::sqlStatementThrowException("DELETE FROM documents WHERE foreign_reference_table = 'ccda' AND foreign_reference_id = ?", [$this->ccdaId]);
         QueryUtils::sqlStatementThrowException('DELETE FROM ccda WHERE id = ?', [$this->ccdaId]);
     }
