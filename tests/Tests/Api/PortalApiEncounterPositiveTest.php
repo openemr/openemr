@@ -364,7 +364,7 @@ final class PortalApiEncounterPositiveTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

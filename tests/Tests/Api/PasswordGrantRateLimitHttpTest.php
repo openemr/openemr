@@ -341,7 +341,7 @@ final class PasswordGrantRateLimitHttpTest extends TestCase
             // SqlQueryException so unrelated errors (TypeError,
             // ErrorException, parse errors) still propagate.
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

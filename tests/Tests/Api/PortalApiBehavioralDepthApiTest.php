@@ -701,7 +701,7 @@ final class PortalApiBehavioralDepthApiTest extends TestCase
             $this->tearDownFailures[] = $e->getMessage();
             fwrite(
                 STDERR,
-                '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n"
+                '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n"
             );
         }
     }
