@@ -10,6 +10,8 @@
  *
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientDemographics;
 
 use Symfony\Contracts\EventDispatcher\Event;
