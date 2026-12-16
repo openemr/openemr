@@ -32,6 +32,7 @@ Header("X-Frame-Options: DENY");
 Header("Content-Security-Policy: frame-ancestors 'none'");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\LoginAppChoice;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -101,8 +102,8 @@ if (count($emr_app)) {
         $emr_app['*OpenEMR'] = $std_app;
     }
 
-    $requestedApp = $request->request->has('app') ? $request->request->getString('app') : $request->query->getString('app');
-    if ($requestedApp !== '' && ($emr_app[$requestedApp] ?? false)) {
+    $requestedApp = LoginAppChoice::fromRequest($request, $emr_app);
+    if ($requestedApp !== null) {
         $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($requestedApp));
     } else {
         $opt_htm = '';
