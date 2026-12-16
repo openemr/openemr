@@ -772,8 +772,7 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 
         $this->assertTrue($response['fatal']);
         $this->assertStringContainsString(
-            "Encounter ID '$firstEncounter' for OBR placer order number '$orderId' "
-                . "does not match the PV1 encounter number '$secondEncounter'",
+            "Encounter ID '$firstEncounter' for OBR placer order number '$orderId' does not match the PV1 encounter number '$secondEncounter'",
             $this->messageText($response)
         );
         $this->assertNull(
@@ -835,8 +834,7 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 
         $this->assertTrue($response['fatal'] ?? false, 'A child for another encounter must be rejected');
         $this->assertStringContainsString(
-            "Encounter ID '$parentEncounter' for OBR placer order number '$parentOrderId' "
-                . "does not match the PV1 encounter number '$otherEncounter'",
+            "Encounter ID '$parentEncounter' for OBR placer order number '$parentOrderId' does not match the PV1 encounter number '$otherEncounter'",
             $this->messageText($response)
         );
         $this->assertSame([], $this->resultsOnOrder($parentOrderId), 'A child for another encounter must not be filed on the parent order');

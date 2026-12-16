@@ -25,7 +25,6 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
-use OpenEMR\Services\ProcedureOrder\LabOrderEncounterMismatch;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
@@ -756,7 +755,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $in_orderid = 0;
     $in_procedure_code = '';
     $in_report_status = '';
-    $in_encounter = 0;
     $patient_id = 0; // for results-only patient matching logic
     $porow = false;
     $pcrow = false;
@@ -1027,11 +1025,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // OBR-2 and OBR-3. The other components name the assigning authority.
             $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
             $patientAccountNumber = $messageIdentifiers->patientAccountNumber();
-            // PV1-19 is per patient group. Read it here so a group that omitted
-            // PV1 cannot validate its order against the previous group's encounter.
-            $in_encounter = $direction !== 'R'
-                ? intval($messageIdentifiers->visitNumber() ?? 0)
-                : 0;
             // Child results will have these pointers to their parent.
             $in_parent_obrkey = '';
             $in_parent_obxkey = '';
@@ -1280,55 +1273,20 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     }
                 } // end no $porow
             } // end results-only
-            // An OBR without OBR-2 reuses the cached order, but a child OBR
-            // can resolve to a different parent order. Reload when the cached
-            // row is not the order this OBR resolved to.
-            $cachedOrderId = is_array($porow) ? ($porow['procedure_order_id'] ?? null) : null;
-            $porowMatchesOrder = is_numeric($cachedOrderId) && (int) $cachedOrderId === $in_orderid;
-            if (!$porowMatchesOrder) {
-                $porow = sqlQuery("SELECT * FROM procedure_order WHERE " .
-                    "procedure_order_id = ?", [$in_orderid]);
-                // The order must already exist. Currently we do not handle electronic
-                // results returned for manual orders.
-                if (empty($porow) && (!$dryrun || $direction != 'R')) {
-                    return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
-                }
-
-                // Save the lab's control ID if there is one. Do not backfill
-                // existing rows from a results-only feed: the columns are set
-                // when the order is created, and older rows keep them NULL.
-                $control_id = $obrIdentifiers->fillerOrderNumber ?? '';
-                $existing_control_id = $porow['control_id'] ?? null;
-                if (
-                    $direction == 'R' && $in_orderid && !$dryrun && $control_id !== ''
-                    && ($existing_control_id === null || $existing_control_id === '')
-                ) {
-                    QueryUtils::sqlStatementThrowException(
-                        'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
-                        [$control_id, $in_orderid]
-                    );
-                }
-
-                $code_seq_array = [];
+            $resolution = $orderIdentifierService->resolveOrderForObr(
+                $in_orderid,
+                $porow,
+                $obrIdentifiers,
+                $direction === 'R',
+                $dryrun,
+                $messageIdentifiers->visitNumber(),
+            );
+            if ($resolution->errorMessage !== null) {
+                return rhl7LogMsg($resolution->errorMessage, true);
             }
-
-            // Validate the current PV1-19 against the order's encounter for both
-            // a newly loaded order and one cached from an earlier OBR.
-            if ($direction !== 'R' && $in_encounter && is_array($porow)) {
-                $orderEncounterId = $porow['encounter_id'] ?? 0;
-                $mismatch = LabOrderEncounterMismatch::between(
-                    $in_orderid,
-                    is_numeric($orderEncounterId) ? (int) $orderEncounterId : 0,
-                    $in_encounter,
-                );
-                if ($mismatch !== null) {
-                    return rhl7LogMsg(xl('Encounter ID') .
-                        " '" . $mismatch->orderEncounterId . "' " .
-                        xl('for OBR placer order number') .
-                        " '" . $mismatch->orderId . "' " .
-                        xl('does not match the PV1 encounter number') .
-                        " '" . $mismatch->reportedEncounterId . "'");
-                }
+            $porow = $resolution->orderRow ?? false;
+            if ($resolution->reloaded) {
+                $code_seq_array = [];
             }
 
             // A bidirectional order is ours, so the lab's identifiers are new
