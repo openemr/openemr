@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use Composer\Pcre\Preg;
+
 final class Values
 {
     /**
@@ -78,18 +80,17 @@ final class Values
         if ($text === '') {
             return null;
         }
-        $stripped = preg_replace('/(?:\s*%|\s*mm\s*hg)\s*$/i', '', $text);
-        if (!is_string($stripped)) {
-            return null;
-        }
-        $text = trim($stripped);
+        $text = trim(Preg::replace('/(?:\s*%|\s*mm\s*hg)\s*$/i', '', $text));
         $number = '[+-]?(?:\d+\.?\d*|\.\d+)';
-        if (preg_match('/^(' . $number . ')$/', $text, $single) === 1) {
+        if (Preg::match('/^(' . $number . ')$/', $text, $single) === 1 && isset($single[1])) {
             $numberValue = (float) $single[1];
 
             return [$numberValue, $numberValue];
         }
-        if (preg_match('/^(' . $number . ')\s*-\s*(' . $number . ')$/', $text, $matches) !== 1) {
+        if (
+            Preg::match('/^(' . $number . ')\s*-\s*(' . $number . ')$/', $text, $matches) !== 1
+            || !isset($matches[1], $matches[2])
+        ) {
             return null;
         }
         $low = (float) $matches[1];

@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use Composer\Pcre\Preg;
+
 class StatementApplier
 {
     /** @var array<string, true> */
@@ -187,9 +189,9 @@ class StatementApplier
         if ($text === '') {
             return [];
         }
-        if (preg_match('/\R/u', $text) === 1) {
+        if (Preg::match('/\R/u', $text) === 1) {
             $out = [];
-            foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            foreach (Preg::split('/\R/u', $text) ?: [] as $line) {
                 foreach ($this->sentenceParts($line) as $part) {
                     $out[] = $part;
                 }
@@ -220,7 +222,7 @@ class StatementApplier
                 $cursor++;
             }
             $next = $cursor < $length ? $chars[$cursor] ?? '' : '';
-            if ($next !== '' && preg_match('/\s/u', $next) !== 1) {
+            if ($next !== '' && Preg::match('/\s/u', $next) !== 1) {
                 continue;
             }
             $part = trim(mb_substr($text, $start, $end - $start + 1, 'UTF-8'));
@@ -228,7 +230,7 @@ class StatementApplier
                 $out[] = $part;
             }
             $start = $cursor;
-            while ($start < $length && preg_match('/\s/u', $chars[$start] ?? '') === 1) {
+            while ($start < $length && Preg::match('/\s/u', $chars[$start] ?? '') === 1) {
                 $start++;
             }
             $i = $start - 1;
@@ -248,7 +250,7 @@ class StatementApplier
     private function periodIsAbbreviation(string $text, int $periodIndex): bool
     {
         $before = mb_substr($text, 0, $periodIndex, 'UTF-8');
-        if (preg_match('/(\p{L}+)$/u', $before, $match) !== 1) {
+        if (Preg::match('/(\p{L}+)$/u', $before, $match) !== 1 || !isset($match[1])) {
             return false;
         }
         $word = mb_strtolower($match[1], 'UTF-8');
@@ -264,7 +266,7 @@ class StatementApplier
      */
     private function endsWithAbbreviation(string $text): bool
     {
-        if (preg_match('/(\p{L}+)\.\s*$/u', $text, $match) !== 1) {
+        if (Preg::match('/(\p{L}+)\.\s*$/u', $text, $match) !== 1 || !isset($match[1])) {
             return false;
         }
 
@@ -277,7 +279,7 @@ class StatementApplier
     private function normalizeSentence(string $part): string
     {
         $norm = mb_strtolower(trim($part), 'UTF-8');
-        $norm = preg_replace('/\s+/u', ' ', $norm) ?? $norm;
+        $norm = Preg::replace('/\s+/u', ' ', $norm);
 
         return trim(rtrim($norm, '.'));
     }

@@ -21,15 +21,15 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 /**
  * The real ACL and CSRF checks, or the stand-ins a test passes in.
  */
-final class ScreenAccess
+final readonly class ScreenAccess
 {
     /**
      * @param (\Closure(string, string, string, string): bool)|null $allows
      * @param (\Closure(int): bool)|null                            $csrf
      */
     public function __construct(
-        private readonly ?\Closure $allows = null,
-        private readonly ?\Closure $csrf = null,
+        private ?\Closure $allows = null,
+        private ?\Closure $csrf = null,
     ) {
     }
 
@@ -52,6 +52,9 @@ final class ScreenAccess
     {
         if ($this->csrf !== null) {
             return ($this->csrf)($type);
+        }
+        if ($type !== 0 && $type !== 1 && $type !== 2 && $type !== 4 && $type !== 5) {
+            return false;
         }
 
         try {
