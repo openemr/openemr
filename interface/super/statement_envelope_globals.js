@@ -57,8 +57,12 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function parseMeasure(s) {
     s = String(s).trim();
-    s = s.replace(/centimeters|centimetres|centimeter|centimetre|inches|inch|"/gi, '');
-    s = s.replace(/\b(in|cm)\.?\b/gi, '');
+    // A unit is only a suffix. "0inch2" is not a measurement.
+    s = s.replace(/(?:centimeters|centimetres|centimeter|centimetre|inches|inch|")$/i, '');
+    s = s.replace(/\s+(?:centimeters|centimetres|centimeter|centimetre|inches|inch|in|cm)\.?$/i, '');
+    s = s.replace(/\b(?:in|cm)\.?$/i, '');
+    var glued = s.match(/^(.*?)(?:in|cm)\.?$/i);
+    if (glued && /^[\d.\s\/-]+$/.test(glued[1])) { s = glued[1].trim(); }
     s = s.replace(/\s+/g, ' ').trim();
     var m = s.match(/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/);
     if (m) {
@@ -78,8 +82,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (s !== '' && isFinite(s)) { return +s; }
     return null;
   }
-  function toCm(inches) { return +(inches * 127 / 50).toFixed(4); }
-  function toIn(cm) { return +(cm * 50 / 127).toFixed(6); }
+  function toCm(inches) { return Math.round(inches * 2540000) / 1000000; }
+  function toIn(cm) { return Math.round(cm * 1000000 / 2.54) / 1000000; }
   function convertFields(from, to) {
     texts.forEach(function (inp) {
       var source = explicitUnit(inp.value) || from;

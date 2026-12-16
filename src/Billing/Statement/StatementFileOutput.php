@@ -294,6 +294,7 @@ final readonly class StatementFileOutput implements StatementOutput
             'A5' => 'A5',
             'EXECUTIVE' => 'EXECUTIVE',
             'B5' => 'B5',
+            'SRA4' => 'SRA4',
             default => 'Letter',
         };
     }
