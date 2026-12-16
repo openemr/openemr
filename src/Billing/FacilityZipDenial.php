@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use Composer\Pcre\Preg;
+
 final readonly class FacilityZipDenial
 {
     public const BILLING_ZIP_LOG = '*** Billing facility zip is not 9 digits. '
@@ -123,7 +125,7 @@ final readonly class FacilityZipDenial
      */
     public static function foreignPostalLosesLetters(string $country, string $postal): bool
     {
-        if (preg_match('/\p{L}/u', $postal) !== 1) {
+        if (Preg::match('/\p{L}/u', $postal) !== 1) {
             return false;
         }
         $letters = self::countryLetters($country);
@@ -174,7 +176,7 @@ final readonly class FacilityZipDenial
 
     private static function countryLetters(string $country): string
     {
-        $letters = preg_replace('/[^\p{L}]/u', '', $country) ?? '';
+        $letters = Preg::replace('/[^\p{L}]/u', '', $country);
 
         return mb_strtoupper($letters, 'UTF-8');
     }
