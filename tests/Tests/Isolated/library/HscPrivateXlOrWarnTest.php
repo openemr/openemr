@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class HscPrivateXlOrWarnTest extends TestCase
+final class HscPrivateXlOrWarnTest extends TestCase
 {
     protected function setUp(): void
     {

@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Twig\Environment;
 
-class TeleHealthVideoRegistrationControllerTest extends TestCase
+final class TeleHealthVideoRegistrationControllerTest extends TestCase
 {
     /**
      * @var TeleHealthVideoRegistrationController

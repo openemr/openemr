@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Billing\EraAutoPost;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
 use PHPUnit\Framework\TestCase;
 
-class RemittanceReaderTest extends TestCase
+final class RemittanceReaderTest extends TestCase
 {
     private string $directory = '';
 

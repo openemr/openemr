@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
-class PatientFinderQueryServiceTest extends TestCase
+final class PatientFinderQueryServiceTest extends TestCase
 {
     /**
      * A real dispatcher with one registered listener per event name.

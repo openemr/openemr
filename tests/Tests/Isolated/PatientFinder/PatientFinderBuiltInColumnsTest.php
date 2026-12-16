@@ -30,7 +30,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFinderBuiltInColumnsTest extends TestCase
+final class PatientFinderBuiltInColumnsTest extends TestCase
 {
     /**
      * @return array<string, array{string}>

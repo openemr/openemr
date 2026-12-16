@@ -24,7 +24,7 @@ use OpenEMR\Billing\EraPosting\ReportStyle;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClaimPaymentTest extends TestCase
+final class ClaimPaymentTest extends TestCase
 {
     public function testParsesTheClaimArrayFromParseEra(): void
     {

@@ -18,7 +18,7 @@ use OpenEMR\Common\Utils\HttpUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class HttpUtilsTest extends TestCase
+final class HttpUtilsTest extends TestCase
 {
     /**
      * @return iterable<string, array{string}>

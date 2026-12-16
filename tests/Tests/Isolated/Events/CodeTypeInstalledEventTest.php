@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Events;
 use OpenEMR\Events\Codes\CodeTypeInstalledEvent;
 use PHPUnit\Framework\TestCase;
 
-class CodeTypeInstalledEventTest extends TestCase
+final class CodeTypeInstalledEventTest extends TestCase
 {
     public function testConstructorSetsProperties(): void
     {

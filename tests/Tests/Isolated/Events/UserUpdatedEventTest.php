@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Events;
 use OpenEMR\Events\User\UserUpdatedEvent;
 use PHPUnit\Framework\TestCase;
 
-class UserUpdatedEventTest extends TestCase
+final class UserUpdatedEventTest extends TestCase
 {
     public function testConstructorSetsProperties(): void
     {

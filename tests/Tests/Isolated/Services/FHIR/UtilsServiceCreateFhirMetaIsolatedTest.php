@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class UtilsServiceCreateFhirMetaIsolatedTest extends TestCase
+final class UtilsServiceCreateFhirMetaIsolatedTest extends TestCase
 {
     public function testMetaElementsAreTyped(): void
     {

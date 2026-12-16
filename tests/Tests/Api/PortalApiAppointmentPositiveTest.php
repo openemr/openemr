@@ -45,7 +45,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiAppointmentPositiveTest extends TestCase
+final class PortalApiAppointmentPositiveTest extends TestCase
 {
     private const PORTAL_SCOPE = 'openid api:port patient/patient.read patient/appointment.read';
     private const BOGUS_UUID = '00000000-0000-4000-8000-000000000000';

@@ -32,7 +32,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiEncounterPositiveTest extends TestCase
+final class PortalApiEncounterPositiveTest extends TestCase
 {
     private const PORTAL_SCOPE = 'openid api:port patient/patient.read patient/encounter.read';
     private const ENCOUNTER_REASON_PREFIX = 'test-fixture-portal-encounter-';

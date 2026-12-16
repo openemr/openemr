@@ -43,7 +43,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @phpstan-type AttackResponse array{status: int, body: string, headers: array<array<string>>}
  */
-class OAuth2AttackScenarioTest extends TestCase
+final class OAuth2AttackScenarioTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

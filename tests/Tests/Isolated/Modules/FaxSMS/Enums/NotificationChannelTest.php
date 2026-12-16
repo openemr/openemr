@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 // bootstrapping the full module loader.
 require_once __DIR__ . '/../../../../../../interface/modules/custom_modules/oe-module-faxsms/src/Enums/NotificationChannel.php';
 
-class NotificationChannelTest extends TestCase
+final class NotificationChannelTest extends TestCase
 {
     #[DataProvider('legacyTypeProvider')]
     public function testFromLegacyType(?string $input, NotificationChannel $expected): void

@@ -56,7 +56,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class ConsentUxEdgeCasesTest extends TestCase
+final class ConsentUxEdgeCasesTest extends TestCase
 {
     private string $baseUrl;
 

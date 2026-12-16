@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 
-class ClientCredentialsGrantFlowTest extends TestCase
+final class ClientCredentialsGrantFlowTest extends TestCase
 {
     /**
      * @return void

@@ -15,7 +15,7 @@ use InvalidArgumentException;
 use OpenEMR\Services\CodeTypesService;
 use PHPUnit\Framework\TestCase;
 
-class CodeTypesServiceTest extends TestCase
+final class CodeTypesServiceTest extends TestCase
 {
     private $codeTypesService;
     private $originalCodeTypes;

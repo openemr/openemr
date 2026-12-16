@@ -37,7 +37,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFactory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class BearerTokenAuthorizationStrategyTest extends TestCase
+final class BearerTokenAuthorizationStrategyTest extends TestCase
 {
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
     const ISSUER = 'http://example.com';

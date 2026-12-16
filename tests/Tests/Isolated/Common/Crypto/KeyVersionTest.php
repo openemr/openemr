@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\Crypto;
 use OpenEMR\Common\Crypto\KeyVersion;
 use PHPUnit\Framework\TestCase;
 
-class KeyVersionTest extends TestCase
+final class KeyVersionTest extends TestCase
 {
     public function testToStringReturnsWordForm(): void
     {

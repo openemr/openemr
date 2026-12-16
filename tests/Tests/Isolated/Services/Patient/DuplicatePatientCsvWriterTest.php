@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DuplicatePatientCsvWriterTest extends TestCase
+final class DuplicatePatientCsvWriterTest extends TestCase
 {
     protected function setUp(): void
     {

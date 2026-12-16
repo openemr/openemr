@@ -41,7 +41,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiAppointmentSinglePositiveTest extends TestCase
+final class PortalApiAppointmentSinglePositiveTest extends TestCase
 {
     private const PORTAL_SCOPE = 'openid api:port patient/patient.read patient/appointment.read';
     private const APPT_TITLE_PREFIX = 'test-fixture-portal-appt-single-';

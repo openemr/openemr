@@ -39,7 +39,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
     use OpenEMR\Validators\ProcessingResult;
     use PHPUnit\Framework\TestCase;
 
-    class FhirSearchSyntaxErrorIsolatedTest extends TestCase
+    final class FhirSearchSyntaxErrorIsolatedTest extends TestCase
     {
         public function testAMalformedDateIsMarkedAsTheParametersSyntaxError(): void
         {

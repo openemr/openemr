@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - Read-one errors return validationErrors (400) for a malformed uuid or an empty JSON
  *   array (404) for an unknown one, not OperationOutcome.
  */
-class PractitionerFhirApiTest extends TestCase
+final class PractitionerFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/Practitioner";
 

@@ -41,7 +41,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiSmokeTest extends TestCase
+final class PortalApiSmokeTest extends TestCase
 {
     // Portal routes use OpenEMR's legacy standard-api scope naming
     // (lowercase resource, .read permission as the server-registered

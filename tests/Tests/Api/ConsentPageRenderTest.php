@@ -34,7 +34,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class ConsentPageRenderTest extends TestCase
+final class ConsentPageRenderTest extends TestCase
 {
     private string $baseUrl;
     /** @var array<string, mixed>|null */

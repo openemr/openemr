@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  */
 
-class FacilityApiTest extends TestCase
+final class FacilityApiTest extends TestCase
 {
     const FACILITY_API_ENDPOINT = "/apis/default/api/facility";
     private ApiTestClient $testClient;

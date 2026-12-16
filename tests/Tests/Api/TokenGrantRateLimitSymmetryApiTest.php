@@ -71,7 +71,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class TokenGrantRateLimitSymmetryApiTest extends TestCase
+final class TokenGrantRateLimitSymmetryApiTest extends TestCase
 {
     private const TARGET_USERNAME = 'admin';
     private const CORRECT_PASSWORD = 'pass';

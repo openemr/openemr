@@ -37,7 +37,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class RefreshTokenScopePersistenceTest extends TestCase
+final class RefreshTokenScopePersistenceTest extends TestCase
 {
     private string $baseUrl;
 

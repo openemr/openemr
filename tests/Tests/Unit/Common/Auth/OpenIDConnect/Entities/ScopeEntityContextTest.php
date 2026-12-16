@@ -29,7 +29,7 @@ namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Entities;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use PHPUnit\Framework\TestCase;
 
-class ScopeEntityContextTest extends TestCase
+final class ScopeEntityContextTest extends TestCase
 {
     /**
      * The slash form of a privileged scope must be detected. The colon form is

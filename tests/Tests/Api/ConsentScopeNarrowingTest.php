@@ -37,7 +37,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ConsentScopeNarrowingTest extends TestCase
+final class ConsentScopeNarrowingTest extends TestCase
 {
     private string $baseUrl;
     /** @var array<string, mixed>|null */

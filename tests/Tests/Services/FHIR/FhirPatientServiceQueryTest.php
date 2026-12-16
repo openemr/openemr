@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
  *
  */
 
-class FhirPatientServiceQueryTest extends TestCase
+final class FhirPatientServiceQueryTest extends TestCase
 {
     private $fixtureManager;
 

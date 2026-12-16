@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
+final class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
 {
     private SessionInterface $session;
 

@@ -28,7 +28,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PasswordGrantRateLimitHttpTest extends TestCase
+final class PasswordGrantRateLimitHttpTest extends TestCase
 {
     private const TARGET_USERNAME = 'admin';
     private const CORRECT_PASSWORD = 'pass';

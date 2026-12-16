@@ -49,7 +49,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class OidcIdTokenClaimsApiTest extends TestCase
+final class OidcIdTokenClaimsApiTest extends TestCase
 {
     private string $baseUrl;
 

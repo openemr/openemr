@@ -54,7 +54,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiBehavioralDepthApiTest extends TestCase
+final class PortalApiBehavioralDepthApiTest extends TestCase
 {
     private const PORTAL_SCOPE =
         'openid api:port patient/patient.read patient/encounter.read patient/appointment.read';

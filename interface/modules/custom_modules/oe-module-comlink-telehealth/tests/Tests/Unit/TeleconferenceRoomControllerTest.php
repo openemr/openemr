@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Twig\Environment;
 
-class TeleconferenceRoomControllerTest extends TestCase
+final class TeleconferenceRoomControllerTest extends TestCase
 {
     /**
      * @var TeleconferenceRoomController

@@ -39,7 +39,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationGrantPublicClientPkceTest extends TestCase
+final class AuthorizationGrantPublicClientPkceTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'pkce-state-abc';

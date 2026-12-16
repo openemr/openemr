@@ -33,7 +33,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PublicClientPkceMintTest extends TestCase
+final class PublicClientPkceMintTest extends TestCase
 {
     private string $baseUrl;
 

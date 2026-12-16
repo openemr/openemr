@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class LabOrderIdentifiersIsolatedTest extends TestCase
+final class LabOrderIdentifiersIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{string, string, ?string, ?string}>

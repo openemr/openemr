@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 #[Group('isolated')]
-class DicomZipTest extends TestCase
+final class DicomZipTest extends TestCase
 {
     private string $path;
 

@@ -18,7 +18,7 @@ use libphonenumber\NumberParseException;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use PHPUnit\Framework\TestCase;
 
-class PhoneNumberTest extends TestCase
+final class PhoneNumberTest extends TestCase
 {
     public function testParseValidUSNumber(): void
     {

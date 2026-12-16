@@ -21,7 +21,7 @@ use OpenEMR\Validators\CoverageValidator;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class CoverageValidatorTest extends TestCase
+final class CoverageValidatorTest extends TestCase
 {
     private CoverageValidatorStub $validator;
 

@@ -48,7 +48,7 @@ use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 use Symfony\Component\DomCrawler\Crawler;
 
-class WebLoginTotpFlowTest extends TestCase
+final class WebLoginTotpFlowTest extends TestCase
 {
     private string $baseUrl;
     /** Admin session used for the mfa_totp.php enrollment + tearDown deletion. */
