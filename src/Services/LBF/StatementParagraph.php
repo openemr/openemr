@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use Composer\Pcre\Preg;
+
 final class StatementParagraph
 {
     /**
@@ -39,7 +41,7 @@ final class StatementParagraph
      */
     public static function endsWithTerminalMark(string $sentence): bool
     {
-        return preg_match(
+        return Preg::match(
             '/[.!?](?:["\'\x{201C}\x{201D}\x{2018}\x{2019}\p{Pe}])*\s*$/u',
             $sentence,
         ) === 1;

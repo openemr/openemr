@@ -151,7 +151,10 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->calls[] = ['op' => 'unlock', 'sql' => 'RELEASE_LOCK', 'binds' => [$name]];
             $this->locks[] = ['op' => 'release', 'name' => $name];
             if ($this->unlockThrows) {
-                throw new \RuntimeException('RELEASE_LOCK failed');
+                throw new \OpenEMR\Common\Database\SqlQueryException(
+                    'SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE())))',
+                    'RELEASE_LOCK failed',
+                );
             }
         }
     }

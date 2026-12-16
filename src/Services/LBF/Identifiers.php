@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use Composer\Pcre\Preg;
+
 final class Identifiers
 {
     /**
@@ -21,7 +23,7 @@ final class Identifiers
      */
     public static function isFieldId(string $id): bool
     {
-        return $id !== '' && preg_match('/^[A-Za-z0-9_-]+$/', $id) === 1;
+        return $id !== '' && Preg::match('/^[A-Za-z0-9_-]+$/', $id) === 1;
     }
 
     /**

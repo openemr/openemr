@@ -89,5 +89,5 @@
   font-size: 1.15rem;
   font-weight: 600;
   margin-top: 0.15rem;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }

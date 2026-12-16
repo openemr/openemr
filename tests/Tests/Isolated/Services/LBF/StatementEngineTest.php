@@ -124,32 +124,30 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
          */
         public function testAnEvenSplitKeepsTheLowBand(): void
         {
-            $pair = static function (float $cut): array {
-                return [
-                    [
-                        'form_id' => 'LBFdemo',
-                        'source_field_id' => 'num',
-                        'op' => 'band',
-                        'min_value' => null,
-                        'max_value' => $cut,
-                        'min_inclusive' => 1,
-                        'max_inclusive' => 1,
-                        'statement_text' => 'Low.',
-                        'enabled' => 1,
-                    ],
-                    [
-                        'form_id' => 'LBFdemo',
-                        'source_field_id' => 'num',
-                        'op' => 'band',
-                        'min_value' => $cut,
-                        'max_value' => null,
-                        'min_inclusive' => 0,
-                        'max_inclusive' => 1,
-                        'statement_text' => 'High.',
-                        'enabled' => 1,
-                    ],
-                ];
-            };
+            $pair = (static fn(float $cut): array => [
+                [
+                    'form_id' => 'LBFdemo',
+                    'source_field_id' => 'num',
+                    'op' => 'band',
+                    'min_value' => null,
+                    'max_value' => $cut,
+                    'min_inclusive' => 1,
+                    'max_inclusive' => 1,
+                    'statement_text' => 'Low.',
+                    'enabled' => 1,
+                ],
+                [
+                    'form_id' => 'LBFdemo',
+                    'source_field_id' => 'num',
+                    'op' => 'band',
+                    'min_value' => $cut,
+                    'max_value' => null,
+                    'min_inclusive' => 0,
+                    'max_inclusive' => 1,
+                    'statement_text' => 'High.',
+                    'enabled' => 1,
+                ],
+            ]);
             $this->assertSame('Low.', $this->paragraph('LBFdemo', ['num' => '100.1-100.3'], $pair(100.2)));
             $this->assertSame('Low.', $this->paragraph('LBFdemo', ['num' => '123456.1-123456.3'], $pair(123456.2)));
         }
