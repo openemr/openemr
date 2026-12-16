@@ -373,7 +373,7 @@ class C_Document extends Controller
                 $content = $resp->data;
                 if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                     $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
+                    $log_content .= date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
                     $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
                     $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
                     $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
@@ -699,7 +699,7 @@ class C_Document extends Controller
             $content = !$as_file && !is_null($th_url) && !$show_original ? $resp->th_data : $resp->data;
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                 $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
+                $log_content .= date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
                 $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
                 $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
                 $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
@@ -749,7 +749,7 @@ class C_Document extends Controller
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                     $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
+                    $log_content .= date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
                     $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
                     $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
                     $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
