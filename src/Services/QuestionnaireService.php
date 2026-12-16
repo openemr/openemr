@@ -228,7 +228,7 @@ class QuestionnaireService extends BaseService
         $sql = "Select `form_foreign_id` From `registry` Where `state` = 1 And `name` = ?";
         $q_id = sqlQuery($sql, [$name])['form_foreign_id'];
 
-        return $this->fetchQuestionnaireById($q_id) ?: [];
+        return $this->fetchQuestionnaireById($q_id);
     }
 
     public function getQuestionnaireList($encounter_exist_delimit = false): array
