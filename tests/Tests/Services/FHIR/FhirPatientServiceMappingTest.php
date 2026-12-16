@@ -28,10 +28,7 @@ final class FhirPatientServiceMappingTest extends TestCase
     private FixtureManager $fixtureManager;
     private $patientFixture;
 
-    /**
-     * @var FHIRPatient
-     */
-    private $fhirPatientFixture;
+    private FHIRPatient $fhirPatientFixture;
 
     private FhirPatientService $fhirPatientService;
 

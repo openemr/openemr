@@ -25,7 +25,7 @@ use Laminas\Mvc\Controller\AbstractActionController;
  */
 final class CanaryControllerFactory
 {
-    public static function create(): AbstractActionController
+    public static function create(): \Application\Controller\IndexController
     {
         $base = dirname(__DIR__, 6)
             . '/interface/modules/zend_modules/module/Application/src/Application';

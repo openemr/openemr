@@ -35,7 +35,7 @@ final class ForbiddenSessionAllowWriteRuleTest extends RuleTestCase
      * so the default instance under test carries no exemptions. Individual
      * tests opt one in via $exemptPathFragments.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenSessionAllowWriteRule
     {
         return new ForbiddenSessionAllowWriteRule($this->exemptPathFragments);
     }

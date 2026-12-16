@@ -26,7 +26,7 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class SqlReservedWordRuleTest extends RuleTestCase
 {
-    protected function getRule(): Rule
+    protected function getRule(): SqlReservedWordRule
     {
         return new SqlReservedWordRule(
             new ReservedWordRegistry(),

@@ -26,7 +26,7 @@ final class ForbiddenInstantiationsRuleTest extends RuleTestCase
     /**
      * Use the production instantiation rule when analyzing test fixtures.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenInstantiationsRule
     {
         return new ForbiddenInstantiationsRule();
     }

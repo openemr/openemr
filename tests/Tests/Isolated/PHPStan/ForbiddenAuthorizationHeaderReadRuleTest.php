@@ -35,7 +35,7 @@ final class ForbiddenAuthorizationHeaderReadRuleTest extends RuleTestCase
      * skips, so the default instance under test carries no exemptions.
      * Individual tests opt one in via $exemptPathFragments.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenAuthorizationHeaderReadRule
     {
         return new ForbiddenAuthorizationHeaderReadRule($this->exemptPathFragments);
     }

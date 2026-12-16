@@ -29,7 +29,7 @@ final class RequireStrictTypesRuleTest extends RuleTestCase
 
     private const EXPECTED_TIP = 'Add declare(strict_types=1); after the file header docblock. Do not add it to an existing file as part of an unrelated change: it changes how every call in the file coerces scalars.';
 
-    protected function getRule(): Rule
+    protected function getRule(): RequireStrictTypesRule
     {
         return new RequireStrictTypesRule();
     }

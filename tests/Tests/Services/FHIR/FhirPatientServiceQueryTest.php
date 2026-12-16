@@ -167,7 +167,7 @@ final class FhirPatientServiceQueryTest extends TestCase
 
     #[Test]
     #[DataProvider('searchParameter')]
-    public function testGetAll($parameterName, $parameterValue): void
+    public function testGetAll(string $parameterName, string $parameterValue): void
     {
         $fhirSearchParameters = [$parameterName => $parameterValue];
         $processingResult = $this->fhirPatientService->getAll($fhirSearchParameters);
@@ -187,7 +187,7 @@ final class FhirPatientServiceQueryTest extends TestCase
 
     #[Test]
     #[DataProvider('searchParameterCompound')]
-    public function testGetAllCompound($parameter1, $parameter1Value, $parameter2, $parameter2Value): void
+    public function testGetAllCompound(string $parameter1, string $parameter1Value, string $parameter2, string $parameter2Value): void
     {
         $fhirSearchParameters = [$parameter1 => $parameter1Value, $parameter2 => $parameter2Value];
         $processingResult = $this->fhirPatientService->getAll($fhirSearchParameters);

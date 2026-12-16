@@ -23,7 +23,7 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class ForbiddenFunctionsRuleTest extends RuleTestCase
 {
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenFunctionsRule
     {
         return new ForbiddenFunctionsRule();
     }
