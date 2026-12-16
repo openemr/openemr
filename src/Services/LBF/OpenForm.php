@@ -15,8 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Services\LBF;
 
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Session\EncounterSessionUtil;
-use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\GenerateController;
@@ -84,8 +82,6 @@ final readonly class OpenForm
             return;
         }
 
-        PatientSessionUtil::setPid($pid);
-        EncounterSessionUtil::setEncounter((string) $encounter);
         $url = $webroot . '/interface/patient_file/encounter/encounter_top.php?set_encounter='
             . rawurlencode((string) $encounter)
             . '&set_pid=' . rawurlencode((string) $pid);
