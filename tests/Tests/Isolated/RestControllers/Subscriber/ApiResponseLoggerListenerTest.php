@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFacto
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 
-class ApiResponseLoggerListenerTest extends TestCase
+final class ApiResponseLoggerListenerTest extends TestCase
 {
     /**
      * @throws Exception

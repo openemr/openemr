@@ -30,7 +30,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class PatientMergeInsuranceTest extends TestCase
+final class PatientMergeInsuranceTest extends TestCase
 {
     /** @var list<int> */
     private array $createdPids = [];

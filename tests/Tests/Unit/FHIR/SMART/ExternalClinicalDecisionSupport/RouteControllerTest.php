@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
-class RouteControllerTest extends TestCase
+final class RouteControllerTest extends TestCase
 {
     protected RouteController $controller;
     protected \PHPUnit\Framework\MockObject\MockObject $mockRepository;

@@ -50,7 +50,7 @@ use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class QuestionnaireAvailabilityServiceTest extends TestCase
+final class QuestionnaireAvailabilityServiceTest extends TestCase
 {
     /**
      * Prefix on every row this test creates, so teardown removes exactly those and nothing

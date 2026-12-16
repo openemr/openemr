@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FixtureManagerTest extends TestCase
+final class FixtureManagerTest extends TestCase
 {
     private $fixtureManager;
 

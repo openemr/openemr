@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class ClaimLineAdjudicationTest extends TestCase
+final class ClaimLineAdjudicationTest extends TestCase
 {
     /**
      * A secondary claim (payers[0] secondary, payers[1] primary) for one

@@ -47,7 +47,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
+final class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
 {
     private string $routeContent = '';
 

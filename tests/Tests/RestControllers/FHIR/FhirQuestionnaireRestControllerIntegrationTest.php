@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
+final class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
 {
     const QUESTIONNAIRE_NAME_1 = 'PHPUnit Test Questionnaire';
     const QUESTIONNAIRE_NAME_2 = 'blah blah blah';

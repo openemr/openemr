@@ -30,7 +30,7 @@ use OpenEMR\Services\Qdm\Services\VitalSignsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VitalSignsServiceTest extends TestCase
+final class VitalSignsServiceTest extends TestCase
 {
     private const MEASURES = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2025_reporting_period/json_measures/';
 

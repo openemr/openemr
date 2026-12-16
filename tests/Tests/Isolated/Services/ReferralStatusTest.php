@@ -20,7 +20,7 @@ use OpenEMR\Services\ReferralStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ReferralStatusTest extends TestCase
+final class ReferralStatusTest extends TestCase
 {
     private const TODAY = '2026-10-19';
 

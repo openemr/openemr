@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-class AuthorizationListenerTest extends TestCase
+final class AuthorizationListenerTest extends TestCase
 {
     private AuthorizationListener $authListener;
     private MockObject $mockLogger;
@@ -614,7 +614,6 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that constraints from matching scope entities are added to request query parameters
-     * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckUpdatesRequestWithConstraints(): void
     {
@@ -651,7 +650,6 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that constraints are merged when multiple scope entities match
-     * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckMergesConstraintsFromMultipleScopes(): void
     {

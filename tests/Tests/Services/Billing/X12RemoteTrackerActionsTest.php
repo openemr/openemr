@@ -24,7 +24,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerActionsTest extends TestCase
+final class X12RemoteTrackerActionsTest extends TestCase
 {
     /** A partner with no SFTP settings at all. */
     private const PARTNER = 99990771;

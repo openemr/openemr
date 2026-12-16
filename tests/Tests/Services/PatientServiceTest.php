@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  *
  */
 
-class PatientServiceTest extends TestCase
+final class PatientServiceTest extends TestCase
 {
     /**
      * @var PatientService

@@ -26,7 +26,7 @@ use OpenEMR\Common\Forms\FormVitals;
 use OpenEMR\Services\ListService;
 use PHPUnit\Framework\TestCase;
 
-class FormVitalsTest extends TestCase
+final class FormVitalsTest extends TestCase
 {
     protected function setUp(): void
     {

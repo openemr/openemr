@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
+final class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
 {
     private string $writePathContent = '';
     private string $readPathContent = '';

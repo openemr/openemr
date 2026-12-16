@@ -15,7 +15,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
 use PHPUnit\Framework\TestCase;
 
-class FhirVitalsServiceTest extends TestCase
+final class FhirVitalsServiceTest extends TestCase
 {
     protected function tearDown(): void
     {

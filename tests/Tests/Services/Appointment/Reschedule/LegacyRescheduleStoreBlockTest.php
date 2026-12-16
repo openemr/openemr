@@ -33,7 +33,7 @@ use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class LegacyRescheduleStoreBlockTest extends TestCase
+final class LegacyRescheduleStoreBlockTest extends TestCase
 {
     private const MARKER = 'test-fixture-reschedule-block';
     private const DATE = '2031-03-10';

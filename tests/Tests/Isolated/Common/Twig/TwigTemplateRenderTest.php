@@ -67,7 +67,7 @@ use Twig\TwigFunction;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigTemplateRenderTest extends TestCase
+final class TwigTemplateRenderTest extends TestCase
 {
     private static ?Environment $twig = null;
 

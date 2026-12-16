@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class SafeIncludeResolverTest extends TestCase
+final class SafeIncludeResolverTest extends TestCase
 {
     // ── resolve() ──────────────────────────────────────────────────
 

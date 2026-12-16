@@ -21,7 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class FeeSheetQualityMeasureNdcTest extends TestCase
+final class FeeSheetQualityMeasureNdcTest extends TestCase
 {
     // Not real HCPCS codes, so the test owns its codes rows.
     private const MEASURE_CODE = 'ZZ951';

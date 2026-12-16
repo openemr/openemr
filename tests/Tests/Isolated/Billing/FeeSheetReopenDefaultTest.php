@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FeeSheetReopenDefaultTest extends TestCase
+final class FeeSheetReopenDefaultTest extends TestCase
 {
     /**
      * Voiding a checkout removes the visit's posted payments and adjustments, so a new install

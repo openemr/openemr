@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class CarePlanServiceTest extends TestCase
+final class CarePlanServiceTest extends TestCase
 {
     /**
      * @var CarePlanService

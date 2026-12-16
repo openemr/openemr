@@ -19,7 +19,7 @@ use OpenEMR\Rx\Ensora\PatientDiagnosisList;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientDiagnosisListTest extends TestCase
+final class PatientDiagnosisListTest extends TestCase
 {
     /**
      * @return array<string, mixed>

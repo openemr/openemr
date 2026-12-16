@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class PdfPrintMediaCssTest extends TestCase
+final class PdfPrintMediaCssTest extends TestCase
 {
     /**
      * The minimal rule set bisected out of the compiled style_pdf.css

@@ -33,7 +33,7 @@ use OpenEMR\Appointment\VisitList\VisitListService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VisitListServiceTest extends TestCase
+final class VisitListServiceTest extends TestCase
 {
     private const CATEGORY_ID = 21;
 

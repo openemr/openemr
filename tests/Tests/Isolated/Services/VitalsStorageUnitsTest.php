@@ -18,7 +18,7 @@ use OpenEMR\Services\VitalsStorageUnits;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VitalsStorageUnitsTest extends TestCase
+final class VitalsStorageUnitsTest extends TestCase
 {
     /**
      * @return array<string, array{float, string, string, ?float}>

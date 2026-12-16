@@ -19,7 +19,7 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteTrackerActions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerActionsRulesTest extends TestCase
+final class X12RemoteTrackerActionsRulesTest extends TestCase
 {
     protected function setUp(): void
     {

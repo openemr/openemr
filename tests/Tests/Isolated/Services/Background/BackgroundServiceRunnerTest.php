@@ -30,7 +30,7 @@ use Psr\Log\NullLogger;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServiceRunnerTest extends TestCase
+final class BackgroundServiceRunnerTest extends TestCase
 {
     public function testRunReturnsNotFoundForUnknownService(): void
     {

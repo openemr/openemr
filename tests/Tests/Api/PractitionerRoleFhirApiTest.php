@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class PractitionerRoleFhirApiTest extends TestCase
+final class PractitionerRoleFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/PractitionerRole';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';

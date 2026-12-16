@@ -24,7 +24,7 @@ use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteMode;
 use PHPUnit\Framework\TestCase;
 
-class ScopeRepositoryPatientWriteIsolatedTest extends TestCase
+final class ScopeRepositoryPatientWriteIsolatedTest extends TestCase
 {
     private const SCOPES = ['patient/QuestionnaireResponse.rs', 'patient/QuestionnaireResponse.cu'];
 

@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirQuestionnaireRestControllerTest extends TestCase
+final class FhirQuestionnaireRestControllerTest extends TestCase
 {
     /**
      * @throws Exception

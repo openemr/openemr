@@ -14,7 +14,7 @@ namespace OpenEMR\Tests\Unit\Common\Http;
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestRequestCaseSensitivityTest extends TestCase
+final class HttpRestRequestCaseSensitivityTest extends TestCase
 {
     /**
      * Test that /fhir/ endpoint check is case-sensitive

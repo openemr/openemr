@@ -33,7 +33,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ListRestControllerEmptyListTest extends TestCase
+final class ListRestControllerEmptyListTest extends TestCase
 {
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;

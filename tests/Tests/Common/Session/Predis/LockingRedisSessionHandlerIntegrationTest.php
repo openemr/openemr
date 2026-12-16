@@ -45,7 +45,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler
  */
 interface InnerHandlerInterface extends \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface {}
 
-class LockingRedisSessionHandlerIntegrationTest extends TestCase
+final class LockingRedisSessionHandlerIntegrationTest extends TestCase
 {
     private \Redis $redis;
 

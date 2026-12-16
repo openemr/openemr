@@ -27,7 +27,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireResponseRestControllerIntegrationTest extends TestCase
+final class FhirQuestionnaireResponseRestControllerIntegrationTest extends TestCase
 {
     private readonly SessionInterface $session;
     private string $questionnaireTemplate;

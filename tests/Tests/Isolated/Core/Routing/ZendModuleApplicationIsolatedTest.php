@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleApplicationIsolatedTest extends TestCase
+final class ZendModuleApplicationIsolatedTest extends TestCase
 {
     private function routeLoader(): ZendModuleRouteLoader
     {

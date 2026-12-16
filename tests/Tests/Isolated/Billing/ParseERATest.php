@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * strings ('0') rather than floats (0.0), which caused the strict === 0.0
  * comparison in sl_eob_process.php to be permanently dead code.
  */
-class ParseERATest extends TestCase
+final class ParseERATest extends TestCase
 {
     // -------------------------------------------------------------------------
     // Fixtures

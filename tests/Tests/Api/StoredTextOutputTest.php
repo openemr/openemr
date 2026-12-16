@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 use function Symfony\Component\String\u;
 
-class StoredTextOutputTest extends TestCase
+final class StoredTextOutputTest extends TestCase
 {
     private const PATIENT = 990412;
     // Short enough for the narrowest column it is stored in (pnotes.message_status, 20 characters)

@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Unit tests for FhirQuestionnaireResponseFormService ensuring compliance with US Core 8.0 QuestionnaireResponse Profile
  */
-class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
+final class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 {
     private FhirQuestionnaireResponseFormService $service;
 

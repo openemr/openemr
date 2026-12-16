@@ -14,7 +14,7 @@ namespace OpenEMR\Tests\Isolated\RestControllers\Config;
 use OpenEMR\RestControllers\Config\RestConfig;
 use PHPUnit\Framework\TestCase;
 
-class RestConfigCaseSensitivityTest extends TestCase
+final class RestConfigCaseSensitivityTest extends TestCase
 {
     /**
      * Test that is_fhir_request is case-sensitive

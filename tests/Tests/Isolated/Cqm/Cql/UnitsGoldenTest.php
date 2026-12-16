@@ -28,7 +28,7 @@ use OpenEMR\Cqm\Cql\Util\Units;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UnitsGoldenTest extends TestCase
+final class UnitsGoldenTest extends TestCase
 {
     use GoldenCodec;
 

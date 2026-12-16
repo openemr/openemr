@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class SymfonyBackgroundServiceSpawnerPhpChildTest extends TestCase
+final class SymfonyBackgroundServiceSpawnerPhpChildTest extends TestCase
 {
     private string $fakeProjectDir;
 

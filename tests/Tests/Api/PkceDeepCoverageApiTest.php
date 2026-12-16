@@ -56,7 +56,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class PkceDeepCoverageApiTest extends TestCase
+final class PkceDeepCoverageApiTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const SCOPE = 'openid patient/Patient.read';
@@ -588,7 +588,7 @@ class PkceDeepCoverageApiTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

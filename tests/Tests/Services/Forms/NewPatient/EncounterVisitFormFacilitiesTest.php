@@ -20,7 +20,7 @@ use OpenEMR\Forms\NewPatient\C_EncounterVisitForm;
 use OpenEMR\Services\FacilityService;
 use PHPUnit\Framework\TestCase;
 
-class EncounterVisitFormFacilitiesTest extends TestCase
+final class EncounterVisitFormFacilitiesTest extends TestCase
 {
     private const MAIN = 3;
     private const BRANCH = 4;

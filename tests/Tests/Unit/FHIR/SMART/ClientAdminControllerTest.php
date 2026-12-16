@@ -35,7 +35,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
-class ClientAdminControllerTest extends TestCase
+final class ClientAdminControllerTest extends TestCase
 {
     private OEGlobalsBag $globalsBag;
     private ClientAdminController $controller;

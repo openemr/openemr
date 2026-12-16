@@ -22,7 +22,7 @@ use OpenEMR\Cda\InternalToCdaConverter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class InternalToCdaConverterTest extends TestCase
+final class InternalToCdaConverterTest extends TestCase
 {
     private const FIXTURE_DIR = __DIR__ . '/../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/';
 

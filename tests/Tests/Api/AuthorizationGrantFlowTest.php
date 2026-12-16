@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\HttpKernel\Controller\ControllerResolverInterface;
 
-class AuthorizationGrantFlowTest extends TestCase
+final class AuthorizationGrantFlowTest extends TestCase
 {
     private array $clientsToCleanup = [];
 

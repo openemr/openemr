@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CdaSocialHistoryEntryTest extends TestCase
+final class CdaSocialHistoryEntryTest extends TestCase
 {
     private const SMOKING = ['root' => '2.16.840.1.113883.10.20.22.4.78'];
 

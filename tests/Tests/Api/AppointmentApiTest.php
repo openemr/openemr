@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2026 Miguel Montano
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class AppointmentApiTest extends TestCase
+final class AppointmentApiTest extends TestCase
 {
     const APPOINTMENT_API_ENDPOINT = "/apis/default/api/appointment";
     const PATIENT_APPOINTMENT_API_ENDPOINT = "/apis/default/api/patient";

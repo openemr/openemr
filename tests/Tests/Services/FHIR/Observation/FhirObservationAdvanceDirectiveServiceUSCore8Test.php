@@ -30,7 +30,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
+final class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 {
 //     AI GENERATED CODE - Start
     private FhirObservationAdvanceDirectiveService $fhirAdiService;

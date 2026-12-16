@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('isolated')]
-class DashboardHeaderSyncTest extends TestCase
+final class DashboardHeaderSyncTest extends TestCase
 {
     /**
      * @param array<string, string> $query

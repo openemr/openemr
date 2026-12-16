@@ -34,7 +34,7 @@ use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class JwksBoundaryNegativesTest extends TestCase
+final class JwksBoundaryNegativesTest extends TestCase
 {
     private string $baseUrl;
     /** @var ?non-empty-string */

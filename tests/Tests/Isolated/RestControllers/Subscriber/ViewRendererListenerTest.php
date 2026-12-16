@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
-class ViewRendererListenerTest extends TestCase
+final class ViewRendererListenerTest extends TestCase
 {
     protected function tearDown(): void
     {

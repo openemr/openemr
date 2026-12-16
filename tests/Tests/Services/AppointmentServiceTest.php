@@ -22,7 +22,7 @@ use Particle\Validator\ValidationResult;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AppointmentServiceTest extends TestCase
+final class AppointmentServiceTest extends TestCase
 {
     /**
      * @var AppointmentService

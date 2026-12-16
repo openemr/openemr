@@ -27,7 +27,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class DrugApiTest extends TestCase
+final class DrugApiTest extends TestCase
 {
     private const DRUG_API_ENDPOINT = "/apis/default/api/drug";
 

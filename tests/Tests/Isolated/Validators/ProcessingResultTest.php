@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Validators;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class ProcessingResultTest extends TestCase
+final class ProcessingResultTest extends TestCase
 {
     public function testEmptyProcessingResultIsValid(): void
     {

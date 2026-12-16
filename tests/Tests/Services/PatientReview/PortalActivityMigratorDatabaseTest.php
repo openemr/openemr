@@ -23,7 +23,7 @@ use OpenEMR\Services\PatientReview\ReviewStatus;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class PortalActivityMigratorDatabaseTest extends TestCase
+final class PortalActivityMigratorDatabaseTest extends TestCase
 {
     /** A patient id no fixture uses. */
     private const PID = 990081;

@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FhirTaskServiceIsolatedTest extends TestCase
+final class FhirTaskServiceIsolatedTest extends TestCase
 {
     private const TASK = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
     private const PATIENT = '95e8d830-3068-48cf-930a-2fefb18c2bcf';

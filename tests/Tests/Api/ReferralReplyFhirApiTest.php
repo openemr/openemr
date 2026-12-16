@@ -43,7 +43,7 @@ use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralReplyFhirApiTest extends TestCase
+final class ReferralReplyFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 

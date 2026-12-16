@@ -25,7 +25,7 @@ use OpenEMR\Services\PhoneType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class InsuranceCompanyServiceTest extends TestCase
+final class InsuranceCompanyServiceTest extends TestCase
 {
     private InsuranceCompanyService $service;
     private AddressService $addressService;
