@@ -547,7 +547,7 @@ trait FhirObservationTrait
     protected function getValidStatus($status)
     {
         $statii = self::OBSERVATION_VALID_STATII;
-        if (in_array($status, $statii) !== false) {
+        if (in_array($status, $statii)) {
             return $status;
         }
         return "unknown";

@@ -472,7 +472,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
                 // debug error log
                 error_log($phone . ' ' . $fileName . ' ' . $comments . ' ' . $name);
-                return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
+                return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
             } catch (\Throwable $e) {
                 return 'Error: ' . text(js_escape($e->getMessage()));
             }

@@ -191,7 +191,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
 
             $description .= '[' . $memo . ']';
         }
-        if ($uap_flag === true) {
+        if ($uap_flag) {
             if ($description) {
                 $description .= ' ';
             }

@@ -849,7 +849,7 @@ function zip_content($source, $destination, $content = '', $create = true): bool
         }
     }
 
-    if (is_file($source) === true) {
+    if (is_file($source)) {
         $zip->addFromString(basename((string) $source), file_get_contents($source));
     } elseif (!empty($content)) {
         $zip->addFromString(basename((string) $source), $content);

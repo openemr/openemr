@@ -161,7 +161,7 @@ class CcdaGenerator
             $emr_transfer,
             $referralId
         );
-        if ($this->debug_ccda === true) {
+        if ($this->debug_ccda) {
             $tmp_file_location = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . DIRECTORY_SEPARATOR;
             file_put_contents($tmp_file_location . 'ccda_document.xml', $generatedResult->getContent());
             file_put_contents($tmp_file_location . 'ccda_data.xml', $data);

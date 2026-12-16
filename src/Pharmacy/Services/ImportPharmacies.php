@@ -81,7 +81,7 @@ class ImportPharmacies
                     continue;
                 }
                 /*********************Skip duplicates*******************/
-                if (self::entryCheck($record->npi) === true) {
+                if (self::entryCheck($record->npi)) {
                     continue;
                 }
 

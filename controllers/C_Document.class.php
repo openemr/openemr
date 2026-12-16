@@ -1050,7 +1050,7 @@ class C_Document extends Controller
         }
         $category = QueryUtils::querySingleRow("SELECT `aco_spec` FROM `categories` WHERE `id` = ?", [$category_id]);
         $acoSpec = is_array($category) ? ($category['aco_spec'] ?? null) : null;
-        return AclMain::aclCheckAcoSpec($acoSpec) !== false;
+        return AclMain::aclCheckAcoSpec($acoSpec);
     }
 
     public function move_action_process(?string $patient_id, $document_id)
