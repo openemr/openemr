@@ -67,7 +67,7 @@ $intOrNull = function ($k): ?int {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : (int)$v;
 };
-$dateOrNull = function ($k) {
+$dateOrNull = function ($k): ?string {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : $v;
 };

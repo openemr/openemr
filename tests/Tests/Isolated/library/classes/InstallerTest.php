@@ -22,7 +22,7 @@ use Psr\Log\NullLogger;
 
 final class InstallerTest extends TestCase
 {
-    protected Installer $installer;
+    private Installer $installer;
 
     private function createMockInstaller(array $config = [], array $mockMethods = []): MockObject
     {
@@ -504,7 +504,7 @@ final class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult): MockObject|true {
                 $callCount++;
                 if ($callCount === 1 && str_contains($sql, 'SELECT user FROM mysql.user')) {
                     return $mockResult;
@@ -535,7 +535,7 @@ final class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockResult): MockObject|true {
                 $callCount++;
                 if ($callCount === 1 && str_contains($sql, 'SELECT user FROM mysql.user')) {
                     return $mockResult;
@@ -1767,7 +1767,7 @@ final class InstallerTest extends TestCase
         $callCount = 0;
         $mockInstaller->expects($this->exactly(4))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult, $expectedQueries) {
+            ->willReturnCallback(function ($sql) use (&$callCount, $mockModuleResult, $mockSectionResult, $mockGroupResult, $expectedQueries): (MockObject&\mysqli_result)|bool {
                 $callCount++;
                 switch ($callCount) {
                     case 1:
@@ -2792,7 +2792,7 @@ final class InstallerTest extends TestCase
         // Mock add_group to return incremental IDs
         $groupIdCounter = 0;
         $mockGacl->method('add_group')
-            ->willReturnCallback(function () use (&$groupIdCounter) {
+            ->willReturnCallback(function () use (&$groupIdCounter): int {
                 return ++$groupIdCounter;
             });
 
@@ -2892,7 +2892,7 @@ final class InstallerTest extends TestCase
         $callCount = 0;
         $mockGacl->expects($this->exactly(count($expectedGroups)))
             ->method('add_group')
-            ->willReturnCallback(function ($identifier, $name, $parent) use ($expectedGroups, &$callCount) {
+            ->willReturnCallback(function ($identifier, $name, $parent) use ($expectedGroups, &$callCount): int {
                 $expected = $expectedGroups[$callCount];
                 $this->assertEquals($expected[0], $identifier);
                 $this->assertEquals($expected[1], $name);
@@ -2973,7 +2973,7 @@ final class InstallerTest extends TestCase
         $mockGacl->method('add_object')->willReturn(true);
         $mockGacl->method('add_group_object')->willReturn(true);
         $groupId = 0;
-        $mockGacl->method('add_group')->willReturnCallback(function () use (&$groupId) {
+        $mockGacl->method('add_group')->willReturnCallback(function () use (&$groupId): int {
             return ++$groupId;
         });
 
@@ -3477,7 +3477,7 @@ final class InstallerTest extends TestCase
         // setCurrentTheme calls getCurrentTheme first to get current theme
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use ($mockResult) {
+            ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
                 } else {
@@ -3509,7 +3509,7 @@ final class InstallerTest extends TestCase
         // Should call getCurrentTheme when new_theme is empty
         $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
-            ->willReturnCallback(function ($sql) use ($mockResult) {
+            ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
                 } else {

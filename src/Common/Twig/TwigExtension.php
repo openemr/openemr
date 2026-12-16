@@ -145,7 +145,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'selectList',
-                function ($name, $list, $value, $title, $opts = []) {
+                function ($name, $list, $value, $title, $opts = []): string {
                     $empty_name = array_key_exists('empty_name', $opts) ? $opts['empty_name'] : '';
                     $empty_name = is_string($empty_name) ? $empty_name : '';
                     $class = array_key_exists('class', $opts) ? $opts['class'] : '';
@@ -163,7 +163,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
             new TwigFunction(
                 'encounterSelectList',
-                function ($name, $pid, $selectedValue = '', $title = '', $opts = []) {
+                function ($name, $pid, $selectedValue = '', $title = '', $opts = []): string {
 
                     $encounterOptionType = new EncounterListOptionType($pid);
                     $frow = [
@@ -251,12 +251,12 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             // I don't like how the OemrUi class is being used, it uses event listeners to control parts of the
             // UI and those events can be added again and again every time the class is instantiated so it assumes
             // it's a singleton, so we'll treat it as a singleton here, but it's annoying.
-            new TwigFunction('oemrUiContainerClass', function (array $oemr_settings) {
+            new TwigFunction('oemrUiContainerClass', function (array $oemr_settings): string {
                 $oemrUi = $this->getOemrUiInstance($oemr_settings);
                 $heading =  $oemrUi->oeContainer();
                 return $heading;
             }),
-            new TwigFunction('oemrUiPageHeading', function (array $oemr_settings) {
+            new TwigFunction('oemrUiPageHeading', function (array $oemr_settings): string {
                 $oemrUi = $this->getOemrUiInstance($oemr_settings);
                 $heading = $oemrUi->pageHeading();
                 return $heading;
@@ -285,7 +285,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
             new TwigFunction(
                 'getLogo',
-                function (string $type, string $filename = "logo.*") {
+                function (string $type, string $filename = "logo.*"): string {
                     $ls = new LogoService();
                     return $ls->getLogo($type, $filename);
                 }

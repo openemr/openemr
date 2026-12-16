@@ -78,7 +78,7 @@ class ConnectionManagerTest extends TestCase
         $auditWasFetched = false;
 
         $manager->register(ConnectionType::NonAudited, fn(): MockObject => $auditConn);
-        $manager->register(ConnectionType::Main, function () use ($manager, $mainConn, &$auditWasFetched) {
+        $manager->register(ConnectionType::Main, function () use ($manager, $mainConn, &$auditWasFetched): MockObject {
             // Simulate middleware setup that needs the audit connection
             $manager->get(ConnectionType::NonAudited);
             $auditWasFetched = true;
