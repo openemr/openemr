@@ -22,6 +22,7 @@ ob_start();
 require_once("../globals.php");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\EraAutoPost\RemittanceReader;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
@@ -280,7 +281,7 @@ function eob_process_era_callback_check(array &$out): void
                 // Kept by number and date: the same number on another date in this file is
                 // another check, and its claims go to its own session.
                 $checkSession = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
-                    payer_id: $_REQUEST['InsId'],
+                    payer_id: $eraRun->payerFor($thisCheck, $thisCheckDate),
                     check_number: $out['check_number' . $check_count],
                     check_date: $out['check_date' . $check_count],
                     pay_total: $out['check_amount' . $check_count],
@@ -346,7 +347,7 @@ function eob_process_era_callback(array &$out): void
 
         ++$encount;
         $query = CurrentRequest::get()->query;
-        $payerId = $query->getString('InsId');
+        $payerId = $eraRun->payerFor($checkNumber, $checkDate);
         $postUser = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
         $claimPosting = new ClaimPosting(
             checkPosting: $eraRun,
@@ -432,6 +433,12 @@ if (
 
 $nameprefix = "$eraDir/$eraname";
 $eraFilePath = $nameprefix . '.edi';
+
+// An ERA uploaded from the EOB search page names no insurance company: each check is
+// posted for the one its claims' coverage names, as unattended posting does.
+if (is_file($eraFilePath)) {
+    EraCheckPosting::forRequest(CurrentRequest::get())->choosePayers((new RemittanceReader())->read($eraFilePath));
+}
 
 if (!$debug) {
     $namesuffix = '';

@@ -151,7 +151,7 @@ final class ClaimPosting
                 }
                 $codeValue = implode(',', $reasons);
                 // A re-posted ERA must not add the same denial again.
-                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
+                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue, $this->payerId)) {
                     $this->message(ReportStyle::Error, "Denial already recorded for this claim; not recorded again");
                 } else {
                     // process_file holds the reasons: a denial has no file name.
