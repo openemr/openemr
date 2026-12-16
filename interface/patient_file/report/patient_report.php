@@ -248,12 +248,14 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     <!--
                                     <input type='checkbox' name='include_allergies' id='include_allergies' value="allergies">Allergies<br />
                                     -->
-                                    <?php if (AclMain::aclCheckCore('patients', 'med')) { ?>
-                                    <input type='checkbox' name='include_medications' id='include_medications' value="medications" />
-                                    <label for="include_medications"><?php echo xlt('Medications'); ?></label>
-                                    <br />
-                                    <?php } ?>
-                                    <input type='checkbox' name='include_immunizations' id='include_immunizations' value="immunizations" /><?php echo xlt('Immunizations'); ?>
+                                    <?php
+                                    $medicationReportBox = '';
+                                    if (AclMain::aclCheckCore('patients', 'med')) {
+                                        $medicationReportBox = "<input type='checkbox' name='include_medications' id='include_medications' value='medications' />"
+                                            . "<label for='include_medications'>" . xlt('Medications') . "</label><br />\n";
+                                    }
+                                    ?>
+                                    <input type='checkbox' name='include_immunizations' id='include_immunizations' value="immunizations" /><?php echo $medicationReportBox . xlt('Immunizations'); ?>
                                     <br />
                                     <!--
                                     <input type='checkbox' name='include_medical_problems' id='include_medical_problems' value="medical_problems">Medical Problems<br />
