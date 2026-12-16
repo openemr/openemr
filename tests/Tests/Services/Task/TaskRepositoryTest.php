@@ -26,6 +26,7 @@ use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskNoteEntry;
 use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskQueueFigures;
 use OpenEMR\Task\TaskQueueSetup;
@@ -35,6 +36,7 @@ use OpenEMR\Task\TaskScope;
 use OpenEMR\Task\TaskSort;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStatusFilter;
+use OpenEMR\Task\TaskSummary;
 use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
@@ -168,7 +170,7 @@ final class TaskRepositoryTest extends TestCase
         // fixtures off the page before they are picked out.
         $page = $this->repository->tasks($filter, $this->admin, $access ?? TaskAccess::everything(), $this->now, 1_000_000);
         return array_values(array_filter(
-            array_map(static fn($row): string => $row->uuid, $page->rows),
+            array_map(static fn(TaskSummary $row): string => $row->uuid, $page->rows),
             fn(string $uuid): bool => in_array($uuid, $this->tasks, true)
         ));
     }
@@ -264,7 +266,7 @@ final class TaskRepositoryTest extends TestCase
         self::assertTrue($this->service->update($uuid, ['description' => 'Shorter'], $this->admin->userId));
 
         $history = $this->repository->history($uuid);
-        $entry = array_values(array_filter($history, static fn($e): bool => $e->kind === 'description'))[0] ?? null;
+        $entry = array_values(array_filter($history, static fn(TaskNoteEntry $e): bool => $e->kind === 'description'))[0] ?? null;
         self::assertNotNull($entry);
         self::assertSame($long, $entry->text);
     }
@@ -452,11 +454,11 @@ final class TaskRepositoryTest extends TestCase
         );
         $padded = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", 'n', [self::QUEUE . ' ']);
         $same = QueryUtils::fetchSingleValue("SELECT COUNT(*) AS n FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", 'n', [$spelled]);
-        $entry = array_values(array_filter($this->repository->history($uuid), static fn($e): bool => $e->kind === 'queue'))[0] ?? null;
+        $entry = array_values(array_filter($this->repository->history($uuid), static fn(TaskNoteEntry $e): bool => $e->kind === 'queue'))[0] ?? null;
         self::assertNotNull($entry);
         self::assertSame('deleted_queue_x', $entry->oldValue, 'a deleted queue shows its id');
         self::assertSame(in_array($same, [1, '1'], true) ? 'Test queue' : $spelled, $entry->newValue);
-        $entries = array_values(array_filter($this->repository->history($uuid), static fn($e): bool => $e->kind === 'queue'));
+        $entries = array_values(array_filter($this->repository->history($uuid), static fn(TaskNoteEntry $e): bool => $e->kind === 'queue'));
         self::assertSame(in_array($padded, [1, '1'], true) ? 'Test queue' : self::QUEUE . ' ', $entries[1]->newValue ?? null, 'as the database compares it');
     }
 
@@ -640,7 +642,7 @@ final class TaskRepositoryTest extends TestCase
         self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 2), 'the page saw version 2; the note made it 3');
 
         $history = $this->repository->history($uuid);
-        self::assertSame(['created', 'status', 'queue', 'owner', 'note'], array_map(static fn($e): string => $e->kind, $history));
+        self::assertSame(['created', 'status', 'queue', 'owner', 'note'], array_map(static fn(TaskNoteEntry $e): string => $e->kind, $history));
         self::assertSame(['requested', 'accepted'], [$history[1]->oldValue, $history[1]->newValue]);
         self::assertSame(['Test queue', null], [$history[2]->oldValue, $history[2]->newValue], 'the queue by its title');
         self::assertSame([null, 'Nora Nurse'], [$history[3]->oldValue, $history[3]->newValue], 'the owner by name');

@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Isolated\EventCatalog;
 use OpenEMR\EventCatalog\DispatchSite;
 use OpenEMR\EventCatalog\EventCatalog;
 use OpenEMR\EventCatalog\EventCatalogExtractor;
+use OpenEMR\EventCatalog\ListenerSite;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -170,7 +171,7 @@ final class EventCatalogExtractorTest extends TestCase
     public function testRecordsAddListenerCallsAndSubscriberKeys(): void
     {
         $names = array_map(
-            static fn($listener): array => [$listener->name->expression, $listener->site->scope],
+            static fn(ListenerSite $listener): array => [$listener->name->expression, $listener->site->scope],
             $this->catalog->listeners,
         );
 
@@ -312,7 +313,7 @@ final class EventCatalogExtractorTest extends TestCase
 
         self::assertSame(
             ["'first.event'", "'maybe.event'", 'Acme\Events\WidgetSavedEvent::EVENT_HANDLE'],
-            array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
+            array_map(static fn(ListenerSite $listener): string => $listener->name->expression, $catalog->listeners),
         );
     }
 
@@ -457,7 +458,7 @@ final class EventCatalogExtractorTest extends TestCase
 
         self::assertSame(
             ["'base.event'", "'merged.event'", 'MergeSubscriber::NESTED', "'plus.event'", "'kept.event'"],
-            array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
+            array_map(static fn(ListenerSite $listener): string => $listener->name->expression, $catalog->listeners),
         );
     }
 
@@ -484,7 +485,7 @@ final class EventCatalogExtractorTest extends TestCase
 
         self::assertSame(
             ["'early.event'", "'late.event'"],
-            array_map(static fn($listener): string => $listener->name->expression, $catalog->listeners),
+            array_map(static fn(ListenerSite $listener): string => $listener->name->expression, $catalog->listeners),
         );
     }
 

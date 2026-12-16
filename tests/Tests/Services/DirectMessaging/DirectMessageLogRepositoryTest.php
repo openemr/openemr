@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\DirectMessaging;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRepository;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -237,7 +238,7 @@ final class DirectMessageLogRepositoryTest extends TestCase
 
         $records = $this->repository->findByIdRange($ids[0], $ids[1]);
 
-        self::assertSame([$ids[1], $ids[0]], array_map(static fn ($record): int => $record->id, $records));
+        self::assertSame([$ids[1], $ids[0]], array_map(static fn (DirectMessageLogRecord $record): int => $record->id, $records));
     }
 
     /**

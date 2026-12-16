@@ -134,7 +134,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             }
 
             $scopes = $this->getScopesFromInput($input, $client);
-            $hasOfflineScope = !empty(array_filter($scopes, static fn($scope): bool => $scope->getIdentifier() === 'offline_access'));
+            $hasOfflineScope = !empty(array_filter($scopes, static fn(ScopeEntity $scope): bool => $scope->getIdentifier() === 'offline_access'));
 //            $scopes = array_map(function($scope): ScopeEntity { $entity = new ScopeEntity(); $entity->setIdentifier($scope); return $entity; }
 //            , $scopeIdentifiers);
             $session = new Session(new MockFileSessionStorage());
@@ -192,7 +192,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 ]
             ]);
             $bearerTokenResponse->setAccessToken($token);
-            $scopeIdentifiers = array_map(fn($scope): string => $scope->getIdentifier(), $scopes);
+            $scopeIdentifiers = array_map(fn(ScopeEntity $scope): string => $scope->getIdentifier(), $scopes);
             if ($hasOfflineScope) {
                 $refreshToken = $this->generateRefreshToken($token, $client, $scopeIdentifiers, $session);
                 $symfonyStyler->success("Refresh token successfully generated.");

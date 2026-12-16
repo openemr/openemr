@@ -20,6 +20,7 @@ use Money\{
     Money,
 };
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\PaymentProcessing\Rainforest\EncounterData;
 use OpenEMR\PaymentProcessing\Rainforest\Metadata;
 use OpenEMR\PaymentProcessing\Recorder;
 use Psr\Log\LoggerInterface;
@@ -130,7 +131,7 @@ readonly class RecordPayment implements ProcessorInterface
                 'paymentMethod' => Recorder::PAYMENT_METHOD_CREDIT_CARD,
             ]);
 
-            $activities = array_map(fn($enc): array => [
+            $activities = array_map(fn(EncounterData $enc): array => [
                 'patientId' => $patientId,
                 'encounterId' => $enc->id,
                 'codeType' => $enc->codeType,

@@ -22,6 +22,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Migrations\AbstractMigration;
+use Doctrine\Migrations\Query\Query;
 use OpenEMR\Core\Migrations\CreateTableTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -74,7 +75,7 @@ final class CreateTableTraitTest extends TestCase
         $migration->runCreateTable($table);
 
         self::assertSame($expectedSql, array_map(
-            static fn($q) => $q->getStatement(),
+            static fn(Query $q): string => $q->getStatement(),
             $migration->getSql(),
         ));
     }

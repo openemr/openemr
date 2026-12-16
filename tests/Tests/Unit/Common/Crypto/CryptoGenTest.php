@@ -981,8 +981,8 @@ final class CryptoGenTest extends TestCase
         $mockCryptoGen->method('coreDecrypt')->willReturn($success);
 
         // comprehensively test every pair of encryptionVersion and minimumVersion
-        $min = min(array_map(fn($v) => $v->value, KeyVersion::cases()));
-        $max = max(array_map(fn($v) => $v->value, KeyVersion::cases()));
+        $min = min(array_map(fn(KeyVersion $v) => $v->value, KeyVersion::cases()));
+        $max = max(array_map(fn(KeyVersion $v) => $v->value, KeyVersion::cases()));
         $versions = array_map(KeyVersion::from(...), range($min, $max));
 
         foreach ($versions as $minValue => $minimumVersion) {

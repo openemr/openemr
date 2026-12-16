@@ -329,7 +329,7 @@ final class BackgroundServicesCommandTest extends TestCase
         // non-empty content emitted in --json mode.
         $lines = array_values(array_filter(
             preg_split('/\R/', $output) ?: [],
-            static fn($line): bool => trim((string) $line) !== '',
+            static fn(string $line): bool => trim($line) !== '',
         ));
         $this->assertCount(1, $lines, "Expected exactly one output line in --json mode, got: {$output}");
         $decoded = json_decode($lines[0], true);
@@ -357,7 +357,7 @@ final class BackgroundServicesCommandTest extends TestCase
         $output = trim($tester->getDisplay());
         $lines = array_values(array_filter(
             preg_split('/\R/', $output) ?: [],
-            static fn($line): bool => trim((string) $line) !== '',
+            static fn(string $line): bool => trim($line) !== '',
         ));
         $this->assertCount(1, $lines);
         $this->assertSame(

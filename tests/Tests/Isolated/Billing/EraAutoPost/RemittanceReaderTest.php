@@ -14,7 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\EraAutoPost;
 
+use OpenEMR\Billing\EraAutoPost\RemittanceCheck;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
+use OpenEMR\Billing\EraPosting\ClaimPayment;
 use PHPUnit\Framework\TestCase;
 
 final class RemittanceReaderTest extends TestCase
@@ -49,13 +51,13 @@ final class RemittanceReaderTest extends TestCase
         $this->assertSame('20261020', $first->checkDate);
         $this->assertSame(150.0, $first->amount);
         $this->assertSame('TEST PAYER', $first->payerName);
-        $this->assertSame(['10-20', '11-21'], array_map(static fn($claim): string => $claim->ourClaimId, $first->claims));
-        $this->assertSame([70.0, 80.0], array_map(static fn($claim): float => $claim->paymentAmount, $first->claims));
+        $this->assertSame(['10-20', '11-21'], array_map(static fn(ClaimPayment $claim): string => $claim->ourClaimId, $first->claims));
+        $this->assertSame([70.0, 80.0], array_map(static fn(ClaimPayment $claim): float => $claim->paymentAmount, $first->claims));
         $this->assertSame(150.0, $first->claimTotal());
         $this->assertTrue($first->isBalanced());
         $this->assertSame(0.0, $first->plbTotal);
         $this->assertSame('CHK2', $second->checkNumber);
-        $this->assertSame(['12-22'], array_map(static fn($claim): string => $claim->ourClaimId, $second->claims));
+        $this->assertSame(['12-22'], array_map(static fn(ClaimPayment $claim): string => $claim->ourClaimId, $second->claims));
         $this->assertTrue($second->isBalanced());
     }
 
@@ -101,14 +103,14 @@ final class RemittanceReaderTest extends TestCase
         $remittance = (new RemittanceReader())->read($path);
 
         $this->assertSame('', $remittance->error);
-        $this->assertSame(['CHK1', 'PLBONLY', 'CHK3'], array_map(static fn($check): string => $check->checkNumber, $remittance->checks));
+        $this->assertSame(['CHK1', 'PLBONLY', 'CHK3'], array_map(static fn(RemittanceCheck $check): string => $check->checkNumber, $remittance->checks));
         $only = $remittance->checks[1];
         $this->assertSame([], $only->claims);
         $this->assertSame(10.0, $only->amount);
         $this->assertSame(-10.0, $only->plbTotal);
         $this->assertTrue($only->isBalanced());
         // The claims before it are not carried into the check after it.
-        $this->assertSame(['12-22'], array_map(static fn($claim): string => $claim->ourClaimId, $remittance->checks[2]->claims));
+        $this->assertSame(['12-22'], array_map(static fn(ClaimPayment $claim): string => $claim->ourClaimId, $remittance->checks[2]->claims));
     }
 
     public function testATransactionSetWithoutItsOwnPaymentOrTraceNumberIsAnError(): void

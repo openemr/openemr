@@ -20,6 +20,7 @@ use OpenEMR\Billing\EraAutoPost\CheckStatus;
 use OpenEMR\Billing\EraAutoPost\ClaimOutcome;
 use OpenEMR\Billing\EraAutoPost\ClaimRecord;
 use OpenEMR\Billing\EraAutoPost\RemittanceCheck;
+use OpenEMR\Billing\EraPosting\ClaimPayment;
 
 final class RecordingCheckPoster implements CheckPoster
 {
@@ -50,7 +51,7 @@ final class RecordingCheckPoster implements CheckPoster
         }
         $this->posted[] = [$check->checkNumber, $payerId, $postUser];
         $claims = array_map(
-            static fn($claim): ClaimRecord => new ClaimRecord($claim, ClaimOutcome::Posted, [], 10, 20, 1, $claim->paymentAmount),
+            static fn(ClaimPayment $claim): ClaimRecord => new ClaimRecord($claim, ClaimOutcome::Posted, [], 10, 20, 1, $claim->paymentAmount),
             $check->claims
         );
         return new CheckRecord($check, CheckStatus::Posted, null, $payerId, 300, $claims);

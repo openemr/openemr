@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\Isolated\Ci;
 
 use JsonException;
 use OpenEMR\PHPUnit\Timeline\TestOutcome;
+use OpenEMR\PHPUnit\Timeline\VideoChapter;
 use OpenEMR\PHPUnit\Timeline\VideoTimeline;
 use PHPUnit\Framework\TestCase;
 
@@ -58,7 +59,7 @@ final class VideoTimelineIsolatedTest extends TestCase
             self::RECORDING_START,
         );
 
-        $labels = array_map(static fn($chapter): string => $chapter->label, $timeline->chapters());
+        $labels = array_map(static fn(VideoChapter $chapter): string => $chapter->label, $timeline->chapters());
         $this->assertSame(['AaFirstTest::testOne', 'BbSecondTest::testTwo'], $labels);
     }
 

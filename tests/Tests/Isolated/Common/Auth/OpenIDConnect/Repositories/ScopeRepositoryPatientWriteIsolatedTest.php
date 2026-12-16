@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\Repositories;
 
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
@@ -77,7 +78,7 @@ final class ScopeRepositoryPatientWriteIsolatedTest extends TestCase
             'authorization_code',
             $client,
         );
-        return array_values(array_map(static fn ($scope): string => $scope->getIdentifier(), $scopes));
+        return array_values(array_map(static fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
     }
 
     public function testNoPatientWriteScopeIsOfferedUntilATypeIsOpened(): void
@@ -118,7 +119,7 @@ final class ScopeRepositoryPatientWriteIsolatedTest extends TestCase
             $client,
         );
 
-        $this->assertSame(['patient/QuestionnaireResponse.crus'], array_map(static fn ($scope): string => $scope->getIdentifier(), $scopes));
+        $this->assertSame(['patient/QuestionnaireResponse.crus'], array_map(static fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
     }
 
     public function testBothKindsOfAppGetTheWriteScopeWhenTheModeAllowsBoth(): void

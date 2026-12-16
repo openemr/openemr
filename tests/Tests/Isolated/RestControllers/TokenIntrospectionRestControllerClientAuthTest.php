@@ -23,6 +23,7 @@ namespace OpenEMR\Tests\Isolated\RestControllers;
 use Lcobucci\Clock\FrozenClock;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use Monolog\LogRecord;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
@@ -351,7 +352,7 @@ final class TokenIntrospectionRestControllerClientAuthTest extends TestCase
         self::assertTrue($this->logged($needle), sprintf(
             'Expected a logged message containing "%s"; logged: %s',
             $needle,
-            implode(' | ', array_map(static fn($record): string => $record->message, $this->log->getRecords())),
+            implode(' | ', array_map(static fn(LogRecord $record): string => $record->message, $this->log->getRecords())),
         ));
     }
 

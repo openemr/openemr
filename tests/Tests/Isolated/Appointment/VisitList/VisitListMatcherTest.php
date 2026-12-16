@@ -19,6 +19,7 @@ namespace OpenEMR\Tests\Isolated\Appointment\VisitList;
 
 use DateTimeImmutable;
 use DomainException;
+use OpenEMR\Appointment\VisitList\VisitList;
 use OpenEMR\Appointment\VisitList\VisitListBlock;
 use OpenEMR\Appointment\VisitList\VisitListEntry;
 use OpenEMR\Appointment\VisitList\VisitListMatcher;
@@ -183,7 +184,7 @@ final class VisitListMatcherTest extends TestCase
         );
 
         $this->assertSame([1, 2, 3], array_map(
-            static fn ($list): int => $list->block->eventId,
+            static fn (VisitList $list): int => $list->block->eventId,
             $schedule->lists
         ));
     }

@@ -14,8 +14,10 @@ namespace OpenEMR\PHPStan\Rules;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\VariadicPlaceholder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -71,7 +73,7 @@ final class SoftRequiredArgumentsRule implements Rule
             return [];
         }
 
-        $args = array_values(array_filter($call->args, fn($arg): bool => $arg instanceof Arg));
+        $args = array_values(array_filter($call->args, fn(Arg|VariadicPlaceholder|ArgPlaceholder $arg): bool => $arg instanceof Arg));
         return $this->check($call->name->toString(), $args);
     }
 
@@ -87,7 +89,7 @@ final class SoftRequiredArgumentsRule implements Rule
             return [];
         }
 
-        $args = array_values(array_filter($call->args, fn($arg): bool => $arg instanceof Arg));
+        $args = array_values(array_filter($call->args, fn(Arg|VariadicPlaceholder|ArgPlaceholder $arg): bool => $arg instanceof Arg));
         return $this->check($call->name->toString(), $args);
     }
 

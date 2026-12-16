@@ -33,6 +33,7 @@
 namespace OpenEMR\Tests\Services\FHIR\DocumentReference;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRExtension;
@@ -156,7 +157,7 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
         $this->assertNotEmpty($profiles, 'DocumentReference must have at least one profile');
 
         // Verify US Core 8.0 ADI profile is present
-        $profileUris = array_map(static fn($profile): string => (string)$profile, $profiles);
+        $profileUris = array_map(static fn(FHIRCanonical $profile): string => (string)$profile, $profiles);
 
         $expectedProfile = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference';
         $this->assertContains(
@@ -208,7 +209,7 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
         // CRITICAL: Verify code is from valid ADI value set defined in DocumentReferenceAdvancedDirectiveCodeEnum
         $code = (string)$loincCoding->getCode();
         $validCodes = array_map(
-            fn($enum) => $enum->value,
+            fn(DocumentReferenceAdvancedDirectiveCodeEnum $enum) => $enum->value,
             DocumentReferenceAdvancedDirectiveCodeEnum::cases()
         );
 

@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 class UuidMappingEventsSubscriberTest extends TestCase
 {
-    private $uuidRecordsToDelete = [];
+    private array $uuidRecordsToDelete = [];
 
     protected function setUp(): void
     {
@@ -81,7 +81,7 @@ class UuidMappingEventsSubscriberTest extends TestCase
             $resourcePath[] = $record['resource_path'];
         }
         $expectedCodes = [FhirObservationSocialHistoryService::SMOKING_CESSATION_CODE];
-        $expectedPaths = array_map(fn($code): string => "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=$code", $expectedCodes);
+        $expectedPaths = array_map(fn(string $code): string => "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=$code", $expectedCodes);
         foreach ($expectedPaths as $path) {
             $this->assertContains($path, $resourcePath, "Mapped UUIDs did not contain $path");
         }

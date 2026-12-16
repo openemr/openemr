@@ -11,6 +11,7 @@
 
 namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Repositories;
 
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
@@ -240,7 +241,7 @@ final class ScopeRepositoryTest extends TestCase
         ]);
         $allowedScopes = $scopeRepository->finalizeScopes($requestedScopes, "authorization_code", $client);
 
-        $allowedNames = array_map(fn($s) => $s->getIdentifier(), $allowedScopes);
+        $allowedNames = array_map(fn(ScopeEntityInterface $s) => $s->getIdentifier(), $allowedScopes);
         $this->assertContains("patient/Patient.rs", $allowedNames, "A registered read/search scope should survive finalizeScopes()");
         $this->assertNotContains("patient/Patient.cud", $allowedNames, "An unregistered write scope must be filtered out by finalizeScopes()");
     }

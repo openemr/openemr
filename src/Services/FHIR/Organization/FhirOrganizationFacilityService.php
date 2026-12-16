@@ -17,6 +17,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
@@ -269,7 +270,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
                 }
             }
 
-            $lineValues = array_map(fn($val): string => (string)$val, $activeAddress->getLine() ?? []);
+            $lineValues = array_map(fn(FHIRString $val): string => (string)$val, $activeAddress->getLine() ?? []);
             $data['street'] = implode("\n", $lineValues) ?? null;
             $data['postal_code'] = (string)$activeAddress->getPostalCode();
             $data['city'] = (string)$activeAddress->getCity();

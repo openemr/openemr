@@ -198,7 +198,7 @@ class ScopeEntity implements ScopeEntityInterface
     public static function scopeListHasContext(string $scopeList, string $context): bool
     {
         $scopes = preg_split('/\s+/', trim($scopeList)) ?: [];
-        return self::arrayHasContext(array_filter($scopes, static fn($s): bool => $s !== ''), $context);
+        return self::arrayHasContext(array_filter($scopes, static fn(string $s): bool => $s !== ''), $context);
     }
 
     public function getContext(): ?string

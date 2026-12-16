@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Services\Background\BackgroundServiceDefinition;
 use OpenEMR\Services\Background\BackgroundServiceRegistry;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -66,7 +67,7 @@ class BackgroundServiceRestController
         $definitions = $this->registry->list();
         // Return only client-safe fields, omitting function/require_once
         $data = array_map(
-            fn($def): array => [
+            fn(BackgroundServiceDefinition $def): array => [
                 'name' => $def->name,
                 'title' => $def->title,
                 'active' => $def->active,

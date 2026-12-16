@@ -886,7 +886,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                 }
             }
 
-            $lineValues = array_map(fn($val): string => (string)$val, $activeAddress->getLine() ?? []);
+            $lineValues = array_map(fn(FHIRString $val): string => (string)$val, $activeAddress->getLine() ?? []);
             $data['street'] = implode("\n", $lineValues) ?? null;
             $data['postal_code'] = (string)$activeAddress->getPostalCode();
             $data['city'] = (string)$activeAddress->getCity();

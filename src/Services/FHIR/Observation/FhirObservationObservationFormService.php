@@ -13,6 +13,7 @@ namespace OpenEMR\Services\FHIR\Observation;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -90,7 +91,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
         foreach ($this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions()) as $profile) {
             $meta->addProfile($this->createProfile($profile));
         }
-        $categoryCodes = array_map(fn($category) => $category->getCoding()[0]->getCode(), $observation->getCategory() ?? []);
+        $categoryCodes = array_map(fn(FHIRCodeableConcept $category) => $category->getCoding()[0]->getCode(), $observation->getCategory() ?? []);
         // check for linked questionnaire response
         if (!empty($dataRecord['questionnaire_response_uuid'])) {
             // verify we have a survey category

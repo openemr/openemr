@@ -1287,7 +1287,7 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
                 $cls = 'pmt';
                 // include our accounting totals
                 // round floats to 2 digit precision
-                $acctng = array_map(static fn($v): float => round((float)$v, 2), $acctng);
+                $acctng = array_map(static fn(float|int $v): float => round((float)$v, 2), $acctng);
                 $bal = \OpenEMR\Billing\EdiHistory\RemitAccounting::isBalanced($acctng) ? "Balanced" : "Not Balanced";
                 // accounting totals are rounded floats; numeric, so no escaping needed
                 $acct_str = text($bal) . ": <em>Fee</em> " . $acctng['fee'] . " <em>Pmt</em> " . $acctng['pmt'] . " ";

@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Services\Billing\X12Receive;
 
 use OpenEMR\Billing\X12Receive\ReceivedFileRepository;
 use OpenEMR\Billing\X12Receive\ReceivedStatus;
+use OpenEMR\Billing\X12Receive\ReceivePartner;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
 use OpenEMR\Billing\X12Receive\RemoteFile;
 use OpenEMR\Billing\X12Receive\StoreOutcome;
@@ -94,7 +95,7 @@ final class ReceivedFileRepositoryTest extends TestCase
 
         $ours = array_values(array_filter(
             (new ReceivePartnerRepository())->partnersWithFolders(),
-            static fn($partner): bool => in_array($partner->id, [self::PARTNER_ID, self::PARTNER_ID + 1], true)
+            static fn(ReceivePartner $partner): bool => in_array($partner->id, [self::PARTNER_ID, self::PARTNER_ID + 1], true)
         ));
 
         $this->assertCount(1, $ours);

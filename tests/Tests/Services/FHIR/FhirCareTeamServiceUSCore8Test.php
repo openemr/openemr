@@ -12,6 +12,7 @@
 namespace OpenEMR\Tests\Services\FHIR;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCareTeam;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRCareTeam\FHIRCareTeamParticipant;
 use OpenEMR\Services\FHIR\FhirCareTeamService;
@@ -182,7 +183,7 @@ final class FhirCareTeamServiceUSCore8Test extends TestCase
         $this->assertNotEmpty($profiles, 'CareTeam must have at least one profile');
 
         // Verify US Core 8.0 CareTeam profile is present
-        $profileUris = array_map(static fn($profile): string => (string)$profile, $profiles);
+        $profileUris = array_map(static fn(FHIRCanonical $profile): string => (string)$profile, $profiles);
 
         $this->assertContains(
             self::USCGI_PROFILE_URI,

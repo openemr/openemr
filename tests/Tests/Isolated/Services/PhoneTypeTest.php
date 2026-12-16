@@ -73,7 +73,7 @@ final class PhoneTypeTest extends TestCase
 
     public function testMatchesReturnsFalseForOutOfRangeValues(): void
     {
-        $maxValue = max(array_map(fn($case) => $case->value, PhoneType::cases()));
+        $maxValue = max(array_map(fn(PhoneType $case) => $case->value, PhoneType::cases()));
         $this->assertFalse(PhoneType::HOME->matches($maxValue + 1));
         $this->assertFalse(PhoneType::HOME->matches(99));
         $this->assertFalse(PhoneType::HOME->matches(1000));
@@ -94,7 +94,7 @@ final class PhoneTypeTest extends TestCase
 
     public function testAllEnumValuesAreUnique(): void
     {
-        $values = array_map(fn($case) => $case->value, PhoneType::cases());
+        $values = array_map(fn(PhoneType $case) => $case->value, PhoneType::cases());
         $uniqueValues = array_unique($values);
 
         $this->assertSameSize($values, $uniqueValues);
@@ -103,7 +103,7 @@ final class PhoneTypeTest extends TestCase
     public function testEnumNamesAreDescriptive(): void
     {
         $expectedNames = ['HOME', 'WORK', 'CELL', 'EMERGENCY', 'FAX'];
-        $actualNames = array_map(fn($case) => $case->name, PhoneType::cases());
+        $actualNames = array_map(fn(PhoneType $case) => $case->name, PhoneType::cases());
 
         foreach ($expectedNames as $name) {
             $this->assertContains($name, $actualNames);
