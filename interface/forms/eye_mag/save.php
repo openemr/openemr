@@ -1257,8 +1257,6 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 } elseif (($_REQUEST["mode"]  ?? '') == "retrieve") {
     if ($_REQUEST['PRIORS_query']) {
         if ($_REQUEST['zone'] == 'REFRACTIONS') {
-            //$result = sqlStatement($sql, array($pid, $_REQUEST['orig_id']));
-
             $sql = "SELECT id from form_eye_refraction where
                       id in (SELECT id from form_eye_base where pid=? ORDER BY `date` DESC)
                       ORDER by id DESC LIMIT 10;

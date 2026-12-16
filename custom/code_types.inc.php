@@ -959,7 +959,6 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     $flag_hit = false; //ensure there is a hit to avoid trying an empty query
     foreach ($form_code_types as $form_code_type) {
         // only use the count method here, since it's much more efficient than doing the actual query
-        // see if there is a hit
         $mode_hit = sequential_code_set_search($form_code_type, $search_term, null, $modes, true, $active, null, null, $filter_elements, true);
         if ($mode_hit) {
             if ($count) {
