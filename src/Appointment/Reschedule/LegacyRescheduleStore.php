@@ -75,7 +75,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_followup_interval`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -114,6 +114,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             seen: $seen,
             sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
             stop: self::number($row['pc_visit_stop'] ?? null) > 0 ? self::number($row['pc_visit_stop'] ?? null) : null,
+            followupInterval: self::text($row['pc_followup_interval'] ?? null),
         );
     }
 
@@ -569,6 +570,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // Byte for byte: the column's collation would take a comment differing only in case
             // or trailing spaces for the one the box showed.
             ChangeField::Comment => ['`e`.`pc_hometext` = ?', [$value], "BINARY COALESCE(`e`.`pc_hometext`, '') = BINARY ?", [$expect]],
+            // None is stored as NULL.
+            ChangeField::FollowupInterval => [
+                '`e`.`pc_followup_interval` = ?',
+                [$value === '' ? null : $value],
+                "BINARY COALESCE(`e`.`pc_followup_interval`, '') = BINARY ?",
+                [$expect],
+            ],
             // A place on a list renumbers the others: change() places it.
             ChangeField::Order => throw new LogicException('An Order # is placed, not written'),
         };

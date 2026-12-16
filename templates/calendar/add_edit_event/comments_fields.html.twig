@@ -1,0 +1,23 @@
+{# The appointment editor's Comments field and, for a patient appointment, its follow-up
+   interval: free text about this appointment.
+
+   Input: comments (string), showFollowupInterval (bool), followupInterval (string|null),
+   followupIntervalMaxLength (int)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<div class="form-row mx-2">
+    <div class="col-sm form-group">
+        <label for='form_comments'>{{ 'Comments'|xlt }}:</label>
+        <input class='form-control' type='text' name='form_comments' id='form_comments' value='{{ comments|attr }}' title='{{ 'Optional information about this event'|xla }}' />
+    </div>
+{% if showFollowupInterval %}
+    <div class="col-sm-4 form-group">
+        <label for='form_followup_interval'>{{ 'Follow-up interval'|xlt }}:</label>
+        <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='{{ followupIntervalMaxLength|attr }}' value='{{ (followupInterval ?? '')|attr }}' title='{{ 'Optional; when this patient is to be seen again'|xla }}' />
+    </div>
+{% endif %}
+</div>

@@ -75,6 +75,7 @@ final class FakeRescheduleStore implements RescheduleStore
                 seen: $seen,
                 sequence: $sequence,
                 stop: $stop,
+                followupInterval: '4 wks',
             ),
             $moveSucceeds
         );

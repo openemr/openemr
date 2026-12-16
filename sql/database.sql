@@ -8391,6 +8391,7 @@ CREATE TABLE `openemr_postcalendar_events` (
   `pc_visit_list` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = untimed patient on a Visit List block with the same provider, date and time window',
   `pc_visit_seq` int(11) DEFAULT NULL COMMENT 'Order of the patient on the Visit List',
   `pc_visit_stop` int(11) DEFAULT NULL COMMENT 'Optional stop number; patients at one address share it',
+  `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)',
   PRIMARY KEY  (`pc_eid`),
   KEY `basic_event` (`pc_catid`,`pc_aid`,`pc_eventDate`,`pc_endDate`,`pc_eventstatus`,`pc_sharing`,`pc_topic`),
   KEY `pc_eventDate` (`pc_eventDate`),

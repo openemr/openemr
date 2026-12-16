@@ -37,6 +37,7 @@ final readonly class RescheduleAppointment
      *                          for a block, a patient on it
      * @param ?int   $sequence  a Visit List patient's Order # (pc_visit_seq), null when it has none
      * @param ?int   $stop      a Visit List patient's Stop # (pc_visit_stop), null when it has none
+     * @param string $followupInterval the follow-up interval (pc_followup_interval), '' when it has none
      */
     public function __construct(
         public int $eventId,
@@ -58,6 +59,7 @@ final readonly class RescheduleAppointment
         public bool $seen = false,
         public ?int $sequence = null,
         public ?int $stop = null,
+        public string $followupInterval = '',
     ) {
     }
 
@@ -89,6 +91,7 @@ final readonly class RescheduleAppointment
             seen: $this->seen,
             sequence: $onVisitList ? $this->sequence : null,
             stop: $onVisitList ? $this->stop : null,
+            followupInterval: $this->followupInterval,
         );
     }
 
@@ -117,6 +120,7 @@ final readonly class RescheduleAppointment
             ChangeField::Category => (string) $this->categoryId,
             ChangeField::Status => $this->status,
             ChangeField::Comment => $this->comment,
+            ChangeField::FollowupInterval => $this->followupInterval,
         };
     }
 }
