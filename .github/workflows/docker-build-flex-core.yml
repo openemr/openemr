@@ -29,6 +29,9 @@ jobs:
       contents: read
       packages: write
     strategy:
+      # A failed GHCR mirror in one leg must not cancel the other legs'
+      # Docker Hub pushes.
+      fail-fast: false
       matrix:
         php_version: ${{ fromJson(inputs.php_versions) }}
     steps:

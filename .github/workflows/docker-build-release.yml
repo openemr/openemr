@@ -623,6 +623,13 @@ jobs:
     # Analogous to build-release.yml's dry_run gating on its own
     # publish job.
     if: inputs.gate_with_acceptance && !inputs.dry_run
+    # One release publish at a time across this workflow and its sibling
+    # (docker-build-release.yml / docker-acceptance-only.yml), so two runs
+    # aliasing the same tags can't leave GHCR on a different digest than
+    # Docker Hub. queue: max keeps every waiting publish.
+    concurrency:
+      group: docker-release-publish
+      queue: max
     # packages: write lets the reusable's mirror-ghcr job push to GHCR.
     permissions:
       contents: read
