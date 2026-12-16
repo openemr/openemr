@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Task;
 
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Services\FHIR\FhirTaskWriteRules;
@@ -613,24 +614,18 @@ final readonly class TaskManager implements TaskCommands
     }
 
     /**
-     * Tells listeners about a change already saved, and says whether they all took it. A listener
-     * that fails can't undo the change, so its exception isn't passed on as if the save had failed:
-     * the person would make the change again, and a second create would make a second task. It is
-     * logged instead, and the caller reports the change as saved with a listener's failure
-     * (TaskWriteOutcome::DoneListenerFailed), so it is seen, not lost in the log. A LogicException
-     * is a defect in the listener and is logged as critical; an \Error still propagates.
+     * Tells listeners about a change already saved, and says whether they all took it. Each
+     * listener runs on its own through FailOpenEventDispatch, so one that fails doesn't stop the
+     * others or make the saved change look failed: the person would make it again, and a second
+     * create would make a second task. The failure is logged, and the caller reports the change as
+     * saved with a listener's failure (TaskWriteOutcome::DoneListenerFailed), so it is seen. A
+     * listener's LogicException or \Error is a defect and propagates.
+     *
+     * @throws \LogicException when called inside a transaction, before the change has committed
      */
     private function tell(object $event, string $name): bool
     {
-        try {
-            $this->dispatcher->dispatch($event, $name);
-            return true;
-        } catch (\LogicException $e) {
-            $this->logger->critical('Tasks: a listener has a defect; the task was saved', ['event' => $name, 'exception' => $e]);
-        } catch (\RuntimeException $e) {
-            $this->logger->error('Tasks: a listener failed after a task was saved', ['event' => $name, 'exception' => $e]);
-        }
-        return false;
+        return FailOpenEventDispatch::dispatch($this->dispatcher, $this->logger, $event, $name, ['component' => 'tasks']);
     }
 
     /** Text as the person typed it, trimmed, or null for none. */
