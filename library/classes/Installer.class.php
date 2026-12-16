@@ -185,7 +185,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
+        if (\Composer\Pcre\Preg::match('/[^A-Za-z0-9_-]/', $name) === 1) {
             return false;
         }
         return true;

@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -90,14 +91,19 @@ final class AuditLogPrivilegeApplicator
     {
         $missing = [];
         foreach ($statements as $statement) {
-            if (preg_match('/^CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
+            if (Preg::match('/^CREATE TRIGGER `([A-Za-z0-9_]+)`/', $statement, $match) !== 1) {
+                $missing[] = $statement;
+                continue;
+            }
+            $trigger = $match[1] ?? null;
+            if (!is_string($trigger)) {
                 $missing[] = $statement;
                 continue;
             }
             $found = QueryUtils::querySingleRow(
                 'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS'
                 . ' WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ?',
-                [$match[1]],
+                [$trigger],
                 false,
             );
             if (!is_array($found)) {
