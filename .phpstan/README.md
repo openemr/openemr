@@ -354,7 +354,7 @@ Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile
 
 1. `composer strict-types-candidates -- <paths>` lists the files that can take the declaration safely. It runs `SafeDeclareStrictTypesRector` (in `tests/Rector/Rules/`) through `rector-strict-types.php`, which accepts a file only when the native type of every call and attribute argument, return value and typed-property assignment already matches its declared type. It skips files with inline HTML, counts a call it cannot resolve as unsafe, and leaves out the frozen `interface/`, `library/` and `portal/` directories.
 2. `composer strict-types-apply -- <paths>` adds the declaration below the file header of those files.
-3. `composer phpstan-baseline` removes their `openemr.strictTypesMissing` entries.
+3. `composer phpstan-baseline` removes their `openemr.strictTypesMissing` entries. It regenerates the whole baseline, so check what it wrote: `git diff --numstat .phpstan/baseline/` must list only `openemr.strictTypesMissing.php`, with no added lines. Any other change means the batch or its base added a PHPStan error. Find it and fix it, or drop the file that caused it from the batch, rather than committing the new entry. The PHPStan Baseline Diff comment on the PR shows the same comparison.
 
 PHPStan's type errors are not a substitute for step 1. While the declaration is missing, PHPStan accepts a `Stringable` object for a `string` parameter, which strict mode rejects, and many `argument.type`, `return.type` and `assign.propertyType` entries are PHPDoc-only mismatches that strict mode never sees. A file the rule skips needs its coercions fixed before it can take the declaration.
 
