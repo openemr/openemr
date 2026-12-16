@@ -67,7 +67,7 @@ class EncounterToolbar
         $src = OEGlobalsBag::getInstance()->getWebRoot() . Bootstrap::PUBLIC_PATH . 'toolbar.js';
         $event->appendMarkup(
             '<div id="lbf-statements-toolbar" hidden data-config="' . attr($json) . '"></div>' . "\n"
-            . '<script src="' . attr($src) . '"></script>' . "\n"
+            . '<script src="' . attr($src) . '" defer></script>' . "\n"
         );
     }
 }
