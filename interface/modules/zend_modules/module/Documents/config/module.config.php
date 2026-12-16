@@ -73,9 +73,7 @@ return [
     ],
     'service_manager' => [
         'factories' => [
-            DocumentsTable::class =>  function (ContainerInterface $container, $requestedName) {
-                return new DocumentsTable();
-            },
+            DocumentsTable::class =>  fn(ContainerInterface $container, $requestedName): \Documents\Model\DocumentsTable => new DocumentsTable(),
             // this class is used in other places such as the CCR module, etc so we have to expose it again.
             // TODO: we can turn this into a factory so we don't have the dup code here...
             DocumentsController::class => fn(ContainerInterface $container, $requestedName): \Documents\Controller\DocumentsController => new DocumentsController($container->get(DocumentsTable::class))

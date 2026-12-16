@@ -554,7 +554,7 @@ function hl7SSN($s, bool $withDashes): string
  * @return string The escaped string
  * @see http://www.interfaceware.com/hl7_escape_protocol.html
  */
-function hl7Text($s)
+function hl7Text($s): string
 {
     $s = str_replace('\\', '\\E\\', $s);
     $s = str_replace('^', '\\S\\', $s);

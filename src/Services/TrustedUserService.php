@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\SqlQueryException;
 
 class TrustedUserService
 {
-    public function isTrustedUser($clientId, $userId)
+    public function isTrustedUser($clientId, $userId): bool
     {
             $trusted = $this->getTrustedUser($clientId, $userId);
             return !empty($trusted['session_cache']);

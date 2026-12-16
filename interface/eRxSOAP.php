@@ -301,7 +301,7 @@ class eRxSOAP
      * @param  string|array $status SOAP process to check against import status of current patient, optionally an array of SOAP processes can be substituted
      * @return bool True if import status of current patient is set to provided SOAP process(es), otherwise false
      */
-    public function checkPatientImportStatus($status)
+    public function checkPatientImportStatus($status): bool
     {
         $currentStatus = $this->getStore()
             ->getPatientImportStatusByPatientId(

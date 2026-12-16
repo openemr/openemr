@@ -145,6 +145,7 @@ return [
     // Note: Doctrine EntityManager types EventManager not
     // EventManagerInterface, so we use it as the key so it gets wired.
     EventManager::class => function (TC $c): EventManager {
+        $manager = new EventManager();
         // Future: add ORM lifecycle hooks in here
         //
         // Hookable events are defined in:
@@ -165,6 +166,6 @@ return [
         //
         // This should NOT be used for application events; stick with the
         // Symfony EventDispatcher in the kernel.
-        return new EventManager();
+        return $manager;
     },
 ];

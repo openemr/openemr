@@ -680,12 +680,8 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "GET /fhir/Location" => function (HttpRestRequest $request) {
-        return (new FhirLocationRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString());
-    },
-    "GET /fhir/Location/:uuid" => function (string $uuid, HttpRestRequest $request) {
-        return (new FhirLocationRestController($request))->getOne($uuid, $request->getPatientUUIDString());
-    },
+    "GET /fhir/Location" => fn(HttpRestRequest $request) => (new FhirLocationRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString()),
+    "GET /fhir/Location/:uuid" => fn(string $uuid, HttpRestRequest $request) => (new FhirLocationRestController($request))->getOne($uuid, $request->getPatientUUIDString()),
 
     // Location writes are deliberately not implemented. In OpenEMR, Location is a virtual
     // projection over patient_data, users, and facility — there is no single underlying
@@ -1474,12 +1470,8 @@ return [
     },
 
     // other endpoints
-    "GET /fhir/metadata" => function (\OpenEMR\Common\Http\HttpRestRequest $request) {
-        return (new FhirMetaDataRestController())->getMetaData();
-    },
-    "GET /fhir/.well-known/smart-configuration" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        return (new SMARTConfigurationController($globalsBag, new ScopeRepository(), new ServerConfig()))->getConfig();
-    },
+    "GET /fhir/metadata" => fn(\OpenEMR\Common\Http\HttpRestRequest $request): \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement => (new FhirMetaDataRestController())->getMetaData(),
+    "GET /fhir/.well-known/smart-configuration" => fn(HttpRestRequest $request, OEGlobalsBag $globalsBag): array => (new SMARTConfigurationController($globalsBag, new ScopeRepository(), new ServerConfig()))->getConfig(),
     "GET /fhir/OperationDefinition" => function (HttpRestRequest $request) {
         // for now we will just hard code the custom resources
         $operationDefinitionController = new FhirOperationDefinitionRestController();

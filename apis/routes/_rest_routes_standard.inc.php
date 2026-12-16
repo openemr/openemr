@@ -388,12 +388,8 @@ return [
 
         return (new UserRestController())->getOne($uuid);
     },
-    "GET /api/version" => function (HttpRestRequest $request) {
-        return (new VersionRestController())->getOne();
-    },
-    "GET /api/product" => function (HttpRestRequest $request) {
-        return (new ProductRegistrationRestController())->getOne();
-    },
+    "GET /api/version" => fn(HttpRestRequest $request) => (new VersionRestController())->getOne(),
+    "GET /api/product" => fn(HttpRestRequest $request) => (new ProductRegistrationRestController())->getOne(),
     "GET /api/insurance_company" => function (HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "acct", "bill");
 
