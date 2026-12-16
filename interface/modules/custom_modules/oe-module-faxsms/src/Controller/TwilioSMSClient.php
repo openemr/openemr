@@ -180,7 +180,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
                     $interval = ($dif->d * 24) + $dif->h;
                     /* interval for future */
                 }
-                $vreply = '';
                 if ($status != 'failed' && $this->formatPhone($this->credentials['smsNumber']) != $messageStore->from) {
                     $vreply = "<a href='javaScript:' onclick=messageReply(" . attr_js($messageStore->from) . ")>
                             <span class='mx-1 fa fa-reply'></span></a>";

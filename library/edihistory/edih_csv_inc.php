@@ -410,7 +410,6 @@ function csv_setup()
         //
         if (is_dir($edihist_dir) || mkdir($edihist_dir, 0755)) {
             $out_str .= 'created folder ' . text($edihist_dir) . '<br />' . PHP_EOL;
-            $isOK = true;
             if (is_dir($csv_dir) || mkdir($csv_dir, 0755)) {
                 $out_str .= 'created folder ' . text($csv_dir) . '<br />' . PHP_EOL;
                 $isOK = true;

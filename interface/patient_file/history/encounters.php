@@ -82,9 +82,6 @@ $auth_billing_manager = AclMain::aclCheckCore('acct', 'eob', '', 'write') || Acl
 
 // Perhaps the view choice should be saved as a session variable.
 //
-$tmp = sqlQuery("select authorized from users " .
-  "where id = ?", [$session->get('authUserID')]);
-$billing_view = ($tmp['authorized']) ? 0 : 1;
 if (isset($_GET['billing'])) {
     $billing_view = empty($_GET['billing']) ? 0 : 1;
 } else {

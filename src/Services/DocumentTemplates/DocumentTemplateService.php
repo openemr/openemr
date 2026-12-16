@@ -499,7 +499,6 @@ class DocumentTemplateService extends QuestionnaireService
     public function getTemplatesByPatient($pid = null, $category = null, $include_content = true): array
     {
         $results = [];
-        $bind = [];
         if (empty($pid)) {
             $where = 'WHERE pid > ?';
             $bind = [0];
