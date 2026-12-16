@@ -17,25 +17,44 @@ namespace OpenEMR\Services\ProcedureOrder;
 final readonly class LabOrderEncounterMismatch
 {
     private function __construct(
-        public int $orderId,
-        public int $orderEncounterId,
-        public int $reportedEncounterId,
+        public LabOrderId $orderId,
+        public ?EncounterId $orderEncounterId,
+        public EncounterId $reportedEncounterId,
     ) {
     }
 
     /**
      * Returns a mismatch when the order belongs to a different encounter than
-     * the one PV1-19 reports. A missing PV1-19 (zero) cannot be checked.
+     * the one PV1-19 reports. A missing PV1-19 (null) cannot be checked, and a
+     * null order encounter is an order not linked to an encounter (stored 0).
      */
     public static function between(
-        int $orderId,
-        int $orderEncounterId,
-        int $reportedEncounterId,
+        LabOrderId $orderId,
+        ?EncounterId $orderEncounterId,
+        ?EncounterId $reportedEncounterId,
     ): ?self {
-        if ($reportedEncounterId === 0 || $orderEncounterId === $reportedEncounterId) {
+        if ($reportedEncounterId === null) {
+            return null;
+        }
+        if ($orderEncounterId !== null && $orderEncounterId->value === $reportedEncounterId->value) {
             return null;
         }
 
         return new self($orderId, $orderEncounterId, $reportedEncounterId);
+    }
+
+    /**
+     * The message the receiver logs for the mismatch.
+     */
+    public function message(): string
+    {
+        $orderEncounterId = $this->orderEncounterId->value ?? 0;
+
+        return xl('Encounter ID') .
+            " '$orderEncounterId' " .
+            xl('for OBR placer order number') .
+            " '{$this->orderId->value}' " .
+            xl('does not match the PV1 encounter number') .
+            " '{$this->reportedEncounterId->value}'";
     }
 }
