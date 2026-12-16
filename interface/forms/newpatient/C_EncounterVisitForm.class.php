@@ -55,8 +55,8 @@ class C_EncounterVisitForm
 
     private readonly EventDispatcherInterface $eventDispatcher;
 
-    private string $mode = '';
-    private bool $viewmode = false;
+    private string $mode;
+    private bool $viewmode;
 
     /**
      * @throws \Exception
