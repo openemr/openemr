@@ -47,27 +47,30 @@ use OpenEMR\RestControllers\TransactionRestController;
 use OpenEMR\RestControllers\UserRestController;
 use OpenEMR\RestControllers\VersionRestController;
 use OpenEMR\Services\Search\SearchQueryConfig;
+use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 return [
-    "GET /api/facility" => function (HttpRestRequest $request) {
+    "GET /api/facility" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "users");
         $return = (new FacilityRestController())->getAll($request, $request->query->all());
         return $return;
     },
-    "GET /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request) {
+    "GET /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "users");
         $return = (new FacilityRestController())->getOne($fuuid, $request);
 
         return $return;
     },
-    "POST /api/facility" => function (HttpRestRequest $request) {
+    "POST /api/facility" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "super");
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new FacilityRestController())->post($data, $request);
 
         return $return;
     },
-    "PUT /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request) {
+    "PUT /api/facility/:fuuid" => function ($fuuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "super");
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return =  (new FacilityRestController())->patch($fuuid, $data, $request);
@@ -82,7 +85,7 @@ return [
         return $return;
     },
 
-    "POST /api/patient" => function (HttpRestRequest $request) {
+    "POST /api/patient" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "demo", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new PatientRestController())->post($data, $request);
@@ -103,14 +106,14 @@ return [
 
         return $return;
     },
-    "GET /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request) {
+    "GET /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "encounters", "auth_a");
         $return = (new EncounterRestController())->getAll($puuid);
 
         return $return;
     },
 
-    "POST /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request) {
+    "POST /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "encounters", "auth_a", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new EncounterRestController())->post($puuid, $data, $request);
@@ -118,90 +121,90 @@ return [
         return $return;
     },
 
-    "PUT /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request) {
+    "PUT /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "encounters", "auth_a", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new EncounterRestController())->put($puuid, $euuid, $data);
 
         return $return;
     },
-    "GET /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request) {
+    "GET /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "encounters", "auth_a");
         $return = (new EncounterRestController())->getOne($puuid, $euuid);
 
         return $return;
     },
-    "GET /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "encounters", "notes");
         $return = (new EncounterRestController())->getSoapNotes($pid, $eid);
 
         return $return;
     },
 
-    "POST /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request) {
+    "POST /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request): Response|array {
         RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new EncounterRestController())->postVital($pid, $eid, $data);
 
         return $return;
     },
-    "PUT /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request) {
+    "PUT /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request): Response|array {
         RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new EncounterRestController())->putVital($pid, $eid, $vid, $data);
 
         return $return;
     },
-    "GET /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "encounters", "notes");
         $return = (new EncounterRestController())->getVitals($pid, $eid);
 
         return $return;
     },
-    "GET /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "encounters", "notes");
         $return = (new EncounterRestController())->getVital($pid, $eid, $vid);
 
         return $return;
     },
-    "GET /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "encounters", "notes");
         $return = (new EncounterRestController())->getSoapNote($pid, $eid, $sid);
 
         return $return;
     },
 
-    "POST /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request) {
+    "POST /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request): Response|array {
         RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new EncounterRestController())->postSoapNote($pid, $eid, $data);
 
         return $return;
     },
-    "PUT /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request) {
+    "PUT /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request): Response|array {
         RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new EncounterRestController())->putSoapNote($pid, $eid, $sid, $data);
 
         return $return;
     },
-    "GET /api/practitioner" => function (HttpRestRequest $request) {
+    "GET /api/practitioner" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "users");
         $return = (new PractitionerRestController())->getAll($request, $request->query->all());
         return $return;
     },
-    "GET /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request) {
+    "GET /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "users");
         $return = (new PractitionerRestController())->getOne($pruuid, $request);
         return $return;
     },
-    "POST /api/practitioner" => function (HttpRestRequest $request) {
+    "POST /api/practitioner" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "users", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new PractitionerRestController())->post($data, $request);
         return $return;
     },
-    "PUT /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request) {
+    "PUT /api/practitioner/:pruuid" => function ($pruuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "admin", "users", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new PractitionerRestController())->patch($pruuid, $data, $request);
@@ -414,19 +417,19 @@ return [
 
         return $return;
     },
-    "GET /api/appointment/:eid" => function ($eid, HttpRestRequest $request) {
+    "GET /api/appointment/:eid" => function ($eid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "patients", "appt");
         $return = (new AppointmentRestController())->getOne($eid);
 
         return $return;
     },
-    "DELETE /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request) {
+    "DELETE /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "patients", "appt", 'write');
         $return = (new AppointmentRestController())->delete($pid, $eid);
 
         return $return;
     },
-    "GET /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request) {
+    "GET /api/patient/:pid/appointment/:eid" => function (string $pid, string $eid, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "patients", "appt");
         return (new AppointmentRestController())->getOneScopedByPatient($pid, $eid);
     },
@@ -459,7 +462,7 @@ return [
 
         return $return;
     },
-    "GET /api/insurance_company" => function (HttpRestRequest $request) {
+    "GET /api/insurance_company" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "acct", "bill");
         $return = (new InsuranceCompanyRestController())->getAll($request);
 
@@ -535,7 +538,7 @@ return [
 
         return $return;
     },
-    "GET /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request) {
+    "GET /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "demo");
         $searchParams = $request->getQueryParams();
         $searchParams['puuid'] = $puuid;
@@ -546,7 +549,7 @@ return [
 
         return $return;
     },
-    'GET /api/patient/:puuid/insurance/$swap-insurance' => function ($puuid, HttpRestRequest $request) {
+    'GET /api/patient/:puuid/insurance/$swap-insurance' => function ($puuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "patients", "demo", 'write');
         if ($request->isPatientRequest()) {
             $puuid = $request->getPatientUUIDString();
@@ -558,7 +561,7 @@ return [
 
         return $return;
     },
-    "GET /api/patient/:puuid/insurance/:uuid" => function ($puuid, $uuid, HttpRestRequest $request) {
+    "GET /api/patient/:puuid/insurance/:uuid" => function ($puuid, $uuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "patients", "demo");
         if ($request->isPatientRequest()) {
             $puuid = $request->getPatientUUIDString();
@@ -570,26 +573,26 @@ return [
 
     // Reopening charges is a billing action, so both methods need acct/bill/write
     // on top of the demographics ACL the other insurance routes check.
-    'GET /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request) {
+    'GET /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "demo");
         RestConfig::request_authorization_check($request, "acct", "bill", 'write');
 
         return (new InsuranceReopenChargesRestController())->getCandidates($request, $puuid, $insuranceUuid);
     },
-    'POST /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request) {
+    'POST /api/patient/:puuid/insurance/:insuranceUuid/$reopen-charges' => function (string $puuid, string $insuranceUuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "demo");
         RestConfig::request_authorization_check($request, "acct", "bill", 'write');
 
         return (new InsuranceReopenChargesRestController())->reopen($request, $puuid, $insuranceUuid);
     },
-    "PUT /api/patient/:puuid/insurance/:insuranceUuid" => function ($puuid, $insuranceUuid, HttpRestRequest $request) {
+    "PUT /api/patient/:puuid/insurance/:insuranceUuid" => function ($puuid, $insuranceUuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "patients", "demo", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new InsuranceRestController())->put($puuid, $insuranceUuid, $data);
 
         return $return;
     },
-    "POST /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request) {
+    "POST /api/patient/:puuid/insurance" => function ($puuid, HttpRestRequest $request): array {
         RestConfig::request_authorization_check($request, "patients", "demo", ['write','addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         $return = (new InsuranceRestController())->post($puuid, $data);
@@ -679,28 +682,28 @@ return [
     // endpoints. Write operations (POST, DELETE) additionally require the
     // `write` (or `addonly` on POST) permission bit, so a caller with only
     // `patients/rx` view access cannot create or deactivate prescriptions.
-    "GET /api/prescription" => function (HttpRestRequest $request) {
+    "GET /api/prescription" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx");
         return (new PrescriptionRestController())->getAll($request);
     },
-    "GET /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "GET /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx");
         return (new PrescriptionRestController())->getOne($uuid, $request);
     },
-    "POST /api/prescription" => function (HttpRestRequest $request) {
+    "POST /api/prescription" => function (HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
         return (new PrescriptionRestController())->post($data, $request);
     },
-    "DELETE /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request) {
+    "DELETE /api/prescription/:uuid" => function ($uuid, HttpRestRequest $request): ResponseInterface {
         RestConfig::request_authorization_check($request, "patients", "rx", ['write']);
         return (new PrescriptionRestController())->delete($uuid, $request);
     },
-    "GET /api/background_service" => function (HttpRestRequest $request) {
+    "GET /api/background_service" => function (HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "admin", "super");
         return (new BackgroundServiceRestController())->listAll();
     },
-    "GET /api/background_service/:name" => function (string $name, HttpRestRequest $request) {
+    "GET /api/background_service/:name" => function (string $name, HttpRestRequest $request): Response {
         RestConfig::request_authorization_check($request, "admin", "super");
         return (new BackgroundServiceRestController())->getOne($name);
     },
@@ -711,7 +714,7 @@ return [
     // rather than `<scope>/run.c`, which would require a resource scope
     // that does not and should not exist. The run-all-due operation below
     // uses the same convention for the same reason.
-    'POST /api/background_service/:name/$run' => function (string $name, HttpRestRequest $request) {
+    'POST /api/background_service/:name/$run' => function (string $name, HttpRestRequest $request): JsonResponse|Response {
         RestConfig::request_authorization_check($request, "admin", "super");
         $body = file_get_contents("php://input");
         $data = [];

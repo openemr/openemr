@@ -197,7 +197,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
             && $openEMRSearchParameters['code'] instanceof TokenSearchField
             && $openEMRSearchParameters['code']->getModifier() !== SearchModifier::MISSING
         ) {
-            $openEMRSearchParameters['code']->transformValues(function (TokenSearchValue $val) {
+            $openEMRSearchParameters['code']->transformValues(function (TokenSearchValue $val): TokenSearchValue {
                 // TODO: @adunsulag I don't like this, is there a way we can mark the code system we are using that will prefix the value
                 // automatically?
                 $val->setCode("LOINC:" . $val->getCode());

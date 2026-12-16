@@ -1227,7 +1227,7 @@ class ContactRelationService extends BaseService
         int $ownerId,
         array $relatedPersonData
     ): array {
-        return QueryUtils::inTransaction(function () use ($ownerTable, $ownerId, $relatedPersonData) {
+        return QueryUtils::inTransaction(function () use ($ownerTable, $ownerId, $relatedPersonData): array {
             $this->getLogger()->debug("Batch saving relationships", [
                 'owner_table' => $ownerTable,
                 'owner_id' => $ownerId,
