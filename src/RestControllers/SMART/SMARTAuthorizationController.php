@@ -322,7 +322,7 @@ class SMARTAuthorizationController
      */
     private function renderTwigPage(string $pageName, string $template, array $templateVars): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -347,7 +347,7 @@ class SMARTAuthorizationController
      */
     private function renderTwigJson(string $pageName, string $template, array $templateVars, ?string $defaultTemplate = null): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();

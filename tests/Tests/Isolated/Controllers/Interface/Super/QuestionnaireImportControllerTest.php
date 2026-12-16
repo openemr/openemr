@@ -32,6 +32,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
@@ -135,7 +136,7 @@ final class QuestionnaireImportControllerTest extends TestCase
 
         $response = $this->controller()->handlePost(self::post(['action' => 'import']), true);
 
-        $this->assertSame(422, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode());
         $this->assertSame(['error' => 'This is not valid FHIR Questionnaire JSON.'], self::decode($response));
     }
 
@@ -145,7 +146,7 @@ final class QuestionnaireImportControllerTest extends TestCase
 
         $response = $this->controller()->handlePost(self::post(['action' => 'import']), true);
 
-        $this->assertSame(422, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode());
         $this->assertSame(['error' => 'Choose a category.'], self::decode($response));
     }
 
@@ -175,13 +176,13 @@ final class QuestionnaireImportControllerTest extends TestCase
 
         $response = $this->controller()->handlePost(self::post(['action' => 'loinc_search', 'terms' => 'phq']), true);
 
-        $this->assertSame(502, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_GATEWAY, $response->getStatusCode());
         $this->assertStringNotContainsString('internal detail', (string)$response->getContent());
     }
 
     public function testAnUnknownActionIsRejected(): void
     {
-        $this->assertSame(400, $this->controller()->handlePost(self::post(['action' => 'bogus']), true)->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $this->controller()->handlePost(self::post(['action' => 'bogus']), true)->getStatusCode());
     }
 
     public function testOnlyAdministratorsAreOfferedSurfaces(): void
