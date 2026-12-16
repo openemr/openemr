@@ -23,7 +23,7 @@ class Hcfa1500
 {
     protected $hcfa_curr_line;
     protected $hcfa_curr_col;
-    protected $hcfa_data;
+    protected string $hcfa_data;
     protected $hcfa_proc_index;
     public function __construct()
     {
