@@ -34,7 +34,7 @@ class TeleHealthPersonSettingsRepository
         $columnKeys = array_keys($columns);
         $bind = array_values($columns);
         if (!empty($settings->getId())) {
-            $updateColumns = implode(",", array_map(fn($val): string => "`$val` = ?", $columnKeys));
+            $updateColumns = implode(",", array_map(fn(int|string $val): string => "`$val` = ?", $columnKeys));
 
             // do an update
             $sql = "UPDATE comlink_telehealth_person_settings SET ";
@@ -43,7 +43,7 @@ class TeleHealthPersonSettingsRepository
             QueryUtils::sqlStatementThrowException($sql, $bind);
         } else {
             $sql = 'INSERT INTO comlink_telehealth_person_settings( ' . implode(",", $columnKeys)
-                    . ') VALUES (' . implode(",", array_map(fn($val): string => "?", $columnKeys)) . ')';
+                    . ') VALUES (' . implode(",", array_map(fn(int|string $val): string => "?", $columnKeys)) . ')';
             $id = QueryUtils::sqlInsert($sql, $bind);
         }
         // get the most up to date db record

@@ -36,7 +36,7 @@ class DbUtils
             'dbname' => $dbname,
             'host' => $host,
             'port' => $port,
-        ], fn($v): bool => $v !== '');
+        ], fn(string $v): bool => $v !== '');
 
         return 'mysql:' . implode(';', array_map(
             fn($k, $v): string => "$k=$v",

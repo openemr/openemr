@@ -174,7 +174,7 @@ class DemographicsRelatedPersonsService
         $cols = array_keys($values);
         $insertCols = array_merge(['pid'], $cols);
         $placeholders = implode(',', array_fill(0, count($insertCols), '?'));
-        $assignments = implode(', ', array_map(static fn($c): string => "`$c` = ?", $cols));
+        $assignments = implode(', ', array_map(static fn(int|string $c): string => "`$c` = ?", $cols));
         $params = array_merge([$pid], array_values($values), array_values($values));
 
         $sql = "INSERT INTO `{$this->table}` (`" . implode('`,`', $insertCols) . "`)

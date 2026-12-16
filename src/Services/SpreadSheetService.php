@@ -56,7 +56,7 @@ class SpreadSheetService extends Spreadsheet
         // but these callbacks return ?string.
         // It still works, but the result of csvEscape is not
         // being used.
-        $this->header = array_filter(array_keys($this->arrayData[0]), function ($v) {
+        $this->header = array_filter(array_keys($this->arrayData[0]), function (int|string $v) {
             if (in_array($v, $this->fields)) {
                 return csvEscape($v);
             }

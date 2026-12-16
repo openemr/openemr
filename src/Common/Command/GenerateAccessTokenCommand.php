@@ -270,7 +270,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             if (!empty($input->getOption('resources'))) {
                 $requestedResources = array_map(trim(...), explode(',', (string) $input->getOption('resources')));
                 foreach ($requestedContexts as $context) {
-                    $fhirScopes = array_map(fn($resource): string => "{$context}/{$resource}.rs", $requestedResources);
+                    $fhirScopes = array_map(fn(string $resource): string => "{$context}/{$resource}.rs", $requestedResources);
                 }
                 $scopeList = new ServerScopeListEntity();
 

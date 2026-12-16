@@ -56,7 +56,7 @@ class UuidMappingEventsSubscriberTest extends TestCase
             $resourcePath[] = $record['resource_path'];
         }
         $expectedCodes = ['59408-5', '77606-2', '59576-9', '8289-1'];
-        $expectedPaths = array_map(fn($code): string => "category=vital-signs&code=$code", $expectedCodes);
+        $expectedPaths = array_map(fn(string $code): string => "category=vital-signs&code=$code", $expectedCodes);
         foreach ($expectedPaths as $path) {
             $this->assertContains($path, $resourcePath, "Mapped UUIDs did not contain $path");
         }

@@ -562,7 +562,7 @@ class Installer implements InstallerInterface
             'v_database' => (string) $version->database,
             'v_acl' => (string) $version->acl
         ]);
-        $update_parts = array_map(fn($field): string => sprintf("%s = '%s'", $field, $version_fields[$field]), array_keys($version_fields));
+        $update_parts = array_map(fn(int|string $field): string => sprintf("%s = '%s'", $field, $version_fields[$field]), array_keys($version_fields));
 
         // Join the parts with commas
         $update_sql = "UPDATE version SET " . implode(", ", $update_parts);

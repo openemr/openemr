@@ -927,7 +927,7 @@ class PatientService extends BaseService
     {
         // get integer only filtered pids for sql safety
         $pids = array_map(intval(...), $patientPids);
-        $pids = array_filter($pids, fn($pid): bool => $pid > 0);
+        $pids = array_filter($pids, fn(int $pid): bool => $pid > 0);
 
         $sql = "SELECT pid,providerID FROM patient_data WHERE pid IN (" . implode(",", $pids) . ") "
         . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY pid";
