@@ -128,7 +128,6 @@ class OemrUI
      * Returns a default settings array that can be used with the OemrUI class
      *
      * @param $headingTitle  The page title to use.
-     * @return array
      */
     public static function getDefaultSettings($headingTitle = ''): array
     {

@@ -464,9 +464,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $recurr_affect
-     * @param $event_selected_date
      * @return void
      */
     public function deleteAppointment($eid, $recurr_affect, $event_selected_date)
@@ -619,7 +616,6 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check in
-     * @param $option
      */
     public static function isCheckInStatus($option): bool
     {
@@ -634,7 +630,6 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check out
-     * @param $option
      */
     public static function isCheckOutStatus($option): bool
     {
@@ -712,8 +707,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $pid
      * @return array The most recent encounter for a given appointment
      */
     public function getEncounterForAppointment($pc_eid, $pid)

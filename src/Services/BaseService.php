@@ -296,7 +296,6 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * @param $table
      * @return array
      */
     private static function getAutoIncrements(string $table)

@@ -160,7 +160,6 @@ class PatientService extends BaseService
      * returns the newly-created patient data array, or false in the case of
      * an error with the sql insert
      *
-     * @param $data
      * @return false|int
      */
     public function databaseInsert($data)

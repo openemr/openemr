@@ -176,7 +176,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param      $pids
      * @param ?string $category
      */
     public function getTemplateCategoriesByPids($pids, $category = null): array
@@ -199,7 +198,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param     $profile
      * @param int $tid
      */
     public function fetchTemplateEvent($profile, $tid = 0): bool|array|null
@@ -209,7 +207,6 @@ class DocumentTemplateService extends QuestionnaireService
 
 
     /**
-     * @param $template
      * @return mixed int|date
      */
     public function showTemplateFromEvent($template, $show_due_date = false): mixed
@@ -287,9 +284,6 @@ class DocumentTemplateService extends QuestionnaireService
         return $results;
     }
 
-    /**
-     * @param $profile
-     */
     public function getPatientGroupsByProfile($profile): array
     {
         $rtn = sqlStatement('SELECT `profile`, `member_of`, `active` FROM `document_template_profiles` WHERE `profile` = ? AND `member_of` > ""', [$profile]);
@@ -300,9 +294,6 @@ class DocumentTemplateService extends QuestionnaireService
         return $profile_list;
     }
 
-    /**
-     * @param $profile
-     */
     public function getTemplateListByProfile($profile): array
     {
         $rtn = sqlStatement('SELECT `template_id`, `category` FROM `document_template_profiles` WHERE `profile` = ? AND `template_id` > 0', [$profile]);
@@ -353,9 +344,6 @@ class DocumentTemplateService extends QuestionnaireService
         return $return;
     }
 
-    /**
-     * @param $profile_groups
-     */
     public function savePatientGroupsByProfile($profile_groups): bool
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -379,9 +367,6 @@ class DocumentTemplateService extends QuestionnaireService
         });
     }
 
-    /**
-     * @param $patients
-     */
     public function updateGroupsInPatients($patients): bool
     {
         return QueryUtils::inTransaction(function () use ($patients) {
@@ -534,9 +519,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param       $template_name
-     * @param       $category
-     * @param       $file
      * @param array $pids
      * @throws Exception
      */
@@ -567,10 +549,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param      $pid
-     * @param      $category
-     * @param      $template
-     * @param      $content
      * @param ?string $mimetype
      * @param ?string $profile
      */
@@ -598,9 +576,6 @@ class DocumentTemplateService extends QuestionnaireService
         return sqlInsert($sql, [$pid, $session->get('authUserID'), ($profile ?: ''), $category ?: '', $template, $name, 'New', $content, strlen($content), $mimetype, $pid, $session->get('authUserID'), $content, strlen($content), $mimetype]);
     }
 
-    /**
-     * @param $profiles
-     */
     public function setProfileActiveStatus($profiles): int
     {
         sqlQuery("UPDATE `document_template_profiles` SET `active` = '0' WHERE `template_id` = 0");
@@ -612,7 +587,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param $profile
      * @return int
      */
     public function getProfileActiveStatus($profile)
@@ -624,9 +598,6 @@ class DocumentTemplateService extends QuestionnaireService
         return $rtn['active'] ?: '0';
     }
 
-    /**
-     * @param $profiles
-     */
     public function sendProfileWithGroups($profiles): int
     {
         return QueryUtils::inTransaction(function () use ($profiles) {
@@ -663,8 +634,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param      $pids
-     * @param      $templates
      * @param ?string $category
      */
     public function sendTemplate($pids, $templates, $category = null): int
@@ -693,8 +662,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param $id
-     * @param $content
      * @return array|false|null
      */
     public function updateTemplateContent($id, $content)
@@ -745,8 +712,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param $id
-     * @param $category
      * @return array|false|null
      */
     public function updateTemplateCategory($id, $category)
@@ -755,7 +720,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param      $id
      * @param ?string $template
      */
     public function deleteTemplate($id, $template = null): bool
@@ -771,7 +735,6 @@ class DocumentTemplateService extends QuestionnaireService
     }
 
     /**
-     * @param $profiles_array
      * @return false|int
      */
     public function saveAllProfileTemplates($profiles_array)
@@ -852,9 +815,6 @@ class DocumentTemplateService extends QuestionnaireService
     /**
      * Return patient current document status for document stages.
      *
-     * @param      $pid
-     * @param      $name
-     * @param bool $return_content
      * @return array|false|null
      */
     public function fetchPatientDocumentStatus($pid, $name, bool $return_content = false): bool|array|null
@@ -873,17 +833,11 @@ class DocumentTemplateService extends QuestionnaireService
         return $q;
     }
 
-    /**
-     * @param $profile
-     */
     public function fetchProfileStatus($profile): mixed
     {
         return sqlQuery('SELECT active FROM `document_template_profiles` WHERE `template_id` = "0" AND `profile` = ?', [$profile])['active'];
     }
 
-    /**
-     * @param $token
-     */
     public function fetchPatientListByIssuesSearch($token): array
     {
         $result = [];
@@ -897,10 +851,6 @@ class DocumentTemplateService extends QuestionnaireService
         return $result;
     }
 
-    /**
-     * @param $current_patient
-     * @param $current_user
-     */
     public function renderPortalTemplateMenu($current_patient, $current_user, $portal = true): string
     {
         $menu = "";

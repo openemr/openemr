@@ -264,8 +264,6 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * Set a client in the database to be enabled if $isEnabled is true or disabled if $isEnabled is false.
-     * @param ClientEntity $client
-     * @param $isEnabled
      * @return bool True if it succeeded
      * @throws \RuntimeException If there is a database error in saving.
      */
@@ -285,9 +283,6 @@ class ClientRepository implements ClientRepositoryInterface
         return true;
     }
 
-    /**
-     * @param $client_record
-     */
     private function hydrateClientEntityFromArray($client_record): ClientEntity
     {
         // note redirect_uris in the database is actually named redirect_uri

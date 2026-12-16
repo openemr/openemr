@@ -96,8 +96,6 @@ function getEndInventory($product_id = 0, $warehouse_id = '~')
 
 /**
  * Render a line item for the inventory activity report HTML table.
- *
- * @return void
  */
 function inventoryActivityLineItem(
     int $product_id,

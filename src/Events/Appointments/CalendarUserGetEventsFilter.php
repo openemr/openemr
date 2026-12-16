@@ -56,17 +56,11 @@ class CalendarUserGetEventsFilter extends Event
 
     public const EVENT_NAME = "postcalendar_userapi_pcGetEvents.filter";
 
-    /**
-     * @return array
-     */
     public function getEventsByDays(): array
     {
         return $this->eventsByDays;
     }
 
-    /**
-     * @return CalendarUserGetEventsFilter
-     */
     public function setEventsByDays(array $eventsByDays): CalendarUserGetEventsFilter
     {
         $this->eventsByDays = $eventsByDays;
@@ -83,7 +77,6 @@ class CalendarUserGetEventsFilter extends Event
 
     /**
      * @param string $viewType
-     * @return CalendarUserGetEventsFilter
      */
     public function setViewType(?string $viewType): CalendarUserGetEventsFilter
     {
@@ -101,7 +94,6 @@ class CalendarUserGetEventsFilter extends Event
 
     /**
      * @param string $keywords
-     * @return CalendarUserGetEventsFilter
      */
     public function setKeywords(?string $keywords): CalendarUserGetEventsFilter
     {
@@ -119,7 +111,6 @@ class CalendarUserGetEventsFilter extends Event
 
     /**
      * @param string $category
-     * @return CalendarUserGetEventsFilter
      */
     public function setCategory(?string $category): CalendarUserGetEventsFilter
     {
@@ -137,7 +128,6 @@ class CalendarUserGetEventsFilter extends Event
 
     /**
      * @param string $startDate
-     * @return CalendarUserGetEventsFilter
      */
     public function setStartDate(?string $startDate): CalendarUserGetEventsFilter
     {
@@ -155,7 +145,6 @@ class CalendarUserGetEventsFilter extends Event
 
     /**
      * @param string $endDate
-     * @return CalendarUserGetEventsFilter
      */
     public function setEndDate(?string $endDate): CalendarUserGetEventsFilter
     {
@@ -173,7 +162,6 @@ class CalendarUserGetEventsFilter extends Event
 
     /**
      * @param string $providerID
-     * @return CalendarUserGetEventsFilter
      */
     public function setProviderID(?string $providerID): CalendarUserGetEventsFilter
     {

@@ -50,8 +50,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
 /**
  * Render a line item for the sales by item html table.
- *
- * @return void
  */
 function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat, string $description, string $transdate, int $qty, float $amount, string $irnumber = ''): void
 {

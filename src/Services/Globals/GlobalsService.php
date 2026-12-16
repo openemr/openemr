@@ -85,7 +85,6 @@ class GlobalsService
     /**
      * @param $section Section name
      * @param $key Global metadata key, must be unique in structure
-     * @param GlobalSetting $global
      *
      * Append a global setting to the end of a section
      */

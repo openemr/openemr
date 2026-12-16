@@ -477,7 +477,6 @@ function getGcacClientStatus($row)
  * @param string $key The reporting key for this row.
  * @param array $row The data for this row.
  * @param int $quantity The quantity for this row.
- * @return void
  */
 function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
 {

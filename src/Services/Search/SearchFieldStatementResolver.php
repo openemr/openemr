@@ -59,7 +59,6 @@ class SearchFieldStatementResolver
      * simple `column` or `table.column` identifier so a maliciously constructed
      * field name can never be used to inject SQL.
      *
-     * @param ISearchField $searchField
      * @return string The validated field identifier
      * @throws SearchFieldException if the field name is not a valid identifier
      */
@@ -78,7 +77,6 @@ class SearchFieldStatementResolver
     /**
      * Given a DateSearchField with a list of SearchFieldComparableValue objects in the search field a SQL query fragment
      * is generated that handles the date field searching.
-     * @param DateSearchField $searchField
      */
     public static function resolveDateField(DateSearchField $searchField): SearchQueryFragment
     {
@@ -173,7 +171,6 @@ class SearchFieldStatementResolver
      * Given a composite search field resolve each child field and aggregate into a union or intersection depending on
      * the composite's isAnd setting.
      * @param CompositeSearchField $field The composite field to aggregate.
-     * @param $depthCount
      */
     public static function resolveCompositeSearchField(CompositeSearchField $field, $depthCount): SearchQueryFragment
     {
@@ -197,7 +194,6 @@ class SearchFieldStatementResolver
      *
      * TODO: adunsulag this seems like a lot of duplicate code similar to the resolveTokenField... reference doesn't have
      * the modifiers like the token does so I'm not sure if we keep this duplicative code here or not.
-     * @param ReferenceSearchField $searchField
      */
     public static function resolveReferenceField(ReferenceSearchField $searchField): SearchQueryFragment
     {
@@ -228,7 +224,6 @@ class SearchFieldStatementResolver
 
     /**
      * Resolves a TokenSearchField to its corresponding value.
-     * @param TokenSearchField $searchField
      */
     public static function resolveTokenField(TokenSearchField $searchField): SearchQueryFragment
     {
@@ -322,7 +317,6 @@ class SearchFieldStatementResolver
 
     /**
      * Given a search field and any modifier's it may have it converts it to the corresponding SearchQueryFragment
-     * @param StringSearchField $searchField
      */
     public static function resolveStringSearchField(StringSearchField $searchField): SearchQueryFragment
     {
@@ -401,7 +395,6 @@ class SearchFieldStatementResolver
 
     /**
      * Retrieves the date search field date format that should be used for the type of date.
-     * @param $dateType
      */
     public static function getDateFieldFormatForDateType($dateType): string
     {
@@ -415,7 +408,6 @@ class SearchFieldStatementResolver
     /**
      * Given a datetimeinterface attempt to adjust the timezone component from what was given in the search request
      * to the local timezone that the server is set for so we can make sure we are retrieving the correct data.
-     * @param \DateTimeInterface $dateTime
      * @return \DateTimeInterface
      */
     private static function adjustTimezoneToLocalTime(\DateTimeInterface $dateTime)

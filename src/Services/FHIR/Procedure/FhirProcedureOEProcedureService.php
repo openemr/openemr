@@ -348,9 +348,6 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         }
     }
 
-    /**
-     * @param string|null $hint
-     */
     private function normalizeProcedureCodingSystem(?string $hint): ?string
     {
         if (!$hint) {

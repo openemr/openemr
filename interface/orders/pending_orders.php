@@ -28,8 +28,6 @@ if (!AclMain::aclCheckCore('patients', 'lab')) {
 
 /**
  * Render a line item for the pending orders html table.
- *
- * @return void
  */
 function pendingOrdersLineItem(array $row): void
 {

@@ -535,8 +535,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Deactivate the person record
-     *
-     * @param string $reason
      */
     public function deactivate(string $reason = ""): bool
     {

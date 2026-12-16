@@ -736,8 +736,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * Parses OpenEMR deceased date into FHIR deceasedDateTime
-     * @param FHIRPatient $patientResource
-     * @param array $dataRecord
      */
     protected function parseOpenEMRPatientDeceasedDateTime(FHIRPatient $patientResource, array $dataRecord): void
     {
@@ -1129,7 +1127,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

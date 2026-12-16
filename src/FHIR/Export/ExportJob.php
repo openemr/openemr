@@ -149,17 +149,11 @@ class ExportJob
         $this->setExportType(self::EXPORT_OPERATION_GROUP);
     }
 
-    /**
-     * @return int
-     */
     public function getId(): int
     {
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     */
     public function setId(int $id): void
     {
         $this->id = $id;
@@ -190,25 +184,16 @@ class ExportJob
         $this->uuid = $uuid;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getStartTime(): \DateTime
     {
         return $this->startTime;
     }
 
-    /**
-     * @param \DateTime $startTime
-     */
     public function setStartTime(\DateTime $startTime): void
     {
         $this->startTime = $startTime;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getResourceIncludeTime(): \DateTime
     {
         return $this->resourceIncludeTime;
@@ -224,25 +209,16 @@ class ExportJob
         return DateFormatterUtils::getFormattedISO8601DateFromDateTime($this->resourceIncludeTime);
     }
 
-    /**
-     * @param \DateTime $resourceIncludeTime
-     */
     public function setResourceIncludeTime(\DateTime $resourceIncludeTime): void
     {
         $this->resourceIncludeTime = $resourceIncludeTime;
     }
 
-    /**
-     * @return string
-     */
     public function getOutputFormat(): string
     {
         return $this->outputFormat;
     }
 
-    /**
-     * @param string $outputFormat
-     */
     public function setOutputFormat(string $outputFormat): void
     {
         if (!in_array($outputFormat, self::ALLOWED_OUTPUT_FORMATS)) {
@@ -251,9 +227,6 @@ class ExportJob
         $this->outputFormat = $outputFormat;
     }
 
-    /**
-     * @return array
-     */
     public function getResources(): array
     {
         return $this->resources;
@@ -278,97 +251,61 @@ class ExportJob
         return implode(",", $this->resources);
     }
 
-    /**
-     * @return string
-     */
     public function getClientId(): string
     {
         return $this->clientId;
     }
 
-    /**
-     * @param string $clientId
-     */
     public function setClientId(string $clientId): void
     {
         $this->clientId = $clientId;
     }
 
-    /**
-     * @return string
-     */
     public function getUserId(): string
     {
         return $this->userId;
     }
 
-    /**
-     * @param string $userId
-     */
     public function setUserId(string $userId): void
     {
         $this->userId = $userId;
     }
 
-    /**
-     * @return string
-     */
     public function getRequestURI(): string
     {
         return $this->requestURI;
     }
 
-    /**
-     * @param string $requestURI
-     */
     public function setRequestURI(string $requestURI): void
     {
         $this->requestURI = $requestURI;
     }
 
-    /**
-     * @return string
-     */
     public function getOutput(): string
     {
         return $this->output;
     }
 
-    /**
-     * @param string $output
-     */
     public function setOutput(string $output): void
     {
         $this->output = $output;
     }
 
-    /**
-     * @return string
-     */
     public function getErrors(): string
     {
         return $this->errors;
     }
 
-    /**
-     * @param string $errors
-     */
     public function setErrors(string $errors): void
     {
         $this->errors = $errors;
     }
 
-    /**
-     * @return string
-     */
     public function getStatus(): string
     {
         return $this->status;
     }
 
-    /**
-     * @param string $status
-     */
     public function setStatus(string $status): void
     {
         if (!in_array($status, self::ALLOWED_STATII)) {
@@ -377,17 +314,11 @@ class ExportJob
         $this->status = $status;
     }
 
-    /**
-     * @return string
-     */
     public function getAccessTokenId(): string
     {
         return $this->accessTokenId;
     }
 
-    /**
-     * @param string $accessTokenId
-     */
     public function setAccessTokenId(string $accessTokenId): void
     {
         $this->accessTokenId = $accessTokenId;
@@ -403,9 +334,6 @@ class ExportJob
         return $this->apiBaseUrl;
     }
 
-    /**
-     * @return string
-     */
     public function getStatusReportURL(): string
     {
         $baseUrl = $this->getApiBaseUrl() ?? "";
@@ -433,17 +361,11 @@ class ExportJob
         $this->groupId = $groupId;
     }
 
-    /**
-     * @return string
-     */
     public function getExportType(): string
     {
         return $this->exportType;
     }
 
-    /**
-     * @param string $exportType
-     */
     public function setExportType(string $exportType): void
     {
         if (!in_array($exportType, self::ALLOWED_EXPORT_OPERATIONS)) {

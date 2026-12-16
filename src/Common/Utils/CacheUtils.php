@@ -33,7 +33,6 @@ class CacheUtils
 
     /**
      * Adds a URL parameter for the cache busting parameter to the passed in path
-     * @param $path
      */
     public static function addAssetCacheParamToPath($path): string
     {

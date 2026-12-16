@@ -258,8 +258,6 @@ class SMARTLaunchToken
     }
 
     /**
-     * @param $serialized
-     * @return self
      * @throws \JsonException
      * @throws \InvalidArgumentException
      */
@@ -271,7 +269,6 @@ class SMARTLaunchToken
     }
 
     /**
-     * @param $serialized
      * @return void
      * @throws \JsonException
      * @throws \InvalidArgumentException

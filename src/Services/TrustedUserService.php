@@ -44,13 +44,6 @@ class TrustedUserService
     }
 
     /**
-     * @param $clientId
-     * @param $userId
-     * @param $scope
-     * @param $persist
-     * @param $code
-     * @param $session
-     * @param $grant
      * @throws SqlQueryException If the query fails
      * @return int The ID of the trusted user record
      */

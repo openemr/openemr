@@ -132,9 +132,6 @@ class HttpRestRouteHandler
 
     /**
      * Check the security for the request and return a response if the security check fails.
-     * @param OEHttpKernel $kernel
-     * @param HttpRestRequest $restRequest
-     * @param HttpRestParsedRoute $parsedRoute
      * @throws AccessDeniedException
      */
     public function checkSecurity(OEHttpKernel $kernel, HttpRestRequest $restRequest, HttpRestParsedRoute $parsedRoute): ?ResponseInterface

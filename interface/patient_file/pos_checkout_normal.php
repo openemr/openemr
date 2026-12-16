@@ -99,8 +99,6 @@ $patdata = getPatientData($patient_id, 'fname,mname,lname,pubpid,street,city,sta
 $prevsvcdate = '';
 /**
  * Output HTML for an invoice line item.
- *
- * @return void
  */
 function receiptDetailLine(string $svcdate, string $description, float $amount, int $quantity): void
 {

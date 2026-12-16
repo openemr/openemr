@@ -56,9 +56,6 @@ class CarecoordinationTable
         $this->validationIsDisabled = OEGlobalsBag::getInstance()->getBoolean('ccda_validation_disable');
     }
 
-    /**
-     * @return CdaTemplateImportDispose
-     */
     public function getImportService(): CdaTemplateImportDispose
     {
         return $this->importService;
@@ -79,9 +76,6 @@ class CarecoordinationTable
      * @param       $title      String      Category Name
      * @return      $records    Array       Category ID
      */
-    /**
-     * @return array
-     */
     public function fetch_cat_id($title): array
     {
         $query = "SELECT *
@@ -99,9 +93,6 @@ class CarecoordinationTable
      *
      * @return records       Array     List of documents uploaded by the user during a particular time
      */
-    /**
-     * @return array
-     */
     public function fetch_uploaded_documents($data): array
     {
         $query = "SELECT *
@@ -116,9 +107,6 @@ class CarecoordinationTable
      *
      * @param    cat_title   Text    Category Name
      * @return   records     Array   List of CCDA imported to the system, pending approval
-     */
-    /**
-     * @return array
      */
     public function document_fetch($data): array
     {
@@ -175,7 +163,6 @@ class CarecoordinationTable
      * @param   $document     Path to xml document
      */
     /**
-     * @return void
      * @throws Exception
      */
     public function importNewPatient($document): void
@@ -190,7 +177,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function importCore($xml_content, $doc_id = null): void
@@ -979,9 +965,6 @@ class CarecoordinationTable
         }
     } // insert_patient
 
-    /**
-     * @return string
-     */
     public function formatDate($unformatted_date, $ymd = 1): string
     {
         $day = substr((string) $unformatted_date, 6, 2);
@@ -1096,17 +1079,11 @@ class CarecoordinationTable
         $this->update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf);
     }
 
-    /**
-     * @return string
-     */
     public static function getDocument($document_id): string
     {
         return Documents::getDocument($document_id);
     }
 
-    /**
-     * @return void
-     */
     public function update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf): void
     {
         $query = "UPDATE documents
@@ -1131,18 +1108,12 @@ class CarecoordinationTable
         return $doc_obj->getCategory();
     }
 
-    /**
-     * @return string
-     */
     public function getCategoryIDs(): string
     {
         $doc_obj = new DocumentsTable();
         return implode("|", $doc_obj->getCategoryIDs(['CCD', 'CCR', 'CCDA']));
     }
 
-    /**
-     * @return array
-     */
     public function getDemographics($data): array
     {
         $query = "SELECT ad.id as adid,
@@ -1167,9 +1138,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getProblems($data): array
     {
         $query = "SELECT *
@@ -1178,9 +1146,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getAllergies($data): array
     {
         $query = "SELECT *
@@ -1189,9 +1154,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getMedications($data): array
     {
         $query = "SELECT *
@@ -1200,9 +1162,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getImmunizations($data): array
     {
         $query = "SELECT *
@@ -1211,9 +1170,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getLabResults($data): array
     {
         $query = "SELECT CONCAT_WS('',po.procedure_order_id,poc.`procedure_order_seq`) AS tcode,
@@ -1235,9 +1191,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getVitals($data): array
     {
         $query = "SELECT *
@@ -1246,9 +1199,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
-    /**
-     * @return array
-     */
     public function getSocialHistory($data): array
     {
         $query = "SELECT *
@@ -1258,9 +1208,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getEncounterData($data): array
     {
         $query = "SELECT form_encounter.*,u.fname AS provider_name
@@ -1271,9 +1218,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @return array
-     */
     public function getProcedure($data): array
     {
         $query = "SELECT *
@@ -1282,9 +1226,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 'CPT4']);
     }
 
-    /**
-     * @return array
-     */
     public function getCarePlan($data): array
     {
         $query = "SELECT *
@@ -1293,9 +1234,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
-    /**
-     * @return array
-     */
     public function getFunctionalCognitiveStatus($data): array
     {
         $query = "SELECT *
@@ -1304,9 +1242,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
-    /**
-     * @return array
-     */
     public function createAuditArray($am_id, $table_name): array
     {
         if (strpos((string) $table_name, ',')) {

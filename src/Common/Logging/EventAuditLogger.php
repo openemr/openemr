@@ -240,10 +240,6 @@ class EventAuditLogger implements AuditLoggerInterface
     ];
 
     /**
-     * @param $event
-     * @param $user
-     * @param $groupname
-     * @param $success
      * @param string $comments
      * @param ?int $patient_id
      * @param string $log_from
@@ -479,8 +475,6 @@ class EventAuditLogger implements AuditLoggerInterface
      * successfully completed.  Determine the event type based on
      * the tables present in the SQL query.
      *
-     * @param $statement
-     * @param $outcome
      * @param ?array $binds
      */
     public function auditSQLEvent($statement, $outcome, $binds = null): void
@@ -604,8 +598,6 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * May-29-2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
      * Insert Audit Logging Status into the LOG table.
-     *
-     * @param $enable
      */
     public function auditSQLAuditTamper($setting, $enable)
     {
@@ -813,9 +805,6 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * Function used to determine category of the event
      *
-     * @param  $sql
-     * @param  $event
-     * @param  $table
      * @return string
      */
     protected function eventCategoryFinder($sql, $event, $table)

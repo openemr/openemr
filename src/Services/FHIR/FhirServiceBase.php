@@ -94,7 +94,6 @@ abstract class FhirServiceBase implements
     }
 
     /**
-     * @param string|null $fhirApiURL
      * @return void
      */
     public function setFhirApiUrl(?string $fhirApiURL)

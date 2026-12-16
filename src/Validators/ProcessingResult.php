@@ -40,17 +40,11 @@ class ProcessingResult
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @param QueryPagination $pagination
-     */
     public function setPagination(QueryPagination $pagination): void
     {
         $this->pagination = $pagination;
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;

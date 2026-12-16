@@ -141,7 +141,6 @@ class HttpRestParsedRoute
 
     /**
      * Returns the regex for a given path we use to match against a route.
-     * @param $path
      */
     private function getRouteMatchExpression($path): string
     {
@@ -159,8 +158,6 @@ class HttpRestParsedRoute
 
     /**
      * Sets up the operation and resource definitions for this parsed route
-     * @param $routeParams
-     * @param $routeDefinition
      * @return mixed|void
      */
     private function parseRouteParams($routeParams, $routeDefinition)

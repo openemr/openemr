@@ -197,7 +197,6 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
      * an NPI; we extract it from a FHIR `identifier` with system US_NPI_SYSTEM. Without
      * one, insertOpenEMRRecord returns a 422-style ProcessingResult.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

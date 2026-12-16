@@ -52,7 +52,6 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
     private string $testQuestionnaireUuid;
 
     /**
-     * @return void
      * @throws Exception
      */
     protected function setUp(): void
@@ -513,7 +512,6 @@ class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     /**
      * Assert that a QuestionnaireResponse meets US Core 8.0 compliance requirements
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreCompliance(FHIRQuestionnaireResponse $response): void
     {

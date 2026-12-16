@@ -37,8 +37,6 @@ function formatcyp($amount): string
 
 /**
  * Render a line item for the CYP report HTML table.
- *
- * @return void
  */
 function cypReportLineItem(int $patient_id, int $encounter_id, string $description, string $transdate, int $qty, float $cypfactor, string $irnumber = ''): void
 {

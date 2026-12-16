@@ -44,12 +44,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         return "AMC_315g_7 Numerator";
     }
 
-    /**
-     * @param AmcPatient $patient
-     * @param $beginDate
-     * @param $endDate
-     * @return bool
-     */
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
 
@@ -123,7 +117,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

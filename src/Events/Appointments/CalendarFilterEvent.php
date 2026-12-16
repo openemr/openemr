@@ -45,8 +45,6 @@ class CalendarFilterEvent extends Event
     }
 
     /**
-     * @param $customWhereFilter
-     *
      * Add a custom filter to the WHERE clause of calendar event query
      */
     public function setCustomWhereFilter($customWhereFilter)

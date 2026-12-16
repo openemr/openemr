@@ -143,8 +143,6 @@ class PatientMenuRole extends MenuRole
 
     /**
      * load demographics created by modules system
-     *
-     * @param $menu_list
      */
     protected function updateModulesDemographicsMenu(&$menu_list)
     {
@@ -286,8 +284,6 @@ class PatientMenuRole extends MenuRole
     /**
      * make the url absolute to web root
      *
-     * @param $rel_url
-     *
      * @return string
      */
     private function getAbsoluteWebRoot($rel_url)
@@ -303,7 +299,6 @@ class PatientMenuRole extends MenuRole
     }
 
     /**
-     * @param $menu_parsed
      * @return mixed
      */
     public function setPatientMenuUrl($menu_parsed)

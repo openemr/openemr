@@ -133,7 +133,6 @@ class EhiExporterPatientFlagTablesTest extends TestCase
     }
 
     /**
-     * @param mixed $tables
      * @return list<string>
      */
     private static function sorted(mixed $tables): array

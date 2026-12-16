@@ -551,8 +551,6 @@ class ProcedureService extends BaseService
     }
 
     /**
-     * @param $search
-     * @param $isAndCondition
      * @return void
      */
     public function searchProcedureReports($search, $isAndCondition)
@@ -1234,9 +1232,6 @@ class ProcedureService extends BaseService
         return $processingResult;
     }
 
-    /**
-     * @param $data
-     */
     public function addDiagnosis($data): array
     {
         $diagnosisArray = [];

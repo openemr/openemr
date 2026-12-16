@@ -477,7 +477,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * row inside insertOpenEMRRecord. Non-self relationships require the missing fields to be
      * supplied via FHIR extensions; without them the CoverageValidator will surface a 422.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> OpenEMR-shaped record
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

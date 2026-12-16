@@ -47,7 +47,6 @@ class UserService
     /**
      * Sensitive fields in the database that are excluded by default from the service can be included here.
      * Things such as username are normally excluded.
-     * @param $fields
      * @return void
      */
     public function toggleSensitiveFields($fields)
@@ -70,7 +69,6 @@ class UserService
      * Given a username, check to ensure user is in a group (and collect the group name)
      * Returns the group name if successful, or false if failure
      *
-     * @param $username
      * @return string|bool
      */
     public function getAuthGroupForUser($username)
@@ -178,7 +176,6 @@ class UserService
 
     /**
      * Retrieves a single user that is authorized for the calendar
-     * @param $userId
      * @return array|null
      */
     public function getUserForCalendar($userId)

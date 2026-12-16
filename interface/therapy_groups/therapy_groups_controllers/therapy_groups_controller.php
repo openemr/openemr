@@ -338,7 +338,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * Checks if group has upcoming  appointments or encounters
-     * @return bool
      */
     private function checkIfHasApptOrEncounter($group_id): bool
     {
