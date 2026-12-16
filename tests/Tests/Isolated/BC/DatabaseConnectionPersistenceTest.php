@@ -38,6 +38,7 @@ class DatabaseConnectionPersistenceTest extends TestCase
     #[DataProvider('sapiProvider')]
     public function testWebWorkersDoNotKeepAPooledConnection(string $sapi, bool $allowed): void
     {
+        // @phpstan-ignore staticMethod.deprecatedClass (testing the deprecated factory itself)
         $this->assertSame($allowed, DatabaseConnectionFactory::persistenceAllowedForSapi($sapi));
     }
 }

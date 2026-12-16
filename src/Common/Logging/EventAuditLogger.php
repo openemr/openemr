@@ -803,15 +803,8 @@ class EventAuditLogger implements AuditLoggerInterface
         ) < 1) {
             return [];
         }
-        $names = $matches[1] ?? null;
-        if (!is_array($names)) {
-            return [];
-        }
         $tables = [];
-        foreach ($names as $name) {
-            if (!is_string($name) || $name === '') {
-                continue;
-            }
+        foreach ($matches[1] as $name) {
             $key = strtolower($name);
             $tables[] = $aliases[$key] ?? $key;
         }
@@ -832,20 +825,12 @@ class EventAuditLogger implements AuditLoggerInterface
         ) < 1) {
             return $aliases;
         }
-        $tables = $matches[1] ?? null;
-        $aliasGroup = $matches[2] ?? null;
-        if (!is_array($tables)) {
-            return $aliases;
-        }
         $stop = ['on', 'join', 'set', 'left', 'right', 'inner', 'outer', 'cross', 'straight_join', 'where', 'natural'];
-        foreach ($tables as $index => $tableName) {
-            if (!is_string($tableName) || $tableName === '') {
-                continue;
-            }
+        foreach ($matches[1] as $index => $tableName) {
             $table = strtolower($tableName);
             $aliases[$table] = $table;
-            $aliasName = is_array($aliasGroup) ? ($aliasGroup[$index] ?? null) : null;
-            if (!is_string($aliasName) || $aliasName === '') {
+            $aliasName = $matches[2][$index] ?? null;
+            if (!is_string($aliasName)) {
                 continue;
             }
             $alias = strtolower($aliasName);

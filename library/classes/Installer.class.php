@@ -1643,8 +1643,8 @@ $config = ' . $configMarker . '; /////////////
         if (!$this->dbh instanceof \mysqli) {
             return;
         }
-        $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
-        if (!is_string($siteDir) || $siteDir === '') {
+        $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
             return;
         }
         $alreadyChained = false;
