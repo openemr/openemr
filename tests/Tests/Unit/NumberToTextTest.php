@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 class NumberToTextTest extends TestCase
 {
     #[DataProvider('cases')]
-    public function testConvert($numeral, $text): void
+    public function testConvert(int $numeral, string $text): void
     {
         $ntt = new NumberToText($numeral);
         $this->assertEquals($text, $ntt->convert(), "'$numeral' converts to '$text'");

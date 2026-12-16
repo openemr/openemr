@@ -111,7 +111,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
     */
     #[Test]
     #[DataProvider('searchParameterPatientReferenceDataProvider')]
-    public function testGetAllPatientReference($parameterName, $parameterValue): void
+    public function testGetAllPatientReference(string $parameterName, $parameterValue): void
     {
         $pubpid = FixtureManager::PATIENT_FIXTURE_PUBPID_PREFIX . "%";
         $select = "SELECT `lists`.`pid`,`patient_data`.`uuid` FROM `lists` INNER JOIN `patient_data` ON `patient_data`.`pid` = "
