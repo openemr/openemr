@@ -214,9 +214,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
         $insarr[$plan]['visits'] += 1;
         $insarr[$plan]['charges'] ??= 0;
         $insarr[$plan]['charges'] += (float)$row['charges'];
+        $insarr[$plan]['patients'] ??= 0;
         if ($patient_id != $prev_pid) {
             ++$patcount;
-            $insarr[$plan]['patients'] ??= 0;
             $insarr[$plan]['patients'] += 1;
             $prev_pid = $patient_id;
         }
@@ -229,7 +229,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
             echo csvEscape($key)                                                . ',';
             echo csvEscape(oeFormatMoney($val['charges']))                      . ',';
             echo csvEscape($val['visits'])                                      . ',';
-            echo csvEscape($val['patients'])                                    . ',';
+            echo csvEscape((string)$val['patients'])                                    . ',';
             echo csvEscape(sprintf("%.1f", $val['patients'] * 100 / $patcount)) . "\n";
         } else {
             ?>
@@ -244,7 +244,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
             <?php echo text($val['visits']); ?>
   </td>
   <td>
-            <?php echo text($val['patients']); ?>
+            <?php echo text((string)$val['patients']); ?>
   </td>
   <td>
             <?php printf("%.1f", $val['patients'] * 100 / $patcount) ?>
