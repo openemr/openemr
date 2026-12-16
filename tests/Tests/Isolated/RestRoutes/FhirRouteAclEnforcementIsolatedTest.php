@@ -76,7 +76,7 @@ final class FhirRouteAclEnforcementIsolatedTest extends TestCase
         // The closure signature and opening brace, plus body up to first
         // `    },` at outer indentation (route entries all sit at that
         // level in this file).
-        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)\s*\{(.*?)\n    \},/s';
+        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)(?:\s*:\s*[\w\\\\|?]+)?\s*\{(.*?)\n    \},/s';
         if (preg_match($pattern, $this->routeContent, $matches) === 1) {
             return $matches[1];
         }
