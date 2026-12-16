@@ -157,7 +157,7 @@ class ExportCat3Service
      * @param array $patients    Array of Patient objects
      * @return string Complete QRDA III XML
      */
-    private function generateConsolidatedXml($measureObjs, $results, $patients): string
+    private function generateConsolidatedXml(array $measureObjs, $results, $patients): string
     {
         $organizationInfo = $this->getOrganizationInfo();
         $documentId = $this->generateUuid();
@@ -241,7 +241,7 @@ XML;
     /**
      * Generate the measure section containing all measures
      */
-    private function generateConsolidatedMeasureSection($measureObjs, $results, $patients): string
+    private function generateConsolidatedMeasureSection(array $measureObjs, $results, $patients): string
     {
         $reportingPeriod = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2023');
 
@@ -470,7 +470,7 @@ XML;
         return htmlspecialchars((string) $content, ENT_XML1 | ENT_COMPAT, 'UTF-8');
     }
 
-    private function do_calculation($patients, $measures): array
+    private function do_calculation($patients, array $measures): array
     {
         return $this->CqmExecutionCalcExecute($patients, $measures);
         /**
@@ -481,7 +481,7 @@ XML;
          */
     }
 
-    private function CqmExecutionCalcExecute($patients, $measures): array
+    private function CqmExecutionCalcExecute($patients, array $measures): array
     {
         $finalResults = [];
         foreach ($measures as $measure) {
@@ -602,7 +602,7 @@ XML;
      *
      * @throws \Exception
      */
-    private function logCalculationResults($patients, $results): void
+    private function logCalculationResults($patients, array $results): void
     {
         $logger = ServiceContainer::getLogger();
         $patientsById = [];

@@ -509,7 +509,7 @@ class FacilityService extends BaseService
      * @param $map - Query information.
      * @return array of associative arrays | one associative array.
      */
-    private function get($map)
+    private function get(array $map)
     {
         try {
             $sql = " SELECT FAC.id,";

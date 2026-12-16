@@ -410,7 +410,7 @@ class ImmunizationService extends BaseService
      * @param mixed $query
      * @return array{0: string, 1: list<mixed>}
      */
-    private function splitColumnQuery($query): array
+    private function splitColumnQuery(array $query): array
     {
         $set = is_array($query) ? ($query['set'] ?? null) : null;
         $bind = is_array($query) ? ($query['bind'] ?? null) : null;

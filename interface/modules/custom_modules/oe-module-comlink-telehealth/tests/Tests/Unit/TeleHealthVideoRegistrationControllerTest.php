@@ -165,7 +165,7 @@ final class TeleHealthVideoRegistrationControllerTest extends TestCase
         return $userRequest;
     }
 
-    private function getMockUser($id, $username, $dbRecordId = null): TeleHealthUser
+    private function getMockUser(int $id, string $username, $dbRecordId = null): TeleHealthUser
     {
         $user = new TeleHealthUser();
         return $user->setId($id)->setUsername($username)->setDbRecordId($dbRecordId);

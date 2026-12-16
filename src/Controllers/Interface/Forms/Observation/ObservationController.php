@@ -685,7 +685,7 @@ class ObservationController
      * @param mixed $cols
      * @param int|null $id
      */
-    private function renderReport(int $pid, int $encounter, $cols, $id): string
+    private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {
         if (!$id) {
             return "";

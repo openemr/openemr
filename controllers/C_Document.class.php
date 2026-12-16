@@ -1036,7 +1036,7 @@ class C_Document extends Controller
      *
      * @param mixed $category_id categories.id being targeted
      */
-    private function canAccessDestinationCategory($category_id): bool
+    private function canAccessDestinationCategory(float|int|string $category_id): bool
     {
         if ($this->isSkipAclCheck()) {
             return true;

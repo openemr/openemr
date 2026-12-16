@@ -159,7 +159,7 @@ class DocumentTemplateRender
      *
      * @return mixed|string
      */
-    private function doSubs($s, $formData): mixed
+    private function doSubs(string|array $s, array $formData): mixed
     {
         $this->nextLocation = 0;
         $this->groupLevel = 0;
@@ -548,9 +548,9 @@ class DocumentTemplateRender
     /**
      * Check if the current location has the specified {string}.
      */
-    private function keySearch($s, $key): bool
+    private function keySearch(string|array $s, string $key): bool
     {
-        $this->keyLength = strlen((string) $key);
+        $this->keyLength = strlen($key);
         if ($this->keyLength == 0) {
             return false;
         }
@@ -562,7 +562,7 @@ class DocumentTemplateRender
      * Replace the {string} at the current location with the specified data.
      * Also update the location to resume scanning accordingly.
      */
-    private function keyReplace($s, $data): string
+    private function keyReplace(string|array $s, string|array $data): string
     {
         $this->nextLocation = $this->keyLocation + strlen((string) $data);
         return substr((string) $s, 0, $this->keyLocation) . $data . substr((string) $s, $this->keyLocation + $this->keyLength);
@@ -599,7 +599,7 @@ class DocumentTemplateRender
     /**
      * Return a string naming all issues for the specified patient and issue type.
      */
-    private function getIssues($type): string
+    private function getIssues(string $type): string
     {
         $tmp = '';
         $lres = sqlStatement("SELECT title, comments FROM lists WHERE " . "pid = ? AND type = ? AND enddate IS NULL " . "ORDER BY begdate", [

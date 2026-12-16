@@ -133,7 +133,7 @@ class FhirOperationDocRefRestController
      * Create a response object for the given status code with our default set of headers.
      * @return \Psr\Http\Message\ResponseInterface
      */
-    private function createResponseForCode($statusCode)
+    private function createResponseForCode(int $statusCode)
     {
         $response = (new Psr17Factory())->createResponse($statusCode);
         return $response->withAddedHeader('Content-Type', 'application/json');
@@ -142,7 +142,7 @@ class FhirOperationDocRefRestController
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
      */
-    private function createOperationOutcomeError($text, $type): FHIROperationOutcome
+    private function createOperationOutcomeError(string $text, string $type): FHIROperationOutcome
     {
         $issue = new FHIROperationOutcomeIssue();
         $issueType = new FHIRIssueType();

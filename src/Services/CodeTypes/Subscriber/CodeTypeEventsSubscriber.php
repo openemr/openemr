@@ -144,7 +144,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         return in_array($codeType, [self::CODE_TYPE_SNOMED, self::CODE_TYPE_SNOMED_CT, self::CODE_TYPE_SNOMED_PR]);
     }
 
-    private function is_code_type_active($codeType): bool
+    private function is_code_type_active(string $codeType): bool
     {
         // make sure our table is installed
         $table_records = QueryUtils::fetchRecords("select * from code_types WHERE `ct_active`=1 AND ct_key = ? ", [$codeType]);
@@ -199,7 +199,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         return false;
     }
 
-    private function shouldUpdateListWithSnomedCodes($mappings, $list_id): bool
+    private function shouldUpdateListWithSnomedCodes(array $mappings, string $list_id): bool
     {
         foreach ($mappings as $option_id => $code_id) {
             $sql = "SELECT codes FROM list_options WHERE list_id=? AND option_id=?";
@@ -225,7 +225,7 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         );
     }
 
-    private function updateSNOMEDCTMappingsForList($mappings, $list_id, $logger = null): void
+    private function updateSNOMEDCTMappingsForList(array $mappings, string $list_id, $logger = null): void
     {
         // update our list options
         $sql = null;

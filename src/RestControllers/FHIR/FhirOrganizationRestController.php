@@ -542,7 +542,7 @@ class FhirOrganizationRestController
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
 
-    private function createOrganizationFromJSON($fhirJson): FHIROrganization
+    private function createOrganizationFromJSON(array $fhirJson): FHIROrganization
     {
         return FhirOrganizationSerializer::deserialize($fhirJson);
     }

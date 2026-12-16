@@ -1466,7 +1466,7 @@ class AuthorizationController implements LoggerAwareInterface
         return $this->getSmartAuthController()->dispatchRoute($end_point, $request);
     }
 
-    private function verifyLogin($username, $password, $email = '', $type = 'api'): bool
+    private function verifyLogin(string|int|float|bool|null $username, string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
     {
         $session = $this->session;
         $auth = new AuthUtils($type);
@@ -1759,7 +1759,7 @@ class AuthorizationController implements LoggerAwareInterface
         return $filtered;
     }
 
-    private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, $approvedScopes): AuthorizationRequest
+    private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, array $approvedScopes): AuthorizationRequest
     {
         $this->logger->debug(
             "AuthorizationController->updateAuthRequestWithUserApprovedScopes() attempting to update auth request with user approved scopes",

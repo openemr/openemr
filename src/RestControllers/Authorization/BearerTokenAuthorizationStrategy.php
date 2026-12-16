@@ -381,7 +381,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
     }
 
-    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, $clientId, $userId): bool
+    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, string $clientId, $userId): bool
     {
         $ips = $request->getClientIps();
         $ip = [

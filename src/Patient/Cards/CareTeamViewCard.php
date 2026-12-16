@@ -154,7 +154,7 @@ class CareTeamViewCard extends CardModel
         $this->getCareTeamService()->saveCareTeam($this->pid, $teamId, $teamName, $team, $teamStatus);
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }

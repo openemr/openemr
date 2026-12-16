@@ -71,7 +71,7 @@ class ExportTableDefinition
         }
     }
 
-    private function addValueToHashmap($key, $value): void
+    private function addValueToHashmap(string $key, string|int $value): void
     {
         $hasValue = $this->keyColumnsHashmap[$key][$value] ?? null;
         if (!isset($hasValue)) {

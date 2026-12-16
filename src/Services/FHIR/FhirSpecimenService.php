@@ -110,7 +110,7 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      * @param mixed $statusField TokenSearchField or other ISearchField with FHIR status values
      * @return mixed TokenSearchField with database deleted values ('0' or '1')
      */
-    private function translateStatusToDeleted($statusField)
+    private function translateStatusToDeleted(ISearchField $statusField)
     {
         // If it's not a TokenSearchField, return as-is (shouldn't happen, but be defensive)
         if (!($statusField instanceof TokenSearchField)) {

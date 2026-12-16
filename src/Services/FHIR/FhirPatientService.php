@@ -750,7 +750,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function createIdentifier($use, $system, $code, $systemUri, $value): FHIRIdentifier
+    private function createIdentifier(string $use, string $system, string $code, string $systemUri, $value): FHIRIdentifier
     {
         $identifier = new FHIRIdentifier();
         $idUse = new FHIRIdentifierUse();

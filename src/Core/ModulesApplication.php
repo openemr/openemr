@@ -197,7 +197,7 @@ class ModulesApplication
 
     private function loadCustomModule(
         ModulesClassLoader $classLoader,
-        $module,
+        array $module,
         EventDispatcherInterface $eventDispatcher,
     ): void {
         try {

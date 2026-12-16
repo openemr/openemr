@@ -424,7 +424,7 @@ class QrdaReportController
      *
      * @param string $directory
      */
-    private function cleanupDirectory($directory): void
+    private function cleanupDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
             return;
@@ -448,7 +448,7 @@ class QrdaReportController
      * @param string $filename
      * @param string $file_path
      */
-    private function streamZipDownload($filename, $file_path): void
+    private function streamZipDownload(string $filename, string $file_path): void
     {
         // Clean any output
         ob_clean();

@@ -340,7 +340,7 @@ class FHIRSearchFieldFactory
      * @param $fhirSearchField The name of the search field
      * @param $fhirSearchValues The values that were sent by the calling user agent.
      */
-    private function buildFHIRCompositeField(FhirSearchParameterDefinition $definition, $fhirSearchField, $fhirSearchValues): CompositeSearchField
+    private function buildFHIRCompositeField(FhirSearchParameterDefinition $definition, $fhirSearchField, array $fhirSearchValues): CompositeSearchField
     {
 
         $composite = new CompositeSearchField($definition->getName(), $fhirSearchValues);
