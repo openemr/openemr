@@ -58,6 +58,7 @@ This file configures the kind that does not require initialization.
       <file>rector-bootstrap.php</file>
       <file>rector-globals.php</file>
       <file>rector.php</file>
+      <file>rector-strict-types.php</file>
     </exclude>
   </source>
 
