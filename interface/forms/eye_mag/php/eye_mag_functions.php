@@ -2051,7 +2051,7 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
             $total_PMSFH += 2; //add two for the title and a space
         } else {
             $total_PMSFH = count($PMSFH[0][$key]);
-            $total_PMSFH += 2; //add two for the title and a space
+            $total_PMSFH = 2; //add two for the title and a space
         }
         $count[$key] = count($PMSFH[0][$key]) + 1;
     }
@@ -2663,7 +2663,7 @@ function show_PMSFH_report($PMSFH): void
             $total_PMSFH += 2; //add two for the title and a space
         } else {
             $total_PMSFH = count($PMSFH[0][$key]);
-            $total_PMSFH += 2; //add two for the title and a space
+            $total_PMSFH = 2; //add two for the title and a space
         }
         $count[$key] = count($PMSFH[0][$key]) + 1;
     }
