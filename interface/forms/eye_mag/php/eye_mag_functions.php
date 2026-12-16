@@ -2154,14 +2154,18 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
 
     echo $display_PMSFH['POH'];
     $count = $count['POH'] + $count['PMH'] + 4;
-    if ($count >= $column_max) {
+    if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div . $header1;
+        $count = 0;
+        $row_count = 2;
     }
 
     echo $display_PMSFH['POS'];
     $count = $count + ($count['POS'] ?? null) + 4;
-    if ($count >= $column_max) {
+    if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div . $header1;
+        $count = 0;
+        $row_count = 2;
     }
 
     echo $display_PMSFH['Eye Meds'];
@@ -2628,6 +2632,8 @@ function show_PMSFH_report($PMSFH): void
     $counter = "0";
     $column_max = round($total_PMSFH / $rows) ;
     $panel_size = round($total_PMSFH / $rows) ;
+    // Break into at most $rows columns.
+    $columns = 1;
 
     //<!-- POH -->
     $counter++;
@@ -2660,6 +2666,7 @@ function show_PMSFH_report($PMSFH): void
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2685,6 +2692,7 @@ function show_PMSFH_report($PMSFH): void
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2711,6 +2719,7 @@ function show_PMSFH_report($PMSFH): void
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2729,13 +2738,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("None") . "<br />";
     }
 
-    if ($counter + $count['Surgery'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['Surgery'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     //<!-- Surgeries -->
@@ -2753,13 +2763,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("None") . "<br />";
     }
 
-    if ($counter + $count['Allergy'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['Allergy'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                                 padding-right: 4px;
                                 text-align: left;
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2778,13 +2789,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("NKDA{{No known drug allergies}}") . "<br />";
     }
 
-    if ($counter + $count['SOCH'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['SOCH'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2808,13 +2820,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("Negative") . "<br />";
     }
 
-    if (($counter + $count['FH']) > $panel_size) {
+    if ($columns < $rows && ($counter + $count['FH']) > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2838,13 +2851,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("Negative") . "<br />";
     }
 
-    if (($counter !== "0") && (($counter + $count['ROS']) > $panel_size)) {
+    if ($columns < $rows && ($counter !== "0") && (($counter + $count['ROS']) > $panel_size)) {
         echo "</td><td style='padding-left: 14px;
                                 padding-right: 4px;
                                 text-align: left
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
