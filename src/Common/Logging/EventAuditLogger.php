@@ -16,6 +16,7 @@
 
 namespace OpenEMR\Common\Logging;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\{
     DatabaseConnectionFactory,
     DatabaseConnectionOptions,
@@ -633,8 +634,12 @@ class EventAuditLogger implements AuditLoggerInterface
                 }
             }
             // A form table counts only when the statement names no known table.
-            if ($matchedTable === '' && preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                $matchedTable = strtolower($formMatch[1]);
+            if ($matchedTable === '' && Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                $formTable = $formMatch[1] ?? null;
+                if (!is_string($formTable)) {
+                    $formTable = '';
+                }
+                $matchedTable = strtolower($formTable);
                 $eventCategory = EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
             }
@@ -713,15 +718,19 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private static function mutationTarget(string $sql): string
     {
-        if (preg_match(
+        if (Preg::match(
             '/^(?:update|insert|replace|delete)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
             ltrim($sql),
             $match,
         ) !== 1) {
             return '';
         }
+        $target = $match[1] ?? null;
+        if (!is_string($target)) {
+            return '';
+        }
 
-        return strtolower($match[1]);
+        return strtolower($target);
     }
 
     /**
