@@ -189,7 +189,8 @@ $facilitySelected = false;
 if ($globalsBag->getBoolean('login_into_facility')) {
     $facilityService = new FacilityService();
     $facilities = $facilityService->getAllFacility();
-    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && $request->cookies->has('pc_facility')) ? $request->cookies->getString('pc_facility') : null;
+    $facilityCookie = $request->cookies->all()['pc_facility'] ?? null;
+    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && is_string($facilityCookie)) ? $facilityCookie : null;
 }
 
 $defaultLanguage = getDefaultLanguage();
