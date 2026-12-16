@@ -19,7 +19,7 @@ final class PatientApiTest extends TestCase
 {
     const PATIENT_API_ENDPOINT = "/apis/default/api/patient";
     private $testClient;
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
     private $patientRecord;
 
     protected function setUp(): void

@@ -20,15 +20,9 @@ use PHPUnit\Framework\TestCase;
 
 final class FacilityServiceTest extends TestCase
 {
-    /**
-     * @var FacilityService
-     */
-    private $facilityService;
+    private FacilityService $facilityService;
 
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
     private array $facilityFixture;
 

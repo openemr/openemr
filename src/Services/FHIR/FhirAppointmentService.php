@@ -83,10 +83,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      */
     private const DEFAULT_DURATION_SECONDS = 900;
 
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private AppointmentService $appointmentService;
 
     public function __construct($fhirApiURL = null)
     {

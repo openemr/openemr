@@ -21,8 +21,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirEncounterRestController
 {
-    private $fhirEncounterService;
-    private $fhirService;
+    private readonly FhirEncounterService $fhirEncounterService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -146,7 +146,8 @@ class FhirEncounterRestController
      * - _id (euuid)
      * - patient (puuid)
      * - date {gt|lt|ge|le}
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
+     * @param array<string, mixed> $searchParams
+     * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(

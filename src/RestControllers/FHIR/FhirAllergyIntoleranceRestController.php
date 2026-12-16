@@ -24,8 +24,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirAllergyIntoleranceRestController
 {
-    private $fhirAllergyIntoleranceService;
-    private $fhirService;
+    private readonly FhirAllergyIntoleranceService $fhirAllergyIntoleranceService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct(HttpRestRequest $request)
     {
@@ -145,7 +145,8 @@ class FhirAllergyIntoleranceRestController
      * Queries for FHIR allergyIntolerance resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
+     * @param array<string, mixed> $searchParams
+     * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(

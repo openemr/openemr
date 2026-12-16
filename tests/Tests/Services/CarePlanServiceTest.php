@@ -28,15 +28,9 @@ use PHPUnit\Framework\TestCase;
 
 final class CarePlanServiceTest extends TestCase
 {
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private CarePlanService $service;
 
-    /**
-     * @var CarePlanFixtureManager
-     */
-    private $fixtureManager;
+    private CarePlanFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

@@ -30,7 +30,7 @@ final class PatientRestControllerTest extends TestCase
     /** @var array<string, string> */
     private array $patientData;
     private PatientRestController $patientController;
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

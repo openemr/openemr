@@ -53,7 +53,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
     const USCDI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns";
 
-    private $conditionService;
+    private ConditionService $conditionService;
 
     /**
      * AI Generated

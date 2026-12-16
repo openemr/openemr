@@ -63,10 +63,7 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage';
 
-    /**
-     * @var InsuranceService
-     */
-    private $coverageService;
+    private InsuranceService $coverageService;
 
     // insurance_companies.ins_type_code to the ActCode coverage type, for an insurer with no CQM
     // Source of Payment. The keys are the ids of the insurance_type_codes table, and each comment is

@@ -50,15 +50,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
 
     const RESOURCE_NAME = 'Person';
 
-    /**
-     * @var UserService
-     */
-    private $userService;
+    private UserService $userService;
 
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private PractitionerService $practitionerService;
 
     /**
      * FHIR identifier system for US-NPI, used both to surface NPI in reads and to

@@ -40,10 +40,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-medication';
 
-    /**
-     * @var DrugService
-     */
-    private $medicationService;
+    private DrugService $medicationService;
 
     public function __construct()
     {

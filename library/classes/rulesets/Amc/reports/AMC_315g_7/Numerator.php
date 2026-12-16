@@ -32,7 +32,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_CCDA_NOT_SENT = 'no_ccda_sent';
     const ACTION_DETAILS_KEY_CCDA_INVALID = 'ccda_invalid';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {

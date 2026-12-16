@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ProcessingResultTest extends TestCase
 {
-    private $processingResult;
+    private ProcessingResult $processingResult;
 
     protected function setUp(): void
     {

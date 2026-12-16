@@ -26,11 +26,8 @@ use PHPUnit\Framework\TestCase;
 
 final class PatientServiceTest extends TestCase
 {
-    /**
-     * @var PatientService
-     */
-    private $patientService;
-    private $fixtureManager;
+    private PatientService $patientService;
+    private FixtureManager $fixtureManager;
 
     private array $patientFixture;
 

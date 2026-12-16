@@ -26,7 +26,7 @@ class ContactTelecomService extends BaseService
 {
     public const TABLE_NAME = 'contact_telecom';
 
-    private $listService;
+    private readonly ListService $listService;
 
 
     // Default constructor

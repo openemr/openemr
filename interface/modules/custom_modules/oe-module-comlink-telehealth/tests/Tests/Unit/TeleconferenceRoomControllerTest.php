@@ -24,10 +24,7 @@ use Twig\Environment;
 
 final class TeleconferenceRoomControllerTest extends TestCase
 {
-    /**
-     * @var TeleconferenceRoomController
-     */
-    private $controller;
+    private TeleconferenceRoomController $controller;
 
     protected function setUp(): void
     {

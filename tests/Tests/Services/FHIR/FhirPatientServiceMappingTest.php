@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 
 final class FhirPatientServiceMappingTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
     private $patientFixture;
 
     /**
@@ -33,10 +33,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      */
     private $fhirPatientFixture;
 
-    /**
-     * @var FhirPatientService
-     */
-    private $fhirPatientService;
+    private FhirPatientService $fhirPatientService;
 
     protected function setUp(): void
     {

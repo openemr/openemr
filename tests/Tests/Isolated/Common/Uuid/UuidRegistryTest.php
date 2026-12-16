@@ -18,7 +18,7 @@ use Ramsey\Uuid\UuidFactory;
  */
 final class UuidRegistryTest extends TestCase
 {
-    private $uuidFactory;
+    private UuidFactory $uuidFactory;
 
     protected function setUp(): void
     {

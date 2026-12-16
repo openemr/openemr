@@ -24,15 +24,9 @@ use Psr\Log\LoggerInterface;
 
 final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 {
-    /**
-     * @var FixtureManager
-     */
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
-    /**
-     * @var FhirAllergyIntoleranceService
-     */
-    private $fhirService;
+    private FhirAllergyIntoleranceService $fhirService;
 
     const FHIR_BASE_URL = "/api/fhirs/default";
 

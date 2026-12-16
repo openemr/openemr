@@ -46,10 +46,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
     use PatientSearchTrait;
     use FhirDocumentReferenceTrait;
 
-    /**
-     * @var ClinicalNotesService
-     */
-    private $service;
+    private ClinicalNotesService $service;
 
     const CATEGORY = 'clinical-note';
 

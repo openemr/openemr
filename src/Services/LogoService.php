@@ -47,7 +47,7 @@ class LogoService
      *
      * @var Filesystem
      */
-    private $fs;
+    private readonly Filesystem $fs;
 
     private readonly EventDispatcherInterface $dispatcher;
 

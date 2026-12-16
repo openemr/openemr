@@ -29,7 +29,7 @@ final class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
     private $medicationDispenseService;
     private $localDispensaryService;
 //    private $immunizationService;
-    private $fixtureManager;
+    private MedicationDispenseFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

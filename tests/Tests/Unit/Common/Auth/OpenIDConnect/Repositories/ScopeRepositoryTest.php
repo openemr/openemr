@@ -21,10 +21,7 @@ use Psr\Log\LoggerInterface;
 
 final class ScopeRepositoryTest extends TestCase
 {
-    /**
-     * @var ScopeRepository
-     */
-    private $scopeRepository;
+    private ScopeRepository $scopeRepository;
 
     public function setUp(): void
     {
