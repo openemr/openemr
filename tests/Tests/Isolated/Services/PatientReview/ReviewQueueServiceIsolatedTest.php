@@ -25,6 +25,7 @@ use OpenEMR\Services\PatientReview\FhirResourceType;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewActorType;
 use OpenEMR\Services\PatientReview\ReviewApprovalOptions;
+use OpenEMR\Services\PatientReview\ReviewEvent;
 use OpenEMR\Services\PatientReview\ReviewHandlerInterface;
 use OpenEMR\Services\PatientReview\ReviewQueueService;
 use OpenEMR\Services\PatientReview\ReviewRequest;
@@ -342,7 +343,7 @@ final class ReviewQueueServiceIsolatedTest extends TestCase
         $this->assertSame([$request->id], $handler->applied);
         $this->assertSame(
             [[null, 'pending'], ['pending', 'approved'], ['approved', 'completed']],
-            array_map(static fn($e): array => [$e->from?->value, $e->to->value], $service->history($request->id))
+            array_map(static fn(ReviewEvent $e): array => [$e->from?->value, $e->to->value], $service->history($request->id))
         );
         $this->assertSame(0, $service->countPending());
     }
@@ -362,7 +363,7 @@ final class ReviewQueueServiceIsolatedTest extends TestCase
         $service->approve($request->id, $this->staff(), 'looks right', null, $options);
 
         $this->assertSame([$options], $handler->options);
-        $notes = array_map(static fn($e): array => [$e->to->value, $e->note], $service->history($request->id));
+        $notes = array_map(static fn(ReviewEvent $e): array => [$e->to->value, $e->note], $service->history($request->id));
         $this->assertSame([['approved', 'looks right'], ['completed', 'Filed in encounter 12']], array_slice($notes, 1));
         $this->assertSame('Filed in encounter 12', $this->trail->entries[2]['note'], 'the audit log says where it was filed');
     }
@@ -484,7 +485,7 @@ final class ReviewQueueServiceIsolatedTest extends TestCase
         $request = $service->submit($this->profile(), $this->patient());
 
         try {
-            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): void {
+            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): never {
                 throw new \RuntimeException('delete failed');
             });
             $this->fail('The side effect failure should propagate');

@@ -31,6 +31,7 @@ use OpenEMR\Services\PatientFlags\FlagOptionId;
 use OpenEMR\Services\PatientFlags\PatientFlagChange;
 use OpenEMR\Services\PatientFlags\PatientFlagChangeNotAnnouncedException;
 use OpenEMR\Services\PatientFlags\PatientFlagDefinitionService;
+use OpenEMR\Services\PatientFlags\PatientFlagHistoryEntry;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
 use OpenEMR\Services\PatientFlags\PatientFlagService;
@@ -142,7 +143,7 @@ final class PatientFlagServiceTest extends TestCase
         $history = $this->service->historyForPatient($this->patient);
         $this->assertSame(
             [['No', null, 'Entered in error'], ['Yes', 'No', 'Stopped'], [null, 'Yes', '']],
-            array_map(static fn($entry): array => [$entry->oldAnswer, $entry->newAnswer, $entry->note], $history)
+            array_map(static fn(PatientFlagHistoryEntry $entry): array => [$entry->oldAnswer, $entry->newAnswer, $entry->note], $history)
         );
     }
 
@@ -210,7 +211,7 @@ final class PatientFlagServiceTest extends TestCase
     public function aListenerThatFailsDoesNotUndoTheChange(): void
     {
         $id = $this->flag('Controlled substance');
-        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): void {
+        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): never {
             throw new \RuntimeException('listener failed');
         });
 
@@ -367,7 +368,7 @@ final class PatientFlagServiceTest extends TestCase
 
         $this->assertSame(
             [[$busy->value, 'No', 'Yes'], [$busy->value, 'Yes', 'No'], [$quiet->value, null, 'Yes']],
-            array_map(static fn($entry): array => [$entry->definitionId->value, $entry->oldAnswer, $entry->newAnswer], $history),
+            array_map(static fn(PatientFlagHistoryEntry $entry): array => [$entry->definitionId->value, $entry->oldAnswer, $entry->newAnswer], $history),
             'the busy flag keeps its newest two; the quiet flag keeps its one'
         );
     }

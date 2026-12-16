@@ -20,6 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\Services\FHIR\Observation\FhirObservationObservationFormService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
 use OpenEMR\Services\ObservationFormIds;
@@ -286,7 +287,7 @@ final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $failure = null;
         try {
-            QueryUtils::inTransaction(function () use ($responseId): void {
+            QueryUtils::inTransaction(function () use ($responseId): never {
                 $this->extraction->record($responseId, $this->pid, 'admin');
                 throw new \RuntimeException('the approval fails after recording');
             });
@@ -985,7 +986,7 @@ final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             'http://terminology.hl7.org/CodeSystem/observation-category|survey',
             'http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh',
         ], $categories);
-        $performers = array_map(fn($reference): string => (string) $reference->getReference(), $observation->getPerformer());
+        $performers = array_map(fn(FHIRReference $reference): string => (string) $reference->getReference(), $observation->getPerformer());
         $this->assertSame(['Patient/' . self::text($record['puuid'])], $performers, 'the patient answered');
     }
 

@@ -94,7 +94,7 @@ final class BackgroundServiceRunnerTest extends TestCase
     {
         $runner = new BackgroundServiceRunnerStub(
             services: [self::makeService('svc1')],
-            executeCallback: function (array $service): void {
+            executeCallback: function (array $service): never {
                 throw new \RuntimeException('Service failure');
             },
         );
@@ -118,7 +118,7 @@ final class BackgroundServiceRunnerTest extends TestCase
         $thrown = new \RuntimeException('Service failure');
         $runner = new BackgroundServiceRunnerStub(
             services: [self::makeService('svc1')],
-            executeCallback: function (array $service) use ($thrown): void {
+            executeCallback: function (array $service) use ($thrown): never {
                 throw $thrown;
             },
             logger: $logger,
