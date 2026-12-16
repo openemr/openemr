@@ -1025,7 +1025,7 @@ HTML;
                         }
                         $trace++;
                         if ($in['pid']) {
-                            $in['benefits'] = $benefits ?: [];
+                            $in['benefits'] = $benefits;
                             $subscribers[] = $in;
                             $loop['context'] = $elements[0];
                             $benefits = [];
@@ -1100,7 +1100,7 @@ HTML;
                         break;
 
                     case 'SE':
-                        $in['benefits'] = $benefits ?: [];
+                        $in['benefits'] = $benefits;
                         if ($in['pid']) {
                             $subscribers[] = $in;
                         }
