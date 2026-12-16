@@ -82,10 +82,29 @@ with_retry() {
 }
 
 ##
+# Run an image pull against Docker Hub with retries, and if every retry
+# fails, switch the runner's dockerd to the mirror.gcr.io pull-through
+# cache and try again. Docker Hub can refuse a runner outright (rate limits,
+# or "too many failed login attempts for username or IP address" for the
+# anonymous pulls fork PRs make), and retrying the same registry does not
+# help then. See .github/scripts/enable-docker-registry-mirror.sh.
+# Usage: with_registry_fallback cmd args...
+with_registry_fallback() {
+    # shellcheck disable=SC2310  # the pull's failure triggers the fallback, not errexit
+    if with_retry 4 5 "$@"; then
+        return 0
+    fi
+    echo '::warning::Pulling from Docker Hub failed; retrying through the mirror.gcr.io cache.' >&2
+    "$(dirname "${BASH_SOURCE[0]}")/../.github/scripts/enable-docker-registry-mirror.sh"
+    with_retry 3 5 "$@"
+}
+
+##
 # Pull every image the compose stack needs, retrying on transient registry
-# errors. Separated from `up` so a Docker Hub timeout retries just the pull
-# rather than failing the bring-up. --ignore-buildable skips services that
-# build locally (e.g. inferno's terminology_builder).
+# errors and falling back to a mirror when Docker Hub refuses the runner.
+# Separated from `up` so a Docker Hub timeout retries just the pull rather
+# than failing the bring-up. --ignore-buildable skips services that build
+# locally (e.g. inferno's terminology_builder).
 #
 # Pulls at most once per job: dockers_env_start runs in several workflow
 # steps (initial bring-up, again after restarts in setup_e2e_bookends and
@@ -99,7 +118,7 @@ pull_images() {
         echo 'Images already pulled this job; skipping pull (up will fetch anything missing).'
         return 0
     fi
-    with_retry 4 5 dc pull --quiet --ignore-buildable
+    with_registry_fallback dc pull --quiet --ignore-buildable
     touch "${marker}"
 }
 

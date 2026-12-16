@@ -77,3 +77,4 @@ jobs:
         bats tests/bats/ci-scripts/check-docker-tag-freshness/
         bats tests/bats/ci-scripts/check-release-image-export-ignore/
         bats tests/bats/ci-scripts/check-release-image-tarball-parity/
+        bats tests/bats/ci-scripts/enable-docker-registry-mirror/
