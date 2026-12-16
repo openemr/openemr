@@ -33,7 +33,7 @@ class TeleHealthCalendarController
     /**
      * Repository for calendar event categories
      */
-    private ?CalendarEventCategoryRepository $calendarEventCategoryRepository = null;
+    private readonly CalendarEventCategoryRepository $calendarEventCategoryRepository;
 
     /**
      * Appointment service instance

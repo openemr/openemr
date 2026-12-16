@@ -26,7 +26,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Smarty;
 
-class HeaderTest extends TestCase
+final class HeaderTest extends TestCase
 {
     /** Assets requested in the tests; each maps to a script that must appear exactly once. */
     private const ASSET_MARKERS = [

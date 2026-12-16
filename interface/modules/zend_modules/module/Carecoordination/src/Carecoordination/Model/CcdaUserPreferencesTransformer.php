@@ -110,34 +110,22 @@ class CcdaUserPreferencesTransformer
         return $ccdaDoc->saveXML();
     }
 
-    /**
-     * @return array
-     */
     public function getSortPreferences(): array
     {
         return $this->sortPreferences;
     }
 
-    /**
-     * @return CcdaUserPreferencesTransformer
-     */
     public function setSortPreferences(array $sortPreferences): CcdaUserPreferencesTransformer
     {
         $this->sortPreferences = $sortPreferences;
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getMaxSections(): int
     {
         return $this->maxSections;
     }
 
-    /**
-     * @return CcdaUserPreferencesTransformer
-     */
     public function setMaxSections(int $maxSections): CcdaUserPreferencesTransformer
     {
         $this->maxSections = $maxSections;

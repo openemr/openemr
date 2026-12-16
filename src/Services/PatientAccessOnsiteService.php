@@ -69,8 +69,6 @@ class PatientAccessOnsiteService
      * User settings is used extensively throughout
      * OpenEMR to persist user specific values.
      *
-     * @param $label
-     * @param $user
      * @return mixed|string
      */
     public static function fetchUserSetting($label, $user = null): mixed
@@ -207,9 +205,6 @@ class PatientAccessOnsiteService
      * render a twig template and let them modify the data.   Note we do NOT allow the module writer to change the template
      * name here.
      *
-     * @param $pid
-     * @param $templateName
-     * @param $data
      * @return mixed The rendered twig output
      */
     public function filterTwigTemplateData($pid, $templateName, $data)

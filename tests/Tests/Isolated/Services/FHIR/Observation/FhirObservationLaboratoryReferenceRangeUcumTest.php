@@ -35,7 +35,7 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationLaboratoryReferenceRangeUcumTest extends TestCase
+final class FhirObservationLaboratoryReferenceRangeUcumTest extends TestCase
 {
     private const UCUM_SYSTEM = 'http://unitsofmeasure.org';
     private const RANGE_LOW = 3.5;

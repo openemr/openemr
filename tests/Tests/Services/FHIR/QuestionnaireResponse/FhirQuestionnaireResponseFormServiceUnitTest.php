@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Unit tests for FhirQuestionnaireResponseFormService ensuring compliance with US Core 8.0 QuestionnaireResponse Profile
  */
-class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
+final class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 {
     private FhirQuestionnaireResponseFormService $service;
 
@@ -333,7 +333,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert questionnaire element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreQuestionnaireCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -343,7 +342,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert status element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreStatusCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -354,7 +352,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert subject element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreSubjectCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -368,7 +365,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert authored element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreAuthoredCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -378,7 +374,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert author element compliance with US Core 8.0 (optional but supported)
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreAuthorCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -401,7 +396,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert minimal US Core compliance for edge case testing
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreMinimalCompliance(FHIRQuestionnaireResponse $response): void
     {

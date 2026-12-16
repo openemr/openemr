@@ -133,7 +133,6 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

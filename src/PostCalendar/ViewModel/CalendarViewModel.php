@@ -80,7 +80,6 @@ namespace OpenEMR\PostCalendar\ViewModel;
 final readonly class CalendarViewModel
 {
     /**
-     * @param  ViewType $viewType
      * @param  int      $firstDayOfWeek  0=Sunday..6=Saturday. Out-of-range values are silently clamped to 0 (matches legacy `pnModSetVar` self-heal).
      */
     public function __construct(

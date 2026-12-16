@@ -85,7 +85,6 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives all of the save events from the OpenEMR services (that support the event) and populates any mapping uuids
      * that are needed.
-     * @param ServiceSaveEvent $event
      */
     public function onServicePostSaveEvent(ServiceSaveEvent $event, $eventName)
     {

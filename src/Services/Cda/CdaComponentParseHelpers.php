@@ -76,7 +76,6 @@ class CdaComponentParseHelpers
     }
 
     /**
-     * @param $xmlFilePath
      * @throws Exception
      */
     public static function parseCcdaPatientRole($xmlFilePath): array
@@ -158,9 +157,6 @@ class CdaComponentParseHelpers
         return $patientData;
     }
 
-    /**
-     * @param $patientData
-     */
     public static function checkDuplicatePatient($patientData): array
     {
         // Pretty strict duplicate check
@@ -194,8 +190,6 @@ class CdaComponentParseHelpers
     }
 
     /**
-     * @param $sourceFile
-     * @param $duplicateDir
      * @return int|void
      * @throws Exception
      */

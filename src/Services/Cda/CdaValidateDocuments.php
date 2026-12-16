@@ -60,8 +60,6 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $document
-     * @param $type
      * @throws Exception
      */
     public function validateDocument($document, $type): array
@@ -370,8 +368,6 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $docId
-     * @param $log
      * @return void
      */
     public function saveValidationLog($docId, $log)

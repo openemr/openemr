@@ -377,7 +377,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         $html_strings = [];
                                         $registry_form_name = [];
                                         while ($result2 = sqlFetchArray($res2)) {
-                                            array_push($registry_form_name, trim((string) $result2['name']));
+                                            $registry_form_name[] = trim((string) $result2['name']);
                                         }
 
                                         while ($result = sqlFetchArray($res)) {
@@ -448,12 +448,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 if (empty($html_strings[$form_name]) || !is_array($html_strings[$form_name])) {
                                                     $html_strings[$form_name] = [];
                                                 }
-                                                array_push($html_strings[$form_name], "<input type='checkbox' " .
+                                                $html_strings[$form_name][] = "<input type='checkbox' " .
                                                     " name='" . attr($result["formdir"]) . "_" . attr($result["form_id"]) . "'" .
                                                     " id='" . attr($result["formdir"]) . "_" . attr($result["form_id"]) . "'" .
                                                     " value='" . attr($result["encounter"]) . "'" .
                                                     " class='encounter_form' " .
-                                                    ">" . text(xl_form_title($result["form_name"])) . "<br />\n");
+                                                    ">" . text(xl_form_title($result["form_name"])) . "<br />\n";
                                             }
                                         }
 

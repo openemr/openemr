@@ -149,7 +149,7 @@ class FhirGroupRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $fhirGroup = new FHIRGroup();
         $bundleSearchResult = $this->fhirService->createBundle($fhirGroup->get_fhirElementName(), $bundleEntries, false);

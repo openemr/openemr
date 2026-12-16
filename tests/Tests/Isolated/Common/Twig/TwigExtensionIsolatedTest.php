@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigExtensionIsolatedTest extends TestCase
+final class TwigExtensionIsolatedTest extends TestCase
 {
     public function testGetGlobals(): void
     {

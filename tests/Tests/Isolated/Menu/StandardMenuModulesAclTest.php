@@ -22,7 +22,7 @@ namespace OpenEMR\Tests\Isolated\Menu;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class StandardMenuModulesAclTest extends TestCase
+final class StandardMenuModulesAclTest extends TestCase
 {
     /**
      * Users who pass either the Modules menu ACL or the Manage Modules ACL see the menu.

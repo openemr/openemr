@@ -34,7 +34,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class ConsentPageRenderTest extends TestCase
+final class ConsentPageRenderTest extends TestCase
 {
     private string $baseUrl;
     /** @var array<string, mixed>|null */
@@ -381,7 +381,7 @@ class ConsentPageRenderTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

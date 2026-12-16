@@ -24,7 +24,7 @@ use OpenEMR\Tabs\PatientBarInfoService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientBarInfoEndpointTest extends TestCase
+final class PatientBarInfoEndpointTest extends TestCase
 {
     /** A synthetic id, clear of the demo data. */
     private const PID = 99990071;

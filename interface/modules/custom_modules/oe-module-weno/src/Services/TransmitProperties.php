@@ -44,9 +44,6 @@ class TransmitProperties
     private mixed $responsibleParty;
     public mixed $wenoLocation;
 
-    /**
-     * @return TransmitProperties
-     */
     public function setWenoLocation(mixed $wenoLocation): TransmitProperties
     {
         $this->wenoLocation = $wenoLocation;
@@ -109,17 +106,11 @@ class TransmitProperties
         return $external_id;
     }
 
-    /**
-     * @return bool
-     */
     public function isJson($value): bool
     {
         return is_string($value) && json_decode($value) !== null && (json_last_error() == JSON_ERROR_NONE);
     }
 
-    /**
-     * @return false|string
-     */
     public function getPayload(): false|string
     {
         return $this->payload;
@@ -196,9 +187,6 @@ class TransmitProperties
         return $error;
     }
 
-    /**
-     * @return false|string
-     */
     public function createJsonObject(): false|string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -309,9 +297,6 @@ class TransmitProperties
         return $relation;
     }
 
-    /**
-     * @return string
-     */
     public static function getAge($dob, $as_of = ''): string
     {
         if (empty($as_of)) {
@@ -327,9 +312,6 @@ class TransmitProperties
         return $age;
     }
 
-    /**
-     * @return array|string
-     */
     public function getProviderEmail(): array|string
     {
         $provider_info = ['email' => (OEGlobalsBag::getInstance()->get('weno_provider_email') ?? '')];
@@ -340,9 +322,6 @@ class TransmitProperties
         }
     }
 
-    /**
-     * @return array|false|null
-     */
     public function getFacilityInfo(): array|null|false
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -423,17 +402,11 @@ class TransmitProperties
         return $patient;
     }
 
-    /**
-     * @return string
-     */
     public static function styleErrors($error): string
     {
         return "<div><p style='font-size: 1.0rem; color: red;'>" . text($error) . "</p></div>";
     }
 
-    /**
-     * @return void
-     */
     public static function echoError($errors): void
     {
         $error = is_array($errors) ? $errors['errors'] . $errors['warnings'] . $errors['info'] : $errors;
@@ -478,9 +451,6 @@ class TransmitProperties
         }
     }
 
-    /**
-     * @return array|null
-     */
     public function getVitals(): ?array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -512,9 +482,6 @@ class TransmitProperties
         return $relation['subscriber_relationship'] ?? '';
     }
 
-    /**
-     * @return string|array
-     */
     public function getPharmacy(): string|array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -537,9 +504,6 @@ class TransmitProperties
         return $response;
     }
 
-    /**
-     * @return string
-     */
     public function getProviderName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -548,9 +512,6 @@ class TransmitProperties
         return $provider_info['fname'] . " " . $provider_info['mname'] . " " . $provider_info['lname'];
     }
 
-    /**
-     * @return string
-     */
     public function getPatientName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

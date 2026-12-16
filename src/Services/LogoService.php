@@ -79,8 +79,6 @@ class LogoService
      * core/login/secondary. The fallback paths are automatically matched here,
      * concatenating the $type argument with the images_static_absolute path for
      * all logos.
-     *
-     * @param string $type
      */
     public function getLogo(string $type, string $filename = "logo.*"): string
     {
@@ -132,8 +130,6 @@ class LogoService
 
     /**
      * Convert a path between absolute and web-friendly paths for sites and images paths
-     *
-     * @param string $path
      */
     private function convertToWebPath(string $path): string
     {

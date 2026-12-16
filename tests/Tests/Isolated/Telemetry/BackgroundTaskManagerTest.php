@@ -11,7 +11,7 @@ namespace OpenEMR\Tests\Isolated\Telemetry;
 use OpenEMR\Telemetry\BackgroundTaskManager;
 use PHPUnit\Framework\TestCase;
 
-class BackgroundTaskManagerTest extends TestCase
+final class BackgroundTaskManagerTest extends TestCase
 {
     private BackgroundTaskManagerStub $taskManager;
 

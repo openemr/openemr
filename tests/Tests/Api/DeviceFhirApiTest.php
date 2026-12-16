@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   array; a malformed uuid returns 400 with validationErrors -- not an
  *   OperationOutcome (RestControllerHelper::handleFhirProcessingResult).
  */
-class DeviceFhirApiTest extends TestCase
+final class DeviceFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Device';
 

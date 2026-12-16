@@ -106,7 +106,6 @@ class FhirOperationExportRestController
 
     /**
      * @param HttpRestRequest $request The current http request object
-     * @param OEGlobalsBag $globalsBag
      */
     public function __construct(
         private readonly HttpRestRequest $request,
@@ -601,7 +600,6 @@ class FhirOperationExportRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
      * @return ResponseInterface
      */
     private function createResponseForCode($statusCode)
@@ -733,7 +731,6 @@ class FhirOperationExportRestController
 
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
-     * @param $text
      */
     private function createOperationOutcomeError($text): FHIROperationOutcome
     {

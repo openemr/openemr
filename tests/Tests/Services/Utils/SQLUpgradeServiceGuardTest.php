@@ -24,7 +24,7 @@ use Symfony\Component\Filesystem\Filesystem;
  * identifiers are quoted and values bound. The reserved-word column is
  * `order` because MySQL and MariaDB both reserve it.
  */
-class SQLUpgradeServiceGuardTest extends TestCase
+final class SQLUpgradeServiceGuardTest extends TestCase
 {
     private const TABLE = 'sql_upgrade_guard_test';
 

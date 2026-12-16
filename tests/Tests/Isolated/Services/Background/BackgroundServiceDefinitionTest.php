@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServiceDefinitionTest extends TestCase
+final class BackgroundServiceDefinitionTest extends TestCase
 {
     public function testConstructorSetsProperties(): void
     {

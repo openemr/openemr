@@ -120,9 +120,6 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    /**
-     * @return TeleHealthUserRepository
-     */
     public function getUserRepository(): TeleHealthUserRepository
     {
         return $this->userRepository;

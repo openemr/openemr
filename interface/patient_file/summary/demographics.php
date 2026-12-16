@@ -218,7 +218,7 @@ function pic_array($pid, $picture_directory): array
         "where categories.name like ? and documents.foreign_id = ? and documents.deleted = 0";
     if ($query = sqlStatement($sql_query, [$picture_directory, $pid])) {
         while ($results = sqlFetchArray($query)) {
-            array_push($pics, $results['id']);
+            $pics[] = $results['id'];
         }
     }
 
@@ -1150,7 +1150,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  * Helper function to return only issues with an outcome not equal to resolved
                  *
                  * @param array $i An array of issues
-                 * @return array
                  */
                 function filterActiveIssues(array $i): array
                 {

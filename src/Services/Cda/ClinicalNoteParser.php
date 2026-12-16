@@ -153,7 +153,6 @@ class ClinicalNoteParser
     /**
      * Extract metadata from the section.
      *
-     * @param DOMXPath    $xpath
      * @param \DOMElement $section
      * @return array Section metadata.
      */
@@ -189,7 +188,6 @@ class ClinicalNoteParser
     /**
      * Extract author details from an <entry>.
      *
-     * @param DOMXPath    $xpath
      * @param \DOMElement $entry
      */
     private function extractAuthorDetails(DOMXPath $xpath, $entry): array

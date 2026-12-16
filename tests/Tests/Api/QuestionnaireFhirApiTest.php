@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class QuestionnaireFhirApiTest extends TestCase
+final class QuestionnaireFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Questionnaire';
     private const ABSENT_ID = '11111111-1111-1111-1111-111111111111';

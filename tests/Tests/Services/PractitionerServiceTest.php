@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class PractitionerServiceTest extends TestCase
+final class PractitionerServiceTest extends TestCase
 {
     private PractitionerService $practitionerService;
 

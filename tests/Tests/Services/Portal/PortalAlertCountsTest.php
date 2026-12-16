@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../library/dated_reminder_functions.php';
 
-class PortalAlertCountsTest extends TestCase
+final class PortalAlertCountsTest extends TestCase
 {
     /** A patient id no fixture uses. */
     private const PID = 9913961;

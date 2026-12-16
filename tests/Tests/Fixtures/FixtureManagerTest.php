@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FixtureManagerTest extends TestCase
+final class FixtureManagerTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 
@@ -64,7 +64,7 @@ class FixtureManagerTest extends TestCase
         $actualIdentifierCodes = [];
         foreach ($actualIdentifiers as $actualIdentifier) {
             $actualCode = $actualIdentifier['type']['coding'][0]['code'];
-            array_push($actualIdentifierCodes, $actualCode);
+            $actualIdentifierCodes[] = $actualCode;
         }
 
         $this->assertContains('SS', $actualIdentifierCodes);

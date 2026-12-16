@@ -19,7 +19,7 @@ use OpenEMR\Tests\Fixtures\EncounterFixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EncounterServiceTest extends TestCase
+final class EncounterServiceTest extends TestCase
 {
     private EncounterService $service;
 

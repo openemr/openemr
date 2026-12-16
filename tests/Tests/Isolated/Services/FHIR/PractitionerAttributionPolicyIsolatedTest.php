@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class PractitionerAttributionPolicyIsolatedTest extends TestCase
+final class PractitionerAttributionPolicyIsolatedTest extends TestCase
 {
     /**
      * aclCheckCore() reaches the database, so these cases cover the half of the policy that does

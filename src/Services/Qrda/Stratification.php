@@ -14,10 +14,6 @@ class Stratification
 {
     /**
      * Stratification constructor.
-     *
-     * @param $id
-     * @param $value
-     * @param $observation
      */
     public function __construct(public $id, public $value, public $observation)
     {

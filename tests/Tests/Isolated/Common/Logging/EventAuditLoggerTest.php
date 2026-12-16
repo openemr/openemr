@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class EventAuditLoggerTest extends TestCase
+final class EventAuditLoggerTest extends TestCase
 {
     private SessionInterface&MockObject $session;
     private AuditConfig $config;

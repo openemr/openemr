@@ -27,7 +27,7 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 
-class FhirLocationServiceTest extends TestCase
+final class FhirLocationServiceTest extends TestCase
 {
     // AI Generated Test Class for FhirLocationService
     /**

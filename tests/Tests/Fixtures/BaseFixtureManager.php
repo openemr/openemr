@@ -125,10 +125,10 @@ abstract class BaseFixtureManager
                 } elseif ($this->isFunctionCall($fieldValue)) {
                     $sqlColumnValues .= $field . " = ?, ";
                     $fieldValue = $this->getValueFromFunction($fieldValue);
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 }
             }
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");

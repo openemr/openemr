@@ -31,7 +31,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ScopeDelimiterRejectionIsolatedTest extends TestCase
+final class ScopeDelimiterRejectionIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{string}>

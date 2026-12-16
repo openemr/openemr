@@ -274,7 +274,7 @@ class CarePlanService extends BaseService
                 $recordIndex = $recordsByKey[$key];
 
                 // DON'T concatenate - just add as new array element
-                array_push($orderedRecords[$recordIndex]['details'], $resultRecord['details'][0]);
+                $orderedRecords[$recordIndex]['details'][] = $resultRecord['details'][0];
             }
         }
         foreach ($orderedRecords as $record) {

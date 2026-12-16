@@ -41,17 +41,11 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->formName;
     }
 
-    /**
-     * @return string
-     */
     public function getPageName(): string
     {
         return $this->pageName;
     }
 
-    /**
-     * @return int|null
-     */
     public function getPid(): ?int
     {
         return $this->pid;
@@ -67,9 +61,6 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir;
     }
 
-    /**
-     * @return int|null
-     */
     public function getEncounter(): ?int
     {
         return $this->encounter;

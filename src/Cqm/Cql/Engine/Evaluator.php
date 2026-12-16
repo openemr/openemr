@@ -2240,7 +2240,6 @@ final class Evaluator
     }
 
     /**
-     * @param mixed $codes
      * @return list<Code>
      */
     private static function codeList(mixed $codes): array

@@ -114,7 +114,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $newEntry->url = $relative_link;
                     $newEntry->requirement = 0;
                     $newEntry->target = 'mod';
-                    array_push($menu_list->children, $newEntry);
+                    $menu_list->children[] = $newEntry;
                 } else {
                     // module with hooks in module section
                     $newEntry = new \stdClass();
@@ -145,7 +145,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                         $jid++;
                     }
 
-                    array_push($menu_list->children, $newEntry);
+                    $menu_list->children[] = $newEntry;
                 }
             }
         }

@@ -70,7 +70,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns our action data that we wish to store in the database
-     * @return AmcItemizedActionData
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
     {
@@ -79,7 +78,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

@@ -109,7 +109,6 @@ class TokenSearchField extends BasicSearchField
      * Checks if this TokenSearchField contains all of the values of the given TokenSearchField
      * a token value is considered contained if both system and code match OR if only code matches and the system
      * of the containedSearchToken is null
-     * @param TokenSearchField $containedSearchToken
      */
     public function containsSearchToken(TokenSearchField $containedSearchToken): bool
     {

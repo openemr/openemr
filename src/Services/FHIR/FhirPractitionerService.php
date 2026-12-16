@@ -367,7 +367,6 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * oracle over the columns the row filter hides (a caller could probe
      * `email=<value>` and read presence/absence from a redacted result).
      *
-     * @param array $fhirSearchParameters
      * @return ISearchField[]
      */
     protected function createOpenEMRSearchParameters(array $fhirSearchParameters, ?string $puuidBind = null): array

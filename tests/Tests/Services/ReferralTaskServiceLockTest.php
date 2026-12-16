@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
  * opened here, so the test checks the mechanism from inside the insert: this session holds the
  * referral's lock while the Task is made, and nobody holds it afterwards.
  */
-class ReferralTaskServiceLockTest extends TestCase
+final class ReferralTaskServiceLockTest extends TestCase
 {
     private const REFERRAL_UUID = '9a0b6f2c-5d1e-4c3a-8b7f-0e1d2c3b4a59';
     private const LOCK = 'openemr.referral_task.' . self::REFERRAL_UUID;

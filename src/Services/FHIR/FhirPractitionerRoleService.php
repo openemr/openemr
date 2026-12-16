@@ -183,7 +183,6 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
      * direct match, the raw code string is passed through and the validator will reject
      * it at insert time.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

@@ -85,10 +85,6 @@ class TokenIntrospectionRestController {
         return $response;
     }
 
-    /**
-     * @param HttpRestRequest $request
-     * @return bool
-     */
     public function validateInitialRequestParameters(HttpRestRequest $request): bool {
 
         if (empty($request->request->get('token'))) {
@@ -111,26 +107,17 @@ class TokenIntrospectionRestController {
         return true;
     }
 
-    /**
-     * @param Psr17Factory|null $psr17Factory
-     */
     public function setPsr17Factory(?Psr17Factory $psr17Factory): void
     {
         $this->psr17Factory = $psr17Factory;
     }
 
-    /**
-     * @return Psr17Factory|null
-     */
     public function getPsr17Factory(): ?Psr17Factory
     {
         $this->psr17Factory ??= new Psr17Factory();
         return $this->psr17Factory;
     }
 
-    /**
-     * @param AccessTokenRepository|null $accessTokenRepository
-     */
     public function setAccessTokenRepository(?AccessTokenRepository $accessTokenRepository): void
     {
         $this->accessTokenRepository = $accessTokenRepository;
@@ -146,9 +133,6 @@ class TokenIntrospectionRestController {
         return $this->refreshTokenRepository;
     }
 
-    /**
-     * @param RefreshTokenRepository|null $refreshTokenRepository
-     */
     public function setRefreshTokenRepository(?RefreshTokenRepository $refreshTokenRepository): void
     {
         $this->refreshTokenRepository = $refreshTokenRepository;
@@ -159,9 +143,6 @@ class TokenIntrospectionRestController {
         return $this->trustedUserService;
     }
 
-    /**
-     * @param TrustedUserService|null $trustedUserService
-     */
     public function setTrustedUserService(?TrustedUserService $trustedUserService): void
     {
         $this->trustedUserService = $trustedUserService;
@@ -190,7 +171,6 @@ class TokenIntrospectionRestController {
     }
 
     /**
-     * @return OAuth2KeyConfig
      * @throws \OpenEMR\Common\Auth\OAuth2KeyException
      */
     public function getOAuth2KeyConfig(): OAuth2KeyConfig {

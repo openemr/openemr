@@ -33,7 +33,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class PatientFlagsAdminControllerTest extends TestCase
+final class PatientFlagsAdminControllerTest extends TestCase
 {
     private FakePatientFlagDefinitionService $service;
 

@@ -39,8 +39,6 @@ class ReferenceSearchField extends BasicSearchField
     }
 
     /**
-     * @param $value
-     * @return ReferenceSearchValue
      * @throws InvalidArgumentException if $value is not a valid string
      */
     private function createReferenceSearchValue($value): \OpenEMR\Services\Search\ReferenceSearchValue

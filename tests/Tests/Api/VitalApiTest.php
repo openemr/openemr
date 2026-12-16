@@ -31,7 +31,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class VitalApiTest extends TestCase
+final class VitalApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private EncounterFixtureManager $fixtureManager;

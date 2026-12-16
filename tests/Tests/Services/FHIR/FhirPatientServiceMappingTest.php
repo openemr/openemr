@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
  *
  */
 
-class FhirPatientServiceMappingTest extends TestCase
+final class FhirPatientServiceMappingTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private $patientFixture;
@@ -184,7 +184,7 @@ class FhirPatientServiceMappingTest extends TestCase
 
         foreach ($fhirPatientResource->getTelecom() as $telecomEntry) {
             if ($telecomEntry->getSystem() == $telecomSystem && $telecomEntry->getUse() == $telecomUse) {
-                array_push($matchingEntries, $telecomEntry);
+                $matchingEntries[] = $telecomEntry;
             }
         }
         return $matchingEntries;

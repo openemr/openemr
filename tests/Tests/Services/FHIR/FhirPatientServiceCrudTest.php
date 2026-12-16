@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  *
  */
 
-class FhirPatientServiceCrudTest extends TestCase
+final class FhirPatientServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 

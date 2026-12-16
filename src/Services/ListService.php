@@ -54,7 +54,7 @@ class ListService
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
             $row['uuid'] = self::uuidOrNull($row['uuid'] ?? null);
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;
@@ -84,8 +84,6 @@ class ListService
     /**
      * Allows searching on the top level lists in the lists_options table.  Will return the top level lists that match
      * the search criteria as well as the last updated date of the sublist.
-     * @param $search
-     * @param $isAndCondition
      */
     public function searchLists($search, $isAndCondition = true): ProcessingResult
     {
@@ -149,7 +147,7 @@ class ListService
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;
@@ -157,8 +155,6 @@ class ListService
 
     /**
      * Returns the list option record that was found
-     * @param $list_id
-     * @param $option_id
      * @param array $search
      * @return array Record
      */
@@ -173,7 +169,6 @@ class ListService
 
     /**
      * Retrieves a list option for a given list by the code value
-     * @param string $list_id
      * @param string $code The exact code(s) to match.  This must match the string precisely and fuzzy matching is not currently supported.
      * @return array|null
      */

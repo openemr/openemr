@@ -20,7 +20,7 @@ namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Entities;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use PHPUnit\Framework\TestCase;
 
-class ScopeEntityTest extends TestCase
+final class ScopeEntityTest extends TestCase
 {
     public function testContainsScopeIdenticalScopes(): void
     {

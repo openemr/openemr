@@ -711,10 +711,10 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
              # added this condition to handle the downloading of individual invoices (TLH)
             if (($_POST['form_individual'] ?? '') == 1) {
                 $where .= " OR f.encounter = ? ";
-                array_push($sqlArray, $newencounter);
+                $sqlArray[] = $newencounter;
             } else {
                 $where .= " OR f.pid = ? ";
-                array_push($sqlArray, $newkey);
+                $sqlArray[] = $newkey;
             }
         }
 
@@ -741,7 +741,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         }
 
         $where .= "f.facility_id = ? ";
-        array_push($sqlArray, $form_facility);
+        $sqlArray[] = $form_facility;
     }
 
     # added for filtering by provider (TLH)
@@ -751,7 +751,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         }
 
         $where .= "f.provider_id = ? ";
-        array_push($sqlArray, $form_provider);
+        $sqlArray[] = $form_provider;
     }
 
     if (! $where) {

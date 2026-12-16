@@ -22,7 +22,7 @@ use Psr\Log\LoggerInterface;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FhirAllergyIntoleranceServiceQueryTest extends TestCase
+final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 

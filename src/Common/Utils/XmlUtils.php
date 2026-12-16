@@ -80,10 +80,6 @@ class XmlUtils
      *
      * Useful in contexts where invalid XML is expected (e.g. user-supplied input that
      * may or may not be XML) and the caller wants to handle the failure gracefully.
-     *
-     * @param string $xml
-     * @param int    $extraFlags
-     * @param string $class
      */
     public static function tryLoadString(
         string $xml,

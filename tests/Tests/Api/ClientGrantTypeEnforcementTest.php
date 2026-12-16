@@ -27,7 +27,7 @@ use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ClientGrantTypeEnforcementTest extends TestCase
+final class ClientGrantTypeEnforcementTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

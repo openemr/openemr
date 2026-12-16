@@ -40,17 +40,11 @@ class ProcessingResult
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @param QueryPagination $pagination
-     */
     public function setPagination(QueryPagination $pagination): void
     {
         $this->pagination = $pagination;
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;
@@ -90,7 +84,7 @@ class ProcessingResult
      */
     public function addInternalError($internalError)
     {
-        array_push($this->internalErrors, $internalError);
+        $this->internalErrors[] = $internalError;
     }
 
     /**
@@ -158,7 +152,7 @@ class ProcessingResult
         $count = count($this->data);
         $limit = max(0, $this->getPagination()->getLimit());
         if ($limit === 0 || $count < $this->getPagination()->getLimit()) {
-            array_push($this->data, $newData);
+            $this->data[] = $newData;
         } else {
             // we exceeded our limit so we are going to just say we have more data and skip the element
             // any time a query actually runs we always grab the limit + 1 data element so we can determine if we have more data

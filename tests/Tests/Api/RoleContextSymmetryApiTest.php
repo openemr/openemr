@@ -41,7 +41,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @phpstan-type HttpResponse array{status: int, body: string, headers: array<array<string>>}
  */
-class RoleContextSymmetryApiTest extends TestCase
+final class RoleContextSymmetryApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

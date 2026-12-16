@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('background-services')]
-class BackgroundServiceRegistryTest extends TestCase
+final class BackgroundServiceRegistryTest extends TestCase
 {
     private const TEST_PREFIX = '_e2e_bsr_';
 

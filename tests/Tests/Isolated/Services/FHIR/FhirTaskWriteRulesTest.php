@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
-class FhirTaskWriteRulesTest extends TestCase
+final class FhirTaskWriteRulesTest extends TestCase
 {
     private const PATIENT = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
     private const REQUEST = '95e9d3fb-fe7b-448a-aa60-d40b11b486a5';

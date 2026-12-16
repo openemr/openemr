@@ -27,8 +27,6 @@ use Pharmacy;
 class ImportPharmacies
 {
     /**
-     * @param $city
-     * @param $state
      * @return int Number of pharmacies imported
      */
     public function importPharmacies(string $city, string $state): int

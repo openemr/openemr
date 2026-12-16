@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\Http;
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestRequestPathWithoutSiteIsolatedTest extends TestCase
+final class HttpRestRequestPathWithoutSiteIsolatedTest extends TestCase
 {
     private function requestWithSite(string $path): HttpRestRequest
     {

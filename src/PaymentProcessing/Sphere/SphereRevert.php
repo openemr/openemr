@@ -176,8 +176,6 @@ class SphereRevert
 
     /**
      * Return revert sphere code in javascript block.
-     *
-     * @return string
      */
     public static function renderRevertSphereJs(): string
     {

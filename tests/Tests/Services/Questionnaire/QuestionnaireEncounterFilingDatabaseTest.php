@@ -21,7 +21,7 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireEncounterFilingDatabaseTest extends TestCase
+final class QuestionnaireEncounterFilingDatabaseTest extends TestCase
 {
     private const PUBPID = 'phpunit-questionnaire-encounter-filing';
 

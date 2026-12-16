@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class X125010837IDateTest extends TestCase
+final class X125010837IDateTest extends TestCase
 {
     public function testStandardDateConversion(): void
     {

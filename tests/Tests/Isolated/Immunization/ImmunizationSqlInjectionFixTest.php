@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  *
  * No database required - just tests the code logic!
  */
-class ImmunizationSqlInjectionFixTest extends TestCase
+final class ImmunizationSqlInjectionFixTest extends TestCase
 {
     /**
      * Test that input validation rejects SQL injection payloads

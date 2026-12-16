@@ -14,7 +14,7 @@ namespace OpenEMR\Tests\Isolated\FHIR\Export;
 use OpenEMR\FHIR\Export\ExportJob;
 use PHPUnit\Framework\TestCase;
 
-class ExportJobTest extends TestCase
+final class ExportJobTest extends TestCase
 {
     public function testSetStatus(): void
     {

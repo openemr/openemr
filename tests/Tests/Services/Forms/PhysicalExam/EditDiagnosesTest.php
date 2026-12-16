@@ -17,7 +17,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Forms\PhysicalExam\DiagnosisHelper;
 use PHPUnit\Framework\TestCase;
 
-class EditDiagnosesTest extends TestCase
+final class EditDiagnosesTest extends TestCase
 {
     private const LINE_ID = 'OE12030A';
 

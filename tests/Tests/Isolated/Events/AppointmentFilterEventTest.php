@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Events;
 use OpenEMR\Events\PatientPortal\AppointmentFilterEvent;
 use PHPUnit\Framework\TestCase;
 
-class AppointmentFilterEventTest extends TestCase
+final class AppointmentFilterEventTest extends TestCase
 {
     public function testConstructorSetsPropertiesViaSetters(): void
     {

@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Unit\Common\Utils;
 use OpenEMR\Common\Utils\ValidationUtils;
 use PHPUnit\Framework\TestCase;
 
-class ValidationUtilsTest extends TestCase
+final class ValidationUtilsTest extends TestCase
 {
     public function testIsValidEmailAcceptsValidEmails(): void
     {

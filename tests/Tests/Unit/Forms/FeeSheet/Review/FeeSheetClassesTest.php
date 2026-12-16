@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FeeSheetClassesTest extends TestCase
+final class FeeSheetClassesTest extends TestCase
 {
     protected function setUp(): void
     {

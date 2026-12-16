@@ -182,7 +182,6 @@ class CodeTypesService
     }
 
     /**
-     * @param       $code
      * @param bool $useOid
      * @return string|null
      */
@@ -195,9 +194,6 @@ class CodeTypesService
         return null;
     }
 
-    /**
-     * @param $code
-     */
     public function parseCode($code): array
     {
         $parsedCode = $code;
@@ -238,7 +234,6 @@ class CodeTypesService
     }
 
     /**
-     * @param $code
      * @return mixed
      */
     public function getCodeTypeForCode($code)
@@ -257,7 +252,6 @@ class CodeTypesService
 
     /**
      * Returns the most appropriate code type for a given system URL.
-     * @param string $system
      */
     public function getCodeTypeForSystemUrl(string $system): ?string
     {
@@ -412,8 +406,6 @@ class CodeTypesService
     /**
      * Returns a resolved code set including using valueset table to try and get a code set.
      *
-     * @param        $code
-     * @param        $codeType
      * @param string $currentCodeText
      * @param string $codeDescriptionType
      */
@@ -658,8 +650,6 @@ class CodeTypesService
 
     /**
      * Given a system URL and code, return the first valid OpenEMR formatted code with type prefix if applicable.
-     * @param string|null $system
-     * @param float|bool|int|string $code
      */
     public function getOpenEMRCodeForSystemAndCode(?string $system, float|bool|int|string $code): string
     {

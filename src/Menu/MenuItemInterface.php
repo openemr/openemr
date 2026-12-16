@@ -18,43 +18,31 @@ interface MenuItemInterface
 {
     /**
      * Return the text rendered to the user
-     *
-     * @return string
      */
     public function getDisplayText(): string;
 
     /**
      * Return the ID attribute of the menu item, should be unique in a given Menu
-     *
-     * @return string
      */
     public function getId(): string;
 
     /**
      * Return the target tab to open the link in
-     *
-     * @return string
      */
     public function getTarget(): string;
 
     /**
      * Return the URL of the link
-     *
-     * @return string
      */
     public function getUrl(): string;
 
     /**
      * Return a MenuItems object for any children menu items
-     *
-     * @return MenuItems
      */
     public function getChildren(): MenuItems;
 
     /**
      * Return the requirement integer
-     *
-     * @return int
      */
     public function getRequirements(): int;
 
@@ -83,14 +71,11 @@ interface MenuItemInterface
      * Return global requirements
      *
      * Example: ["!disable_calendar", "!ippf_sepcific"]
-     * @return array
      */
     public function getGlobalReqStrict(): array;
 
     /**
      * Return a global requirements array or string
-     *
-     * @return array|string
      */
     public function getGlobalReq(): array|string;
 
@@ -118,8 +103,6 @@ interface MenuItemInterface
      * actual link element, either an `<a>` or `<button>` element. Use
      * getLinkContainerClassList() to modify the surrounding `<div>` or `<li>`
      * elements.
-     *
-     * @return array
      */
     public function getLinkClassList(): array;
 
@@ -132,8 +115,6 @@ interface MenuItemInterface
      * injected, such as a custom bg color. This function will apply to the
      * link container element, either an `<div>` or `<li>` element. Use
      * getLinkClassList() to modify the actual link `<a>` or `<button>` elements.
-     *
-     * @return array
      */
     public function getLinkContainerClassList(): array;
 
@@ -144,8 +125,6 @@ interface MenuItemInterface
      * Note - any elements defined here that are explicitley defined elsewhere
      * (such as ID or URL) will not be rendered, use the more specific functions
      * for those elements.
-     *
-     * @return array
      */
     public function getAttributes(): array;
 }

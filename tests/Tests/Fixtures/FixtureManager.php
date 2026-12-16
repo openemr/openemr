@@ -141,18 +141,18 @@ class FixtureManager
 //                if ($field === 'uuid') {
 //                    $fieldValue = UuidRegistry::uuidToBytes($fieldValue);
 //                }
-                array_push($sqlBinds, $fieldValue);
+                $sqlBinds[] = $fieldValue;
             }
 
             if ($tableName == "patient_data") {
                 // add pid
                 $sqlColumnValues .= 'pid = ? ,';
                 $nextPidValue = $this->getNextPid();
-                array_push($sqlBinds, $nextPidValue);
+                $sqlBinds[] = $nextPidValue;
                 // add uuid
                 $sqlColumnValues .= '`uuid` = ?';
                 $uuidPatient = $this->getUuid("patient_data");
-                array_push($sqlBinds, $uuidPatient);
+                $sqlBinds[] = $uuidPatient;
             }
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
 

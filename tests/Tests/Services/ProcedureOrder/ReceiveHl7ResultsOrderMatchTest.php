@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
  * The test patients are addressed by pubpid and last name rather than by pid, so
  * no database id has to be read back and converted.
  */
-class ReceiveHl7ResultsOrderMatchTest extends TestCase
+final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 {
     /** Marker on the procedure_providers row this test owns. */
     private const string LAB_MARKER = 'test-fixture-receive-hl7-order-match';

@@ -101,13 +101,13 @@ class PractitionerFixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 $sqlColumnValues .= $field . " = ?, ";
-                array_push($sqlBinds, $fieldValue);
+                $sqlBinds[] = $fieldValue;
             }
 
             // add uuid
             $sqlColumnValues .= '`uuid` = ?';
             $uuidPractitioner = $this->getUuid("users");
-            array_push($sqlBinds, $uuidPractitioner);
+            $sqlBinds[] = $uuidPractitioner;
 
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
             $isInserted = sqlInsert($sqlInsert . $sqlColumnValues, $sqlBinds);

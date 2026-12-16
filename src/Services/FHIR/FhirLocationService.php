@@ -87,9 +87,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $organizationService
-     */
     public function setOrganizationService(FhirOrganizationService $organizationService): void
     {
         $this->fhirOrganizationService = $organizationService;

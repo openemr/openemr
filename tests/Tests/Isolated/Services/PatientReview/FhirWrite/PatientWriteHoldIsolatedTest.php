@@ -42,7 +42,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\UuidFactory;
 
-class PatientWriteHoldIsolatedTest extends TestCase
+final class PatientWriteHoldIsolatedTest extends TestCase
 {
     private const PID = 7;
     private const PATIENT = '9a3c1f2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';

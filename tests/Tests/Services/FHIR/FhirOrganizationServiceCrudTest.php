@@ -21,7 +21,7 @@ use Psr\Log\LoggerInterface;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FhirOrganizationServiceCrudTest extends TestCase
+final class FhirOrganizationServiceCrudTest extends TestCase
 {
     private FacilityFixtureManager $fixtureManager;
 

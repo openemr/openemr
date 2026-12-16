@@ -483,7 +483,7 @@ class FeeSheet
         array_push($sqlArray, ($code_types[$codetype]['id'] ?? ''), $code);
         if ($modifier) {
             $query .= " AND modifier = ?";
-            array_push($sqlArray, $modifier);
+            $sqlArray[] = $modifier;
         } else {
             $query .= " AND (modifier IS NULL OR modifier = '')";
         }

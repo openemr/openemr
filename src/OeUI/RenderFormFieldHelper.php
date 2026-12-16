@@ -46,7 +46,6 @@ class RenderFormFieldHelper
      *
      * @param string $option The condition to test
      * @param string $mode The current state of the form field
-     * @return bool
      */
     public static function shouldDisplayFormField($option, $mode): bool
     {

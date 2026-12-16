@@ -23,7 +23,7 @@ use OpenEMR\Services\FHIR\FhirMedicationRequestService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationSocialHistoryService;
 use PHPUnit\Framework\TestCase;
 
-class FhirCodingDisplayNamesTest extends TestCase
+final class FhirCodingDisplayNamesTest extends TestCase
 {
     public function testMedicationRequestCategoryUsesCodeSystemDisplay(): void
     {

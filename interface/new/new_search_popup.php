@@ -143,13 +143,13 @@ $simpleSearch = $_GET['simple_search'] ?? null;
             $quotedField = "`" . $fldname . "`";
             if ($fldname == 'pubpid') {
                 $relevance .= " + 1000 * ( " . $quotedField . " LIKE ? )";
-                array_push($sqlBindArray, $value);
+                $sqlBindArray[] = $value;
             } else {
                 $relevance .= " + ( " . $quotedField . " LIKE ? )";
-                array_push($sqlBindArray, $value);
+                $sqlBindArray[] = $value;
             }
             $where .= " OR " . $quotedField . " LIKE ?";
-            array_push($sqlBindArraySpecial, $value);
+            $sqlBindArraySpecial[] = $value;
             echo "<input type='hidden' name='" . attr($key) . "' value='" . attr($value) . "' />\n";
             ++$numfields;
         }

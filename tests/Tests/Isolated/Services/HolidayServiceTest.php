@@ -37,7 +37,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 #[Group('isolated')]
-class HolidayServiceTest extends TestCase
+final class HolidayServiceTest extends TestCase
 {
     private Connection $connection;
     private Filesystem $filesystem;
