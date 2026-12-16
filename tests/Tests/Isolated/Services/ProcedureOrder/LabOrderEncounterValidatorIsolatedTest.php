@@ -141,16 +141,40 @@ class LabOrderEncounterValidatorIsolatedTest extends TestCase
             'empty' => [''],
             'zero' => ['0'],
             'zero padded' => ['000'],
-            'non-numeric' => ['not-a-number'],
-            'negative' => ['-5'],
         ];
     }
 
     #[Test]
     #[DataProvider('uncheckedReportedVisitProvider')]
-    public function aReportedVisitNumberIsNotCheckedWhenItIsNotPositive(?string $reportedVisitNumber): void
+    public function aReportedVisitNumberIsNotCheckedWhenItIsMissingEmptyOrZero(?string $reportedVisitNumber): void
     {
         $this->assertNull($this->validate(20, $reportedVisitNumber));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedReportedVisitProvider(): array
+    {
+        return [
+            'numeric prefix with suffix' => ['30ABC'],
+            'leading plus' => ['+30'],
+            'decimal' => ['30.0'],
+            'negative' => ['-30'],
+            'non-numeric' => ['not-a-number'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('malformedReportedVisitProvider')]
+    public function aMalformedReportedVisitNumberIsAnExplicitError(string $reportedVisitNumber): void
+    {
+        $this->assertSame(
+            "Invalid PV1 encounter number '{$reportedVisitNumber}' for OBR placer order number '42'",
+            $this->validate(20, $reportedVisitNumber)
+        );
     }
 
     #[Test]

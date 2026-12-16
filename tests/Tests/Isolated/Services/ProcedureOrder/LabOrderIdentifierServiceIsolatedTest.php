@@ -159,6 +159,37 @@ class LabOrderIdentifierServiceIsolatedTest extends TestCase
         );
     }
 
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedReportedVisitProvider(): array
+    {
+        return [
+            'numeric prefix with suffix' => ['30ABC'],
+            'leading plus' => ['+30'],
+            'decimal' => ['30.0'],
+            'negative' => ['-30'],
+            'non-numeric' => ['not-a-number'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('malformedReportedVisitProvider')]
+    public function cachedOrderWithMalformedReportedVisitIsRejected(string $reportedVisitNumber): void
+    {
+        $row = ['procedure_order_id' => 42, 'encounter_id' => 77];
+
+        $resolution = $this->resolve(42, $row, reportedVisitNumber: $reportedVisitNumber);
+
+        $this->assertNull($resolution->orderRow);
+        $this->assertSame(
+            "Invalid PV1 encounter number '{$reportedVisitNumber}' for OBR placer order number '42'",
+            $resolution->errorMessage
+        );
+    }
+
     #[Test]
     public function resultsOnlyOrderSkipsEncounterValidation(): void
     {
