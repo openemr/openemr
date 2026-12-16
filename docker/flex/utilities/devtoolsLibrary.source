@@ -78,7 +78,7 @@ elapsed_time_us() {
     local end_us="$2"
     local elapsed_us=$((end_us - start_us))
 
-    if [[ ${elapsed_us} -lt 0 ]]; then
+    if (( elapsed_us < 0 )); then
         elapsed_us=0
     fi
 
@@ -90,7 +90,7 @@ format_elapsed_seconds() {
     local rounded_hundredths
 
     rounded_hundredths=$(((elapsed_us + 5000) / 10000))
-    printf "%d.%02d" "$((rounded_hundredths / 100))" "$((rounded_hundredths % 100))"
+    printf '%d.%02d' "$((rounded_hundredths / 100))" "$((rounded_hundredths % 100))"
 }
 
 # ============================================================================

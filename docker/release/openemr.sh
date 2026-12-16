@@ -971,8 +971,8 @@ if [[ "${AUTHORITY}" = "yes" ]]; then
         fi
 
         AUTO_CONFIG_END=$(current_time_us)
-        AUTO_CONFIG_DURATION_US=$(elapsed_time_us "${AUTO_CONFIG_START}" "${AUTO_CONFIG_END}")
-        AUTO_CONFIG_DURATION=$(format_elapsed_seconds "${AUTO_CONFIG_DURATION_US}")
+        auto_config_duration_us=$(elapsed_time_us "${AUTO_CONFIG_START}" "${AUTO_CONFIG_END}")
+        AUTO_CONFIG_DURATION=$(format_elapsed_seconds "${auto_config_duration_us}")
         echo "[TIMING] Auto-configuration took ${AUTO_CONFIG_DURATION}s"
         echo "Setup Complete!"
 
@@ -1069,9 +1069,9 @@ if [[ "${AUTHORITY}" = "yes" ]] || [[ "${SWARM_MODE}" = "yes" ]]; then
     fi
 fi
 PERM_END=$(current_time_us)
-PERM_DURATION_US=$(elapsed_time_us "${PERM_START}" "${PERM_END}")
-if (( PERM_DURATION_US >= 5000 )); then
-    PERM_DURATION=$(format_elapsed_seconds "${PERM_DURATION_US}")
+perm_duration_us=$(elapsed_time_us "${PERM_START}" "${PERM_END}")
+if (( perm_duration_us >= 5000 )); then
+    PERM_DURATION=$(format_elapsed_seconds "${perm_duration_us}")
     echo "[TIMING] File permissions took ${PERM_DURATION}s"
 fi
 log_timing "9-Permissions"
@@ -1132,8 +1132,8 @@ run_vendor_hook prelaunch
 log_timing "15-PreApache"
 if [[ "${OPERATOR}" = "yes" ]]; then
     SCRIPT_END_TIME=$(current_time_us)
-    TOTAL_DURATION_US=$(elapsed_time_us "${SCRIPT_START_TIME}" "${SCRIPT_END_TIME}")
-    TOTAL_DURATION=$(format_elapsed_seconds "${TOTAL_DURATION_US}")
+    total_duration_us=$(elapsed_time_us "${SCRIPT_START_TIME}" "${SCRIPT_END_TIME}")
+    TOTAL_DURATION=$(format_elapsed_seconds "${total_duration_us}")
     echo "[TIMING] Total script execution time: ${TOTAL_DURATION}s before Apache start"
     echo 'Starting Apache!'
     exec /usr/sbin/httpd -D FOREGROUND

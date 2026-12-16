@@ -1066,9 +1066,9 @@ if [[ "${AUTHORITY}" = "yes" ]] &&
         fi
 
         PERM_END=$(current_time_us)
-        PERM_DURATION_US=$(elapsed_time_us "${PERM_START}" "${PERM_END}")
-        if (( PERM_DURATION_US >= 5000 )); then
-            PERM_DURATION=$(format_elapsed_seconds "${PERM_DURATION_US}")
+        perm_duration_us=$(elapsed_time_us "${PERM_START}" "${PERM_END}")
+        if (( perm_duration_us >= 5000 )); then
+            PERM_DURATION=$(format_elapsed_seconds "${perm_duration_us}")
             echo "[TIMING] File permissions took ${PERM_DURATION}s"
         fi
 
