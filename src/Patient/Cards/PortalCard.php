@@ -107,7 +107,7 @@ class PortalCard extends CardModel
     public function addPatientCardToSection(SectionEvent $e)
     {
         if ($e->getSection()) {
-            $card = new CardModel($this->getOpts());
+            $card = new CardModel($this->opts);
             $e->addCard($card);
         }
         return $e;

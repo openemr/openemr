@@ -51,7 +51,7 @@ class PatientvalidationController extends BaseController
         }
 
 
-        $patientData = $this->getPatientDataTable()->getPatients($patientParams);
+        $patientData = $this->PatientDataTable->getPatients($patientParams);
 
 
         if (isset($patientData)) {
