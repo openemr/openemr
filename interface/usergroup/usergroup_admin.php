@@ -41,9 +41,9 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Request;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if ($session->get(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION) && !empty($_POST['clear_2fa'])) {
-    http_response_code(403);
-    exit(xlt('Sign in with your authenticator to reset another account’s MFA.'));
+if (!empty($_POST['clear_2fa']) && ($restriction = \OpenEMR\Common\Auth\TrustedBrowserManagementController::restriction($session, adminReset: true)) !== null) {
+    $restriction->send();
+    exit;
 }
 if (!empty($_REQUEST)) {
     if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {

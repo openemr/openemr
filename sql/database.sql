@@ -16215,5 +16215,5 @@ CREATE TABLE `login_browser_event` (
 INSERT IGNORE INTO login_browser_generation (subject,nonce) VALUES (0,RANDOM_BYTES(16));
 
 INSERT INTO background_services (name,title,active,running,next_run,execute_interval,`function`,require_once,sort_order)
-SELECT 'TrustedBrowserExpiry','Record expired browser credentials',1,0,UTC_TIMESTAMP(),60,'OpenEMR\\Common\\Auth\\TrustedBrowser::expireUnused',NULL,100
+SELECT 'TrustedBrowserExpiry','Record expired browser credentials',0,0,UTC_TIMESTAMP(),60,'OpenEMR\\Common\\Auth\\TrustedBrowser::expireUnused',NULL,100
 WHERE NOT EXISTS (SELECT 1 FROM background_services WHERE name='TrustedBrowserExpiry');

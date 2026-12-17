@@ -29,10 +29,8 @@ $appId = $scheme . $_SERVER['HTTP_HOST'];
 $u2f = new u2flib_server\U2F($appId);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if ($session->get(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION)) {
-    http_response_code(403);
-    echo xlt('To manage authenticators, revoke this browser and sign in again with your authenticator.');
-    echo ' <a href="mfa_registrations.php?view=trusted-browsers">' . xlt('Manage trusted browsers') . '</a>';
+if (($restriction = \OpenEMR\Common\Auth\TrustedBrowserManagementController::restriction($session)) !== null) {
+    $restriction->send();
     exit;
 }
 $userid = $session->get('authUserID');

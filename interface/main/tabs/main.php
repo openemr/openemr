@@ -728,6 +728,9 @@ $twig = ServiceContainer::getTwig();
 </head>
 
 <body class="min-vw-100">
+<?php if ($session->remove(\OpenEMR\Common\Auth\TrustedBrowserLogin::ENROLLMENT_FAILED)) {
+    $twig->display('login/trusted_browser_failed.html.twig');
+} ?>
     <?php
     // fire off an event here
     $dispatcher = OEGlobalsBag::getInstance()->hasKernel()

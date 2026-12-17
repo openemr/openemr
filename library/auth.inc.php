@@ -94,10 +94,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     // login attempt success
     $session->remove('loginfailure');
     MfaEnrollmentGate::recordSignIn($session, $firstFactor);
-    $verifiedLocalPassword = $firstFactor === FirstFactor::Password && !AuthUtils::useActiveDirectory($session->get('authUser'));
-    $session->remove(\OpenEMR\Common\Auth\TrustedBrowser::CHALLENGE);
-    $session->remove(\OpenEMR\Common\Auth\TrustedBrowser::FACTOR_PROOF);
-    $session->remove(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION);
+    $verifiedLocalPassword = \OpenEMR\Common\Auth\TrustedBrowserLogin::start($session, $firstFactor);
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;

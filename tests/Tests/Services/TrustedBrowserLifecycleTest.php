@@ -104,6 +104,31 @@ final class TrustedBrowserLifecycleTest extends TestCase
         self::assertTrue($this->service->recognize(101, 'browser-test', $second));
     }
 
+    public function testEnrollmentDeliveryFailureAtCapacityPreservesExistingDevices(): void
+    {
+        $key = random_bytes(32);
+        $canQueueCookie = true;
+        $service = new TrustedBrowser($this->db, $key, 'fixture', static function () use (&$canQueueCookie): bool {
+            return $canQueueCookie;
+        });
+        $state = $service->offer(101, 'browser-test');
+        for ($i = 0; $i < 12; ++$i) {
+            self::assertTrue($service->issue(101, 'browser-test', $state));
+        }
+        $query = 'SELECT selector FROM login_trusted_browser WHERE ended IS NULL ORDER BY selector';
+        $existing = $this->db->fetchFirstColumn($query);
+        $canQueueCookie = false;
+        self::assertFalse($service->issue(101, 'browser-test', $state));
+        self::assertSame($existing, $this->db->fetchFirstColumn($query));
+        self::assertSame('cookie-unavailable', $this->db->fetchOne('SELECT action FROM login_browser_event ORDER BY id DESC LIMIT 1'));
+
+        $canQueueCookie = true;
+        self::assertTrue($service->issue(101, 'browser-test', $state));
+        $replaced = $this->db->fetchFirstColumn($query);
+        self::assertCount(12, $replaced);
+        self::assertCount(1, array_diff($existing, $replaced));
+    }
+
     public function testExpiredCredentialCannotStartASession(): void
     {
         $state = $this->service->offer(101, 'browser-test');

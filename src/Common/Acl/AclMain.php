@@ -181,6 +181,12 @@ class AclMain
             return false;
         }
 
+        return self::hasAclGrant($section, $value, $user, $return_value);
+    }
+
+    /** The native ACL hierarchy, after the session policy for the requested operation has passed. */
+    private static function hasAclGrant($section, $value, $user, $return_value = ''): bool
+    {
         // Fast path: only the raw ('admin', 'super') probe is memoized. The
         // general aclCheckCore result is NOT cached because $return_value's
         // array form makes the full cache key unsafe to reason about. Cache
@@ -193,7 +199,7 @@ class AclMain
         }
 
         // Superuser always gets access to everything.
-        if (($section != 'admin' || $value != 'super') && self::aclCheckCore('admin', 'super', $user)) {
+        if (($section != 'admin' || $value != 'super') && self::hasAclGrant('admin', 'super', $user)) {
             return true;
         }
 

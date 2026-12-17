@@ -35,7 +35,7 @@ use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
-use OpenEMR\Common\Auth\TrustedBrowser;
+use OpenEMR\Common\Auth\TrustedBrowserLogin;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -131,7 +131,7 @@ function generate_html_top(): void
 function generate_html_middle(PendingMfaLogin $pendingMfaLogin, bool $offerTrust): void
 {
     if ($offerTrust) {
-        echo '<label><input type="checkbox" name="trust_browser" value="1"> ' . xlt('Trust this browser') . '</label>';
+        ServiceContainer::getTwig()->display('login/trust_checkbox.html.twig');
     }
     echo '<input type="hidden" name="new_login_session_management" value="1" />'
         . '<input type="hidden" name="' . attr(PendingMfaLogin::CHALLENGE_ID_FIELD) . '" value="' . attr($pendingMfaLogin->challengeId) . '" />';
@@ -187,36 +187,10 @@ if (isset($_POST['new_login_session_management'])) {
 
     if ($registrationAttempt) {
         $mfaPost = CurrentRequest::get()->request;
-        $recognized = false;
+        $browserLogin = new TrustedBrowserLogin($session, $mfaUser);
+        $pendingMfaLogin = $browserLogin->prepare($pendingMfaLogin, $mfaPost, $verifiedLocalPassword ?? false);
+        $recognized = $browserLogin->recognized;
         $freshProof = false;
-        $offerTrust = false;
-        $browser = null;
-        $savedOffer = $session->get(TrustedBrowser::CHALLENGE);
-        if (($verifiedLocalPassword ?? false) && !$pendingMfaLogin && !$mfaPost->has('form_response')
-            && (OEGlobalsBag::getInstance()->getString('trusted_browser_duration') !== 'off'
-                || OEGlobalsBag::getInstance()->getString('trusted_browser_privileged_duration') !== 'off')
-            && getenv('OPENEMR_TRUSTED_BROWSER_KEY_FILE')) {
-            // Optional credential storage may fail. Remove provisional login authority first.
-            $pendingMfaLogin = PendingMfaLogin::hold($session, InputString::of($mfaPost, 'facility') ?? '', FirstFactor::Password, ServiceContainer::getClock());
-            try {
-                $browser = TrustedBrowser::forRequest();
-                if ($browser !== null && !(new AuthUtils())->isMfaChallengeBlocked($mfaUser->username, collectIpAddresses()['ip'])) {
-                    $state = $browser->offer((int) $mfaUser->id, $mfaUser->username);
-                    $savedOffer = [$pendingMfaLogin->challengeId, $state];
-                    $session->set(TrustedBrowser::CHALLENGE, $savedOffer);
-                    $offerTrust = true;
-                    $cookieName = $browser->cookieName((int) $mfaUser->id);
-                    if (isset($_COOKIE[$cookieName])) {
-                        $recognized = $browser->recognize((int) $mfaUser->id, $mfaUser->username, $_COOKIE[$cookieName]);
-                    }
-                }
-            } catch (\Throwable) {
-                // Native MFA remains available if the optional credential or its store is unavailable.
-                $recognized = false;
-            }
-        } elseif ($pendingMfaLogin && is_array($savedOffer) && $savedOffer[0] === $pendingMfaLogin->challengeId) {
-            $offerTrust = true;
-        }
 
         $requests = '';
         $errortype = '';
@@ -340,7 +314,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <label for="totp">' . xlt('Enter the code from your authentication application on your device') . ':</label>';
                 echo '                          <input type="text" name="totp" class="form-control input-lg" id="totp" maxlength="12" required>';
                 echo '                          <input type="hidden" name="form_response" value="true" />';
-                generate_html_middle($pendingMfaLogin, $offerTrust);
+                generate_html_middle($pendingMfaLogin, $browserLogin->offered);
                 echo '                  </div>';
                 echo '              </fieldset>';
                 echo '                  <div class="form-group clearfix">';
@@ -389,7 +363,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <button type="button"  id="authutf" class="btn btn-secondary btn-save" onclick="doAuth()">' . xlt('Authenticate U2F') . '</button>';
                 echo '                          <input type="hidden" name="form_requests" value="' . attr($requests) . '" />';
                 echo '                          <input type="hidden" name="form_response" value="" />';
-                generate_html_middle($pendingMfaLogin, $offerTrust);
+                generate_html_middle($pendingMfaLogin, $browserLogin->offered);
                 echo '                      </div>';
                 echo '                  </div>';
                 echo '          </form>';
@@ -413,24 +387,8 @@ if (isset($_POST['new_login_session_management'])) {
                 authCloseSession();
                 authLoginScreen();
             }
-            $session->remove(TrustedBrowser::CHALLENGE);
-            if ($freshProof && !$recognized) {
-                $session->set(TrustedBrowser::FACTOR_PROOF, [(int) $mfaUser->id, time()]);
-            }
-            if ($recognized) {
-                $session->set(TrustedBrowser::REMEMBERED_SESSION, true);
-            } elseif ($freshProof && $offerTrust && InputString::of($mfaPost, 'trust_browser') === '1') {
-                try {
-                    $browser = TrustedBrowser::forRequest();
-                    if ($browser !== null && !(new AuthUtils())->isMfaChallengeBlocked($mfaUser->username, collectIpAddresses()['ip'])) {
-                        $browser->checkCoverage();
-                        $browser->issue((int) $mfaUser->id, $mfaUser->username, $savedOffer[1]);
-                    }
-                } catch (\Throwable) {
-                    // A completed native challenge remains valid if remembering this browser fails.
-                }
-            }
         }
+        $browserLogin->complete($pendingMfaLogin, $freshProof, $mfaPost);
     }
     ///////////////////////////////////////////////////////////////////////
     // End of U2F and APP Based TOTP logic.

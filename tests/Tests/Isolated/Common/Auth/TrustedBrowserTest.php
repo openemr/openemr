@@ -10,8 +10,12 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth;
 
 use Doctrine\DBAL\Connection;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\TrustedBrowser;
+use OpenEMR\Common\Auth\TrustedBrowserLogin;
 use OpenEMR\Common\Auth\TrustedBrowserManagementController;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +24,58 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 final class TrustedBrowserTest extends TestCase
 {
+    public function testVerifiedFactorWithoutHeldChallengeRecordsOnlyFreshProof(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('authUserID', 10);
+        $session->set('authUser', 'example');
+        $session->set('authProvider', 'staff');
+        $user = MfaChallengeUser::of(null, $session);
+        self::assertNotNull($user);
+        $flow = new TrustedBrowserLogin($session, $user);
+        $request = Request::create('/', 'POST', ['trust_browser' => '1']);
+        $flow->complete(null, false, $request->request);
+        self::assertFalse($session->has(TrustedBrowser::FACTOR_PROOF));
+        $flow->complete(null, true, $request->request);
+        self::assertTrue(TrustedBrowser::hasFreshProof($session->get(TrustedBrowser::FACTOR_PROOF), 10, time()));
+        self::assertFalse($session->has(TrustedBrowser::REMEMBERED_SESSION));
+        self::assertFalse($flow->offered);
+    }
+
+    public function testRememberedSessionKeepsInheritedClinicalAccess(): void
+    {
+        $sessions = SessionWrapperFactory::getInstance();
+        $originalSession = $sessions->getActiveSession();
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('authUser', 'example');
+        $session->set(TrustedBrowser::REMEMBERED_SESSION, true);
+        $property = new \ReflectionProperty(AclMain::class, 'gaclObject');
+        $originalAcl = $property->getValue();
+        $superOnly = new class {
+            public function acl_query($section, $value, ...$args): array
+            {
+                return $section === 'admin' && $value === 'super'
+                    ? [['acl_id' => 1, 'allow' => true, 'return_value' => 'write']]
+                    : [];
+            }
+        };
+        try {
+            $sessions->setActiveSession($session);
+            $property->setValue(null, $superOnly);
+            AclMain::clearSuperuserCache();
+            self::assertTrue(AclMain::aclCheckCore('patients', 'demo'));
+            foreach (['super', 'users', 'acl', 'database', 'manage_modules'] as $restricted) {
+                self::assertFalse(AclMain::aclCheckCore('admin', $restricted));
+            }
+            $session->remove(TrustedBrowser::REMEMBERED_SESSION);
+            self::assertTrue(AclMain::aclCheckCore('admin', 'super'));
+        } finally {
+            $property->setValue(null, $originalAcl);
+            AclMain::clearSuperuserCache();
+            $sessions->setActiveSession($originalSession);
+        }
+    }
+
     public function testManagementRequiresFreshAdministrativeProofToViewAnotherAccount(): void
     {
         $session = new Session(new MockArraySessionStorage());

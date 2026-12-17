@@ -208,28 +208,29 @@ final class TrustedBrowser
     {
         $selector = bin2hex(random_bytes(16));
         $validator = bin2hex(random_bytes(32));
-        $end = $this->db->transactional(function () use ($id, $username, $originalState, $selector, $validator) {
+        return $this->db->transactional(function () use ($id, $username, $originalState, $selector, $validator): bool {
             [$term, $state] = $this->state($id, $username);
             if (!hash_equals($originalState, $state)) {
                 throw new RuntimeException('Account changed during challenge');
             }
             $devices = $this->db->fetchFirstColumn('SELECT selector FROM login_trusted_browser WHERE user_id=? AND ended IS NULL ORDER BY issued DESC, selector FOR UPDATE', [$id]);
+            $end = self::deadline($term, time());
+            // Queue the cookie before retiring any existing device. A later rollback
+            // leaves the new cookie without a usable database credential.
+            if (!$this->deliver($id, $selector, $validator, $end)) {
+                $this->event($id, $id, 'cookie-unavailable', $selector);
+                return false;
+            }
             foreach (array_slice($devices, self::MAX_DEVICES - 1) as $old) {
                 $this->end($id, $id, $old, 'replaced');
             }
-            $end = self::deadline($term, time());
             $this->db->executeStatement(
                 'INSERT INTO login_trusted_browser(selector,user_id,validator_hash,security_state,issued,expires) VALUES (?,?,UNHEX(?),UNHEX(?),?,?)',
                 [$selector, $id, $this->mac('validator', $validator), $state,time(), $end]
             );
             $this->event($id, $id, 'issued', $selector);
-            return $end;
+            return true;
         });
-        if (!$this->deliver($id, $selector, $validator, $end)) {
-            $this->db->transactional(fn () => $this->end($id, $id, $selector, 'cookie-unavailable'));
-            return false;
-        }
-        return true;
     }
 
     public function recognize(int $id, string $username, mixed $cookie): bool

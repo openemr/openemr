@@ -29,10 +29,8 @@ if ($request->query->get('view') === 'trusted-browsers') {
     (new TrustedBrowserManagementController())->handle($request, $session)->send();
     exit;
 }
-if ($session->get(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION)) {
-    http_response_code(403);
-    echo xlt('To manage authenticators, revoke this browser and sign in again with your authenticator.');
-    echo ' <a href="mfa_registrations.php?view=trusted-browsers">' . xlt('Manage trusted browsers') . '</a>';
+if (($restriction = \OpenEMR\Common\Auth\TrustedBrowserManagementController::restriction($session)) !== null) {
+    $restriction->send();
     exit;
 }
 function writeRow($method, $name, $allowEdit = false): void
@@ -150,9 +148,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 ?>
 </head>
 <body class="body_top">
-    <?php if (getenv('OPENEMR_TRUSTED_BROWSER_KEY_FILE')) { ?>
-        <a href="mfa_registrations.php?view=trusted-browsers"><?php echo xlt('Manage trusted browsers'); ?></a>
-    <?php } ?>
+    <?php if (getenv('OPENEMR_TRUSTED_BROWSER_KEY_FILE')) {
+        \OpenEMR\BC\ServiceContainer::getTwig()->display('login/trusted_browser_link.html.twig');
+    } ?>
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?>">
         <div class="row">
             <div class="col-sm-12">

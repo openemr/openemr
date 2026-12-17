@@ -25,6 +25,15 @@ final class TrustedBrowserManagementController
 {
     private const array HEADERS = ['Cache-Control' => 'private, no-store'];
 
+    public static function restriction(SessionInterface $session, bool $adminReset = false): ?Response
+    {
+        if (!$session->get(TrustedBrowser::REMEMBERED_SESSION)) {
+            return null;
+        }
+        $html = (new TwigContainer())->getTwig()->render('login/trusted_browser_restriction.html.twig', ['adminReset' => $adminReset]);
+        return new Response($html, 403, self::HEADERS);
+    }
+
     public function handle(Request $request, SessionInterface $session): Response
     {
         $actor = (int) $session->get('authUserID');
