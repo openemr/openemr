@@ -260,7 +260,10 @@ if (!empty($_POST['type']) && ($_POST['type'] == 'duplicate_row_2')) {
     exit;
 }
 
-function getImmunizationObservationLists($k)
+/**
+ * @return mixed[]
+ */
+function getImmunizationObservationLists($k): array
 {
     if ($k == 1) {
         $observation_criteria = [];

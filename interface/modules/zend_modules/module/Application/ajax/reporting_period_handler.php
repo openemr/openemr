@@ -45,8 +45,10 @@ exit;
 
 /**
  * Handle updating the reporting period
+ *
+ * @return array<string, mixed>
  */
-function handleUpdateReportingPeriod()
+function handleUpdateReportingPeriod(): array
 {
     $period = $_POST['period'] ?? '';
 
