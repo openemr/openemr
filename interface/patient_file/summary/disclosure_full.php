@@ -78,9 +78,11 @@ if (isset($_GET['deletelid'])) {
     $deletelid = $_GET['deletelid'];
     //function to delete the recorded disclosures
     $deleted = EventAuditLogger::getInstance()->deleteDisclosure($deletelid, $pid);
-    if ($deleted !== true) {
-        $disclosureNotice = xl('That disclosure is not on the open chart.');
+    if ($deleted === true) {
+        header("Location: disclosure_full.php");
+        exit;
     }
+    $disclosureNotice = xl('That disclosure is not on the open chart.');
 }
 
 $active = $_GET['active'] ?? '';
