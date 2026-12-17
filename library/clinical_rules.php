@@ -20,6 +20,7 @@ require_once(__DIR__ . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
+use OpenEMR\ClinicalDecisionRules\ClinicRuleBatchMerger;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -572,6 +573,7 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
         OEGlobalsBag::getInstance()->set('report_itemizing_temp_flag_and_id', 0);
     }
 
+    $dataSheet = [];
     for ($i = 0; $i < $totalNumberBatches; $i++) {
         // If itemization is turned on, then reset the rule id iterator
         if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
@@ -579,35 +581,11 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
         }
 
         $dataSheet_batch = test_rules_clinic($provider, $type, $dateTarget, $mode, '', $plan, $organize_mode, $options_modified, $pat_prov_rel, (($batchSize * $i) + 1), $batchSize);
-        $dataSheet = [];
-        if ($i == 0) {
-            // For first cycle, simply copy it to dataSheet
-            $dataSheet = $dataSheet_batch;
-        } else {
-            //debug
-            //error_log("CDR: ".print_r($dataSheet,TRUE),0);
-            //error_log("CDR: ".($batchSize*$i)." records",0);
-
-            // Integrate batch results into main dataSheet
-            foreach ($dataSheet_batch as $key => $row) {
-                if (!$row['is_sub']) {
-                    //skip this stuff for the sub entries (and use previous main entry in percentage calculation)
-                    $total_patients = $dataSheet[$key]['total_patients'] + $row['total_patients'];
-                    $dataSheet[$key]['total_patients'] = $total_patients;
-                    $excluded = $dataSheet[$key]['excluded'] + $row['excluded'];
-                    $dataSheet[$key]['excluded'] = $excluded;
-                    $pass_filter = $dataSheet[$key]['pass_filter'] + $row['pass_filter'];
-                    $dataSheet[$key]['pass_filter'] = $pass_filter;
-                }
-
-                $pass_target = $dataSheet[$key]['pass_target'] + $row['pass_target'];
-                $dataSheet[$key]['pass_target'] = $pass_target;
-                $dataSheet[$key]['percentage'] = calculate_percentage($pass_filter, $excluded, $pass_target);
-            }
-        }
+        // Add this batch to the batches before it; $dataSheet must live outside the loop or only the last batch is left.
+        $dataSheet = ClinicRuleBatchMerger::merge($dataSheet, $dataSheet_batch, calculate_percentage(...));
 
         //Update database to track results
-        updateReportDatabase($report_id, ($total_patients ?? null));
+        updateReportDatabase($report_id, ClinicRuleBatchMerger::lastTotalPatients($dataSheet));
     }
 
   // Record results in database and send to screen, if applicable.
