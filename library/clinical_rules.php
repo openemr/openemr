@@ -985,6 +985,15 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
   //  a separate call to this function.
     $rules = resolve_rules_sql($type, $patient_id, false, $plan, $user);
 
+    // A chart alert pass has exactly one patient and one evaluation date.
+    $chartReads = !empty($patient_id) && in_array($type, ['active_alert', 'passive_alert'], true) ? [] : null;
+    $deceased = static function ($pid) use (&$chartReads, $dateTarget) {
+        if ($chartReads === null) {
+            return is_patient_deceased($pid, $dateTarget);
+        }
+        return $chartReads['deceased'][$pid] ??= is_patient_deceased($pid, $dateTarget);
+    };
+
     foreach ($rules as $rowRule) {
         // If using cqm or amc type, then use the hard-coded rules set.
         // Note these rules are only used in report mode.
@@ -1035,7 +1044,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 // If want to support rules for deceased patients then will need to migrate this below
                 // in target_dates foreach(guessing won't ever need to do this, though).
                 // Note using the dateTarget rather than dateFocus
-                if (is_patient_deceased($rowPatient['pid'], $dateTarget)) {
+                if ($deceased($rowPatient['pid'])) {
                     continue;
                 }
 
@@ -1081,7 +1090,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 
                 -- Same ideas have been applied to analysis of targets
                 */
-                $passFilter = test_filter($rowPatient['pid'], $rowRule['id'], $dateTarget);
+                $passFilter = test_filter($rowPatient['pid'], $rowRule['id'], $dateTarget, $chartReads);
                 if ($passFilter === "EXCLUDED") {
                     // increment EXCLUDED and pass_filter counters
                     //  and set as FALSE for reminder functionality.
@@ -1216,7 +1225,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                     // If want to support rules for deceased patients then will need to migrate this below
                     // in target_dates foreach(guessing won't ever need to do this, though).
                     // Note using the dateTarget rather than dateFocus
-                    if (is_patient_deceased($rowPatient['pid'], $dateTarget)) {
+                    if ($deceased($rowPatient['pid'])) {
                         continue;
                     }
 
@@ -1233,7 +1242,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                     Filters do not need to be tested against each $dateFocus value (see below) and filters were inappropriately failing to evaluate to true when
                     filters were evaluated against $dateFoucs rather than $dateTarget.
                     */
-                    $passFilter = test_filter($rowPatient['pid'], $rowRule['id'], $dateTarget);
+                    $passFilter = test_filter($rowPatient['pid'], $rowRule['id'], $dateTarget, $chartReads);
                     if ($passFilter === "EXCLUDED") {
                         $passFilter = false;
                     }
@@ -1576,7 +1585,7 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
  * @param  string         $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
  * @return bool|string if pass filter then TRUE; if excluded then 'EXCLUDED'; if not pass filter then FALSE
  */
-function test_filter($patient_id, $rule, $dateTarget)
+function test_filter($patient_id, $rule, $dateTarget, ?array &$chartReads = null)
 {
     /*
     HR: test_filter() is called without first testing to see if a rule has any filters defined
@@ -1614,7 +1623,10 @@ function test_filter($patient_id, $rule, $dateTarget)
     $dateTarget = $dateTarget ?: date('Y-m-d H:i:s');
 
     // Collect patient information
-    $patientData = getPatientData($patient_id, "sex, DATE_FORMAT(DOB,'%Y %m %d') as DOB_TS");
+    $patientData = $chartReads['demographics'][$patient_id] ?? getPatientData($patient_id, "sex, DATE_FORMAT(DOB,'%Y %m %d') as DOB_TS");
+    if ($chartReads !== null) {
+        $chartReads['demographics'][$patient_id] = $patientData;
+    }
 
     //
     // ----------------- INCLUSIONS -----------------
@@ -1753,7 +1765,7 @@ function test_filter($patient_id, $rule, $dateTarget)
         }
         // find lists items that were entered prior to $dateTarget timepoint
         // lists_check() is currently called only for filters (inclusion and exclusions), not targets
-        $lc = lists_check($patient_id, $filter, $dateTarget);
+        $lc = lists_check($patient_id, $filter, $dateTarget, $chartReads);
         if ($lc === false) {
             return false;
         } elseif ($lc === 'continue') {
@@ -1832,7 +1844,7 @@ function test_filter($patient_id, $rule, $dateTarget)
             $anyExcludesFound = false; // change from empty string to false to indicate that at least one exclusion filter has been found
         }
         // look for lists data entered prior to $dateTarget timepoint
-        $lc = lists_check($patient_id, $filter, $dateTarget);
+        $lc = lists_check($patient_id, $filter, $dateTarget, $chartReads);
         if ($lc === false) {
             // a required exclusion did not succeed, so patient can not be excluded from rule. return true
             return true;
@@ -2132,7 +2144,20 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
 function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = ''): array
 {
 
-    if ($configurableOnly) {
+    // The chart needs only rules enabled at either level. A patient override
+    // can enable a practice-disabled rule. Keep the native merge for candidates.
+    $chartAlerts = !empty($patient_id) && in_array($type, ['active_alert', 'passive_alert'], true);
+    if ($chartAlerts) {
+        $flag = $type === 'active_alert' ? 'active_alert_flag' : 'passive_alert_flag';
+        $query = "SELECT r.* FROM clinical_rules r
+            LEFT JOIN clinical_rules partner ON partner.id = r.id
+                AND partner.pid = CASE WHEN r.pid = 0 THEN ? ELSE 0 END
+            WHERE r.pid IN (0, ?) AND (r.$flag = 1 OR partner.$flag = 1)";
+        if ($configurableOnly) {
+            $query .= ' AND (r.pid <> 0 OR (r.cqm_flag != 1 AND r.amc_flag != 1))';
+        }
+        $sql = sqlStatementCdrEngine($query . ' ORDER BY r.id', [$patient_id, $patient_id]);
+    } elseif ($configurableOnly) {
         // Collect all default, configurable (per patient) rules into an array
         //   (ie. ignore the cqm and amc rules)
         $sql = sqlStatementCdrEngine("SELECT * FROM `clinical_rules` WHERE `pid`=0 AND `cqm_flag` !=1 AND `amc_flag` !=1 ORDER BY `id`");
@@ -2142,8 +2167,22 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
     }
 
     $returnArray = [];
-    for ($iter = 0; $row = sqlFetchArray($sql); $iter++) {
-        $returnArray[] = $row;
+    $overrides = [];
+    while ($row = sqlFetchArray($sql)) {
+        if ($chartAlerts && (int) $row['pid'] !== 0) {
+            $overrides[$row['id']] = $row;
+        } else {
+            // Native unbound default-row reads return numeric fields as strings.
+            // Bound override reads retain their driver types for the existing flag merge.
+            if ($chartAlerts) {
+                foreach ($row as $field => $value) {
+                    if (is_int($value)) {
+                        $row[$field] = (string) $value;
+                    }
+                }
+            }
+            $returnArray[] = $row;
+        }
     }
 
   // Now filter rules for plan (if applicable)
@@ -2164,26 +2203,24 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
     $newReturnArray = [];
 
   // Need to select rules (use custom if exist)
+    $permissions = [];
     foreach ($returnArray as $rule) {
-        // If user is set, then check if user has access to the rule
         if (!empty($user)) {
-            $access_control = explode(':', (string) $rule['access_control']);
-            if (!empty($access_control[0]) && !empty($access_control[1])) {
-                // Section and ACO filters are not empty, so do the test for access.
-                if (!AclMain::aclCheckCore($access_control[0], $access_control[1], $user)) {
-                    // User does not have access to this rule, so skip the rule.
-                    continue;
-                }
-            } else {
-                // Section or ACO filters are empty, so use default patients:med aco
-                if (!AclMain::aclCheckCore('patients', 'med', $user)) {
-                    // User does not have access to this rule, so skip the rule.
-                    continue;
-                }
+            $access = explode(':', (string) $rule['access_control']);
+            [$section, $aco] = !empty($access[0]) && !empty($access[1])
+                ? [$access[0], $access[1]] : ['patients', 'med'];
+            // $user is fixed for this invocation. Both grants and denials expire on return.
+            $allowed = $chartAlerts
+                ? ($permissions[$section][$aco] ??= (bool) AclMain::aclCheckCore($section, $aco, $user))
+                : AclMain::aclCheckCore($section, $aco, $user);
+            if (!$allowed) {
+                continue;
             }
         }
 
-        $customRule = sqlQueryCdrEngine("SELECT * FROM `clinical_rules` WHERE `id`=? AND `pid`=?", [$rule['id'],$patient_id]);
+        $customRule = $chartAlerts
+            ? ($overrides[$rule['id']] ?? null)
+            : sqlQueryCdrEngine("SELECT * FROM `clinical_rules` WHERE `id`=? AND `pid`=?", [$rule['id'], $patient_id]);
 
         // Decide if use default vs custom rule (preference given to custom rule)
         if (!empty($customRule)) {
@@ -2609,7 +2646,7 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
 
     lists_check is called only if $filter has some items to check
 */
-function lists_check($patient_id, $filter, $dateTarget)
+function lists_check($patient_id, $filter, $dateTarget, ?array &$chartReads = null)
 {
     // HR: add 'continue' return value option
     $isMatch = 'continue';
@@ -2627,7 +2664,14 @@ function lists_check($patient_id, $filter, $dateTarget)
     But it is fine for all inclusion filters to be required, and all exclusion filters to be optional, or vice versa
     */
     foreach ($filter as $row) {
-        if (exist_lists_item($patient_id, $row['method_detail'], $row['value'], $dateTarget)) {
+        $item = $row['method_detail'];
+        $value = $row['value'];
+        if ($chartReads === null) {
+            $found = exist_lists_item($patient_id, $item, $value, $dateTarget);
+        } else {
+            $found = $chartReads['lists'][$patient_id][$dateTarget][$item][$value] ??= exist_lists_item($patient_id, $item, $value, $dateTarget);
+        }
+        if ($found) {
             // Record the match
             $isMatch = true; // at least one filter passed. Could have been either required or optional. Keep processing if exists other required filters
         } else {
