@@ -395,11 +395,11 @@ function create_task(to_id,task,to_type) {
                    //maybe this is a checkbox.  Check to create the task, uncheck to delete it.
                    //if the task is completed, checkbox is checked and disabled?
                    //return doc_id and display it in html for id='status_'+task+'_'+to_type
-                   obj = JSON.parse(result);
-                   if (obj.DOC_link) {
-                   $('#status_'+task+'_'+to_type).html(obj.DOC_link);
+                   var task_reply = JSON.parse(result); // not obj: it holds the Impression/Plan list
+                   if (task_reply.DOC_link) {
+                   $('#status_'+task+'_'+to_type).html(task_reply.DOC_link);
                    }
-                   if (obj.comments) alert(obj.comments);
+                   if (task_reply.comments) alert(task_reply.comments);
                    //maybe change an icon to sent?  Think.
            });
 }
@@ -1973,8 +1973,8 @@ function update_DOCS() {
                    code_400(); //the user does not have write privileges!
                    return;
                    }
-                   obj = JSON.parse(result);
-                   build_DOCS(obj);
+                   // Keep the reply local, as in create_task(): obj holds the Impression/Plan list.
+                   build_DOCS(JSON.parse(result));
     });
 }
 
