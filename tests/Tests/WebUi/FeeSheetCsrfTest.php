@@ -137,7 +137,7 @@ final class FeeSheetCsrfTest extends TestCase
             'lname' => $lastName,
             'mname' => '',
             'sex' => 'Female',
-            'DOB' => '',
+            'DOB' => '1980-01-01',
             'regdate' => '',
             'db_id' => '',
             'title' => '',
@@ -207,6 +207,25 @@ final class FeeSheetCsrfTest extends TestCase
         $body = (string) $response->getBody();
         $this->assertSame(200, $response->getStatusCode(), 'fee sheet save: ' . $body);
         $this->assertSame(1, $this->billingLines(), 'billing line saved');
+    }
+
+    #[Test]
+    public function refreshingAnUnsavedDrugPreservesItsNationalDrugCode(): void
+    {
+        $response = $this->client()->post($this->baseUrl . self::FEE_SHEET, ['form_params' => [
+            'bn_refresh' => 'Refresh',
+            'csrf_token_form' => $this->token,
+            'bill' => [[
+                'code_type' => 'HCPCS', 'code' => 'J3490', 'units' => '1', 'price' => '10.00',
+                'provid' => '0', 'ndcnum' => '12345-6789-01', 'ndcuom' => 'ML', 'ndcqty' => '2',
+            ]],
+        ]]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('12345-6789-01', $page->filter('input[name$="[ndcnum]"]')->attr('value'));
+        self::assertSame('ML', $page->filter('select[name$="[ndcuom]"] option[selected]')->attr('value'));
+        self::assertSame('2', $page->filter('input[name$="[ndcqty]"]')->attr('value'));
+        self::assertSame(0, $this->billingLines());
     }
 
     /**

@@ -1461,7 +1461,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
 
                                         //the date is passed as $ndc_info, since this variable is not applicable in the case of copay.
-                                        $ndc_info = '';
                                         if ($iter['code_type'] == 'COPAY') {
                                             $ndc_info = date("Y-m-d");
                                             if ($fee > 0) {
