@@ -52,6 +52,13 @@ element.innerHTML = ``;
 element.innerHTML = `<b>Price: $5</b>`;
 // ok: openemr-js-html-sink-dynamic
 element.innerHTML += '<br>';
+const fixedMarkup = '<b>fixed</b>';
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = fixedMarkup;
+// ok: openemr-js-html-sink-dynamic
+element.innerHTML = '<b>' + 'fixed' + '</b>';
+// ok: openemr-js-html-sink-dynamic
+$('#result').html(fixedMarkup);
 // ok: openemr-js-html-sink-dynamic
 element.insertAdjacentHTML('beforeend', '<hr>');
 // ok: openemr-js-html-sink-dynamic

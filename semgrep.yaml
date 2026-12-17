@@ -327,6 +327,11 @@ rules:
       regex: ^(?!"(?:[^"\\]|\\.)*"$|'(?:[^'\\]|\\.)*'$|`(?:[^`\\$]|\\.|\$(?!\{))*`?$)
   # Semgrep binds the whole of an "x += y" statement to $DATA as well.
   - pattern-not: $EL.innerHTML += "..."
+  # A "..." pattern also matches a constant or a concatenation of literals.
+  - pattern-not: $EL.innerHTML = "..."
+  - pattern-not: $EL.outerHTML = "..."
+  - pattern-not: $EL.insertAdjacentHTML($POS, "...")
+  - pattern-not: $EL.html("...")
   message: >-
     Writing dynamic data as HTML risks DOM-based XSS. Set text with
     textContent (or jQuery's .text()), and build elements with
