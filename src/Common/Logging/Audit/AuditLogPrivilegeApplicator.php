@@ -65,7 +65,11 @@ final class AuditLogPrivilegeApplicator
     {
         $known = [];
         foreach (['log', 'log_comment_encrypt', 'log_chain_anchor'] as $table) {
-            if (QueryUtils::existsTable($table)) {
+            $present = self::tablePresent($table);
+            if ($present === null) {
+                return 'Audit table protections were not changed.';
+            }
+            if ($present) {
                 $known[] = $table;
             }
         }
@@ -78,6 +82,25 @@ final class AuditLogPrivilegeApplicator
 
         return $triggers . ' audit trigger statements could not be installed.'
             . ' If binary logging is on, set log_bin_trust_function_creators=1 and run the upgrade again.';
+    }
+
+    /**
+     * Null means the catalog could not be read. False means the table is absent.
+     */
+    private static function tablePresent(string $table): ?bool
+    {
+        try {
+            $row = QueryUtils::querySingleRow(
+                'SELECT 1 AS present FROM information_schema.TABLES'
+                . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                [$table],
+                false,
+            );
+        } catch (SqlQueryException) {
+            return null;
+        }
+
+        return is_array($row);
     }
 
     /**
