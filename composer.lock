@@ -4842,16 +4842,16 @@
         },
         {
             "name": "league/csv",
-            "version": "9.30.1",
+            "version": "9.31.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/csv.git",
-                "reference": "1f06e189bb56e5b5ab86b52b5d484ade97b64797"
+                "reference": "e12434c912f478c5f5751ddcdfd2389326bf0aa0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/csv/zipball/1f06e189bb56e5b5ab86b52b5d484ade97b64797",
-                "reference": "1f06e189bb56e5b5ab86b52b5d484ade97b64797",
+                "url": "https://api.github.com/repos/thephpleague/csv/zipball/e12434c912f478c5f5751ddcdfd2389326bf0aa0",
+                "reference": "e12434c912f478c5f5751ddcdfd2389326bf0aa0",
                 "shasum": ""
             },
             "require": {
@@ -4861,15 +4861,15 @@
             "require-dev": {
                 "ext-dom": "*",
                 "ext-xdebug": "*",
-                "friendsofphp/php-cs-fixer": "^3.95.30",
-                "phpbench/phpbench": "^1.7.0",
-                "phpstan/phpstan": "^2.3.6",
-                "phpstan/phpstan-deprecation-rules": "^2.0.5",
-                "phpstan/phpstan-phpunit": "^2.1.2",
-                "phpstan/phpstan-strict-rules": "^2.1.1",
-                "phpunit/phpunit": "^12.5.4 || ^13.4.7",
-                "rector/rector": "^2.8.5",
-                "symfony/var-dumper": "^7.4.0 || ^8.1.10"
+                "friendsofphp/php-cs-fixer": "^3.95.33",
+                "phpbench/phpbench": "^1.7.1",
+                "phpstan/phpstan": "^2.4.0",
+                "phpstan/phpstan-deprecation-rules": "^2.0.7",
+                "phpstan/phpstan-phpunit": "^2.1.7",
+                "phpstan/phpstan-strict-rules": "^2.1.3",
+                "phpunit/phpunit": "^12.5.4 || ^13.5.1",
+                "rector/rector": "^2.9.2",
+                "symfony/var-dumper": "^7.4.0 || ^8.2.0"
             },
             "suggest": {
                 "ext-dom": "Required to use the XMLConverter and the HTMLConverter classes",
@@ -4933,7 +4933,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-30T21:07:12+00:00"
+            "time": "2026-12-09T11:45:52+00:00"
         },
         {
             "name": "league/event",
