@@ -19,8 +19,6 @@ class QdmRequestSome implements QdmRequestInterface
 
     /**
      * QdmQuery constructor.
-     *
-     * @param array $pids
      */
     public function __construct(array $pids)
     {

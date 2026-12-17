@@ -36,7 +36,7 @@ use Twig\Environment;
  * AI Generated: Unit test class for ObservationController
  * Tests all public methods and error scenarios
  */
-class ObservationControllerTest extends TestCase
+final class ObservationControllerTest extends TestCase
 {
     private ObservationController $controller;
 

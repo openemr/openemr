@@ -22,7 +22,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderRequest;
 use OpenEMR\Services\PatientFinder\PatientFinderSearchMode;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderRequestTest extends TestCase
+final class PatientFinderRequestTest extends TestCase
 {
     public function testParsesBasicPagingAndEcho(): void
     {

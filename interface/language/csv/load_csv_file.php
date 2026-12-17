@@ -35,7 +35,7 @@ $sqlLanguages = "SELECT *, lang_description as trans_lang_description FROM lang_
 $resLanguages = sqlStatement($sqlLanguages);
 $languages = [];
 while ($row = sqlFetchArray($resLanguages)) {
-    array_push($languages, $row);
+    $languages[] = $row;
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

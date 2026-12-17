@@ -24,29 +24,71 @@ final class LineControlNumbers
     private const HIGHEST_LINE_COUNTER = 999;
 
     /**
+     * The normalized billing-id candidates above 999 from parsed ERA data or a caller's list.
+     *
+     * @param mixed $out parsed claim or raw line control values
+     * @return list<int>
+     */
+    public static function fromEra(mixed $out): array
+    {
+        if (!is_array($out)) {
+            return [];
+        }
+        $numbers = [];
+        $listed = $out['line_control_numbers'] ?? [];
+        foreach (is_array($listed) ? $listed : [] as $number) {
+            $normalized = self::normalize($number);
+            if ($normalized !== null) {
+                $numbers[] = $normalized;
+            }
+        }
+        $lines = $out['svc'] ?? [];
+        foreach (is_array($lines) ? $lines : [] as $line) {
+            $number = is_array($line) ? ($line['line_ctrl'] ?? null) : null;
+            $normalized = self::normalize($number);
+            if ($normalized !== null) {
+                $numbers[] = $normalized;
+            }
+        }
+        return array_values(array_unique($numbers));
+    }
+
+    /**
+     * Normalize an ERA REF*6R candidate that can name a billing row, excluding LX01 counters.
+     */
+    public static function normalize(mixed $number): ?int
+    {
+        if (is_int($number)) {
+            return $number > self::HIGHEST_LINE_COUNTER ? $number : null;
+        }
+        if (!is_string($number) || $number === '' || !ctype_digit($number)) {
+            return null;
+        }
+        $number = ltrim($number, '0');
+        if ($number === '') {
+            return null;
+        }
+        $integer = filter_var($number, FILTER_VALIDATE_INT);
+        return is_int($integer) && $integer > self::HIGHEST_LINE_COUNTER ? $integer : null;
+    }
+
+    /**
      * Whether any of the numbers is a charge of another patient or encounter than the one
      * the claim id named. Numbers that are not charges here decide nothing: a payer may
      * return its own. Neither do the numbers 1 to 999: for a claim sent without line control
      * numbers (before OpenEMR sent them, or on paper) a payer may return the claim's line
      * counter, LX01, which runs from 1 and is some early patient's billing.id.
      *
-     * @param list<string> $lineControlNumbers
+     * @param list<int> $lineControlNumbers normalized billing-id candidates above 999
      */
     public static function nameAnotherClaim(array $lineControlNumbers, int $pid, int $encounter): bool
     {
-        $ids = [];
-        foreach ($lineControlNumbers as $number) {
-            if (ctype_digit($number) && (int) $number > self::HIGHEST_LINE_COUNTER) {
-                $ids[(int) $number] = true;
-            }
-        }
-        $ids = array_keys($ids);
-        if ($ids === []) {
+        if ($lineControlNumbers === []) {
             return false;
         }
         $rows = QueryUtils::fetchRecords(
-            'SELECT DISTINCT pid, encounter FROM billing WHERE id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
-            $ids
+            'SELECT DISTINCT pid, encounter FROM billing WHERE id IN (' . implode(', ', array_fill(0, count($lineControlNumbers), '?')) . ')',
+            $lineControlNumbers
         );
         foreach ($rows as $row) {
             $rowPid = $row['pid'] ?? null;

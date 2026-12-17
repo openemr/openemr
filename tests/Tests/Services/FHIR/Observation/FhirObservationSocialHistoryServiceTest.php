@@ -24,7 +24,7 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\SocialHistoryService;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationSocialHistoryServiceTest extends TestCase
+final class FhirObservationSocialHistoryServiceTest extends TestCase
 {
     private const PID = 993921;
 

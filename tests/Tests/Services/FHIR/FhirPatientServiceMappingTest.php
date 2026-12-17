@@ -23,20 +23,14 @@ use Psr\Log\LoggerInterface;
  *
  */
 
-class FhirPatientServiceMappingTest extends TestCase
+final class FhirPatientServiceMappingTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
     private $patientFixture;
 
-    /**
-     * @var FHIRPatient
-     */
-    private $fhirPatientFixture;
+    private FHIRPatient $fhirPatientFixture;
 
-    /**
-     * @var FhirPatientService
-     */
-    private $fhirPatientService;
+    private FhirPatientService $fhirPatientService;
 
     protected function setUp(): void
     {
@@ -56,7 +50,7 @@ class FhirPatientServiceMappingTest extends TestCase
      * @param $fhirPatientResource A FHIR Patient Resource
      * @param $sourcePatientRecord The OpenEMR Patient Record
      */
-    private function assertFhirPatientResource(FHIRPatient $fhirPatientResource, $sourcePatientRecord)
+    private function assertFhirPatientResource(FHIRPatient $fhirPatientResource, $sourcePatientRecord): void
     {
         $this->assertEquals($sourcePatientRecord['uuid'], $fhirPatientResource->getId());
         $this->assertEquals(1, $fhirPatientResource->getMeta()->getVersionId());
@@ -111,7 +105,7 @@ class FhirPatientServiceMappingTest extends TestCase
      * @param $expectedValue The expected telecom/contact point value
      * @param $actualTelecoms FHIRContactPoint[] FHIR Patient Resource telecom entries
      */
-    private function assertFhirPatientTelecom($expectedSystem, $expectedUse, $expectedValue, $actualTelecoms)
+    private function assertFhirPatientTelecom($expectedSystem, $expectedUse, $expectedValue, $actualTelecoms): void
     {
         $matchFound = false;
 
@@ -136,7 +130,7 @@ class FhirPatientServiceMappingTest extends TestCase
      * @param $expectedValue The expected identifier value (value set)
      * @param $actualIdentifiers FHIRIdentifier[] FHIR Patient identifier entries
      */
-    private function assertFhirPatientIdentifier($expectedCode, $expectedValue, $actualIdentifiers)
+    private function assertFhirPatientIdentifier($expectedCode, $expectedValue, $actualIdentifiers): void
     {
         $matchFound = false;
         foreach ($actualIdentifiers as $actualIdentifier) {
@@ -187,7 +181,7 @@ class FhirPatientServiceMappingTest extends TestCase
 
         foreach ($fhirPatientResource->getTelecom() as $telecomEntry) {
             if ($telecomEntry->getSystem() == $telecomSystem && $telecomEntry->getUse() == $telecomUse) {
-                array_push($matchingEntries, $telecomEntry);
+                $matchingEntries[] = $telecomEntry;
             }
         }
         return $matchingEntries;

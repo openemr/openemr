@@ -493,10 +493,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
         );
         /** @var array{code: string, code_text: string}|false $results2 */
         while ($results2 = QueryUtils::fetchArrayFromResultSet($query2)) {
-            array_push(
-                $dates[$datekey][$pidEnc]['billing'],
-                $results2['code'] . ' ' . $results2['code_text']
-            );
+            $dates[$datekey][$pidEnc]['billing'][] = $results2['code'] . ' ' . $results2['code_text'];
         }
 
         if (strtolower($results1['form_name'] ?? '') == 'vitals') { // deal with Vitals
@@ -522,9 +519,9 @@ function getFormData(string $start_date, string $end_date, string $lname, string
             /** @var array{category: string, subcategory: string, item: string, content: ?string, date: string}|false $results2 */
             if ($results2 = QueryUtils::fetchArrayFromResultSet($query2)) {
                 if ($results2['category'] == 'exam') {
-                    array_push($dates[$datekey][$pidEnc]['exam'], ($results2['content'] ?? ''));
+                    $dates[$datekey][$pidEnc]['exam'][] = ($results2['content'] ?? '');
                 } elseif ($results2['category'] == 'prescriptions') {
-                    array_push($dates[$datekey][$pidEnc]['prescriptions'], (string) preg_replace("/\n+/", ' ', ($results2['content'] ?? '')));
+                    $dates[$datekey][$pidEnc]['prescriptions'][] = (string) preg_replace("/\n+/", ' ', ($results2['content'] ?? ''));
                 } elseif ($results2['category'] == 'communications') {
                     //do nothing
                 } elseif ($results2['category'] == 'calorie intake') {
@@ -532,14 +529,11 @@ function getFormData(string $start_date, string $end_date, string $lname, string
                         'item' => $results2['item'],
                         'content' => ($results2['content'] ?? ''),
                         'date' => $results2['date']];
-                    array_push($dates[$datekey][$pidEnc]['calories'], $values);
+                    $dates[$datekey][$pidEnc]['calories'][] = $values;
                 } else {
                     $dates[$datekey][$pidEnc]['other'][$results2['category']] ??= [];
 
-                    array_push(
-                        $dates[$datekey][$pidEnc]['other'][$results2['category']],
-                        (string) preg_replace(["/\n+/","/patientname/i"], [' ',$results1['fname'] . ' ' . $results1['lname']], ($results2['content'] ?? ''))
-                    );
+                    $dates[$datekey][$pidEnc]['other'][$results2['category']][] = (string) preg_replace(["/\n+/","/patientname/i"], [' ',$results1['fname'] . ' ' . $results1['lname']], ($results2['content'] ?? ''));
                 }
             }
         }

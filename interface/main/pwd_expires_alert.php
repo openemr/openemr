@@ -36,7 +36,6 @@ $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInst
 
 // Determine the expiration message to display
 //  (note that user can not even get to this screen if credentials are expired)
-$msg_alert = "";
 if (strtotime($current_date) > strtotime($pwd_expires)) {
     //display warning if user is in grace period to change password
     $msg_alert = xl("Change your password before it expires on") . " " . oeFormatShortDate($grace_time);

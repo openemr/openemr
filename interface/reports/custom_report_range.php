@@ -277,7 +277,7 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
                 array_push($sqlBindArray, $startdate, $enddate);
     if ($form_pid) {
         $resQuery .= " and pid=? ";
-        array_push($sqlBindArray, $form_pid);
+        $sqlBindArray[] = $form_pid;
     }
 
         $resQuery .=     " order by date DESC" ;

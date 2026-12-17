@@ -43,10 +43,7 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 
-    /**
-     * @var SurgeryService
-     */
-    private $service;
+    private SurgeryService $service;
 
     public function __construct($fhirApiURL = null)
     {

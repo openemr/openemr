@@ -36,7 +36,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\UuidFactory;
 
-class FhirWriteReviewHandlerIsolatedTest extends TestCase
+final class FhirWriteReviewHandlerIsolatedTest extends TestCase
 {
     private const PID = 7;
 

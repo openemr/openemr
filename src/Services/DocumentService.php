@@ -121,13 +121,13 @@ class DocumentService extends BaseService
 
         $fileResults = [];
         while ($row = sqlFetchArray($documentResults)) {
-            array_push($fileResults, [
+            $fileResults[] = [
                 "filename" => $row["name"],
                 "hash" => $row["hash"],
                 "id" =>  $row["id"],
                 "mimetype" =>  $row["mimetype"],
                 "docdate" =>  $row["docdate"]
-            ]);
+            ];
         }
         return $fileResults;
     }

@@ -34,7 +34,6 @@ function edih_php_inivals()
  * display the log file selected
  *
  * @uses csv_log_html()
- * @return string
  */
 function edih_disp_log(): string
 {
@@ -72,7 +71,6 @@ function edih_disp_logfiles()
  * read or write simple notes to a text file
  *
  * @uses csv_notes_file()
- * @return string
  */
 function edih_user_notes(): string
 {
@@ -104,8 +102,6 @@ function edih_user_notes(): string
  * Restore an existing archive
  *
  * @uses edih_archive_restore()
- *
- * @return string
  */
 function edih_disp_archive_restore(): string
 {
@@ -125,8 +121,6 @@ function edih_disp_archive_restore(): string
  * Create a report on edi files and csv tables
  *
  * @uses edih_archive_report()
- *
- * @return string
  */
 function edih_disp_archive_report(): string
 {
@@ -148,8 +142,6 @@ function edih_disp_archive_report(): string
  * Archive of old edi files
  *
  * @uses edih_archive_main()
- *
- * @return string
  */
 function edih_disp_archive(): string
 {
@@ -278,7 +270,6 @@ function edih_disp_file_process(): string
  *
  * @uses edih_upload_files()
  * @uses edih_sort_upload()
- * @return string
  */
 function edih_disp_file_upload(): string
 {
@@ -318,7 +309,6 @@ function edih_disp_denied_claims(): string
  * @uses csv_file_by_enctr()
  * @uses csv_file_by_controlnum()
  * @uses ibr_batch_get_st_block()
- * @return string
  */
 function edih_disp_x12trans(): string
 {
@@ -506,8 +496,6 @@ function edih_disp_x12trans(): string
  * @uses edih_277_transaction_html()
  * @uses edih_835_html_page()
  * @uses edih_display_text()
- *
- * @return string
  */
 function edih_disp_x12file(): string
 {
@@ -724,8 +712,6 @@ function edih_disp_clmhist(): string
  * function to check whether an era payment has been processed and applied
  *
  * @uses sqlQuery()
- *
- * @return string
  */
 function edih_disp_era_processed(): string
 {

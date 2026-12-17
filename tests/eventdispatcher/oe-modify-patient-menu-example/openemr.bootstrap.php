@@ -18,8 +18,6 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuEvent;
 
 /**
- * @param PatientMenuEvent $menuEvent
- *
  * Load our custom patient menu JSON
  */
 function oe_module_custom_patient_menu(PatientMenuEvent $menuEvent)

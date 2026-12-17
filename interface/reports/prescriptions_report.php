@@ -224,7 +224,7 @@ if (!empty($_POST['form_refresh'])) {
 
         if ($form_patient_id) {
             $where .= " AND p.pubpid = ?";
-            array_push($sqlBindArray, $form_patient_id);
+            $sqlBindArray[] = $form_patient_id;
         }
 
         if ($form_drug_name) {
@@ -234,7 +234,7 @@ if (!empty($_POST['form_refresh'])) {
 
         if ($form_lot_number) {
             $where .= " AND i.lot_number LIKE ?";
-            array_push($sqlBindArray, $form_lot_number);
+            $sqlBindArray[] = $form_lot_number;
         }
 
         $query = "SELECT r.id, r.patient_id, " .

@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('isolated')]
-class InputStringTest extends TestCase
+final class InputStringTest extends TestCase
 {
     public function testAStringField(): void
     {

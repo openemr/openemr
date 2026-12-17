@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class PortalSmartAppLauncherIntegrationTest extends TestCase
+final class PortalSmartAppLauncherIntegrationTest extends TestCase
 {
     /**
      * Unique per-test prefix so tearDown can sweep the oauth_clients rows this

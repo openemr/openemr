@@ -31,7 +31,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class PatientMergePatientFlagsTest extends TestCase
+final class PatientMergePatientFlagsTest extends TestCase
 {
     private const TITLE_PREFIX = 'MergeTestFlag ';
 

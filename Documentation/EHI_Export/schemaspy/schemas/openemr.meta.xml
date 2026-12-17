@@ -1290,6 +1290,9 @@
             <column name="location_id" comments="The facility location where the procedure is to be performed">
                 <foreignKey table="facility" column="id" />
             </column>
+            <column name="placer_order_number" comments="OBR-2 placer order number (first component) as received from the lab" />
+            <column name="filler_order_number" comments="OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here" />
+            <column name="patient_account_number" comments="PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty" />
         </table>
         <table name="procedure_providers" comments="This table holds both internal and external laboratories as well as other organizations that provide lab testing, results, and other procedures that can be ordered by a provider">
             <column name="ppid" comments="Surrogate ID of the record used as the primary incrementing key"/>
@@ -1504,6 +1507,61 @@
         <table name="task_output" comments="FHIR Task.output: what the task produced, one row per output">
             <column name="task_id" comments="The task the output belongs to">
                 <foreignKey table="task" column="id" />
+            </column>
+        </table>
+        <table name="task_coverage" comments="Who covers each user's tasks while they are away, and when">
+            <column name="user_id" comments="The user who is away">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="covered_by" comments="The user who works their tasks and queues meanwhile">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_note" comments="FHIR Task.note, and the history of a task's changes: one row per note or change">
+            <column name="task_id" comments="The task the note or change belongs to">
+                <foreignKey table="task" column="id" />
+            </column>
+            <column name="author_id" comments="The user who wrote the note or made the change">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+        <table name="task_queue_member" comments="Who works each task queue">
+            <column name="queue" comments="The queue, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+            <column name="user_id" comments="A user who works the queue">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_queue_setting" comments="How each task queue escalates its overdue tasks, set by administrators">
+            <column name="queue" comments="The queue, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+            <column name="escalate_to" comments="The queue a task still overdue at STAT moves to, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_seen" comments="Which version of each task each user last saw, so what others change since shows as new">
+            <column name="task_id" comments="The task seen">
+                <foreignKey table="task" column="id" />
+            </column>
+            <column name="user_id" comments="The user who saw it">
+                <foreignKey table="users" column="id" />
+            </column>
+        </table>
+
+        <table name="task_source" comments="The tasks OpenEMR opens on its own, set by administrators">
+            <column name="queue" comments="Where the source's tasks wait when no one in particular gets them, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_template" comments="Ready-made tasks staff start from, set by administrators">
+            <column name="queue" comments="Where a task made from it waits, a Task Queues list option">
+                <foreignKey table="list_options" column="option_id" />
             </column>
         </table>
 

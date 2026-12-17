@@ -9,13 +9,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Services\FHIR;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
 use PHPUnit\Framework\TestCase;
 
-class FhirVitalsServiceTest extends TestCase
+final class FhirVitalsServiceTest extends TestCase
 {
     protected function tearDown(): void
     {

@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @phpstan-import-type ApiData from Event
  */
-class LogTablesSinkTest extends TestCase
+final class LogTablesSinkTest extends TestCase
 {
     private Connection&MockObject $connection;
 

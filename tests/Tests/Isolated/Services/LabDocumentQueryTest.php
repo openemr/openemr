@@ -18,7 +18,7 @@ use OpenEMR\Services\LabDocumentQuery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class LabDocumentQueryTest extends TestCase
+final class LabDocumentQueryTest extends TestCase
 {
     /**
      * @return array<string, array{?string, ?string, list<string>, list<string|int>}>

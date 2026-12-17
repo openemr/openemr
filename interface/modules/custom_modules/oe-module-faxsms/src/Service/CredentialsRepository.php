@@ -159,7 +159,6 @@ class CredentialsRepository
      * Persist the email-notification credentials for the given owner.
      *
      * @param mixed $credentials
-     * @return void
      */
     public function storeEmailSetup(int $authUser, $credentials): void
     {

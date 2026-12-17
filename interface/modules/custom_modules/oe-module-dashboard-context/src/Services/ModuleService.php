@@ -26,8 +26,6 @@ class ModuleService
 
     /**
      * Grab all Laminas Module setup or columns values.
-     *
-     * @return array
      */
     public function getModuleRegistry($modId, string $col = '*'): array
     {
@@ -45,7 +43,6 @@ class ModuleService
      * @param $modId   string|int module id or directory name
      * @param $flag    string|int 1 or 0 to activate or deactivate module.
      * @param $flag_ui string|int custom flag to activate or deactivate Manager UI button states.
-     * @return array|bool|null
      */
     public static function setModuleState($modId, $flag, $flag_ui): array|bool|null
     {
@@ -62,9 +59,6 @@ class ModuleService
         return !empty($flag['mod_active']);
     }
 
-    /**
-     * @return string
-     */
     public function getProviderName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

@@ -26,8 +26,6 @@ class BasicSearchField implements ISearchField, \Stringable
      * BasicSearchField constructor.
      * @param $name The documented name of this search field.  Can be the same as field name but is not required to be.
      * @param $type The type of
-     * @param $field
-     * @param $values
      * @param ?string $modifier
      * @param bool $isAnd
      */
@@ -128,7 +126,6 @@ class BasicSearchField implements ISearchField, \Stringable
     }
 
     /**
-     * @param bool $isAnd
      * @return BasicSearchField
      */
     protected function setIsAnd(bool $isAnd): ISearchField

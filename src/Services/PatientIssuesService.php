@@ -159,7 +159,7 @@ class PatientIssuesService extends BaseService
         return $whiteListDict;
     }
 
-    private function validateIssueType($type)
+    private function validateIssueType($type): void
     {
         $value = QueryUtils::fetchSingleValue("select type FROM issue_types WHERE type = ? ", 'type', $type);
         if (empty($value)) {

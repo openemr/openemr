@@ -147,7 +147,6 @@ class SMARTSessionTokenContextBuilder
     }
 
     /**
-     * @param $scopes
      * @throws OAuthServerException
      */
     public function getContextForScopes(array $scopes): array
@@ -205,7 +204,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntity[] $scopes
-     * @param string $searchScope
      */
     private function hasScope(array $scopes, string $searchScope): bool
     {

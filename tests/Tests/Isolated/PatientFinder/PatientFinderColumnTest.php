@@ -22,7 +22,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderColumn;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderColumnTest extends TestCase
+final class PatientFinderColumnTest extends TestCase
 {
     public function testFromTableDefaults(): void
     {

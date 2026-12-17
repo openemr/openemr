@@ -25,7 +25,7 @@ use RuntimeException;
  * either.
  */
 #[Group('isolated')]
-class DcrStatusTest extends TestCase
+final class DcrStatusTest extends TestCase
 {
     private string|false $savedExpectedVersion = false;
 

@@ -105,7 +105,7 @@ class FhirOperationDocRefRestController
                     'resource' => $searchResult
                 ];
                 $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-                array_push($bundleEntries, $fhirBundleEntry);
+                $bundleEntries[] = $fhirBundleEntry;
             }
             $bundleSearchResult = $this->fhirService->createBundle('DocumentReference', $bundleEntries, false);
             $response = $this->createResponseForCode(StatusCode::OK);
@@ -131,7 +131,6 @@ class FhirOperationDocRefRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
      * @return \Psr\Http\Message\ResponseInterface
      */
     private function createResponseForCode($statusCode)
@@ -142,7 +141,6 @@ class FhirOperationDocRefRestController
 
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
-     * @param $text
      */
     private function createOperationOutcomeError($text, $type): FHIROperationOutcome
     {

@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class ClientGrantTypeEnforcementWiringIsolatedTest extends TestCase
+final class ClientGrantTypeEnforcementWiringIsolatedTest extends TestCase
 {
     private static function source(string $relativePath): string
     {

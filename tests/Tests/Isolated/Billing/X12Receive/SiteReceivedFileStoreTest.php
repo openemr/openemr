@@ -21,7 +21,7 @@ use OpenEMR\Billing\X12Receive\X12FileType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SiteReceivedFileStoreTest extends TestCase
+final class SiteReceivedFileStoreTest extends TestCase
 {
     private string $site;
 

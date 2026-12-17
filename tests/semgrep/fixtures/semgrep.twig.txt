@@ -1,0 +1,26 @@
+{# Test cases for the Twig rules in /semgrep.yaml. semgrep.php.txt explains
+   the annotations and how to run them. #}
+
+<!-- ruleid: openemr-twig-unescaped-output-in-href -->
+<a href="{{ url }}">Open</a>
+<!-- ok: openemr-twig-unescaped-output-in-href -->
+<a href="{{ url|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unescaped-output-in-href -->
+<a href="{{ webroot }}/interface/main.php?id={{ id|attr_url }}">Open</a>
+<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<a href="{{ item.url }}">Open</a>
+<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<a href="{{ url|raw }}">Open</a>
+<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<a href='{{ url }}'>Open</a>
+<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<img src="{{ url }}">
+
+<!-- ruleid: openemr-twig-unescaped-output-in-action -->
+<form action="{{ url }}" method="post"></form>
+<!-- ok: openemr-twig-unescaped-output-in-action -->
+<form action="{{ url|safe_href }}" method="post"></form>
+<!-- todoruleid: openemr-twig-unescaped-output-in-action -->
+<form action="{{ form.action }}" method="post"></form>
+<!-- todoruleid: openemr-twig-unescaped-output-in-action -->
+<button formaction="{{ url }}">Save</button>

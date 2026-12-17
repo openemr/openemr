@@ -61,18 +61,12 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         return $credentials;
     }
 
-    /**
-     * @return int
-     */
     public function authenticate($acl = ['patients', 'appt']): int
     {
         [$s, $v] = $acl;
         return $this->verifyAcl($s, $v);
     }
 
-    /**
-     * @return string
-     */
     public function sendEmail(): string
     {
         $statusMsg = xlt("Email Requests") . "<br />";
@@ -162,9 +156,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         return json_encode($r);
     }
 
-    /**
-     * @return null
-     */
     protected function index(): null
     {
         $this->openRequestedPatient();
@@ -172,26 +163,17 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         return null;
     }
 
-    /**
-     * @return string|bool
-     */
     public function fetchReminderCount(): string|bool
     {
         return "0"; // Caller expects a string result, not HTML;
         // TODO: Implement fetchReminderCount() method.
     }
 
-    /**
-     * @return false|string|null
-     */
     public function fetchEmailList($uiDateRangeFlag = true): false|string|null
     {
         return "[]"; // Caller expects JSON result, not HTML;
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Implemented');

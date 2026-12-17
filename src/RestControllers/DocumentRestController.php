@@ -252,7 +252,7 @@ class DocumentRestController
             ? $storedFilename
             : 'document';
         $downloadName = basename($storedName);
-        if ($downloadName === '' || $downloadName === '.' || $downloadName === '..') {
+        if (in_array($downloadName, ['', '.', '..'], true)) {
             $downloadName = 'document';
         }
 

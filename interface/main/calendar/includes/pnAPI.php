@@ -313,7 +313,7 @@ function pnVarPrepForDisplay()
 
         $ourvar = preg_replace_callback(
             $search,
-            function ($m) {
+            function ($m): string {
 
                 $output = "";
                 for ($i = 0; $i < (strlen($m[0])); $i++) {

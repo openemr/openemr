@@ -24,7 +24,7 @@ use OpenEMR\PHPUnit\Timeline\TestOutcome;
 use OpenEMR\PHPUnit\Timeline\VideoTimeline;
 use PHPUnit\Framework\TestCase;
 
-class VideoTimelineIsolatedTest extends TestCase
+final class VideoTimelineIsolatedTest extends TestCase
 {
     private const RECORDING_START = 1_760_000_000.0;
 

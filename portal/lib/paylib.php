@@ -228,10 +228,10 @@ if ($_POST['mode'] == 'Stripe') {
         $cc = [];
         $cc["cardHolderName"] = $_POST["cardHolderName"];
         $cc['status'] = $response->isSuccessful() ? "Payment Successful" : "Failed";
-        $cc['authCode'] = $r['fingerprint'];
+        $cc['authCode'] = $r['fingerprint'] ?? null;
         $cc['transId'] = $response->getTransactionReference();
-        $cc['cardNumber'] = "******** " . $r['last4'];
-        $cc['cc_type'] = $r['brand'];
+        $cc['cardNumber'] = "******** " . ($r['last4'] ?? '');
+        $cc['cc_type'] = $r['brand'] ?? null;
         $cc['zip'] = $r['address_zip'] ?? null;
         $ccaudit = json_encode($cc);
         $invoice = $_POST['invValues'] ?? '';

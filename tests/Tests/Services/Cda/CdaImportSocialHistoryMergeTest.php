@@ -21,7 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class CdaImportSocialHistoryMergeTest extends TestCase
+final class CdaImportSocialHistoryMergeTest extends TestCase
 {
     private const REFERRER = 'test-fixture-merge-referrer';
 

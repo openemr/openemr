@@ -18,7 +18,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class ExportMemoryStreamWriterTest extends TestCase
+final class ExportMemoryStreamWriterTest extends TestCase
 {
     public function testAppend(): void
     {

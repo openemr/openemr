@@ -686,10 +686,8 @@ var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code')
 var diags = new Array();
 
 <?php
-if ($billresult) {
-    foreach ($billresult as $iter) {
-        genDiagJS($iter["code_type"], trim((string) $iter["code"]));
-    }
+foreach ($billresult as $iter) {
+    genDiagJS($iter["code_type"], trim((string) $iter["code"]));
 }
 
 if (!empty($_POST['bill'])) {
@@ -1333,81 +1331,79 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // and also set the rendering provider if we come across one.
                                     //
                                     // $bill_lino = 0;
-                                if ($billresult) {
-                                    foreach ($billresult as $iter) {
-                                        if (empty($fs->ALLOW_COPAYS) && ($iter["code_type"] == 'COPAY')) {
-                                            continue;
-                                        }
-                                        if ($iter["code_type"] == 'TAX') {
-                                            continue;
-                                        }
-                                        // ++$bill_lino;
-                                        $bill_lino = count($fs->serviceitems);
-                                        $bline = FeeSheetPostedLine::forSavedLine($_POST['bill']["$bill_lino"] ?? null, 'id', $iter['id']);
-                                        $del = $bline['del'] ?? null; // preserve Delete if checked
-                                        if ($institutional) {
-                                            $revenue_code   = trim((string) $iter["revenue_code"]);
-                                        }
-                                        $modifier   = trim($iter["modifier"] ?? '');
-                                        $units      = $iter["units"];
-                                        $fee        = $iter["fee"];
-                                        $authorized = $iter["authorized"];
-                                        $ndc_info   = $iter["ndc_info"];
-                                        $justify    = trim((string) $iter['justify']);
-                                        $notecodes  = trim((string) $iter['notecodes']);
-                                        if ($justify) {
-                                            $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
-                                        }
-                                        $provider_id = $iter['provider_id'];
-
-                                        // Also preserve other items from the form, if present.
-                                        if (!empty($bline['id']) && empty($iter["billed"])) {
-                                            if ($institutional) {
-                                                $revenue_code   = trim((string) $bline['revenue_code']);
-                                            }
-                                            $modifier   = trim($bline['mod'] ?? '');
-                                            $units = intval(trim($bline['units'] ?? ''));
-                                            if (!$units) {
-                                                $units = 1; // units may be negative.
-                                            }
-                                            // Price display is conditional.
-                                            if ($fs->pricesAuthorized()) {
-                                                $fee = formatMoneyNumber((trim($bline['price'] ?? 0)) * $units);
-                                            }
-                                            $authorized = $bline['auth'] ?? null;
-                                            $ndc_info   = '';
-                                            if (!empty($bline['ndcnum'])) {
-                                                $ndc_info = 'N4' . trim((string) $bline['ndcnum']) . '   ' . $bline['ndcuom'] .
-                                                trim((string) $bline['ndcqty']);
-                                            }
-                                            $justify    = $bline['justify'] ?? null;
-                                            $notecodes  = trim($bline['notecodes'] ?? '');
-                                            $provider_id = (int) ($bline['provid'] ?? null);
-                                        }
-
-                                        if ($iter['code_type'] == 'COPAY') { // moved copay display to below
-                                            continue;
-                                        }
-
-                                        $fs->addServiceLineItem([
-                                        'codetype'    => $iter['code_type'],
-                                        'code'        => trim((string) $iter['code']),
-                                        'revenue_code'    => ($revenue_code ?? null),
-                                        'modifier'    => $modifier,
-                                        'ndc_info'    => $ndc_info,
-                                        'auth'        => $authorized,
-                                        'del'         => $del,
-                                        'units'       => $units,
-                                        'pricelevel'  => $iter['pricelevel'],
-                                        'fee'         => $fee,
-                                        'id'          => $iter['id'],
-                                        'billed'      => $iter['billed'],
-                                        'code_text'   => trim((string) $iter['code_text']),
-                                        'justify'     => $justify,
-                                        'provider_id' => $provider_id,
-                                        'notecodes'   => $notecodes,
-                                        ]);
+                                foreach ($billresult as $iter) {
+                                    if (empty($fs->ALLOW_COPAYS) && ($iter["code_type"] == 'COPAY')) {
+                                        continue;
                                     }
+                                    if ($iter["code_type"] == 'TAX') {
+                                        continue;
+                                    }
+                                    // ++$bill_lino;
+                                    $bill_lino = count($fs->serviceitems);
+                                    $bline = FeeSheetPostedLine::forSavedLine($_POST['bill']["$bill_lino"] ?? null, 'id', $iter['id']);
+                                    $del = $bline['del'] ?? null; // preserve Delete if checked
+                                    if ($institutional) {
+                                        $revenue_code   = trim((string) $iter["revenue_code"]);
+                                    }
+                                    $modifier   = trim($iter["modifier"] ?? '');
+                                    $units      = $iter["units"];
+                                    $fee        = $iter["fee"];
+                                    $authorized = $iter["authorized"];
+                                    $ndc_info   = $iter["ndc_info"];
+                                    $justify    = trim((string) $iter['justify']);
+                                    $notecodes  = trim((string) $iter['notecodes']);
+                                    if ($justify) {
+                                        $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
+                                    }
+                                    $provider_id = $iter['provider_id'];
+
+                                    // Also preserve other items from the form, if present.
+                                    if (!empty($bline['id']) && empty($iter["billed"])) {
+                                        if ($institutional) {
+                                            $revenue_code   = trim((string) $bline['revenue_code']);
+                                        }
+                                        $modifier   = trim($bline['mod'] ?? '');
+                                        $units = intval(trim($bline['units'] ?? ''));
+                                        if (!$units) {
+                                            $units = 1; // units may be negative.
+                                        }
+                                        // Price display is conditional.
+                                        if ($fs->pricesAuthorized()) {
+                                            $fee = formatMoneyNumber((trim($bline['price'] ?? 0)) * $units);
+                                        }
+                                        $authorized = $bline['auth'] ?? null;
+                                        $ndc_info   = '';
+                                        if (!empty($bline['ndcnum'])) {
+                                            $ndc_info = 'N4' . trim((string) $bline['ndcnum']) . '   ' . $bline['ndcuom'] .
+                                            trim((string) $bline['ndcqty']);
+                                        }
+                                        $justify    = $bline['justify'] ?? null;
+                                        $notecodes  = trim($bline['notecodes'] ?? '');
+                                        $provider_id = (int) ($bline['provid'] ?? null);
+                                    }
+
+                                    if ($iter['code_type'] == 'COPAY') { // moved copay display to below
+                                        continue;
+                                    }
+
+                                    $fs->addServiceLineItem([
+                                    'codetype'    => $iter['code_type'],
+                                    'code'        => trim((string) $iter['code']),
+                                    'revenue_code'    => ($revenue_code ?? null),
+                                    'modifier'    => $modifier,
+                                    'ndc_info'    => $ndc_info,
+                                    'auth'        => $authorized,
+                                    'del'         => $del,
+                                    'units'       => $units,
+                                    'pricelevel'  => $iter['pricelevel'],
+                                    'fee'         => $fee,
+                                    'id'          => $iter['id'],
+                                    'billed'      => $iter['billed'],
+                                    'code_text'   => trim((string) $iter['code_text']),
+                                    'justify'     => $justify,
+                                    'provider_id' => $provider_id,
+                                    'notecodes'   => $notecodes,
+                                    ]);
                                 }
 
                                 if ($fs->ALLOW_COPAYS) {

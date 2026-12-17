@@ -42,7 +42,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationGrantJwtAssertionFlowTest extends TestCase
+final class AuthorizationGrantJwtAssertionFlowTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'jwtflow-state-abc';
@@ -319,7 +319,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $refreshResp->getStatusCode(),
             [400, 401],
             'Refresh with a JWT client_assertion whose signature does not verify against '
-                . 'the registered JWKS must be rejected. Body: ' . (string) $refreshResp->getBody()
+                . 'the registered JWKS must be rejected. Body: ' . $refreshResp->getBody()
         );
         $body = json_decode((string) $refreshResp->getBody(), true);
         $this->assertIsArray($body);

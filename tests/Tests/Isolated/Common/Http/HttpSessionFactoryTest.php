@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorage;
 use Symfony\Component\HttpFoundation\Session\Storage\Proxy\SessionHandlerProxy;
 
-class HttpSessionFactoryTest extends TestCase
+final class HttpSessionFactoryTest extends TestCase
 {
     private ?string $sessionStorageMode = null;
 

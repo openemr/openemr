@@ -28,13 +28,29 @@ jobs:
     name: Semgrep Security Scan
     runs-on: ubuntu-24.04
     container:
-      image: semgrep/semgrep:latest
+      # Pin the version so a Semgrep release cannot change what the rules
+      # report without a commit. Dependabot does not update container
+      # images in workflows, so bump this by hand.
+      image: semgrep/semgrep:1.189.0
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
       with:
         fetch-depth: 0
+
+    - name: Test custom rules
+      # Fails when semgrep-core rejects a rule in semgrep.yaml (a scan only
+      # warns and goes on), when a rule misses a line a test file marks
+      # "ruleid:", or when it reports a line marked "ok:". semgrep --test takes
+      # one target at a time, so run each language's file and fail at the end.
+      run: |
+        semgrep --validate --config semgrep.yaml
+        status=0
+        for fixture in tests/semgrep/fixtures/*.txt; do
+          semgrep --test --config semgrep.yaml "${fixture}" || status=1
+        done
+        exit "${status}"
 
     - name: Run Semgrep (full scan)
       if: github.event_name != 'pull_request'

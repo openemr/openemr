@@ -23,7 +23,7 @@ class HttpRestParsedRoute
      * Whether the route definition is a valid match against the current request
      * @var bool
      */
-    private bool $isValid = false;
+    private bool $isValid;
 
     /**
      * The endpoint resource that the api request is for.  Only populated if the route definition
@@ -141,7 +141,6 @@ class HttpRestParsedRoute
 
     /**
      * Returns the regex for a given path we use to match against a route.
-     * @param $path
      */
     private function getRouteMatchExpression($path): string
     {
@@ -159,8 +158,6 @@ class HttpRestParsedRoute
 
     /**
      * Sets up the operation and resource definitions for this parsed route
-     * @param $routeParams
-     * @param $routeDefinition
      * @return mixed|void
      */
     private function parseRouteParams($routeParams, $routeDefinition)
@@ -178,7 +175,7 @@ class HttpRestParsedRoute
             $finalArg = end($parts);
         }
 
-        if (str_starts_with($finalArg, ':') !== false) {
+        if (str_starts_with($finalArg, ':')) {
             // valid match so every part should be accounted for, so the ending part is the instance identifier
             $this->instanceIdentifier = end($routeParams);
             array_pop($parts);

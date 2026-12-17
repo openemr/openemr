@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class SymfonyBackgroundServiceSpawnerTest extends TestCase
+final class SymfonyBackgroundServiceSpawnerTest extends TestCase
 {
     private string $fakeProjectDir;
 

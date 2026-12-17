@@ -18,7 +18,7 @@ use OpenEMR\Rx\Ensora\AddressCodes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AddressCodesTest extends TestCase
+final class AddressCodesTest extends TestCase
 {
     /**
      * @return array<string, array{string, ?string}>

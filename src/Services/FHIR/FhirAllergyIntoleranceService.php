@@ -48,10 +48,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var AllergyIntoleranceService
-     */
-    private $allergyIntoleranceService;
+    private AllergyIntoleranceService $allergyIntoleranceService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-allergyintolerance';
 

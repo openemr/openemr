@@ -99,8 +99,6 @@ class SpherePayment
 
     /**
      * Return sphere code in javascript block.
-     *
-     * @return string
      */
     public function renderSphereJs(): string
     {
@@ -113,8 +111,6 @@ class SpherePayment
 
     /**
      * Return patient front specific sphere code in javascript block.
-     *
-     * @return string
      */
     private function renderSphereJsPatientFront(): string
     {
@@ -153,8 +149,6 @@ class SpherePayment
 
     /**
      * Return clinic front specific sphere code in javascript block.
-     *
-     * @return string
      */
     private function renderSphereJsClinicFront(): string
     {
@@ -170,8 +164,6 @@ class SpherePayment
     /**
      * Return core sphere code in javascript block.
      *   Will employ the front and production status in the rendering.
-     *
-     * @return string
      */
     private function renderSphereJsCore(): string
     {
@@ -242,8 +234,6 @@ class SpherePayment
 
     /**
      * Return sphere code in html block (basically is just a button).
-     *
-     * @return string
      */
     public static function renderSphereHtml(string $front): string
     {

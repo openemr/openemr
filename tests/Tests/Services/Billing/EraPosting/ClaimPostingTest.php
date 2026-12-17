@@ -31,7 +31,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
 use PHPUnit\Framework\TestCase;
 
-class ClaimPostingTest extends TestCase
+final class ClaimPostingTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const PID = 99990041;

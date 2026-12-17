@@ -31,7 +31,6 @@ class DashboardContextAdminService
      * Get all context definitions (system + custom)
      *
      * @param bool $includeSystem Include built-in system contexts
-     * @return array
      */
     public function getAllContexts(bool $includeSystem = true): array
     {

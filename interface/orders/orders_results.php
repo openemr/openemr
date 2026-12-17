@@ -513,7 +513,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                         "$joins " .
                         "WHERE po.patient_id = ? AND $where " .
                         "ORDER BY $orderby";
-                    array_push($sqlBindArray, $pid);
+                    $sqlBindArray[] = $pid;
                 }
 
                 $res = sqlStatement($query, $sqlBindArray);
