@@ -31,7 +31,7 @@ use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireObservationExtractionDatabaseTest extends TestCase
+final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 {
     private const PUBPID = 'phpunit-questionnaire-observations';
     private const ADDRESS_BOOK_ORGANIZATION = 'phpunit-questionnaire-observations address book';

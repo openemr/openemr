@@ -144,7 +144,6 @@ class ResourceScopeEntityList extends ArrayObject
      * as scopes that have a specific granular restriction.
      * For example contained scopes for user/Condition.r would include user/Condition.rs &&
      * user/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern
-     * @param ScopeEntity $scope
      */
     public function getContainedScopes(ScopeEntity $scope): array
     {

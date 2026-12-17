@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class EncounterRestControllerTest extends TestCase
+final class EncounterRestControllerTest extends TestCase
 {
     private EncounterService&MockObject $encounterService;
     private EncounterRestController $controller;

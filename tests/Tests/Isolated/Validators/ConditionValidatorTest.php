@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ConditionValidator;
 use PHPUnit\Framework\TestCase;
 
-class ConditionValidatorTest extends TestCase
+final class ConditionValidatorTest extends TestCase
 {
     private ConditionValidatorStub $validator;
 

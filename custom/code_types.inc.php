@@ -180,12 +180,12 @@ if (!$isStaticAnalysis) {
     // For disorders, use the preferred term (DescriptionType=1)
     define_external_table($code_external_tables, 2, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only disorders. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(disorder)'");
+    $code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(disorder)'";
 
     // SNOMED-PR definition
     define_external_table($code_external_tables, 9, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only procedures. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(procedure)'");
+    $code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(procedure)'";
 
     // SNOMED RF2 definitions
     define_external_table($code_external_tables, 11, 'sct2_description', 'conceptId', 'term', 'term', ["active=1"], "", [], "", [CODE_COLUMN_TYPE => CODE_COLUMN_TYPE_NUMERIC, SKIP_TOTAL_TABLE_COUNT => true]);
@@ -247,8 +247,6 @@ if (!$isStaticAnalysis) {
 
 /**
  * Checks to see if using spanish snomed
- *
- * @return bool
  */
 function isSnomedSpanish(): bool
 {
@@ -262,8 +260,6 @@ function isSnomedSpanish(): bool
 
 /**
  * Checks is fee are applicable to any of the code types.
- *
- * @return bool
  */
 function fees_are_used(): bool
 {
@@ -282,7 +278,6 @@ function fees_are_used(): bool
  * (If a code type is not set to show in the fee sheet, then is ignored)
  *
  * @param  bool $fee_sheet Will ignore code types that are not shown in the fee sheet
- * @return bool
  */
 function modifiers_are_used(bool $fee_sheet = false): bool
 {
@@ -302,8 +297,6 @@ function modifiers_are_used(bool $fee_sheet = false): bool
 
 /**
  * Checks if justifiers are applicable to any of the code types.
- *
- * @return bool
  */
 function justifiers_are_used(): bool
 {
@@ -319,8 +312,6 @@ function justifiers_are_used(): bool
 
 /**
  * Checks is related codes are applicable to any of the code types.
- *
- * @return bool
  */
 function related_codes_are_used(): bool
 {
@@ -355,7 +346,6 @@ function convert_type_id_to_key($id)
  * Checks to see if code allows justification (ct_just)
  *
  * @param  string $key
- * @return bool
  */
 function check_is_code_type_justify(bool $key): bool
 {
@@ -368,7 +358,6 @@ function check_is_code_type_justify(bool $key): bool
  *
  * @param   string   $key
  * @param   array    $filter (array of elements that can include 'active','fee','rel','nofs','diag','claim','proc','term','problem')
- * @return bool
  */
 function check_code_set_filters($key, $filters = []): bool
 {

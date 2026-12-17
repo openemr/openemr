@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirMedicationRestController
 {
-    private $fhirMedicationService;
-    private $fhirService;
+    private readonly FhirMedicationService $fhirMedicationService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -105,6 +105,7 @@ class FhirMedicationRestController
      * Queries for FHIR medication resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
+     * @param array<string, mixed> $searchParams
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -177,7 +178,7 @@ class FhirMedicationRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Medication', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

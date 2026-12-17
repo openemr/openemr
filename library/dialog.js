@@ -1,13 +1,15 @@
 /**
- * Dialog helpers: dlgopen(), alertMsg() and friends.
+ * Modal dialogs: dlgopen(), dlgclose() and their helpers.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (c) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (C) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (C) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -692,7 +694,9 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
 
     // We promised
     return new Promise((resolve, reject) => {
-        jQuery(function () {
+        // Wait for the document the dialog lives in. An iframe dialog lives in
+        // top, which is long loaded, so it can open from a page still loading.
+        where.jQuery(function () {
             // DOM Ready. Handle events and cleanup.
             if (opts.type === 'iframe') {
                 var modalwin = where.jQuery('body').find("[name='" + winname + "']");

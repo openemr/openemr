@@ -32,8 +32,6 @@ class PatientTrackerService extends BaseService
     }
 
     /**
-     * @param $tracker_from_time
-     * @param $tracker_to_time
      * @param bool $allow_sec
      */
     public static function get_Tracker_Time_Interval($tracker_from_time, $tracker_to_time, $allow_sec = false): string
@@ -140,10 +138,6 @@ class PatientTrackerService extends BaseService
      * This function will return false for both below scenarios:
      * 1. The tracker item does not exist
      * 2. If the tracker item does exist, but the encounter has not been set
-     * @param $apptdate
-     * @param $appttime
-     * @param $pid
-     * @param $eid
      * @return int
      */
     public static function is_tracker_encounter_exist($apptdate, $appttime, $pid, $eid)
@@ -161,11 +155,6 @@ class PatientTrackerService extends BaseService
     /**
      * this function will return the tracker id that is managed
      * or will return false if no tracker id was managed (in the case of a recurrent appointment)
-     * @param $apptdate
-     * @param $appttime
-     * @param $eid
-     * @param $pid
-     * @param $user
      * @param string $status
      * @param string $room
      * @param string $enc_id
@@ -315,7 +304,6 @@ class PatientTrackerService extends BaseService
     /**
      * This is used to collect the tracker elements for the Patient Flow Board Report
      * returns the elements in an array
-     * @param $trackerid
      */
     public static function collect_Tracker_Elements($trackerid): array
     {
@@ -330,7 +318,6 @@ class PatientTrackerService extends BaseService
 
     /**
      * used to determine check in time
-     * @param $trackerid
      * @return bool
      */
     public static function collect_checkin($trackerid)
@@ -354,7 +341,6 @@ class PatientTrackerService extends BaseService
 
     /**
      * used to determine check out time
-     * @param $trackerid
      * @return bool
      */
     public static function collect_checkout($trackerid)

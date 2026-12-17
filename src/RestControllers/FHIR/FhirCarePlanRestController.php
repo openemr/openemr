@@ -22,12 +22,9 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirCarePlanRestController
 {
-    /**
-     * @var FhirCarePlanService
-     */
-    private $fhirResourceService;
+    private readonly FhirCarePlanService $fhirResourceService;
 
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -201,7 +198,7 @@ class FhirCarePlanRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('CarePlan', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

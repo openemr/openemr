@@ -56,7 +56,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SmartV2ConstraintScopeApiTest extends TestCase
+final class SmartV2ConstraintScopeApiTest extends TestCase
 {
     private string $baseUrl;
 

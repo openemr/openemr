@@ -21,12 +21,22 @@ final readonly class TaskFilter
     /** The longest queue id task.queue keeps. */
     public const QUEUE_MAX = 63;
 
+    /** The longest search the list takes. */
+    public const SEARCH_MAX = 100;
+
     public function __construct(
         public TaskScope $scope = TaskScope::Inbox,
         public TaskStatusFilter $status = TaskStatusFilter::Open,
         public TaskDueFilter $due = TaskDueFilter::Any,
         public ?string $queue = null,
         public ?int $patientId = null,
+        // Only tasks new to the user: changed by someone else since they last saw them.
+        public bool $onlyNew = false,
+        // Words to find in what a task asks for, or in its patient's name or ID.
+        public ?string $search = null,
+        public TaskSort $sort = TaskSort::Priority,
+        // Only tasks closed by someone else in the last two weeks: the updates on tasks the user asked for.
+        public bool $onlyUpdates = false,
     ) {
     }
 
@@ -43,6 +53,7 @@ final readonly class TaskFilter
         $text = static fn(string $key): string => is_string($values[$key] ?? null) ? trim($values[$key]) : '';
         $queue = $text('queue');
         $pid = $text('pid');
+        $search = $text('q');
         return new self(
             TaskScope::tryFrom($text('scope')) ?? TaskScope::Inbox,
             TaskStatusFilter::tryFrom($text('status')) ?? TaskStatusFilter::Open,
@@ -50,6 +61,10 @@ final readonly class TaskFilter
             // Any id the Task Queues list has, spaces and digits included; the query binds it.
             $queue !== '' && mb_strlen($queue) <= self::QUEUE_MAX ? $queue : null,
             self::positiveId($pid),
+            $text('unread') === '1',
+            $search !== '' && mb_strlen($search) <= self::SEARCH_MAX ? $search : null,
+            TaskSort::tryFrom($text('sort')) ?? TaskSort::Priority,
+            $text('updates') === '1',
         );
     }
 
@@ -67,6 +82,10 @@ final readonly class TaskFilter
             'due' => $this->due === TaskDueFilter::Any ? '' : $this->due->value,
             'queue' => $this->queue ?? '',
             'pid' => $this->patientId === null ? '' : (string)$this->patientId,
+            'unread' => $this->onlyNew ? '1' : '',
+            'q' => $this->search ?? '',
+            'sort' => $this->sort === TaskSort::Priority ? '' : $this->sort->value,
+            'updates' => $this->onlyUpdates ? '1' : '',
         ], static fn(string $value): bool => $value !== '');
     }
 

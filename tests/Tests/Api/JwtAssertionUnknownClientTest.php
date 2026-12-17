@@ -31,7 +31,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class JwtAssertionUnknownClientTest extends TestCase
+final class JwtAssertionUnknownClientTest extends TestCase
 {
     private string $baseUrl;
 

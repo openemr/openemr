@@ -34,7 +34,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class DisabledClientRejectionTest extends TestCase
+final class DisabledClientRejectionTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;

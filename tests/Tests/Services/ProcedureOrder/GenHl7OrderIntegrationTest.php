@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
  * throw {@see Hl7OrderGenerationException}, so all four load together and all
  * four are covered here.
  */
-class GenHl7OrderIntegrationTest extends TestCase
+final class GenHl7OrderIntegrationTest extends TestCase
 {
     /** Carriage return: HL7 separates segments with CR, never LF. */
     private const int CR = 13;

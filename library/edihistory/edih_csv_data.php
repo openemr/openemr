@@ -43,7 +43,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * @uses csv_thead_html()
  * @param array $data_ar
  * @param bool $err_only
- * @return string
  */
 function edih_csv_process_html($data_ar, $err_only = false): string
 {
@@ -208,8 +207,6 @@ function edih_csv_process_html($data_ar, $err_only = false): string
  * @param string $filetype
  * @param string $filename
  * @param string $trace
- *
- * @return string
  */
 function edih_list_denied_claims($filetype, $filename, $trace = ''): string
 {
@@ -286,8 +283,6 @@ function edih_list_denied_claims($filetype, $filename, $trace = ''): string
  * @uses csv_search_record()
  *
  * @param string $encounter encounter number
- *
- * @return string
  */
 function edih_claim_history($encounter): string
 {

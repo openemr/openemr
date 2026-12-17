@@ -46,7 +46,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class TokenLifetimeBoundaryApiTest extends TestCase
+final class TokenLifetimeBoundaryApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

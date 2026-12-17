@@ -18,14 +18,11 @@ use PHPUnit\Framework\TestCase;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class PractitionerServiceTest extends TestCase
+final class PractitionerServiceTest extends TestCase
 {
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private PractitionerService $practitionerService;
 
-    private $fixtureManager;
+    private PractitionerFixtureManager $fixtureManager;
 
     private array $practitionerFixture;
 

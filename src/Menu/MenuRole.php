@@ -189,7 +189,7 @@ abstract class MenuRole implements MenuRoleInterface
             }
 
             if ($includeEntry) {
-                array_push($menu_list_updated, $srcEntry);
+                $menu_list_updated[] = $srcEntry;
             }
         }
     }

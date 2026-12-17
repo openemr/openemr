@@ -489,7 +489,6 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <?php
                         //time in current status
                         $to_time = strtotime(date("Y-m-d H:i:s"));
-                        $yestime = '0';
                         if (strtotime((string) $newend) != '') {
                             $from_time = strtotime((string) $newarrive);
                             $to_time = strtotime((string) $newend);

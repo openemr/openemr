@@ -477,7 +477,6 @@ function getGcacClientStatus($row)
  * @param string $key The reporting key for this row.
  * @param array $row The data for this row.
  * @param int $quantity The quantity for this row.
- * @return void
  */
 function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
 {
@@ -1285,7 +1284,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= " ORDER BY ds.pid, ds.encounter, ds.drug_id";
@@ -1452,7 +1451,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= "AND fe.facility_id = ? ";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= "ORDER BY fe.pid, fe.encounter, b.code";

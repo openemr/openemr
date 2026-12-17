@@ -199,8 +199,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Create specimen record from database result
      * Maps database columns to internal array structure
-     *
-     * @param array $row
      */
     private function createSpecimenRecordFromDatabaseResult(array $row): array
     {
@@ -443,7 +441,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Check if FHIR status matches requested status parameter
      *
-     * @param string $fhirStatus
      * @param mixed $requestedStatus
      */
     private function matchesRequestedStatus(string $fhirStatus, $requestedStatus): bool

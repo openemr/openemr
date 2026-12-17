@@ -583,7 +583,7 @@ if (!empty($_POST['form_refresh'])) {
             $form_lab_results = "%";
         }
 
-        array_push($sqlBindArray, $form_lab_results);
+        $sqlBindArray[] = $form_lab_results;
     }
 
     if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
@@ -602,48 +602,48 @@ if (!empty($_POST['form_refresh'])) {
         if (strlen($form_service_codes) != 0) {
             $whr_stmt .= " AND (b.code = ?) ";
             $service_code = explode(":", $form_service_codes);
-            array_push($sqlBindArray, $service_code[1]);
+            $sqlBindArray[] = $service_code[1];
         }
     }
 
     if (strlen($patient_id) != 0) {
         $whr_stmt .= "   and pd.pid = ?";
-        array_push($sqlBindArray, $patient_id);
+        $sqlBindArray[] = $patient_id;
     }
 
     if (strlen((string) $age_from) != 0) {
          $whr_stmt .= "   and DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 >= ?";
-         array_push($sqlBindArray, $age_from);
+         $sqlBindArray[] = $age_from;
     }
 
     if (strlen((string) $age_to) != 0) {
          $whr_stmt .= "   and DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 <= ?";
-         array_push($sqlBindArray, $age_to);
+         $sqlBindArray[] = $age_to;
     }
 
     if (strlen((string) $sql_gender) != 0) {
           $whr_stmt .= "   and pd.sex = ?";
-          array_push($sqlBindArray, $sql_gender);
+          $sqlBindArray[] = $sql_gender;
     }
 
     if (strlen((string) $sql_ethnicity) != 0) {
          $whr_stmt .= "   and pd.ethnicity = ?";
-         array_push($sqlBindArray, $sql_ethnicity);
+         $sqlBindArray[] = $sql_ethnicity;
     }
 
     if (strlen((string) $sql_race) != 0) {
          $whr_stmt .= "   and pd.race = ?";
-         array_push($sqlBindArray, $sql_race);
+         $sqlBindArray[] = $sql_race;
     }
 
     if ($facility != '') {
         $whr_stmt .= "   and f.id = ? ";
-        array_push($sqlBindArray, $facility);
+        $sqlBindArray[] = $facility;
     }
 
     if (!empty($form_diagnosis)) {
         $whr_stmt .= " AND (li.diagnosis LIKE ?) ";
-        array_push($sqlBindArray, '%' . $form_diagnosis . '%');
+        $sqlBindArray[] = '%' . $form_diagnosis . '%';
     }
 
   //communication preferences added in clinical report

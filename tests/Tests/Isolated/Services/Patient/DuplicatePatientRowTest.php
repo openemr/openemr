@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DuplicatePatientRowTest extends TestCase
+final class DuplicatePatientRowTest extends TestCase
 {
     /** The score above which a chart is flagged on the report. */
     private const HIGHLIGHT = 17;

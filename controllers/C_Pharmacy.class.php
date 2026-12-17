@@ -16,7 +16,7 @@ class C_Pharmacy extends Controller
 {
     public $pharmacies;
     public $totalpages;
-    private $Pharmacy;
+    private readonly \Pharmacy $Pharmacy;
 
     public function __construct()
     {

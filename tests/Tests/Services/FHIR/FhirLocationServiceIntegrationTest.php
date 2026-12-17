@@ -26,12 +26,9 @@ use OpenEMR\Services\PatientService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class FhirLocationServiceIntegrationTest extends TestCase
+final class FhirLocationServiceIntegrationTest extends TestCase
 {
-    /**
-     * @var FhirLocationService
-     */
-    private $fhirLocationService;
+    private FhirLocationService $fhirLocationService;
 
     /**
      * @var array Test data UUIDs for cleanup

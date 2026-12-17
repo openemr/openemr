@@ -244,8 +244,6 @@ class X12File
     /**
      * message statements regarding object or from functions
      * formatted as html
-     *
-     * @return string
      */
     public function edih_message(): string
     {

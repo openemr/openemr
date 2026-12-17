@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirMedicationServiceCrudTest extends TestCase
+final class FhirMedicationServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRMedication $fhirMedicationFixture;

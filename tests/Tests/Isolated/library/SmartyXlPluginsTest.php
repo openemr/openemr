@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Small]
 #[BackupGlobals(true)]
-class SmartyXlPluginsTest extends TestCase
+final class SmartyXlPluginsTest extends TestCase
 {
     private const PLUGINS_DIR = __DIR__ . '/../../../../library/smarty/plugins';
 

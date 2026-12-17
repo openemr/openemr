@@ -493,7 +493,6 @@ class Document extends ORDataObject
 
     /**
      * Returns all of the documents for a specific patient
-     * @param int $patient_id
      * @return array
      */
     public static function getDocumentsForPatient(int $patient_id)
@@ -504,7 +503,6 @@ class Document extends ORDataObject
 
     /**
      * Return an array of documents that are connected to another table record in the system.
-     * @param int $foreign_id
      * @return Document[]
      */
     public static function getDocumentsForForeignReferenceId(string $foreign_table, int $foreign_id)
@@ -580,7 +578,6 @@ class Document extends ORDataObject
 
     /**
      * The unique database reference to another table record (Foreign Key)
-     * @return int|null
      */
     public function get_foreign_reference_id(): ?int
     {
@@ -589,7 +586,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the database table name for the foreign reference id
-     * @return string|null
      */
     public function get_foreign_reference_table(): ?string
     {
@@ -665,9 +661,9 @@ class Document extends ORDataObject
     {
         $this->url = $url;
     }
-    public function get_url()
+    public function get_url(): ?string
     {
-        return $this->url;
+        return is_string($this->url) ? $this->url : null;
     }
     public function set_thumb_url($url): void
     {
@@ -890,9 +886,9 @@ class Document extends ORDataObject
         $this->couch_docid = $str;
     }
 
-    public function get_couch_docid()
+    public function get_couch_docid(): ?string
     {
-        return $this->couch_docid;
+        return is_string($this->couch_docid) ? $this->couch_docid : null;
     }
 
     public function set_couch_revid($str): void
@@ -900,9 +896,9 @@ class Document extends ORDataObject
         $this->couch_revid = $str;
     }
 
-    public function get_couch_revid()
+    public function get_couch_revid(): ?string
     {
-        return $this->couch_revid;
+        return is_string($this->couch_revid) ? $this->couch_revid : null;
     }
 
     public function set_uuid(?string $uuid): void
@@ -985,7 +981,7 @@ class Document extends ORDataObject
             $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
             $thumbnail_class = new Thumbnail($thumb_size);
 
-            $has_thumbnail = !is_null($tmpfile) ? $thumbnail_class->file_support_thumbnail($tmpfile) : false;
+            $has_thumbnail = !is_null($tmpfile) && $thumbnail_class->file_support_thumbnail($tmpfile);
 
             if ($has_thumbnail) {
                 $thumbnail_resource = $thumbnail_class->create_thumbnail(null, $data);
@@ -1145,7 +1141,7 @@ class Document extends ORDataObject
         }
 
         $rawPid = $this->get_foreign_id();
-        if ($rawPid === '' || $rawPid === null || $rawPid === 0 || $rawPid === '0') {
+        if (in_array($rawPid, ['', null, 0, '0'], true)) {
             $rawPid = $patient_id;
         }
         // Patient-document event only: positive numeric pid (rejects folder names
@@ -1240,7 +1236,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the content from the filesystem for this document
-     * @return string
      * @throws BadMethodCallException If you attempt to retrieve a document that is not stored on the file system
      * @throws RuntimeException if the filesystem file does not exist or content cannot be accessed.
      */

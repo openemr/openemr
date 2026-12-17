@@ -1157,9 +1157,6 @@ class HistorySdohService extends BaseService
         return $out;
     }
 
-    /**
-     * @param int $pid
-     */
     public function getCurrentGoalsResource(int $pid): ?array
     {
         $goals = sqlQuery(

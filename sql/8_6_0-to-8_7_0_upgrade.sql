@@ -371,3 +371,121 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 #IfNotRow2D list_options list_id task\_queue option_id billing
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 #EndIf
+
+-- v_database 598: tasks that repeat, escalate and open on their own (#15721). Closing a repeating
+-- task makes the next one; task_queue_setting says when a queue's overdue tasks escalate; the
+-- Task_Sweep background service escalates them and opens tasks for the task_source rows turned on.
+#IfMissingColumn task recurrence
+ALTER TABLE `task` ADD `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one';
+#EndIf
+
+#IfNotTable task_queue_setting
+CREATE TABLE `task_queue_setting` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `escalate_after_hours` int(11) DEFAULT NULL COMMENT 'how long a task in the queue may be overdue before it is escalated; NULL: never',
+  `escalate_to` varchar(63) DEFAULT NULL COMMENT 'the queue a task still overdue at STAT moves to; NULL: it stays',
+  PRIMARY KEY (`queue`)
+) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
+#EndIf
+
+#IfMissingColumn task escalated_at
+ALTER TABLE `task` ADD `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then';
+#EndIf
+
+#IfMissingColumn task source
+ALTER TABLE `task` ADD `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source';
+#EndIf
+
+#IfNotIndex task source
+CREATE UNIQUE INDEX `source` ON `task` (`source`);
+#EndIf
+
+-- The sweep looks for closed repeating tasks every five minutes.
+#IfNotIndex task recurrence
+CREATE INDEX `recurrence` ON `task` (`recurrence`, `status`);
+#EndIf
+
+-- Every user's badge poll counts the tasks they asked for, by requester or, with none, by maker.
+#IfNotIndex task requester
+CREATE INDEX `requester` ON `task` (`requester_uuid`, `created_by`);
+#EndIf
+
+#IfNotTable task_source
+CREATE TABLE `task_source` (
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',
+  `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
+  `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
+  `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
+  PRIMARY KEY (`source`)
+) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
+#EndIf
+
+#IfMissingColumn task snoozed_until
+ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task';
+#EndIf
+
+#IfNotTable task_seen
+CREATE TABLE `task_seen` (
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  PRIMARY KEY (`task_id`, `user_id`)
+) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
+#EndIf
+
+#IfNotTable task_coverage
+CREATE TABLE `task_coverage` (
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of who is away',
+  `covered_by` bigint(20) NOT NULL COMMENT 'users.id of who works their tasks and queues meanwhile',
+  `starts_on` date NOT NULL COMMENT 'the first day away',
+  `ends_on` date NOT NULL COMMENT 'the last day away',
+  PRIMARY KEY (`user_id`),
+  KEY `covered_by` (`covered_by`, `starts_on`, `ends_on`)
+) ENGINE=InnoDB COMMENT='Who covers each user''s tasks while they are away, and when';
+#EndIf
+
+#IfNotTable task_template
+CREATE TABLE `task_template` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(63) NOT NULL COMMENT 'the name staff choose it by',
+  `description` text COMMENT 'what a task made from it asks for',
+  `priority` varchar(31) NOT NULL DEFAULT 'routine' COMMENT 'FHIR Task.priority code',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait',
+  `due_days` int(11) DEFAULT NULL COMMENT 'a task made from it is due this many days later; NULL: no due date',
+  `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often its tasks repeat, as task.recurrence',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether it is offered',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
+#EndIf
+
+-- Registered after every task table and column it reads, so a background run can't start the sweep before them.
+#IfNotRow background_services name Task\_Sweep
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
+#EndIf
+
+-- Full-length lab identifiers and the patient account number (#16092). Historical
+-- rows keep NULL here; the receiver falls back to control_id and external_id.
+#IfMissingColumn procedure_order placer_order_number
+ALTER TABLE `procedure_order` ADD `placer_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-2 placer order number (first component) as received from the lab';
+#EndIf
+
+#IfMissingColumn procedure_order filler_order_number
+ALTER TABLE `procedure_order` ADD `filler_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here';
+#EndIf
+
+#IfMissingColumn procedure_order patient_account_number
+ALTER TABLE `procedure_order` ADD `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty';
+#EndIf
+
+#IfNotTable upgrade_lock
+CREATE TABLE `upgrade_lock` (
+  `id` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'always 1: the table holds one row while an upgrade runs',
+  `connection_id` bigint(20) unsigned NOT NULL COMMENT 'CONNECTION_ID() of the database connection the running upgrade uses',
+  `holder` varchar(64) NOT NULL COMMENT 'the page or command running the upgrade',
+  `acquired_at` datetime NOT NULL COMMENT 'when the upgrade took the lock, in UTC',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Held by the running upgrade, so a second run for the site does not start';
+#EndIf

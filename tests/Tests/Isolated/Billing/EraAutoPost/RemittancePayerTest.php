@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class RemittancePayerTest extends TestCase
+final class RemittancePayerTest extends TestCase
 {
     private string $directory;
 

@@ -26,7 +26,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Smarty;
 
-class HeaderTest extends TestCase
+final class HeaderTest extends TestCase
 {
     /** Assets requested in the tests; each maps to a script that must appear exactly once. */
     private const ASSET_MARKERS = [
@@ -151,6 +151,19 @@ class HeaderTest extends TestCase
         $this->assertMatchesRegularExpression('#<script[^>]*tab-scroll-init\.js[^>]*type="module"#', $selected);
 
         $this->assertStringNotContainsString('tab-scroll-init.js', Header::setupHeader([], false));
+    }
+
+    /**
+     * The Users page's dialog module must be async: a plain module waits for the
+     * whole user list to parse, and clicks before then miss the dialog.
+     */
+    public function testUsergroupAdminDialogsIsAnAsyncModule(): void
+    {
+        $selected = Header::setupHeader(['usergroup-admin-dialogs'], false);
+        $this->assertMatchesRegularExpression(
+            '#<script[^>]*usergroup_admin_dialogs\.js[^>]*type="module"[^>]*async="async"#',
+            $selected
+        );
     }
 
     /**

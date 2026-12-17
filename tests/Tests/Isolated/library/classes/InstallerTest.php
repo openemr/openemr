@@ -20,7 +20,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-class InstallerTest extends TestCase
+final class InstallerTest extends TestCase
 {
     protected Installer $installer;
 

@@ -14,7 +14,7 @@ namespace OpenEMR\Tests\Unit\library;
 
 use PHPUnit\Framework\TestCase;
 
-class SanitizeMultiByteCaseInsensitiveStringEqualsTest extends TestCase
+final class SanitizeMultiByteCaseInsensitiveStringEqualsTest extends TestCase
 {
     public function testIdenticalStrings(): void
     {

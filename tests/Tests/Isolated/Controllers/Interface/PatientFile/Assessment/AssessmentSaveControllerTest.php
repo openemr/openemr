@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class AssessmentSaveControllerTest extends TestCase
+final class AssessmentSaveControllerTest extends TestCase
 {
     use TranslationOff;
 

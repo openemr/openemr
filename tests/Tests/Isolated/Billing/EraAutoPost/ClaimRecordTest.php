@@ -22,7 +22,7 @@ use OpenEMR\Billing\EraPosting\ClaimPostingResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClaimRecordTest extends TestCase
+final class ClaimRecordTest extends TestCase
 {
     /**
      * @param list<ClaimIssue> $issues

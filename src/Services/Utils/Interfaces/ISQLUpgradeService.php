@@ -24,7 +24,6 @@ interface ISQLUpgradeService
     public function isRenderOutputToScreen(): bool;
 
     /**
-     * @param bool $renderOutputToScreen
      * @return $this
      */
     public function setRenderOutputToScreen(bool $renderOutputToScreen);
@@ -37,7 +36,6 @@ interface ISQLUpgradeService
     public function isThrowExceptionOnError(): bool;
 
     /**
-     * @param bool $throwExceptionOnError
      * @return $this
      */
     public function setThrowExceptionOnError(bool $throwExceptionOnError);

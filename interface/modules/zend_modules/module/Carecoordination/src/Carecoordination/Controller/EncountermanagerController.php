@@ -593,7 +593,6 @@ class EncountermanagerController extends AbstractActionController
      * Recursively delete a directory and all its contents.
      *
      * @param string $dir Directory path to delete
-     * @return void
      */
     private function deleteDirectory(string $dir): void
     {
@@ -620,7 +619,6 @@ class EncountermanagerController extends AbstractActionController
      *
      * @param string $sourceDir   Directory to zip (contents included recursively)
      * @param string $zipFilePath Full path to resulting .zip file
-     * @return void
      */
     private function zipDirectory(string $sourceDir, string $zipFilePath): void
     {

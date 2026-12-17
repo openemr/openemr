@@ -81,7 +81,6 @@ class Header
      * @param bool            $echoOutput If true then echo
      *                                    If false then return string
      * @throws ParseException If unable to parse the config file
-     * @return string
      */
     public static function setupHeader($assets = [], $echoOutput = true): string
     {
@@ -168,7 +167,6 @@ class Header
      *
      * @param string[] $assets Assets to include
      * @throws ParseException If unable to parse the config file
-     * @return string
      */
     private static function includeAsset(array $assets = []): string
     {
@@ -203,7 +201,7 @@ class Header
      * @param array $selectedAssets
      * @return void
      */
-    private static function parseConfigFile($map, $selectedAssets = [])
+    private static function parseConfigFile($map, $selectedAssets = []): void
     {
         $foundAssets = [];
         $excludedCount = 0;

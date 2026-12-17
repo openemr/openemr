@@ -123,7 +123,7 @@ class PortalSmartLaunchSubscriber implements EventSubscriberInterface
         $session = SessionWrapperFactory::getInstance()->getPortalSession();
         $pid = $session->get('pid');
         $signedIn = $session->get('patient_portal_onsite_two');
-        if ($signedIn === null || $signedIn === false || $signedIn === '' || $signedIn === 0) {
+        if (in_array($signedIn, [null, false, '', 0], true)) {
             return null;
         }
         if (is_int($pid)) {

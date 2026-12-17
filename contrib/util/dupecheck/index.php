@@ -166,19 +166,19 @@ if ($parameters['go'] == "Go") {
         if ($parameters['match_sex']) {
             $sqlstmt .= $sqland . " sex=?";
             $sqland = " AND ";
-            array_push($sqlBindArray, $row['sex']);
+            $sqlBindArray[] = $row['sex'];
         }
 
         if ($parameters['match_ssn']) {
             $sqlstmt .= $sqland . " ss=?";
             $sqland = " AND ";
-            array_push($sqlBindArray, $row['ss']);
+            $sqlBindArray[] = $row['ss'];
         }
 
         if ($parameters['match_dob']) {
             $sqlstmt .= $sqland . " dob=?";
             $sqland = " AND ";
-            array_push($sqlBindArray, $row['dob']);
+            $sqlBindArray[] = $row['dob'];
         }
 
         $mResults = sqlStatement($sqlstmt, $sqlBindArray);

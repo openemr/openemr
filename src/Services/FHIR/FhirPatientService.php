@@ -257,7 +257,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRPatientSummaryText(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientSummaryText(FHIRPatient $patientResource, $dataRecord): void
     {
 
         $narrativeText = '';
@@ -276,14 +276,14 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRDateOfBirth(FHIRPatient $patientResource, $dateOfBirth)
+    private function parseOpenEMRDateOfBirth(FHIRPatient $patientResource, $dateOfBirth): void
     {
         if (isset($dateOfBirth)) {
             $patientResource->setBirthDate($dateOfBirth);
         }
     }
 
-    private function parseOpenEMRPatientName(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientName(FHIRPatient $patientResource, $dataRecord): void
     {
 
         $name = new FHIRHumanName();
@@ -339,7 +339,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRPatientAddress(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientAddress(FHIRPatient $patientResource, $dataRecord): void
     {
         if (!empty($dataRecord['addresses'])) {
             foreach ($dataRecord['addresses'] as $address) {
@@ -351,7 +351,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRPatientTelecom(FHIRPatient $patientResource, $dataRecord)
+    private function parseOpenEMRPatientTelecom(FHIRPatient $patientResource, $dataRecord): void
     {
 
         if (!empty($dataRecord['phone_home'])) {
@@ -378,7 +378,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRGenderAndBirthSex(FHIRPatient $patientResource, $sex)
+    private function parseOpenEMRGenderAndBirthSex(FHIRPatient $patientResource, $sex): void
     {
         $genderValue = strtolower((string) $sex) ?? 'unknown';
         // @see https://www.hl7.org/fhir/us/core/ValueSet-birthsex.html
@@ -422,7 +422,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         $patientResource->addExtension($birthSexExtension);
         $patientResource->setGender($gender);
     }
-    private function parseOpenEMRRaceRecord(FHIRPatient $patientResource, $race)
+    private function parseOpenEMRRaceRecord(FHIRPatient $patientResource, $race): void
     {
         $code = 'UNK';
         $display = xl("Unknown");
@@ -462,7 +462,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         $patientResource->addExtension($raceExtension);
     }
 
-    private function parseOpenEMREthnicityRecord(FHIRPatient $patientResource, $ethnicity)
+    private function parseOpenEMREthnicityRecord(FHIRPatient $patientResource, $ethnicity): void
     {
         // TODO: this is a required field, so not sure what we want to do if this is missing?
         if (!empty($ethnicity)) {
@@ -495,7 +495,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRSocialSecurityRecord(FHIRPatient $patientResource, $ssn)
+    private function parseOpenEMRSocialSecurityRecord(FHIRPatient $patientResource, $ssn): void
     {
         // Not sure what to do here but this is on the 2021 HL7 US Core page about SSN
         // * The Patient’s Social Security Numbers SHOULD NOT be used as a patient identifier in Patient.identifier.value.
@@ -552,7 +552,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         return $this->cachedListOptions[$list_id][$option_id] ?? null;
     }
 
-    private function parseOpenEMRPublicPatientIdentifier(FHIRPatient $patientResource, $pubpid)
+    private function parseOpenEMRPublicPatientIdentifier(FHIRPatient $patientResource, $pubpid): void
     {
         if (!empty($pubpid)) {
             $patientResource->addIdentifier(
@@ -568,7 +568,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRCommunicationRecord(FHIRPatient $patientResource, $language)
+    private function parseOpenEMRCommunicationRecord(FHIRPatient $patientResource, $language): void
     {
         $record = $this->getCachedListOption('language', $language);
         if (empty($language) || empty($record)) {
@@ -592,7 +592,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
     }
 
-    private function parseOpenEMRGeneralPractitioner(FHIRPatient $patientResource, array $dataRecord)
+    private function parseOpenEMRGeneralPractitioner(FHIRPatient $patientResource, array $dataRecord): void
     {
         if (!empty($dataRecord['provider_uuid'])) {
             $patientResource->addGeneralPractitioner(UtilsService::createRelativeReference('Practitioner', $dataRecord['provider_uuid']));
@@ -736,8 +736,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * Parses OpenEMR deceased date into FHIR deceasedDateTime
-     * @param FHIRPatient $patientResource
-     * @param array $dataRecord
      */
     protected function parseOpenEMRPatientDeceasedDateTime(FHIRPatient $patientResource, array $dataRecord): void
     {
@@ -1129,7 +1127,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

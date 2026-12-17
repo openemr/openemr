@@ -33,9 +33,6 @@ class FaxState
     const Cancelling = 7;
     const Disconnecting = 8;
 
-    /**
-     * @return int|string|null
-     */
     public static function getFaxState($result): int|string|null
     {
         if (self::$_constants == null) {

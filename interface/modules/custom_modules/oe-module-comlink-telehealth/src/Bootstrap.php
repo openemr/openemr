@@ -59,10 +59,7 @@ class Bootstrap
      */
     private $twig;
 
-    /**
-     * @var TelehealthGlobalConfig
-     */
-    private $globalsConfig;
+    private readonly TelehealthGlobalConfig $globalsConfig;
 
     const COMLINK_VIDEO_TELEHEALTH_API = 'comlink_telehealth_video_uri';
 
@@ -405,7 +402,7 @@ class Bootstrap
         return $service;
     }
 
-    private function storeService($className, $obj)
+    private function storeService($className, $obj): void
     {
         $this->serviceRegistry[$className] = $obj;
     }

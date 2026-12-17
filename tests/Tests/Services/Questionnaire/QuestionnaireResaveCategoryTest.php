@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\QuestionnaireService;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireResaveCategoryTest extends TestCase
+final class QuestionnaireResaveCategoryTest extends TestCase
 {
     private const NAME = 'Resave Category Test Questionnaire';
 

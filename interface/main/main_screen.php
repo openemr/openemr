@@ -22,6 +22,8 @@
 $sessionAllowWrite = true;
 // This page checks the second factor, so auth.inc.php may start a login here or resume one held for it
 $resumesPendingMfaLogin = true;
+// It decides whether a user is held at MFA enrollment (force_mfa), so it must run while one is
+$allowedDuringMfaEnrollment = true;
 require_once('../globals.php');
 
 use OpenEMR\BC\ServiceContainer;
@@ -30,6 +32,7 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaChallengeUser;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Auth\U2fAnswer;
@@ -475,6 +478,27 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
         $is_expired = true;
     }
 }
+
+// When the site requires MFA (force_mfa global), a user with no registered
+// second factor is held at TOTP enrollment: auth.inc.php sends every other page
+// there until a factor is registered. A user who already has a second factor
+// was challenged for it above.
+$forceMfa = OEGlobalsBag::getInstance()->getBoolean('force_mfa');
+$mfaUtils = new MfaUtils($session->get('authUserID'));
+// A held session never answered a second factor. If the user has one by now
+// (registered from another session), sign the held session out to sign in
+// with it; only a session that was never held is released below.
+if (MfaEnrollmentGate::isHeld($session, $forceMfa) && $mfaUtils->isMfaRequired()) {
+    MfaEnrollmentGate::release($session);
+    authCloseSession();
+    authLoginScreen();
+}
+if ($forceMfa && $mfaUtils->mustEnrollMfa(true)) {
+    MfaEnrollmentGate::hold($session);
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
+    exit();
+}
+MfaEnrollmentGate::release($session);
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);

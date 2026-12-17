@@ -55,7 +55,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $card
      * @return bool|string
      * $card = [];
      * $card['card'] = '';
@@ -76,7 +75,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $pay
      * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentCard($pay)
@@ -106,7 +104,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $pay
      * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentToken($pay)
@@ -129,10 +126,6 @@ class PaymentGateway
         }
     }
 
-    /**
-     * @param $which
-     * @return void
-     */
     public function setGateway($which): void
     {
         if (isset($this->gateway)) {

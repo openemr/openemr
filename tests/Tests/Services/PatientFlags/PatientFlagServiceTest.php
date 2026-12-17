@@ -41,7 +41,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFlagServiceTest extends TestCase
+final class PatientFlagServiceTest extends TestCase
 {
     private const TITLE_PREFIX = 'PFTEST ';
     private const USER_ID = 1;

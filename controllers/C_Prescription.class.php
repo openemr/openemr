@@ -378,8 +378,6 @@ class C_Prescription extends Controller
     /**
      * TODO: remove this function in a future expansion.
      * @deprecated As far as we can see this function isn't used
-     * @param $id
-     * @param $sort
      * @return void
      * @throws SmartyException
      */
@@ -1328,9 +1326,6 @@ class C_Prescription extends Controller
         }
     }
 
-    /**
-     * @return array
-     */
     private function generatePdfObjectForPrescriptionIds(mixed $id): array
     {
         $pdf = new Cezpdf(OEGlobalsBag::getInstance()->get('rx_paper_size'));

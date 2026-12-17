@@ -40,7 +40,6 @@ class CqmCalculator
 
     /**
      * @param  QdmRequestInterface $request
-     * @param  Measure $measure
      * @param  $effectiveDate the measurement period start; the period is the year from it, as with the Node service
      * @return array<string, array<string, array<string, mixed>>> results by patient id and population set id
      * @throws MeasureCalculationException when the engine cannot calculate the measure

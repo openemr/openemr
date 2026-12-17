@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Creates CQM report objects by class name.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
 //
 // This program is free software; you can redistribute it and/or
@@ -22,7 +32,6 @@ class CqmReportFactory extends RsReportFactoryAbstract
 
     public function createReport($className, $rowRule, $patientData, $dateTarget, $options): object
     {
-        $reportObject = null;
         if (class_exists($className)) {
             $reportObject = new $className($rowRule, $patientData, $dateTarget, $options);
         } else {

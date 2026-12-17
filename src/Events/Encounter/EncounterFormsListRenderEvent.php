@@ -68,34 +68,22 @@ class EncounterFormsListRenderEvent extends Event
         return $this->groupId;
     }
 
-    /**
-     * @return int|null
-     */
     public function getPid(): ?int
     {
         return $this->pid;
     }
 
-    /**
-     * @return EncounterFormsListRenderEvent
-     */
     public function setPid(?int $pid): EncounterFormsListRenderEvent
     {
         $this->pid = $pid;
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
     public function getEncounter(): ?int
     {
         return $this->encounter;
     }
 
-    /**
-     * @return EncounterFormsListRenderEvent
-     */
     public function setEncounter(?int $encounter): EncounterFormsListRenderEvent
     {
         $this->encounter = $encounter;

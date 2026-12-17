@@ -35,7 +35,7 @@ use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 
-class ClientCredentialsGrantMisconfigTest extends TestCase
+final class ClientCredentialsGrantMisconfigTest extends TestCase
 {
     #[Test]
     public function testGetClientCredentialsWithoutJwtServiceThrowsInvalidRequest(): void

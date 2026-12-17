@@ -315,7 +315,6 @@ function edih_997_err_report($err_array): string
  * @uses edih_997_err_report()
  *
  * @param string $filepath
- * @return string
  */
 function edih_997_error($filepath): string
 {
