@@ -349,8 +349,9 @@ rules:
   - pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?!\}\}).)*\}\}\s*\2
   # A filter binds tighter than ~, ?: and ??, so it covers the whole value
   # only after a single name, attribute chain, or call, or a parenthesized
-  # expression.
-  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{-?\s*(?:\w+(?:\.\w+|\[[^\]{}]*\]|\([^(){}]*\))*|\((?:[^()]|\([^()]*\))*\))(?:\s*\|\s*\w+(?:\([^(){}]*\))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)\s*-?\}\}\s*\2
+  # expression. Arguments may nest one level and hold quoted strings; braces
+  # end the match, so it stays inside one Twig tag.
+  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*([\"'])\s*\{\{-?\s*(?:\w+(?:\.\w+|\[[^\]{}]*\]|\((?:[^(){}'\"]|'[^'\n]*'|"[^"\n]*\"|\((?:[^(){}'\"]|'[^'\n]*'|"[^"\n]*\")*\))*\))*|\((?:[^(){}'\"]|'[^'\n]*'|"[^"\n]*\"|\((?:[^(){}'\"]|'[^'\n]*'|"[^"\n]*\")*\))*\))(?:\s*\|\s*\w+(?:\s*\((?:[^(){}'\"]|'[^'\n]*'|"[^"\n]*\"|\((?:[^(){}'\"]|'[^'\n]*'|"[^"\n]*\")*\))*\))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)\s*-?\}\}\s*\2
   message: >-
     Unfiltered Twig output as a whole URL attribute. Autoescape is off in
     OpenEMR, so this can inject a javascript: URL or break out of the

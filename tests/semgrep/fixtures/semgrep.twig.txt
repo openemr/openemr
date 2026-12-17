@@ -33,6 +33,11 @@
 <a href="{{ enabled ? url : fallback|safe_href }}">Open</a>
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url ?? fallback|safe_href }}">Open</a>
+<!-- A filtered tag in a later attribute does not cover this one. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url }}" title="{{ name|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ ')') }}" title="{{ name|safe_href }}">Open</a>
 
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|safe_href }}">Open</a>
@@ -58,6 +63,12 @@
 <a href="{{ item['url']|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ linkFor(item.id)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id|default('x'))|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(')')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ '(')|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <form action="{{ url|safe_href }}" method="post"></form>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
