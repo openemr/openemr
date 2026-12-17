@@ -20,6 +20,9 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Calendar\AppointmentAvailabilityService;
+use OpenEMR\Common\Calendar\AvailabilityEvent;
+use OpenEMR\Common\Calendar\AvailabilityVariant;
 use OpenEMR\Common\Calendar\ConfiguredScheduleHours;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
@@ -42,54 +45,6 @@ $providerid = '';
 $slots = [];
 $prov = [];
 $isProv = false;
-
-// Record an event into the slots array for a specified day.
-function doOneDay($catid, $udate, $starttime, $duration, $prefcatid): void
-{
-    global $slots, $slotsecs, $slotstime, $slotbase, $slotcount, $input_catid;
-    $udate = strtotime((string) $starttime, $udate);
-    if ($udate < $slotstime) {
-        return;
-    }
-
-    $i = (int) ($udate / $slotsecs) - $slotbase;
-    $iend = (int) (($duration + $slotsecs - 1) / $slotsecs) + $i;
-    if ($iend > $slotcount) {
-        $iend = $slotcount;
-    }
-
-    if ($iend <= $i) {
-        $iend = $i + 1;
-    }
-
-    for (; $i < $iend; ++$i) {
-        if ($catid == 2) {        // in office
-            // If a category ID was specified when this popup was invoked, then select
-            // only IN events with a matching preferred category or with no preferred
-            // category; other IN events are to be treated as OUT events.
-            if ($input_catid) {
-                if ($prefcatid == $input_catid || !$prefcatid) {
-                    if ($slots[$i] ?? '') {
-                        $slots[$i] |= 1;
-                    } else {
-                        $slots[$i] = 1;
-                    }
-                } else {
-                    $slots[$i] |= 2;
-                }
-            } else {
-                $slots[$i] |= 1;
-            }
-
-            break; // ignore any positive duration for IN
-        } elseif ($catid == 3) { // out of office
-            $slots[$i] |= 2;
-            break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
-        }
-    }
-}
 
 // seconds per time slot
 $slotsecs = OEGlobalsBag::getInstance()->getInt('calendar_interval') * 60;
@@ -165,14 +120,6 @@ if (isset($_REQUEST['evdur'])) {
 if ($_REQUEST['providerid']) {
     $providerid = $_REQUEST['providerid'];
 
-    // Create and initialize the slot array. Values are bit-mapped:
-    //   bit 0 = in-office occurs here
-    //   bit 1 = out-of-office occurs here
-    //   bit 2 = reserved
-    // So, values may range from 0 to 7.
-    //
-    $slots = array_pad([], $slotcount, 0);
-
     $sqlBindArray = [];
 
     // Note there is no need to sort the query results.
@@ -197,40 +144,45 @@ if ($_REQUEST['providerid']) {
 
     //////
     $events2 = fetchEvents($sdate, $edate, null, null, false, 0, $sqlBindArray, $query);
+
+    // Convert fetchEvents rows to AvailabilityEvent objects
+    $availabilityEvents = [];
     foreach ($events2 as $row) {
-            $thistime = strtotime($row['pc_eventDate'] . " 00:00:00");
-            doOneDay(
-                $row['pc_catid'],
-                $thistime,
-                $row['pc_startTime'],
-                $row['pc_duration'],
-                $row['pc_prefcatid']
-            );
+        if (!is_array($row)) {
+            continue;
+        }
+        /** @var array<string, mixed> $row */
+        $availabilityEvents[] = AvailabilityEvent::fromFetchEventsRow($row);
     }
 
+    // Build bitmap using the shared service (Staff variant)
+    // Resolve the requested catid via the shared helper so zero-padded IDs
+    // such as '05' behave like legacy's loose == match to 5, without loosening
+    // validateInt itself.
+    $catid = AppointmentAvailabilityService::resolveRequestedCatid($input_catid);
+    /** @var non-falsy-string $sdate */
+    /** @var non-falsy-string $edate */
+    $slots = AppointmentAvailabilityService::buildBitmap(
+        $availabilityEvents,
+        $sdate,
+        $edate,
+        $slotsecs,
+        $catid,
+        AvailabilityVariant::Staff
+    );
+
+    // Apply in-office pass (marks slots as reserved where provider is not in-office)
+    // Collects the indices marked out-of-office so $prov reflects only
+    // provider-unavailable slots, not merely occupied ones.
+    $outOfOffice = [];
+    AppointmentAvailabilityService::applyInOfficePass($slots, $slotsecs, $slotcount, $outOfOffice);
+
+    // Build $prov array for cktime check: only slots where the provider is out.
+    // Occupied slots (reserved while the provider is in-office) are not in $prov,
+    // so they report "slot already used" rather than "Provider not available".
+    // Keyed by slot index so cktime's isset($prov[$j]) lookup works correctly.
+    $prov = AppointmentAvailabilityService::providerUnavailableKeys($outOfOffice ?? []);
     //////
-
-    // Mark all slots reserved where the provider is not in-office.
-    // Actually we could do this in the display loop instead.
-    $inoffice = false;
-    for ($i = 0; $i < $slotcount; ++$i) {
-        if (($i % $slotsperday) == 0) {
-            $inoffice = false;
-        }
-
-        if ($slots[$i] & 1) {
-            $inoffice = true;
-        }
-
-        if ($slots[$i] & 2) {
-            $inoffice = false;
-        }
-
-        if (! $inoffice) {
-            $slots[$i] |= 4;
-            $prov[$i] = $i;
-        }
-    }
 }
 
 $ckavail = true;
