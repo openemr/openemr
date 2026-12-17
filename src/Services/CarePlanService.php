@@ -289,18 +289,12 @@ class CarePlanService extends BaseService
      * and the connected encounter uuid.
      *
      * @param TokenSearchField $fieldUUID The uuid search field with the 1..* values to search on
-     * @param array<string, ISearchField> $search Hashmap of search operators
+     * @param                  $search    Hashmap of search operators
      */
-    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, array &$search): void
+    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, &$search): void
     {
-        $formId = $search['form_id'] ?? null;
-        if (!$formId instanceof TokenSearchField) {
-            $formId = new TokenSearchField('form_id', []);
-        }
-        $encounter = $search['encounter'] ?? null;
-        if (!$encounter instanceof ReferenceSearchField) {
-            $encounter = new ReferenceSearchField('euuid', [], true);
-        }
+        $formId = $search['form_id'] ?? new TokenSearchField('form_id', []);
+        $encounter = $search['encounter'] ?? new ReferenceSearchField('euuid', [], true);
 
         // need to deparse our uuid into something else we can use
         foreach ($fieldUUID->getValues() as $value) {
