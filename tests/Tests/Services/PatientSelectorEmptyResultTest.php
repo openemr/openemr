@@ -44,6 +44,7 @@ final class PatientSelectorEmptyResultTest extends TestCase
             QueryUtils::sqlStatementThrowException(
                 'CREATE TEMPORARY TABLE layout_options (form_id VARCHAR(8), field_id VARCHAR(32), uor INT)'
             );
+            QueryUtils::clearSchemaCache();
             QueryUtils::sqlStatementThrowException("INSERT INTO layout_options VALUES ('DEM', 'lname', 1)");
             QueryUtils::sqlStatementThrowException("INSERT INTO patient_data VALUES (1, '2000-04-20', '000-00-0001', '555-0101', 'Example')");
             $globals->set('pt_restrict_field', '');
@@ -66,6 +67,7 @@ final class PatientSelectorEmptyResultTest extends TestCase
             self::assertSame(0, $globals->get('PATIENT_INC_COUNT'));
         } finally {
             QueryUtils::sqlStatementThrowException('DROP TEMPORARY TABLE IF EXISTS layout_options, patient_data');
+            QueryUtils::clearSchemaCache();
             if ($hadCount) {
                 $globals->set('PATIENT_INC_COUNT', $prior);
             } else {
