@@ -22,6 +22,7 @@ namespace OpenEMR\Billing;
 
 use OpenEMR\Billing\Claim;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
 
 class X125010837P
 {
@@ -118,6 +119,8 @@ class X125010837P
         $today = time();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
+        $event = new ProfessionalClaimRenderEvent($claim);
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ProfessionalClaimRenderEvent::EVENT_NAME);
 
         // Name the claim in the billing log as the HCFA and 837I generators do.
         $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
@@ -895,10 +898,11 @@ class X125010837P
                 "~\n";
         }
 
-        if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService())) {
-            // The billing facility's CLIA certificate number. Medicare Part B always gets it (as before). The 837P
-            // guide asks for it on any other payer's claim only when the claim bills a CLIA-covered laboratory
-            // service, which the site marks by putting the code in the Laboratory service category.
+        if (
+            $claim->cliaCode()
+            && ($claim->claimType() === 'MB' || $claim->hasLabService() || $event->isCliaNumberRequested())
+        ) {
+            // REF*X4 carries the billing facility's CLIA number in loop 2300.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .

@@ -19,6 +19,7 @@ namespace OpenEMR\Tests\Services\Billing;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
 use PHPUnit\Framework\TestCase;
 
 final class X125010837PTest extends TestCase
@@ -420,6 +421,38 @@ final class X125010837PTest extends TestCase
         [$segments, $edicount] = $this->generate();
 
         $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    public function testAListenerCanChangeTheRenderedSubscriberAndRequestCliaForOneClaim(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $listener = static function (ProfessionalClaimRenderEvent $event): void {
+            $event->getClaim()->payers[0]['data']['subscriber_fname'] = 'JANET';
+            $event->requestCliaNumber();
+        };
+
+        $dispatcher->addListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+        try {
+            [$segments, $count] = $this->generate();
+            $this->assertTransactionIsWellFormed($segments, $count);
+            $this->assertSame('JANET', $this->elements($segments, 'NM1*IL')[0][4]);
+            $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+
+            $this->setTheFacilitysCliaNumber('');
+            [$segments, $count] = $this->generate();
+            $this->assertTransactionIsWellFormed($segments, $count);
+            $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+        } finally {
+            $dispatcher->removeListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+        }
+
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        [$segments, $count] = $this->generate();
+        $this->assertTransactionIsWellFormed($segments, $count);
+        $this->assertSame('JANE', $this->elements($segments, 'NM1*IL')[0][4]);
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
     }
 
