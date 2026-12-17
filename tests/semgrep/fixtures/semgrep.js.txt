@@ -13,12 +13,19 @@ new Function(response)();
 new Function('a', 'b', body);
 // ruleid: openemr-js-eval-dynamic
 Function(response)();
+// The parameter list is code too.
+// ruleid: openemr-js-eval-dynamic
+new Function(params, 'return a;');
 // ok: openemr-js-eval-dynamic
 eval("1 + 1");
 // ok: openemr-js-eval-dynamic
 eval('1 + 1');
 // ok: openemr-js-eval-dynamic
 new Function('a', 'return a + 1;');
+// ok: openemr-js-eval-dynamic
+new Function('return 1;');
+// ok: openemr-js-eval-dynamic
+new Function('a', 'b', 'return a + b;');
 // ok: openemr-js-eval-dynamic
 JSON.parse(response);
 

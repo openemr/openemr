@@ -280,16 +280,23 @@ rules:
   # --- JavaScript rules ---
 
   # Code built from dynamic data: eval() and the Function constructor run
-  # whatever text they get. A string literal is fixed text, so it passes.
+  # whatever text they get. A string literal is fixed text, so it passes. The
+  # Function constructor parses every argument as code, its parameter list
+  # included, so each argument has to be a literal.
 - id: openemr-js-eval-dynamic
-  patterns:
-  - pattern-either:
+  pattern-either:
+  - patterns:
     - pattern: eval($DATA)
-    - pattern: new Function(..., $DATA)
-    - pattern: Function(..., $DATA)
-  - pattern-not: eval("...")
-  - pattern-not: new Function(..., "...")
-  - pattern-not: Function(..., "...")
+    - pattern-not: eval("...")
+  - patterns:
+    - pattern-either:
+      - pattern: new Function(..., $ARG, ...)
+      - pattern: Function(..., $ARG, ...)
+    - metavariable-pattern:
+        metavariable: $ARG
+        patterns:
+        - pattern: $X
+        - pattern-not: '"..."'
   message: >-
     eval() or the Function constructor runs dynamic text as code, which risks
     code injection. Use JSON.parse() for data, or call the code directly.
