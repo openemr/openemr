@@ -69,6 +69,7 @@ use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\TasksCard;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
@@ -1043,12 +1044,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         border-radius: 0;
       }
 
-      /* Short term fix. This ensures the problem list, allergies, medications, and immunization cards handle long lists without interrupting
-         the UI. This should be configurable and should go in a more appropriate place
+      /* Top-row cards (allergies, problems, medications): a long list scrolls inside its card
+         instead of stretching the row and pushing the rest of the dashboard down. */
       .pami-list {
-          max-height: 200px;
-          overflow-y: scroll;
-      } */
+          max-height: 15rem;
+          overflow-y: auto;
+      }
 
       <?php
         if (OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics') && ($session->get('language_direction') == 'ltr')) { ?>
@@ -1421,6 +1422,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // Get the cards to render
                     $sectionCards = $sectionRenderEvents->getCards();
+                    // The Tasks card comes from an event, so ahead of the cards above: draw it last, just
+                    // above Messages, or not at all when the site hides it.
+                    $tasksCards = [];
+                    foreach ($sectionCards as $index => $card) {
+                        if ($card->getIdentifier() === TasksCard::CARD_ID) {
+                            unset($sectionCards[$index]);
+                            $tasksCards = in_array(TasksCard::CARD_ID, $hiddenCards, true) ? [] : [$card];
+                        }
+                    }
+                    $sectionCards = [...$sectionCards, ...$tasksCards];
 
                     // if anyone wants to render anything before the patient demographic list
                     OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE);

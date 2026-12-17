@@ -23,7 +23,8 @@ list_group_container_class_list with an array of strings representing class name
 
 {% block content %}
 
-<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}">
+{# Focusable and named, so a keyboard can scroll a long list (the dashboard caps its height). #}
+<div class="{{ list_group_container_class_list|default(['list-group', 'list-group-flush', 'pami-list'])|join(' ') }}" tabindex="0" role="region" aria-label="{{ title|attr }}">
 {% if list|length == 0 %}
     {% if listTouched == true %}
         <div class="list-group-item p-0 pl-1">
@@ -36,7 +37,8 @@ list_group_container_class_list with an array of strings representing class name
     {% endif %}
 {% else %}
     {% set severityAlarms = ["severe", "life_threatening_severity", "fatal"] %}
-    {% for l in list %}
+    {# Severe, life-threatening and fatal allergies first, so a long list's scroll never hides them. #}
+    {% for l in list|filter(l => l.severity_al in severityAlarms)|merge(list|filter(l => l.severity_al not in severityAlarms)) %}
         {% set classes = (l.severity_al in severityAlarms) ? 'bg-warning font-weight-bold px-1' : '' %}
         <div class="list-group-item p-1">
             <div class="d-flex w-100 justify-content-between">
