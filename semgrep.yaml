@@ -350,7 +350,7 @@ rules:
   # same regex, not in a pattern-not-regex, because Semgrep drops a finding
   # that any pattern-not-regex match overlaps, so an href inside a Twig
   # string would hide the attribute around it.
-  pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*(?:\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?=\s*\2|[^\s\w+.:{&-])(*SKIP)(*FAIL)|\{\{(?:(?&str)|(?!\}\})[^'"])*\}\})(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
+  pattern-regex: (?is)\b(href|src|(?<!-)action|(?<!-)formaction)\s*=\s*(["'])\s*(?:\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?=\s*\2|[^\s\w+.:{&-])(*SKIP)(*FAIL)|\{\{(?:(?&str)|(?!\}\})[^'"])*\}\})(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
   message: >-
     Unfiltered Twig output at the start of a URL attribute. Autoescape is
     off in OpenEMR, so this can inject a javascript: URL or break out of the
