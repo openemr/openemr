@@ -23,7 +23,8 @@ final class ResultSourceDocumentLink
     /**
      * HTML link to the document that is attached to a procedure result, or an
      * empty string when there is nothing to show (no id, a deleted document, or
-     * a document whose file is missing).
+     * a document whose file is missing). The link has Bootstrap's d-print-none
+     * class, so a browser print shows the value without it.
      */
     public static function html(mixed $documentId): string
     {
@@ -41,7 +42,7 @@ final class ResultSourceDocumentLink
         $label = is_string($name) && $name !== '' ? $name : xl('Source document');
         $patientId = $document->get_foreign_id();
 
-        return " <a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot()) .
+        return " <a class='d-print-none' href='" . attr(OEGlobalsBag::getInstance()->getWebRoot()) .
             "/controller.php?document&retrieve&patient_id=" . attr_url(is_numeric($patientId) ? (string) $patientId : '') .
             "&document_id=" . attr_url((string) $id) . "' onclick='top.restoreSession()'>" .
             text($label) . "</a>";
