@@ -18,7 +18,7 @@ namespace OpenEMR\Tests\Isolated\Services;
 use OpenEMR\Services\PhoneType;
 use PHPUnit\Framework\TestCase;
 
-class PhoneTypeTest extends TestCase
+final class PhoneTypeTest extends TestCase
 {
     public function testMatchesWithOwnValueReturnsTrue(): void
     {

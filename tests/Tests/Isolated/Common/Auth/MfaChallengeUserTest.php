@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth;
 
 use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,7 +22,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class MfaChallengeUserTest extends TestCase
+final class MfaChallengeUserTest extends TestCase
 {
     public function testTheSignedInUserWhenNoLoginIsHeld(): void
     {
@@ -36,7 +37,7 @@ class MfaChallengeUserTest extends TestCase
     public function testTheHeldUserWhenALoginIsHeld(): void
     {
         $session = $this->signedInSession();
-        $pending = PendingMfaLogin::hold($session, '', new FrozenClock(new \DateTimeImmutable('@1000')));
+        $pending = PendingMfaLogin::hold($session, '', FirstFactor::Password, new FrozenClock(new \DateTimeImmutable('@1000')));
 
         $user = MfaChallengeUser::of($pending, $session);
 

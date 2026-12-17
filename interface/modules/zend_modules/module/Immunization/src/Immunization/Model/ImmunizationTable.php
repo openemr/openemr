@@ -18,7 +18,6 @@ class ImmunizationTable
 {
     /**
      * function codeslist()
-     * Codes List
      *
      * @return list<array<string, mixed>>
      */

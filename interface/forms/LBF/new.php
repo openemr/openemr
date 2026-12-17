@@ -1070,7 +1070,7 @@ if (
 
                     $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
 
-                    $graphable = isOption($edit_options, 'G') !== false;
+                    $graphable = isOption($edit_options, 'G');
                     if ($graphable) {
                         $form_is_graphable = true;
                     }
@@ -1084,7 +1084,7 @@ if (
 
                     $currvalue = '';
 
-                    if (isOption($edit_options, 'H') !== false) {
+                    if (isOption($edit_options, 'H')) {
                         // This data comes from static history
                         if (isset($shrow[$field_id])) {
                             $currvalue = $shrow[$field_id];
@@ -1097,7 +1097,7 @@ if (
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
-                        if (!$from_trend_form && empty($currvalue) && isOption($edit_options, 'P') !== false) {
+                        if (!$from_trend_form && empty($currvalue) && isOption($edit_options, 'P')) {
                             if ($source == 'F' && !$formid) {
                                 // Form attribute for new form, get value from most recent form instance.
                                 // Form attributes of existing forms are expected to have existing values.

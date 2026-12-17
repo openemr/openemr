@@ -47,7 +47,7 @@ use ReflectionClass;
 use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 
-class PasswordGrantHardeningTest extends TestCase
+final class PasswordGrantHardeningTest extends TestCase
 {
     private ?PortalPatientFixtureManager $portalFixtures = null;
 

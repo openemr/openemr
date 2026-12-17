@@ -26,26 +26,16 @@ use PHPUnit\Framework\TestCase;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class CarePlanServiceTest extends TestCase
+final class CarePlanServiceTest extends TestCase
 {
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private CarePlanService $service;
 
-    /** @var array<string, mixed> */
-    private $fixture;
-
-    /**
-     * @var CarePlanFixtureManager
-     */
-    private $fixtureManager;
+    private CarePlanFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
         $this->service = new CarePlanService();
         $this->fixtureManager = new CarePlanFixtureManager();
-        $this->fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

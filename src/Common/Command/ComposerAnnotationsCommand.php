@@ -25,6 +25,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Filesystem\Filesystem;
+use Webmozart\Assert\Assert;
 
 #[AsCommand(
     name: 'openemr:composer-annotations',
@@ -68,13 +69,10 @@ final class ComposerAnnotationsCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $check = ComposerCheck::tryFrom($this->stringArgument($input, 'check'));
-        if ($check === null) {
-            throw new \InvalidArgumentException('Unknown check. Use require-checker, validate, or normalize.');
-        }
+        Assert::notNull($check, 'Unknown check. Use require-checker, validate, or normalize.');
         $outputFile = $this->stringArgument($input, 'output-file');
-        if (!is_file($outputFile) || !is_readable($outputFile)) {
-            throw new \InvalidArgumentException(sprintf('Cannot read %s.', $outputFile));
-        }
+        Assert::file($outputFile, 'Cannot read %s.');
+        Assert::readable($outputFile, 'Cannot read %s.');
         $checkOutput = $this->filesystem->readFile($outputFile);
         $report = $this->reporter->report($check, $checkOutput);
 
@@ -99,9 +97,7 @@ final class ComposerAnnotationsCommand extends Command
     private function stringArgument(InputInterface $input, string $name): string
     {
         $value = $input->getArgument($name);
-        if (!is_string($value) || $value === '') {
-            throw new \InvalidArgumentException($name . ' needs a value.');
-        }
+        Assert::stringNotEmpty($value, $name . ' needs a value.');
         return $value;
     }
 }

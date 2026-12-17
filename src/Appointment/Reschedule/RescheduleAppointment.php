@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use DateTimeZone;
 
 final readonly class RescheduleAppointment
 {
@@ -34,6 +35,8 @@ final readonly class RescheduleAppointment
      * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
      * @param bool   $seen      checked in or out (its status), or on the Flow Board, on its date;
      *                          for a block, a patient on it
+     * @param ?int   $sequence  a Visit List patient's Order # (pc_visit_seq), null when it has none
+     * @param ?int   $stop      a Visit List patient's Stop # (pc_visit_stop), null when it has none
      */
     public function __construct(
         public int $eventId,
@@ -53,7 +56,51 @@ final readonly class RescheduleAppointment
         public string $comment = '',
         public bool $isBlock = false,
         public bool $seen = false,
+        public ?int $sequence = null,
+        public ?int $stop = null,
     ) {
+    }
+
+    /**
+     * The appointment as it would be after a move puts it on, or takes it off, a Visit List:
+     * what the schedule check is asked about. A Visit List patient has no length of its own.
+     *
+     * @param int $duration seconds, when it is not on a list
+     */
+    public function placed(bool $onVisitList, int $duration): self
+    {
+        return new self(
+            eventId: $this->eventId,
+            patientId: $this->patientId,
+            groupId: $this->groupId,
+            date: $this->date,
+            repeats: $this->repeats,
+            hasCopies: $this->hasCopies,
+            onVisitList: $onVisitList,
+            startTime: $this->startTime,
+            duration: $onVisitList ? 0 : $duration,
+            allDay: $this->allDay,
+            providerId: $this->providerId,
+            facilityId: $this->facilityId,
+            categoryId: $this->categoryId,
+            status: $this->status,
+            comment: $this->comment,
+            isBlock: $this->isBlock,
+            seen: $this->seen,
+            sequence: $onVisitList ? $this->sequence : null,
+            stop: $onVisitList ? $this->stop : null,
+        );
+    }
+
+    /**
+     * Whether it is a Visit List block on a date before today. $now is read in the site's time
+     * zone, which the calendar's dates are in. Moved to another date or provider, such a block
+     * leaves its patients behind, off any list: the user is asked first.
+     */
+    public function isPastBlock(DateTimeImmutable $now): bool
+    {
+        return $this->isBlock
+            && $this->date->format('Y-m-d') < $now->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
     }
 
     /**
@@ -62,6 +109,8 @@ final readonly class RescheduleAppointment
     public function current(ChangeField $field): string
     {
         return match ($field) {
+            ChangeField::Order => $this->sequence === null ? '' : (string) $this->sequence,
+            ChangeField::Stop => $this->stop === null ? '' : (string) $this->stop,
             ChangeField::Time => $this->startTime,
             ChangeField::Provider => (string) $this->providerId,
             ChangeField::Facility => (string) $this->facilityId,

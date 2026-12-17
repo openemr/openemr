@@ -14,6 +14,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Patient;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -30,8 +32,6 @@ class BeforePatientCreatedEvent extends Event
      * BeforePatientUpdatedEvent constructor takes an array
      * of key/value pairs that represent fields of the patient_data
      * table
-     *
-     * @param array $patientData
      */
     public function __construct(private array $patientData)
     {

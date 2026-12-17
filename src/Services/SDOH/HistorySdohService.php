@@ -1157,10 +1157,6 @@ class HistorySdohService extends BaseService
         return $out;
     }
 
-    /**
-     * @param int $pid
-     * @return array|null
-     */
     public function getCurrentGoalsResource(int $pid): ?array
     {
         $goals = sqlQuery(
@@ -1441,7 +1437,6 @@ class HistorySdohService extends BaseService
     /**
      * @param ISearchField[]|string[] $openEMRSearchParameters
      * @param bool $andCondition
-     * @return ProcessingResult
      */
     public function search($openEMRSearchParameters = [], $isAndCondition = true): ProcessingResult
     {

@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('faxsms')]
-class RcSmsNotificationHelpersTest extends TestCase
+final class RcSmsNotificationHelpersTest extends TestCase
 {
     /**
      * Load the helpers file in a fresh process with a stub

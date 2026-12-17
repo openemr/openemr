@@ -15,18 +15,15 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
-use Psr\Log\LoggerInterface;
 
 class PatientContextSearchController
 {
-    public function __construct(private readonly PatientService $service, private readonly LoggerInterface $logger)
+    public function __construct(private readonly PatientService $service)
     {
     }
 
     /**
      * Retrieves a patient if the passed in user has access to that point.
-     * @param $patientUUID
-     * @param $userUUID
      * @return array
      * @throws AccessDeniedException
      */
@@ -47,8 +44,6 @@ class PatientContextSearchController
     }
 
     /**
-     * @param $searchParams
-     * @param $userUUID
      * @throws AccessDeniedException
      */
     public function searchPatients($searchParams, $userUUID): array
@@ -77,12 +72,11 @@ class PatientContextSearchController
     }
 
     /**
-     * @param $user
      * @throws AccessDeniedException If the user fails to have permissions to patient data
      */
-    private function checkUserAccessPatientData($user)
+    private function checkUserAccessPatientData($user): void
     {
-        if (empty($user) || AclMain::aclCheckCore('patients', 'demo', $user['username']) !== true) {
+        if (empty($user) || !AclMain::aclCheckCore('patients', 'demo', $user['username'])) {
             throw new AccessDeniedException('patients', 'demo', "Illegal access to patients requested");
         }
     }

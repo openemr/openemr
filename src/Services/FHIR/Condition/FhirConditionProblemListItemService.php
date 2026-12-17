@@ -53,7 +53,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
     const USCDI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns";
 
-    private $conditionService;
+    private ConditionService $conditionService;
 
     /**
      * AI Generated
@@ -110,7 +110,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * This handles problem list items and health concerns (NOT linked to specific encounters)
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -205,9 +204,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         return $results;
     }
 
-    /**
-     * Compute verification status
-     */
     private function computeVerificationStatus($dataRecord): string
     {
         if (!empty($dataRecord['verification'])) {

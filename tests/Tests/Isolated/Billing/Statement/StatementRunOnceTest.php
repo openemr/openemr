@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class StatementRunOnceTest extends TestCase
+final class StatementRunOnceTest extends TestCase
 {
     public function testARunIdIsHonoredOnce(): void
     {

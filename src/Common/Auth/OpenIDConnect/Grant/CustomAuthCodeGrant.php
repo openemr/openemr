@@ -37,9 +37,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**
-     * @param AuthCodeRepositoryInterface $authCodeRepository
-     * @param RefreshTokenRepositoryInterface $refreshTokenRepository
-     * @param DateInterval $authCodeTTL
      * @param string[] $expectedAudience The expected 'aud' query parameter to validate a JWT grant against
      */
     public function __construct(
@@ -54,19 +51,12 @@ class CustomAuthCodeGrant extends AuthCodeGrant
     }
 
 
-    /**
-     * Set the JWT authentication service
-     *
-     * @param JWTClientAuthenticationService $jwtAuthService
-     */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
     {
         $this->jwtAuthService = $jwtAuthService;
     }
 
     /**
-     * @param ServerRequestInterface $request
-     * @return AuthorizationRequest
      * @throws OAuthServerException
      */
     public function validateAuthorizationRequest(ServerRequestInterface $request): AuthorizationRequest
@@ -149,7 +139,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
-     * @param ServerRequestInterface $request
      * @return array
      * @throws OAuthServerException
      */
@@ -191,10 +180,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
             try {
                 // Extract client ID from JWT
                 $clientId = $this->jwtAuthService->extractClientIdFromJWT($request);
-
-                if (empty($clientId)) {
-                    throw OAuthServerException::invalidClient($request);
-                }
 
                 // Get the client entity from repository
                 $client = $this->clientRepository->getClientEntity($clientId);
@@ -256,10 +241,9 @@ class CustomAuthCodeGrant extends AuthCodeGrant
      * Last Accessed on August 27th 11:09 AM
      * because of that we nearly duplicate the code_challenge_method check in the parent class and only support
      * the code_method_challenges supported by SMART ON FHIR.
-     * @param $request
      * @throws OAuthServerException
      */
-    private function validateCodeChallengeMethod($request): void
+    private function validateCodeChallengeMethod(ServerRequestInterface $request): void
     {
 
         $codeChallenge = $this->getQueryStringParameter('code_challenge', $request);

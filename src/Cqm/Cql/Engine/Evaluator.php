@@ -2155,7 +2155,7 @@ final class Evaluator
     /** JavaScript truthiness. */
     public static function truthy(mixed $value): bool
     {
-        return !($value === null || $value === false || $value === 0 || $value === 0.0 || $value === '' || (is_float($value) && is_nan($value)));
+        return !(in_array($value, [null, false, 0, 0.0, ''], true) || (is_float($value) && is_nan($value)));
     }
 
     private static function boolean(mixed $value): ?bool
@@ -2240,7 +2240,6 @@ final class Evaluator
     }
 
     /**
-     * @param mixed $codes
      * @return list<Code>
      */
     private static function codeList(mixed $codes): array

@@ -27,20 +27,13 @@ use Psr\Log\LoggerInterface;
  *
  */
 
-class FhirPatientServiceCrudTest extends TestCase
+final class FhirPatientServiceCrudTest extends TestCase
 {
-    private $fixtureManager;
-    private $patientFixture;
+    private FixtureManager $fixtureManager;
 
-    /**
-     * @var FHIRPatient
-     */
-    private $fhirPatientFixture;
+    private FHIRPatient $fhirPatientFixture;
 
-    /**
-     * @var FhirPatientService
-     */
-    private $fhirPatientService;
+    private FhirPatientService $fhirPatientService;
 
     private PractitionerFixtureManager $practitionerFixtureManager;
 
@@ -48,7 +41,6 @@ class FhirPatientServiceCrudTest extends TestCase
     {
         $this->fixtureManager = new FixtureManager();
         $this->practitionerFixtureManager = new PractitionerFixtureManager();
-        $this->patientFixture = $this->fixtureManager->getSinglePatientFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
         $this->fhirPatientFixture = FhirPatientSerializer::deserialize($fixture);
         $this->fhirPatientService = new FhirPatientService();

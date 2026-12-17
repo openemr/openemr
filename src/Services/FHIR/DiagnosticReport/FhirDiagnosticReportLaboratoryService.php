@@ -284,7 +284,6 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
     /**
      * @param FHIRMeta $meta
      * @param array $dataRecord
-     * @return void
      */
     protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
     {

@@ -42,7 +42,6 @@ class FaxReceive
     }
 
     /**
-     * @param $data
      * @return void
      */
     public function set($data)

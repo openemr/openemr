@@ -29,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\MiscBillingOptions;
 use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -56,6 +57,8 @@ if ($isBilling) {
     $billPid = $request->query->getInt('pid');
     $billEncounter = $request->query->getInt('enc');
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $billPid, $billEncounter);
+    // The switch makes this the session's encounter, which every encounter form then shows.
+    (new EncounterSensitivityGuard())->requireMayOpen($billPid, $billEncounter);
 
     // setpid() clears the global $encounter when the patient changes, so the
     // link's encounter is kept in its own variable until the switch is done.

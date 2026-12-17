@@ -20,7 +20,6 @@ use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 #[OA\Schema(
     schema: 'api_encounter_request',
@@ -180,7 +179,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 )]
 class EncounterRestController
 {
-    public function __construct(private readonly SessionInterface $session, private readonly EncounterService $encounterService = new EncounterService())
+    public function __construct(private readonly EncounterService $encounterService = new EncounterService())
     {
     }
 

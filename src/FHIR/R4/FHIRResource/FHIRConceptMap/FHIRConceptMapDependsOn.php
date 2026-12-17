@@ -73,25 +73,25 @@ class FHIRConceptMapDependsOn extends FHIRBackboneElement implements \JsonSerial
      * A reference to an element that holds a coded value that corresponds to a code system property. The idea is that the information model carries an element somewhere that is labeled to correspond with a code system property.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $property = null;
+    public $property;
 
     /**
      * An absolute URI that identifies the code system of the dependency code (if the source/dependency is a value set that crosses code systems).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $system = null;
+    public $system;
 
     /**
      * Identity (code or path) or the element/item/ValueSet/text that the map depends on / refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * The display for the code. The display is only provided to help editors when editing the concept map.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * @var string

@@ -60,6 +60,8 @@ class UuidRegistry
         'openemr_postcalendar_events' => ['table_name' => 'openemr_postcalendar_events', 'table_id' => 'pc_eid'],
         'patient_care_experience_preferences' => ['table_name' => 'patient_care_experience_preferences'],
         'patient_data' => ['table_name' => 'patient_data'],
+        'patient_flag' => ['table_name' => 'patient_flag'],
+        'patient_flag_definition' => ['table_name' => 'patient_flag_definition'],
         'patient_history' => ['table_name' => 'patient_history'],
         'patient_treatment_intervention_preferences' => ['table_name' => 'patient_treatment_intervention_preferences'],
         'person' => ['table_name' => 'person'],
@@ -201,7 +203,6 @@ class UuidRegistry
     /**
      * Given a table name it returns the UuidRegistry object for that table name
      * @param string $table_name The name of the table that has a uuid column
-     * @return UuidRegistry
      */
     public static function getRegistryForTable($table_name): UuidRegistry
     {
@@ -286,7 +287,7 @@ class UuidRegistry
 
 
     // Helper function for above populateAllMissingUuids function
-    private static function appendPopulateLog($table, $count, &$logEntry)
+    private static function appendPopulateLog(string $table, $count, &$logEntry): void
     {
         if ($count > 0) {
             $logEntry .= 'added ' . $count . ' uuids to ' . $table . ', ';
@@ -389,7 +390,6 @@ class UuidRegistry
 
     /**
      * Check if UUID Brinary is Empty
-     * @return bool
      */
     public static function isEmptyBinaryUUID($uuidString): bool
     {
@@ -477,7 +477,6 @@ class UuidRegistry
      *   1. The entire group is missing a uuid (this function)
      *   2. The group has a uuid, however, one or more items in the group have not been
      *      assigned this group uuid. (see completePartialMissingUuidsForVerticalTable() function)
-     * @return int
      */
     private function createMissingUuidsForVerticalTable(): int
     {
@@ -525,7 +524,6 @@ class UuidRegistry
      *   1. The entire group is missing a uuid (see createMissingUuidsForVerticalTable() function)
      *   2. The group has a uuid, however, one or more items in the group have not been
      *      assigned this group uuid. (this function)
-     * @return int
      */
     private function completePartialMissingUuidsForVerticalTable(): int
     {
@@ -564,7 +562,6 @@ class UuidRegistry
 
     /**
      * Given a batch of UUIDs it inserts them into the uuid registry.
-     * @param $batchUuids
      */
     public function insertUuidsIntoRegistry($batchUuids)
     {

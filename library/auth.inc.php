@@ -20,6 +20,8 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -30,16 +32,18 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $incoming_site_id = '';
-// Only the page that checks the second factor (main_screen.php) may resume a
-// login held for it; every other page treats a held login as signed out.
-$pendingMfaLogin = ($resumesPendingMfaLogin ?? false) === true
+$firstFactor = FirstFactor::ofLoginPost(CurrentRequest::get()->request, OEGlobalsBag::getInstance());
+// Only the page that checks the second factor (main_screen.php) may start a
+// login or resume one held for it; every other page treats both as signed out.
+$pageHandlesLogin = ($resumesPendingMfaLogin ?? false) === true;
+$pendingMfaLogin = $pageHandlesLogin
     ? PendingMfaLogin::resumeForChallengeAnswer(CurrentRequest::get(), $session, ServiceContainer::getClock())
     : null;
 if (
     $pendingMfaLogin instanceof PendingMfaLogin
-    && (new AuthUtils('login'))->isLoginIpBlocked($pendingMfaLogin->username)
+    && !(new AuthUtils('login'))->mayResumeHeldLogin($pendingMfaLogin)
 ) {
-    // The password check refuses a blocked IP address, so resuming must too.
+    // The first factor's checks would now refuse this login, so resuming must too.
     PendingMfaLogin::discard($session);
     $session->set('loginfailure', 1);
     authLoginScreen();
@@ -51,14 +55,12 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $skipSessionExpirationCheck = true;
 } elseif (
     // This is the conditional that ensures that the submission has the required parameters to attempt a login
-    isset($_GET['auth'])
+    $pageHandlesLogin
+    && isset($_GET['auth'])
     && ($_GET['auth'] == "login")
     && isset($_POST['new_login_session_management'])
-    && (
-        // Either normal login or google sign-in
-        (isset($_POST['authUser']) && isset($_POST['clearPass']))
-        || (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id')) && !empty($_POST['used_google_signin']) && !empty($_POST['google_signin_token']))
-    )
+    // Either normal login or google sign-in
+    && $firstFactor instanceof FirstFactor
 ) {
     // Attempt login. A new first factor replaces any login still waiting on its second.
     PendingMfaLogin::discard($session);
@@ -70,14 +72,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
     $passTemp = $_POST['clearPass'];
-
-    $login_success = false;
-    if (
-        OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') &&
-        !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id')) &&
-        !empty($_POST['used_google_signin']) &&
-        !empty($_POST['google_signin_token'])
-    ) {
+    if ($firstFactor === FirstFactor::GoogleSignIn) {
         // google sign-in
         $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token']);
     } else {
@@ -98,6 +93,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     // login attempt success
     $session->remove('loginfailure');
+    MfaEnrollmentGate::recordSignIn($session, $firstFactor);
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;
@@ -118,6 +114,12 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 } else {
     // Check if session is valid (already logged in user)
     if (!AuthUtils::authCheckSession()) {
+        if (PendingMfaLogin::resume($session, ServiceContainer::getClock()) instanceof PendingMfaLogin) {
+            // A login is waiting on its second factor. Refuse this request, which
+            // could come from a stale tab or a polling frame, but keep the session
+            // so the open challenge can still be answered.
+            authLoginScreen(true);
+        }
         // Session is not valid (this should only happen if a user's password is changed via another session while the user is logged in)
         EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser') ?? '', $session->get('authProvider') ?? '', 0, "authCheckSession() check failed, so force logout");
         authCloseSession();
@@ -138,6 +140,16 @@ if (empty($skipSessionExpirationCheck)) {
         // polling from Messages, Reminders, or the Flow Board).
         SessionTracker::updateSessionExpiration();
     }
+}
+
+// A user held at MFA enrollment (force_mfa) reaches only the pages that opt in
+// with $allowedDuringMfaEnrollment; every other request goes to enrollment.
+if (
+    ($allowedDuringMfaEnrollment ?? false) !== true
+    && MfaEnrollmentGate::isHeld($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'))
+) {
+    header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . MfaEnrollmentGate::ENROLLMENT_PATH);
+    exit();
 }
 
 // below 2 function calls are only completed when environment setting 'THROTTLE_DOWN_WAIT_MILLISECONDS' is set

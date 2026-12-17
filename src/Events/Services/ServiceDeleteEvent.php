@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Services;
 
 use OpenEMR\Services\BaseService;
@@ -26,7 +28,6 @@ class ServiceDeleteEvent extends Event
     const EVENT_POST_DELETE = 'service.delete.post';
 
     /**
-     * @param BaseService $service
      * @param string|int|array $recordId The id of the record being deleted.  If the record id is a composite key it will contain a hashmap of the keys
      */
     public function __construct(

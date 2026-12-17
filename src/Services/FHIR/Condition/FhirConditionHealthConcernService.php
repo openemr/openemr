@@ -64,7 +64,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
 
     const USCDI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns";
 
-    private $conditionService;
+    private ConditionService $conditionService;
 
     /**
      * AI Generated
@@ -125,7 +125,6 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
      * This handles problem list items and health concerns (NOT linked to specific encounters)
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -209,9 +208,6 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
         return $results;
     }
 
-    /**
-     * Compute verification status
-     */
     private function computeVerificationStatus($dataRecord): string
     {
         if (!empty($dataRecord['verification'])) {
@@ -319,7 +315,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
         return new FhirProvenanceService();
     }
 
-    private function populateScreeningAssessmentCategory(array $dataRecord, FHIRCondition $conditionResource)
+    private function populateScreeningAssessmentCategory(array $dataRecord, FHIRCondition $conditionResource): void
     {
         // NOTE: version 8.0 changes the system URL to be
         if (!empty($dataRecord['health_concern_subtype']) && !empty($dataRecord['health_concern_subtype_title'])) {

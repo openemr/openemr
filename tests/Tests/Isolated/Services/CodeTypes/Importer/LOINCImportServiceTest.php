@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class LOINCImportServiceTest extends TestCase
+final class LOINCImportServiceTest extends TestCase
 {
     /** @var list<string> */
     private array $tempFiles = [];

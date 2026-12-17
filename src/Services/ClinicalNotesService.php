@@ -53,7 +53,7 @@ class ClinicalNotesService extends BaseService
         // result for now if the table does not conform to our CORE clinical_notes
         $fields = $this->getFields();
         $processingResult = new ProcessingResult();
-        if (array_search('code', $fields) === false) {
+        if (!in_array('code', $fields)) {
             // there is no data right now for the other form so we leave it be.
             return $processingResult;
         }
@@ -265,7 +265,7 @@ class ClinicalNotesService extends BaseService
         unset($record['id']);
         // Existing notes retain their original author and creation metadata. A form
         // save by another user must not modify an otherwise unchanged note.
-        if ($id !== null && $id !== '' && $id !== 0 && $id !== '0') {
+        if (!in_array($id, [null, '', 0, '0'], true)) {
             $existingRecord = $this->getClinicalRecordNoteById($id);
             if (
                 $existingRecord === null
@@ -362,8 +362,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Retrieve all of the clinical notes for a given patient
-     * @param $pid
-     * @return ProcessingResult
      */
     public function getClinicalNotesForPatient($pid): ProcessingResult
     {
@@ -425,7 +423,10 @@ class ClinicalNotesService extends BaseService
         return $this->getListAsSelectList($options);
     }
 
-    private function getListAsSelectList($optionsList): array
+    /**
+     * @param array<mixed> $optionsList
+     */
+    private function getListAsSelectList(array $optionsList): array
     {
         if (empty($optionsList)) {
             return [];
@@ -445,8 +446,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
-     * @return array
      */
     protected function getLinkedDocumentsBatch(array $clinicalNoteIds): array
     {
@@ -490,8 +489,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
-     * @return array
      */
     protected function getLinkedProcedureResultsBatch(array $clinicalNoteIds): array
     {
@@ -549,10 +546,6 @@ class ClinicalNotesService extends BaseService
         // First clear existing links
         $this->clearLinkedDocuments($clinicalNoteId);
 
-        if (empty($documentsData)) {
-            return;
-        }
-
         // Insert new links
         foreach ($documentsData as $documentData) {
             if (isset($documentData['uuid']) && !empty($documentData['uuid'])) {
@@ -589,10 +582,6 @@ class ClinicalNotesService extends BaseService
         // First clear existing links
         $this->clearLinkedResults($clinicalNoteId);
 
-        if (empty($resultsData)) {
-            return;
-        }
-
         // Insert new links
         foreach ($resultsData as $resultData) {
             if (isset($resultData['uuid']) && !empty($resultData['uuid'])) {
@@ -619,7 +608,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * Get document ID from UUID
      * @param string $uuid The document UUID
      * @return int|null The document ID or null if not found
      */
@@ -632,7 +620,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * Get procedure result ID from UUID
      * @param string $uuid The procedure result UUID
      * @return int|null The procedure result ID or null if not found
      */

@@ -36,7 +36,7 @@ use Particle\Validator\Validator;
 
 class FacilityService extends BaseService
 {
-    private $facilityValidator;
+    private readonly FacilityValidator $facilityValidator;
     private const FACILITY_TABLE = "facility";
 
     /**
@@ -459,7 +459,6 @@ class FacilityService extends BaseService
      * Listeners hear about the facility after the commit.
      *
      * @param array<string, mixed> $data
-     * @return int
      */
     public function insertFacility(array $data): int
     {
@@ -507,10 +506,10 @@ class FacilityService extends BaseService
      * Shared getter for the various specific facility getters.
      * NOTE: if a limit of 1 is specified the associative array is returned
      *
-     * @param $map - Query information.
+     * @param array<string, mixed> $map Query information.
      * @return array of associative arrays | one associative array.
      */
-    private function get($map)
+    private function get(array $map)
     {
         try {
             $sql = " SELECT FAC.id,";
@@ -700,11 +699,11 @@ class FacilityService extends BaseService
         $sql .= " WHERE `uuid` = ?";
 
         $uuidBinary = UuidRegistry::uuidToBytes($uuid);
-        array_push($query['bind'], $uuidBinary);
+        $query['bind'][] = $uuidBinary;
         $sqlResult = sqlStatement($sql, $query['bind']);
 
         if (!$sqlResult) {
-            $processingResult->addErrorMessage("error processing SQL Update");
+            $processingResult->addInternalError("error processing SQL Update");
         } else {
             $processingResult = $this->getOne($uuid);
         }

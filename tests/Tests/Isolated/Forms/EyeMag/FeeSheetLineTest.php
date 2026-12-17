@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FeeSheetLineTest extends TestCase
+final class FeeSheetLineTest extends TestCase
 {
     public function testVisitCodeKeepsItsPriceAndTypedModifier(): void
     {

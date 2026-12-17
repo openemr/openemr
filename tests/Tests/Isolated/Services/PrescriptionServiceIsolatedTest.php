@@ -45,7 +45,7 @@ use ReflectionClass;
 
 #[Group('isolated')]
 #[Group('security')]
-class PrescriptionServiceIsolatedTest extends TestCase
+final class PrescriptionServiceIsolatedTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

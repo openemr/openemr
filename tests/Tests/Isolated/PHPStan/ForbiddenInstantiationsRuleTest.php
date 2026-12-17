@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenInstantiationsRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -23,9 +22,20 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class ForbiddenInstantiationsRuleTest extends RuleTestCase
 {
-    protected function getRule(): Rule
+    /**
+     * Use the production instantiation rule when analyzing test fixtures.
+     */
+    protected function getRule(): ForbiddenInstantiationsRule
     {
         return new ForbiddenInstantiationsRule();
+    }
+
+    /**
+     * Direct construction must remain permitted in the dedicated Twig container tests.
+     */
+    public function testAllowsTwigContainerConstructorTests(): void
+    {
+        $this->analyse([__DIR__ . '/../Common/Twig/TwigContainerIsolatedTest.php'], []);
     }
 
     public function testFlagsPhpMailerAndLeavesOtherInstantiationsAlone(): void

@@ -30,8 +30,6 @@ class FhirProvenanceRestController
      */
     private readonly FhirProvenanceService $provenanceService;
 
-    private readonly FhirServiceLocator $serviceLocator;
-
     public function __construct(HttpRestRequest $request)
     {
         $this->fhirService = new FhirResourcesService();
@@ -40,7 +38,6 @@ class FhirProvenanceRestController
         if (!$serviceLocator instanceof FhirServiceLocator) {
             throw new \InvalidArgumentException('FhirServiceLocator must be set in the request attributes');
         }
-        $this->serviceLocator = $serviceLocator;
         $this->provenanceService = new FhirProvenanceService();
         $this->provenanceService->setSession($request->getSession());
         $this->provenanceService->setServiceLocator($serviceLocator);
@@ -213,7 +210,7 @@ class FhirProvenanceRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('CarePlan', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

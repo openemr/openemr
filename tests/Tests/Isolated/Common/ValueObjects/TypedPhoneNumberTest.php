@@ -20,7 +20,7 @@ use OpenEMR\Common\ValueObjects\TypedPhoneNumber;
 use OpenEMR\Services\PhoneType;
 use PHPUnit\Framework\TestCase;
 
-class TypedPhoneNumberTest extends TestCase
+final class TypedPhoneNumberTest extends TestCase
 {
     public function testConstructorWithPhoneNumberAndType(): void
     {

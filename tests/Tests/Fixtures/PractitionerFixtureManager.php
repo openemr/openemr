@@ -62,13 +62,12 @@ class PractitionerFixtureManager
     }
 
     /**
-     *
      * This will return a recorded uuid (recorded in uuid_registry)
      *
      * @param $tableName The target OpenEMR DB table name.
      * @return string uuid
      */
-    private function getUuid($tableName)
+    private function getUuid(string $tableName)
     {
         return (new UuidRegistry(['table_name' => $tableName]))->createUuid();
     }
@@ -91,7 +90,7 @@ class PractitionerFixtureManager
      * @param $fixtures Array of fixture objects to install.
      * @return int the number of fixtures installed.
      */
-    private function installFixtures($tableName, $fixtures): int
+    private function installFixtures(string $tableName, $fixtures): int
     {
         $insertCount = 0;
         $sqlInsert = "INSERT INTO " . escape_table_name($tableName) . " SET ";
@@ -102,13 +101,13 @@ class PractitionerFixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 $sqlColumnValues .= $field . " = ?, ";
-                array_push($sqlBinds, $fieldValue);
+                $sqlBinds[] = $fieldValue;
             }
 
             // add uuid
             $sqlColumnValues .= '`uuid` = ?';
             $uuidPractitioner = $this->getUuid("users");
-            array_push($sqlBinds, $uuidPractitioner);
+            $sqlBinds[] = $uuidPractitioner;
 
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
             $isInserted = sqlInsert($sqlInsert . $sqlColumnValues, $sqlBinds);

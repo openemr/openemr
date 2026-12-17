@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -16,8 +15,6 @@ use DOMXPath;
 
 class ClinicalNoteParser
 {
-    private $xml;
-
     public function __construct()
     {
     }
@@ -42,7 +39,6 @@ class ClinicalNoteParser
      * Parse the clinical note section with templateId OID.
      *
      * @param \DOMNode $node
-     * @return string
      */
     private function innerXML($node): string
     {
@@ -74,7 +70,6 @@ class ClinicalNoteParser
         $dom = new DOMDocument();
         $dom->loadXML($xmlContent);
         $xpath = new DOMXPath($dom);
-        $this->xml = $dom;
         // Register the default namespace as "ns"
         $ns = $dom->documentElement->lookupNamespaceURI(null);
         if ($ns) {
@@ -158,7 +153,6 @@ class ClinicalNoteParser
     /**
      * Extract metadata from the section.
      *
-     * @param DOMXPath    $xpath
      * @param \DOMElement $section
      * @return array Section metadata.
      */
@@ -194,9 +188,7 @@ class ClinicalNoteParser
     /**
      * Extract author details from an <entry>.
      *
-     * @param DOMXPath    $xpath
      * @param \DOMElement $entry
-     * @return array
      */
     private function extractAuthorDetails(DOMXPath $xpath, $entry): array
     {

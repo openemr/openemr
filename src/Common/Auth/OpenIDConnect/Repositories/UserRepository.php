@@ -13,37 +13,32 @@
 namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenIDConnectServer\Repositories\IdentityProviderInterface;
 
 class UserRepository implements UserRepositoryInterface, IdentityProviderInterface
 {
     use SystemLoggerAwareTrait;
 
-    public function __construct(private $fhirBaseUrl)
+    public function __construct(private readonly string $fhirBaseUrl)
     {
     }
 
-    public function getUserEntityByIdentifier($identifier)
+    public function getUserEntityByIdentifier(string $identifier): UserEntityInterface&ClaimSetInterface
     {
         return $this->createUserEntity($identifier);
     }
 
     /**
-     * @param $userrole
-     * @param $username
-     * @param $password
-     * @param $email
-     * @param $grantType
-     * @param ClientEntityInterface $clientEntity
      * @return false|UserEntity
      * @throws OAuthServerException
      */
@@ -78,12 +73,6 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     /**
      * Gets the user account by password.
-     * @param UserEntity $user
-     * @param $userrole
-     * @param $username
-     * @param $password
-     * @param $email
-     * @return bool
      * @throws OAuthServerException
      */
     protected function getAccountByPassword(UserEntity $user, $userrole, $username, $password, $email = ''): bool
@@ -207,8 +196,6 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
     }
 
     /**
-     * @param string|null $identifier
-     * @return UserEntity
      * @throws OAuthServerException if the fhir base URL is not a proper URL, see site_addr_oath if this is thrown
      */
     private function createUserEntity(?string $identifier = null): UserEntity

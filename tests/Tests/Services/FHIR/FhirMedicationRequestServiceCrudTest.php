@@ -28,12 +28,11 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirMedicationRequestServiceCrudTest extends TestCase
+final class FhirMedicationRequestServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRMedicationRequest $fhirMedicationRequestFixture;
     private FhirMedicationRequestService $fhirMedicationRequestService;
-    private string $patientUuid;
     private ?string $previousAuthUser = null;
 
     protected function setUp(): void
@@ -62,10 +61,10 @@ class FhirMedicationRequestServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixture = (array) $this->fixtureManager->getSingleFhirMedicationRequestFixture();
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $this->fhirMedicationRequestFixture = new FHIRMedicationRequest($fixture);
 
         $this->fhirMedicationRequestService = new FhirMedicationRequestService();

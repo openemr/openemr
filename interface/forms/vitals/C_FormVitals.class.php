@@ -565,7 +565,7 @@ class C_FormVitals
         }
     }
 
-    private function populate_session_user_information(FormVitals $vitals)
+    private function populate_session_user_information(FormVitals $vitals): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $vitals->set_groupname($session->get('authProvider'));

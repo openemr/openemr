@@ -113,9 +113,9 @@ if (!empty($session->get('pidList')) and $form_fill == 2) {
     // If PID list is in Session, then Appt. Date list is expected to be a parallel array
     $apptdate_list = $session->get('apptdateList');
 } elseif ($form_fill == 1) {
-    array_push($pid_list, $pid); //get from active PID
+    $pid_list[] = $pid; //get from active PID
 } else {
-    array_push($pid_list, ''); // empty element for blank form
+    $pid_list[] = ''; // empty element for blank form
 }
 
 // This file is optional. You can create it to customize how the printed

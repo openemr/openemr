@@ -37,7 +37,6 @@ class SMARTSessionTokenContextBuilder
     }
 
     /**
-     * @return array
      * @throws OAuthServerException
      */
     public function getEHRLaunchContext(): array
@@ -148,8 +147,6 @@ class SMARTSessionTokenContextBuilder
     }
 
     /**
-     * @param $scopes
-     * @return array
      * @throws OAuthServerException
      */
     public function getContextForScopes(array $scopes): array
@@ -191,7 +188,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntityInterface[] $scopes
-     * @return bool
      */
     public function isStandaloneLaunchPatientRequest(array $scopes): bool
     {
@@ -200,7 +196,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntityInterface[] $scopes
-     * @return bool
      */
     public function isEHRLaunchRequest(array $scopes): bool
     {
@@ -209,8 +204,6 @@ class SMARTSessionTokenContextBuilder
 
     /**
      * @param ScopeEntity[] $scopes
-     * @param string $searchScope
-     * @return bool
      */
     private function hasScope(array $scopes, string $searchScope): bool
     {

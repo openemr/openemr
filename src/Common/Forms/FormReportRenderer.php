@@ -30,8 +30,7 @@ class FormReportRenderer
         global $webroot;
         global $rootdir;
         $isLBF = str_starts_with($formDir, 'LBF');
-        $formLocator = new FormLocator();
-        $formPath = $formLocator->findFile($formDir, 'report.php', $page);
+        $formPath = $this->locator->findFile($formDir, 'report.php', $page);
         include_once $formPath;
         if ($isLBF) {
             lbf_report($attendant_id, $encounter, $columns, $formId, $formDir, $noWrap);

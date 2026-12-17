@@ -73,13 +73,13 @@ class FHIRNutritionOrderNutrient extends FHIRBackboneElement implements \JsonSer
      * The nutrient that is being modified such as carbohydrate or sodium.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $modifier = null;
+    public $modifier;
 
     /**
      * The quantity of the specified nutrient to include in diet.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string

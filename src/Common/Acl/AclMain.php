@@ -41,6 +41,7 @@
  *   docs        Documents (write,addonly optional)
  *   docs_rm     Documents Delete
  *   pat_rep     Patient Report
+ *   flags       Patient Flags (write optional)
  *   notes       Patient Notes (write,addonly optional)
  *   sign        Sign Lab Results (write,addonly optional)
  *   reminder    Patient Reminders (write,addonly optional)
@@ -271,7 +272,6 @@ class AclMain
      *
      * @param String $user_id Auth user Id
      * $param String $section_identifier ACL Section id
-     * @return bool
      */
     public static function zhAclCheck($user_id, $section_identifier): bool
     {
@@ -302,7 +302,7 @@ class AclMain
         $groupPlacemakers = "";
         $firstFlag = true;
         while ($row = sqlFetchArray($res_groups)) {
-            array_push($groups_sql_param, $row['group_id']);
+            $groups_sql_param[] = $row['group_id'];
             if ($firstFlag) {
                 $groupPlacemakers = "?";
                 $firstFlag = false;
@@ -323,7 +323,7 @@ class AclMain
         $sql_group_acl_denied  = $sql_group_acl_base . " AND group_settings.allowed = '0'";
 
         // Complete the group queries sql binding array
-        array_push($groups_sql_param, $section_identifier);
+        $groups_sql_param[] = $section_identifier;
 
         $res_user_denied    = QueryUtils::querySingleRow($sql_user_acl, [$section_identifier, $user_id, 0]);
         $count_user_denied  = $res_user_denied['count'] ?? 0;

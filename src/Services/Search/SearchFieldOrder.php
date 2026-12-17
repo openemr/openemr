@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Search;
 
 class SearchFieldOrder
@@ -17,17 +19,11 @@ class SearchFieldOrder
     {
     }
 
-    /**
-     * @return string
-     */
     public function getField(): string
     {
         return $this->field;
     }
 
-    /**
-     * @return bool
-     */
     public function isAscending(): bool
     {
         return $this->ascending;

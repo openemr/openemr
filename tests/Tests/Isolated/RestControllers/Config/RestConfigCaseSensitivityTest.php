@@ -9,12 +9,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\RestControllers\Config;
 
 use OpenEMR\RestControllers\Config\RestConfig;
 use PHPUnit\Framework\TestCase;
 
-class RestConfigCaseSensitivityTest extends TestCase
+final class RestConfigCaseSensitivityTest extends TestCase
 {
     /**
      * Test that is_fhir_request is case-sensitive

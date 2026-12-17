@@ -38,7 +38,7 @@ use Symfony\Component\Process\Process;
 use function OpenEMR\Tests\Services\Background\Probe\cliProbeSentinelPath;
 
 #[Group('background-services')]
-class BackgroundServicesCliIntegrationTest extends TestCase
+final class BackgroundServicesCliIntegrationTest extends TestCase
 {
     private const PROBE_NAME = '_e2e_cli_probe';
     private const PROBE_FUNCTION = 'OpenEMR\\Tests\\Services\\Background\\Probe\\markCliProbeSentinel';

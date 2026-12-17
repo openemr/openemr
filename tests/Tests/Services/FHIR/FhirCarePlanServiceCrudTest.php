@@ -32,12 +32,11 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirCarePlanServiceCrudTest extends TestCase
+final class FhirCarePlanServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRCarePlan $fhirCarePlanFixture;
     private FhirCarePlanService $fhirCarePlanService;
-    private string $patientUuid;
     private string $encounterUuid;
 
     protected function setUp(): void
@@ -53,7 +52,7 @@ class FhirCarePlanServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Create an encounter to host the care plan
         $raw = file_get_contents(__DIR__ . '/../../Fixtures/FHIR/encounter.json');
@@ -62,7 +61,7 @@ class FhirCarePlanServiceCrudTest extends TestCase
         $this->assertIsArray($encounterFixtureData);
         $encounterFixture = $encounterFixtureData[0];
         $this->assertIsArray($encounterFixture);
-        $encounterFixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $encounterFixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $encounterResource = new FHIREncounter($encounterFixture);
 
         $encounterService = new FhirEncounterService();
@@ -77,7 +76,7 @@ class FhirCarePlanServiceCrudTest extends TestCase
         $this->encounterUuid = $encounterUuid;
 
         $fixture = (array) $this->fixtureManager->getSingleFhirCarePlanFixture();
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $fixture['encounter'] = ['reference' => 'Encounter/' . $this->encounterUuid];
         $this->fhirCarePlanFixture = new FHIRCarePlan($fixture);
 

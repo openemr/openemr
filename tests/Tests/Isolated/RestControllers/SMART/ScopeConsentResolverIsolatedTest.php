@@ -17,7 +17,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestControllers\SMART;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\SMART\ScopeConsentResolver;
@@ -25,7 +24,7 @@ use OpenEMR\RestControllers\SMART\ScopePermissionParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ScopeConsentResolverIsolatedTest extends TestCase
+final class ScopeConsentResolverIsolatedTest extends TestCase
 {
     private const LAB = 'http://terminology.hl7.org/CodeSystem/observation-category|laboratory';
     private const VITALS = 'http://terminology.hl7.org/CodeSystem/observation-category|vital-signs';
@@ -60,7 +59,7 @@ class ScopeConsentResolverIsolatedTest extends TestCase
      */
     private function cards(array $requested): array
     {
-        return (new ScopePermissionParser($this->createMock(ScopeRepository::class)))->parseScopes($requested);
+        return (new ScopePermissionParser())->parseScopes($requested);
     }
 
     /**

@@ -121,13 +121,14 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             echo "<a href='" . $url . "' class='medium_modal' onclick='return top.restoreSession()'>";
         } elseif ($action['clin_rem_link']) {
             // Start link for reminders that use the custom rules input screen
-            $pieces_url = parse_url((string) $action['clin_rem_link']);
+            $remLink = is_string($action['clin_rem_link']) ? $action['clin_rem_link'] : '';
+            $pieces_url = parse_url($remLink);
             $url_prefix = $pieces_url['scheme'] ?? '';
             if ($url_prefix == 'https' || $url_prefix == 'http') {
-                echo "<a href='" . $action['clin_rem_link'] .
+                echo "<a href='" . attr($remLink) .
                 "' class='medium_modal' onclick='return top.restoreSession()'>";
             } else {
-                echo "<a href='../../../" . $action['clin_rem_link'] .
+                echo "<a href='../../../" . attr($remLink) .
                 "' class='medium_modal' onclick='return top.restoreSession()'>";
             }
         } else {
@@ -1773,7 +1774,7 @@ function test_filter($patient_id, $rule, $dateTarget)
         // find procedure items that were entered prior to $dateTarget timepoint
         // procedure_check() is called for both filters and targets. 3rd and 4th params are interval and $dateFocus
         $pc = procedure_check($patient_id, $filter, '', '', $dateTarget);
-        if (!$pc === false) {
+        if ($pc) {
             return false;
         } elseif ($pc === 'continue') {
             ;
@@ -1983,13 +1984,7 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         }
     }
 
-    if ($anySuccess === '') {
-        return false;
-    } elseif ($anySuccess === true) {
-        return true;
-    } else {
-        return false;
-    }
+    return $anySuccess === true;
 }
 
 /**
@@ -3402,7 +3397,6 @@ function reminder_results_integrate($reminderOldArray, $reminderNew, $mode): arr
  *
  * @param  string $old (options are past_due, due, soon_due, not_due)
  * @param  string $new (options are past_due, due, soon_due, not_due)
- * @return bool
  */
 function dueStatusCompare(string $old, string $new): bool
 {

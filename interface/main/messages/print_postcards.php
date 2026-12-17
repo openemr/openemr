@@ -15,7 +15,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 require_once("../../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid_list = [];
 $pid_list = $session->get('pidList');
 
 $pdf = new FPDF('L', 'mm', [148, 105]);

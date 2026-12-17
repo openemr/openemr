@@ -71,17 +71,17 @@ repos:
   - id: end-of-file-fixer
     exclude: ^src/Services/Cda/Schematron/schemas/.*\.sch$
   - id: check-yaml
-    # Strict YAML validation for everything except the two docker-compose
+    # Strict YAML validation for everything except the docker-compose
     # files that use the non-standard !override tag. PyYAML rejects
     # unknown tags by default, so those need the relaxed check below.
-    exclude: ^(\.github/docker/compose\.yml|ci/inferno/compose\.yml)$
+    exclude: ^(\.github/docker/(compose|acceptance-docker-compose)\.yml|ci/inferno/compose\.yml)$
   - id: check-yaml
-    # Relaxed YAML validation scoped to the two compose files that use
+    # Relaxed YAML validation scoped to the compose files that use
     # Docker Compose's !override tag for service-extension blocks. The
     # --unsafe flag tells PyYAML to accept user-defined tags as long as
     # the document parses, instead of rejecting unknown tags outright.
     name: check-yaml (docker compose with !override)
-    files: ^(\.github/docker/compose\.yml|ci/inferno/compose\.yml)$
+    files: ^(\.github/docker/(compose|acceptance-docker-compose)\.yml|ci/inferno/compose\.yml)$
     args:
     - --unsafe
   - id: check-added-large-files
@@ -166,8 +166,8 @@ repos:
     # Configuration in .codespellrc
 
 # actionlint for verifying correct syntax in GitHub Actions workflows.
-- repo: https://github.com/rhysd/actionlint
-  rev: v1.7.10
+- repo: https://github.com/kjanat/actionlint
+  rev: v1.17.1
   hooks:
   - id: actionlint-docker
 
@@ -261,6 +261,35 @@ repos:
     entry: php bin/console --skip-globals openemr:license-headers
     language: system
     files: \.(php|js|mjs|css|scss|twig)$
+
+  - id: sql-lint
+    name: SQL nowdocs (sqruff)
+    # Formats the SQL in nowdocs labeled SQL to .sqruff, then fails on anything
+    # sqruff cannot fix. The sql-lint workflow runs this hook, so this pin is
+    # the version CI uses too.
+    #
+    # sqruff is written in Rust, but PyPI ships it as prebuilt binary wheels.
+    # language: python installs one in seconds and puts sqruff on the hook's
+    # PATH; nothing here runs Python. language: rust would build it from source
+    # with cargo, which needs a Rust toolchain and a long first build.
+    entry: php bin/console --skip-globals openemr:sql-lint --fix
+    language: python
+    additional_dependencies:
+    - sqruff==0.44.0
+    files: \.php$
+
+  - id: sql-file-lint
+    name: SQL files (sqruff)
+    # Checks the .sql files under sql/ against sql/.sqruff, failing only on the
+    # lines changed since HEAD, or since --from-ref when prek is given one. It
+    # fixes nothing: sqruff fix would rewrite every line of a file. Like
+    # sql-lint, it uses language: python only to install sqruff's binary wheel;
+    # keep the two pins the same.
+    entry: php bin/console --skip-globals openemr:sql-file-lint
+    language: python
+    additional_dependencies:
+    - sqruff==0.44.0
+    files: ^sql/.*\.sql$
 
   - id: composer-validate
     name: Validate composer.json

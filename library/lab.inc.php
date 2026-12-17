@@ -12,11 +12,6 @@
  */
 
 
-/**
- * @param $pid
- * @param $encounter
- * @return mixed
- */
 function fetchProcedureId($pid, $encounter): mixed
 {
     $sql = "SELECT procedure_order_id FROM procedure_order WHERE patient_id = ? AND encounter_id = ?";
@@ -25,11 +20,6 @@ function fetchProcedureId($pid, $encounter): mixed
     return $res['procedure_order_id'];
 }
 
-/**
- * @param $oid
- * @param $encounter
- * @return array
- */
 function getProceduresInfo($oid, $encounter): array
 {
 
@@ -66,7 +56,6 @@ function getProceduresInfo($oid, $encounter): array
 }
 
 /**
- * @param $pid
  * @return mixed
  */
 
@@ -78,10 +67,6 @@ function getSelfPay($pid)
     return $res['subscriber_relationship'];
 }
 
-/**
- * @param $prov_id
- * @return array
- */
 function getNPI($prov_id): array
 {
     $sql = "SELECT `npi`, `upin` FROM `users` WHERE `id` = ?";
@@ -101,10 +86,6 @@ function getProcedureProvider($prov_id): array|bool
     return sqlFetchArray($res) ?? [];
 }
 
-/**
- * @param $prov_id
- * @return array|null
- */
 function getLabProviders($prov_id): ?array
 {
     $sql = "select fname, lname from users where authorized = 1 and active = 1 and username != '' and id = ?";
@@ -149,7 +130,6 @@ function getBarId($lab_id, $pid): bool|array|string|null
 }
 
 /**
- *
  * @param mixed $facilityID
  * @return mixed the result set, false if the input is malformed
  */

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * namespace OnsitePortal
  *
  * @package   OpenEMR
@@ -276,18 +275,19 @@ if ($isSave) {
             $payment_id = sqlInsert(
                 <<<'SQL'
                 INSERT INTO ar_session
-                SET payer_id = ?,
+                SET
+                    payer_id = ?,
                     patient_id = ?,
                     user_id = ?,
                     closed = ?,
                     reference = ?,
-                    check_date = now(),
-                    deposit_date = now(),
+                    check_date = NOW(),
+                    deposit_date = NOW(),
                     pay_total = ?,
                     payment_type = 'patient',
                     description = ?,
                     adjustment_code = 'pre_payment',
-                    post_to_date = now(),
+                    post_to_date = NOW(),
                     payment_method = ?
                 SQL,
                 [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepayment, $NameNew, $form_method]
@@ -643,7 +643,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                 xl('Until then you will continue to see payment details here.') . "\n" . xl('Thank You.');
             echo json_encode($amsg);
         ?>;
-        var publicKey = <?php echo json_encode($gatewayPublicKey); ?>;
+        var [publicKey, stripeAppVersion] = <?php echo json_encode([$gatewayPublicKey, \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 
         function isPrepaymentAmount(value) {
             return /^\d+(\.\d{1,2})?$/.test(value);
@@ -1305,7 +1305,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                     <!--<button type="button" class="close" data-dismiss="modal">&times;</button>-->
                 </div>
                 <div class="modal-body">
-                    <?php if ($globalsBag->get('payment_gateway') !== 'Stripe' && $globalsBag->get('payment_gateway') !== 'Sphere' && $globalsBag->get('payment_gateway') !== 'Rainforest') { ?>
+                    <?php if (!in_array($globalsBag->get('payment_gateway'), ['Stripe', 'Sphere', 'Rainforest'], true)) { ?>
                     <form id='paymentForm' method='post' action='<?php echo $globalsBag->getString("webroot") ?>/portal/lib/paylib.php'>
                         <input type='hidden' name='csrf_token_form' value='<?php echo attr(CsrfUtils::collectCsrfToken($session, 'portal-payment')); ?>'/>
                         <input type='hidden' name='form_pid' value='<?php echo attr($pidField) ?>'/>

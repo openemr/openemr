@@ -24,7 +24,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verificati
 abstract class DbRow_Signable implements SignableIF
 {
     private $_signatures = [];
-    private $_verification = null;
+    private $_verification;
 
     public function __construct(protected $_tableId, protected $_tableName)
     {

@@ -63,7 +63,7 @@ class AuthUtils
     private $portalApiAuth = false;   // patient portal api login authentication
     private $otherAuth = false; // other use
 
-    private $authHashAuth; // Store the private AuthHash instance.
+    private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
     private $errorMessage; // Error messages (in updatePassword() function)
 
@@ -124,8 +124,6 @@ class AuthUtils
     }
 
     /**
-     *
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used in case of portal auth when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
@@ -140,8 +138,6 @@ class AuthUtils
     }
 
     /**
-     *
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
@@ -292,8 +288,6 @@ class AuthUtils
     }
 
     /**
-     *
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @return bool returns true if the password for the given user is correct, false otherwise.
      * @throws SodiumException
@@ -798,20 +792,20 @@ class AuthUtils
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
             $updateSQL .= ", `password` = ?";
-            array_push($updateParams, $newHash);
+            $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {
                 $updateSQL .= ", `password_history1` = ?";
-                array_push($updateParams, $userInfo['password']);
+                $updateParams[] = $userInfo['password'];
                 $updateSQL .= ", `password_history2` = ?";
-                array_push($updateParams, $userInfo['password_history1']);
+                $updateParams[] = $userInfo['password_history1'];
                 $updateSQL .= ", `password_history3` = ?";
-                array_push($updateParams, $userInfo['password_history2']);
+                $updateParams[] = $userInfo['password_history2'];
                 $updateSQL .= ", `password_history4` = ?";
-                array_push($updateParams, $userInfo['password_history3']);
+                $updateParams[] = $userInfo['password_history3'];
             }
 
             $updateSQL .= " WHERE `id` = ?";
-            array_push($updateParams, $targetUser);
+            $updateParams[] = $targetUser;
 
             // Password write + OAuth2 token revocations must succeed or
             // fail together. Without the transaction, a UUID lookup or
@@ -957,8 +951,6 @@ class AuthUtils
      * this will not allow the same user in another session continue to use OpenEMR)
      *
      * This function is static since requires no class specific defines
-     *
-     * @return bool
      */
     public static function authCheckSession(): bool
     {
@@ -990,9 +982,6 @@ class AuthUtils
      * Check if the current or a specified user logs in with LDAP.
      *
      * This function is static since requires no class specific defines
-     *
-     * @param $user
-     * @return bool
      */
     public static function useActiveDirectory($user = ''): bool
     {
@@ -1016,10 +1005,6 @@ class AuthUtils
      * Validation of user and password using LDAP.
      *
      * $pass passed by reference to prevent storage of pass in memory
-     *
-     * @param $user
-     * @param $pass
-     * @return bool
      */
     private function activeDirectoryValidation($user, &$pass): bool
     {
@@ -1107,11 +1092,9 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @param $username
-     * @param $password
-     * @return \s|string|void
+     * @return string
      */
-    private function rehashPassword($username, &$password)
+    private function rehashPassword($username, &$password): string
     {
         if (self::useActiveDirectory($username)) {
             // rehash for LDAP
@@ -1205,10 +1188,6 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @param $user
-     * @return bool
-     */
     private function checkPasswordNotExpired($user): bool
     {
         if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') === 0) || self::useActiveDirectory($user)) {
@@ -1230,9 +1209,6 @@ class AuthUtils
     }
 
     /**
-     * @param bool $showOnlyWithCount
-     * @param bool $showOnlyManuallyBlocked
-     * @param bool $showOnlyAutoBlocked
      * @return false|\ADORecordSet
      */
     public static function collectIpLoginFailsSql(bool $showOnlyWithCount, bool $showOnlyManuallyBlocked, bool $showOnlyAutoBlocked)
@@ -1294,16 +1270,34 @@ class AuthUtils
     }
 
     /**
-     * @param string $ipString
-     * @return void
+     * Whether a login held for its second factor may still complete. The
+     * first factor passed up to PendingMfaLogin::TIMEOUT_SECONDS ago, so
+     * this repeats its checks that can change meanwhile: the IP address
+     * block and the user's groups, plus the failed-login lockout and password
+     * expiry when the first factor was a password. authCheckSession() checks
+     * the active flag and password hash at completion. Logs a refusal as a
+     * failed login.
      */
+    public function mayResumeHeldLogin(PendingMfaLogin $pending): bool
+    {
+        if ($this->isLoginIpBlocked($pending->username)) {
+            return false;
+        }
+        $reason = $this->heldLoginRefusal($pending);
+        if ($reason === null) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, $pending->authGroup, 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        return false;
+    }
+
     /**
      * Whether logins from the caller's IP address are blocked, by hand or by
-     * its failed-login count, as confirmPassword() checks. For a login step
-     * that skips confirmPassword(), such as resuming a login held for its
-     * second factor. Logs a refusal as a failed login for $username.
+     * its failed-login count, as confirmPassword() checks. Logs a refusal as a
+     * failed login for $username.
      */
-    public function isLoginIpBlocked(string $username): bool
+    private function isLoginIpBlocked(string $username): bool
     {
         $ip = collectIpAddresses();
         $this->setupIpLoginFailedCounter($ip['ip']);
@@ -1322,6 +1316,34 @@ class AuthUtils
         return true;
     }
 
+    /**
+     * Why the account checks now refuse a held login, or null when they pass.
+     */
+    private function heldLoginRefusal(PendingMfaLogin $pending): ?string
+    {
+        if ((new UserService())->getAuthGroupForUser($pending->username) !== $pending->authGroup) {
+            return 'user group changed while the MFA challenge was open';
+        }
+        if (!is_array(AclExtended::aclGetGroupTitles($pending->username))) {
+            return 'user not in any phpGACL groups';
+        }
+        if ($pending->firstFactor === FirstFactor::GoogleSignIn) {
+            // Google sign-in checks neither the lockout nor password expiry.
+            return null;
+        }
+        $lockout = $this->checkLoginFailedCounter($pending->username);
+        if (!$lockout['pass']) {
+            if ($lockout['email_notification']) {
+                $this->notifyUserBlock($pending->username);
+            }
+            return 'user exceeded maximum number of failed logins';
+        }
+        if (!$this->checkPasswordNotExpired($pending->username)) {
+            return 'user password is expired';
+        }
+        return null;
+    }
+
     private function setupIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1334,10 +1356,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $user
-     * @return array
-     */
     private function checkLoginFailedCounter(string $user): array
     {
         if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') === 0) {
@@ -1365,10 +1383,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $ipString
-     * @return array
-     */
     private function checkIpLoginFailedCounter(string $ipString): array
     {
         if (empty($ipString)) {
@@ -1409,7 +1423,6 @@ class AuthUtils
     }
 
     /**
-     * @param $user
      * @return void
      */
     public static function resetLoginFailedCounter($user)
@@ -1417,10 +1430,6 @@ class AuthUtils
         privStatement("UPDATE `users_secure` SET `login_fail_counter` = 0, `last_login_fail` = null, `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user]);
     }
 
-    /**
-     * @param string $ipString
-     * @return void
-     */
     private function resetIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1824,10 +1833,6 @@ class AuthUtils
         );
     }
 
-    /**
-     * @param $user
-     * @return void
-     */
     private function incrementLoginFailedCounter($user): void
     {
         // If there is a timeout set for the autoblock, then need to check it when incrementing the counter
@@ -1849,10 +1854,6 @@ class AuthUtils
         privStatement("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = login_fail_counter+1, `last_login_fail` = NOW() WHERE BINARY `username` = ?", [$user]);
     }
 
-    /**
-     * @param string $ipString
-     * @return void
-     */
     private function incrementIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1879,46 +1880,26 @@ class AuthUtils
         sqlStatement("UPDATE `ip_tracking` SET `total_ip_login_fail_counter` = total_ip_login_fail_counter+1, `ip_login_fail_counter` = ip_login_fail_counter+1, `ip_last_login_fail` = NOW() WHERE `ip_string` = ?", [$ipString]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function resetIpCounter(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_login_fail_counter` = 0, `ip_last_login_fail` = null, `ip_auto_block_emailed` = 0 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function disableIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_force_block` = 1 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function enableIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_force_block` = 0 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function skipTimingIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_no_prevent_timing_attack` = 1 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function noSkipTimingIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_no_prevent_timing_attack` = 0 WHERE `id` = ?", [$ipId]);
@@ -1950,10 +1931,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $username
-     * @return bool
-     */
     private function notifyUserBlock(string $username): bool
     {
         privStatement("UPDATE `users_secure` SET `auto_block_emailed` = 1 WHERE BINARY `username` = ?", [$username]);
@@ -1979,7 +1956,7 @@ class AuthUtils
      *
      * @return void
      */
-    private function preventTimingAttack()
+    private function preventTimingAttack(): void
     {
         $dummyPassword = "heyheyhey";
         if (OEGlobalsBag::getInstance()->getBoolean('gbl_ldap_enabled')) {
@@ -1996,11 +1973,10 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @param $password
      * @return void
      * @throws SodiumException
      */
-    private function clearFromMemory(&$password)
+    private function clearFromMemory(&$password): void
     {
         if (function_exists('sodium_memzero')) {
             sodium_memzero($password);
@@ -2012,9 +1988,6 @@ class AuthUtils
     /**
      * Validates a google ID token and returns true on success. If validation
      * fails, return false.
-     *
-     * @param $token
-     * @return bool
      */
     public static function verifyGoogleSignIn($token): bool
     {
@@ -2094,10 +2067,7 @@ class AuthUtils
 
     /**
      * Given an associative array representing the user, set the session variables
-     * @param $username
-     * @param $hash
      * @param array $userInfo
-     * @param $authGroup
      */
     public static function setUserSessionVariables($username, $hash, $userInfo, $authGroup)
     {

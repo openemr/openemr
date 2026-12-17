@@ -21,7 +21,7 @@ use OpenEMR\Services\Qdm\QdmRequestOne;
 use OpenEMR\Services\Qdm\Services\ImmunizationAdministeredService;
 use PHPUnit\Framework\TestCase;
 
-class ImmunizationAdministeredServiceDatabaseTest extends TestCase
+final class ImmunizationAdministeredServiceDatabaseTest extends TestCase
 {
     // A synthetic patient; no patient_data row is needed, and every row made here is removed.
     private const PID = 990616;

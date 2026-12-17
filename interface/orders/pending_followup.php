@@ -32,11 +32,6 @@ $facilityService = new FacilityService();
 
 /**
  * Render a line item for the pending follow-up html table.
- *
- * @param array $row
- * @param string $codetype
- * @param string $code
- * @return void
  */
 function pendingFollowupLineItem(array $row, string $codetype, string $code): void
 {
@@ -229,7 +224,7 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
 
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= " ORDER BY pd.lname, pd.fname, pd.mname, po.patient_id, " .

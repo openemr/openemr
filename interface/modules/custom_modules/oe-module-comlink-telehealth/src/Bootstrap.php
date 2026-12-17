@@ -40,7 +40,7 @@ use OpenEMR\Events\Core\TwigEnvironmentEvent;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
 use Psr\Log\LoggerInterface;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -59,10 +59,7 @@ class Bootstrap
      */
     private $twig;
 
-    /**
-     * @var TelehealthGlobalConfig
-     */
-    private $globalsConfig;
+    private readonly TelehealthGlobalConfig $globalsConfig;
 
     const COMLINK_VIDEO_TELEHEALTH_API = 'comlink_telehealth_video_uri';
 
@@ -110,7 +107,6 @@ class Bootstrap
 
     /**
      * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
-     * @param ?Kernel $kernel
      */
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
@@ -263,12 +259,11 @@ class Bootstrap
         $this->globalsConfig->setupConfiguration($service);
     }
 
-    public function getTeleconferenceRoomController($isPatient): TeleconferenceRoomController
+    public function getTeleconferenceRoomController(bool $isPatient): TeleconferenceRoomController
     {
         return new TeleconferenceRoomController(
             $this->getTwig(),
             $this->logger,
-            $this->getRegistrationController(),
             $this->getMailerService(),
             $this->getFrontendSettingsController(),
             $this->globalsConfig,
@@ -279,27 +274,29 @@ class Bootstrap
         );
     }
 
-    public function getProvisioningService()
+    public function getProvisioningService(): TeleHealthProvisioningService
     {
         $service = $this->getService(TeleHealthProvisioningService::class);
-        if (empty($service)) {
-            $service = new TeleHealthProvisioningService(
-                $this->getUserRepository(),
-                $this->getProviderRepository(),
-                $this->getRemoteRegistrationService()
-            );
-            $this->storeService(TeleHealthProvisioningService::class, $service);
+        if ($service instanceof TeleHealthProvisioningService) {
+            return $service;
         }
+        $service = new TeleHealthProvisioningService(
+            $this->getUserRepository(),
+            $this->getProviderRepository(),
+            $this->getRemoteRegistrationService()
+        );
+        $this->storeService(TeleHealthProvisioningService::class, $service);
         return $service;
     }
 
-    public function getParticipantListService()
+    public function getParticipantListService(): ParticipantListService
     {
         $service = $this->getService(ParticipantListService::class);
-        if (empty($service)) {
-            $service = new ParticipantListService($this->getTwig(), $this->getProvisioningService(), $this->getPublicPathFQDN());
-            $this->storeService(ParticipantListService::class, $service);
+        if ($service instanceof ParticipantListService) {
+            return $service;
         }
+        $service = new ParticipantListService($this->getTwig(), $this->getProvisioningService(), $this->getPublicPathFQDN());
+        $this->storeService(ParticipantListService::class, $service);
         return $service;
     }
 
@@ -362,13 +359,14 @@ class Bootstrap
         return $this->providerRepository;
     }
 
-    private function getRegistrationCodeService()
+    private function getRegistrationCodeService(): TelehealthRegistrationCodeService
     {
         $service = $this->getService(TelehealthRegistrationCodeService::class);
-        if (empty($service)) {
-            $service = new TelehealthRegistrationCodeService($this->globalsConfig, $this->getUserRepository());
-            $this->storeService(TelehealthRegistrationCodeService::class, $service);
+        if ($service instanceof TelehealthRegistrationCodeService) {
+            return $service;
         }
+        $service = new TelehealthRegistrationCodeService($this->globalsConfig, $this->getUserRepository());
+        $this->storeService(TelehealthRegistrationCodeService::class, $service);
         return $service;
     }
 
@@ -382,31 +380,34 @@ class Bootstrap
         return new TeleHealthFrontendSettingsController($this->getAssetPath(), $this->getTwig(), $this->globalsConfig);
     }
 
-    private function getRemoteRegistrationService()
+    private function getRemoteRegistrationService(): TeleHealthRemoteRegistrationService
     {
         $service = $this->getService(TeleHealthRemoteRegistrationService::class);
-        if (empty($service)) {
-            $service = new TeleHealthRemoteRegistrationService($this->globalsConfig, $this->getRegistrationCodeService());
-            $this->storeService(TeleHealthRemoteRegistrationService::class, $service);
+        if ($service instanceof TeleHealthRemoteRegistrationService) {
+            return $service;
         }
-        return $service;
-    }
-    private function getUserRepository()
-    {
-        $service = $this->getService(TeleHealthUserRepository::class);
-        if (empty($service)) {
-            $service = new TeleHealthUserRepository();
-            $this->storeService(TeleHealthUserRepository::class, $service);
-        }
+        $service = new TeleHealthRemoteRegistrationService($this->globalsConfig, $this->getRegistrationCodeService());
+        $this->storeService(TeleHealthRemoteRegistrationService::class, $service);
         return $service;
     }
 
-    private function storeService($className, $obj)
+    private function getUserRepository(): TeleHealthUserRepository
+    {
+        $service = $this->getService(TeleHealthUserRepository::class);
+        if ($service instanceof TeleHealthUserRepository) {
+            return $service;
+        }
+        $service = new TeleHealthUserRepository();
+        $this->storeService(TeleHealthUserRepository::class, $service);
+        return $service;
+    }
+
+    private function storeService(string $className, TeleHealthProvisioningService|ParticipantListService|TelehealthRegistrationCodeService|TeleHealthRemoteRegistrationService|TeleHealthUserRepository $obj): void
     {
         $this->serviceRegistry[$className] = $obj;
     }
 
-    private function getService($className)
+    private function getService(string $className)
     {
         return $this->serviceRegistry[$className] ?? null;
     }

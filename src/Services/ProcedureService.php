@@ -551,8 +551,6 @@ class ProcedureService extends BaseService
     }
 
     /**
-     * @param $search
-     * @param $isAndCondition
      * @return void
      */
     public function searchProcedureReports($search, $isAndCondition)
@@ -654,11 +652,11 @@ class ProcedureService extends BaseService
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
                 if ($fieldName === 'patient.uuid') {
-                    array_push($whereClauses, 'patient.uuid = ?');
+                    $whereClauses[] = 'patient.uuid = ?';
                 } else {
-                    array_push($whereClauses, 'porder.' . $fieldName . ' = ?');
+                    $whereClauses[] = 'porder.' . $fieldName . ' = ?';
                 }
-                array_push($sqlBindArray, $fieldValue);
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= ' AND ' . implode(' ' . $sqlCondition . ' ', $whereClauses);
@@ -1234,17 +1232,13 @@ class ProcedureService extends BaseService
         return $processingResult;
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function addDiagnosis($data): array
     {
         $diagnosisArray = [];
         $dataArray = explode(";", (string) $data);
         foreach ($dataArray as $diagnosis) {
             $diagnosisSplit = explode(":", $diagnosis);
-            array_push($diagnosisArray, $diagnosisSplit);
+            $diagnosisArray[] = $diagnosisSplit;
         }
         return $diagnosisArray;
     }
@@ -1624,7 +1618,6 @@ class ProcedureService extends BaseService
     }
 
     /**
-     * Get relationship statistics
      * Useful for monitoring and debugging
      *
      * @return array Statistics about relationships

@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
 
-class EtherFaxSentDirectionTest extends TestCase
+final class EtherFaxSentDirectionTest extends TestCase
 {
     /** Marks the fixture rows (account), so cleanup removes only those. */
     private const ACCOUNT = 'e2e-test-sent-direction';

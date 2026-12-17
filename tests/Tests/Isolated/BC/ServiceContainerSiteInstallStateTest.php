@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[BackupGlobals(true)]
-class ServiceContainerSiteInstallStateTest extends TestCase
+final class ServiceContainerSiteInstallStateTest extends TestCase
 {
     private string $siteDir;
 

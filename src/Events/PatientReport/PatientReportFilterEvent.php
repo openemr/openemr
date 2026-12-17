@@ -13,6 +13,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientReport;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -38,7 +40,6 @@ class PatientReportFilterEvent extends Event
 
     /**
      * Populates the data elements for this filtered event.
-     * @param array $data
      */
     public function populateData(array $data): void
     {
@@ -50,8 +51,6 @@ class PatientReportFilterEvent extends Event
 
     /**
      * Sets the data elements that are being filtered by this array.
-     * @param int|string $key
-     * @param mixed $data
      */
     public function setDataElement(int|string $key, mixed $data): void
     {
@@ -65,7 +64,6 @@ class PatientReportFilterEvent extends Event
 
     /**
      * Removes a data element from the filtered data.
-     * @param int|string $key
      * @return void
      */
     public function removeDataElement(int|string $key)

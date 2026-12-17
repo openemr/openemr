@@ -25,7 +25,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class BillingReportPrimaryInsuranceTest extends TestCase
+final class BillingReportPrimaryInsuranceTest extends TestCase
 {
     // Named so the second company sorts before the first, and with an
     // ampersand, which the drop-down must not hand over already escaped.

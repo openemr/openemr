@@ -153,10 +153,6 @@ function proc_stats_genNumCell($num, $cnum): void
 
 /**
  * Helper function called after the reporting key is determined for a row.
- *
- * @param string $key
- * @param array $row
- * @return void
  */
 function loadColumnData(string $key, array $row): void
 {
@@ -467,7 +463,7 @@ if (!empty($_POST['form_submit'])) {
 
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= "ORDER BY fe.pid, fe.encounter, ps.result_code"; // needed?

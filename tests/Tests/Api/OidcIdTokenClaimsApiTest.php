@@ -10,7 +10,7 @@
  * scope. The SMART-on-FHIR profile adds `fhirUser` as a URL pointer
  * to the FHIR Practitioner/Patient resource the subject represents.
  *
- * `IdTokenSMARTResponse::getBuilder` builds the token; isolated-tier
+ * `OEIdTokenResponse::getBuilder` builds the token; isolated-tier
  * tests cover the extra-params `scope` echo (added for SMART
  * compatibility — see PR #14658). No end-to-end test previously
  * minted a token with various scope combinations, decoded the
@@ -49,7 +49,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class OidcIdTokenClaimsApiTest extends TestCase
+final class OidcIdTokenClaimsApiTest extends TestCase
 {
     private string $baseUrl;
 
@@ -461,7 +461,7 @@ class OidcIdTokenClaimsApiTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

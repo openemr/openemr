@@ -36,10 +36,7 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
     use FhirServiceBaseEmptyTrait;
 
 
-    /**
-     * @var ProcedureProviderService
-     */
-    private $service;
+    private ProcedureProviderService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -68,7 +65,6 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

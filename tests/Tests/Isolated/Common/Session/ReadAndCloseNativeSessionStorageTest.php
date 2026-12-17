@@ -17,6 +17,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Session;
 
 use OpenEMR\Common\Session\SessionConfiguration;
@@ -25,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class ReadAndCloseNativeSessionStorageTest extends TestCase
+final class ReadAndCloseNativeSessionStorageTest extends TestCase
 {
     protected function setUp(): void
     {

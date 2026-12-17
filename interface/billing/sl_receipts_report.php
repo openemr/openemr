@@ -418,13 +418,13 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             // If a facility was specified.
                             if ($form_facility) {
                                 $query .= " AND fe.facility_id = ?";
-                                array_push($sqlBindArray, $form_facility);
+                                $sqlBindArray[] = $form_facility;
                             }
 
                             // If a doctor was specified.
                             if ($form_doctor) {
                                 $query .= " AND fe.provider_id = ?";
-                                array_push($sqlBindArray, $form_doctor);
+                                $sqlBindArray[] = $form_doctor;
                             }
 
                             /************************************************************/
@@ -526,7 +526,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         // If a facility was specified.
                         if ($form_facility) {
                             $query .= " AND fe.facility_id = ?";
-                            array_push($sqlBindArray, $form_facility);
+                            $sqlBindArray[] = $form_facility;
                         }
 
                         // If a doctor was specified.

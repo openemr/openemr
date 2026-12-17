@@ -404,11 +404,13 @@ class BackgroundServiceRunner
         // and, unless --force, the service is due (NOW() > next_run).
         $sql = <<<'SQL'
             UPDATE background_services
-               SET running = 1,
-                   lock_expires_at = NOW() + INTERVAL ? MINUTE,
-                   next_run = NOW() + INTERVAL ? MINUTE
-             WHERE name = ?
-               AND (lock_expires_at IS NULL OR lock_expires_at < NOW())
+            SET
+                running = 1,
+                lock_expires_at = NOW() + INTERVAL ? MINUTE,
+                next_run = NOW() + INTERVAL ? MINUTE
+            WHERE
+                name = ?
+                AND (lock_expires_at IS NULL OR lock_expires_at < NOW())
             SQL;
         if (!$force) {
             $sql .= ' AND NOW() > next_run';
@@ -444,8 +446,8 @@ class BackgroundServiceRunner
         $liveLease = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT 1 AS live
-              FROM background_services
-             WHERE name = ? AND lock_expires_at > NOW()
+            FROM background_services
+            WHERE name = ? AND lock_expires_at > NOW()
             SQL,
             [$service['name']],
             false,

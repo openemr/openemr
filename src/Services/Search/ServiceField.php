@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Search;
 
 class ServiceField
@@ -21,9 +23,6 @@ class ServiceField
     {
     }
 
-    /**
-     * @return string
-     */
     public function getType(): string
     {
         return $this->type;

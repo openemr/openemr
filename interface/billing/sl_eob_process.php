@@ -21,9 +21,12 @@ ob_start();
 
 require_once("../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\EraAutoPost\RemittanceReader;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
+use OpenEMR\Billing\EraPosting\ClaimsBilledElsewhere;
 use OpenEMR\Billing\EraPosting\ReportMessage;
 use OpenEMR\Billing\EraReversal;
 use OpenEMR\Billing\ParseERA;
@@ -170,7 +173,6 @@ function getDetailLine(
  * Callback function for ERA check processing.
  *
  * @param array $out The ERA output data containing check information
- * @return void
  */
 function eob_process_era_callback_check(array &$out): void
 {
@@ -235,7 +237,7 @@ function eob_process_era_callback_check(array &$out): void
         $StringToEcho .= "<td><input type='submit' name='CheckSubmit' value='Submit'/></td>";
         $StringToEcho .= "</tr>";
 
-        if ($WarningFlag === true) {
+        if ($WarningFlag) {
             $StringToEcho .= "<tr class='table-danger'><td colspan='4' align='center'>" . xlt('Warning, Check Number already exist in the database') . "</td></tr>";
         }
         foreach ($otherPayerChecks as [$otherCheck, $otherDate, $otherPayers]) {
@@ -278,7 +280,7 @@ function eob_process_era_callback_check(array &$out): void
                 // Kept by number and date: the same number on another date in this file is
                 // another check, and its claims go to its own session.
                 $checkSession = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
-                    payer_id: $_REQUEST['InsId'],
+                    payer_id: $eraRun->payerFor($thisCheck, $thisCheckDate),
                     check_number: $out['check_number' . $check_count],
                     check_date: $out['check_date' . $check_count],
                     pay_total: $out['check_amount' . $check_count],
@@ -297,7 +299,6 @@ function eob_process_era_callback_check(array &$out): void
  * with ClaimPosting and writes its report lines.
  *
  * @param array $out The ERA output data containing claim information
- * @return void
  */
 function eob_process_era_callback(array &$out): void
 {
@@ -342,9 +343,9 @@ function eob_process_era_callback(array &$out): void
             return;
         }
 
-        $bgcolor = (++$encount & 1) ? "#ddddff" : "#ffdddd";
+        ++$encount;
         $query = CurrentRequest::get()->query;
-        $payerId = $query->getString('InsId');
+        $payerId = $eraRun->payerFor($checkNumber, $checkDate);
         $postUser = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
         $claimPosting = new ClaimPosting(
             checkPosting: $eraRun,
@@ -356,17 +357,23 @@ function eob_process_era_callback(array &$out): void
             payDate: ClaimPosting::parseDate($query->getString('paydate')),
             addUnmatchedCodes: OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'),
         );
-        $result = $claimPosting->post(
-            ClaimPayment::fromParsedEra($out),
-            $eraRun->sessionFor($checkNumber, $checkDate)
-        );
+        $claim = ClaimPayment::fromParsedEra($out);
+        $result = $claimPosting->post($claim, $eraRun->sessionFor($checkNumber, $checkDate));
+        // A claim another system billed is listed after the report, not among the claims posted here.
+        $billedElsewhere = ClaimsBilledElsewhere::forRequest(CurrentRequest::get());
+        if ($billedElsewhere->keep($claim, $result)) {
+            return;
+        }
+        // The claims shown alternate in color.
+        $bgcolor = (($encount - $billedElsewhere->count()) & 1) ? "#ddddff" : "#ffdddd";
+        $rows = '';
         $firstOfClaim = true;
         foreach ($result->lines as $line) {
             if ($line instanceof ReportMessage) {
-                echo getMessageLine($bgcolor, $line->style->cssClass(), $line->text, $line->multiline);
+                $rows .= getMessageLine($bgcolor, $line->style->cssClass(), $line->text, $line->multiline);
                 continue;
             }
-            echo getDetailLine(
+            $rows .= getDetailLine(
                 bgcolor: $bgcolor,
                 class: $line->style->cssClass(),
                 ptname: $line->patientName,
@@ -380,6 +387,7 @@ function eob_process_era_callback(array &$out): void
             );
             $firstOfClaim = false;
         }
+        echo $rows;
     }
 }
 
@@ -423,6 +431,12 @@ if (
 
 $nameprefix = "$eraDir/$eraname";
 $eraFilePath = $nameprefix . '.edi';
+
+// An ERA uploaded from the EOB search page names no insurance company: each check is
+// posted for the one its claims' coverage names, as unattended posting does.
+if (is_file($eraFilePath)) {
+    EraCheckPosting::forRequest(CurrentRequest::get())->choosePayers((new RemittanceReader())->read($eraFilePath));
+}
 
 if (!$debug) {
     $namesuffix = '';
@@ -523,6 +537,11 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
     } finally {
         EraCheckPosting::forRequest(CurrentRequest::get())->releaseLocks();
     }
+    $billedElsewhere = ClaimsBilledElsewhere::forRequest(CurrentRequest::get());
+    echo ServiceContainer::getTwig()->render('billing/era_claims_billed_elsewhere.html.twig', [
+        'claims' => $billedElsewhere->claims(),
+        'totalPaid' => $billedElsewhere->totalPaid(),
+    ]);
     if (!$debug) {
           $StringIssue = xl("Total Distribution for following check number is not full") . ': ';
           $StringPrint = 'No';

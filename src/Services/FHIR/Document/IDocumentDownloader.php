@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\FHIR\Document;
 
 use Psr\Http\Message\ResponseInterface;
@@ -20,7 +22,6 @@ interface IDocumentDownloader
      * Given a Document object it will return an HTTP response that either includes the entire document or has opened
      * a stream to the document to be sent back to the HTTP requesting agent.
      * @param \Document $document The document object that is to be downloaded.
-     * @return ResponseInterface
      */
     public function downloadDocument(\Document $document): ResponseInterface;
 }

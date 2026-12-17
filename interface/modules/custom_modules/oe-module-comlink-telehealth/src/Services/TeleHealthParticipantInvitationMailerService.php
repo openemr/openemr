@@ -49,10 +49,6 @@ class TeleHealthParticipantInvitationMailerService
     /**
      * Returns the data that for the mailer invitation that can be used to manually send the invitation outside of
      * the OpenEMR mailer system. IE a user could take the html or link properties and send them via their own email.
-     * @param $patient
-     * @param $session
-     * @param $thirdPartyLaunchAction
-     * @return array
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError
      * @throws \Twig\Error\SyntaxError
@@ -140,7 +136,7 @@ class TeleHealthParticipantInvitationMailerService
         return $oneTime;
     }
 
-    private function sendMessageToPatient($htmlMsg, $plainMsg, $patient, $joinLink, $messageId)
+    private function sendMessageToPatient(string $htmlMsg, string $plainMsg, $patient, $joinLink, string $messageId): void
     {
         // TODO: @adunsulag need to check to see if the SMTP notifications are configured.  If they are not we need to
         // skip over the email notifications.

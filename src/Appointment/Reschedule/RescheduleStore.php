@@ -21,6 +21,12 @@ use DateTimeImmutable;
 
 interface RescheduleStore
 {
+    /**
+     * The place on a Visit List after its last patient, whoever is on it when the move is
+     * saved: a position past any list's end (placeOnList() puts it last).
+     */
+    public const LAST_PLACE = PHP_INT_MAX;
+
     public function find(int $eventId): ?RescheduleAppointment;
 
     // Each write takes the appointment as find() gave it and the caller checked it, and changes
@@ -66,4 +72,50 @@ interface RescheduleStore
      * repeating, so nothing changed.
      */
     public function changeBlock(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool;
+
+    // A drag on the day and week grids (AppointmentMove) changes the date, start time and
+    // provider at once. Each of these writes them together, in one transaction with whatever
+    // the Visit Lists need, and starts the appointment again with no status when the date
+    // changes, as a move to another date does.
+
+    /**
+     * Move a single, non-repeating appointment that is on no Visit List to $to, keeping its
+     * length. False when it had changed, had become repeating, had joined a Visit List, or (for
+     * another date) had been seen, so nothing changed.
+     */
+    public function moveTimed(RescheduleAppointment $appointment, CalendarSlot $to): bool;
+
+    /**
+     * Put a single, non-repeating appointment on the Visit List of $to's provider whose block
+     * starts at $to (a patient on a list already may be put on another, or at another place on
+     * its own), at Order # $position (last when past the end, as LAST_PLACE always is), the
+     * others moved down to make room. A patient on a list
+     * keeps its Stop #; the list it left closes the gap. False as for moveTimed().
+     */
+    public function placeOnList(RescheduleAppointment $appointment, CalendarSlot $to, int $position): bool;
+
+    /**
+     * Take a Visit List patient off its list to $to on the grid, $duration seconds long (it had
+     * none on the list); the list closes the gap. False when it had changed, had left the list,
+     * or (for another date) had been seen, so nothing changed.
+     */
+    public function takeOffList(RescheduleAppointment $appointment, CalendarSlot $to, int $duration): bool;
+
+    /**
+     * Move a single, non-repeating Visit List block to $to, its patients with it, as
+     * moveBlock() and changeBlock() do. False when it had changed, had become repeating, or (for
+     * another date) a patient on it had been seen, so nothing changed.
+     */
+    public function moveBlockTo(RescheduleAppointment $appointment, CalendarSlot $to): bool;
+
+    /**
+     * The start time (H:i) of the provider's Visit List block whose list a patient starting at
+     * $start would be on, or null when there is none.
+     */
+    public function listStart(int $providerId, DateTimeImmutable $start): ?string;
+
+    /**
+     * The length, in seconds, an appointment of this category gets (its pc_duration), or 0.
+     */
+    public function defaultDuration(int $categoryId): int;
 }

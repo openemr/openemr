@@ -164,7 +164,6 @@ class Gacl {
     }
 
     /**
-    *
         * Check if the current user has a given type or types of access to an access control object.
     *
         * Implemented as a wrapper of acl_query().

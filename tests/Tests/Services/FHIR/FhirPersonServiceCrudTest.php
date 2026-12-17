@@ -29,19 +29,18 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPersonServiceCrudTest extends TestCase
+final class FhirPersonServiceCrudTest extends TestCase
 {
-    private FixtureManager $fixtureManager;
     private PractitionerFixtureManager $practitionerFixtureManager;
     private FHIRPerson $fhirPersonFixture;
     private FhirPersonService $fhirPersonService;
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
+        $fixtureManager = new FixtureManager();
         $this->practitionerFixtureManager = new PractitionerFixtureManager();
 
-        $fixture = (array) $this->fixtureManager->getSingleFhirPersonFixture();
+        $fixture = (array) $fixtureManager->getSingleFhirPersonFixture();
         $this->fhirPersonFixture = new FHIRPerson($fixture);
 
         $this->fhirPersonService = new FhirPersonService();

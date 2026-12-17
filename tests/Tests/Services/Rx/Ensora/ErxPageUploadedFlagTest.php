@@ -25,7 +25,7 @@ use Psr\Log\NullLogger;
 
 require_once __DIR__ . '/../../../../../interface/eRxStore.php';
 
-class ErxPageUploadedFlagTest extends TestCase
+final class ErxPageUploadedFlagTest extends TestCase
 {
     /** A patient that exists only in this test's lists rows. */
     private int $pid = 0;
@@ -88,7 +88,9 @@ class ErxPageUploadedFlagTest extends TestCase
     {
         return QueryUtils::sqlInsert(
             <<<'SQL'
-            INSERT INTO lists (pid, type, title, begdate, comments, outcome, erx_source, erx_uploaded)
+            INSERT INTO lists (
+                pid, type, title, begdate, comments, outcome, erx_source, erx_uploaded
+            )
             VALUES (?, ?, ?, ?, ?, ?, '0', '0')
             SQL,
             [$this->pid, $type, $title, $begdate, $comments, $outcome]

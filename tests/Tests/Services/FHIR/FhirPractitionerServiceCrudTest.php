@@ -21,24 +21,16 @@ use Psr\Log\LoggerInterface;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FhirPractitionerServiceCrudTest extends TestCase
+final class FhirPractitionerServiceCrudTest extends TestCase
 {
-    private $fixtureManager;
-    private $practitionerFixture;
-    /**
-     * @var FHIRPractitioner
-     */
-    private $fhirPractitionerFixture;
+    private PractitionerFixtureManager $fixtureManager;
+    private FHIRPractitioner $fhirPractitionerFixture;
 
-    /**
-     * @var FhirPractitionerService
-     */
-    private $fhirPractitionerService;
+    private FhirPractitionerService $fhirPractitionerService;
 
     protected function setUp(): void
     {
         $this->fixtureManager = new PractitionerFixtureManager();
-        $this->practitionerFixture = (array) $this->fixtureManager->getSinglePractitionerFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
         $this->fhirPractitionerFixture = FhirPractitionerSerializer::deserialize($fixture);
         $this->fhirPractitionerService = new FhirPractitionerService();

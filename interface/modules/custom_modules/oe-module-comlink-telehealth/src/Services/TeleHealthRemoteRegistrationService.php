@@ -120,9 +120,6 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    /**
-     * @return TeleHealthUserRepository
-     */
     public function getUserRepository(): TeleHealthUserRepository
     {
         return $this->userRepository;
@@ -139,7 +136,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the http client used for api requests to be set for testing or extension purposes
-     * @param Client $client
      */
     public function setHttpClient(Client $client)
     {
@@ -148,7 +144,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the user repository to be set for testing or extension purposes
-     * @param TeleHealthUserRepository $userRepository
      */
     public function setTelehealthUserRepository(TeleHealthUserRepository $userRepository)
     {
@@ -157,7 +152,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Provisions a new user with the Comlink video api system
-     * @param UserVideoRegistrationRequest $request
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -196,7 +190,7 @@ class TeleHealthRemoteRegistrationService
         }
     }
 
-    private function getEndpointUrl($endpoint): string
+    private function getEndpointUrl(string $endpoint): string
     {
         return $this->apiURL . $endpoint;
     }
@@ -216,7 +210,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
-     * @param UserVideoRegistrationRequest $request
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUserFromRequest(UserVideoRegistrationRequest $request)
@@ -335,7 +328,7 @@ class TeleHealthRemoteRegistrationService
         return ['status' => $response['internalStatus'], 'message' => $response['internalError']];
     }
 
-    private function sendAPIRequest($endpointUrl, array $body): array
+    private function sendAPIRequest(string $endpointUrl, array $body): array
     {
         // because this could be an already existing event we've tried saving before we decode the json, even though
         // on the first event notification we may be doubling the work

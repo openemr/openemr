@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Facility;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -24,8 +26,6 @@ class FacilityUpdatedEvent extends Event
 
     /**
      * FacilityUpdatedEvent constructor.
-     * @param $dataBeforeUpdate
-     * @param $newFacilityData
      */
     public function __construct(private $dataBeforeUpdate, private $newFacilityData)
     {

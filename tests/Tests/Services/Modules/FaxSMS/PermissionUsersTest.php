@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../../interface/modules/custom_modules/oe-module-faxsms/src/Service/PermissionUsers.php';
 
-class PermissionUsersTest extends TestCase
+final class PermissionUsersTest extends TestCase
 {
     /** Marks the fixture users (lname), so cleanup removes only those. */
     private const FIXTURE_LNAME = 'faxsms-permission-users-test';

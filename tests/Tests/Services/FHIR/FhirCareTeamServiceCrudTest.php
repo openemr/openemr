@@ -31,14 +31,12 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirCareTeamServiceCrudTest extends TestCase
+final class FhirCareTeamServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private PractitionerFixtureManager $practitionerFixtureManager;
     private FHIRCareTeam $fhirCareTeamFixture;
     private FhirCareTeamService $fhirCareTeamService;
-    private string $patientUuid;
-    private string $practitionerUuid;
 
     protected function setUp(): void
     {
@@ -53,7 +51,7 @@ class FhirCareTeamServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $this->practitionerFixtureManager->installPractitionerFixtures();
         $practitionerRow = QueryUtils::querySingleRow(
@@ -61,15 +59,15 @@ class FhirCareTeamServiceCrudTest extends TestCase
             []
         );
         $this->assertIsArray($practitionerRow);
-        $this->practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
+        $practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
 
         $fixture = (array) $this->fixtureManager->getSingleFhirCareTeamFixture();
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $participants = $fixture['participant'] ?? [];
         $this->assertIsArray($participants);
         $this->assertArrayHasKey(0, $participants);
         $this->assertIsArray($participants[0]);
-        $participants[0]['member'] = ['reference' => 'Practitioner/' . $this->practitionerUuid];
+        $participants[0]['member'] = ['reference' => 'Practitioner/' . $practitionerUuid];
         $fixture['participant'] = $participants;
         $this->fhirCareTeamFixture = new FHIRCareTeam($fixture);
 

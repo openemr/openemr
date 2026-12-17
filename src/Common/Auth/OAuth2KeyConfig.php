@@ -48,6 +48,8 @@ class OAuth2KeyConfig
 
     /**
      * File location of the oauth2 public key
+     *
+     * @var non-empty-string
      */
     private readonly string $publicKey;
 
@@ -96,6 +98,7 @@ class OAuth2KeyConfig
         return $this->oaEncryptionKey;
     }
 
+    /** @return non-empty-string */
     public function getPublicKeyLocation(): string
     {
         return $this->publicKey;

@@ -26,17 +26,9 @@ use OpenEMR\Services\PatientService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class FhirLocationServiceIntegrationTest extends TestCase
+final class FhirLocationServiceIntegrationTest extends TestCase
 {
-    /**
-     * @var FhirLocationService
-     */
-    private $fhirLocationService;
-
-    /**
-     * @var LocationService
-     */
-    private $locationService;
+    private FhirLocationService $fhirLocationService;
 
     /**
      * @var array Test data UUIDs for cleanup
@@ -54,7 +46,6 @@ class FhirLocationServiceIntegrationTest extends TestCase
 
         $this->fhirLocationService = new FhirLocationService();
         $this->fhirLocationService->setSystemLogger($this->createMock(LoggerInterface::class));
-        $this->locationService = new LocationService();
     }
 
     protected function tearDown(): void

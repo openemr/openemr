@@ -80,9 +80,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
-     * @param InputInterface $input
-     * @param OutputInterface $output
-     * @return int
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -219,11 +216,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @param AccessTokenEntity $token
-     * @param ClientEntity $client
-     * @param array $scopeIdentifiers
-     * @param SessionInterface $session
-     * @return RefreshTokenEntity|RefreshTokenEntityInterface
      * @throws UniqueTokenIdentifierConstraintViolationException
      * @throws RandomException
      */
@@ -250,7 +242,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @return string
      * @throws RandomException
      */
     private function generateUniqueIdentifier(): string
@@ -259,8 +250,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @param InputInterface $input
-     * @param ClientEntity $client
      * @return ScopeEntity[]
      */
     protected function getScopesFromInput(InputInterface $input, ClientEntity $client): array

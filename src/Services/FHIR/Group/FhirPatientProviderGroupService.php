@@ -32,7 +32,7 @@ class FhirPatientProviderGroupService extends FhirServiceBase implements IPatien
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
 
-    private $service;
+    private GroupService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -59,7 +59,6 @@ class FhirPatientProviderGroupService extends FhirServiceBase implements IPatien
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

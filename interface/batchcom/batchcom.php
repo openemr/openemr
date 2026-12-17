@@ -99,40 +99,40 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         //appointment dates
         if ($_POST['app_s'] != 0 and $_POST['app_s'] != '') {
             $sql .= " and cal_events.pc_eventDate >= ?";
-            array_push($params, $_POST['app_s']);
+            $params[] = $_POST['app_s'];
         }
 
         if ($_POST['app_e'] != 0 and $_POST['app_e'] != '') {
             $sql .= " and cal_events.pc_endDate <= ?";
-            array_push($params, $_POST['app_e']);
+            $params[] = $_POST['app_e'];
         }
 
         // encounter dates
         if ($_POST['seen_since'] != 0 and $_POST['seen_since'] != '') {
             $sql .= " and forms.date >= ?" ;
-            array_push($params, $_POST['seen_since']);
+            $params[] = $_POST['seen_since'];
         }
 
         if ($_POST['seen_before'] != 0 and $_POST['seen_before'] != '') {
             $sql .= " and forms.date <= ?" ;
-            array_push($params, $_POST['seen_before']);
+            $params[] = $_POST['seen_before'];
         }
 
         // age
         if ($_POST['age_from'] != 0 and $_POST['age_from'] != '') {
             $sql .= " and DATEDIFF( CURDATE( ), patient_data.DOB )/ 365.25 >= ?";
-            array_push($params, $_POST['age_from']);
+            $params[] = $_POST['age_from'];
         }
 
         if ($_POST['age_upto'] != 0 and $_POST['age_upto'] != '') {
             $sql .= " and DATEDIFF( CURDATE( ), patient_data.DOB )/ 365.25 <= ?";
-            array_push($params, $_POST['age_upto']);
+            $params[] = $_POST['age_upto'];
         }
 
         // gender
         if ($_POST['gender'] != 'Any') {
             $sql .= " and patient_data.sex=?";
-            array_push($params, $_POST['gender']);
+            $params[] = $_POST['gender'];
         }
 
         // hipaa override

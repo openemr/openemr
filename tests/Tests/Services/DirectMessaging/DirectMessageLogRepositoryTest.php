@@ -258,7 +258,9 @@ final class DirectMessageLogRepositoryTest extends TestCase
     private function insertSent(?int $patientId, ?int $userId): void
     {
         $sql = <<<'SQL'
-            INSERT INTO direct_message_log (msg_type, msg_id, sender, recipient, status, patient_id, user_id)
+            INSERT INTO direct_message_log (
+                msg_type, msg_id, sender, recipient, status, patient_id, user_id
+            )
             VALUES ('S', ?, 'from@direct.example', 'to@direct.example', 'Q', ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$this->messageId, $patientId, $userId]);

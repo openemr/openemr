@@ -284,10 +284,6 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
     }
 }
 
-/**
- * @param $template_id
- * @param $content
- */
 function renderEditorHtml($template_id, $content): void
 {
     global $authUploadTemplates;

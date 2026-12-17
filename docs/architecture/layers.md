@@ -180,6 +180,7 @@ never contain a query; services do, and eventually only a repository/Doctrine la
 | Configuration  | `OEGlobalsBag` typed getters (`getString`, `getInt`, `getBoolean`) | Read `$GLOBALS` directly |
 | Logging        | Injected PSR-3 `LoggerInterface`, context arrays | `error_log`, string interpolation into messages |
 | Time           | Injected PSR-20 `ClockInterface` | `new DateTime()`, `time()` in logic |
+| Caching        | PSR-16 `CacheInterface` from `ServiceContainer::getCache()`, passed to services through their constructors | Call `apcu_*` directly or write ad-hoc cache files |
 | Session        | OpenEMR session classes (`SessionWrapperFactory`) → the Symfony `SessionInterface` session bag they return | Any raw `$_SESSION` read or write |
 | Errors         | Catch `\Throwable`, let it propagate unless you can recover | catch-log-continue; expose `getMessage()` to users |
 
@@ -216,8 +217,8 @@ delivered.
 A DDL change is not complete until it lands in **both** canonical locations, which must never
 drift apart:
 
-1. **The versioned upgrade script** — `sql/<X_Y_Z>-to-<A_B_C>_upgrade.sql` (the latest is
-   `sql/8_5_0-to-8_6_0_upgrade.sql`), run by `sql_upgrade.php`. This migrates **existing**
+1. **The versioned upgrade script** — `sql/<X_Y_Z>-to-<A_B_C>_upgrade.sql` (new changes go
+   in the newest one), run by `sql_upgrade.php`. This migrates **existing**
    installations from one release to the next.
 2. **The full baseline schema** — `sql/database.sql`. This is what a **fresh** install
    builds from. A change applied only to the upgrade script leaves new installs missing it

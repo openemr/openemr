@@ -21,20 +21,15 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirPersonService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
-use OpenEMR\Services\FHIR\FhirValidationService;
 
 /**
  * Supports REST interactions with the FHIR practitioner resource
  */
 class FhirPersonRestController
 {
-    /**
-     * @var FhirPersonService
-     */
-    private $fhirPersonService;
+    private readonly FhirPersonService $fhirPersonService;
 
-    private $fhirService;
-    private $fhirValidate;
+    private readonly FhirResourcesService $fhirService;
     private $logger;
 
     public function __construct()
@@ -42,7 +37,6 @@ class FhirPersonRestController
         $this->logger = ServiceContainer::getLogger();
         $this->fhirService = new FhirResourcesService();
         $this->fhirPersonService = new FhirPersonService();
-        $this->fhirValidate = new FhirValidationService();
     }
 
     /**
@@ -314,7 +308,7 @@ class FhirPersonRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle(FhirPersonService::RESOURCE_NAME, $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

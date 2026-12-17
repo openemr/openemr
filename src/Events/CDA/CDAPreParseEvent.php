@@ -11,6 +11,8 @@
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\CDA;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -25,10 +27,6 @@ final class CDAPreParseEvent extends Event
 {
     public const EVENT_HANDLE = 'cda.component.pre.parse';
 
-    /**
-     *
-     * @param array $components
-     */
     public function __construct(private array $components = [])
     {
     }

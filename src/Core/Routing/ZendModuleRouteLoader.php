@@ -157,7 +157,7 @@ final readonly class ZendModuleRouteLoader
             $this->addRouteNode(
                 $collection,
                 $moduleName,
-                $routeName . '/' . (string) $childName,
+                $routeName . '/' . $childName,
                 $childNode,
                 $fullPattern,
                 $defaults,

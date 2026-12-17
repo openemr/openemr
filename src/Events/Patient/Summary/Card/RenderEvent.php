@@ -68,7 +68,6 @@ class RenderEvent extends Event
      * Set the card ID
      *
      * @param string $card Name of the card
-     * @return void
      */
     public function setCard(string $card): void
     {
@@ -78,9 +77,7 @@ class RenderEvent extends Event
     /**
      * Add content to the end of a card
      *
-     * @param RenderInterface $object
      * @param int|null $position Specific position in array, optional. Defaults to end.
-     * @return void
      */
     public function addAppendedData(RenderInterface $object, $position = null): void
     {
@@ -90,9 +87,7 @@ class RenderEvent extends Event
     /**
      * Add content to the beginning of a card
      *
-     * @param RenderInterface $object
      * @param int|null $position Specific position in array, optional. Defaults to end.
-     * @return void
      */
     public function addPrependedData(RenderInterface $object, $position = null): void
     {
@@ -105,7 +100,6 @@ class RenderEvent extends Event
      * @param string $property Name of the property to modify
      * @param RenderInterface $object The object to add
      * @param int|null $position Specific position in array, optional. Defaults to end
-     * @return void
      */
     private function modifyArray(string $property, RenderInterface $object, $position = null): void
     {
@@ -121,8 +115,6 @@ class RenderEvent extends Event
 
     /**
      * Get the data to be appended data
-     *
-     * @return array
      */
     public function getAppendedInjection(): array
     {
@@ -131,8 +123,6 @@ class RenderEvent extends Event
 
     /**
      * Get the data to be prepended data
-     *
-     * @return array
      */
     public function getPrependedInjection(): array
     {

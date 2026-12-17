@@ -23,6 +23,8 @@
 require_once("../globals.php");
 
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -33,6 +35,11 @@ require_once($srcDir . '/options.inc.php');
 require_once($srcDir . '/appointments.inc.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Same permission as the menu entry (patients/demo).
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('edi_270.php: patients/demo required', xl('Eligibility 270 Inquiry Batch'));
+}
 
 if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -71,12 +78,12 @@ $where  = "e.pc_eid in($ids) ";
 
 if ($form_facility != "") {
     $where .= " AND f.id = ? ";
-    array_push($sqlBindArray, $form_facility);
+    $sqlBindArray[] = $form_facility;
 }
 
 if ($form_provider != "") {
     $where .= " AND d.id = ? ";
-    array_push($sqlBindArray, $form_provider);
+    $sqlBindArray[] = $form_provider;
 }
 
 if ($exclude_policy != "") {
@@ -87,7 +94,7 @@ if ($exclude_policy != "") {
         // grab the string between the _ character and the ending ' character (and then drop these characters)
         $processExclude = strstr($processExclude, '_');
         $processExclude = substr($processExclude, 1, strlen($processExclude) - 2);
-        array_push($sqlBindArray, $processExclude);
+        $sqlBindArray[] = $processExclude;
         if ($firstFlag) {
             $excludePlacemakers = "?";
             $firstFlag = false;

@@ -8,7 +8,8 @@ a private review brief that walks the evidence and ends in a defensible verdict.
 **Prerequisites.**
 
 - Phase 1 output in hand: the merge-ready list + each PR's one-line scope summary.
-- Standing rules read: [standing-rules.md](standing-rules.md).
+- Standing rules read: [standing-rules.md](standing-rules.md). For a feature PR, also
+  [standing-rules §11](standing-rules.md#11-reviewing-a-feature-pr).
 - Brief template in hand: [deliverables.md §3](deliverables.md#3-review-brief-template).
 
 **Deliverable.**
@@ -111,8 +112,16 @@ Rabbit state lives in **three** API endpoints, not two — pull all three:
 | Endpoint | What it carries |
 |---|---|
 | `issues/<N>/comments` | Walkthrough summary, pre-merge-checks table, top-level review body, maintainer / author chat replies |
-| `pulls/<N>/reviews` | Review-body-level posts (sometimes carry the `Actionable comments posted: N` header) |
-| `pulls/<N>/comments` | Inline file-level findings — the Actionables and Nitpicks live here as resolvable threads |
+| `pulls/<N>/reviews` | Review bodies: the `Actionable comments posted: N` header, and findings that have no thread (the "Nitpick comments" and "Outside diff range comments" sections) |
+| `pulls/<N>/comments` | Inline file-level findings as resolvable threads |
+
+"All threads resolved" says nothing about findings that exist only in a review body.
+There's no thread to resolve, so they're easy to miss. Read the Nitpick and Outside
+diff sections of every rabbit review body, not just the latest, and walk each finding
+there like a thread's. Precedent: #15808, 2026-12-06. Rabbit's 12:03 UTC review body
+on `e362d0ab22` carried a Nitpick: `testPlaceReadsTheBlockItStartsAtLocked` passed
+without running the `renumber()` it was meant to cover. All 16 threads were
+resolved, and the nitpick had no reply.
 
 For every rabbit Actionable or Major on the PR:
 
@@ -402,6 +411,11 @@ Required sections:
 9. **Follow-ups to track.** Register entries this review surfaces.
 10. **Shepherd recommendation.** The one line the maintainer acts on.
 
+For each finding that needs a change, state the intended behaviour for each case and
+give one recommended fix. If the intended behaviour isn't agreed yet, record the open
+question instead of a fix
+([standing-rules §11.1](standing-rules.md#111-settle-the-behaviour-before-suggesting-a-fix)).
+
 The brief is written for the maintainer, not for the public. Terse, direct, evidence-led.
 
 ---
@@ -518,6 +532,11 @@ briefs, running follow-up register, maintainer-preference nuance).
 a PR pair with a dependency (one agent reviewing both is cheaper than coordinating two);
 or a security-sensitive PR where the parent's standing-rules context is load-bearing.
 
+**Exception: a fresh read.** A PR that needs a fresh read
+([standing-rules §11.8](standing-rules.md#118-get-a-fresh-read-after-several-fix-rounds))
+gets its own subagent even when it's the only PR on the list. The parent has followed
+the earlier rounds, so the parent's own review would start from them.
+
 ### Prompting shape
 
 Each agent needs enough context to apply the process without the parent's conversation
@@ -526,7 +545,9 @@ history. Minimum prompt fields:
 - **PR number** and one-line scope description.
 - **Process-doc paths** in this subtree ([per-pr-review.md](per-pr-review.md),
   [standing-rules.md](standing-rules.md), [deliverables.md](deliverables.md) §3 for
-  the brief template). Agent is expected to read them before starting.
+  the brief template; for a feature PR, also
+  [standing-rules §11](standing-rules.md#11-reviewing-a-feature-pr)). Agent is
+  expected to read them before starting.
 - **Recent-master context.** Short list of recently-landed related PRs with SHAs and
   one-line summaries — anything the agent would need to interpret "merges cleanly against
   current master" or "this is part of chain X." The agent doesn't have the running

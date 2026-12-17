@@ -11,7 +11,6 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
-use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -70,10 +69,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     const USCGI_PROFILE_SMOKING_STATUS = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus';
 
-    /**
-     * @var SocialHistoryService
-     */
-    private $service;
+    private SocialHistoryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -86,21 +82,6 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         return "category=" . self::CATEGORY . "&code=" . $code;
     }
 
-    /**
-     * @return void
-     * @deprecated Handled automatically by the UuidMappingEventsSubscriber
-     * @throws \Exception
-     */
-    public function populateResourceMappingUuidsForAll()
-    {
-        $resourcePathList = [];
-        foreach (self::COLUMN_MAPPINGS as $mapping) {
-            // TODO: @adunsulag make this a single function call so we can be more efficient
-            $resourcePath = $this->getResourcePathForCode($mapping['code']);
-            UuidMapping::createMissingResourceUuids('Observation', 'history_data', $resourcePath);
-        }
-    }
-
     public function supportsCategory($category): bool
     {
         return ($category === self::CATEGORY);
@@ -108,7 +89,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     public function supportsCode($code): bool
     {
-        return array_search($code, array_keys(self::COLUMN_MAPPINGS)) !== false;
+        return in_array($code, array_keys(self::COLUMN_MAPPINGS));
     }
 
 
@@ -195,7 +176,10 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         return $processingResult;
     }
 
-    private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, $observationCodesToReturn): void
+    /**
+     * @param array<mixed> $observationCodesToReturn
+     */
+    private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array

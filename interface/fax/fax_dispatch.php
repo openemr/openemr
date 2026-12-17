@@ -92,7 +92,7 @@ $runProcess = static function (array $command, ?string $cwd = null): Process {
 };
 
 // Format a failed Process as "exitcode: output" for error messages.
-$processError = (static fn(Process $process): string => (string) $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
+$processError = (static fn(Process $process): string => $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
 
 // This merges the tiff files for the selected pages into one tiff file.
 // $images holds the form_images checkboxes to the right of the images.
@@ -577,8 +577,12 @@ while (count($catStack) > 0) {
 // Get the users list.
 $userRows = QueryUtils::fetchRecords(
     <<<'SQL'
-    SELECT username, fname, lname FROM users
-    WHERE active = 1 AND ( info IS NULL OR info NOT LIKE '%Inactive%' )
+    SELECT
+        username,
+        fname,
+        lname
+    FROM users
+    WHERE active = 1 AND (info IS NULL OR info NOT LIKE '%Inactive%')
     ORDER BY lname, fname
     SQL
 );
@@ -618,7 +622,7 @@ $userRows = QueryUtils::fetchRecords(
   // This loads the patient's list of recent encounters:
   f.form_copy_sn_visit.options.length = 0;
   f.form_copy_sn_visit.options[0] = new Option('Loading...', '0');
-  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>);
+  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>).fail(function () { if (f.form_pid.value === String(pid)) { f.form_copy_sn_visit.options.length = 0; f.form_copy_sn_visit.options[0] = new Option(xl('Encounters not available'), '0'); } });
 <?php } ?>
  }
 

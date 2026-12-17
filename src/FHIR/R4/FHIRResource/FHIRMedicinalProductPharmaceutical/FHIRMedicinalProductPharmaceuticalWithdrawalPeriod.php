@@ -73,19 +73,19 @@ class FHIRMedicinalProductPharmaceuticalWithdrawalPeriod extends FHIRBackboneEle
      * Coded expression for the type of tissue for which the withdrawal period applues, e.g. meat, milk.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $tissue = null;
+    public $tissue;
 
     /**
      * A value for the time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $value = null;
+    public $value;
 
     /**
      * Extra information about the withdrawal period.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $supportingInformation = null;
+    public $supportingInformation;
 
     /**
      * @var string

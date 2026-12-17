@@ -28,12 +28,11 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirConditionServiceCrudTest extends TestCase
+final class FhirConditionServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRCondition $fhirConditionFixture;
     private FhirConditionService $fhirConditionService;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -49,7 +48,7 @@ class FhirConditionServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = \OpenEMR\Common\Uuid\UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = \OpenEMR\Common\Uuid\UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Load FHIR fixture and set patient reference
         $raw = file_get_contents(__DIR__ . '/../../Fixtures/FHIR/condition.json');
@@ -59,7 +58,7 @@ class FhirConditionServiceCrudTest extends TestCase
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
         $fixture['subject'] = [
-            'reference' => 'Patient/' . $this->patientUuid
+            'reference' => 'Patient/' . $patientUuid
         ];
         $this->fhirConditionFixture = new FHIRCondition($fixture);
 

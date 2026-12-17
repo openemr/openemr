@@ -30,7 +30,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class FormVitals extends ORDataObject
 {
     /**
-     *
      * @access public
      */
     const TABLE_NAME = "form_vitals";
@@ -43,7 +42,6 @@ class FormVitals extends ORDataObject
     const MEASUREMENT_PERSIST_IN_METRIC = 2;
     const MEASUREMENT_PERSIST_IN_USA = 1;
     /**
-     *
      * static
      */
     public $id;
@@ -303,7 +301,7 @@ class FormVitals extends ORDataObject
     }
     public function set_note($n)
     {
-        if (!empty($n)) {
+        if (is_string($n)) {
             $this->note = $n;
         }
     }
@@ -539,6 +537,7 @@ class FormVitals extends ORDataObject
                     }
                 }
             }
+            $this->recordLoadedFields($results);
         }
         $encounter = $results['eid'] ?? $results['encounter'] ?? null;
         $this->set_encounter($encounter);

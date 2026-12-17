@@ -39,10 +39,6 @@ class PatientPortalService
         self::$isEmailEnabled = $email;
     }
 
-    /**
-     * @param $pid
-     * @return array
-     */
     public static function isValidPortalPatient($pid): array
     {
         $patient['valid'] = false;
@@ -65,10 +61,6 @@ class PatientPortalService
     }
 
     /**
-     * @param        $pid
-     * @param        $details
-     * @param string $content
-     * @return bool|string
      * @throws Exception
      */
     public function dispatchPortalOneTimeDocumentRequest($pid, $details, string $content = ''): bool|string
@@ -145,10 +137,6 @@ class PatientPortalService
         return $parts === [] ? xl("a limited time") : implode(' ', $parts);
     }
 
-    /**
-     * @param $id
-     * @return bool|array
-     */
     public function getPatientDetails($id): bool|array
     {
         $query = "SELECT fname, lname, phone_cell as phone, email, hipaa_allowsms, hipaa_allowemail FROM patient_data WHERE pid = ?";
@@ -156,19 +144,12 @@ class PatientPortalService
         return $result ?? false;
     }
 
-    /**
-     * @param string $sect
-     * @param string $v
-     * @param string $u
-     * @return bool
-     */
     public static function verifyAcl(string $sect = 'admin', string $v = 'docs', string $u = ''): bool
     {
         return AclMain::aclCheckCore($sect, $v, $u);
     }
 
     /**
-     * @param $u
      * @return mixed
      */
     public static function isPortalUser($u = null)
@@ -182,10 +163,6 @@ class PatientPortalService
     /**
      * TODO Move this to AclMain class and refactor portal ACLs
      * It's important to rely on portal user and not ACL.
-     * @param string $sect
-     * @param string $v
-     * @param        $u
-     * @return bool
      */
     public static function authPortalUser(string $sect = 'admin', string $v = 'docs', $u = null): bool
     {
@@ -205,10 +182,6 @@ class PatientPortalService
      * from obtaining the raw SessionInterface object and writing to it directly,
      * which would be silently lost with read_and_close sessions. Use
      * SessionUtil::setSession() / SessionUtil::unsetSession() for writes.
-     *
-     * @param string $param
-     * @param mixed $default
-     * @return mixed|null
      */
     public function getSession(string $param, mixed $default = null): mixed
     {
@@ -217,9 +190,7 @@ class PatientPortalService
     }
 
     /**
-     * @param string|null $param
      * @param mixed|null $default
-     * @return mixed
      */
     public function getRequest(?string $param = null, mixed $default = null): mixed
     {
@@ -230,11 +201,6 @@ class PatientPortalService
         return $_REQUEST;
     }
 
-    /**
-     * @param $param
-     * @param $default
-     * @return mixed
-     */
     public function getPost($param = null, $default = null): mixed
     {
         if ($param) {
@@ -244,11 +210,6 @@ class PatientPortalService
         return $_POST;
     }
 
-    /**
-     * @param $param
-     * @param $default
-     * @return mixed
-     */
     public function getGET($param = null, $default = null): mixed
     {
         if ($param) {
@@ -258,25 +219,16 @@ class PatientPortalService
         return $_GET;
     }
 
-    /**
-     * @return bool
-     */
     public static function isSmsEnabled(): bool
     {
         return self::$isSmsEnabled;
     }
 
-    /**
-     * @return bool
-     */
     public static function isEmailEnabled(): bool
     {
         return self::$isEmailEnabled;
     }
 
-    /**
-     * @return bool
-     */
     public static function isFaxEnabled(): bool
     {
         return self::$isFaxEnabled;
@@ -285,11 +237,6 @@ class PatientPortalService
     /**
      * Currently only used in portal theme setting
      * however the patient_settings table is useful anywhere.
-     *
-     * @param $setting_patient
-     * @param $setting_label
-     * @param $setting_value
-     * @return int
      */
     public static function persistPatientSetting($setting_patient, $setting_label, $setting_value): int
     {

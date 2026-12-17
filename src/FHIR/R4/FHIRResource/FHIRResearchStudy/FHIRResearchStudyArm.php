@@ -73,19 +73,19 @@ class FHIRResearchStudyArm extends FHIRBackboneElement implements \JsonSerializa
      * Unique, human-readable label for this arm of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Categorization of study arm, e.g. experimental, active comparator, placebo comparator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A succinct description of the path through the study that would be followed by a subject adhering to this arm.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string

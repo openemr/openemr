@@ -19,26 +19,16 @@ use OpenEMR\Tests\Fixtures\EncounterFixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EncounterServiceTest extends TestCase
+final class EncounterServiceTest extends TestCase
 {
-    /**
-     * @var EncounterService
-     */
-    private $service;
+    private EncounterService $service;
 
-    /**
-     * @var EncounterFixtureManager
-     */
-    private $fixtureManager;
-
-    /** @var array<string, mixed> */
-    private $fixture;
+    private EncounterFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
         $this->service = new EncounterService();
         $this->fixtureManager = new EncounterFixtureManager();
-        $this->fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

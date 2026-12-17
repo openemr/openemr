@@ -33,10 +33,6 @@ function oeFormatShortDate($date = 'today', bool $showYear = true)
  * Returns the formatted time string according the global time format
  * 0 - Time format 24 hr
  * 1 - Time format 12 hr
- * @param $time
- * @param $format
- * @param bool $seconds
- * @return string
  *@deprecated use DateFormatterUtils::oeFormatTime()
  */
 function oeFormatTime($time, $format = "global", bool $seconds = false): string
@@ -46,19 +42,6 @@ function oeFormatTime($time, $format = "global", bool $seconds = false): string
 
 /**
  * Returns the complete formatted datetime string according the global date and time format
- * @deprecated use DateFormatterUtils::oeFormatDateTime()
- * @param $datetime
- * @param bool $seconds
- */
-function oeFormatDateTime($datetime, $formatTime = "global", $seconds = false): string
-{
-    return DateFormatterUtils::oeFormatDateTime($datetime, $formatTime, $seconds);
-}
-
-/**
- * Returns the complete formatted datetime string according the global date and time format
- * @param $timestamp
- * @return string
  */
 function oeTimestampFormatDateTime($timestamp): string
 {
@@ -124,7 +107,6 @@ function oeFormatClientID($id)
 /**
  * note this function is implemented in the javascript side in the js/xl/formatting.js file
  * @param string $mode
- * @return string
  */
 function DateFormatRead($mode = 'legacy'): string
 {

@@ -19,6 +19,7 @@ use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
@@ -28,6 +29,7 @@ use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
+use Symfony\Component\HttpFoundation\Request;
 
 class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
@@ -42,11 +44,8 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     protected CryptoInterface $crypto;
     private readonly EtherFaxClient $client;
     private readonly FaxUploadStaging $uploadStaging;
-    private mixed $appSecret;
-    private mixed $sid;
-    private mixed $appKey;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax') ?? null)) {
             throw new \Exception(xlt("Access denied! Module not enabled"));
@@ -65,19 +64,13 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             $this->credentials['appKey'] ?? ''
         );
         $this->portalUrl = "https://clients.connect.etherfax.net/Account/Login";
-        parent::__construct();
+        parent::__construct($request);
     }
 
-    /**
-     * @return mixed
-     */
     public function getCredentials(): mixed
     {
         $credentials = AppDispatch::getSetup();
 
-        $this->sid = $credentials['username'] ?? '';
-        $this->appKey = $credentials['appKey'] ?? '';
-        $this->appSecret = $credentials['appSecret'] ?? '';
         $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
         $this->uriDir = $this->serverUrl . $this->uriDir;
 
@@ -106,9 +99,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return (string)$this->fetchQueueCount();
     }
 
-    /**
-     * @return int
-     */
     public function pollAndInsertAllPendingFax(): int
     {
         // authenticate and return if not successful. security measure
@@ -132,9 +122,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return $c;
     }
 
-    /**
-     * @return string
-     */
     public function faxProcessUploads(): string
     {
         $upload = $_FILES['fax'] ?? null;
@@ -146,7 +133,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     /**
      * TODO: decrypt document
      *
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function sendFax(): string
@@ -157,7 +143,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $isContent = $this->getRequest('isContent');
         $file = $this->getRequest('file');
         $docId = $this->getRequest('docid');
-        $phone = $this->formatPhone($this->getRequest('phone'));
+        $phone = $this->formatPhone($this->getRequest('phone', ''));
         $isDocuments = (bool)$this->getRequest('isDocuments');
         $email = $this->getRequest('email');
         $hasEmail = $this->validEmail($email);
@@ -335,10 +321,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return 'Error: ' . json_encode($resultName);
     }
 
-    /**
-     * @param $acl
-     * @return int
-     */
     public function authenticate($acl = ['patients', 'appt']): int
     {
         if (empty($this->credentials)) {
@@ -354,24 +336,19 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return $this->verifyAcl($acl[0], $acl[1]);
     }
 
-    /**
-     * @param $n
-     * @return bool
-     */
     public function validatePhone($n): bool
     {
         return preg_match("/^\+[1-9]\d{10,14}$/", (string)$n);
     }
 
     /**
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string
     {
         $jobId = $this->getRequest('docid');
         $email = $this->getRequest('email');
-        $faxNumber = $this->formatPhone($this->getRequest('phone'));
+        $faxNumber = $this->formatPhone($this->getRequest('phone', ''));
         $hasEmail = $this->validEmail($email);
         $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         $user = $this::getLoggedInUser();
@@ -514,7 +491,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         exit();
     }
 
-    private function getTransactionTypeWord($transactionType): string
+    private function getTransactionTypeWord(int $transactionType): string
     {
         $transactionTypes = [
             '0' => xlt('Received'),
@@ -591,7 +568,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     }
 
     /**
-     * @return string
      * @throws Exception
      */
     public function viewFax(): string
@@ -601,6 +577,11 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         }
 
         $docId = $this->getRequest('docid');
+        // A queue row id or an etherFax job id; either way it becomes part of
+        // the saved file name, so it may hold nothing that changes the path.
+        if (!is_string($docId) || !ctype_alnum(str_replace('-', '', $docId))) {
+            return Json::encode(['error' => xlt('Fax not found')]);
+        }
         $isDownload = $this->getRequest('download') == 'true';
         $isDelete = $this->getRequest('delete');
 
@@ -609,6 +590,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         } catch (\Throwable $e) {
             error_log('EtherFaxActions: ' . $e->getMessage());
             return 'Error: ' . xlt('Could not retrieve fax');
+        }
+        if (!$apiResponse instanceof \stdClass) {
+            return Json::encode(['error' => xlt('Fax not found')]);
         }
 
         if ($isDelete && !empty($apiResponse->JobId)) {
@@ -650,8 +634,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     }
 
     /**
-     * @param $encodedFax
-     * @return string
      * @throws Exception
      */
     public function formatFax($encodedFax): string
@@ -662,9 +644,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return $formatted_document ? base64_encode($formatted_document) : false;
     }
 
-    /**
-     * @return string
-     */
     public function getUser(): string
     {
         $id = $this->getRequest('uid');
@@ -674,9 +653,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return json_encode([$user['fname'], $user['lname'], $user['fax'], $user['facility'], $user['email']]);
     }
 
-    /**
-     * @return string
-     */
     public function getNotificationLog(): string
     {
         $fromDate = $this->getRequest('datefrom');
@@ -701,18 +677,11 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         return $responseMsgs;
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Implemented');
     }
 
-    /**
-     * @param $faxDetails
-     * @return int
-     */
     public function insertFaxQueue($faxDetails): int
     {
         $account = $this->credentials['account'];
@@ -804,10 +773,7 @@ SQL;
     }
 
     /**
-     * @param      $start
-     * @param      $end
      * @param bool $pollForNew
-     * @return array
      */
     public function fetchFaxQueue($start, $end, $pollForNew = false): array
     {
@@ -845,11 +811,6 @@ SQL;
         return $rows;
     }
 
-    /**
-     * @param $jobId
-     * @param $id
-     * @return mixed
-     */
     public function fetchFaxFromQueue($jobId, $id = null): mixed
     {
         $row = $jobId ? sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `job_id` = ? AND `deleted` = '0' ORDER BY `date` DESC LIMIT 1", [$jobId]) : sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `id` = ? AND `deleted` = '0' ORDER BY `date` DESC LIMIT 1", [$id]);
@@ -866,26 +827,17 @@ SQL;
     /**
      * Received faxes still in the local queue (not deleted). Sent faxes
      * share the table and are left out.
-     *
-     * @return int
      */
     public function fetchQueueCount(): int
     {
         return (int)sqlQuery("SELECT COUNT(id) as count FROM `oe_faxsms_queue` WHERE deleted = 0 AND direction = 'inbound'")['count'] ?? 0;
     }
 
-    /**
-     * @param $jobId
-     * @return bool
-     */
     public function setFaxDeleted($jobId): bool
     {
         return sqlQuery("UPDATE `oe_faxsms_queue` SET `deleted` = '1' WHERE `job_id` = ?", [$jobId]);
     }
 
-    /**
-     * @return string
-     */
     public function chartDocument(): string
     {
         $pid = $this->getRequest('pid');
@@ -896,12 +848,6 @@ SQL;
         return $result;
     }
 
-    /**
-     * @param $pid
-     * @param $docId
-     * @param $fileName
-     * @return string
-     */
     public function chartFaxDocument($pid, $docId, $fileName = null): string
     {
         $catid = sqlQuery("SELECT id FROM `categories` WHERE `name` = 'FAX'")['id'] ?? sqlQuery("SELECT id FROM `categories` WHERE `name` = 'Medical Record'")['id'];
@@ -918,7 +864,6 @@ SQL;
     }
 
     /**
-     * @param $source
      * @return string[]
      */
     public function parseValidators($source): array

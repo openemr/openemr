@@ -73,306 +73,306 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * Type or variable this rule applies to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $context = null;
+    public $context;
 
     /**
      * Specified minimum cardinality for the element. This is optional; if present, it acts an implicit check on the input content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $min = null;
+    public $min;
 
     /**
      * Specified maximum cardinality for the element - a number or a "*". This is optional; if present, it acts an implicit check on the input content (* just serves as documentation; it's the default value).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * Specified type for the element. This works as a condition on the mapping - use for polymorphic elements.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $defaultValueBase64Binary = null;
+    public $defaultValueBase64Binary;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $defaultValueBoolean = null;
+    public $defaultValueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $defaultValueCanonical = null;
+    public $defaultValueCanonical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $defaultValueCode = null;
+    public $defaultValueCode;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $defaultValueDate = null;
+    public $defaultValueDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $defaultValueDateTime = null;
+    public $defaultValueDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $defaultValueDecimal = null;
+    public $defaultValueDecimal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $defaultValueId = null;
+    public $defaultValueId;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $defaultValueInstant = null;
+    public $defaultValueInstant;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $defaultValueInteger = null;
+    public $defaultValueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $defaultValueMarkdown = null;
+    public $defaultValueMarkdown;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIROid
      */
-    public $defaultValueOid = null;
+    public $defaultValueOid;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $defaultValuePositiveInt = null;
+    public $defaultValuePositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $defaultValueString = null;
+    public $defaultValueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $defaultValueTime = null;
+    public $defaultValueTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $defaultValueUnsignedInt = null;
+    public $defaultValueUnsignedInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $defaultValueUri = null;
+    public $defaultValueUri;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $defaultValueUrl = null;
+    public $defaultValueUrl;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUuid
      */
-    public $defaultValueUuid = null;
+    public $defaultValueUuid;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $defaultValueAddress = null;
+    public $defaultValueAddress;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $defaultValueAge = null;
+    public $defaultValueAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation
      */
-    public $defaultValueAnnotation = null;
+    public $defaultValueAnnotation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $defaultValueAttachment = null;
+    public $defaultValueAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $defaultValueCodeableConcept = null;
+    public $defaultValueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $defaultValueCoding = null;
+    public $defaultValueCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint
      */
-    public $defaultValueContactPoint = null;
+    public $defaultValueContactPoint;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRCount
      */
-    public $defaultValueCount = null;
+    public $defaultValueCount;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDistance
      */
-    public $defaultValueDistance = null;
+    public $defaultValueDistance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $defaultValueDuration = null;
+    public $defaultValueDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName
      */
-    public $defaultValueHumanName = null;
+    public $defaultValueHumanName;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $defaultValueIdentifier = null;
+    public $defaultValueIdentifier;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $defaultValueMoney = null;
+    public $defaultValueMoney;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $defaultValuePeriod = null;
+    public $defaultValuePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $defaultValueQuantity = null;
+    public $defaultValueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $defaultValueRange = null;
+    public $defaultValueRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $defaultValueRatio = null;
+    public $defaultValueRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $defaultValueReference = null;
+    public $defaultValueReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData
      */
-    public $defaultValueSampledData = null;
+    public $defaultValueSampledData;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $defaultValueSignature = null;
+    public $defaultValueSignature;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $defaultValueTiming = null;
+    public $defaultValueTiming;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail
      */
-    public $defaultValueContactDetail = null;
+    public $defaultValueContactDetail;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContributor
      */
-    public $defaultValueContributor = null;
+    public $defaultValueContributor;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement
      */
-    public $defaultValueDataRequirement = null;
+    public $defaultValueDataRequirement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $defaultValueExpression = null;
+    public $defaultValueExpression;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRParameterDefinition
      */
-    public $defaultValueParameterDefinition = null;
+    public $defaultValueParameterDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact
      */
-    public $defaultValueRelatedArtifact = null;
+    public $defaultValueRelatedArtifact;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition
      */
-    public $defaultValueTriggerDefinition = null;
+    public $defaultValueTriggerDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext
      */
-    public $defaultValueUsageContext = null;
+    public $defaultValueUsageContext;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage
      */
-    public $defaultValueDosage = null;
+    public $defaultValueDosage;
 
     /**
      * Optional field for this source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $element = null;
+    public $element;
 
     /**
      * How to handle the list mode for this element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapSourceListMode
      */
-    public $listMode = null;
+    public $listMode;
 
     /**
      * Named context for field, if a field is specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $variable = null;
+    public $variable;
 
     /**
      * FHIRPath expression  - must be true or the rule does not apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * FHIRPath expression  - must be true or the mapping engine throws an error instead of completing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $check = null;
+    public $check;
 
     /**
      * A FHIRPath expression which specifies a message to put in the transform log when content matching the source rule is found.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $logMessage = null;
+    public $logMessage;
 
     /**
      * @var string

@@ -1115,9 +1115,7 @@ final readonly class CalendarRenderDataBuilder
                 break;
             }
         }
-        $isHolidayDay = $focusDateKey !== null
-            ? $this->dayHasHolidayOrClosed($aEvents[$focusDateKey] ?? [])
-            : false;
+        $isHolidayDay = $focusDateKey !== null && $this->dayHasHolidayOrClosed($aEvents[$focusDateKey] ?? []);
 
         $providersGrid = [];
         foreach ($providers as $provider) {

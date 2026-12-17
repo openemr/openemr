@@ -22,7 +22,7 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\PatientBarInfoService;
 use PHPUnit\Framework\TestCase;
 
-class PatientBarInfoServiceTest extends TestCase
+final class PatientBarInfoServiceTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const ALIVE_PID = 99990061;

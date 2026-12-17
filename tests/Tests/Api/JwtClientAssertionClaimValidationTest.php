@@ -37,12 +37,13 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\DomCrawler\Crawler;
 
-class JwtClientAssertionClaimValidationTest extends TestCase
+final class JwtClientAssertionClaimValidationTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'jwt-claim-state';
 
     private string $baseUrl;
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
     private ?string $originalSiteAddrOath = null;
     private bool $siteAddrOathWasInserted = false;
@@ -85,6 +86,13 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         }
     }
 
+    /** @return non-empty-string */
+    private function registeredClientId(): string
+    {
+        $this->assertNotNull($this->clientId, 'The test must register a client first');
+        return $this->clientId;
+    }
+
     protected function tearDown(): void
     {
         try {
@@ -124,7 +132,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
             overrideIss: 'not-the-real-client-id'
         );
         $this->assertTokenRejected($assertion, $code);
@@ -142,7 +150,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
             overrideExp: $now->modify('+48 hours')
         );
         $this->assertTokenRejected($assertion, $code);
@@ -162,7 +170,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
             overrideIat: $now->modify('-6 minutes'),
             overrideExp: $now->modify('+1 minute')
         );
@@ -179,8 +187,24 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
             omitJti: true
+        );
+        $this->assertTokenRejected($assertion, $code);
+    }
+
+    #[Test]
+    public function testJwtAssertionMissingExpIsRejected(): void
+    {
+        [$privateKey, $publicKey, $code] = $this->registerJwtClientAndObtainCode();
+
+        // RFC 7523 requires exp, and PermissiveValidAt enforces it.
+        $assertion = $this->buildAssertion(
+            $privateKey,
+            $publicKey,
+            $this->baseUrl . '/oauth2/default/token',
+            $this->registeredClientId(),
+            omitExp: true
         );
         $this->assertTokenRejected($assertion, $code);
     }
@@ -202,7 +226,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'JWT with invalid claim shape must be rejected. Body: '
-                . (string) $response->getBody()
+                . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -210,7 +234,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             $body['error'] ?? null,
             ['invalid_request', 'invalid_client'],
             'Rejection error should be invalid_request or invalid_client. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
     }
 
@@ -218,6 +242,11 @@ class JwtClientAssertionClaimValidationTest extends TestCase
      * Build a signed JWT assertion mirroring ClientCredentialsAssertionGenerator's
      * shape (RS384, iss/sub/aud/iat/nbf/exp/jti) but with per-claim overrides
      * so a test can mutate exactly one field.
+     *
+     * @param non-empty-string $oauthTokenUrl
+     * @param non-empty-string $clientId
+     * @param ?non-empty-string $overrideIss
+     * @param ?non-empty-string $overrideSub
      */
     private function buildAssertion(
         Key $privateKey,
@@ -229,6 +258,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         ?DateTimeImmutable $overrideExp = null,
         ?DateTimeImmutable $overrideIat = null,
         bool $omitJti = false,
+        bool $omitExp = false,
     ): string {
         $configuration = Configuration::forAsymmetricSigner(new Sha384(), $privateKey, $publicKey);
         $now = new DateTimeImmutable();
@@ -242,8 +272,11 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             ->permittedFor($oauthTokenUrl)
             ->issuedAt($iat)
             ->canOnlyBeUsedAfter($iat)
-            ->expiresAt($exp)
             ->relatedTo($sub);
+
+        if (!$omitExp) {
+            $builder = $builder->expiresAt($exp);
+        }
 
         if (!$omitJti) {
             $builder = $builder->identifiedBy(Uuid::uuid4()->toString());
@@ -286,6 +319,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         $authUrl = '/oauth2/default/authorize?' . http_build_query([

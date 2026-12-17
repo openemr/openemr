@@ -46,10 +46,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     use MappedServiceCodeTrait;
     use SystemLoggerAwareTrait;
 
-    /**
-     * @var ConditionService
-     */
-    private $conditionService;
+    private ConditionService $conditionService;
 
     private FhirConditionProblemListItemService $problemListItemService;
 

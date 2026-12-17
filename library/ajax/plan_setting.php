@@ -14,13 +14,27 @@
 require_once(__DIR__ . "/../../interface/globals.php");
 require_once(__DIR__ . "/../clinical_rules.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+if (!AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::deny('plan_setting.php: patients/med write required', format: AccessDeniedResponseFormat::Json);
+}
+
+$request = CurrentRequest::get()->request;
+$plan = $request->getString('plan');
+$type = $request->getString('type');
+$setting = $request->getString('setting');
+$patientId = $request->getInt('patient_id');
+
 //set the rule setting for patient (ensure all variables exist)
-if ($_POST['plan'] && $_POST['type'] && $_POST['setting'] && $_POST['patient_id']) {
-    set_plan_activity_patient($_POST['plan'], $_POST['type'], $_POST['setting'], $_POST['patient_id']);
+if ($plan !== '' && $type !== '' && $setting !== '' && $patientId > 0) {
+    set_plan_activity_patient($plan, $type, $setting, $patientId);
 }

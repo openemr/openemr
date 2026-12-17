@@ -37,8 +37,6 @@ class Bootstrap
 {
     const MODULE_MENU_NAME = "Weno";
 
-    private $moduleDirectoryName;
-
     /**
      * The OpenEMR Twig Environment
      *
@@ -46,10 +44,7 @@ class Bootstrap
      */
     private $twig;
 
-    /**
-     * @var WenoGlobalConfig
-     */
-    private $globalsConfig;
+    private readonly WenoGlobalConfig $globalsConfig;
 
     private readonly LoggerInterface $logger;
 
@@ -76,7 +71,6 @@ class Bootstrap
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/custom_modules/oe-module-weno";
         $this->globalsConfig = new WenoGlobalConfig();
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
         $this->modulePath = dirname(__DIR__);
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->selectedPatientPharmacy = new SelectedPatientPharmacy();
@@ -87,9 +81,6 @@ class Bootstrap
         $this->isAuthorized = is_string($authUser) && $authUser !== '' && AclMain::aclCheckCore('patients', 'rx');
     }
 
-    /**
-     * @return void
-     */
     public function subscribeToEvents(): void
     {
         $modService = new ModuleService();
@@ -112,18 +103,11 @@ class Bootstrap
         $modService::setModuleState('oe-module-weno', '1', '0');
     }
 
-    /**
-     * @return \Twig\Environment
-     */
     public function getTwig(): Environment
     {
         return $this->twig;
     }
 
-    /**
-     * @param GlobalsInitializedEvent $event
-     * @return void
-     */
     public function addGlobalWenoSettings(GlobalsInitializedEvent $event): void
     {
         if (!$this->isWenoUser) {
@@ -169,18 +153,11 @@ class Bootstrap
         }
     }
 
-    /**
-     * @return void
-     */
     public function registerDemographicsEvents(): void
     {
         $this->eventDispatcher->addListener(pRenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE, $this->renderWenoSection(...));
     }
 
-    /**
-     * @param pRenderEvent $event
-     * @return void
-     */
     public function renderWenoSection(pRenderEvent $event): void
     {
         if (!$this->isAuthorized) {
@@ -224,26 +201,16 @@ class Bootstrap
         <?php
     }
 
-    /**
-     * @return void
-     */
     public function addGlobalSettings(): void
     {
         $this->eventDispatcher->addListener(GlobalsInitializedEvent::EVENT_HANDLE, $this->addGlobalWenoSettings(...));
     }
 
-    /**
-     * @return void
-     */
     public function registerMenuItems(): void
     {
         $this->eventDispatcher->addListener(MenuEvent::MENU_UPDATE, $this->addCustomMenuItem(...));
     }
 
-    /**
-     * @param MenuEvent $event
-     * @return MenuEvent
-     */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent
     {
         $menu = $event->getMenu();
@@ -328,17 +295,11 @@ class Bootstrap
         return $event;
     }
 
-    /**
-     * @return void
-     */
     public function demographicsSelectorEvents(): void
     {
         $this->eventDispatcher->addListener(RenderPharmacySectionEvent::RENDER_AFTER_PHARMACY_SECTION, $this->renderWenoPharmacySelector(...));
     }
 
-    /**
-     * @return void
-     */
     public function renderWenoPharmacySelector(): void
     {
         $wenoDiagnostics = [
@@ -350,53 +311,33 @@ class Bootstrap
         include_once $this->modulePath . '/templates/pharmacy_list_form.php';
     }
 
-    /**
-     * @return void
-     */
     public function demographicsDisplaySelectedEvents(): void
     {
         $this->eventDispatcher->addListener(RenderPharmacySectionEvent::RENDER_AFTER_SELECTED_PHARMACY_SECTION, $this->renderSelectedWenoPharmacies(...));
     }
 
-    /**
-     * @return void
-     */
     public function renderSelectedWenoPharmacies(): void
     {
         echo "<br>";
         include_once $this->modulePath . '/templates/pharmacy_list_display.php';
     }
 
-    /**
-     * @return void
-     */
     public function patientSaveEvents(): void
     {
         $this->eventDispatcher->addListener(PatientBeforeCreatedAuxEvent::EVENT_HANDLE, $this->persistPatientWenoPharmacies(...));
     }
 
-    /**
-     * @param PatientBeforeCreatedAuxEvent $event
-     * @return void
-     */
     public function persistPatientWenoPharmacies(PatientBeforeCreatedAuxEvent $event): void
     {
         $patientData = $event->getPatientData();
         $this->selectedPatientPharmacy->prepSelectedPharmacy($patientData);
     }
 
-    /**
-     * @return void
-     */
     public function patientUpdateEvents(): void
     {
         $this->eventDispatcher->addListener(PatientUpdatedEventAux::EVENT_HANDLE, $this->updatePatientWenoPharmacies(...));
     }
 
-    /**
-     * @param PatientUpdatedEventAux $event
-     * @return void
-     */
     public function updatePatientWenoPharmacies(PatientUpdatedEventAux $event): void
     {
         $updatedPatientData = $event->getUpdatedPatientData();
@@ -417,19 +358,19 @@ class Bootstrap
         return $provider['weno_prov_id'] ?? '';
     }
 
-    public function moduleSqlUpgrade($installScript): string
+    public function moduleSqlUpgrade(string $installScript): bool
     {
         try {
-            $fileName = basename((string) $installScript);
-            $dir = dirname((string) $installScript);
+            $fileName = basename($installScript);
+            $dir = dirname($installScript);
             $sqlUpgradeService = new SQLUpgradeService();
             $sqlUpgradeService->setThrowExceptionOnError(true);
             $sqlUpgradeService->setRenderOutputToScreen(false);
             $sqlUpgradeService->upgradeFromSqlFile($fileName, $dir);
             return true;
         } catch (SqlQueryException $exception) {
-            ServiceContainer::getLogger()->error(
-                "Error: " . $exception->getMessage(),
+            $this->logger->error(
+                'Weno module SQL upgrade failed',
                 ['exception' => $exception, 'statement' => $exception->getSqlStatement()]
             );
             return false;

@@ -100,11 +100,6 @@ class QrdaReportController
         return $this->reportService->generateConsolidatedCategoryIIIXml($pids, $measures);
     }
 
-    /**
-     * @param $pids
-     * @param $measures
-     * @return void
-     */
     public function downloadQrdaIAsZip($pids, $measures = '', $type = 'xml', $options = []): void
     {
         $bypid = false;
@@ -355,7 +350,6 @@ class QrdaReportController
             if (empty($xml)) {
                 continue;
             }
-            $filename = '';
             // Determine filename based on patient count
             if (count($pids) === 1 && !empty($pids[0])) {
                 $meta = sqlQuery("SELECT `fname`, `lname`, `pid` FROM `patient_data` WHERE `pid` = ?", [$pids[0]]);
@@ -430,7 +424,7 @@ class QrdaReportController
      *
      * @param string $directory
      */
-    private function cleanupDirectory($directory): void
+    private function cleanupDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
             return;
@@ -454,7 +448,7 @@ class QrdaReportController
      * @param string $filename
      * @param string $file_path
      */
-    private function streamZipDownload($filename, $file_path): void
+    private function streamZipDownload(string $filename, string $file_path): void
     {
         // Clean any output
         ob_clean();

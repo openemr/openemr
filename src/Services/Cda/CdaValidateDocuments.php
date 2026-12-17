@@ -60,8 +60,6 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $document
-     * @param $type
      * @throws Exception
      */
     public function validateDocument($document, $type): array
@@ -370,8 +368,6 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $docId
-     * @param $log
      * @return void
      */
     public function saveValidationLog($docId, $log)
@@ -399,7 +395,8 @@ class CdaValidateDocuments
     public function fetchValidationLog(int|string $audit_id): ?array
     {
         $sql = <<<'SQL'
-            SELECT `document_data` FROM `documents` WHERE `audit_master_id` = ?
+            SELECT `document_data` FROM `documents`
+            WHERE `audit_master_id` = ?
             SQL;
         $row = QueryUtils::querySingleRow($sql, [$audit_id]);
         $log = is_array($row) ? $row['document_data'] ?? null : null;

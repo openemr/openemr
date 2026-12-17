@@ -34,19 +34,14 @@ class ModuleManagerListener extends AbstractModuleActionListener
     private const PERSISTED_TASKS_VENDOR = '_persisted_tasks';
 
     public $service;
-    private $authUser;
 
     public function __construct()
     {
         parent::__construct();
-        $this->authUser = (int)$this->getSession('authUserID');
         $this->service = new BootstrapService();
     }
 
     /**
-     * @param        $methodName
-     * @param        $modId
-     * @param string $currentActionStatus
      * @return string On method success a $currentAction status should be returned or error string.
      */
     public function moduleManagerAction($methodName, $modId, string $currentActionStatus = 'Success'): string
@@ -62,8 +57,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
      * Required method to return namespace
      * If namespace isn't provided return an empty
      * and register namespace using example at top of this script.
-     *
-     * @return string
      */
     public static function getModuleNamespace(): string
     {
@@ -73,19 +66,12 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Required method to return this class object,
      * so it is instantiated in Laminas Manager.
-     *
-     * @return ModuleManagerListener
      */
     public static function initListenerSelf(): ModuleManagerListener
     {
         return new self();
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install($modId, $currentActionStatus): mixed
     {
         // Register the SMS and email reminder tasks so they are listed in
@@ -99,11 +85,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function enable($modId, $currentActionStatus): mixed
     {
         if (empty($this->service)) {
@@ -166,8 +147,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
     }
 
     /**
-     * @param $modId
-     * @param $currentActionStatus
      * @return mixed
      */
     private function disable($modId, $currentActionStatus)
@@ -199,31 +178,16 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function unregister($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function upgrade_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;

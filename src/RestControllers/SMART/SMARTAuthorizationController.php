@@ -77,7 +77,6 @@ class SMARTAuthorizationController
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
      * @param string $authBaseFullURL The base URL of the oauth2 url
      * @param string $smartFinalRedirectURL The URL that should be redirected to once all SMART authorizations are complete.
-     * @param string $oauthTemplateDir The directory that the oauth template files can be included from.
      * @param Environment $twig The twig template engine to use for rendering pages.
      */
     public function __construct(
@@ -85,7 +84,6 @@ class SMARTAuthorizationController
         OEHttpKernel $kernel,
         private readonly string $authBaseFullURL,
         private readonly string $smartFinalRedirectURL,
-        private readonly string $oauthTemplateDir,
         private readonly Environment $twig
     ) {
         $this->logger = $kernel->getSystemLogger();
@@ -100,7 +98,7 @@ class SMARTAuthorizationController
 
     public function getPatientContextSearchController(): PatientContextSearchController
     {
-        $this->patientContextSearchController ??= new PatientContextSearchController(new PatientService(), $this->logger);
+        $this->patientContextSearchController ??= new PatientContextSearchController(new PatientService());
         return $this->patientContextSearchController;
     }
 
@@ -167,7 +165,6 @@ class SMARTAuthorizationController
     /**
      * Does the current request and session data require an oauth2 flow to be interrupted and go through the smart
      * endpoints.
-     * @return bool
      */
     public function needSMARTAuthorization(): bool
     {
@@ -183,7 +180,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the first SMART oauth2 authorization path to start the SMART flow.
-     * @return string
      */
     public function getSmartAuthorizationPath(): string
     {
@@ -244,8 +240,6 @@ class SMARTAuthorizationController
     /**
      * Displays the patient list and let's user's search and choose a patient.  If the user doesn't have access to patient
      * demographics we die on the security piece.
-     * @param HttpRestRequest $request
-     * @return ResponseInterface
      */
     public function patientSelect(HttpRestRequest $request): ResponseInterface
     {
@@ -318,17 +312,12 @@ class SMARTAuthorizationController
         }
     }
 
-    private function getTwig(): Environment
-    {
-        return $this->twig;
-    }
-
     /**
      * @param array<string, mixed> $templateVars
      */
     private function renderTwigPage(string $pageName, string $template, array $templateVars): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -353,7 +342,7 @@ class SMARTAuthorizationController
      */
     private function renderTwigJson(string $pageName, string $template, array $templateVars, ?string $defaultTemplate = null): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -389,7 +378,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the client redirect URI to send error responses back.
-     * @return string
      */
     private function getClientRedirectURI(): string
     {

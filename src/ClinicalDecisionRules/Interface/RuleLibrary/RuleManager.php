@@ -187,7 +187,7 @@ class RuleManager
      * passed to it, evaluating the *_flag columns.
      * @param Rule $rule
      */
-    private function fillRuleTypes($rule, $ruleResult)
+    private function fillRuleTypes(Rule $rule, $ruleResult): void
     {
         if ($ruleResult['active_alert_flag'] == 1) {
             $rule->addRuleType(RuleType::from(RuleType::ActiveAlert));
@@ -217,20 +217,18 @@ class RuleManager
      * rows in this table into concrete subtypes of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria.
      * @param Rule $rule
      */
-    private function fillRuleFilterCriteria($rule)
+    private function fillRuleFilterCriteria(Rule $rule): void
     {
         $stmt = sqlStatement(self::SQL_RULE_FILTER, [$rule->id]);
         $criterion = $this->gatherCriteria($rule, $stmt, $this->filterCriteriaFactory);
         $ruleFilters = new RuleFilters();
         $rule->setRuleFilters($ruleFilters);
-        if (count($criterion) > 0) {
-            foreach ($criterion as $criteria) {
-                $ruleFilters->add($criteria);
-            }
+        foreach ($criterion as $criteria) {
+            $ruleFilters->add($criteria);
         }
     }
 
-    private function fillRuleTargetActionGroups($rule)
+    private function fillRuleTargetActionGroups(Rule $rule): void
     {
         $ruleTargetGroups = $this->fetchRuleTargetCriteria($rule);
         $ruleActionGroups = $this->fetchRuleActions($rule);
@@ -261,7 +259,7 @@ class RuleManager
      * @param Rule $rule
      * @return RuleTargets[]
      */
-    private function fetchRuleTargetCriteria($rule): array
+    private function fetchRuleTargetCriteria(Rule $rule): array
     {
         $stmt = sqlStatement(self::SQL_RULE_TARGET, [$rule->id]);
         $criterion = $this->gatherCriteria(
@@ -270,12 +268,10 @@ class RuleManager
             $this->targetCriteriaFactory
         );
         $ruleTargetGroups = [];
-        if (count($criterion) > 0) {
-            foreach ($criterion as $criteria) {
-                $ruleTargetGroups[$criteria->groupId] ??= new RuleTargets();
+        foreach ($criterion as $criteria) {
+            $ruleTargetGroups[$criteria->groupId] ??= new RuleTargets();
 
-                $ruleTargetGroups[$criteria->groupId]->add($criteria);
-            }
+            $ruleTargetGroups[$criteria->groupId]->add($criteria);
         }
 
         ksort($ruleTargetGroups);
@@ -286,7 +282,7 @@ class RuleManager
      * @param Rule $rule
      * @return RuleActions[]
      */
-    private function fetchRuleActions($rule): array
+    private function fetchRuleActions(Rule $rule): array
     {
         $stmt = sqlStatement(self::SQL_RULE_ACTIONS, [$rule->id]);
         $ruleActionGroups = [];
@@ -442,7 +438,7 @@ class RuleManager
             }
 
             // else
-            array_push($criterion, $criteria);
+            $criterion[] = $criteria;
         }
 
         return $criterion;
@@ -453,7 +449,7 @@ class RuleManager
      * and sets it in the supplied OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule.
      * @param Rule $rule
      */
-    private function fillRuleReminderIntervals($rule)
+    private function fillRuleReminderIntervals(Rule $rule): void
     {
         $stmt = sqlStatement(self::SQL_RULE_REMINDER_INTERVAL, [$rule->id]);
         $reminderInterval = new ReminderIntervals();
@@ -561,7 +557,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param ReminderIntervals $intervals
      */
@@ -585,7 +580,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteria $criteria
      */
@@ -617,7 +611,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteria $criteria
      */
@@ -690,7 +683,7 @@ class RuleManager
         $allowed = [];
         foreach (RuleCriteriaType::values() as $type) {
             $criteria = RuleCriteriaType::from($type);
-            array_push($allowed, $criteria);
+            $allowed[] = $criteria;
         }
 
         return $allowed;
@@ -699,14 +692,13 @@ class RuleManager
     public function getAllowedTargetCriteriaTypes(): array
     {
         $allowed = [];
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::lifestyle));
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::custom));
-        array_push($allowed, RuleCriteriaType::from(RuleCriteriaType::custom_bucket));
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::lifestyle);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom_bucket);
         return $allowed;
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteriaType $criteriaType
      * @return ?RuleCriteria
@@ -717,7 +709,6 @@ class RuleManager
     }
 
     /**
-     *
      * @param Rule $rule
      * @param RuleCriteriaType $criteriaType
      * @return ?RuleCriteria
@@ -728,8 +719,6 @@ class RuleManager
     }
 
     /**
-     *
-     *
      * @param RuleAction $action
      */
     public function updateRuleAction($action)
@@ -801,7 +790,7 @@ class RuleManager
         }
     }
 
-    private function doRuleLabel($exists, $listId, $optionId, $title)
+    private function doRuleLabel(bool $exists, string $listId, $optionId, $title): void
     {
         if ($exists) {
             // edit
@@ -821,7 +810,7 @@ class RuleManager
         }
     }
 
-    private function labelExists($listId, $optionId, $title): bool
+    private function labelExists(string $listId, $optionId, $title): bool
     {
         $result = sqlQuery("SELECT COUNT(*) AS CT FROM list_options WHERE list_id = ? AND option_id = ? AND title = ? AND activity = 1", [$listId, $optionId, $title]);
         if ($result && $result['CT'] > 0) {

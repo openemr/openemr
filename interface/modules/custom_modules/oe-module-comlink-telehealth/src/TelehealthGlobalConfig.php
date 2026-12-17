@@ -150,9 +150,6 @@ class TelehealthGlobalConfig
         return $path;
     }
 
-    /**
-     * @return string
-     */
     public function getAppTitle(): string
     {
         return self::COMLINK_MOBILE_APP_TITLE;
@@ -160,8 +157,6 @@ class TelehealthGlobalConfig
 
     /**
      * Checks if the core telehealth configuration settings are properly setup.
-     *
-     * @return bool
      */
     public function isTelehealthCoreSettingsConfigured(): bool
     {
@@ -183,8 +178,6 @@ class TelehealthGlobalConfig
 
     /**
      * Returns true if all of the telehealth settings have been configured.  Otherwise it returns false.
-     *
-     * @return bool
      */
     public function isTelehealthConfigured(): bool
     {
@@ -201,8 +194,6 @@ class TelehealthGlobalConfig
 
     /**
      * Checks to determine if the mail server email notifications is setup properly
-     *
-     * @return bool
      */
     public function isEmailNotificationsConfigured(): bool
     {
@@ -492,7 +483,7 @@ class TelehealthGlobalConfig
         }
     }
 
-    private function isOptionalSetting($key): bool
+    private function isOptionalSetting(int|string $key): bool
     {
         return in_array($key, [self::COMLINK_AUTO_PROVISION_PROVIDER, self::VERIFY_SETTINGS_BUTTON, self::COMLINK_ENABLE_THIRDPARTY_INVITATIONS, self::COMLINK_MINIMIZED_SESSION_POSITION_DEFAULT, self::DEBUG_MODE_FLAG, self::COMLINK_SECTION_FOOTER_BOX, self::COMLINK_ONETIME_PASSWORD_LOGIN, self::COMLINK_ONETIME_PASSWORD_LOGIN_TIME_LIMIT, self::COMLINK_TELEHEALTH_PAYMENT_SUBSCRIPTION_ID]); // we don't require the payment subscription id
     }
@@ -500,8 +491,6 @@ class TelehealthGlobalConfig
     /**
      * Returns the One Time Password Timeout Setting in PHP DatePeriod format IE PT{minutes}M
      * If the setting exceeds
-     *
-     * @return string
      */
     public function getOneTimePasswordTimeoutSetting(): string
     {

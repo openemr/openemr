@@ -40,10 +40,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-medication';
 
-    /**
-     * @var DrugService
-     */
-    private $medicationService;
+    private DrugService $medicationService;
 
     public function __construct()
     {
@@ -164,7 +161,6 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Batch (lot/expiration) is read-only at this layer — those columns live on drug_inventory,
      * not drugs — so we ignore them on write.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -351,7 +347,6 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

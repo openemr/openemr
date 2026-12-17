@@ -31,7 +31,6 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Services\PatientService;
@@ -64,7 +63,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     /**
      * @var callable|null
      */
-    private $uuidUserAccountFactory = null;
+    private $uuidUserAccountFactory;
 
     private CryptKey $publicKey;
 
@@ -72,7 +71,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     private PatientService $patientService;
 
-    public function __construct(private OEGlobalsBag $globalsBag, private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
+    public function __construct(private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
     {
         if ($logger) {
             $this->setSystemLogger($logger);
@@ -128,7 +127,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     /**
      * @param callable $factory (string) :=> UuidUserAccount
-     * @return void
      */
     public function setUuidUserAccountFactory(callable $factory): void
     {
@@ -165,8 +163,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     }
 
     /**
-     * @param HttpRestRequest $request
-     * @return bool
      * @throws OAuthServerException
      */
     public function authorizeRequest(HttpRestRequest $request): bool
@@ -385,7 +381,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
     }
 
-    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, $clientId, $userId): bool
+    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, string $clientId, $userId): bool
     {
         $ips = $request->getClientIps();
         $ip = [
@@ -574,8 +570,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     /**
      * Grabs all of the context information for the request's access token and populates any context variables the
      * request needs (such as patient binding information).  Returns the populated request
-     * @param HttpRestRequest $restRequest
-     * @return HttpRestRequest
      */
     public function populateTokenContextForRequest(HttpRestRequest $restRequest): HttpRestRequest
     {

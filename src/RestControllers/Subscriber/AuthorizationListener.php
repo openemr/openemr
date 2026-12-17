@@ -107,7 +107,7 @@ class AuthorizationListener implements EventSubscriberInterface
             $this->addAuthorizationStrategy($skipAuthorizationStrategy);
             // TODO: @adunsulag not sure I like instantiating the ServerConfig here, perhaps we need to do this in a different way?
             $serverConfig = new ServerConfig();
-            $bearerTokenAuthorizationStrategy = new BearerTokenAuthorizationStrategy($this->getGlobalsBag(), EventAuditLogger::getInstance(), $this->getLogger());
+            $bearerTokenAuthorizationStrategy = new BearerTokenAuthorizationStrategy(EventAuditLogger::getInstance(), $this->getLogger());
             $bearerTokenAuthorizationStrategy->setPublicKey($serverConfig->getPublicRestKey());
             $this->addAuthorizationStrategy($bearerTokenAuthorizationStrategy);
         }
@@ -234,7 +234,6 @@ class AuthorizationListener implements EventSubscriberInterface
      *
      * @param HttpRestRequest $request The request to update, will have query parameters modified if there are granular constraints
      * @param ScopeEntity $scope The scope to match against
-     * @return void
      */
     private function updateRequestWithConstraints(HttpRestRequest $request, ScopeEntity $endpointScope): void
     {

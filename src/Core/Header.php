@@ -9,6 +9,7 @@
 namespace OpenEMR\Core;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ScriptFilterEvent;
@@ -79,7 +80,6 @@ class Header
      * @param bool            $echoOutput If true then echo
      *                                    If false then return string
      * @throws ParseException If unable to parse the config file
-     * @return string
      */
     public static function setupHeader($assets = [], $echoOutput = true): string
     {
@@ -164,7 +164,6 @@ class Header
      *
      * @param string[] $assets Assets to include
      * @throws ParseException If unable to parse the config file
-     * @return string
      */
     private static function includeAsset(array $assets = []): string
     {
@@ -199,7 +198,7 @@ class Header
      * @param array $selectedAssets
      * @return void
      */
-    private static function parseConfigFile($map, $selectedAssets = [])
+    private static function parseConfigFile($map, array $selectedAssets = []): void
     {
         $foundAssets = [];
         $excludedCount = 0;
@@ -354,7 +353,7 @@ class Header
      * @param string $type Must be `script` or `link`
      * @return string mixed HTML element
      */
-    private static function createElement($path, $type, $alreadyBuilt, $nodeAttributes = []): string
+    private static function createElement($path, string $type, $alreadyBuilt, $nodeAttributes = []): string
     {
         $attrs = '';
         // make sure we clear out any attributes we don't want overridden
@@ -404,7 +403,7 @@ class Header
      * @param string $file Full path to filename
      * @return array Array of assets
      */
-    private static function readConfigFile($file)
+    private static function readConfigFile(string $file)
     {
         try {
             $config = Yaml::parse(file_get_contents($file));
@@ -421,10 +420,10 @@ class Header
      *
      * @return string The  current file
      */
-    private static function getCurrentFile()
+    private static function getCurrentFile(): string
     {
-        //remove web root and query string
-        $uriPath = strtok($_SERVER["REQUEST_URI"], '?') ?: '';
+        // Remove the web root and query string. With no request (CLI, tests) the URI is ''.
+        $uriPath = explode('?', CurrentRequest::get()->getRequestUri(), 2)[0];
         $webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
         return $webRoot !== ''
             ? str_replace($webRoot . '/', '', $uriPath)

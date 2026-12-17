@@ -224,7 +224,10 @@ final class HolidayService implements HolidayServiceInterface
     {
         $staged = $this->connection->fetchAllAssociative(
             <<<'SQL'
-            SELECT date, description FROM calendar_external
+            SELECT
+                date,
+                description
+            FROM calendar_external
             SQL
         );
 
@@ -233,7 +236,8 @@ final class HolidayService implements HolidayServiceInterface
 
         $this->connection->executeStatement(
             <<<'SQL'
-            DELETE FROM openemr_postcalendar_events WHERE pc_catid = ?
+            DELETE FROM openemr_postcalendar_events
+            WHERE pc_catid = ?
             SQL,
             [self::CATEGORY_HOLIDAY]
         );
@@ -288,8 +292,9 @@ final class HolidayService implements HolidayServiceInterface
             $rows = $this->connection->fetchAllAssociative(
                 <<<'SQL'
                 SELECT pc_eventDate FROM openemr_postcalendar_events
-                WHERE (pc_catid = ? OR pc_catid = ?)
-                  AND pc_eventDate >= ? AND pc_eventDate <= ?
+                WHERE
+                    (pc_catid = ? OR pc_catid = ?)
+                    AND pc_eventDate >= ? AND pc_eventDate <= ?
                 SQL,
                 [self::CATEGORY_HOLIDAY, self::CATEGORY_CLOSED, $startDate, $endDate]
             );
