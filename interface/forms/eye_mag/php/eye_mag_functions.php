@@ -5209,7 +5209,7 @@ function display_VisualAcuities($pid = 0): string
         // We have to get this data if it exists for each prior visit.
         // if it is a resource hog, then maybe show just the last 10
         //  Have to test that but for now show it all.
-        usort($priors, function ($a, $b) {
+        usort($priors, function ($a, $b): int {
             $dateA = strtotime((string) $a['visit_date']);
             $dateB = strtotime((string) $b['visit_date']);
 

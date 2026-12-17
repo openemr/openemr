@@ -545,7 +545,7 @@ final class SessionUtilReadAndCloseTest extends TestCase
 
         $exceptionCaught = false;
         try {
-            $method->invoke(null, function (): void {
+            $method->invoke(null, function (): never {
                 throw new \RuntimeException('Test exception');
             });
         } catch (\RuntimeException $e) {

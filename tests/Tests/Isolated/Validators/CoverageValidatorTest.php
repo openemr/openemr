@@ -351,7 +351,7 @@ class CoverageValidatorStub extends CoverageValidator
             function ($context): void {
                 $context->required('pid')->numeric();
                 $context->required('type')->inArray(['primary', 'secondary', 'tertiary'])
-                    ->callback(function ($value) {
+                    ->callback(function ($value): bool {
                         if ($GLOBALS['insurance_only_one']) {
                             if ($value !== 'primary') {
                                 throw new \Particle\Validator\Exception\InvalidValueException("only primary insurance allowed with insurance_only_one global setting enabled", "INSURANCE_ONLY_ONE::INVALID_INSURANCE_TYPE");

@@ -225,7 +225,7 @@ final class ControllerRoutingTest extends TestCase
         /** @var array<string, mixed> $dispatchParams */
         $dispatchParams = [];
         $controller = $this->createPartialMock(\Controller::class, ['dispatch']);
-        $controller->method('dispatch')->willReturnCallback(function (array $params) use (&$dispatchParams) {
+        $controller->method('dispatch')->willReturnCallback(function (array $params) use (&$dispatchParams): string {
             $dispatchParams = $params;
             return '';
         });
