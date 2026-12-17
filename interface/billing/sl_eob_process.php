@@ -493,7 +493,7 @@ if (!$debug) {
 <title><?php echo xlt('EOB Posting - Electronic Remittances'); ?></title>
 </head>
 <body class='m-0'>
-<form action="sl_eob_process.php" method="get" onsubmit="return submitOnce(this)">
+<form action="sl_eob_process.php" method="get" onsubmit="return submitOnce(this)"<?php if (($_GET['original'] ?? '') === 'original') { ?> data-manual-era-check-selection<?php } ?>>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <?php
@@ -580,6 +580,11 @@ if ($alertmsg) {
 // Post a check list once: a double click or a second Enter would post the checks again.
 function submitOnce(form) {
     if (form.dataset.submitted) {
+        return false;
+    }
+    if (form.hasAttribute('data-manual-era-check-selection') && !form.dispatchEvent(
+        new CustomEvent('openemr:manual-era-checks-selected', { bubbles: true, cancelable: true })
+    )) {
         return false;
     }
     form.dataset.submitted = '1';

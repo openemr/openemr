@@ -1,0 +1,20 @@
+# Extending manual ERA review
+
+Manual ERA upload uses the native 835 parser. After the upload and any configured history
+copy are archived, `ManualEraArchivedEvent` supplies the validated filename stem, digest
+and number of claims. The same bytes may produce this event again on a retry. Treat it
+as notice of an available original. A listener can supply an alternative list of matched
+local invoices for display via `setInvoiceMatches()`. This list never authorizes posting. The archive directories
+must support creating a hard link within each directory.
+
+A module can extend the `manual_era_controls` Twig block to customize the entry to
+check selection. On an explicit submit of the native check selector, the form dispatches
+the bubbling, cancelable `openemr:manual-era-checks-selected` event. The event target
+is the form; read the checked controls with `FormData`. Cancel only when taking over
+the submission. Without a listener, native check selection, submission and posting
+continue normally.
+
+A separate review endpoint must independently authorize the billing user, verify CSRF,
+resolve the archived original server-side, validate the selected checks against that
+original, and retain duplicate-posting protections and explicit posting authorization.
+The browser event alone grants no authority. The background ERA worklist is separate.

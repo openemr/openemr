@@ -13,6 +13,11 @@
 #               "Problems found". Names nothing dispatches, and names
 #               dispatched with another class's object, are found without it.
 
+'OpenEMR\Events\Billing\ManualEraArchivedEvent':
+  note: >-
+    The validated manual upload and its configured history copy are available for check selection.
+    Identical retries can dispatch the event again. It does not authorize posting.
+
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
     Every service shares these two names. Check `$event->getService()` (for example

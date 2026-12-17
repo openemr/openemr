@@ -39,6 +39,7 @@ use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
+use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -50,6 +51,7 @@ use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\ManualEraArchivedEvent;
 use OpenEMR\OeUI\OemrUI;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -426,6 +428,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                             if ($eraFile instanceof UploadedFile && $eraFile->isValid()) {
                                 $tmp_name = $eraFile->getPathname();
                                 $shouldParseEra = true;
+                                $parseResult = null;
                                 // Handle .zip extension if present.
                                 if (strtolower(substr($eraFile->getClientOriginalName(), -4)) === '.zip') {
                                     $zip = new ZipArchive();
@@ -477,30 +480,46 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
+                                if ($parseResult === '' && $eracount > 0) {
+                                    $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+                                    $eraDir = $siteDir . '/documents/era';
+                                    $historyDir = $siteDir . '/documents/edi/history/f835';
+                                    $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
+                                    $edihname = is_dir($historyDir)
+                                        ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
+                                        : null;
+                                    $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
+                                    if ($erafullname === null || $htmlfullname === null || (is_dir($historyDir) && $edihname === null)) {
+                                        $alertmsg .= xl("Invalid ERA file name.") . " ";
+                                        $eraname = '';
+                                    } else {
+                                        if (is_file($erafullname)) {
+                                            $alertmsg .= "Warning: Set $eraname was already uploaded ";
+                                            if (is_file($htmlfullname)) {
+                                                $alertmsg .= "and processed. ";
+                                            } else {
+                                                $alertmsg .= "but not yet processed. ";
+                                            }
+                                        }
+                                        $targets = $edihname === null ? [$erafullname] : [$erafullname, $edihname];
+                                        $digest = ManualEraUpload::archive($tmp_name, $targets);
+                                        if ($digest === null) {
+                                            $alertmsg .= xl("Unable to preserve the original remittance.") . " ";
+                                            $eraname = '';
                                         } else {
-                                            $alertmsg .= "but not yet processed. ";
+                                            $event = new ManualEraArchivedEvent($eraname, $digest, $eracount);
+                                            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ManualEraArchivedEvent::EVENT_NAME);
+                                            $eraEncounters = $event->getInvoiceMatches() ?? $eraEncounters;
                                         }
                                     }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
-                                    }
+                                } else {
+                                    $eraname = '';
+                                }
+                                if ($eraname === '') {
+                                    $eracount = 0;
+                                    $eraEncounters = [];
+                                    // A failed upload must not fall through to an ordinary invoice search.
+                                    $failedEraUpload = true;
                                 }
                             } // End 835 upload
 
@@ -508,7 +527,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                 // ParseERA::parseERA() collected the ERA's claims through $eraCallback.
                                 [$searchCondition, $searchBinds] = InvoiceSearchCriteria::forEncounters($eraEncounters);
                             } else {
-                                $criteriaCondition = $searchCriteria->condition();
+                                $criteriaCondition = ($failedEraUpload ?? false) ? ['1 = 2', []] : $searchCriteria->condition();
                                 if ($criteriaCondition === null) {
                                     $alertmsg .= xl("At least one search parameter is required if you select All.");
                                     $criteriaCondition = ['1 = 2', []];
