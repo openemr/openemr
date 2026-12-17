@@ -163,7 +163,7 @@ class TeleHealthCalendarController
         $pageName = $event->getPageName();
         $scriptPath = '';
         // backwards compatible with older versions of OpenEMR
-        if (defined('OpenEMR\Events\Core\ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
+        if (defined(\OpenEMR\Events\Core\ScriptFilterEvent::class . '::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
             $scriptPath = $event->getContextArgument(ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME) ?? '';
         }
         // currently security restrictions support scripts only on the filesystem.  Translations then

@@ -94,7 +94,7 @@ final class ListOptionRuleTest extends TestCase
 
     public function testRuleHasCorrectErrorConstant(): void
     {
-        $this->assertTrue(defined('OpenEMR\Validators\Rules\ListOptionRule::INVALID_LIST_OPTION'));
+        $this->assertTrue(defined(\OpenEMR\Validators\Rules\ListOptionRule::class . '::INVALID_LIST_OPTION'));
         $this->assertEquals('ListOptionRule::INVALID_LIST_OPTION', ListOptionRule::INVALID_LIST_OPTION);
     }
 
