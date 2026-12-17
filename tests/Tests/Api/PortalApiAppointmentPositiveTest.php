@@ -334,7 +334,7 @@ final class PortalApiAppointmentPositiveTest extends TestCase
     private function rawGet(string $path): array
     {
         $resp = $this->buildClient()->get($this->baseUrl . $path, [
-            'headers' => ['Authorization' => 'Bearer ' . (string) $this->accessToken],
+            'headers' => ['Authorization' => 'Bearer ' . $this->accessToken],
         ]);
         return [
             'status' => $resp->getStatusCode(),

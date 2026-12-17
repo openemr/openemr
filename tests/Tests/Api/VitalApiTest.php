@@ -89,7 +89,7 @@ final class VitalApiTest extends TestCase
             'bps' => 120,
             'bpd' => 80,
         ]);
-        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . (string) $response->getBody());
+        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertArrayHasKey('vid', $body);
@@ -154,7 +154,7 @@ final class VitalApiTest extends TestCase
                 'pulse' => 95,
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->getOne($this->endpoint(), (string) $created['vid']);
         $this->assertEquals(200, $follow->getStatusCode());

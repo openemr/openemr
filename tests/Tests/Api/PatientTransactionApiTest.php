@@ -195,7 +195,7 @@ final class PatientTransactionApiTest extends TestCase
                 'validThrough' => '',
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->get($this->listEndpoint());
         $followBody = json_decode((string) $follow->getBody(), true);

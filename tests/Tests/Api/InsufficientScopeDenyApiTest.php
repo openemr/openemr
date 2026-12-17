@@ -457,7 +457,7 @@ final class InsufficientScopeDenyApiTest extends TestCase
                 'scope' => $scope,
             ],
         ]);
-        $this->assertSame(201, $reg->getStatusCode(), 'DCR must succeed. Body: ' . (string) $reg->getBody());
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR must succeed. Body: ' . $reg->getBody());
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id'] ?? null);
@@ -489,7 +489,7 @@ final class InsufficientScopeDenyApiTest extends TestCase
         $this->assertSame(
             200,
             $tokenResp->getStatusCode(),
-            'Password grant for narrow-scope token must succeed. Body: ' . (string) $tokenResp->getBody()
+            'Password grant for narrow-scope token must succeed. Body: ' . $tokenResp->getBody()
         );
         $tokens = json_decode((string) $tokenResp->getBody(), true);
         $this->assertIsArray($tokens);
@@ -538,7 +538,7 @@ final class InsufficientScopeDenyApiTest extends TestCase
         $this->assertSame(
             200,
             $authResp->getStatusCode(),
-            'Seeding client auth must succeed. Body: ' . (string) $authResp->getBody()
+            'Seeding client auth must succeed. Body: ' . $authResp->getBody()
         );
 
         $apptData = $this->appointmentFixtureManager->getSingleAppointmentFixture($deps['facility_id']);
@@ -549,7 +549,7 @@ final class InsufficientScopeDenyApiTest extends TestCase
         $this->assertSame(
             200,
             $createResp->getStatusCode(),
-            'Seeding appointment fixture must succeed. Body: ' . (string) $createResp->getBody()
+            'Seeding appointment fixture must succeed. Body: ' . $createResp->getBody()
         );
         /** @var array{id: int|string} $body */
         $body = json_decode((string) $createResp->getBody(), true);
