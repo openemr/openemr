@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use C_Document;
+use Composer\Pcre\Preg;
 use CouchDB;
 use Document;
 use OpenEMR\BC\ServiceContainer;
@@ -151,8 +152,8 @@ final class DocumentEmailAttachmentTest extends TestCase
         if (!is_string($urlRaw) || $urlRaw === '') {
             return null;
         }
-        $url = preg_replace('|^(.*)://|', '', $urlRaw);
-        $fromAll = explode('/', (string) $url);
+        $url = Preg::replace('|^(.*)://|', '', $urlRaw);
+        $fromAll = explode('/', $url);
         $fromFilename = array_pop($fromAll);
         $fromPathnameArray = [];
         for ($i = 0; $i < $document->get_path_depth(); $i++) {
@@ -234,39 +235,28 @@ final class DocumentEmailAttachmentTest extends TestCase
     /**
      * Ensure CouchDB is reachable and the configured database exists (PUT).
      * Skip when the service is not part of this stack (e.g. easy-light).
+     *
+     * Probes with a write instead of check_connection(): a failed socket leaves
+     * that helper dereferencing json_decode(null), and catching Exception or
+     * Throwable is forbidden by openemr.forbiddenCatchType.
      */
     private function ensureCouchdbReadyOrSkip(): void
     {
         $this->configureCouchdbFromComposeEnv();
-        try {
-            $couch = new CouchDB();
-            $reachable = $couch->check_connection();
-        } catch (\Throwable $e) {
-            // DNS / TLS / warning-to-exception failures (common on CI stacks without CouchDB).
+        $couch = new CouchDB();
+        // createDB() always returns true and discards the response; probe a
+        // write so a rejected/missing database skips instead of failing later.
+        $couch->createDB();
+        $probeId = 'phpunit-couch-probe-' . uniqid('', true);
+        $probe = $couch->save_doc(['_id' => $probeId, 'data' => 'probe']);
+        $probeDocId = is_object($probe) && isset($probe->id) ? $probe->id : null;
+        $probeRev = is_object($probe) && isset($probe->rev) ? $probe->rev : null;
+        if (!is_string($probeDocId) || $probeDocId === '' || !is_string($probeRev) || $probeRev === '') {
             self::markTestSkipped(
-                'CouchDB is not reachable: ' . $e->getMessage()
+                'CouchDB is not reachable or the database is not usable for writes (configure OPENEMR_SETTING_couchdb_* or use the easy compose stack).'
             );
         }
-        if (!$reachable) {
-            self::markTestSkipped(
-                'CouchDB is not reachable (configure OPENEMR_SETTING_couchdb_* or use the easy compose stack).'
-            );
-        }
-        try {
-            // createDB() always returns true and discards the response; probe a
-            // write so a rejected/missing database skips instead of failing later.
-            $couch->createDB();
-            $probeId = 'phpunit-couch-probe-' . uniqid('', true);
-            $probe = $couch->save_doc(['_id' => $probeId, 'data' => 'probe']);
-            if (!is_object($probe) || empty($probe->id) || empty($probe->rev)) {
-                self::markTestSkipped('CouchDB database is not usable for writes');
-            }
-            $couch->DeleteDoc((string) $probe->id, (string) $probe->rev);
-        } catch (\Throwable $e) {
-            self::markTestSkipped(
-                'CouchDB database could not be prepared: ' . $e->getMessage()
-            );
-        }
+        $couch->DeleteDoc($probeDocId, $probeRev);
     }
 
     /**
