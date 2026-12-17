@@ -40,13 +40,17 @@ final class ClaimsBilledElsewhere
     /**
      * Keeps a claim payment that was not found and whose claim id is not one OpenEMR
      * sends. A claim id of ours that was not found stays in the report: that one is
-     * a claim to look for.
+     * a claim to look for. So does one that fits more than one patient.
      *
      * @return bool true when kept, so the caller leaves its lines out of the report
      */
     public function keep(ClaimPayment $claim, ClaimPostingResult $result): bool
     {
-        if (!$result->hasIssue(ClaimIssue::ClaimNotFound) || $claim->hasOurClaimIdForm()) {
+        if (
+            !$result->hasIssue(ClaimIssue::ClaimNotFound)
+            || $result->hasIssue(ClaimIssue::ClaimIdAmbiguous)
+            || $claim->hasOurClaimIdForm()
+        ) {
             return false;
         }
         $this->claims[] = $claim;
