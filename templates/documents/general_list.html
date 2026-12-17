@@ -428,7 +428,7 @@ border-radius: 4px 0 0 4px!important;
                                 <input type="file" class="form-control-file" id="docDicomInput" multiple directory="" webkitdirectory="" moxdirectory="" />
                             </div>
                             <div class="form-group">
-                                <input type="text" class="form-control form-control-sm" id="docDestination" placeholder="{xla t='Optional Destination or Dicom Study Name'}" title="{xla t='Leave Blank To Keep Original Filename'}" />
+                                <input type="text" class="form-control form-control-sm" id="docDestination" placeholder="{xla t='Optional Dicom Study Name'}" title="{xla t='Used only with a folder of image slices chosen above. Leave blank to name the zip DicomStudy.zip.'}" />
                             </div>
                             {if !$hide_encryption}
                             <div class="form-check">
@@ -455,6 +455,8 @@ border-radius: 4px 0 0 4px!important;
          data-csrf-token="{$CSRF_TOKEN_FORM|attr}"
          data-storage-key="{$documents_view_key|attr}"
          data-default-view="{$documents_default_view|attr}"
+         data-saved-view="{$documents_saved_view|attr}"
+         data-view-setting="{$documents_view_setting|attr}"
          data-hide-empty-names="{$documents_hide_empty|attr}"
          data-can-move="{if !empty($documents_can_move)}1{else}0{/if}"
          data-can-delete="{if !empty($documents_can_delete)}1{else}0{/if}"

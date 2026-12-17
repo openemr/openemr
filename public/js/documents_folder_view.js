@@ -322,6 +322,8 @@
             dataUrl: webroot + '/controller.php?document&list_data&patient_id=' + encodeURIComponent(patientId),
             storageKey: data.storageKey || 'oeDocumentsView',
             defaultView: data.defaultView || 'tree',
+            savedView: data.savedView || '',
+            viewSetting: data.viewSetting || '',
             hideEmptyNames: data.hideEmptyNames || '',
             canMove: data.canMove === '1',
             canDelete: data.canDelete === '1',
@@ -424,19 +426,28 @@
             }
         }
 
+        // The view the user picked is a user setting of the server (it follows the user to another workstation);
+        // the page gets the saved value in its data- attributes. Layout values below stay in the browser.
         function storedView() {
-            try {
-                return root.localStorage.getItem(cfg.storageKey);
-            } catch (e) {
-                return null;
-            }
+            return cfg.savedView || null;
         }
 
         function storeView(value) {
+            cfg.savedView = value;
+            if (!cfg.viewSetting) {
+                return;
+            }
+            var form = new root.FormData();
+            form.append('csrf_token_form', cfg.csrfToken);
+            form.append('target', cfg.viewSetting);
+            form.append('setting', value);
             try {
-                root.localStorage.setItem(cfg.storageKey, value);
+                root.fetch(cfg.webroot + '/library/ajax/user_settings.php', {method: 'POST', body: form, credentials: 'same-origin'})
+                    .catch(function () {
+                        // the choice is then simply not remembered for the next visit
+                    });
             } catch (e) {
-                // storage can be blocked; the choice is then simply not remembered
+                // fetch can be unavailable; the choice is then simply not remembered
             }
         }
 

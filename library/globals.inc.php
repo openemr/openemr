@@ -1726,8 +1726,8 @@ $GLOBALS_METADATA = [
                 'tree' => xl('Available, opens in the classic folder tree'),
                 'folders' => xl('Available, opens in Folders (only folders in use, with a document list)'),
             ],
-            'off',                            // default = the stock Documents page, nothing changes
-            xl("Adds a Folders view to the Documents page, next to the classic folder tree. A user's last choice is remembered in the browser.")
+            'tree',                           // default = both views are available and the page opens in the classic tree
+            xl("Adds a Folders view to the Documents page, next to the classic folder tree. The setting decides the view that opens for a user who has not picked one yet; a user's last pick is saved as a user setting and follows the user to another computer.")
         ],
 
         'documents_hide_empty_categories' => [

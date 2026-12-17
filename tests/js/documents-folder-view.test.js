@@ -63,6 +63,8 @@ function writeConfig(container, config) {
         'data-csrf-token': config.csrfToken,
         'data-storage-key': config.storageKey,
         'data-default-view': config.defaultView,
+        'data-saved-view': config.savedView || '',
+        'data-view-setting': config.viewSetting || '',
         'data-hide-empty-names': config.hideEmptyNames || '',
         'data-can-move': flag(config.canMove),
         'data-can-delete': flag(config.canDelete),
@@ -341,6 +343,8 @@ describe('page wiring', () => {
             csrfToken: 'tok',
             storageKey: 'oeDocumentsView:test',
             defaultView: 'folders',
+            savedView: '',
+            viewSetting: 'documents_folder_view_pick',
             canMove: true,
             canDelete: true,
             forceClassic: false,
@@ -535,14 +539,52 @@ describe('page wiring', () => {
         expect(document.querySelector('#docListBox table').style.width).toBe('570px');
     });
 
-    test('the choice is only remembered when the user picks a view', async () => {
+    function settingPosts() {
+        return window.fetch.mock.calls.filter((call) => String(call[0]).indexOf('/library/ajax/user_settings.php') !== -1);
+    }
+
+    test('the choice is saved as a user setting only when the user picks a view', async () => {
         setUp();
         await flush();
-        expect(window.localStorage.getItem('oeDocumentsView:test')).toBeNull();
+        expect(settingPosts()).toHaveLength(0);
         document.getElementById('docViewClassic').click();
-        expect(window.localStorage.getItem('oeDocumentsView:test')).toBe('classic');
         expect(document.getElementById('documentsClassic').hidden).toBe(false);
         expect(document.getElementById('docUploadWrap').hidden).toBe(true);
+        const posts = settingPosts();
+        expect(posts).toHaveLength(1);
+        expect(posts[0][0]).toBe('/openemr/library/ajax/user_settings.php');
+        expect(posts[0][1].method).toBe('POST');
+        expect(posts[0][1].body.get('csrf_token_form')).toBe('tok');
+        expect(posts[0][1].body.get('target')).toBe('documents_folder_view_pick');
+        expect(posts[0][1].body.get('setting')).toBe('classic');
+        // the view is not kept in the browser any more
+        expect(window.localStorage.getItem('oeDocumentsView:test')).toBeNull();
+    });
+
+    test('the view the user saved on the server opens, not the default', async () => {
+        setUp({}, { savedView: 'classic', defaultView: 'folders' });
+        await flush();
+        expect(document.getElementById('documentsClassic').hidden).toBe(false);
+        expect(document.getElementById('docUploadWrap').hidden).toBe(true);
+        expect(settingPosts()).toHaveLength(0);
+    });
+
+    test('without a saved view the default of the administrator opens', async () => {
+        setUp({}, { savedView: '', defaultView: 'folders' });
+        await flush();
+        expect(document.getElementById('documentsClassic').hidden).toBe(true);
+        expect(document.getElementById('docUploadWrap').hidden).toBe(false);
+    });
+
+    test('a failing save does not break the page', async () => {
+        setUp();
+        await flush();
+        const original = window.fetch;
+        window.fetch = jest.fn(() => Promise.reject(new Error('offline')));
+        document.getElementById('docViewClassic').click();
+        await flush();
+        expect(document.getElementById('documentsClassic').hidden).toBe(false);
+        window.fetch = original;
     });
 
     test('a classic action page stays classic', async () => {
@@ -1007,10 +1049,11 @@ describe('page wiring', () => {
         await flush();
         await flush();
         window.fetch.mockClear();
+        const listReads = () => window.fetch.mock.calls.filter((call) => String(call[0]).indexOf('list_data') !== -1);
         document.getElementById('docViewClassic').click();
-        expect(window.fetch).not.toHaveBeenCalled();
+        expect(listReads()).toHaveLength(0);
         document.getElementById('docViewFolders').click();
-        expect(window.fetch).toHaveBeenCalledTimes(1);
+        expect(listReads()).toHaveLength(1);
     });
 
     test('the keyboard focus stays on the row and the folder button that were activated', async () => {

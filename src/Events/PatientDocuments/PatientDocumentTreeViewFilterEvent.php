@@ -57,6 +57,11 @@ class PatientDocumentTreeViewFilterEvent extends Event
      */
     private $pid;
 
+    /**
+     * @var ?string
+     */
+    private $viewerUrl;
+
     public function __construct()
     {
     }
@@ -163,6 +168,22 @@ class PatientDocumentTreeViewFilterEvent extends Event
     public function setCategoryInfo(array $categoryInfo): PatientDocumentTreeViewFilterEvent
     {
         $this->categoryInfo = $categoryInfo;
+        return $this;
+    }
+
+    /**
+     * The URL of a viewer that opens the document instead of the stock document view, or null for the stock view.
+     * The tree opens a viewer through the onClick event of the html node; the Folders view of the Documents page
+     * has no tree node and opens this URL.
+     */
+    public function getViewerUrl(): ?string
+    {
+        return $this->viewerUrl;
+    }
+
+    public function setViewerUrl(?string $viewerUrl): PatientDocumentTreeViewFilterEvent
+    {
+        $this->viewerUrl = $viewerUrl;
         return $this;
     }
 }

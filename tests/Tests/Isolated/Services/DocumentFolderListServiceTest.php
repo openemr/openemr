@@ -134,6 +134,8 @@ class DocumentFolderListServiceTest extends TestCase
 
     /**
      * @return array<string, array{string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function noPatientIdProvider(): array
     {

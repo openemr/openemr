@@ -37,6 +37,7 @@ use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentFolderListService;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientService;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -44,6 +45,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class C_Document extends Controller
 {
+    /** User setting that holds the view of the Documents page the user picked last ('classic' or 'folders'). */
+    private const VIEW_SETTING = 'documents_folder_view_pick';
+
     public $documents;
     public $document_categories;
     public $tree;
@@ -258,7 +262,7 @@ class C_Document extends Controller
 
         if (!$skipUpload && !empty($_FILES['dicom_folder']['name'][0])) {
             // let's zip um up then pass along new zip
-            $study_name = $_POST['destination'] ? (trim((string) $_POST['destination']) . ".zip") : 'DicomStudy.zip';
+            $study_name = ($_POST['destination'] ?? '') ? (trim((string) $_POST['destination']) . ".zip") : 'DicomStudy.zip';
             // Strip directory components to prevent path traversal (e.g. "../../evil" → "evil.zip").
             $study_name = basename($study_name);
             $study_name =  preg_replace('/\s+/', '_', $study_name);
@@ -272,7 +276,9 @@ class C_Document extends Controller
         }
 
         $sentUploadStatus = [];
-        if (!$skipUpload && count($_FILES['file']['name']) > 0) {
+        // The Folders view sends dicom_folder[] without file[]: when zipping fails there is nothing else to upload.
+        $uploadedNames = $_FILES['file']['name'] ?? [];
+        if (!$skipUpload && is_array($uploadedNames) && count($uploadedNames) > 0) {
             $upl_inc = 0;
 
             foreach ($_FILES['file']['name'] as $key => $value) {
@@ -315,7 +321,7 @@ class C_Document extends Controller
                             $filetext = "";
                         }
                     }
-                    if ($_POST['destination'] != '') {
+                    if (($_POST['destination'] ?? '') != '') {
                         // Strip directory components to prevent path traversal.
                         $fname = basename((string) $_POST['destination']);
                     }
@@ -1287,7 +1293,8 @@ class C_Document extends Controller
 
         $hiddenWhenEmpty = self::hiddenEmptyCategoryNames();
         $treeData = $this->tree->tree;
-        if ($hiddenWhenEmpty !== []) {
+        // With the Folders view off the classic tree is the stock one: nothing is pruned.
+        if (self::folderViewEnabled() && $hiddenWhenEmpty !== []) {
             $treeData = $this->pruneEmptyHiddenCategories($treeData, is_array($categories_list) ? $categories_list : [], $hiddenWhenEmpty);
         }
         $menu  = new HTML_TreeMenu();
@@ -1331,7 +1338,12 @@ class C_Document extends Controller
         $this->assign('is_new_referer', $is_new_referer);
         $this->assign('new_title', xlt("New Documents"));
         $this->assign('documents_folder_view_on', self::folderViewEnabled());
-        $this->assign('documents_default_view', OEGlobalsBag::getInstance()->getString('documents_folder_view', 'off') === 'folders' ? 'folders' : 'tree');
+        $this->assign('documents_default_view', OEGlobalsBag::getInstance()->getString('documents_folder_view', 'tree') === 'folders' ? 'folders' : 'tree');
+        // The view the user picked last is a user setting, so it follows the user to another workstation. The global
+        // above decides only for a user who has not picked yet.
+        $savedView = UserSettingsService::getUserSetting(self::VIEW_SETTING);
+        $this->assign('documents_saved_view', in_array($savedView, ['classic', 'folders'], true) ? $savedView : '');
+        $this->assign('documents_view_setting', self::VIEW_SETTING);
         $this->assign('documents_hide_empty', implode(',', $hiddenWhenEmpty));
         // The same checks the stock view page makes before it offers Move and Delete.
         $this->assign('documents_can_move', AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly']));
@@ -1411,7 +1423,9 @@ class C_Document extends Controller
             $filterEvent->setPid($patientId);
             $filterEvent->setHtmlTreeNode($htmlNode);
             $filteredEvent = $globals->getKernel()->getEventDispatcher()->dispatch($filterEvent, PatientDocumentTreeViewFilterEvent::EVENT_NAME);
-            return $filteredEvent->getHtmlTreeNode()->link;
+            // A viewer a listener named (the Carecoordination viewer for a CCDA) wins; otherwise the node's link.
+            // A listener that only sets the onClick event of the tree node has nothing to offer the Folders view.
+            return $filteredEvent->getViewerUrl() ?? $filteredEvent->getHtmlTreeNode()->link;
         };
 
         header('Content-Type: application/json; charset=utf-8');
@@ -1478,7 +1492,8 @@ class C_Document extends Controller
         }
         $kept = [];
         foreach ($branch as $id => $child) {
-            if ($id !== 0 && $id !== '') {
+            // Category 1 is the structural root ("Categories"): it is never pruned, or the tree would have no root.
+            if ($id !== 0 && $id !== '' && (int) $id !== 1) {
                 $name = $tree->get_node_name($id);
                 if (is_string($name) && in_array(mb_strtolower($name), $hiddenNames, true) && !self::subtreeHasDocuments($id, $child, $categories)) {
                     continue;
@@ -1494,7 +1509,7 @@ class C_Document extends Controller
      */
     private static function folderViewEnabled(): bool
     {
-        return in_array(OEGlobalsBag::getInstance()->getString('documents_folder_view', 'off'), ['tree', 'folders'], true);
+        return in_array(OEGlobalsBag::getInstance()->getString('documents_folder_view', 'tree'), ['tree', 'folders'], true);
     }
 
     private static function listDataString(mixed $value): string
