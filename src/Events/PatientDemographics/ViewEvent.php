@@ -37,8 +37,6 @@ class ViewEvent extends Event
     private $authorized = true;
 
     /**
-     * UpdateEvent constructor.
-     *
      * @param int $pid Patient Identifier
      */
     public function __construct(private $pid)

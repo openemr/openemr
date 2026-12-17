@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardChangeResult
- *
  * The outcome of a change on the Flow Board.
  *
  * @package   OpenEMR

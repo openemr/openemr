@@ -37,9 +37,6 @@ class SpherePayment
      */
     private $mainUrlRetail;
 
-    /**
-     * Constructor
-     */
     public function __construct(private readonly string $front, private readonly int $patientIdCc)
     {
         // Set if in testing mode (or false for production mode)

@@ -83,7 +83,6 @@ class ClientAdminController
     private string $webroot;
 
     /**
-     * ClientAdminController constructor.
      * @param ClientRepository $clientRepo The repository object that let's us retrieve OAUTH2 EntityClient objects
      * @param string $actionURL The URL that we will send requests back to
      */

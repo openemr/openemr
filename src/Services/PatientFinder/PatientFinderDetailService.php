@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderDetailService
- *
  * The values shown when a Patient Finder row is expanded. What is shown is the
  * Patient Finder Detail layout ({@see self::LAYOUT_ID}), which an administrator
  * edits in Administration > Layouts like any other. A field in it is either a

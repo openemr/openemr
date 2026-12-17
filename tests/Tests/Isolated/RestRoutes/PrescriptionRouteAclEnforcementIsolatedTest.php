@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionRouteAclEnforcementIsolatedTest
- *
  * The four prescription REST routes previously all gated on `patients/med`
  * — the Medical Records / History ACL — which let a user with only
  * read-level medical-records access reach the POST and DELETE routes. That

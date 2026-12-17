@@ -1,8 +1,6 @@
 <?php
 
 /**
- * class X12Partner
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderQueryBuilder
- *
  * Pure SQL builder for the Patient Finder's server-side endpoint. Given the
  * active columns (in the client's order), a parsed {@see PatientFinderRequest},
  * and the custom {@see BoundFilter} contributed by

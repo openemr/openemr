@@ -45,8 +45,6 @@ class RenderEvent extends Event
     private $appendedData = [];
 
     /**
-     * UpdateEvent constructor.
-     *
      * @param string $cardID The ID of the card being rendered
      */
     public function __construct(string $cardID)

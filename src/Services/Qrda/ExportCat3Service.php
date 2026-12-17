@@ -37,9 +37,6 @@ class ExportCat3Service
 
     const DEBUG = false;
 
-    /**
-     * ExportCat3Service constructor.
-     */
     public function __construct(QdmBuilder $builder, CqmCalculator $calculator, QdmRequestInterface $request)
     {
         $this->builder = $builder;

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -36,9 +34,6 @@ class UserService
      */
     const SYSTEM_USER_USERNAME = 'oe-system';
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->_includeUsername = false;

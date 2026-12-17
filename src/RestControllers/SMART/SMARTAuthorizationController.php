@@ -71,7 +71,6 @@ class SMARTAuthorizationController
 
 
     /**
-     * SMARTAuthorizationController constructor.
      * TODO: @adunsulag this constructor has a lot of parameters, we should look at refactoring this to use a configuration object or reduce the scope of what this class does.
      * @param SessionInterface $session The session interface to use for storing session data.
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.

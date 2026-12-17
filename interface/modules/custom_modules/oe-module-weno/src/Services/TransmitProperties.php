@@ -55,9 +55,6 @@ class TransmitProperties
         return $this->wenoLocation;
     }
 
-    /**
-     * AdminProperties constructor.
-     */
     public function __construct($returnFlag = false)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

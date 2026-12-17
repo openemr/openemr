@@ -16,9 +16,6 @@ namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
-/**
- * Class FormVitalDetails
- */
 class FormVitalDetails extends ORDataObject
 {
     /**

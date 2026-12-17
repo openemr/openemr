@@ -34,9 +34,6 @@ class ContactRelationService extends BaseService
 
     private readonly ContactService $contactService;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);

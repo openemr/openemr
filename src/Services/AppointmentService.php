@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -51,9 +49,6 @@ class AppointmentService extends BaseService
      */
     private $patientService;
 
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
