@@ -9,9 +9,12 @@ rules:
   #
   # Sources are the superglobals, the client-controlled $_SERVER keys,
   # filter_input() without an escaping or numeric filter, and Symfony Request
-  # reads that return strings. strip_tags() is not a sanitizer: it leaves
-  # quotes, so its output can still break out of an attribute. The rule has
-  # no autofix, because the right escaper depends on the output context.
+  # reads that return strings. Each sanitizer escapes for some output
+  # context, and the rule does not track which context a value lands in:
+  # text() and textArray() escape HTML text but leave quotes, and
+  # csvEscape() and xlc() escape for CSV downloads. strip_tags() escapes for
+  # no context, so it is not a sanitizer. The rule has no autofix, because
+  # the right escaper depends on the output context.
   # Tests: tests/semgrep/fixtures/semgrep.php.txt.
 - id: echoed-request
   mode: taint
@@ -34,8 +37,9 @@ rules:
         regex: ^["'](PHP_SELF|REQUEST_URI|QUERY_STRING|PATH_INFO|PATH_TRANSLATED|HTTP_\w+)["']$
   - patterns:
     - pattern: filter_input(...)
-    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_FULL_SPECIAL_CHARS, ...)
-    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_SPECIAL_CHARS, ...)
+    # Only with no flags: FILTER_FLAG_NO_ENCODE_QUOTES leaves quotes as they are.
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_FULL_SPECIAL_CHARS)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_SPECIAL_CHARS)
     - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_NUMBER_INT, ...)
     - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_INT, ...)
     - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_FLOAT, ...)

@@ -241,6 +241,9 @@ function xssCases($request, $row): void
     echo $request->headers->get('Referer');
     // ruleid: echoed-request
     echo $request->getRequestUri();
+    // This flag leaves quotes unescaped.
+    // ruleid: echoed-request
+    echo '<input value="' . filter_input(INPUT_GET, 'name', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_FLAG_NO_ENCODE_QUOTES) . '">';
     // strip_tags() leaves quotes, so it does not make attribute context safe.
     // ruleid: echoed-request
     echo '<input value="' . strip_tags($_GET['name']) . '">';
