@@ -312,11 +312,6 @@ class SMARTAuthorizationController
         }
     }
 
-    private function getTwig(): Environment
-    {
-        return $this->twig;
-    }
-
     /**
      * @param array<string, mixed> $templateVars
      */

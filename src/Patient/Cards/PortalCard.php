@@ -94,11 +94,6 @@ class PortalCard extends CardModel
         ];
     }
 
-    private function getOpts()
-    {
-        return $this->opts;
-    }
-
     private function addListener(): void
     {
         $this->ed->addListener(SectionEvent::EVENT_HANDLE, $this->addPatientCardToSection(...));
