@@ -1,26 +1,107 @@
 {# Test cases for the Twig rules in /semgrep.yaml. semgrep.php.txt explains
    the annotations and how to run them. #}
 
-<!-- ruleid: openemr-twig-unescaped-output-in-href -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url }}">Open</a>
-<!-- ok: openemr-twig-unescaped-output-in-href -->
-<a href="{{ url|safe_href }}">Open</a>
-<!-- ok: openemr-twig-unescaped-output-in-href -->
-<a href="{{ webroot }}/interface/main.php?id={{ id|attr_url }}">Open</a>
-<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ item.url }}">Open</a>
-<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|raw }}">Open</a>
-<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
+<!-- attr escapes quotes but lets a javascript: URL through. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|attr }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href='{{ url }}'>Open</a>
-<!-- todoruleid: openemr-twig-unescaped-output-in-href -->
-<img src="{{ url }}">
-
-<!-- ruleid: openemr-twig-unescaped-output-in-action -->
-<form action="{{ url }}" method="post"></form>
-<!-- ok: openemr-twig-unescaped-output-in-action -->
-<form action="{{ url|safe_href }}" method="post"></form>
-<!-- todoruleid: openemr-twig-unescaped-output-in-action -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a HREF = "{{- url -}}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<img src="{{ image_url }}" alt="">
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <form action="{{ form.action }}" method="post"></form>
-<!-- todoruleid: openemr-twig-unescaped-output-in-action -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <button formaction="{{ url }}">Save</button>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href|raw }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{
+    url }}">Open</a>
+<!-- The filter applies to id alone, not to the joined URL. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ id|attr_url }}">Open</a>
+<!-- The filter applies to the fallback branch alone. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ enabled ? url : fallback|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ?? fallback|safe_href }}">Open</a>
+<!-- A filtered tag in a later attribute does not cover this one. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url }}" title="{{ name|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ ')') }}" title="{{ name|safe_href }}">Open</a>
+<!-- A closing delimiter inside a string does not end the tag. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('}}') }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item[']('] ~ url ~ item[')[']|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('first
+second') }}">Open</a>
+<!-- A filter on one deeply nested operand does not cover the value. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ fn(g(h('x'))) ~ url|safe_href }}">Open</a>
+<!-- An escaped quote does not end a string, so |safe_href covers only the last group. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ ('a\''|slice(0,0)) ~ url ~ ('b\''|slice(0,0))|safe_href }}">Open</a>
+
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href='{{ item.url | safe_href }}'>Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{- url|safe_href -}}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ id|attr_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ id|js_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{
+    url|safe_href
+}}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ id)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (enabled ? url : fallback)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|trim|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item['url']|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item[')['].url|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id|default('x'))|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(')')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id|default(fn(g('x'))))|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('first
+second')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor('it\'s')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor("say \"hi\"")|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ '(')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<form action="{{ url|safe_href }}" method="post"></form>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot }}/interface/main.php?id={{ id|attr_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="/interface/main.php">Open</a>
+<!-- Not a URL attribute. -->
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a title="{{ name|attr }}">Open</a>
+<!-- todoruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url }}&page=2">Open</a>
