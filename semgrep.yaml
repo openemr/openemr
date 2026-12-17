@@ -191,7 +191,10 @@ rules:
   # can hand the regex a truncated operand in files with multibyte
   # characters, so the closing quote is optional. Semgrep binds concatenation
   # operands associatively, so the regex checks only the start of each
-  # operand and checks the operands after it on their own.
+  # operand and checks the operands after it on their own. A conditional
+  # operand (?:, ??, or a ternary) passes only when every value it can
+  # return passes, unless it sits inside an escaper. Function names match in
+  # any case, as PHP resolves them.
   #
   # Known gap, a Semgrep limit: the rule does not check a query that code
   # assembles in a variable before the call.
