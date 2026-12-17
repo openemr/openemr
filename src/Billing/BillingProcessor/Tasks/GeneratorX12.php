@@ -193,6 +193,9 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
             $this->printToScreen(xl('Error Generating Batch File'));
         }
 
+        $written = $success && $this->batch->getBatFiledir() !== '' ? $this->batch->generatedClaimCount() : 0;
+        $this->printToScreen(xl('Claims generated') . ': ' . $written . ' / ' . xl('Selected encounters') . ': ' . BillingClaimBatch::selectedCount($context['post']));
+
         // Tell the billing_process.php script to initiate a download of this file
         // that's in the edi directory unless it's going to be sent via sftp
         if (!OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {

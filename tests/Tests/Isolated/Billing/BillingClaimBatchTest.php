@@ -66,6 +66,19 @@ final class BillingClaimBatchTest extends TestCase
         $this->assertEquals('claim2', $claims[1]);
     }
 
+    public function testGeneratedCountUsesOnlyClaimSegmentsInTheBatch(): void
+    {
+        $batch = new BillingClaimBatchStub();
+        $this->assertSame(0, $batch->generatedClaimCount());
+        $line = 'ST*837*1~CLM*INV1*50~NTE*ADD*NOTE CLM*TEXT~CLM*INV2*75~SE*5*1~';
+        $batch->append_claim($line, true);
+        $this->assertSame(2, $batch->generatedClaimCount());
+        $this->assertSame($line, $batch->getBatContent());
+        $this->assertSame(3, BillingClaimBatch::selectedCount([
+            'claims' => [['bill' => '1'], ['bill' => '1'], [], ['bill' => '1']],
+        ]));
+    }
+
     public function testGetBatContent(): void
     {
         $batch = new BillingClaimBatchStub('.txt', []);

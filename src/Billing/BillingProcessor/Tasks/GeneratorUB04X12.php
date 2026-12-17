@@ -147,6 +147,9 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
             $this->printToScreen(xl('Error Generating Batch File'));
         }
 
+        $written = $success && $this->batch->getBatFiledir() !== '' ? $this->batch->generatedClaimCount() : 0;
+        $this->printToScreen(xl('Claims generated') . ': ' . $written . ' / ' . xl('Selected encounters') . ': ' . BillingClaimBatch::selectedCount($context['post']));
+
         // Tell the billing_process.php script to initiate a download of this file
         // that's in the edi directory
         $this->logger->setLogCompleteCallback(function (): void {

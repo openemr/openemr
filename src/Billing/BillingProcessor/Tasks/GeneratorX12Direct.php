@@ -272,7 +272,9 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     public function completeToFile(array $context)
     {
-        $this->finish($context, function ($context): void {
+        $selected = BillingClaimBatch::selectedCount($context['post']);
+        $this->finish($context, function ($context) use ($selected): void {
+            $written = 0;
 
             // Get the created_batches from the finish method
             $created_batches = $context['created_batches'];
@@ -292,7 +294,11 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $html .= "<ul class='list-group'>";
             foreach ($created_batches as $x12_partner_id => $created_batch) {
                 // This is the final, validated claim, write to the edi location for this x12 partner
-                $created_batch->write_batch_file($x12_partner_id);
+                if (!$created_batch->write_batch_file() || $created_batch->getBatFiledir() === '') {
+                    $html .= '<li>' . xlt('Error Generating Batch File') . '</li>';
+                    continue;
+                }
+                $written += $created_batch->generatedClaimCount();
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
@@ -306,7 +312,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                         <span class='badge badge-primary badge-pill'>" . text($x12_partner_name) . "</span>
                     </li>";
             }
-            $html .= "</ul>";
+            $html .= "</ul><p>" . xlt('Claims generated') . ': ' . text($written) . ' / ' . xlt('Selected encounters') . ': ' . text($selected) . '</p>';
             $html .= "</div></body></html>";
 
             echo $html;

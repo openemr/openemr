@@ -87,6 +87,8 @@ class BillingProcessor
         // each Processing Task's execute method
         if (!empty($claims)) {
             $this->processClaims($processing_task, $claims);
+        } elseif (isset($this->post['btn-continue']) && (isset($this->post['bn_x12']) || isset($this->post['bn_x12_encounter']) || isset($this->post['bn_ub04_x12']))) {
+            $this->logger->printToScreen(xl('Claims generated') . ': 0 / ' . xl('Selected encounters') . ': ' . BillingClaimBatch::selectedCount($this->post));
         }
 
         // Return our logger instance so any non-claim-specific data
