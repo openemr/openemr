@@ -221,12 +221,13 @@ class RestConfig
     }
 
     /**
-     * @deprecated since 8.7.0; use RestApiAclPermissionChecker::getInstance()->check() instead.
+     * @deprecated since 8.7.0; to check the request's user, use RestApiAclPermissionChecker::getInstance()->check().
+     *             To check another user, call AclMain::aclCheckCore() and deny when it returns false.
      *             Scheduled for removal no earlier than 8.8.0.
      */
     public static function authorization_check($section, $value, $user = '', $aclPermission = ''): void
     {
-        Deprecation::emit('RestConfig::authorization_check() is deprecated; use RestApiAclPermissionChecker::getInstance()->check().');
+        Deprecation::emit('RestConfig::authorization_check() is deprecated; use RestApiAclPermissionChecker::getInstance()->check() for the request user, or AclMain::aclCheckCore() for another user and deny on false.');
         $result = AclMain::aclCheckCore($section, $value, $user, $aclPermission);
         if (!$result) {
             if (self::$notRestCall) {
@@ -239,12 +240,13 @@ class RestConfig
     /**
      * Pass only $scopeType for a scope like 'openid', or all three for 'user/Organization.write'.
      *
-     * @deprecated since 8.7.0; use HttpRestRequest::requestHasScopeEntity() instead.
-     *             Scheduled for removal no earlier than 8.8.0.
+     * @deprecated since 8.7.0; call HttpRestRequest::requestHasScopeEntity() and deny when it returns false.
+     *             It accepts constrained grants, so code that cannot filter by the grant's constraints
+     *             should call requestHasUnconstrainedScopeEntity() instead. Scheduled for removal no earlier than 8.8.0.
      */
     public static function scope_check($scopeType, $resource = null, $permission = null): void
     {
-        Deprecation::emit('RestConfig::scope_check() is deprecated; use HttpRestRequest::requestHasScopeEntity().');
+        Deprecation::emit('RestConfig::scope_check() is deprecated; call HttpRestRequest::requestHasScopeEntity() (or requestHasUnconstrainedScopeEntity()) and deny on false.');
         if (!empty(OEGlobalsBag::getInstance()->get('oauth_scopes'))) {
             // Need to ensure has scope
             if (empty($resource)) {
