@@ -372,7 +372,7 @@ function unlock() {
 /*
  *  Function to fax this visit report to someone.
  */
-function create_task(to_id,task,to_type) {
+function create_task_now(to_id,task,to_type) { // create_task() in impplan_store.js saves the plan first
     $(this).addClass('fa-spin');
     var url = "../../forms/eye_mag/taskman.php";
     var formData = {

@@ -19,6 +19,8 @@ var IMPPLAN_load_gen = 0;        // bumped by each reload of the stored list
 var IMPPLAN_loading = false;     // a reload is out: no Impression/Plan saves until it lands
 var IMPPLAN_save_typed = false;  // the next store_IMPPLAN() call comes from typing
 var IMPPLAN_load_failed = false; // the reload failed: the area stays read-only
+var IMPPLAN_idle_waiters = [];   // IMPPLAN_after_saves() callbacks waiting for the saves to finish
+var IMPPLAN_save_failed = false;  // a save since the last idle point did not store the list
 
 function IMPPLAN_xl(msg) {
     return typeof xl === 'function' ? xl(msg) : msg;
@@ -132,7 +134,10 @@ function IMPPLAN_save_data(parameter) {
 }
 
 function send_IMPPLAN() {
-    if (IMPPLAN_save_pending === null) return;
+    if (IMPPLAN_save_pending === null) {
+        IMPPLAN_run_idle();
+        return;
+    }
     var pending = IMPPLAN_save_pending;
     IMPPLAN_save_pending = null;
     IMPPLAN_save_active = true;
@@ -144,6 +149,7 @@ function send_IMPPLAN() {
            data         : IMPPLAN_save_data(pending.parameter)
            }).done(function(result) {
                    if (result == "Code 400") {
+                       IMPPLAN_save_failed = true;
                        code_400(); //the user does not have write privileges!
                        return;
                    }
@@ -183,10 +189,52 @@ function send_IMPPLAN() {
                            again.setSelectionRange(selStart, selEnd);
                        }
                    }
+           }).fail(function() {
+                   IMPPLAN_save_failed = true;
            }).always(function() {
                    IMPPLAN_save_active = false;
                    send_IMPPLAN();
            });
+}
+
+/*
+ * Runs done(saved) once every Impression/Plan edit has been sent and answered:
+ * a plan still waiting for a pause in typing goes out now. saved is false if a
+ * save failed meanwhile. The Report and Fax build their PDF from the stored list,
+ * so they wait for this.
+ */
+function IMPPLAN_after_saves(done) {
+    if (IMPPLAN_typing_timer !== null) {
+        clearTimeout(IMPPLAN_typing_timer);
+        IMPPLAN_typing_timer = null;
+        IMPPLAN_save_typed = true;
+        store_IMPPLAN(obj.IMPPLAN_items, '1');
+    }
+    IMPPLAN_idle_waiters.push(done);
+    if (!IMPPLAN_save_active && IMPPLAN_save_pending === null) IMPPLAN_run_idle();
+}
+
+function IMPPLAN_run_idle() {
+    var waiters = IMPPLAN_idle_waiters;
+    var saved = !IMPPLAN_save_failed;
+    IMPPLAN_idle_waiters = [];
+    IMPPLAN_save_failed = false;
+    waiters.forEach(function(done) { done(saved); });
+}
+
+/*
+ * The menu's Report and the Fax buttons. The server builds the PDF from the
+ * stored Impression/Plan, so a plan edit still being saved is sent and answered
+ * first; create_task_now() in eye_base.php makes the task.
+ */
+function create_task(to_id, task, to_type) {
+    IMPPLAN_after_saves(function(saved) {
+        if (!saved) {
+            window.alert(IMPPLAN_xl('The Impression/Plan could not be saved, so the report was not made. Try again.'));
+            return;
+        }
+        create_task_now(to_id, task, to_type);
+    });
 }
 
 /*
