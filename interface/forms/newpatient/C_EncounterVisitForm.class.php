@@ -129,7 +129,10 @@ class C_EncounterVisitForm
     }
 
 // Get providers list
-    public function getProvidersForTemplate(UserService $userService, $encounter): array
+    /**
+     * @param bool $isUpdate the form edits a saved encounter (not a new one or a followup)
+     */
+    public function getProvidersForTemplate(UserService $userService, $encounter, bool $isUpdate = false): array
     {
         $users = $userService->getActiveUsers();
         $provider_id = (int)$encounter['provider_id'];
@@ -164,9 +167,10 @@ class C_EncounterVisitForm
                 'selected' => ($provider_id == $p_id)
             ];
         }
-        // An existing encounter keeps its provider even if that user is no longer
-        // active, so the encounter can be saved without picking someone else.
-        if ($provider_id !== 0 && array_filter($providers, static fn(array $p): bool => $p['selected']) === []) {
+        // A saved encounter keeps its provider even if that user is no longer
+        // active, so it can be saved without picking someone else. A new encounter
+        // or a followup never starts with an inactive provider.
+        if ($isUpdate && $provider_id !== 0 && array_filter($providers, static fn(array $p): bool => $p['selected']) === []) {
             $saved = $userService->getUser($provider_id);
             if (is_array($saved)) {
                 $providers[] = [
@@ -585,7 +589,8 @@ class C_EncounterVisitForm
             }
         }
 
-        $displayMode = ($viewmode && $mode !== "followup") ? "edit" : "new";
+        $isUpdate = $viewmode && $mode !== "followup";
+        $displayMode = $isUpdate ? "edit" : "new";
         $posCode = '';
 
 // Prepare data for template
@@ -724,13 +729,13 @@ class C_EncounterVisitForm
             'globals' => $GLOBALS,
             'viewmode' => $viewmode,
             'mode' => $mode,
-            'saveMode' => $viewmode && $mode !== "followup" ? "update" : "new",
+            'saveMode' => $isUpdate ? "update" : "new",
             'encounter' => $encounter,
             'encounter_followup' => $encounter_followup,
             'followup_date' => $followup_date,
             'pageTitle' => xl('Patient Encounter'),
             'facilities' => $facilities,
-            'providers' => $this->getProvidersForTemplate(new UserService(), $encounter),
+            'providers' => $this->getProvidersForTemplate(new UserService(), $encounter, $isUpdate),
             'providerTaxonomies' => $this->getProviderTaxonomiesForTemplate(),
             'encounterTaxonomy' => $encounter['provider_taxonomy'] ?? '',
             'visitCategories' => $this->getVisitCategoriesForTemplate($viewmode, $encounter, OEGlobalsBag::getInstance()->getString('default_visit_category')),

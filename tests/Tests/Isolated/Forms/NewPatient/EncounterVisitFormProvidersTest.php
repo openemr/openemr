@@ -73,14 +73,14 @@ class EncounterVisitFormProvidersTest extends TestCase
 
     public function testExistingEncounterKeepsItsProvider(): void
     {
-        $providers = $this->providersFor(self::PROVIDER_B, self::PROVIDER_A);
+        $providers = $this->providersFor(self::PROVIDER_B, self::PROVIDER_A, true);
 
         $this->assertSame([self::PROVIDER_A], $this->selectedIds($providers));
     }
 
     public function testExistingEncounterWithNonProviderListsAndSelectsThem(): void
     {
-        $providers = $this->providersFor(self::PROVIDER_A, self::NON_PROVIDER);
+        $providers = $this->providersFor(self::PROVIDER_A, self::NON_PROVIDER, true);
 
         $this->assertSame([self::PROVIDER_A, self::NON_PROVIDER, self::PROVIDER_B], array_column($providers, 'id'));
         $this->assertSame([self::NON_PROVIDER], $this->selectedIds($providers));
@@ -89,7 +89,7 @@ class EncounterVisitFormProvidersTest extends TestCase
 
     public function testExistingEncounterWithInactiveProviderListsAndSelectsThem(): void
     {
-        $providers = $this->providersFor(self::PROVIDER_A, self::INACTIVE_PROVIDER);
+        $providers = $this->providersFor(self::PROVIDER_A, self::INACTIVE_PROVIDER, true);
 
         $this->assertSame([self::PROVIDER_A, self::PROVIDER_B, self::INACTIVE_PROVIDER], array_column($providers, 'id'));
         $this->assertSame([self::INACTIVE_PROVIDER], $this->selectedIds($providers));
@@ -104,9 +104,18 @@ class EncounterVisitFormProvidersTest extends TestCase
         $this->assertSame([], $this->selectedIds($providers));
     }
 
+    public function testNewEncounterOrFollowupWithInactiveProviderSelectsNoProvider(): void
+    {
+        // Today's appointment, or the followed-up encounter, names an inactive provider.
+        $providers = $this->providersFor(self::PROVIDER_A, self::INACTIVE_PROVIDER, false);
+
+        $this->assertSame([self::PROVIDER_A, self::PROVIDER_B], array_column($providers, 'id'));
+        $this->assertSame([], $this->selectedIds($providers));
+    }
+
     public function testEncounterWhoseProviderIsGoneSelectsNoProvider(): void
     {
-        $providers = $this->providersFor(self::PROVIDER_A, 404);
+        $providers = $this->providersFor(self::PROVIDER_A, 404, true);
 
         $this->assertSame([self::PROVIDER_A, self::PROVIDER_B], array_column($providers, 'id'));
         $this->assertSame([], $this->selectedIds($providers));
@@ -115,7 +124,7 @@ class EncounterVisitFormProvidersTest extends TestCase
     /**
      * @return list<array{id: int, name: string, selected: bool}>
      */
-    private function providersFor(int $loggedInUserId, int $encounterProviderId): array
+    private function providersFor(int $loggedInUserId, int $encounterProviderId, bool $isUpdate = false): array
     {
         $session = new Session(new MockArraySessionStorage());
         $session->set('authUserID', $loggedInUserId);
@@ -133,7 +142,7 @@ class EncounterVisitFormProvidersTest extends TestCase
 
         $form = (new \ReflectionClass(C_EncounterVisitForm::class))->newInstanceWithoutConstructor();
         /** @var list<array{id: int, name: string, selected: bool}> */
-        return $form->getProvidersForTemplate($userService, ['provider_id' => $encounterProviderId]);
+        return $form->getProvidersForTemplate($userService, ['provider_id' => $encounterProviderId], $isUpdate);
     }
 
     /**
