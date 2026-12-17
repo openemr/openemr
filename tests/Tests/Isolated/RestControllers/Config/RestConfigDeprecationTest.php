@@ -41,7 +41,7 @@ final class RestConfigDeprecationTest extends TestCase
     }
 
     /**
-     * @param list<mixed> $arguments
+     * @param list<string|HttpRestRequest> $arguments
      */
     #[DataProvider('deprecatedCallProvider')]
     public function testMethodEmitsDeprecation(string $method, array $arguments): void
@@ -56,7 +56,7 @@ final class RestConfigDeprecationTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, list<mixed>}>
+     * @return array<string, array{string, list<string|HttpRestRequest>}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
