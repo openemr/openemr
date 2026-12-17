@@ -103,6 +103,9 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
             __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
+            // The generated FHIR getters declare non-null returns that can be null at runtime. Typing
+            // the service properties makes PHPStan report the null guards in this test as always true.
+            __DIR__ . '/tests/Tests/Services/FHIR/FhirMedicationDispenseUSCore8ComplianceTest.php',
         ],
         TypedPropertyFromDocblockSetUpDefinedRector::class => [
             __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',

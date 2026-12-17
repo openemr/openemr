@@ -42,6 +42,9 @@ use OpenEMR\BC\ServiceContainer;
  */
 class oeHttp extends oeOAuth
 {
+    /**
+     * @param array<mixed> $args
+     */
     public static function __callStatic(string $method, array $args)
     {
         return (new oeHttpRequest(static::client()))->{$method}(...$args);

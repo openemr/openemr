@@ -121,6 +121,7 @@ final class ZendModuleContainerFactoryIsolatedTest extends TestCase
 
             /**
              * @param array<mixed>|null $options
+             * @return \ArrayObject<string, bool>
              */
             public function __invoke(ContainerInterface $container, $requestedName, ?array $options = null): \ArrayObject
             {

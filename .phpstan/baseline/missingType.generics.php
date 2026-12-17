@@ -176,10 +176,5 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../src/Menu/MenuItems.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Method Laminas\\\\ServiceManager\\\\Factory\\\\AbstractFactoryInterface@anonymous/tests/Tests/Isolated/Core/Routing/ZendModuleContainerFactoryIsolatedTest\\.php\\:116\\:\\:__invoke\\(\\) return type with generic class ArrayObject does not specify its types\\: TKey, TValue$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Core/Routing/ZendModuleContainerFactoryIsolatedTest.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

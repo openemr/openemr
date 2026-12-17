@@ -11,10 +11,5 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^PHPDoc tag @var for property OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService3_1_1Test\\:\\:\\$fhirConditionService with type OpenEMR\\\\Services\\\\FHIR\\\\FhirConditionService is incompatible with native type OpenEMR\\\\Services\\\\FHIR\\\\Condition\\\\FhirConditionProblemListItemService\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];
