@@ -34,6 +34,12 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+if ($session->get(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION)) {
+    http_response_code(403);
+    echo xlt('To manage authenticators, revoke this browser and sign in again with your authenticator.');
+    echo ' <a href="mfa_registrations.php?view=trusted-browsers">' . xlt('Manage trusted browsers') . '</a>';
+    exit;
+}
 $userid = $session->get('authUserID');
 $action = $_REQUEST['action'];
 $user_name = getUserIDInfo($userid);

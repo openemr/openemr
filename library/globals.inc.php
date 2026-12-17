@@ -2272,6 +2272,31 @@ $GLOBALS_METADATA = [
             xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
         ],
 
+        'trusted_browser_duration' => [
+            xl('Remember browsers after MFA'),
+            [
+                'off' => xl('Disabled'),
+                '30d' => xl('30 days'),
+                '90d' => xl('90 days'),
+                '6m' => xl('6 months'),
+                '1y' => xl('1 year'),
+                'until' => xl('Until revoked'),
+            ],
+            'off',
+            xl('Maximum time a remembered browser may sign in with a correct password before another authenticator challenge. Requires administrator setup.'),
+        ],
+
+        'trusted_browser_privileged_duration' => [
+            xl('Remember browsers for administrative accounts'),
+            [
+                'off' => xl('Disabled'),
+                '30d' => xl('30 days'),
+                '90d' => xl('90 days'),
+            ],
+            'off',
+            xl('Maximum time a remembered browser may sign in with a correct password before another authenticator challenge. Requires administrator setup.'),
+        ],
+
         'force_mfa' => [
             xl('Require Multi-Factor Authentication for All Users'),
             'bool',                           // data type

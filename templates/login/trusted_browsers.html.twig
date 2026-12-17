@@ -1,0 +1,55 @@
+{#
+  Remembered browser management.
+  @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<!DOCTYPE html>
+<html>
+<head>
+    {{ setupHeader() }}
+    <title>{{ 'Trusted browsers'|xlt }}</title>
+</head>
+<body class="container">
+    <h1>{{ 'Trusted browsers'|xlt }}</h1>
+    {% if admin %}
+        <form method="get">
+            <input type="hidden" name="view" value="trusted-browsers">
+            <label>{{ 'Account'|xlt }}
+                <select name="user">
+                    {% for account in accounts %}
+                        <option value="{{ account.id|attr }}"{% if account.id == owner %} selected{% endif %}>{{ account.username|text }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="btn btn-secondary">{{ 'View'|xlt }}</button>
+        </form>
+    {% endif %}
+    <form method="post">
+        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>{{ 'Device ID'|xlt }}</th>
+                    <th>{{ 'Created (UTC)'|xlt }}</th>
+                    <th>{{ 'Last used (UTC)'|xlt }}</th>
+                    <th>{{ 'Expires (UTC)'|xlt }}</th>
+                    <th>{{ 'Status'|xlt }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for device in devices %}
+                    <tr>
+                        <td>{{ device.selector|slice(0, 12)|text }}</td>
+                        <td>{{ device.issued|date('Y-m-d H:i', 'UTC')|text }}</td>
+                        <td>{% if device.last_used %}{{ device.last_used|date('Y-m-d H:i', 'UTC')|text }}{% endif %}</td>
+                        <td>{% if device.expires %}{{ device.expires|date('Y-m-d H:i', 'UTC')|text }}{% else %}{{ 'Until revoked'|xlt }}{% endif %}</td>
+                        <td>{{ device.status|xlt }}</td>
+                        <td>{% if not device.ended %}<button name="device" value="{{ device.selector|attr }}">{{ 'Revoke'|xlt }}</button>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <button class="btn btn-secondary" name="device" value="all">{{ 'Revoke all browsers for this account'|xlt }}</button>
+    </form>
+</body>
+</html>

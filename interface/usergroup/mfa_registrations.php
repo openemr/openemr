@@ -16,6 +16,7 @@ require_once("../globals.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\TrustedBrowserManagementController;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -23,6 +24,17 @@ use OpenEMR\Core\Header;
 use OpenEMR\OeUI\OemrUI;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
+if ($request->query->get('view') === 'trusted-browsers') {
+    (new TrustedBrowserManagementController())->handle($request, $session)->send();
+    exit;
+}
+if ($session->get(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION)) {
+    http_response_code(403);
+    echo xlt('To manage authenticators, revoke this browser and sign in again with your authenticator.');
+    echo ' <a href="mfa_registrations.php?view=trusted-browsers">' . xlt('Manage trusted browsers') . '</a>';
+    exit;
+}
 function writeRow($method, $name, $allowEdit = false): void
 {
     echo "        <tr><td>&nbsp;";
@@ -138,6 +150,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 ?>
 </head>
 <body class="body_top">
+    <?php if (getenv('OPENEMR_TRUSTED_BROWSER_KEY_FILE')) { ?>
+        <a href="mfa_registrations.php?view=trusted-browsers"><?php echo xlt('Manage trusted browsers'); ?></a>
+    <?php } ?>
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?>">
         <div class="row">
             <div class="col-sm-12">

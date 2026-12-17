@@ -35,6 +35,7 @@ use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\TrustedBrowser;
 use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -127,8 +128,11 @@ function generate_html_top(): void
 // challenge it answers. The session remembers who passed the first factor
 // (PendingMfaLogin), so the password and any external sign-in token never
 // travel through the form.
-function generate_html_middle(PendingMfaLogin $pendingMfaLogin): void
+function generate_html_middle(PendingMfaLogin $pendingMfaLogin, bool $offerTrust): void
 {
+    if ($offerTrust) {
+        echo '<label><input type="checkbox" name="trust_browser" value="1"> ' . xlt('Trust this browser') . '</label>';
+    }
     echo '<input type="hidden" name="new_login_session_management" value="1" />'
         . '<input type="hidden" name="' . attr(PendingMfaLogin::CHALLENGE_ID_FIELD) . '" value="' . attr($pendingMfaLogin->challengeId) . '" />';
 }
@@ -152,7 +156,6 @@ if (isset($_POST['new_login_session_management'])) {
     }
 
     $errormsg = '';
-    $regs = [];          // for mapping device handles to their names
     $registrations = []; // the array of stored registration objects
     $res1 = sqlStatement(
         "SELECT a.name, a.method, a.var1 FROM login_mfa_registrations AS a " .
@@ -168,7 +171,6 @@ if (isset($_POST['new_login_session_management'])) {
         if ($row1['method'] === 'U2F') {
             $isU2F = true;
             $regobj = json_decode((string) $row1['var1']);
-            $regs[json_encode($regobj->keyHandle)] = $row1['name'];
             $registrations[] = $regobj;
         } else { // $row1['method'] == 'TOTP'
             $isTOTP = true;
@@ -184,6 +186,38 @@ if (isset($_POST['new_login_session_management'])) {
     }
 
     if ($registrationAttempt) {
+        $mfaPost = CurrentRequest::get()->request;
+        $recognized = false;
+        $freshProof = false;
+        $offerTrust = false;
+        $browser = null;
+        $savedOffer = $session->get(TrustedBrowser::CHALLENGE);
+        if (($verifiedLocalPassword ?? false) && !$pendingMfaLogin && !$mfaPost->has('form_response')
+            && (OEGlobalsBag::getInstance()->getString('trusted_browser_duration') !== 'off'
+                || OEGlobalsBag::getInstance()->getString('trusted_browser_privileged_duration') !== 'off')
+            && getenv('OPENEMR_TRUSTED_BROWSER_KEY_FILE')) {
+            // Optional credential storage may fail. Remove provisional login authority first.
+            $pendingMfaLogin = PendingMfaLogin::hold($session, InputString::of($mfaPost, 'facility') ?? '', FirstFactor::Password, ServiceContainer::getClock());
+            try {
+                $browser = TrustedBrowser::forRequest();
+                if ($browser !== null && !(new AuthUtils())->isMfaChallengeBlocked($mfaUser->username, collectIpAddresses()['ip'])) {
+                    $state = $browser->offer((int) $mfaUser->id, $mfaUser->username);
+                    $savedOffer = [$pendingMfaLogin->challengeId, $state];
+                    $session->set(TrustedBrowser::CHALLENGE, $savedOffer);
+                    $offerTrust = true;
+                    $cookieName = $browser->cookieName((int) $mfaUser->id);
+                    if (isset($_COOKIE[$cookieName])) {
+                        $recognized = $browser->recognize((int) $mfaUser->id, $mfaUser->username, $_COOKIE[$cookieName]);
+                    }
+                }
+            } catch (\Throwable) {
+                // Native MFA remains available if the optional credential or its store is unavailable.
+                $recognized = false;
+            }
+        } elseif ($pendingMfaLogin && is_array($savedOffer) && $savedOffer[0] === $pendingMfaLogin->challengeId) {
+            $offerTrust = true;
+        }
+
         $requests = '';
         $errortype = '';
         if ($isU2F) {
@@ -216,6 +250,7 @@ if (isset($_POST['new_login_session_management'])) {
                 $form_response = $mfa->check($totp, MfaUtils::TOTP);
 
                 if ($form_response) {
+                    $freshProof = true;
                     // Keep track of when challenges were last answered correctly.
                     privStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
@@ -244,49 +279,22 @@ if (isset($_POST['new_login_session_management'])) {
                     $errortype = "TOTP";
                 }
             } elseif ($u2fAnswer instanceof \stdClass) { // Otherwise use U2F METHOD
-                // We have key data, check if it matches what was registered.
-                $tmprow = sqlQuery("SELECT login_work_area FROM users_secure WHERE id = ?", [$userid]);
-                try {
-                    $registration = $u2f->doAuthenticate(
-                        json_decode((string) $tmprow['login_work_area']), // these are the original challenge requests
-                        $registrations,
-                        $u2fAnswer
-                    );
-                    // Stored registration data needs to be updated because the usage count has changed.
-                    // We have to use the matching registered key.
-                    $strhandle = json_encode($registration->keyHandle);
-                    if (isset($regs[$strhandle])) {
-                        sqlStatement(
-                            "UPDATE login_mfa_registrations SET `var1` = ? WHERE " .
-                            "`user_id` = ? AND `method` = 'U2F' AND `name` = ?",
-                            [json_encode($registration), $userid, $regs[$strhandle]]
-                        );
-                    } else {
-                        error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
-                    }
-                    // Keep track of when challenges were last answered correctly.
-                    sqlStatement(
-                        "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$mfaUser->id]
-                    );
-                } catch (\u2flib_server\Error $e) {
-                    // Authentication failed so we will build the U2F form again.
+                $mfa = new MfaUtils($userid);
+                if ($mfa->check($form_response, MfaUtils::U2F)) {
+                    $freshProof = true;
+                    sqlStatement("UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?", [$userid]);
+                } else {
                     $form_response = '';
-                    EventAuditLogger::getInstance()->logAuthFailure(
-                        AuthEvent::mfa(),
-                        $mfaUser->username,
-                        $mfaUser->authGroup,
-                        'U2F authentication error: ' . $e->getMessage()
-                    );
-                    $errormsg = xl('U2F Key Authentication error') . ": " . $e->getMessage();
-                    $errortype = "U2F";
+                    $errormsg = xl('U2F Key Authentication error');
+                    $errortype = 'U2F';
+                    EventAuditLogger::getInstance()->logAuthFailure(AuthEvent::mfa(), $mfaUser->username, $mfaUser->authGroup, 'U2F authentication failed');
                 }
             } else {
                 // No answer this user can give, so ask again
                 $form_response = '';
             }
         }
-        if (!$form_response) {
+        if (!$form_response && !$recognized) {
             if (!$pendingMfaLogin instanceof PendingMfaLogin) {
                 $firstFactor = FirstFactor::ofLoginPost($mfaPost, OEGlobalsBag::getInstance());
                 if (!$firstFactor instanceof FirstFactor) {
@@ -332,7 +340,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <label for="totp">' . xlt('Enter the code from your authentication application on your device') . ':</label>';
                 echo '                          <input type="text" name="totp" class="form-control input-lg" id="totp" maxlength="12" required>';
                 echo '                          <input type="hidden" name="form_response" value="true" />';
-                generate_html_middle($pendingMfaLogin);
+                generate_html_middle($pendingMfaLogin, $offerTrust);
                 echo '                  </div>';
                 echo '              </fieldset>';
                 echo '                  <div class="form-group clearfix">';
@@ -381,7 +389,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <button type="button"  id="authutf" class="btn btn-secondary btn-save" onclick="doAuth()">' . xlt('Authenticate U2F') . '</button>';
                 echo '                          <input type="hidden" name="form_requests" value="' . attr($requests) . '" />';
                 echo '                          <input type="hidden" name="form_response" value="" />';
-                generate_html_middle($pendingMfaLogin);
+                generate_html_middle($pendingMfaLogin, $offerTrust);
                 echo '                      </div>';
                 echo '                  </div>';
                 echo '          </form>';
@@ -404,6 +412,23 @@ if (isset($_POST['new_login_session_management'])) {
                 );
                 authCloseSession();
                 authLoginScreen();
+            }
+            $session->remove(TrustedBrowser::CHALLENGE);
+            if ($freshProof && !$recognized) {
+                $session->set(TrustedBrowser::FACTOR_PROOF, [(int) $mfaUser->id, time()]);
+            }
+            if ($recognized) {
+                $session->set(TrustedBrowser::REMEMBERED_SESSION, true);
+            } elseif ($freshProof && $offerTrust && InputString::of($mfaPost, 'trust_browser') === '1') {
+                try {
+                    $browser = TrustedBrowser::forRequest();
+                    if ($browser !== null && !(new AuthUtils())->isMfaChallengeBlocked($mfaUser->username, collectIpAddresses()['ip'])) {
+                        $browser->checkCoverage();
+                        $browser->issue((int) $mfaUser->id, $mfaUser->username, $savedOffer[1]);
+                    }
+                } catch (\Throwable) {
+                    // A completed native challenge remains valid if remembering this browser fails.
+                }
             }
         }
     }
@@ -552,6 +577,9 @@ $session->set('token_main_php', $tokenMainPhp);
 // The previous acceptance time belongs to the previous token.
 SessionUtil::unsetSession('token_main_php_at');
 $siteId = $session->get('site_id');
+if ($recognized ?? false) {
+    EventAuditLogger::getInstance()->newEvent('login', $mfaUser->username, $mfaUser->authGroup, 1, 'Password and remembered browser sign-in completed; no fresh MFA');
+}
 header(
     'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() .
     "/interface/main/tabs/main.php?token_main=" . urlencode($tokenMainPhp) .

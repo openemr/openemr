@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 600
+-- v_database: 601
 --
 
 --
@@ -16180,3 +16180,40 @@ CREATE TABLE `migrations` (
     `execution_duration_ms` int DEFAULT NULL,
     PRIMARY KEY (`version`)
 ) ENGINE=InnoDB;
+
+CREATE TABLE `login_browser_generation` (
+  subject bigint unsigned NOT NULL PRIMARY KEY,
+  nonce binary(16) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE `login_trusted_browser` (
+  selector char(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  user_id bigint unsigned NOT NULL,
+  validator_hash binary(32) NOT NULL,
+  previous_hash binary(32) DEFAULT NULL,
+  security_state binary(32) NOT NULL,
+  issued bigint unsigned NOT NULL,
+  expires bigint unsigned DEFAULT NULL,
+  last_used bigint unsigned DEFAULT NULL,
+  ended bigint unsigned DEFAULT NULL,
+  end_reason varchar(24) DEFAULT NULL,
+  KEY browser_owner (user_id,ended),
+  KEY browser_expiry (ended,expires)
+) ENGINE=InnoDB;
+
+CREATE TABLE `login_browser_event` (
+  id bigint unsigned NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  actor_id bigint unsigned NOT NULL,
+  subject_id bigint unsigned NOT NULL,
+  action varchar(32) NOT NULL,
+  device_label varchar(12) NOT NULL,
+  policy_detail varchar(120) DEFAULT NULL,
+  occurred bigint unsigned NOT NULL,
+  KEY browser_event_owner (subject_id,occurred)
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO login_browser_generation (subject,nonce) VALUES (0,RANDOM_BYTES(16));
+
+INSERT INTO background_services (name,title,active,running,next_run,execute_interval,`function`,require_once,sort_order)
+SELECT 'TrustedBrowserExpiry','Record expired browser credentials',1,0,UTC_TIMESTAMP(),60,'OpenEMR\\Common\\Auth\\TrustedBrowser::expireUnused',NULL,100
+WHERE NOT EXISTS (SELECT 1 FROM background_services WHERE name='TrustedBrowserExpiry');

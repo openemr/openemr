@@ -255,10 +255,14 @@ function checkBackgroundServices(): void
          * Only save if values differ. Improves speed.
          */
 
-        // Get all the globals from DB
-        $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
         $postedGlobals = CurrentRequest::get()->request;
-        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals): void {
+        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $cryptoGen, $postedGlobals): void {
+            // Opted-in sites use the same site-generation lock before reading
+            // settings that the credential checker uses before reading policy.
+            if (getenv('OPENEMR_TRUSTED_BROWSER_KEY_FILE')) {
+                QueryUtils::querySingleRow('SELECT subject FROM login_browser_generation WHERE subject=0 FOR UPDATE');
+            }
+            $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
             $i = 0;
             foreach ($GLOBALS_METADATA as $grparr) {
                 foreach ($grparr as $fldid => $fldarr) {
@@ -303,6 +307,18 @@ function checkBackgroundServices(): void
                             $postedGlobals->getString(EncryptedGlobalValue::undecryptableFieldName($i))
                         );
 
+                        $browserPolicy = in_array($fldid, ['trusted_browser_duration', 'trusted_browser_privileged_duration'], true);
+                        if ($browserPolicy) {
+                            $validTerms = \OpenEMR\Common\Auth\TrustedBrowser::terms($fldid === 'trusted_browser_privileged_duration');
+                            if (!in_array($fldvalue, $validTerms, true)) {
+                                throw new InvalidArgumentException('Invalid trusted browser duration');
+                            }
+                            // Journal the value actually replaced, even when two administrators save at once.
+                            $old_globals[$fldid] = QueryUtils::querySingleRow(
+                                'SELECT gl_value FROM globals WHERE gl_name=? AND gl_index=0 FOR UPDATE',
+                                [$fldid]
+                            );
+                        }
                         // We rely on the fact that set of keys in globals.inc.php === set of keys in `globals` table!
                         if (
                             !$keepUndecryptable
@@ -310,7 +326,7 @@ function checkBackgroundServices(): void
                             (
                                 !isset($old_globals[$fldid]) // if the key not found in database - update database
                                 ||
-                                (isset($old_globals[$fldid]) && $old_globals[$fldid]['gl_value'] !== $fldvalue) // if the value in database is different
+                                (isset($old_globals[$fldid]) && ($old_globals[$fldid]['gl_value'] ?? null) !== $fldvalue) // if the value in database is different
                             )
                         ) {
                             // special treatment for some vars
@@ -321,6 +337,15 @@ function checkBackgroundServices(): void
                                     break;
                             }
 
+                            if ($browserPolicy) {
+                                $prior = $old_globals[$fldid]['gl_value'] ?? 'off';
+                                $detail = $fldid . ' ' . (in_array($prior, $validTerms, true) ? $prior : 'unknown') . ' -> ' . $fldvalue;
+                                $actor = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
+                                QueryUtils::sqlStatementThrowException(
+                                    "INSERT INTO login_browser_event(actor_id,subject_id,action,device_label,policy_detail,occurred) VALUES (?,0,'policy-change','',?,?)",
+                                    [$actor, $detail, time()]
+                                );
+                            }
                             // Replace old values
                             sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
                             sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);

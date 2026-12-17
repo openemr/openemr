@@ -172,6 +172,15 @@ class AclMain
             $user = $session->get('authUser') ?? '';
         }
 
+        // A remembered-browser session cannot administer authentication, access
+        // control or system settings. Explicit checks for other users still
+        // evaluate their actual ACLs.
+        if ($section === 'admin' && $user === $session->get('authUser')
+            && $session->get(\OpenEMR\Common\Auth\TrustedBrowser::REMEMBERED_SESSION)
+            && in_array($value, ['super', 'users', 'acl', 'database', 'manage_modules'], true)) {
+            return false;
+        }
+
         // Fast path: only the raw ('admin', 'super') probe is memoized. The
         // general aclCheckCore result is NOT cached because $return_value's
         // array form makes the full cache key unsafe to reason about. Cache
