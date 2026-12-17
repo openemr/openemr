@@ -331,17 +331,27 @@ rules:
     confidence: MEDIUM
 
   # --- Twig template rules (generic mode) ---
-  # Autoescape is globally disabled in OpenEMR (TwigContainer.php:66),
-  # so all escaping is manual. These rules target high-risk attribute contexts
-  # where unescaped output leads to XSS.
 
-  # Detect unescaped Twig output in href attributes.
-  # Safe patterns use |e, |attr_url, or |safe_href filters.
-- id: openemr-twig-unescaped-output-in-href
-  pattern: href="{{ $VAR }}"
+  # Autoescape is off in OpenEMR (TwigContainer sets 'autoescape' => false),
+  # so every template escapes by hand. A URL attribute whose whole value is
+  # one Twig tag lets that value pick the scheme, so it needs |safe_href,
+  # which refuses javascript: and other unsafe schemes, or |attr_url or
+  # |js_url as its last filter. The rule covers href, src, action and
+  # formaction in either quote style.
+  #
+  # Known gap: a value that starts with an unfiltered tag and goes on, as in
+  # href="{{ url }}&page=2", is not reported. Most such values start with a
+  # trusted path such as {{ webroot }}, so reporting them would be mostly
+  # noise. Tests: tests/semgrep/fixtures/semgrep.twig.txt.
+- id: openemr-twig-unfiltered-url-attribute
+  patterns:
+  - pattern-regex: (?i)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?!\}\}).)*\}\}\s*\2
+  - pattern-not-regex: (?i)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?!\}\}).)*\|\s*(safe_href|attr_url|js_url)\s*-?\}\}\s*\2
   message: >-
-    Unescaped Twig variable in href attribute. Autoescape is disabled in OpenEMR.
-    Use |safe_href for full URLs, |attr_url for query parameters, or |e('html_attr') to prevent XSS.
+    Unfiltered Twig output as a whole URL attribute. Autoescape is off in
+    OpenEMR, so this can inject a javascript: URL or break out of the
+    attribute. Use |safe_href for a full URL, or |attr_url / |js_url for the
+    parts you build.
   languages: [generic]
   severity: ERROR
   paths:
@@ -357,32 +367,7 @@ rules:
     category: security
     subcategory:
     - vuln
-    likelihood: HIGH
-    impact: HIGH
-    confidence: MEDIUM
-
-  # Detect unescaped Twig output in form action attributes.
-- id: openemr-twig-unescaped-output-in-action
-  pattern: action="{{ $VAR }}"
-  message: >-
-    Unescaped Twig variable in action attribute. Autoescape is disabled in OpenEMR.
-    Use |safe_href for full URLs, |attr_url for query parameters, or |e('html_attr') to prevent XSS.
-  languages: [generic]
-  severity: ERROR
-  paths:
-    include:
-    - '*.twig'
-  metadata:
-    technology:
-    - twig
-    cwe:
-    - "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
-    owasp:
-    - A03:2021 - Injection
-    category: security
-    subcategory:
-    - vuln
-    likelihood: HIGH
+    likelihood: MEDIUM
     impact: HIGH
     confidence: MEDIUM
 
