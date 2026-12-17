@@ -187,9 +187,11 @@ class NotificationEventListener implements EventSubscriberInterface
         }
 
         $status .= "Send Method: $sendMethod\n";
-        $text_message = $text_message . "\n" . $oneTime['encoded_link'];
+        $rawLink = $oneTime['encoded_link'];
+        $link = is_string($rawLink) ? $rawLink : '';
+        $text_message = $text_message . "\n" . $rawLink;
         if (empty($html_message)) {
-            $html_message = "<html><body><div class='wrapper'>" . nl2br($text_message) . "</div></body></html>";
+            $html_message = "<html><body><div class='wrapper'>" . nl2br(str_replace($link, text($link), $text_message)) . "</div></body></html>";
         }
 
         if ($patient['hipaa_allowsms'] == 'YES' && $includeSMS) {
@@ -292,8 +294,10 @@ class NotificationEventListener implements EventSubscriberInterface
         $canned .= "\n" . xlt("If you are not automatically redirected after clicking, please copy and then paste the link into your browser's address bar.");
         $canned .= "\n" . xlt("Thank you for your attention.");
         $text_message .= $canned;
+        $rawLink = $oneTime['encoded_link'];
+        $link = is_string($rawLink) ? $rawLink : '';
         if (empty($html_message)) {
-            $html_message = "<html><body><div class='wrapper'><p>" . nl2br($text_message) . "</p></div></body></html>";
+            $html_message = "<html><body><div class='wrapper'><p>" . nl2br(str_replace($link, text($link), $text_message)) . "</p></div></body></html>";
         }
 
         if ($patient['hipaa_allowsms'] == 'YES' && $includeSMS) {
