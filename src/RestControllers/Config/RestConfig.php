@@ -23,6 +23,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -190,11 +191,19 @@ class RestConfig
     /**
      * @deprecated since 8.7.0; use RestApiAclPermissionChecker::getInstance()->check() instead.
      *             Scheduled for removal no earlier than 8.8.0.
+     * @param string $section
+     * @param string $value
+     * @param string|list<string> $aclPermission
      */
     public static function request_authorization_check(HttpRestRequest $request, $section, $value, $aclPermission = ''): void
     {
         Deprecation::emit('RestConfig::request_authorization_check() is deprecated; use RestApiAclPermissionChecker::getInstance()->check().');
-        self::authorization_check($section, $value, $request->getSession()->get("authUser"), $aclPermission);
+        if (self::$notRestCall) {
+            // Keep the old exit-on-deny behavior for callers of setNotRestCall()
+            self::authorization_check($section, $value, $request->getSession()->get('authUser'), $aclPermission);
+            return;
+        }
+        RestApiAclPermissionChecker::getInstance()->check($request, $section, $value, $aclPermission);
     }
 
     public static function authorization_check($section, $value, $user = '', $aclPermission = ''): void
