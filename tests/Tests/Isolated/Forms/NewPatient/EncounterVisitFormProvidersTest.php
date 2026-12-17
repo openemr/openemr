@@ -28,6 +28,7 @@ class EncounterVisitFormProvidersTest extends TestCase
     private const PROVIDER_A = 2;
     private const NON_PROVIDER = 5;
     private const PROVIDER_B = 7;
+    private const INACTIVE_PROVIDER = 9;
 
     private SessionWrapperFactory $factory;
     private ?SessionInterface $savedSession = null;
@@ -86,6 +87,31 @@ class EncounterVisitFormProvidersTest extends TestCase
         $this->assertStringEndsWith('(Non-Provider)', $providers[1]['name']);
     }
 
+    public function testExistingEncounterWithInactiveProviderListsAndSelectsThem(): void
+    {
+        $providers = $this->providersFor(self::PROVIDER_A, self::INACTIVE_PROVIDER);
+
+        $this->assertSame([self::PROVIDER_A, self::PROVIDER_B, self::INACTIVE_PROVIDER], array_column($providers, 'id'));
+        $this->assertSame([self::INACTIVE_PROVIDER], $this->selectedIds($providers));
+        $this->assertSame('Ina Test (Inactive)', $providers[2]['name']);
+    }
+
+    public function testNewEncounterNeverListsAnInactiveProvider(): void
+    {
+        $providers = $this->providersFor(self::INACTIVE_PROVIDER, 0);
+
+        $this->assertSame([self::PROVIDER_A, self::PROVIDER_B], array_column($providers, 'id'));
+        $this->assertSame([], $this->selectedIds($providers));
+    }
+
+    public function testEncounterWhoseProviderIsGoneSelectsNoProvider(): void
+    {
+        $providers = $this->providersFor(self::PROVIDER_A, 404);
+
+        $this->assertSame([self::PROVIDER_A, self::PROVIDER_B], array_column($providers, 'id'));
+        $this->assertSame([], $this->selectedIds($providers));
+    }
+
     /**
      * @return list<array{id: int, name: string, selected: bool}>
      */
@@ -101,6 +127,9 @@ class EncounterVisitFormProvidersTest extends TestCase
             $this->user(self::NON_PROVIDER, 0, 'Kim'),
             $this->user(self::PROVIDER_B, 1, 'Bo'),
         ]);
+        $userService->method('getUser')->willReturnCallback(
+            fn(int|string $id): array|false => (int) $id === self::INACTIVE_PROVIDER ? $this->user(self::INACTIVE_PROVIDER, 1, 'Ina') : false
+        );
 
         $form = (new \ReflectionClass(C_EncounterVisitForm::class))->newInstanceWithoutConstructor();
         /** @var list<array{id: int, name: string, selected: bool}> */
