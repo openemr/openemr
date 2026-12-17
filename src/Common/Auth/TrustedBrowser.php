@@ -25,7 +25,7 @@ final class TrustedBrowser
     public const FACTOR_PROOF = 'trusted_browser_factor_proof';
     public const REMEMBERED_SESSION = 'login_with_remembered_browser';
     public const CHALLENGE = 'trusted_browser_offer';
-    private const LIFECYCLE_DIGEST = 'd8d41fab4abec0c2cbe570d489e19525221951b5bacced087e3ac38a47279bc6';
+    private const LIFECYCLE_DIGEST = '2943c46e3a357594522be06cdd28b8fcf3f43508ea9d930e04ef1525c95043ba';
     private const MAX_DEVICES = 12;
 
     public function __construct(
@@ -120,7 +120,10 @@ final class TrustedBrowser
              FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND ACTION_TIMING='AFTER' AND LEFT(TRIGGER_NAME,3)='tb_'"
         );
         foreach (array_slice(explode("\n", trim($ddl)), 1, -1) as $line) {
-            if (!preg_match('/^CREATE TRIGGER IF NOT EXISTS (\w+) AFTER (INSERT|UPDATE|DELETE) ON `(\w+)` FOR EACH ROW (.+);$/D', $line, $match)
+            if (str_starts_with($line, 'DROP TRIGGER IF EXISTS ')) {
+                continue;
+            }
+            if (!preg_match('/^CREATE TRIGGER (\w+) AFTER (INSERT|UPDATE|DELETE) ON `(\w+)` FOR EACH ROW (.+);$/D', $line, $match)
                 || array_values($triggers[$match[1]] ?? []) !== [$match[3], $match[2], $match[4]]) {
                 throw new RuntimeException('Browser lifecycle coverage incomplete');
             }
@@ -208,29 +211,44 @@ final class TrustedBrowser
     {
         $selector = bin2hex(random_bytes(16));
         $validator = bin2hex(random_bytes(32));
-        return $this->db->transactional(function () use ($id, $username, $originalState, $selector, $validator): bool {
-            [$term, $state] = $this->state($id, $username);
-            if (!hash_equals($originalState, $state)) {
-                throw new RuntimeException('Account changed during challenge');
+        try {
+            return $this->db->transactional(function () use ($id, $username, $originalState, $selector, $validator): bool {
+                [$term, $state] = $this->state($id, $username);
+                if (!hash_equals($originalState, $state)) {
+                    throw new RuntimeException('Account changed during challenge');
+                }
+                $devices = $this->db->fetchFirstColumn('SELECT selector FROM login_trusted_browser WHERE user_id=? AND ended IS NULL ORDER BY issued DESC, selector FOR UPDATE', [$id]);
+                $end = self::deadline($term, time());
+                // Queue the cookie before retiring any existing device. A later rollback
+                // must also retract this response header to preserve any prior cookie.
+                if (!$this->deliver($id, $selector, $validator, $end)) {
+                    $this->event($id, $id, 'cookie-unavailable', $selector);
+                    return false;
+                }
+                foreach (array_slice($devices, self::MAX_DEVICES - 1) as $old) {
+                    $this->end($id, $id, $old, 'replaced');
+                }
+                $this->db->executeStatement(
+                    'INSERT INTO login_trusted_browser(selector,user_id,validator_hash,security_state,issued,expires) VALUES (?,?,UNHEX(?),UNHEX(?),?,?)',
+                    [$selector, $id, $this->mac('validator', $validator), $state,time(), $end]
+                );
+                $this->event($id, $id, 'issued', $selector);
+                return true;
+            });
+        } catch (\Throwable $error) {
+            // PHP has no API to remove one Set-Cookie by name. Remove only the
+            // uncommitted selector and retain every other cookie in original order.
+            $prefix = 'Set-Cookie: ' . $this->cookieName($id) . '=' . $selector . '.';
+            $cookies = array_filter(headers_list(), static fn (string $h): bool => stripos($h, 'Set-Cookie:') === 0);
+            $keep = array_filter($cookies, static fn (string $h): bool => !str_starts_with($h, $prefix));
+            if (count($cookies) !== count($keep) && !headers_sent()) {
+                header_remove('Set-Cookie');
+                foreach ($keep as $header) {
+                    header($header, false);
+                }
             }
-            $devices = $this->db->fetchFirstColumn('SELECT selector FROM login_trusted_browser WHERE user_id=? AND ended IS NULL ORDER BY issued DESC, selector FOR UPDATE', [$id]);
-            $end = self::deadline($term, time());
-            // Queue the cookie before retiring any existing device. A later rollback
-            // leaves the new cookie without a usable database credential.
-            if (!$this->deliver($id, $selector, $validator, $end)) {
-                $this->event($id, $id, 'cookie-unavailable', $selector);
-                return false;
-            }
-            foreach (array_slice($devices, self::MAX_DEVICES - 1) as $old) {
-                $this->end($id, $id, $old, 'replaced');
-            }
-            $this->db->executeStatement(
-                'INSERT INTO login_trusted_browser(selector,user_id,validator_hash,security_state,issued,expires) VALUES (?,?,UNHEX(?),UNHEX(?),?,?)',
-                [$selector, $id, $this->mac('validator', $validator), $state,time(), $end]
-            );
-            $this->event($id, $id, 'issued', $selector);
-            return true;
-        });
+            throw $error;
+        }
     }
 
     public function recognize(int $id, string $username, mixed $cookie): bool
