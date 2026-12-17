@@ -831,6 +831,15 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
                 $sql .= " code_type = '" . add_escape_custom($code_types[$codetype]['id']) . "' AND ";
             }
 
+            // Before #15254, icd_import() stored 3-character ICD-10 codes such as I10 as "I10.",
+            // and diagnoses saved from that list still carry the dot. Look those up by the bare code.
+            if ($table_name === 'icd10_dx_order_code' && is_string($code)) {
+                $code = rtrim($code);
+                if (strlen($code) === 4 && str_ends_with($code, '.')) {
+                    $code = substr($code, 0, 3);
+                }
+            }
+
             // Specify the code in the query.
             $sql .= $table_name . "." . $code_col . "=? ";
             $sqlArray[] = $code;
