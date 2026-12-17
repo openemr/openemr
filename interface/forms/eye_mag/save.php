@@ -46,6 +46,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
 use OpenEMR\Forms\EyeMag\FeeSheetLine;
+use OpenEMR\Forms\EyeMag\ImpPlanStore;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
@@ -305,6 +306,11 @@ if ($encounter == "") {
 }
 
 $form_id = $_REQUEST['form_id'] ?? '';
+// Every action below uses the form id in a query: refuse one that is not a number.
+if (!is_string($form_id) || ($form_id !== '' && !ctype_digit($form_id))) {
+    http_response_code(400);
+    exit;
+}
 $zone = $_REQUEST['zone'] ?? '';
 
 $providerID = findProvider($pid, $encounter);
@@ -467,16 +473,28 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     // Store the IMPPLAN area.  This is separate from the rest of the form
     // It is in a separate table due to its one-to-many relationship with the form_id.
     if (($_REQUEST['action'] ?? '') == "store_IMPPLAN") {
-        $IMPPLAN = json_decode((string) $_REQUEST['parameter'], true);
-        //remove what is there and replace it with this data.
-        $query = "DELETE from form_" . $form_folder . "_impplan where form_id=? and pid=?";
-        sqlQuery($query, [$form_id, $pid]);
-
-        for ($i = 0; $i < count($IMPPLAN); $i++) {
-            $query = "INSERT IGNORE INTO form_" . $form_folder . "_impplan (form_id, pid, title, code, codetype, codedesc, codetext, plan, IMPPLAN_order, PMSFH_link) VALUES(?,?,?,?,?,?,?,?,?,?) ";
-            $response = sqlQuery($query, [$form_id, $pid, $IMPPLAN[$i]['title'], $IMPPLAN[$i]['code'], $IMPPLAN[$i]['codetype'], $IMPPLAN[$i]['codedesc'], $IMPPLAN[$i]['codetext'], $IMPPLAN[$i]['plan'], $i, $IMPPLAN[$i]['PMSFH_link']]);
-            //if it is a duplicate then delete this from the array and return the array via json.
-            //or rebuild it from mysql
+        // The same form id the lock check above used, for the write and the readback.
+        $impPlanFormId = filter_var($form_id, FILTER_VALIDATE_INT);
+        $impPlanPid = filter_var($session->get('pid'), FILTER_VALIDATE_INT);
+        // Read raw: the typed getters throw on an array, which would answer 500.
+        $impPlanJson = $request->request->all()['parameter'] ?? null;
+        try {
+            $impPlanItems = is_string($impPlanJson) ? ImpPlanStore::parse($impPlanJson) : null;
+        } catch (\InvalidArgumentException) {
+            $impPlanItems = null;
+        }
+        if ($impPlanItems === null || !is_int($impPlanFormId) || $impPlanFormId <= 0 || !is_int($impPlanPid) || $impPlanPid <= 0) {
+            http_response_code(400);
+            exit;
+        }
+        // Replace what is there with this list, in one transaction.
+        $impPlanSkipped = ImpPlanStore::replace($impPlanFormId, $impPlanPid, $impPlanItems);
+        if ($impPlanSkipped !== []) {
+            // The page tells the user; the titles are clinical, so only positions are logged.
+            ServiceContainer::getLogger()->warning('Eye form Impression/Plan items not stored: same title and plan start as another item', [
+                'form_id' => $impPlanFormId,
+                'positions' => $impPlanSkipped,
+            ]);
         }
 
         //Since we are potentially ignoring duplicates, build json IMPPLAN_items and return it to the user to rebuild IMP/Plan area
