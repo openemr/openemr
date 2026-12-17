@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "457bb6a59d5eb50813d9bdccedb1b0c3",
+    "content-hash": "31beadb4aac7c6d26e2a654e9d8f69cb",
     "packages": [
         {
             "name": "academe/authorizenet-objects",
@@ -13992,16 +13992,16 @@
         },
         {
             "name": "iamcal/sql-parser",
-            "version": "v0.7",
+            "version": "v0.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/iamcal/SQLParser.git",
-                "reference": "610392f38de49a44dab08dc1659960a29874c4b8"
+                "reference": "735f378e5ce96d0df6c351550f1fafbc68aaa60c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/iamcal/SQLParser/zipball/610392f38de49a44dab08dc1659960a29874c4b8",
-                "reference": "610392f38de49a44dab08dc1659960a29874c4b8",
+                "url": "https://api.github.com/repos/iamcal/SQLParser/zipball/735f378e5ce96d0df6c351550f1fafbc68aaa60c",
+                "reference": "735f378e5ce96d0df6c351550f1fafbc68aaa60c",
                 "shasum": ""
             },
             "require-dev": {
@@ -14027,9 +14027,9 @@
             "description": "MySQL schema parser",
             "support": {
                 "issues": "https://github.com/iamcal/SQLParser/issues",
-                "source": "https://github.com/iamcal/SQLParser/tree/v0.7"
+                "source": "https://github.com/iamcal/SQLParser/tree/v0.8"
             },
-            "time": "2026-01-28T22:20:33+00:00"
+            "time": "2026-11-30T23:46:05+00:00"
         },
         {
             "name": "jawira/case-converter",
