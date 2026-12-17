@@ -197,9 +197,10 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @throws AccessDeniedException
      */
-    private function verifyUsernameCanAccessSession($userName, $session)
+    private function verifyUsernameCanAccessSession($userName, array $session)
     {
         // grab user id and make sure we can access this
         $userService = new UserService();
@@ -211,10 +212,11 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return void
      * @throws AccessDeniedException
      */
-    private function verifyPidCanAccessSession($pid, $session): void
+    private function verifyPidCanAccessSession($pid, array $session): void
     {
         $primaryPid = intval($session['pid'] ?? 0);
         $pidRelated = intval($session['pid_related'] ?? 0);
@@ -626,9 +628,10 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return void
      */
-    private function sendSessionInvitationToRelatedParty($session, $pid, $isNewPatient = false): void
+    private function sendSessionInvitationToRelatedParty(array $session, $pid, bool $isNewPatient = false): void
     {
         // need to send out the invitation to the patient
         // for new patients we need to send out a different invitation versus an existing patient
@@ -1444,7 +1447,10 @@ class TeleconferenceRoomController
         return $data;
     }
 
-    private function isPatientPidAuthorizedForSession($pid, $session): bool
+    /**
+     * @param array<mixed> $session
+     */
+    private function isPatientPidAuthorizedForSession($pid, array $session): bool
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
@@ -1457,9 +1463,10 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return array[]
      */
-    private function getParticipantListForAppointment($user, $session)
+    private function getParticipantListForAppointment($user, array $session)
     {
         return $this->participantListService->getParticipantListForAppointment($user, $session);
     }

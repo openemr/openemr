@@ -569,7 +569,10 @@ class PatientService extends BaseService
         return $processingResult;
     }
 
-    private function hydratePatientAdditionalAddressInformation(&$record): array
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
         $address = [
             'id' => $record['contact_address_address_id'] ?? null
@@ -956,7 +959,10 @@ class PatientService extends BaseService
         return $mappedUuids;
     }
 
-    private function parseSuffixForPatientRecord($patientRecord)
+    /**
+     * @param array<string, mixed> $patientRecord
+     */
+    private function parseSuffixForPatientRecord(array $patientRecord)
     {
         // if we have a suffix populated (that wasn't entered into last name) let's use that.
         if (!empty($patientRecord['suffix'])) {

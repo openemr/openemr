@@ -28,6 +28,7 @@ use Rector\Symfony\CodeQuality\Rector\MethodCall\AssertSameResponseCodeWithDebug
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromDocblockSetUpDefinedRector;
 use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProviderRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
@@ -106,6 +107,15 @@ return RectorConfig::configure()
             __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
         ],
         // These files have no @license tag yet.
+        AddMethodCallBasedStrictParamTypeRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/ParticipantListService.php',
+            __DIR__ . '/interface/modules/custom_modules/oe-module-weno/src/Services/WenoValidate.php',
+            __DIR__ . '/library/classes/php-barcode.php',
+            __DIR__ . '/library/classes/rulesets/Amc/library/AbstractAmcReport.php',
+            __DIR__ . '/src/ClinicalDecisionRules/Interface/Controller/ControllerLog.php',
+            __DIR__ . '/src/RestControllers/FHIR/Operations/FhirOperationDefinitionRestController.php',
+            __DIR__ . '/src/Services/DecisionSupportInterventionService.php',
+        ],
         TypedPropertyFromStrictSetUpRector::class => [
             __DIR__ . '/tests/Tests/Unit/Services/FHIR/Subscriber/UuidMappingEventsSubscriberTest.php',
             __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
@@ -181,6 +191,7 @@ return RectorConfig::configure()
     ->withPhpVersion(PhpVersion::PHP_82)
     ->withRules([
         AddClosureNeverReturnTypeRector::class,
+        AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
         CallUserFuncArrayToVariadicRector::class,

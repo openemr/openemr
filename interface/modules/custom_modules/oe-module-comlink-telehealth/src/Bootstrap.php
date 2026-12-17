@@ -402,12 +402,12 @@ class Bootstrap
         return $service;
     }
 
-    private function storeService($className, $obj): void
+    private function storeService(string $className, TeleHealthProvisioningService|ParticipantListService|TelehealthRegistrationCodeService|TeleHealthRemoteRegistrationService|TeleHealthUserRepository $obj): void
     {
         $this->serviceRegistry[$className] = $obj;
     }
 
-    private function getService($className)
+    private function getService(string $className)
     {
         return $this->serviceRegistry[$className] ?? null;
     }

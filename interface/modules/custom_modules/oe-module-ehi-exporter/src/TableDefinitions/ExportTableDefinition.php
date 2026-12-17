@@ -26,7 +26,7 @@ class ExportTableDefinition
     public string $selectClause;
 
     /**
-     * @var string[]|int[]
+     * @var array<string, array<int|string, int|string>>
      */
     private array $keyColumnsHashmap;
 
@@ -71,7 +71,7 @@ class ExportTableDefinition
         }
     }
 
-    private function addValueToHashmap($key, $value): void
+    private function addValueToHashmap(string $key, string|int $value): void
     {
         $hasValue = $this->keyColumnsHashmap[$key][$value] ?? null;
         if (!isset($hasValue)) {

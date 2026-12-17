@@ -491,7 +491,7 @@ class CareTeamService extends BaseService
     /**
      * Insert new care team member
      */
-    private function insertCareTeamMember($careTeamId, array $memberData): void
+    private function insertCareTeamMember(int $careTeamId, array $memberData): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // AI-generated method modification - Start
@@ -683,7 +683,7 @@ class CareTeamService extends BaseService
      * Get existing care team members keyed by user_id
      * @return mixed[]
      */
-    private function getExistingCareTeamMembers($careTeamId): array
+    private function getExistingCareTeamMembers(int $careTeamId): array
     {
         $result = QueryUtils::sqlStatementThrowException(
             "SELECT ctm.* FROM " . self::CARE_TEAM_MEMBER_TABLE . " ctm WHERE ctm.care_team_id = ?",

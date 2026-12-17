@@ -356,7 +356,7 @@ class AclController extends AbstractActionController
      * @param String $li_class <li> Class Name
      *
      **/
-    private function createUserGroups($id = "user_group_", $visibility = "", $dragabble = "draggable", $li_class = ""): string
+    private function createUserGroups(string $id = "user_group_", string $visibility = "", string $dragabble = "draggable", string $li_class = ""): string
     {
         /** Html Escape Function */
         $escapeHtml         = $this->htmlEscaper;

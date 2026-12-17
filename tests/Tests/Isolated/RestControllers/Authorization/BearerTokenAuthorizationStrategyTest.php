@@ -114,7 +114,10 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         return $request;
     }
 
-    private function getMockAccessTokenRepository(AccessTokenEntity $accessToken, $scopes): AccessTokenRepository
+    /**
+     * @param list<string> $scopes
+     */
+    private function getMockAccessTokenRepository(AccessTokenEntity $accessToken, array $scopes): AccessTokenRepository
     {
         foreach ($scopes as $scope) {
             $entity = new ScopeEntity();

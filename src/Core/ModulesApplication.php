@@ -20,6 +20,7 @@ namespace OpenEMR\Core;
 use Laminas\Mvc\Application;
 use Laminas\Mvc\Service\ServiceManagerConfig;
 use Laminas\ServiceManager\ServiceManager;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ModuleLoadEvents;
@@ -195,16 +196,24 @@ class ModulesApplication
         return false;
     }
 
+    /**
+     * @param array<string, mixed> $module
+     */
     private function loadCustomModule(
         ModulesClassLoader $classLoader,
-        $module,
+        array $module,
         EventDispatcherInterface $eventDispatcher,
     ): void {
+        $bootstrapDir = $module['path'];
+        if (!is_string($bootstrapDir)) {
+            ServiceContainer::getLogger()->error('Custom module has no bootstrap path');
+            return;
+        }
         try {
             // the only thing in scope here is $module and $eventDispatcher which is ok for our bootstrap piece.
             // do we really want to just include a file??  Should we go all zend and actually force a class instantiation
             // here and then inject the EventDispatcher or even possibly the Symfony Kernel here?
-            include $module['path'] . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
+            include $bootstrapDir . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
         } catch (\Throwable $exception) {
             error_log(errorLogEscape($exception->getMessage()));
         }

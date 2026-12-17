@@ -506,10 +506,10 @@ class FacilityService extends BaseService
      * Shared getter for the various specific facility getters.
      * NOTE: if a limit of 1 is specified the associative array is returned
      *
-     * @param $map - Query information.
+     * @param array<string, mixed> $map Query information.
      * @return array of associative arrays | one associative array.
      */
-    private function get($map)
+    private function get(array $map)
     {
         try {
             $sql = " SELECT FAC.id,";
