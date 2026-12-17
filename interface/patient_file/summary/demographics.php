@@ -69,6 +69,7 @@ use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\PrescriptionCardContent;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
@@ -1276,17 +1277,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     $cwd = getcwd();
                     chdir("../../../");
-                    $c = new Controller();
-                    // This is a hacky way to get a Smarty template from the controller and injecting it into
-                    // a Twig template. This reduces the amount of refactoring that is required but ideally the
-                    // Smarty template should be upgraded to Twig
-                    ob_start();
-                    echo $c->dispatch(['controller' => 'prescription', 'action' => 'fragment', 'patient_id' => $pid]);
-                    $viewArgs['content'] = ob_get_contents();
-                    ob_end_clean();
-
+                    $template = $t->load('patient/card/rx.html.twig');
+                    $fragment = static function () use ($pid): string {
+                        $controller = new Controller();
+                        ob_start();
+                        try {
+                            echo $controller->dispatch(['controller' => 'prescription', 'action' => 'fragment', 'patient_id' => $pid]);
+                            return (string) ob_get_contents();
+                        } finally {
+                            ob_end_clean();
+                        }
+                    };
                     echo "<div class='col m-0 p-0 mx-1'>";
-                    echo $t->render('patient/card/rx.html.twig', $viewArgs); // render core prescription card
+                    echo PrescriptionCardContent::render($template, $viewArgs, $fragment);
                     echo "</div>";
                 endif;
                 ?>
@@ -1448,7 +1451,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             'btnLink' => 'test',
                         ];
 
-                        echo $t->render($card->getTemplateFile(), array_merge($viewArgs, $card->getTemplateVariables()));
+                        $template = $t->load($card->getTemplateFile());
+                        $variables = $card instanceof InsuranceViewCard
+                            ? $card->variablesForTemplate($template, $viewArgs)
+                            : $card->getTemplateVariables();
+                        echo $template->render(array_merge($viewArgs, $variables));
                     }
                     // Alternative approach: Add it directly in the secondary column section
                     // Around line 1200 in demographics.php, in the secondary column section:

@@ -23,6 +23,7 @@ use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\InsuranceService;
 use Symfony\Component\HttpFoundation\Request;
+use Twig\TemplateWrapper;
 
 class InsuranceViewCard extends CardModel
 {
@@ -70,14 +71,32 @@ class InsuranceViewCard extends CardModel
 
     public function getTemplateVariables(): array
     {
+        return $this->insuranceTemplateVariables(true);
+    }
+
+    public function variablesForTemplate(TemplateWrapper $template, array $context): array
+    {
+        if (static::class !== self::class || !$template->hasBlock('provides_insurance_data', $context)) {
+            return $this->getTemplateVariables();
+        }
+        return $this->insuranceTemplateVariables(false);
+    }
+
+    private function insuranceTemplateVariables(bool $includeNativeData): array
+    {
         // having us do this allows us to defer the execution of the expensive functions until we need them
         $templateVars = parent::getTemplateVariables();
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $templateVars['prependedInjection'] = $dispatchResult->getPrependedInjection();
         $templateVars['appendedInjection'] = $dispatchResult->getAppendedInjection();
-        $templateVars['ins'] = $this->getInsuranceData();
+        if ($includeNativeData) {
+            $templateVars['ins'] = $this->getInsuranceData();
+        }
         $templateVars['types'] = ['primary', 'secondary', 'tertiary'];
-        $templateVars['eligibility'] = $this->getEligibilityOutput();
+        // A deliberate native status update has effects even if a replacement supplies the display.
+        if ($includeNativeData || $this->request->request->getString('status_update') === 'true') {
+            $templateVars['eligibility'] = $this->getEligibilityOutput();
+        }
         return $templateVars;
     }
 
