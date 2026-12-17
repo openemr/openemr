@@ -237,7 +237,7 @@ class RestControllerHelper
                     413
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 413, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Content-Type' => 'application/json']);
         }
 
         // Read from the request object, not php://input. HttpRestRequest can be constructed with
@@ -258,7 +258,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         // Check actual size after read (Content-Length may be absent or spoofed)
@@ -271,7 +271,7 @@ class RestControllerHelper
                     413
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 413, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_REQUEST_ENTITY_TOO_LARGE, ['Content-Type' => 'application/json']);
         }
 
         $decoded = json_decode($rawBody, true);
@@ -285,7 +285,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         if (!is_array($decoded)) {
@@ -297,7 +297,7 @@ class RestControllerHelper
                     400
                 );
             }
-            return new Response((string) json_encode(['error' => $message]), 400, ['Content-Type' => 'application/json']);
+            return new Response((string) json_encode(['error' => $message]), Response::HTTP_BAD_REQUEST, ['Content-Type' => 'application/json']);
         }
 
         // Re-key so the declared array<string, mixed> return is provable rather

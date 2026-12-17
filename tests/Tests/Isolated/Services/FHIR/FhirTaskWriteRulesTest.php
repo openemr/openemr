@@ -22,6 +22,7 @@ use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 final class FhirTaskWriteRulesTest extends TestCase
 {
@@ -468,7 +469,7 @@ final class FhirTaskWriteRulesTest extends TestCase
     {
         $task = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'Task', 'id' => self::PARENT, 'meta' => ['versionId' => '4']]));
         $this->assertSame('W/"4"', $task->headers->get('ETag'));
-        $outcome = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'OperationOutcome'], 400));
+        $outcome = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'OperationOutcome'], Response::HTTP_BAD_REQUEST));
         $this->assertFalse($outcome->headers->has('ETag'), 'only a Task has a version to give');
     }
 }
