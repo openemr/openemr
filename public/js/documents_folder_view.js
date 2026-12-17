@@ -432,23 +432,23 @@
             return cfg.savedView || null;
         }
 
+        // One save after the other, so that the last click is the last write.
+        var viewSaves = root.Promise.resolve();
+
         function storeView(value) {
             cfg.savedView = value;
             if (!cfg.viewSetting) {
                 return;
             }
-            var form = new root.FormData();
-            form.append('csrf_token_form', cfg.csrfToken);
-            form.append('target', cfg.viewSetting);
-            form.append('setting', value);
-            try {
-                root.fetch(cfg.webroot + '/library/ajax/user_settings.php', {method: 'POST', body: form, credentials: 'same-origin'})
-                    .catch(function () {
-                        // the choice is then simply not remembered for the next visit
-                    });
-            } catch (e) {
-                // fetch can be unavailable; the choice is then simply not remembered
-            }
+            viewSaves = viewSaves.then(function () {
+                var form = new root.FormData();
+                form.append('csrf_token_form', cfg.csrfToken);
+                form.append('target', cfg.viewSetting);
+                form.append('setting', value);
+                return root.fetch(cfg.webroot + '/library/ajax/user_settings.php', {method: 'POST', body: form, credentials: 'same-origin'});
+            }).catch(function () {
+                // the choice is then simply not remembered for the next visit
+            });
         }
 
         function make(tag, className, text) {
@@ -642,10 +642,18 @@
             frame.style.height = Math.max(PREVIEW_MIN, Math.floor(root.innerHeight - top - PREVIEW_GAP)) + 'px';
         }
 
+        function filingCount(item) {
+            return state.documents.filter(function (other) {
+                return other.id === item.id;
+            }).length;
+        }
+
         function setActionButtons(enabled) {
             if (view.move) {
                 // A document without a patient id cannot be moved by the stock action: do not offer it.
-                view.move.disabled = !enabled || (!!state.selected && state.selected.can_move === false);
+                // The stock action moves every filing of a document to the one destination: a document filed in
+                // two folders would collide with itself, so it is not offered either.
+                view.move.disabled = !enabled || (!!state.selected && (state.selected.can_move === false || filingCount(state.selected) > 1));
             }
             if (view.del) {
                 view.del.disabled = !enabled;
@@ -703,7 +711,6 @@
         }
 
         function load(keep) {
-            var keepFolderId = keep && state.folder ? state.folder.id : null;
             var number = ++loadNumber;
             restoreSession();
             return root.fetch(cfg.dataUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
@@ -721,6 +728,8 @@
                     // The selection at the time the answer arrives: a document the user picked while the list
                     // was loading stays selected.
                     var keepSelected = keep ? state.selected : null;
+                    // Likewise the folder: one the user picked while the list was loading stays shown.
+                    var keepFolderId = keep && state.folder ? state.folder.id : null;
                     state.categories = data.categories || [];
                     state.documents = data.documents || [];
                     state.tree = buildFolderTree(state.categories, state.documents);
@@ -737,7 +746,9 @@
                             }
                         });
                     }
-                    state.loaded = true;
+                    // An answer that arrives while the classic tree is shown must not undo the invalidation that makes
+                    // the Folders view read the list again.
+                    state.loaded = !view.folders.hidden;
                     render();
                     fillUploadFolders();
                     return true;
@@ -1092,6 +1103,7 @@
             var failed = [];
             var failedFiles = [];
             var dicomFailed = false;
+            var dicomSent = dicomFiles.length > 0;
             up.submit.disabled = true;
             setStatus(i18n.uploading, false);
             restoreSession();
@@ -1108,7 +1120,8 @@
             }, root.Promise.resolve()).then(function () {
                 pending = failedFiles.concat(pending);
                 up.files.value = '';
-                if (!dicomFailed) {
+                // Only what this batch sent is cleared: a folder chosen meanwhile waits for the next Submit.
+                if (dicomSent && !dicomFailed) {
                     up.dicom.value = '';
                     up.destination.value = '';
                 }

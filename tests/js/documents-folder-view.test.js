@@ -550,6 +550,7 @@ describe('page wiring', () => {
         document.getElementById('docViewClassic').click();
         expect(document.getElementById('documentsClassic').hidden).toBe(false);
         expect(document.getElementById('docUploadWrap').hidden).toBe(true);
+        await flush();
         const posts = settingPosts();
         expect(posts).toHaveLength(1);
         expect(posts[0][0]).toBe('/openemr/library/ajax/user_settings.php');
@@ -574,6 +575,18 @@ describe('page wiring', () => {
         await flush();
         expect(document.getElementById('documentsClassic').hidden).toBe(true);
         expect(document.getElementById('docUploadWrap').hidden).toBe(false);
+    });
+
+    test('quick changes of the view are saved in the order of the clicks', async () => {
+        setUp();
+        await flush();
+        document.getElementById('docViewClassic').click();
+        document.getElementById('docViewFolders').click();
+        document.getElementById('docViewClassic').click();
+        for (let i = 0; i < 6; i++) {
+            await flush();
+        }
+        expect(settingPosts().map((call) => call[1].body.get('setting'))).toEqual(['classic', 'folders', 'classic']);
     });
 
     test('a failing save does not break the page', async () => {
@@ -847,6 +860,23 @@ describe('page wiring', () => {
         expect(calls.filter((url) => url.indexOf('document&upload') !== -1)).toEqual([]);
     });
 
+    test('a DICOM folder alone is not filed anywhere either: it also asks for a folder', async () => {
+        setUp();
+        await flush();
+        await flush();
+        const calls = [];
+        window.fetch = jest.fn((url) => {
+            calls.push(String(url));
+            return Promise.resolve({ ok: true, text: () => Promise.resolve(''), json: () => Promise.resolve({ categories, documents }) });
+        });
+        const input = document.getElementById('docDicomInput');
+        Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'IM0001.dcm')] });
+        document.getElementById('docUploadSubmit').click();
+        await flush();
+        expect(document.getElementById('docUploadStatus').textContent).toBe('Choose a folder.');
+        expect(calls.filter((url) => url.indexOf('document&upload') !== -1)).toEqual([]);
+    });
+
     test('Move and Delete wait for a selection and are hidden without the rights', async () => {
         setUp();
         await flush();
@@ -1027,11 +1057,20 @@ describe('page wiring', () => {
         await flush();
         const total = document.querySelectorAll('#docRows tr').length;
         let releaseOld;
-        window.fetch = jest.fn()
-            .mockImplementationOnce(() => new Promise((resolve) => {
-                releaseOld = () => resolve({ ok: true, json: () => Promise.resolve({ categories, documents: [] }) });
-            }))
-            .mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) }));
+        let firstList = true;
+        window.fetch = jest.fn((url) => {
+            if (String(url).indexOf('list_data') === -1) {
+                // the saves of the picked view
+                return Promise.resolve({ ok: true, text: () => Promise.resolve('') });
+            }
+            if (firstList) {
+                firstList = false;
+                return new Promise((resolve) => {
+                    releaseOld = () => resolve({ ok: true, json: () => Promise.resolve({ categories, documents: [] }) });
+                });
+            }
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) });
+        });
         document.getElementById('docViewClassic').click();
         document.getElementById('docViewFolders').click();
         document.getElementById('docViewClassic').click();
@@ -1170,6 +1209,35 @@ describe('page wiring', () => {
         expect(bodies[1].get('encrypted')).toBe('on');
         expect(bodies[1].get('passphrase')).toBe('secret');
         expect(document.getElementById('docFileNames').textContent).toBe('1 file(s) selected');
+    });
+
+    test('a DICOM folder chosen while a batch of ordinary files uploads stays chosen for the next Submit', async () => {
+        setUp();
+        await flush();
+        let release;
+        window.fetch = jest.fn((url) => {
+            if (String(url).indexOf('document&upload') !== -1) {
+                return new Promise((resolve) => {
+                    release = () => resolve({ ok: true, text: () => Promise.resolve('<div id="documents_actions"></div>') });
+                });
+            }
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) });
+        });
+        const files = document.getElementById('docFileInput');
+        Object.defineProperty(files, 'files', { configurable: true, value: [new File(['x'], 'a.pdf')] });
+        files.dispatchEvent(new Event('change'));
+        document.getElementById('docUploadFolder').value = '3';
+        document.getElementById('docUploadSubmit').click();
+        await flush();
+        const dicom = document.getElementById('docDicomInput');
+        Object.defineProperty(dicom, 'value', { configurable: true, writable: true, value: 'C:\\fakepath\\slices' });
+        document.getElementById('docDestination').value = 'Study B';
+        release();
+        for (let i = 0; i < 10; i++) {
+            await flush();
+        }
+        expect(dicom.value).toBe('C:\\fakepath\\slices');
+        expect(document.getElementById('docDestination').value).toBe('Study B');
     });
 
     test('imdeleted belongs to the Folders view only: the classic tree keeps what the page had', async () => {

@@ -6,6 +6,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    doctorman <72957035+doctorman@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 doctorman <72957035+doctorman@users.noreply.github.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

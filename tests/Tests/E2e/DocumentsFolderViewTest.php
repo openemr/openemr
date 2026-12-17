@@ -43,6 +43,7 @@ class DocumentsFolderViewTest extends PantherTestCase
     private ?string $savedGlobal = null;
     private bool $changedGlobal = false;
     private ?string $savedPick = null;
+    private bool $pickCaptured = false;
     private int $pid = 0;
     private int $documentId = 0;
 
@@ -143,12 +144,15 @@ class DocumentsFolderViewTest extends PantherTestCase
     {
         $this->cleanUpFixtureData();
 
+        // The personal setting is read before anything changes, so teardown restores exactly what it saw.
+        $this->savedPick = $this->savedPick();
+        $this->pickCaptured = true;
+
         $value = QueryUtils::fetchSingleValue('SELECT gl_value FROM globals WHERE gl_name = ? AND gl_index = 0', 'gl_value', [self::GLOBAL_NAME]);
         $this->savedGlobal = is_string($value) ? $value : null;
         QueryUtils::sqlStatementThrowException('REPLACE INTO globals (gl_name, gl_index, gl_value) VALUES (?, 0, ?)', [self::GLOBAL_NAME, $folderViewSetting]);
         $this->changedGlobal = true;
 
-        $this->savedPick = $this->savedPick();
         QueryUtils::sqlStatementThrowException('DELETE FROM user_settings WHERE setting_user = 1 AND setting_label = ?', [self::VIEW_SETTING]);
 
         $this->pid = $this->toInt(QueryUtils::fetchSingleValue('SELECT COALESCE(MAX(pid), 0) + 1 AS pid FROM patient_data', 'pid'));
@@ -177,7 +181,9 @@ class DocumentsFolderViewTest extends PantherTestCase
             }
             $this->changedGlobal = false;
             $this->savedGlobal = null;
+        }
 
+        if ($this->pickCaptured) {
             QueryUtils::sqlStatementThrowException('DELETE FROM user_settings WHERE setting_user = 1 AND setting_label = ?', [self::VIEW_SETTING]);
             if ($this->savedPick !== null) {
                 QueryUtils::sqlStatementThrowException(
@@ -186,6 +192,7 @@ class DocumentsFolderViewTest extends PantherTestCase
                 );
             }
             $this->savedPick = null;
+            $this->pickCaptured = false;
         }
 
         QueryUtils::sqlStatementThrowException(

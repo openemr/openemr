@@ -270,6 +270,9 @@ class C_Document extends Controller
             $zipped = $this->zip_dicom_folder($study_name);
             if ($zipped) {
                 $_FILES['file'] = $zipped;
+            } else {
+                // without file[] there is nothing else to upload: say why, instead of showing no error at all
+                $errors->dicomZipFailed();
             }
             // and off we go! just fall through and let routine
             // do its normal file processing..
@@ -318,7 +321,9 @@ class C_Document extends Controller
                             $filetext = $passwordCrypto->decrypt((string) $filetext, (string) $passphrase);
                         } catch (\OpenEMR\Common\Crypto\CryptoGenException) {
                             error_log("OpenEMR Error: Unable to decrypt a document since decryption failed.");
-                            $filetext = "";
+                            // an empty document would be stored and reported as uploaded: report the failure and keep the file out
+                            $errors->decryptionFailed($nameForError);
+                            continue;
                         }
                     }
                     if (($_POST['destination'] ?? '') != '') {
