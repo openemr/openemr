@@ -1,0 +1,36 @@
+# Copy images that a job just pushed to Docker Hub onto GitHub Container
+# Registry (openemr/openemr#16430), so CI and users can pull from GHCR when
+# Docker Hub refuses pulls. Digests match on both registries.
+#
+# The logic lives in .github/scripts/mirror-image-to-ghcr.sh (tested under
+# tests/bats/ci-scripts/mirror-image-to-ghcr/), which skips dated tags.
+# Callers must check out the repository, set up Buildx, log in to Docker
+# Hub, and grant the job `packages: write`. The workflow's own
+# GITHUB_TOKEN pushes to GHCR, so no secret is needed.
+name: Mirror to GHCR
+description: >-
+  Copy Docker Hub image refs onto ghcr.io with the same digests.
+
+inputs:
+  image-refs:
+    description: >-
+      Docker Hub refs to copy (e.g. `openemr/openemr:latest`), separated by
+      whitespace or commas.
+    required: true
+
+runs:
+  using: composite
+  steps:
+  - name: Log in to GHCR
+    uses: docker/login-action@v4
+    with:
+      registry: ghcr.io
+      username: ${{ github.actor }}
+      password: ${{ github.token }}
+
+  - name: Copy images to GHCR
+    shell: bash
+    env:
+      IMAGE_REFS: ${{ inputs.image-refs }}
+      SCRIPT: ${{ github.action_path }}/../../scripts/mirror-image-to-ghcr.sh
+    run: '"${SCRIPT}"'
