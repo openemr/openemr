@@ -189,11 +189,6 @@
         }
 
         $(function () {
-            $('#change_credentials_id').on('click', function (e) {
-                e.preventDefault();
-                changeCredentials(e);
-            });
-
             {% if isTelemetryAllowed == 1 %}
 
             $('a[id$="-go"]').on('click', function (e) {

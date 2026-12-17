@@ -290,8 +290,7 @@ function buildNav($newcnt, $pid, $result): array
             array_push(
                 $navItems[$i]['children'],
                 [
-                    'url' => '#',
-                    'id' => 'change_credentials_id',
+                    'url' => 'javascript:changeCredentials(event)',
                     'label' => xl('Manage Login Credentials'),
                     'icon' => 'fa-cog fa-fw',
                 ],
