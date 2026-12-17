@@ -262,7 +262,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
         );
     }
 
-    private function getMockServerRequestForJWT($jwt): \PHPUnit\Framework\MockObject\MockObject
+    private function getMockServerRequestForJWT(string $jwt): \PHPUnit\Framework\MockObject\MockObject
     {
         $request = $this->createMock(ServerRequestInterface::class);
         $request->method('getParsedBody')

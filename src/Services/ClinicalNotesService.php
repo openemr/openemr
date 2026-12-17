@@ -423,7 +423,10 @@ class ClinicalNotesService extends BaseService
         return $this->getListAsSelectList($options);
     }
 
-    private function getListAsSelectList($optionsList): array
+    /**
+     * @param array<mixed> $optionsList
+     */
+    private function getListAsSelectList(array $optionsList): array
     {
         if (empty($optionsList)) {
             return [];

@@ -176,7 +176,10 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         return $processingResult;
     }
 
-    private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, $observationCodesToReturn): void
+    /**
+     * @param array<mixed> $observationCodesToReturn
+     */
+    private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array

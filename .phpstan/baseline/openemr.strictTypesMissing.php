@@ -7539,11 +7539,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/BillingClaimBatchControlNumber.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/BillingLogger.php',
 ];
 $ignoreErrors[] = [
@@ -7554,32 +7549,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/GeneratorCanValidateInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/GeneratorInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/LoggerInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/ProcessingTaskInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/AbstractGenerator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/AbstractProcessingTask.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7629,16 +7599,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/TaskMarkAsClear.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/TaskReopen.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Traits/WritesToBillingLog.php',
 ];
 $ignoreErrors[] = [
@@ -7669,17 +7629,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/HCFAInfo.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/Hcfa1500.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/InsurancePolicyTypes.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7715,11 +7665,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/X125010837P.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/AMC/CertificationReportTypes.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7794,32 +7739,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/Code.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/CodeManager.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/Option.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/ReminderIntervalDetail.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/ReminderIntervalRange.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/ReminderIntervalType.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7834,37 +7754,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleAction.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleActions.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteria.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaAge.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaAgeBuilder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaAllergy.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaBuilder.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7884,22 +7779,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaDbView.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaDiagnosis.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaFactory.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaFilterFactory.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7914,32 +7799,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaMedicalIssue.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaMedication.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaSex.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaSexBuilder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaSimpleText.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleCriteriaSurgery.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -7964,22 +7824,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleTargetActionGroup.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleTargets.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleType.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/TimeUnit.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8000,11 +7845,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Acl/AccessDeniedHelper.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Acl/AccessDeniedResponseFormat.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8039,22 +7879,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/Exception/OneTimeAuthExpiredException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/MfaUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OAuth2KeyException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OAuth2KeyMissing.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8069,17 +7894,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/AuthCodeEntity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/ClientEntity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/RefreshTokenEntity.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8090,16 +7905,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/ScopeEntity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/ScopePermissionObject.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/ServerScopeListEntity.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8149,11 +7954,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Repositories/ClaimRepository.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Repositories/ClientRepository.php',
 ];
 $ignoreErrors[] = [
@@ -8170,11 +7970,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Repositories/UserRepository.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/SMARTSessionTokenContextBuilder.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8224,17 +8019,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Command/IOpenEMRCommand.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Command/Register.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Command/RegisterApiTestClientCommand.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8264,27 +8049,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Compatibility/Checker.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Crypto/CryptoGen.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Crypto/CryptoGenException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Crypto/CryptoInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Crypto/KeySource.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8309,11 +8074,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Database/DbUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Database/QueryPagination.php',
 ];
 $ignoreErrors[] = [
@@ -8325,16 +8085,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Database/SqlQueryException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Database/TableTypes.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/DirectMessaging/ErrorConstants.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8355,11 +8105,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Forms/CoreFormToPortalUtility.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Forms/FormActionBarSettings.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8389,17 +8134,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Forms/ReasonStatusCodes.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Forms/Types/EncounterListOptionType.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Forms/Types/IOptionFormType.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8435,11 +8170,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Http/Psr17Factory.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/StatusCode.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8514,16 +8244,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Orders/Hl7OrderGenerationException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Orders/Hl7OrderResult.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Session/EncounterSessionUtil.php',
 ];
 $ignoreErrors[] = [
@@ -8554,11 +8274,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/System/MissingSiteException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/System/System.php',
 ];
 $ignoreErrors[] = [
@@ -8579,27 +8294,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/CacheUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Utils/FileUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/FormatMoney.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/HttpUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/MeasurementUtils.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8609,17 +8304,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/PaginationInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Utils/PaginationUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/RandomGenUtils.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8630,16 +8315,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Utils/ValidationUtils.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/XmlParseException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/XmlUtils.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8674,37 +8349,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Controllers/Portal/PatientPortalLoginResult.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Controllers/Portal/PortalAuditLogger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Controllers/Portal/PortalLoginCredentialsRepository.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Controllers/Portal/PortalLoginRowNormalizer.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Controllers/Portal/PortalPatientReportController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Controllers/Portal/PortalSessionAccessor.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Controllers/Portal/SessionUtilPortalSessionAccessor.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -8764,717 +8409,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/AdverseEvent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/AllergyIntolerance.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/AssessmentOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/AssessmentPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/AssessmentRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/AbstractType.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/Address.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/Any.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/Code.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/DataElement.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/DateTime.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/Interval.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/Quantity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/BaseTypes/Telcom.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/CareGoal.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/CarePartner.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/CommunicationPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Component.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DeviceApplied.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DeviceOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DeviceRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Diagnosis.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DiagnosisComponent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DiagnosticStudyOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DiagnosticStudyPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/DiagnosticStudyRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/EncounterOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/EncounterPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/EncounterRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Entity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/FacilityLocation.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/FamilyHistory.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Identifier.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ImmunizationAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ImmunizationOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/InterventionOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/InterventionPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/InterventionRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/LaboratoryTestOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/LaboratoryTestPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/LaboratoryTestRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Location.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/MedicationActive.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/MedicationAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/MedicationDischarge.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/MedicationDispensed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/MedicationOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeAssessmentOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeAssessmentPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeAssessmentRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeCommunicationPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeDeviceApplied.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeDeviceOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeDeviceRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeDiagnosticStudyOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeDiagnosticStudyPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeDiagnosticStudyRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeEncounterOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeEncounterPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeEncounterRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeImmunizationAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeImmunizationOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeInterventionOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeInterventionPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeInterventionRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeLaboratoryTestOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeLaboratoryTestPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeLaboratoryTestRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeMedicationAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeMedicationDischarge.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeMedicationDispensed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeMedicationOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativePhysicalExamOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativePhysicalExamPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativePhysicalExamRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeProcedureOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeProcedurePerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeProcedureRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeSubstanceAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeSubstanceOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/NegativeSubstanceRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Organization.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Participation.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Patient.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCareExperience.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristic.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicBirthdate.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicClinicalTrialParticipant.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicEthnicity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicExpired.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicPayer.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicRace.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientCharacteristicSex.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PatientEntity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PhysicalExamOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PhysicalExamPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PhysicalExamRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveAssessmentOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveAssessmentPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveAssessmentRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveCommunicationPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveDeviceApplied.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveDeviceOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveDeviceRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveDiagnosticStudyOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveDiagnosticStudyPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveDiagnosticStudyRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveEncounterOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveEncounterPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveEncounterRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveImmunizationAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveImmunizationOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveInterventionOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveInterventionPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveInterventionRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveLaboratoryTestOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveLaboratoryTestPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveLaboratoryTestRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveMedicationAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveMedicationDischarge.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveMedicationDispensed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveMedicationOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositivePhysicalExamOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositivePhysicalExamPerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositivePhysicalExamRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveProcedureOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveProcedurePerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveProcedureRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveSubstanceAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveSubstanceOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/PositiveSubstanceRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Practitioner.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ProcedureOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ProcedurePerformed.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ProcedureRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ProviderCareExperience.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/QDMBaseType.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/RelatedPerson.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/ResultComponent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/SubstanceAdministered.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/SubstanceOrder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/SubstanceRecommended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Qdm/Symptom.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -9485,11 +8420,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Cqm/QrdaControllers/QrdaReportController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/Results.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -9664,27 +8594,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/DomainModels/OpenEMRFHIRDateTime.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/DomainModels/OpenEMRFHIRDosage.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/DomainModels/OpenEMRFHIRTiming.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/DomainModels/OpenEMRFhirQuestionnaireResponse.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/Export/ExportCannotEncodeException.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -9699,17 +8609,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/Export/ExportMemoryStreamWriter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/Export/ExportStreamWriter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/Export/ExportWillShutdownException.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14184,32 +13084,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/SMART/ActionUrlBuilder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/SMART/Capability.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/SMART/ClientAdminController.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/SMART/ExternalClinicalDecisionSupport/DecisionSupportInterventionEntity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/SMART/ExternalClinicalDecisionSupport/EvidenceBasedDSIServiceEntity.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/SMART/ExternalClinicalDecisionSupport/PredictiveDSIServiceEntity.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14230,21 +13110,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/SMART/SmartLaunchController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/CodeInfo.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/EncounterInfo.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Forms/FeeSheet/Review/Procedure.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14294,16 +13159,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Health/HealthCheckInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Health/HealthCheckResult.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Health/HealthChecker.php',
 ];
 $ignoreErrors[] = [
@@ -14324,16 +13179,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Menu/MenuEvent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Menu/MenuItemInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Menu/MenuItems.php',
 ];
 $ignoreErrors[] = [
@@ -14344,27 +13189,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Menu/MenuRoleInterface.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Menu/PatientMenuEvent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Menu/PatientMenuRole.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/OeUI/OemrUI.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/OeUI/RenderFormFieldHelper.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14380,11 +13210,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Patient/Cards/CareTeamViewCard.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Patient/Cards/DemographicsViewCard.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14409,22 +13234,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/PaymentProcessing/Sphere/Sphere.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/PaymentProcessing/Sphere/SpherePayment.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/PaymentProcessing/Sphere/SphereRevert.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Pdf/Config_Mpdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14439,17 +13254,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Pharmacy/Services/ImportPharmacies.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Reminder/BirthdayReminder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Reports/AMC/Trackers/AMCItemSkipTracker.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14480,11 +13285,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/Authorization/BearerTokenAuthorizationStrategy.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/Authorization/IAuthorizationStrategy.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14525,11 +13325,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/DrugRestController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/EmployerRestController.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14734,22 +13529,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/FHIR/Operations/InvalidExportHeaderException.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/FHIR/ProfileMappers/FhirConditionProfileMapper.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/FacilityRestController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/Finder/IRouteFinder.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14784,11 +13569,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/MessageRestController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/OpenApi/OpenApiDefinitions.php',
 ];
 $ignoreErrors[] = [
@@ -14814,11 +13594,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/ProductRegistrationRestController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/RestControllerHelper.php',
 ];
 $ignoreErrors[] = [
@@ -14830,11 +13605,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/SMART/SMARTAuthorizationController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/SMART/SMARTConfigurationController.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -14859,42 +13629,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/Subscriber/RoutesExtensionListener.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/Subscriber/SessionCleanupListener.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/Subscriber/SiteSetupListener.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/Subscriber/TelemetryListener.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/Subscriber/ViewRendererListener.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/TransactionRestController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/UserRestController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/VersionRestController.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -16024,17 +14764,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Telemetry/BackgroundTaskManager.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Telemetry/GeoTelemetry.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Telemetry/GeoTelemetryInterface.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -16054,47 +14784,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/AllergyIntoleranceValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Validators/BaseValidator.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/ConditionValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Validators/CoverageValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/EncounterValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/FacilityValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/ImmunizationValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/InsuranceCompanyValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/OpenEMRChain.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
@@ -16105,11 +14800,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Validators/PatientValidator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Validators/PractitionerValidator.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',

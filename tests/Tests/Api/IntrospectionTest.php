@@ -31,7 +31,7 @@ final class IntrospectionTest extends TestCase
         $this->client->cleanupClient();
     }
 
-    private function setUpClient($type): void
+    private function setUpClient(string $type): void
     {
         if ($type == 'private') {
             // set up private client

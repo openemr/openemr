@@ -153,7 +153,7 @@ class X12File
      * @param bool     $segments return segments
      * @return array   array['filetext'] and maybe ['type'] ['$delimiters'] ['segments']
      */
-    private function edih_file_text($file_text, $type = false, $delimiters = false, $segments = false): array
+    private function edih_file_text($file_text, bool $type = false, bool $delimiters = false, bool $segments = false): array
     {
         $ret_ar = [];
         if (!$file_text || is_string($file_text) == false) {

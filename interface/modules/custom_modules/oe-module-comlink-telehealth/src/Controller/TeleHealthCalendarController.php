@@ -163,7 +163,7 @@ class TeleHealthCalendarController
         $pageName = $event->getPageName();
         $scriptPath = '';
         // backwards compatible with older versions of OpenEMR
-        if (defined('OpenEMR\Events\Core\ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
+        if (defined(\OpenEMR\Events\Core\ScriptFilterEvent::class . '::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
             $scriptPath = $event->getContextArgument(ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME) ?? '';
         }
         // currently security restrictions support scripts only on the filesystem.  Translations then
@@ -225,13 +225,13 @@ class TeleHealthCalendarController
         }
     }
 
-    private function isAppointmentPageInclude($pageName, $scriptPath): bool
+    private function isAppointmentPageInclude(string $pageName, $scriptPath): bool
     {
         // make sure our script path is in calendar
         return $pageName == "add_edit_event.php" && basename(dirname((string) $scriptPath)) == 'calendar';
     }
 
-    private function isCalendarPageInclude($pageName): bool
+    private function isCalendarPageInclude(string $pageName): bool
     {
         return $pageName == 'pnuserapi.php' || $pageName == 'pnadmin.php';
     }

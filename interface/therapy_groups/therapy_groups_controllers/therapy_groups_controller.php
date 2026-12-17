@@ -200,9 +200,10 @@ class TherapyGroupsController extends BaseController
     /**
      * check if exist group with the same name and same start date
      * @param $isEdit type of testing
+     * @param array<mixed> $groupData
      * @return bool
      */
-    private function alreadyExist($groupData, $isEdit = false)
+    private function alreadyExist(array $groupData, bool $isEdit = false)
     {
 
         if ($isEdit) {
@@ -356,9 +357,10 @@ class TherapyGroupsController extends BaseController
 
     /**
      * insert a new group to therapy_group table and connect between user-counselor to group at therapy_Groups_Counselors table
+     * @param array<mixed> $groupData
      * @return int $groupId
      */
-    private function saveNewGroup($groupData)
+    private function saveNewGroup(array $groupData)
     {
 
         $counselors = !empty($groupData['counselors']) ? $groupData['counselors'] : [];
@@ -375,9 +377,10 @@ class TherapyGroupsController extends BaseController
 
     /**
      * update group in therapy_group table and the connection between user-counselor to group at therapy_Groups_Counselors table
+     * @param array<mixed> $groupData
      * @return int $groupId
      */
-    private function updateGroup($groupData)
+    private function updateGroup(array $groupData)
     {
 
         $counselors = !empty($groupData['counselors']) ? $groupData['counselors'] : [];

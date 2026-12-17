@@ -338,9 +338,9 @@ class FHIRSearchFieldFactory
      * Creates a composite search field (searching across multiple fhir sub-fields such as gender and birthdate in a patient)
      * @param FhirSearchParameterDefinition $definition  The definition for this FHIR composite search field
      * @param $fhirSearchField The name of the search field
-     * @param $fhirSearchValues The values that were sent by the calling user agent.
+     * @param array<mixed> $fhirSearchValues
      */
-    private function buildFHIRCompositeField(FhirSearchParameterDefinition $definition, $fhirSearchField, $fhirSearchValues): CompositeSearchField
+    private function buildFHIRCompositeField(FhirSearchParameterDefinition $definition, $fhirSearchField, array $fhirSearchValues): CompositeSearchField
     {
 
         $composite = new CompositeSearchField($definition->getName(), $fhirSearchValues);

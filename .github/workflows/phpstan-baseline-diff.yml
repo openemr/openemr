@@ -119,7 +119,7 @@ jobs:
 
     - name: Post sticky comment
       if: steps.artifact.outputs.present == 'true'
-      uses: marocchino/sticky-pull-request-comment@v3
+      uses: marocchino/sticky-pull-request-comment@v4
       with:
         header: phpstan-baseline-diff
         number: ${{ steps.pr.outputs.number }}

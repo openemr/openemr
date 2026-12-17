@@ -1034,9 +1034,9 @@ class C_Document extends Controller
      * (upload_action_process()) so a move cannot place a document into a
      * category the caller is not permitted to write to.
      *
-     * @param mixed $category_id categories.id being targeted
+     * @param float|int|string $category_id categories.id being targeted
      */
-    private function canAccessDestinationCategory($category_id): bool
+    private function canAccessDestinationCategory(float|int|string $category_id): bool
     {
         if ($this->isSkipAclCheck()) {
             return true;

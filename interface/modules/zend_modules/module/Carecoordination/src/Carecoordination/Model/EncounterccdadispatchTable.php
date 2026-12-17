@@ -143,7 +143,7 @@ class EncounterccdadispatchTable
         }
     }
 
-    private function getDateQueryClauseForColumn($column): SearchQueryFragment
+    private function getDateQueryClauseForColumn(string $column): SearchQueryFragment
     {
         $searchField = $this->convertDateSearchFieldForColumn($this->searchDateField, $column);
 
@@ -151,7 +151,7 @@ class EncounterccdadispatchTable
         return $queryClause;
     }
 
-    private function convertDateSearchFieldForColumn(DateSearchField $searchField, $column): DateSearchField
+    private function convertDateSearchFieldForColumn(DateSearchField $searchField, string $column): DateSearchField
     {
         return new DateSearchField($column, $searchField->getValues(), $searchField->getDateType(), $searchField->isAnd());
     }
@@ -771,7 +771,7 @@ class EncounterccdadispatchTable
      * @param array $data
      * @param int   $pid
      */
-    private function convertAdvanceDirectivesToXml($data, $pid): string
+    private function convertAdvanceDirectivesToXml(array $data, $pid): string
     {
         $advance_directives = "<advance_directives>";
 
@@ -1717,7 +1717,7 @@ class EncounterccdadispatchTable
     /**
      * @return mixed
      */
-    private function getAmcCount($pid, $list_type, $current_count)
+    private function getAmcCount($pid, string $list_type, $current_count)
     {
         if (empty($current_count)) {
             $no_list_count = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = ?", [$pid, $list_type]);
@@ -3795,7 +3795,7 @@ class EncounterccdadispatchTable
      *
      * @return int|null
      */
-    private function getMostRecentPatientReferral($pid)
+    private function getMostRecentPatientReferral(int $pid)
     {
         // this segment of code is attempting to connect a CCDA to a Referral form (stored in the transactions)
         // table so we can track for Automated Measure Calculation (AMC) purposes.  This assumes that a referral
@@ -3824,7 +3824,7 @@ class EncounterccdadispatchTable
      * @param $pid        number The patient identifier
      * @param $referralId number The id of the referral stored in the transactions table
      */
-    private function logAmc($pid, $referralId): void
+    private function logAmc($pid, ?int $referralId): void
     {
         if (empty($referralId)) {
             // user is sending a CCDA w/o any kind of connecting referral... we will log the error and continue
