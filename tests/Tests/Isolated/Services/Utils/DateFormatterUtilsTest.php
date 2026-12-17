@@ -29,6 +29,23 @@ final class DateFormatterUtilsTest extends TestCase
         ]);
     }
 
+    public static function displayedSearchDates(): iterable
+    {
+        yield 'US leap day' => [1, '2/29/2024', '2024-02-29'];
+        yield 'international' => [2, '3/4/1980', '1980-04-03'];
+        yield 'ISO site' => [0, '03/04/1980', '03/04/1980'];
+        yield 'already ISO' => [1, '1980-03-04', '1980-03-04'];
+        yield 'invalid date' => [1, '02/29/2023', '02/29/2023'];
+        yield 'partial' => [2, '1980-%', '1980-%'];
+        yield 'empty' => [2, '', ''];
+    }
+
+    #[DataProvider('displayedSearchDates')]
+    public function testNormalizesOnlyCompleteDisplayedSearchDates(int $format, string $term, string $expected): void
+    {
+        self::assertSame($expected, DateFormatterUtils::normalizeDateSearchTerm($term, $this->createGlobals($format)));
+    }
+
     // ==========================================================================
     // dbDateToYmd tests
     // ==========================================================================

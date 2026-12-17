@@ -26,6 +26,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -138,6 +139,9 @@ $simpleSearch = $_GET['simple_search'] ?? null;
             $fldname = substr((string) $key, 3);
             if (!in_array($fldname, $pdColumns)) {
                 continue; // skip invalid column names
+            }
+            if ($fldname === 'DOB' && is_string($value)) {
+                $value = DateFormatterUtils::normalizeDateSearchTerm($value);
             }
             // pubpid requires special treatment.  Match on that is fatal.
             $quotedField = "`" . $fldname . "`";
