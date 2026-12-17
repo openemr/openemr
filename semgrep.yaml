@@ -205,7 +205,7 @@ rules:
   - metavariable-regex:
       metavariable: $FN
       regex: >-
-        ^(sqlStatement|sqlStatementNoLog|sqlStatementThrowException|sqlStatementCdrEngine|sqlQuery|sqlQueryNoLog|sqlQueryCdrEngine|sqlInsert|sqlInsertClean_audit|sqlGetAssoc|privQuery|privStatement|fetchRecords|fetchRecordsNoLog|fetchSingleValue|fetchTableColumn|fetchTableColumnAssoc|querySingleRow|selectHelper|fetchOneRow|executeQuery|executeStatement|fetchOne|fetchAssociative|fetchAllAssociative|fetchNumeric|fetchAllNumeric|fetchFirstColumn|fetchAllKeyValue|iterateAssociative|Execute|ExecuteNoLog|GetOne|GetRow|GetAll|GetAssoc|SelectLimit)$
+        (?i)^(sqlStatement|sqlStatementNoLog|sqlStatementThrowException|sqlStatementCdrEngine|sqlQuery|sqlQueryNoLog|sqlQueryCdrEngine|sqlInsert|sqlInsertClean_audit|sqlGetAssoc|privQuery|privStatement|fetchRecords|fetchRecordsNoLog|fetchSingleValue|fetchTableColumn|fetchTableColumnAssoc|querySingleRow|selectHelper|fetchOneRow|executeQuery|executeStatement|fetchOne|fetchAssociative|fetchAllAssociative|fetchNumeric|fetchAllNumeric|fetchFirstColumn|fetchAllKeyValue|iterateAssociative|Execute|ExecuteNoLog|GetOne|GetRow|GetAll|GetAssoc|SelectLimit)$
   - metavariable-pattern:
       metavariable: $QUERY
       pattern-either:
@@ -218,7 +218,7 @@ rules:
         - metavariable-regex:
             metavariable: $V
             regex: >-
-              ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\b(?!\s*\()|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
+              ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\s*(?:\.|$)|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
   message: >-
     SQL text built from a dynamic value. Pass values as bind parameters (`?`
     placeholders and the binds array); bind LIMIT and OFFSET values cast to
