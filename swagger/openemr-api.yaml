@@ -11224,6 +11224,9 @@ components:
         subscriber_street:
           description: 'The subscriber street address of insurance.'
           type: string
+        subscriber_street_line_2:
+          description: 'Optional second street address line. Send an empty string to clear it.'
+          type: string
         subscriber_postal_code:
           description: 'The subscriber postal code of insurance.'
           type: string
@@ -11244,6 +11247,9 @@ components:
           type: string
         subscriber_employer_street:
           description: 'The subscriber employer street of insurance.'
+          type: string
+        subscriber_employer_street_line_2:
+          description: 'Optional second street address line. Send an empty string to clear it.'
           type: string
         subscriber_employer_postal_code:
           description: 'The subscriber employer postal code of insurance.'

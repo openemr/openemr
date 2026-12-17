@@ -219,6 +219,7 @@ class InsuranceService extends BaseService
         $sql .= "   subscriber_ss=?,";
         $sql .= "   subscriber_DOB=?,";
         $sql .= "   subscriber_street=?,";
+        $sql .= "   subscriber_street_line_2=COALESCE(?, subscriber_street_line_2),";
         $sql .= "   subscriber_postal_code=?,";
         $sql .= "   subscriber_city=?,";
         $sql .= "   subscriber_state=?,";
@@ -226,6 +227,7 @@ class InsuranceService extends BaseService
         $sql .= "   subscriber_phone=?,";
         $sql .= "   subscriber_employer=?,";
         $sql .= "   subscriber_employer_street=?,";
+        $sql .= "   subscriber_employer_street_line_2=COALESCE(?, subscriber_employer_street_line_2),";
         $sql .= "   subscriber_employer_postal_code=?,";
         $sql .= "   subscriber_employer_state=?,";
         $sql .= "   subscriber_employer_country=?,";
@@ -258,6 +260,7 @@ class InsuranceService extends BaseService
                 $data["subscriber_ss"],
                 $data["subscriber_DOB"],
                 $data["subscriber_street"],
+                $data["subscriber_street_line_2"] ?? null,
                 $data["subscriber_postal_code"],
                 $data["subscriber_city"],
                 $data["subscriber_state"],
@@ -265,6 +268,7 @@ class InsuranceService extends BaseService
                 $data["subscriber_phone"],
                 $data["subscriber_employer"],
                 $data["subscriber_employer_street"],
+                $data["subscriber_employer_street_line_2"] ?? null,
                 $data["subscriber_employer_postal_code"],
                 $data["subscriber_employer_state"],
                 $data["subscriber_employer_country"],
@@ -312,6 +316,7 @@ class InsuranceService extends BaseService
         $sql .= "   subscriber_ss=?,";
         $sql .= "   subscriber_DOB=?,";
         $sql .= "   subscriber_street=?,";
+        $sql .= "   subscriber_street_line_2=?,";
         $sql .= "   subscriber_postal_code=?,";
         $sql .= "   subscriber_city=?,";
         $sql .= "   subscriber_state=?,";
@@ -319,6 +324,7 @@ class InsuranceService extends BaseService
         $sql .= "   subscriber_phone=?,";
         $sql .= "   subscriber_employer=?,";
         $sql .= "   subscriber_employer_street=?,";
+        $sql .= "   subscriber_employer_street_line_2=?,";
         $sql .= "   subscriber_employer_postal_code=?,";
         $sql .= "   subscriber_employer_state=?,";
         $sql .= "   subscriber_employer_country=?,";
@@ -354,6 +360,7 @@ class InsuranceService extends BaseService
                 $data["subscriber_ss"] ?? '',
                 $data["subscriber_DOB"] ?? '',
                 $data["subscriber_street"] ?? '',
+                $data["subscriber_street_line_2"] ?? null,
                 $data["subscriber_postal_code"] ?? '',
                 $data["subscriber_city"] ?? '',
                 $data["subscriber_state"] ?? '',
@@ -361,6 +368,7 @@ class InsuranceService extends BaseService
                 $data["subscriber_phone"] ?? '',
                 $data["subscriber_employer"] ?? '',
                 $data["subscriber_employer_street"] ?? '',
+                $data["subscriber_employer_street_line_2"] ?? null,
                 $data["subscriber_employer_postal_code"] ?? '',
                 $data["subscriber_employer_state"] ?? '',
                 $data["subscriber_employer_country"] ?? '',

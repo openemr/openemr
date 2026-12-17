@@ -166,6 +166,7 @@ class CoverageValidator extends BaseValidator
                     });
                 $context->required('subscriber_DOB')->datetime('Y-m-d');
                 $context->required('subscriber_street')->lengthBetween(2, 255);
+                $context->optional('subscriber_street_line_2')->allowEmpty(true)->lengthBetween(1, 255);
                 $context->required('subscriber_postal_code')->lengthBetween(2, 255);
                 $context->required('subscriber_city')->lengthBetween(2, 255);
                 $context->required('subscriber_state')->listOption(OEGlobalsBag::getInstance()->getString('state_list'));
@@ -177,6 +178,7 @@ class CoverageValidator extends BaseValidator
                 $context->optional('policy_type')->allowEmpty(true)->inArray(InsurancePolicyTypes::POLICY_TYPES);
                 $context->optional('subscriber_employer')->lengthBetween(2, 255);
                 $context->optional('subscriber_employer_street')->lengthBetween(2, 255);
+                $context->optional('subscriber_employer_street_line_2')->allowEmpty(true)->lengthBetween(1, 255);
                 $context->optional('subscriber_employer_postal_code')->lengthBetween(2, 255);
                 $context->optional('subscriber_employer_state')->listOption(OEGlobalsBag::getInstance()->getString('state_list'));
                 $context->optional('subscriber_employer_country')->listOption(OEGlobalsBag::getInstance()->getString('country_list'));
