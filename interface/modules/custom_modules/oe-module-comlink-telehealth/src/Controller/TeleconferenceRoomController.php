@@ -197,6 +197,7 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @throws AccessDeniedException
      */
     private function verifyUsernameCanAccessSession($userName, array $session)
@@ -211,6 +212,7 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return void
      * @throws AccessDeniedException
      */
@@ -626,6 +628,7 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return void
      */
     private function sendSessionInvitationToRelatedParty(array $session, $pid, bool $isNewPatient = false): void
@@ -1444,6 +1447,9 @@ class TeleconferenceRoomController
         return $data;
     }
 
+    /**
+     * @param array<mixed> $session
+     */
     private function isPatientPidAuthorizedForSession($pid, array $session): bool
     {
         $convertedPid = intval($pid);
@@ -1457,6 +1463,7 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return array[]
      */
     private function getParticipantListForAppointment($user, array $session)

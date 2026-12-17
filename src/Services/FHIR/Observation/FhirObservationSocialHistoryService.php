@@ -176,6 +176,9 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         return $processingResult;
     }
 
+    /**
+     * @param array<mixed> $observationCodesToReturn
+     */
     private function parseSocialHistoryIntoObservationRecords(ProcessingResult $processingResult, $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));

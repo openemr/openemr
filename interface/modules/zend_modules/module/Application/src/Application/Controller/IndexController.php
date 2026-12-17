@@ -98,7 +98,7 @@ class IndexController extends AbstractActionController
      */
     private function listAutoSuggest($post, int $limit): array
     {
-        $limitEnd = is_numeric($limit) ? $limit : 0;
+        $limitEnd = $limit;
 
         if (OEGlobalsBag::getInstance()->has('set_autosuggest_options')) {
             $leading = OEGlobalsBag::getInstance()->get('set_autosuggest_options') == 1 ? '%' : $post->leading;

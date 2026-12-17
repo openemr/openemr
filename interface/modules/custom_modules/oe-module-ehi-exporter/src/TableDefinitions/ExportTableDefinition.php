@@ -26,7 +26,7 @@ class ExportTableDefinition
     public string $selectClause;
 
     /**
-     * @var string[]|int[]
+     * @var array<string, array<int|string, int|string>>
      */
     private array $keyColumnsHashmap;
 

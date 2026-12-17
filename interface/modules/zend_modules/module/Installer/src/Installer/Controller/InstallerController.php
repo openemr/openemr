@@ -349,7 +349,7 @@ class InstallerController extends AbstractActionController
     /**
      * Used to recreate the application config file
      *
-     * @param unknown_type $data
+     * @param array<mixed> $data
      */
     private function getContent(array $data): string
     {

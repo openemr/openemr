@@ -22,6 +22,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Export\ExportException;
 use OpenEMR\FHIR\Export\ExportJob;
@@ -32,6 +33,7 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueSeverity;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueType;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue;
 use OpenEMR\RestControllers\FHIR\Operations\InvalidExportHeaderException;
 use OpenEMR\Services\FHIR\FhirExportJobService;
@@ -521,12 +523,12 @@ class FhirOperationExportRestController
         $jobUuidString = $job->getUuidString();
         $resource = $errorOutcome->get_fhirElementName();
         $fileName = $resource . "-" . $jobUuidString . "-" . $errorOutcome->getId() . ".ndjson";
-        $data = json_encode($errorOutcome);
+        $data = Json::encode($errorOutcome);
         $document = $this->createExportJobFile($job, $fileName, $data);
         return $this->getResultForResourceDocument($resource, $document);
     }
 
-    private function createOutputResultForData(ExportJob $job, $resource, string &$data): array
+    private function createOutputResultForData(ExportJob $job, $resource, string $data): array
     {
         $jobUuidString = $job->getUuidString();
         $fileName = $resource . "-" . $jobUuidString . ".ndjson";
@@ -542,7 +544,7 @@ class FhirOperationExportRestController
         ];
     }
 
-    private function createExportJobFile(ExportJob $job, string $fileName, string|bool &$data): \Document
+    private function createExportJobFile(ExportJob $job, string $fileName, string $data): \Document
     {
         $document = new \Document();
         $folder = self::FHIR_DOCUMENT_FOLDER;
@@ -742,7 +744,7 @@ class FhirOperationExportRestController
         $issue->setSeverity($issueSeverity);
         $issue->setCode($issueType);
         $details = new FHIRCodeableConcept();
-        $details->setText($text);
+        $details->setText(new FHIRString($text));
         $issue->setDetails($details);
         $operationOutcome = new FHIROperationOutcome();
         $operationOutcome->setId(Uuid::uuid4()); // not sure we care about storing these

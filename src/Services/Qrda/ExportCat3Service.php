@@ -152,7 +152,7 @@ class ExportCat3Service
     /**
      * Generate consolidated QRDA III XML containing all measures
      *
-     * @param array $measureObjs Array of Measure objects
+     * @param list<Measure> $measureObjs Array of Measure objects
      * @param array $results     Aggregated results from ResultsCalculator
      * @param array $patients    Array of Patient objects
      * @return string Complete QRDA III XML
@@ -240,6 +240,8 @@ XML;
 
     /**
      * Generate the measure section containing all measures
+     * @param list<Measure> $measureObjs
+     * @param array<mixed> $results
      */
     private function generateConsolidatedMeasureSection(array $measureObjs, $results, $patients): string
     {
@@ -470,6 +472,10 @@ XML;
         return htmlspecialchars((string) $content, ENT_XML1 | ENT_COMPAT, 'UTF-8');
     }
 
+    /**
+     * @param list<Measure> $measures
+     * @return array<string, array<IndividualResult>>
+     */
     private function do_calculation($patients, array $measures): array
     {
         return $this->CqmExecutionCalcExecute($patients, $measures);
@@ -481,6 +487,10 @@ XML;
          */
     }
 
+    /**
+     * @param list<Measure> $measures
+     * @return array<string, array<IndividualResult>>
+     */
     private function CqmExecutionCalcExecute($patients, array $measures): array
     {
         $finalResults = [];
@@ -509,6 +519,9 @@ XML;
          */
     }
 
+    /**
+     * @return array<IndividualResult>
+     */
     private function request_for($patients, Measure $measure): array
     {
 
@@ -600,6 +613,7 @@ XML;
      *
      * Future debugging could store these in a database file or something else for easier debugging.
      *
+     * @param array<string, array<IndividualResult>> $results
      * @throws \Exception
      */
     private function logCalculationResults($patients, array $results): void

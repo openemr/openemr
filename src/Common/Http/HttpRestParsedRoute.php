@@ -158,6 +158,7 @@ class HttpRestParsedRoute
 
     /**
      * Sets up the operation and resource definitions for this parsed route
+     * @param array<int|string, string> $routeParams
      * @return mixed|void
      */
     private function parseRouteParams(array $routeParams, $routeDefinition)
@@ -177,7 +178,8 @@ class HttpRestParsedRoute
 
         if (str_starts_with($finalArg, ':')) {
             // valid match so every part should be accounted for, so the ending part is the instance identifier
-            $this->instanceIdentifier = end($routeParams);
+            $lastParam = end($routeParams);
+            $this->instanceIdentifier = $lastParam === false ? null : $lastParam;
             array_pop($parts);
             $finalArg = end($parts);
         }

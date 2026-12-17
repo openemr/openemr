@@ -1152,6 +1152,9 @@ class Events extends Base
         return count($hits);
     }
 
+    /**
+     * @param array<mixed> $haystack
+     */
     private function recursive_array_search($needle, array $haystack): bool
     {
         foreach ($haystack as $key => $value) {
@@ -1166,6 +1169,7 @@ class Events extends Base
 /**
  *  This function deletes Recalls from MedEx when they are completed and no further processing is
  *   needed. They are in an array = $data.
+ * @param array<mixed> $data
  * @return bool
  */
     private function process_deletes($token, array $data)
@@ -1185,6 +1189,7 @@ class Events extends Base
 
 /**
  *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
+ * @param list<array<string, mixed>> $appts
  * @return bool
  */
     private function process($token, array $appts)
@@ -2262,6 +2267,9 @@ class Display extends Base
         return $recalls;
     }
 
+    /**
+     * @param array<mixed> $recalls
+     */
     private function recall_board_process($logged_in, array $recalls, string $events = '')
     {
         global $MedEx;

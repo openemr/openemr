@@ -11,10 +11,5 @@ $ignoreErrors[] = [
     'count' => 6,
     'path' => __DIR__ . '/../../interface/patient_file/pos_checkout_ippf.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Parameter &\\$data by\\-ref type of method OpenEMR\\\\RestControllers\\\\FHIR\\\\Operations\\\\FhirOperationExportRestController\\:\\:createOutputResultForData\\(\\) expects string, bool\\|string given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/RestControllers/FHIR/Operations/FhirOperationExportRestController.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

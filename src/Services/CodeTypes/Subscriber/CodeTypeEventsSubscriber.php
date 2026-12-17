@@ -199,6 +199,9 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         return false;
     }
 
+    /**
+     * @param array<string, string> $mappings
+     */
     private function shouldUpdateListWithSnomedCodes(array $mappings, string $list_id): bool
     {
         foreach ($mappings as $option_id => $code_id) {
@@ -225,6 +228,9 @@ class CodeTypeEventsSubscriber implements EventSubscriberInterface
         );
     }
 
+    /**
+     * @param array<string, string> $mappings
+     */
     private function updateSNOMEDCTMappingsForList(array $mappings, string $list_id, $logger = null): void
     {
         // update our list options

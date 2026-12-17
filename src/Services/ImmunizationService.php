@@ -407,13 +407,13 @@ class ImmunizationService extends BaseService
      * and its bind list. Those builders are untyped, so the shape is asserted here
      * rather than assumed at the call sites.
      *
-     * @param mixed $query
+     * @param array<mixed> $query
      * @return array{0: string, 1: list<mixed>}
      */
     private function splitColumnQuery(array $query): array
     {
-        $set = is_array($query) ? ($query['set'] ?? null) : null;
-        $bind = is_array($query) ? ($query['bind'] ?? null) : null;
+        $set = $query['set'] ?? null;
+        $bind = $query['bind'] ?? null;
 
         return [
             is_string($set) ? $set : '',

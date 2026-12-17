@@ -50,7 +50,7 @@ abstract class AbstractModuleActionListener
 
     /**
      * @param string $methodName          Action name e.g. enable, disable etc..
-     * @param string $modId               Module id
+     * @param int|string $modId          Module id
      * @param string $currentActionStatus Current action status from Laminas event.
      * @return string On method success a $currentAction status should be returned or error string.
      */

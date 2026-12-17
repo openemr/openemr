@@ -24,6 +24,7 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\DateSearchField;
 use OpenEMR\Services\Search\FHIRSearchFieldFactory;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
+use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\ReferenceSearchField;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
@@ -106,20 +107,27 @@ class FhirDocRefService
         return false;
     }
 
+    /**
+     * @param array<ISearchField> $oeSearchparameters
+     */
     private function shouldReturnMostCurrentCCD(array $oeSearchparameters): bool
     {
         // if start and end date is empty then we return the most current ccd
         return empty($oeSearchparameters['start']) && empty($oeSearchparameters['end']);
     }
 
+    /**
+     * @param array<ISearchField> $oeSearchParameters
+     */
     private function getPatientRecordForSearchParameters(array $oeSearchParameters): array
     {
         $mappedFields = $this->getPatientContextSearchField()->getMappedFields();
         $mappedField = reset($mappedFields); // grab the first one
-        $searchPatient = $oeSearchParameters[$mappedField->getField()];
+        $patientFieldName = $mappedField->getField();
+        $searchPatient = is_string($patientFieldName) ? ($oeSearchParameters[$patientFieldName] ?? null) : null;
 
         // we only allow one patient CCD to be generated at a time.
-        if (empty($searchPatient) || empty($searchPatient->getValues()) || count($searchPatient->getValues()) > 1) {
+        if ($searchPatient === null || empty($searchPatient->getValues()) || count($searchPatient->getValues()) > 1) {
             throw new SearchFieldException($mappedField->getField(), "patient field is required and cardinality is 1..1");
         }
 
@@ -142,6 +150,7 @@ class FhirDocRefService
     /**
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
+     * @param array<ISearchField> $oeSearchParameters
      * @throws \Exception
      */
     private function getMostCurrentCCDReference(array $oeSearchParameters): FHIRDocumentReference
@@ -163,6 +172,9 @@ class FhirDocRefService
         return $this->getDocumentReferenceForCCDAEvent($event);
     }
 
+    /**
+     * @param array<ISearchField> $oeSearchParameters
+     */
     private function generateCCD(array $oeSearchParameters): FHIRDocumentReference
     {
         $patient = $this->getPatientRecordForSearchParameters($oeSearchParameters);

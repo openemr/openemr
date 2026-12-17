@@ -1759,6 +1759,9 @@ class AuthorizationController implements LoggerAwareInterface
         return $filtered;
     }
 
+    /**
+     * @param array<mixed> $approvedScopes
+     */
     private function updateAuthRequestWithUserApprovedScopes(AuthorizationRequest $request, array $approvedScopes): AuthorizationRequest
     {
         $this->logger->debug(

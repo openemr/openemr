@@ -205,7 +205,7 @@ final class FhirPatientServiceMappingTest extends TestCase
                 continue;
             }
             $identifierCodeType = $identifier->getType()->getCoding()[0]->getCode();
-            if ($identifierCodeType === $fhirCodeType) {
+            if ((string) $identifierCodeType === $fhirCodeType) {
                 $codeValue = $identifier->getValue();
                 break;
             }

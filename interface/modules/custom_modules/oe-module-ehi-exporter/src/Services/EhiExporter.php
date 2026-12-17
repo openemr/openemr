@@ -430,6 +430,9 @@ class EhiExporter
             }
 
             $keyDefinitions = $exportState->getKeyDataForTable($tableDefinition);
+            if ($tableDefinition->table === null) {
+                throw new \RuntimeException('Export table definition has no table name');
+            }
             // write out the csv file
             $this->writeCsvFile($jobTask, $records, $tableDefinition->table, $exportState->getTempSysDir(), $tableDefinition->getColumnNames());
             $exportState->addExportResultTable($tableDefinition->table, count($records));
@@ -656,7 +659,11 @@ class EhiExporter
         }
     }
 
-    private function writeCsvFile(EhiExportJobTask $jobTask, array &$records, ?string $tableName, string $outputLocation, array $overrideHeaderColumns = []): int
+    /**
+     * @param array<mixed> $records
+     * @param array<string> $overrideHeaderColumns
+     */
+    private function writeCsvFile(EhiExportJobTask $jobTask, array $records, string $tableName, string $outputLocation, array $overrideHeaderColumns = []): int
     {
         $uuidDefinition = UuidRegistry::getUuidTableDefinitionForTable($tableName);
         $convertUuid = !empty($uuidDefinition);
@@ -671,10 +678,9 @@ class EhiExporter
         $csvFile = fopen("php://memory", 'r+');
         fputcsv($csvFile, $columns);
         $recordCount = 0;
-        $csvTable = is_string($tableName) ? $tableName : '';
         foreach ($records as $record) {
             if (is_array($record)) {
-                $record = self::csvRecord($csvTable, $record, $convertUuid);
+                $record = self::csvRecord($tableName, $record, $convertUuid);
             }
             fputcsv($csvFile, $record);
             $recordCount++;

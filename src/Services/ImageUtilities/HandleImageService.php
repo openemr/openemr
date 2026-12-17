@@ -75,7 +75,7 @@ class HandleImageService
     /**
      * @throws Exception
      */
-    public function resizeImage($sourceImage, $targetWidth, $targetHeight, $doSavePath = false): string
+    public function resizeImage($sourceImage, int|float $targetWidth, int|float $targetHeight, $doSavePath = false): string
     {
         // Get image type and size from the source image
         $imageInfo = getimagesize($sourceImage);
@@ -100,6 +100,9 @@ class HandleImageService
 
         // Create a new empty image with the target dimensions
         $targetImage = imagecreatetruecolor($newWidth, $newHeight);
+        if ($targetImage === false) {
+            throw new Exception('Unable to create the resized image');
+        }
 
         // Preserve transparency for PNG images
         $this->preserveTransparency($targetImage, $imageType);
@@ -122,9 +125,9 @@ class HandleImageService
     }
 
     /**
-     * @return array|float[]|int[]
+     * @return array{width: float|int, height: float|int}
      */
-    private function calculateNewDimensions($targetWidth, $targetHeight, int|float $aspectRatio): array
+    private function calculateNewDimensions(int|float $targetWidth, int|float $targetHeight, int|float $aspectRatio): array
     {
         if ($targetWidth / $targetHeight > $aspectRatio) {
             $newWidth = $targetHeight * $aspectRatio;
@@ -139,7 +142,7 @@ class HandleImageService
     /**
      * @return void
      */
-    private function preserveTransparency(\GdImage|bool $targetImage, int $imageType): void
+    private function preserveTransparency(\GdImage $targetImage, int $imageType): void
     {
         if ($imageType == IMAGETYPE_PNG) {
             imagealphablending($targetImage, false);
@@ -149,7 +152,7 @@ class HandleImageService
         }
     }
 
-    private function saveImageToFile($sourceImage, \GdImage|bool $targetImage, int $imageType): string
+    private function saveImageToFile($sourceImage, \GdImage $targetImage, int $imageType): string
     {
         $base = pathinfo((string) $sourceImage, PATHINFO_FILENAME);
         $outputImage = $base . '_resized' . ($imageType == IMAGETYPE_PNG ? '.png' : '.jpg');
@@ -162,7 +165,7 @@ class HandleImageService
         return $outputImage;
     }
 
-    private function getImageAsBase64(\GdImage|bool $targetImage, int $imageType): string
+    private function getImageAsBase64(\GdImage $targetImage, int $imageType): string
     {
         ob_start();
         switch ($imageType) {
