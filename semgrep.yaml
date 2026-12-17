@@ -341,6 +341,11 @@ rules:
   # to any depth, and the trusted path globals. A "}}" inside a string does
   # not end the tag.
   #
+  # \b also matches after a hyphen, so data-src and data-href are reported:
+  # script often copies them into src or href. action and formaction are not
+  # matched after a hyphen, because data-action and similar attributes name
+  # an action and are not URLs.
+  #
   # The first branch is the exemption. A filter binds tighter than ~, ?:
   # and ??, so it covers the whole tag only after a single name, attribute
   # chain, index or call, or a parenthesized expression. Braces outside
