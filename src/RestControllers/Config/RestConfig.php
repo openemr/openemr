@@ -10,6 +10,7 @@
  * @copyright Copyright (c) 2018-2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -186,8 +187,13 @@ class RestConfig
         return $resource;
     }
 
+    /**
+     * @deprecated since 8.7.0; use RestApiAclPermissionChecker::getInstance()->check() instead.
+     *             Scheduled for removal no earlier than 8.8.0.
+     */
     public static function request_authorization_check(HttpRestRequest $request, $section, $value, $aclPermission = ''): void
     {
+        Deprecation::emit('RestConfig::request_authorization_check() is deprecated; use RestApiAclPermissionChecker::getInstance()->check().');
         self::authorization_check($section, $value, $request->getSession()->get("authUser"), $aclPermission);
     }
 

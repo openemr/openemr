@@ -20,7 +20,7 @@ namespace OpenEMR\RestControllers\FHIR;
 use OpenApi\Attributes as OA;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\RestControllers\Config\RestConfig;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirTaskService;
 use OpenEMR\Services\FHIR\UtilsService;
@@ -332,7 +332,7 @@ class FhirTaskRestController
     {
         // A patient token is handled by the generic controller's own patient write rules.
         if (!$this->request->isPatientRequest()) {
-            RestConfig::request_authorization_check($this->request, 'patients', 'med', ['write', 'addonly']);
+            RestApiAclPermissionChecker::getInstance()->check($this->request, 'patients', 'med', ['write', 'addonly']);
         }
         $data = RestControllerHelper::parseJsonRequestBody($this->request, true);
         if ($data instanceof Response) {
@@ -388,7 +388,7 @@ class FhirTaskRestController
     {
         // A patient token is refused by the generic controller (403) before anything is read.
         if (!$this->request->isPatientRequest()) {
-            RestConfig::request_authorization_check($this->request, 'patients', 'med', 'write');
+            RestApiAclPermissionChecker::getInstance()->check($this->request, 'patients', 'med', 'write');
             $expected = self::ifMatchVersion($this->request->headers->get('If-Match'));
             if ($expected === false) {
                 return self::outcome('invalid', 'If-Match must be a version as W/"{versionId}"', 400);
