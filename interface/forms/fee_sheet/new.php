@@ -1447,13 +1447,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $ndc_info = 'N4' . trim((string) $iter['ndcnum']) . '   ' . $iter['ndcuom'] .
                                             trim((string) $iter['ndcqty']);
                                         }
-                                        $units = intval(trim((string) $iter['units']));
+                                        $units = (int) ($iter['units'] ?? 1);
                                         if (!$units) {
                                             $units = 1; // units may be negative.
                                         }
 
-                                        // Price display is conditional.
-                                        if ($iter['price'] != 'X') {
+                                        // The form omits the price and units for unpriced diagnosis codes.
+                                        if (
+                                            !isset($iter['price'])
+                                            && !empty($code_types[$iter['code_type']]['diag'])
+                                            && empty($code_types[$iter['code_type']]['fee'])
+                                        ) {
+                                            $fee = formatMoneyNumber(0);
+                                        } elseif ($iter['price'] != 'X') {
                                             $fee = formatMoneyNumber((0 + trim((string) ($iter['price'] ?? null))) * $units);
                                         } else {
                                             $fee = $fs->getPrice($iter['pricelevel'], $iter['code_type'], $iter['code']);

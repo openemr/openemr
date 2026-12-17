@@ -137,7 +137,7 @@ final class FeeSheetCsrfTest extends TestCase
             'lname' => $lastName,
             'mname' => '',
             'sex' => 'Female',
-            'DOB' => '',
+            'DOB' => '1980-01-01',
             'regdate' => '',
             'db_id' => '',
             'title' => '',
@@ -182,6 +182,21 @@ final class FeeSheetCsrfTest extends TestCase
                     and substring(@name, string-length(@name) - 6) = "][code]"]
                 XPATH)
             ->count();
+    }
+
+    #[Test]
+    public function refreshingAnUnsavedDiagnosisRetainsTheCodeWithoutCreatingACharge(): void
+    {
+        $response = $this->client()->post($this->baseUrl . self::FEE_SHEET, ['form_params' => [
+            'bn_refresh' => 'Refresh',
+            'csrf_token_form' => $this->token,
+            'bill' => [['code_type' => 'ICD10', 'code' => 'Z00.00', 'provid' => '0']],
+        ]]);
+        self::assertSame(200, $response->getStatusCode());
+        $page = new Crawler((string) $response->getBody());
+        self::assertSame('Z00.00', $page->filter('input[name$="[code]"]')->attr('value'));
+        self::assertCount(0, $page->filter('input[name$="[price]"]'));
+        self::assertSame(0, $this->billingLines());
     }
 
     /**
