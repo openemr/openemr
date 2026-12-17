@@ -73,6 +73,12 @@ sqlStatement('SELECT * FROM ' . ($table ?? 'lists'));
 // ok: openemr-sql-injection-dynamic-query
 sqlStatement('SELECT * FROM ' . (escape_table_name($table) ?: 'lists'));
 // ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . escape_table_name($table ?? 'lists'));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists ORDER BY date ' . escape_sort_order($descending ? $direction : 'ASC'));
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM ' . QueryUtils::escapeTableName($table ?: 'lists'));
+// ok: openemr-sql-injection-dynamic-query
 sqlStatement($sql, $binds);
 
 // QueryUtils

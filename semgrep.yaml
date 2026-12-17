@@ -234,6 +234,15 @@ rules:
               - pattern: '$W ?: $V'
               - pattern: '$V ?? $W'
               - pattern: '$W ?? $V'
+            # An escaper sanitizes whichever value a conditional inside it returns.
+            - pattern-not-inside: escape_table_name(...)
+            - pattern-not-inside: escape_sql_column_name(...)
+            - pattern-not-inside: escape_identifier(...)
+            - pattern-not-inside: escape_sort_order(...)
+            - pattern-not-inside: QueryUtils::escapeTableName(...)
+            - pattern-not-inside: QueryUtils::escapeColumnName(...)
+            - pattern-not-inside: $this->escapeTableName(...)
+            - pattern-not-inside: $this->escapeColumnName(...)
             - metavariable-regex:
                 metavariable: $V
                 regex: *safe-sql-operand
