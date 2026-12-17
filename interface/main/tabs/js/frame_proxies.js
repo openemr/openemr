@@ -86,11 +86,13 @@ left_nav.setTherapyGroup = function(group_id, group_name){
 left_nav.setPatientEncounter = function(EncounterIdArray,EncounterDateArray,CalendarCategoryArray)
 {
 
-    app_view_model.application_data[attendant_type]().encounterArray.removeAll();
-    for(var encIdx=0;encIdx<EncounterIdArray.length;encIdx++)
-    {
-        app_view_model.application_data[attendant_type]().encounterArray.push(
-            new encounter_data(EncounterIdArray[encIdx], EncounterDateArray[encIdx], CalendarCategoryArray[encIdx]));
+    const target = app_view_model.application_data[attendant_type]().encounterArray;
+    const encounters = [];
+    for (let index = 0; index < EncounterIdArray.length; index++) {
+        encounters.push(new encounter_data(EncounterIdArray[index], EncounterDateArray[index], CalendarCategoryArray[index]));
+    }
+    if (encounters.length || target.peek().length) {
+        target(encounters);
     }
 };
 
