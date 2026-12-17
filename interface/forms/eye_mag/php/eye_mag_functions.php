@@ -23,6 +23,7 @@ use OpenEMR\Forms\EyeMag\BaseDrawing;
 use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
+use OpenEMR\Forms\EyeMag\PmsfhLineCount;
 use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Services\FacilityService;
@@ -1669,7 +1670,7 @@ function send_json_values($PMSFH = ""): void
  *  to function at their base level.
  *
  * @param string $pid is the patient identifier
- * @return array{array<string, mixed>} access items as $PMSFH[0]
+ * @return array{array<string, array<array-key, mixed>>} access items as $PMSFH[0]
  */
 function build_PMSFH($pid): array
 {
@@ -2031,8 +2032,6 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     global $PMSFH;
     global $pid;
     global $PMSFH_titles;
-    $count = [];
-    $total_PMSFH = 0;
     $header1 = '';
     $display_PMSFH = [];
     $PMSFH = build_PMSFH($pid);
@@ -2045,44 +2044,10 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     // We are building the PMSFH panel.
     // Let's put half in each of the 2 rows... or try to at least.
     // Find out the number of items present now and put half in each column.
-    foreach ($PMSFH[0] as $key => $value) {
-        if (!empty($total_PMSFH)) {
-            $total_PMSFH += count($PMSFH[0][$key]);
-            $total_PMSFH += 2; //add two for the title and a space
-        } else {
-            $total_PMSFH = count($PMSFH[0][$key]);
-            $total_PMSFH = 2; //add two for the title and a space
-        }
-        $count[$key] = count($PMSFH[0][$key]) + 1;
-    }
-
-    //SOCH, FH and ROS are listed in $PMSFH even if negative, only count positives
-    foreach ($PMSFH[0]['ROS'] as $key => $value) {
-        if (empty($value['display'])) {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            }
-            $count['ROS']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['FH'] as $key => $value) {
-        if ($value['display'] == '') {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['FH']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['SOCH'] as $key => $value) {
-        if (($value['display'] == '') || (($item['display'] ?? '') == 'not_applicable')) {
-            $total_PMSFH--;
-            $count['SOCH']--;
-        }
-    }
+    // The panel prints no CHRONIC section.
+    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC']);
+    $count = $lines->sections;
+    $total_PMSFH = $lines->total;
 
     $counter = "0";
     $column_max = round($total_PMSFH / $rows) + 1;
@@ -2189,14 +2154,18 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
 
     echo $display_PMSFH['POH'];
     $count = $count['POH'] + $count['PMH'] + 4;
-    if ($count >= $column_max) {
+    if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div . $header1;
+        $count = 0;
+        $row_count = 2;
     }
 
     echo $display_PMSFH['POS'];
     $count = $count + ($count['POS'] ?? null) + 4;
-    if ($count >= $column_max) {
+    if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div . $header1;
+        $count = 0;
+        $row_count = 2;
     }
 
     echo $display_PMSFH['Eye Meds'];
@@ -2649,62 +2618,22 @@ function show_PMSFH_report($PMSFH): void
 {
     global $pid;
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
-    $count = [];
-    $total_PMSFH = 0;
 
     //4 panels
     $rows = '4';
     $PMSFH = build_PMSFH($pid);
 
     // Find out the number of items present now and put 1/4 in each column.
-    foreach ($PMSFH[0] as $key => $value) {
-        if (!empty($total_PMSFH)) {
-            $total_PMSFH += count($PMSFH[0][$key]);
-            $total_PMSFH += 2; //add two for the title and a space
-        } else {
-            $total_PMSFH = count($PMSFH[0][$key]);
-            $total_PMSFH = 2; //add two for the title and a space
-        }
-        $count[$key] = count($PMSFH[0][$key]) + 1;
-    }
-
-    //SOCH, FH and ROS are listed in $PMSFH even if negative, only count positives
-    foreach ($PMSFH[0]['ROS'] as $value) {
-        if (($value['display'] ?? '') == '') {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['ROS']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['FH'] as $value) {
-        if ($value['display'] == '') {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['FH']--;
-        }
-    }
-
-    foreach ($PMSFH[0]['SOCH'] as $value) {
-        if (($value['display'] == '') || ($value['display'] == 'not_applicable')) {
-            if (!empty($total_PMSFH)) {
-                $total_PMSFH--;
-            } else {
-                $total_PMSFH = 0;
-            }
-            $count['SOCH']--;
-        }
-    }
+    // The report prints no CHRONIC or Eye Meds section.
+    $lines = PmsfhLineCount::count($PMSFH[0], ['CHRONIC', PmsfhPanel::EyeMeds->value]);
+    $count = $lines->sections;
+    $total_PMSFH = $lines->total;
 
     $counter = "0";
     $column_max = round($total_PMSFH / $rows) ;
     $panel_size = round($total_PMSFH / $rows) ;
+    // Break into at most $rows columns.
+    $columns = 1;
 
     //<!-- POH -->
     $counter++;
@@ -2737,6 +2666,7 @@ function show_PMSFH_report($PMSFH): void
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2762,6 +2692,7 @@ function show_PMSFH_report($PMSFH): void
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2788,6 +2719,7 @@ function show_PMSFH_report($PMSFH): void
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2806,13 +2738,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("None") . "<br />";
     }
 
-    if ($counter + $count['Surgery'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['Surgery'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     //<!-- Surgeries -->
@@ -2830,13 +2763,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("None") . "<br />";
     }
 
-    if ($counter + $count['Allergy'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['Allergy'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                                 padding-right: 4px;
                                 text-align: left;
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2855,13 +2789,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("NKDA{{No known drug allergies}}") . "<br />";
     }
 
-    if ($counter + $count['SOCH'] > $panel_size) {
+    if ($columns < $rows && $counter + $count['SOCH'] > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2885,13 +2820,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("Negative") . "<br />";
     }
 
-    if (($counter + $count['FH']) > $panel_size) {
+    if ($columns < $rows && ($counter + $count['FH']) > $panel_size) {
         echo "</td><td style='padding-left: 14px;
                               padding-right: 4px;
                               text-align: left;
                               vertical-align:top;
                               width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
@@ -2915,13 +2851,14 @@ function show_PMSFH_report($PMSFH): void
         echo xlt("Negative") . "<br />";
     }
 
-    if (($counter !== "0") && (($counter + $count['ROS']) > $panel_size)) {
+    if ($columns < $rows && ($counter !== "0") && (($counter + $count['ROS']) > $panel_size)) {
         echo "</td><td style='padding-left: 14px;
                                 padding-right: 4px;
                                 text-align: left
                                 vertical-align:top;
                                 width:150px;'>";
         $counter = "0";
+        $columns++;
     }
 
     $counter++;
