@@ -42,6 +42,8 @@
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|default('}}') }}">Open</a>
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item[']('] ~ url ~ item[')[']|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|default('first
 second') }}">Open</a>
 <!-- A filter on one deeply nested operand does not cover the value. -->
@@ -73,6 +75,8 @@ second') }}">Open</a>
 <a href="{{ url|trim|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ item['url']|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item[')['].url|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ linkFor(item.id)|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
