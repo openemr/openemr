@@ -36,6 +36,11 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Test custom rules
+      # Fails when a rule in semgrep.yaml misses a line its test file marks
+      # "ruleid:" or reports a line marked "ok:".
+      run: semgrep --test --config semgrep.yaml tests/semgrep/fixtures/semgrep.php.txt
+
     - name: Run Semgrep (full scan)
       if: github.event_name != 'pull_request'
       # Exclude the default echoed-request and printed-request rules from p/php
