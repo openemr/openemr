@@ -1,3 +1,5 @@
+# Test cases for every rule live in tests/semgrep/fixtures/, one file per
+# language. The Semgrep workflow runs them with semgrep --test.
 rules:
   # Override echoed-request rule from p/php to add OpenEMR sanitizers
   # This prevents false positives for OpenEMR's escaping functions like attr(), text(), xlt(), etc.
@@ -220,7 +222,7 @@ rules:
           - pattern: $V . $R
         - metavariable-regex:
             metavariable: $V
-            regex: &safe-sql-operand >-
+            regex: >-
               ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\s*(?:\.|$)|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
       # A conditional operand passes only when each value it can return does.
       - patterns:
@@ -248,7 +250,10 @@ rules:
             - pattern-not-inside: $this->escapeColumnName(...)
             - metavariable-regex:
                 metavariable: $V
-                regex: *safe-sql-operand
+                # The same regex as the operand branch above. Keep the two
+                # identical: semgrep-core rejects YAML aliases.
+                regex: >-
+                  ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\s*(?:\.|$)|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
   message: >-
     SQL text built from a dynamic value. Pass values as bind parameters (`?`
     placeholders and the binds array); bind LIMIT and OFFSET values cast to
