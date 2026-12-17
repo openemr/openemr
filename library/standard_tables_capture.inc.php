@@ -824,7 +824,7 @@ function handle_zip_file($mode, $file): void
 /**
  * @return Generator
  */
-function getFileData($fn)
+function getFileData($fn): \Generator
 {
     $file = fopen($fn, 'r');
 

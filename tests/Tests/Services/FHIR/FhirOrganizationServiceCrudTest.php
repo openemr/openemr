@@ -25,10 +25,7 @@ final class FhirOrganizationServiceCrudTest extends TestCase
 {
     private FacilityFixtureManager $fixtureManager;
 
-    /**
-     * @var FHIROrganization
-     */
-    private $fhirOrganizationFixture;
+    private FHIROrganization $fhirOrganizationFixture;
     private FhirOrganizationService $fhirOrganizationService;
 
     protected function setUp(): void
