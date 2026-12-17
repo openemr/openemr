@@ -60,7 +60,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testLogsClosureListenerAsClosure(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \RuntimeException('closure boom');
         });
 
@@ -86,7 +86,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testLogicExceptionFromListenerPropagates(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \LogicException('coding error');
         });
 
@@ -105,7 +105,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testCryptoGenExceptionFromListenerIsCaughtAndLogged(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new CryptoGenException('crypto failed');
         });
 
@@ -129,7 +129,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testPlainExceptionFromListenerPropagates(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \Exception('plain exception');
         });
 
@@ -148,7 +148,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testErrorExceptionFromListenerPropagates(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \ErrorException('converted warning');
         });
 
@@ -167,7 +167,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testTypeErrorFromListenerPropagates(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \TypeError('forced type error');
         });
 
@@ -186,7 +186,7 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testErrorFromListenerPropagates(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \Error('hard error');
         });
 

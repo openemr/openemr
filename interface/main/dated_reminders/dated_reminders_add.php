@@ -9,7 +9,8 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2012 tajemo.co.za <http://www.tajemo.co.za/>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
-  */
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../globals.php");
 
@@ -81,9 +82,6 @@ if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
 $ReminderSent = false;
 if ($_POST) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
-// --- initialize $output as blank
-    $output = '';
     $output = '<div><fieldset id="error_info" class="bg-danger text-white font-weight-bod" style="border: 1px solid var(--danger) !important; font-family: sans-serif; border-radius: 5px; padding: 20px 5px !important;">';// needs in-line styling because stylesheets not yet initialized
  // ------ fills an array with all recipients
     $sendTo = $_POST['sendTo'];

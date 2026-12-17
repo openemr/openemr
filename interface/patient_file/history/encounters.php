@@ -500,8 +500,6 @@ window.onload = function() {
                     $reason_string = "";
                     $auth_sensitivity = true;
 
-                    $raw_encounter_date = '';
-
                     $raw_encounter_date = date("Y-m-d", strtotime((string) $result4["date"]));
                     $encounter_date = date("D F jS", strtotime((string) $result4["date"]));
 

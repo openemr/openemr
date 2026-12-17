@@ -23,6 +23,8 @@ use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -102,6 +104,13 @@ return RectorConfig::configure()
             __DIR__ . '/src/RestControllers/FHIR/Operations/FhirOperationDefinitionRestController.php',
             __DIR__ . '/src/Services/DecisionSupportInterventionService.php',
         ],
+        // The container compiler inlines these closures, see above.
+        ClosureReturnTypeRector::class => [
+            __DIR__ . '/config/database.php',
+            __DIR__ . '/library/registry.inc.php',
+            __DIR__ . '/tests/Tests/Isolated/Billing/BillingLoggerTest.php',
+            __DIR__ . '/tests/Tests/Isolated/Common/Database/ConnectionManagerTest.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -130,15 +139,17 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_82)
     ->withRules([
+        AddClosureNeverReturnTypeRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
+        ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
         OEGlobalsBagTypedGettersRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
-    ->withDeadCodeLevel(20)
+    ->withDeadCodeLevel(24)
     ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

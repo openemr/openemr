@@ -46,8 +46,6 @@ function collectValidationPageRules($title, $active = true): array
 function validateUsingPageRules($fileNamePath): void
 {
 
-    $path = '';
-
     $path = OEGlobalsBag::getInstance()->getWebRoot() != '' ? str_replace(OEGlobalsBag::getInstance()->getWebRoot(), '', $fileNamePath) : $fileNamePath;
 
     print '<!--Page Form Validations-->';

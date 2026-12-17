@@ -3051,7 +3051,6 @@ class Display extends Base
 
     public function SMS_bot($logged_in): bool
     {
-        $fields = [];
         $fields = $_REQUEST;
         if (!empty($_REQUEST['pid']) && $_REQUEST['pid'] != 'find') {
             $this->syncPat($_REQUEST['pid'], $logged_in);
@@ -3076,7 +3075,6 @@ class Display extends Base
 
     public function TM_bot($logged_in, $data)
     {
-        $fields = [];
         $fields = $data;
         if (!empty($data['pid']) && $data['pid'] != 'find') {
             $responseA = $this->syncPat($data['pid'], $logged_in);
@@ -3547,7 +3545,6 @@ class MedEx
 
     public function login($force = '')
     {
-        $info = [];
         $info = $this->getPreferences();
 
         if (

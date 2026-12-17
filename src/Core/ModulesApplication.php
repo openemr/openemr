@@ -284,7 +284,7 @@ class ModulesApplication
             if ($moduleRootLocation === false) {
                 return [];
             }
-            $filteredFiles = array_filter(array_map(function ($scriptSrc) use ($projectDir, $webRoot, $moduleRootLocation) {
+            $filteredFiles = array_filter(array_map(function ($scriptSrc) use ($projectDir, $webRoot, $moduleRootLocation): ?string {
                 // Callers can pass arbitrary array elements; parse_url would raise TypeError
                 // on a non-string. Fail closed before touching anything else.
                 if (!is_string($scriptSrc)) {

@@ -385,7 +385,7 @@ class AuthCodeFlow
             $consentPostResp->getStatusCode(),
             'Consent POST should 302 to the redirect_uri. Status '
                 . $consentPostResp->getStatusCode()
-                . ', Body: ' . (string) $consentPostResp->getBody()
+                . ', Body: ' . $consentPostResp->getBody()
         );
         $location = $consentPostResp->getHeaderLine('Location');
         Assert::assertStringStartsWith(
@@ -538,7 +538,7 @@ class AuthCodeFlow
             200,
             $loginPageResp->getStatusCode(),
             '/authorize GET must land on the login page (200). Body: '
-                . (string) $loginPageResp->getBody()
+                . $loginPageResp->getBody()
         );
         $loginBody = (string) $loginPageResp->getBody();
         [$loginCsrf, $loginAction] = self::extractCsrfAndAction($loginBody, 'login page');

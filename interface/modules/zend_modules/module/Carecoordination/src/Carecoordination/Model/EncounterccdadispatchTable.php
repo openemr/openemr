@@ -2161,8 +2161,6 @@ class EncounterccdadispatchTable
                     $i++;
                     $tmp = explode(":", (string)$issue['raw_diagnosis']);
                     $code_type = str_replace('-', ' ', $tmp[0]);
-
-                    $encounter_activity = '';
                     $encounter_activity = $issue['enddate'] !== '' ? 'Completed' : 'Active';
                     $issue_ext = base64_encode($site_id . $issue['list_id']);
                     $issue_codes .= "

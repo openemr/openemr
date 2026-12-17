@@ -178,7 +178,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
     $prefs = sqlFetchArray($preferences);
     $results = json_decode((string) $prefs['status'], true);
     $logged_in = $results;
-    $logged_in = $results;
     $current_events = !empty($logged_in['token']) ? xlt("On-line") : xlt("Currently off-line");
 }
 
