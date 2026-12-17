@@ -68,6 +68,15 @@ enum TaskAction: string
         };
     }
 
+    /**
+     * Whether the action gives an unowned task an owner: taking or starting it, or resuming one no
+     * one has, which would otherwise sit in progress with no one to take it.
+     */
+    public function takesOwner(): bool
+    {
+        return $this->claims() || $this === self::Resume;
+    }
+
     /** Whether taking the action makes an unowned task the person's own. */
     public function claims(): bool
     {

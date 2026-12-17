@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFinderDetailServiceTest extends TestCase
+final class PatientFinderDetailServiceTest extends TestCase
 {
     /** @var list<array{string, array<mixed>}> */
     private array $queries = [];

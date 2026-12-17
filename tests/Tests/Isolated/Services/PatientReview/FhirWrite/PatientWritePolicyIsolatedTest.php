@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class PatientWritePolicyIsolatedTest extends TestCase
+final class PatientWritePolicyIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{PatientWriteMode, PatientWriteClientType, bool}>

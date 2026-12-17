@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class SessionWrapperFactoryTest extends TestCase
+final class SessionWrapperFactoryTest extends TestCase
 {
     /**
      * Store original superglobals to restore after each test

@@ -12,9 +12,9 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FixtureManagerTest extends TestCase
+final class FixtureManagerTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     public function setUp(): void
     {
@@ -25,7 +25,7 @@ class FixtureManagerTest extends TestCase
      * Executes assertions on Patient Fixture Fields
      * @param $patientFixture - The patient fixture to validate
      */
-    private function assertPatientFields($patientFixture)
+    private function assertPatientFields($patientFixture): void
     {
         $this->assertNotNull($patientFixture);
 
@@ -48,7 +48,7 @@ class FixtureManagerTest extends TestCase
      * Executes assertions on FHIR Patient resource fields
      * @param $fhirPatientFixture The FHIR patient fixture to validate
      */
-    private function assertFhirPatientFields($fhirPatientFixture)
+    private function assertFhirPatientFields($fhirPatientFixture): void
     {
         $this->assertNotNull($fhirPatientFixture);
 
@@ -64,7 +64,7 @@ class FixtureManagerTest extends TestCase
         $actualIdentifierCodes = [];
         foreach ($actualIdentifiers as $actualIdentifier) {
             $actualCode = $actualIdentifier['type']['coding'][0]['code'];
-            array_push($actualIdentifierCodes, $actualCode);
+            $actualIdentifierCodes[] = $actualCode;
         }
 
         $this->assertContains('SS', $actualIdentifierCodes);
@@ -103,7 +103,6 @@ class FixtureManagerTest extends TestCase
     public function testGetPatientFixtures(): void
     {
         $patientFixtures = $this->fixtureManager->getPatientFixtures();
-        $this->assertIsArray($patientFixtures);
         $this->assertGreaterThan(0, count($patientFixtures));
 
         foreach ($patientFixtures as $patientFixture) {
@@ -134,7 +133,6 @@ class FixtureManagerTest extends TestCase
     public function testGetFhirPatientFixtures(): void
     {
         $fhirPatientFixtures = $this->fixtureManager->getFhirPatientFixtures();
-        $this->assertIsArray($fhirPatientFixtures);
         $this->assertGreaterThan(0, count($fhirPatientFixtures));
 
         foreach ($fhirPatientFixtures as $fhirPatientFixture) {

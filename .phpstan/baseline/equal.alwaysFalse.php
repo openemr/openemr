@@ -22,11 +22,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../custom/export_qrda_xml.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between \'\' and \'not_applicable\' will always evaluate to false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between null and \'0\' will always evaluate to false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
@@ -50,11 +45,6 @@ $ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between \'retrieve\' and \'show_PDF\' will always evaluate to false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between 0 and 1 will always evaluate to false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/login/login.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between \'\' and 1 will always evaluate to false\\.$#',

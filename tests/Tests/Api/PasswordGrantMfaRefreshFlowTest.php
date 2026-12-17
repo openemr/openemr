@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
 use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 
-class PasswordGrantMfaRefreshFlowTest extends TestCase
+final class PasswordGrantMfaRefreshFlowTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;

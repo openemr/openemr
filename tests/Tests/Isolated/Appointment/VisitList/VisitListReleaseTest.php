@@ -25,7 +25,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
 use OpenEMR\Appointment\VisitList\VisitListRelease;
 use PHPUnit\Framework\TestCase;
 
-class VisitListReleaseTest extends TestCase
+final class VisitListReleaseTest extends TestCase
 {
     /**
      * A one-hour block starting then, with patients of the given event IDs in this order.

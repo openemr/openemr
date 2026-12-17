@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\TestCase;
 
-class ConditionFixtureManagerTest extends TestCase
+final class ConditionFixtureManagerTest extends TestCase
 {
     private ConditionFixtureManager $fixtures;
 

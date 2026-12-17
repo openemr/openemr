@@ -36,7 +36,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class PasswordGrantPatientRoleFlowTest extends TestCase
+final class PasswordGrantPatientRoleFlowTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;

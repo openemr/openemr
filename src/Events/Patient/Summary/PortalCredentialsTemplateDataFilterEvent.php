@@ -38,51 +38,33 @@ class PortalCredentialsTemplateDataFilterEvent extends Event
     {
     }
 
-    /**
-     * @return int
-     */
     public function getPid(): int
     {
         return $this->pid;
     }
 
-    /**
-     * @return PortalCredentialsTemplateDataFilterEvent
-     */
     public function setPid(int $pid): PortalCredentialsTemplateDataFilterEvent
     {
         $this->pid = $pid;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getTemplateName(): string
     {
         return $this->templateName;
     }
 
-    /**
-     * @return PortalCredentialsTemplateDataFilterEvent
-     */
     public function setTemplateName(string $templateName): PortalCredentialsTemplateDataFilterEvent
     {
         $this->templateName = $templateName;
         return $this;
     }
 
-    /**
-     * @return array
-     */
     public function getData(): array
     {
         return $this->data;
     }
 
-    /**
-     * @return PortalCredentialsTemplateDataFilterEvent
-     */
     public function setData(array $data): PortalCredentialsTemplateDataFilterEvent
     {
         $this->data = $data;

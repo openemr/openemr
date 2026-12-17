@@ -70,8 +70,6 @@ class ApiApplication
         $this->responseMode = $responseMode;
     }
     /**
-     * @param HttpRestRequest $request
-     * @return void
      * @throws \Exception
      */
     public function run(HttpRestRequest $request): ?Response

@@ -31,7 +31,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class BearerTokenRejectionPropertiesTest extends TestCase
+final class BearerTokenRejectionPropertiesTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */

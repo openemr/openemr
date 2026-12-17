@@ -20,7 +20,7 @@ use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class UnseparatedClaimIdTest extends TestCase
+final class UnseparatedClaimIdTest extends TestCase
 {
     /** Two patients of one name: "99990213" is the first's encounter 13 and the second's encounter 3. */
     private const PID = 999902;

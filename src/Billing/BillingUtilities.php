@@ -1692,7 +1692,7 @@ class BillingUtilities
                         version = ?
                     SQL;
                     $sqlBindArray = array_merge($sqlBindArray, $sqlBindClaimset);
-                    array_push($sqlBindArray, $version['increment']);
+                    $sqlBindArray[] = $version['increment'];
                 } else {//Claim automatic forward case.startTra
                     $sql = <<<'SQL'
                     INSERT INTO claims SET

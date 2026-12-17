@@ -175,10 +175,21 @@ RUN git clone "${OPENEMR_GIT}" --branch "${OPENEMR_VERSION}" --depth 1 openemr-f
     && git -C openemr-full rev-parse HEAD > /openemr-source-commit \
     && rm -rf openemr-full/.git
 
+# Phing, to run the build.xml prune targets (vendor-clean, assets-clean) the
+# release tarball runs (tools/release/src/PackageAssembler.php). Same version
+# range as the tarball build. build.xml itself is export-ignored, so the
+# stages below take it from /openemr-full and never ship it.
+FROM base AS openemr-phing
+RUN --mount=type=cache,target=/root/.composer/cache \
+    COMPOSER_HOME=/phing COMPOSER_CACHE_DIR=/root/.composer/cache \
+    composer global require phing/phing:^3.0 --no-interaction --no-progress
+
 # Stage 2: Install PHP dependencies (Composer)
 # Separate stage allows Docker to cache this layer independently
 FROM base AS openemr-composer
 COPY --from=openemr-source /openemr /openemr
+COPY --from=openemr-source /openemr-full/build.xml /openemr/build.xml
+COPY --from=openemr-phing /phing /phing
 WORKDIR /openemr
 # GitHub zipball 504s are common when Composer pulls many dist files in
 # parallel. Retry both per-file (COMPOSER_MAX_RETRIES) and the whole
@@ -201,20 +212,28 @@ until composer install --no-dev --optimize-autoloader; do
     attempt=$((attempt + 1))
     sleep 15
 done
-composer dump-autoload --optimize --apcu
+# Prune vendor docs, tests and examples, as the tarball does, before the
+# autoloader is dumped, so the classmap does not list the pruned files.
+/phing/vendor/bin/phing vendor-clean
+rm build.xml
+composer dump-autoload --optimize --no-dev --apcu
 EOF
 
 # Stage 3: Build frontend assets (npm)
 # Separate stage allows Docker to cache npm dependencies independently
 FROM base AS openemr-assets
 COPY --from=openemr-source /openemr /openemr
+COPY --from=openemr-source /openemr-full/build.xml /openemr/build.xml
+COPY --from=openemr-phing /phing /phing
 WORKDIR /openemr
 RUN apk add --no-cache build-base nodejs npm
+# npm ci, as the tarball does: install exactly what package-lock.json pins.
 # Use Docker buildkit cache mount for npm cache (requires DOCKER_BUILDKIT=1)
 RUN --mount=type=cache,target=/root/.npm \
-    npm install \
+    npm ci \
     && npm run build \
-    && rm -fr node_modules \
+    && /phing/vendor/bin/phing assets-clean \
+    && rm -fr node_modules build.xml \
     && apk del --no-cache build-base
 
 # Stage 4: Final assembly - combine everything in base image

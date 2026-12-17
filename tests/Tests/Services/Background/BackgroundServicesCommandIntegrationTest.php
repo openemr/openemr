@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type BackgroundServicesQueryRow from BackgroundServiceDefinition
  */
 #[Group('background-services')]
-class BackgroundServicesCommandIntegrationTest extends TestCase
+final class BackgroundServicesCommandIntegrationTest extends TestCase
 {
     private const TEST_SERVICE = '_e2e_cmd_';
 

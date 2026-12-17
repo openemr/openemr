@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Billing\Statement;
 use OpenEMR\Billing\Statement\StatementDelivery;
 use PHPUnit\Framework\TestCase;
 
-class StatementDeliveryTest extends TestCase
+final class StatementDeliveryTest extends TestCase
 {
     public function testPrintedDownloadedAndPdfStatementsAreLoggedAsMailed(): void
     {

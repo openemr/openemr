@@ -190,7 +190,6 @@ trait DatabaseQueryTrait
 
     /**
      * @param mixed[] $params
-     * @param bool $log
      * @return array<mixed>|false
      */
     protected function querySingleRow(string $sql, array $params, bool $log = true)

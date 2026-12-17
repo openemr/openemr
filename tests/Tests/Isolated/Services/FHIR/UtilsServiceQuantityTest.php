@@ -18,7 +18,7 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UtilsServiceQuantityTest extends TestCase
+final class UtilsServiceQuantityTest extends TestCase
 {
     /**
      * @return array<string, array{string, string, string, ?string}> unit and code sent, then the unit and UCUM code expected

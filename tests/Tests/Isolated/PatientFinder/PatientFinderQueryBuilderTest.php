@@ -28,7 +28,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderRequest;
 use OpenEMR\Services\PatientFinder\PatientFinderSearchMode;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderQueryBuilderTest extends TestCase
+final class PatientFinderQueryBuilderTest extends TestCase
 {
     private function builder(): PatientFinderQueryBuilder
     {

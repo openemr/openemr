@@ -22,6 +22,7 @@ final readonly class TaskNoteEntry
      * @param ?string $newValue a change: the value after, shown the same way
      * @param ?string $text     the note, or why the change was made
      * @param ?string $author   who wrote it or made the change; null for the API or OpenEMR itself
+     * @param bool    $byStaff  whether a user here wrote it (task_note.author_id is set), named or not
      */
     public function __construct(
         public \DateTimeImmutable $at,
@@ -30,6 +31,7 @@ final readonly class TaskNoteEntry
         public ?string $newValue,
         public ?string $text,
         public ?string $author,
+        public bool $byStaff = false,
     ) {
     }
 }

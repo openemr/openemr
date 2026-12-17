@@ -333,7 +333,7 @@ class AppointmentService extends BaseService
 
         // pc_pid bound as text lets its index find the patient's events. No pid (null, false, 0, '' or '0', as
         // master's `if ($pid)` read them) lists every appointment; any other value names one patient, or none.
-        if ($pid !== null && $pid !== false && $pid !== 0 && $pid !== '' && $pid !== '0') {
+        if (!in_array($pid, [null, false, 0, '', '0'], true)) {
             $calendarPid = is_int($pid) || is_string($pid) ? self::calendarPid($pid) : '';
             if ($calendarPid === '' || $calendarPid === '0') {
                 // '00' or ' ' names no patient (it would find the events with none, or holidays), and neither does a
@@ -348,10 +348,8 @@ class AppointmentService extends BaseService
 
         $records = QueryUtils::fetchRecords($sql, $sqlBindArray);
         $finalRecords = [];
-        if (!empty($records)) {
-            foreach ($records as $record) {
-                $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
-            }
+        foreach ($records as $record) {
+            $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
         }
         return $finalRecords;
     }
@@ -400,10 +398,8 @@ class AppointmentService extends BaseService
 
         $records = QueryUtils::fetchRecords($sql, [$eid]);
         $finalRecords = [];
-        if (!empty($records)) {
-            foreach ($records as $record) {
-                $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
-            }
+        foreach ($records as $record) {
+            $finalRecords[] = $this->createResultRecordFromDatabaseResult($record);
         }
         return $finalRecords;
     }
@@ -468,9 +464,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $recurr_affect
-     * @param $event_selected_date
      * @return void
      */
     public function deleteAppointment($eid, $recurr_affect, $event_selected_date)
@@ -623,7 +616,6 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check in
-     * @param $option
      */
     public static function isCheckInStatus($option): bool
     {
@@ -638,7 +630,6 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check out
-     * @param $option
      */
     public static function isCheckOutStatus($option): bool
     {
@@ -716,8 +707,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $pid
      * @return array The most recent encounter for a given appointment
      */
     public function getEncounterForAppointment($pc_eid, $pid)

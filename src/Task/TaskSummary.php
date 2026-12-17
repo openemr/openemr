@@ -27,8 +27,16 @@ final readonly class TaskSummary
      * @param ?string $queueTitle   that queue's title
      * @param ?string $focusType    what the task is about, by FHIR type
      * @param ?string $createdBy    the name of the user who made it
+     * @param ?TaskRecurrence $recurrence how often the work repeats, or null for once
+     * @param ?string $source       what OpenEMR or a module opened it for (task.source), such as result:12
+     * @param ?int    $focusOrderId procedure_order.procedure_order_id, when it follows up on a result
      * @param bool    $focusIsReferral whether the focus is a referral (a transactions row), not a lab or imaging order
      * @param bool    $isSubtask    whether it is part of another task (FHIR Task.partOf)
+     * @param ?\DateTimeImmutable $snoozedUntil when a snoozed task comes back to inboxes (Task.restriction.period.start)
+     * @param ?int    $requesterUserId users.id of who asked for it, when that is a user here who signs in
+     * @param ?string $requesterName  that user's name
+     * @param ?int    $updatedBy    users.id of who last changed it (task.updated_by); null for an API client or OpenEMR
+     * @param bool    $queueActive  whether its queue is still in use (not turned off or deleted in Lists)
      */
     public function __construct(
         public string $uuid,
@@ -51,9 +59,43 @@ final readonly class TaskSummary
         public ?\DateTimeImmutable $authoredOn,
         public ?string $statusReason,
         public int $version,
+        public ?TaskRecurrence $recurrence = null,
+        public ?string $source = null,
+        public ?int $focusOrderId = null,
         public bool $focusIsReferral = false,
         public bool $isSubtask = false,
+        public ?\DateTimeImmutable $snoozedUntil = null,
+        public ?int $requesterUserId = null,
+        public ?string $requesterName = null,
+        public ?int $updatedBy = null,
+        public bool $queueActive = true,
     ) {
+    }
+
+    /** Whether the task is snoozed: out of inboxes until a time still to come. */
+    public function isSnoozed(\DateTimeImmutable $now): bool
+    {
+        return $this->snoozedUntil !== null && $this->snoozedUntil > $now;
+    }
+
+    /**
+     * Whether the task can go back to who asked for it: an open staff task that a user here asked
+     * for and someone else now has, or that waits in a queue.
+     */
+    public function canReturnToRequester(): bool
+    {
+        return $this->status->isOpen() && $this->isStaffTask() && $this->mayReassign()
+            && $this->requesterUserId !== null && $this->ownerUserId !== $this->requesterUserId;
+    }
+
+    /**
+     * Whether a task someone has taken can be put back in its queue for another member to take: not
+     * into a retired queue, which assign() refuses (reassigning to an active one is still offered).
+     */
+    public function canPutBack(): bool
+    {
+        return $this->status->isOpen() && $this->ownerUserId !== null && $this->queue !== null && $this->queueActive
+            && $this->mayReassign();
     }
 
     /** Whether the task is still open and its due time has passed. */
@@ -104,7 +146,7 @@ final readonly class TaskSummary
 
     /**
      * What the person can do to the task from the list. A task shaped like a referral's own with no
-     * owner yet isn't taken or started: either would give it an owner and make it the referral's.
+     * owner yet isn't taken, started or resumed: each would give it an owner and make it the referral's.
      *
      * @return list<TaskAction>
      */
@@ -115,7 +157,7 @@ final readonly class TaskSummary
         }
         $actions = TaskAction::availableFor($this->status);
         if ($this->ownerType === null && !$this->isSubtask && $this->isReferralTask() && $this->focusIsReferral) {
-            $actions = array_values(array_filter($actions, static fn(TaskAction $action): bool => !$action->claims()));
+            $actions = array_values(array_filter($actions, static fn(TaskAction $action): bool => !$action->takesOwner()));
         }
         return $actions;
     }

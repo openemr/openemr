@@ -31,7 +31,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EncounterApiTest extends TestCase
+final class EncounterApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private EncounterFixtureManager $fixtureManager;

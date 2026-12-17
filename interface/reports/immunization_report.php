@@ -98,12 +98,12 @@ $query .=
 
 if (!empty($form_from_date)) {
     $query .= "i.vis_date >= ? and ";
-    array_push($sqlBindArray, $form_from_date);
+    $sqlBindArray[] = $form_from_date;
 }
 
 if (!empty($form_to_date)) {
     $query .= "i.vis_date <= ? and ";
-    array_push($sqlBindArray, $form_to_date);
+    $sqlBindArray[] = $form_to_date;
 }
 
 $form_code = $_POST['form_code'] ?? [];
@@ -114,7 +114,7 @@ if (empty($form_code)) {
     $codes = '';
     foreach ($form_code as $code) {
         $codes .= '?,';
-        array_push($sqlBindArray, $code);
+        $sqlBindArray[] = $code;
     }
     $codes = substr($codes, 0, -1);
     $query_codes .= $codes . ") and ";

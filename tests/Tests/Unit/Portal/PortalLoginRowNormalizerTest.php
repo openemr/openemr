@@ -18,7 +18,7 @@ namespace OpenEMR\Tests\Unit\Portal;
 use OpenEMR\Controllers\Portal\PortalLoginRowNormalizer;
 use PHPUnit\Framework\TestCase;
 
-class PortalLoginRowNormalizerTest extends TestCase
+final class PortalLoginRowNormalizerTest extends TestCase
 {
     // ---------------------------------------------------------------------
     // authRow

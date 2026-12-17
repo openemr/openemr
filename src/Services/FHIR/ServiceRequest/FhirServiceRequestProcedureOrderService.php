@@ -786,7 +786,6 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
      * mapOrderStatus and mapOrderPriority helpers used by parseOpenEMRRecord, with
      * 'on-hold'/'draft' falling through to their literal OpenEMR values.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

@@ -32,7 +32,6 @@ class FhirPractitionerSerializer
     // to become a much bigger deal to go from JSON to type safed objects especially in terms of error elimination...
     /**
      * Takes a fhir json representing an organization and returns the populated the resource
-     * @param $fhirJson
      */
     public static function deserialize($fhirJson): FHIRPractitioner
     {

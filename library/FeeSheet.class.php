@@ -35,6 +35,8 @@ require_once(__DIR__ . "/appointment_status.inc.php");
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetBillingLine;
 use OpenEMR\Billing\HcpcsDrugDefaults;
+use OpenEMR\Billing\NoChargeLine;
+use OpenEMR\Billing\ServiceCategory;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -481,7 +483,7 @@ class FeeSheet
         array_push($sqlArray, ($code_types[$codetype]['id'] ?? ''), $code);
         if ($modifier) {
             $query .= " AND modifier = ?";
-            array_push($sqlArray, $modifier);
+            $sqlArray[] = $modifier;
         } else {
             $query .= " AND (modifier IS NULL OR modifier = '')";
         }
@@ -600,8 +602,11 @@ class FeeSheet
 
         $li['hidden']['price'] = $li['price'];
 
-        // If NDC info exists or may be required, add stuff for it.
-        if ($codetype == 'HCPCS' && !$billed) {
+        // If NDC info exists or may be required, add stuff for it. A code in the Quality
+        // Measures category is reported, not a drug: no NDC fields unless the line has an NDC.
+        $isQualityMeasure = $codetype == 'HCPCS' && !$billed && $ndc_info === '' && is_string($code)
+            && ServiceCategory::hasCode(NoChargeLine::QUALITY_MEASURES_CATEGORY, 'HCPCS', $code);
+        if ($codetype == 'HCPCS' && !$billed && !$isQualityMeasure) {
             if (preg_match('/^N4(\S+)\s+(\S\S)(.*)/', $ndc_info, $tmp)) {
                 $ndcnum = $tmp[1];
                 $ndcuom = $tmp[2];
@@ -763,34 +768,32 @@ class FeeSheet
     public function loadServiceItems()
     {
         $billresult = BillingUtilities::getBillingByEncounter($this->pid, $this->encounter, "*");
-        if ($billresult) {
-            foreach ($billresult as $iter) {
-                if (!$this->ALLOW_COPAYS && $iter["code_type"] == 'COPAY') {
-                    continue;
-                }
-
-                $justify    = trim((string) $iter['justify']);
-                if ($justify) {
-                    $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
-                }
-
-                $this->addServiceLineItem([
-                'id'          => $iter['id'],
-                'codetype'    => $iter['code_type'],
-                'code'        => trim((string) $iter['code']),
-                'revenue_code'    => trim((string) $iter["revenue_code"]),
-                'modifier'    => trim((string) $iter["modifier"]),
-                'code_text'   => trim((string) $iter['code_text']),
-                'units'       => $iter['units'],
-                'fee'         => $iter['fee'],
-                'pricelevel'  => $iter['pricelevel'],
-                'billed'      => $iter['billed'],
-                'ndc_info'    => $iter['ndc_info'],
-                'provider_id' => $iter['provider_id'],
-                'justify'     => $justify,
-                'notecodes'   => trim((string) $iter['notecodes']),
-                ]);
+        foreach ($billresult as $iter) {
+            if (!$this->ALLOW_COPAYS && $iter["code_type"] == 'COPAY') {
+                continue;
             }
+
+            $justify    = trim((string) $iter['justify']);
+            if ($justify) {
+                $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
+            }
+
+            $this->addServiceLineItem([
+            'id'          => $iter['id'],
+            'codetype'    => $iter['code_type'],
+            'code'        => trim((string) $iter['code']),
+            'revenue_code'    => trim((string) $iter["revenue_code"]),
+            'modifier'    => trim((string) $iter["modifier"]),
+            'code_text'   => trim((string) $iter['code_text']),
+            'units'       => $iter['units'],
+            'fee'         => $iter['fee'],
+            'pricelevel'  => $iter['pricelevel'],
+            'billed'      => $iter['billed'],
+            'ndc_info'    => $iter['ndc_info'],
+            'provider_id' => $iter['provider_id'],
+            'justify'     => $justify,
+            'notecodes'   => trim((string) $iter['notecodes']),
+            ]);
         }
 
         // echo "<!-- \n"; // debugging

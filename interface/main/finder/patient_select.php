@@ -193,17 +193,17 @@ if ($popup) {
             $value = trim((string) $_REQUEST[$field_id]);
             if ($field_id == 'pid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " = ?";
-                array_push($sqlBindArray, $value);
+                $sqlBindArray[] = $value;
             } elseif ($field_id == 'pubpid') {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " LIKE ?";
-                array_push($sqlBindArray, $value);
+                $sqlBindArray[] = $value;
                 //for 'date' field
             } elseif ($data_type == 4) {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " LIKE ?";
-                array_push($sqlBindArray, DateToYYYYMMDD($value));
+                $sqlBindArray[] = DateToYYYYMMDD($value);
             } else {
                 $where .= " AND " . escape_sql_column_name($field_id, ['patient_data']) . " LIKE ?";
-                array_push($sqlBindArray, $value . "%");
+                $sqlBindArray[] = $value . "%";
             }
 
             echo "<input type='hidden' name='" . attr($field_id) .
@@ -222,7 +222,7 @@ if ($popup) {
         "b.code_type != 'COPAY' AND " .
         "b.code LIKE ? " .
         ") > 0";
-        array_push($sqlBindArray, $search_service_code);
+        $sqlBindArray[] = $search_service_code;
     }
 
     // Custom filtering which enables module developer to filter patients out of search

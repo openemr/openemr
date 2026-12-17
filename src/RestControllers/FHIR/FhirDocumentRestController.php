@@ -38,7 +38,7 @@ class FhirDocumentRestController
     /**
      * @var BaseDocumentDownloader Default document downloader
      */
-    private $defaultMimeTypeHandler;
+    private readonly BaseDocumentDownloader $defaultMimeTypeHandler;
 
     private readonly LoggerInterface $logger;
 
@@ -145,8 +145,6 @@ class FhirDocumentRestController
 
     /**
      * Adds a mime type handler that knows how to process and download the given mime type.
-     * @param $mimeType
-     * @param IDocumentDownloader $handler
      */
     public function addMimeTypeHandler($mimeType, IDocumentDownloader $handler)
     {

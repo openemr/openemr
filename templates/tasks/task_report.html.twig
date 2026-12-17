@@ -1,0 +1,73 @@
+{#
+ # Task report: how each queue's work stands. Rendered by
+ # OpenEMR\Controllers\Interface\Task\TaskListController::report(); counts only the tasks the
+ # user may see.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Task report'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader() }}
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
+    <h2 class="mb-0 mr-3">{{ 'Task report'|xlt }}</h2>
+    <a class="btn btn-sm btn-outline-secondary ml-auto" href="tasks.php">{{ 'Back to Tasks'|xlt }}</a>
+</div>
+<p class="text-muted">{{ 'Open work in each queue now, and the work done in the last %s days.'|xlt|format(days) }}</p>
+{% if figures is empty %}
+    <p class="text-muted">{{ 'No tasks yet.'|xlt }}</p>
+{% else %}
+<div class="table-responsive">
+<table class="table table-sm table-hover">
+    <thead>
+        <tr>
+            <th scope="col">{{ 'Queue'|xlt }}</th>
+            <th scope="col" class="text-right">{{ 'Open'|xlt }}</th>
+            <th scope="col" class="text-right">{{ 'Waiting to be taken'|xlt }}</th>
+            <th scope="col" class="text-right">{{ 'Overdue'|xlt }}</th>
+            <th scope="col" class="text-right">{{ 'Oldest open'|xlt }}</th>
+            <th scope="col" class="text-right">{{ 'Done in %s days'|xlt|format(days) }}</th>
+            <th scope="col" class="text-right">{{ 'Average time to done'|xlt }}</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in figures %}
+        <tr>
+            <th scope="row">
+                {% if row.queue is not null %}
+                    <a href="tasks.php?{{ {'scope': 'all', 'queue': row.queue}|url_encode|attr }}">{{ row.title|text }}</a>
+                {% else %}
+                    <span class="text-muted">{{ row.title|text }}</span>
+                {% endif %}
+            </th>
+            <td class="text-right">{{ row.open|text }}</td>
+            <td class="text-right">{{ row.waiting|text }}</td>
+            <td class="text-right">{% if row.overdue > 0 %}<span class="badge badge-danger">{{ row.overdue|text }}</span>{% else %}0{% endif %}</td>
+            <td class="text-right">
+                {% if row.oldestOpen is not null %}
+                    {% set age = row.oldestOpen.diff(now).days %}
+                    {{ age == 0 ? 'today'|xlt : (age == 1 ? '1 day'|xlt : '%s days'|xlt|format(age)) }}
+                {% endif %}
+            </td>
+            <td class="text-right">{{ row.done|text }}</td>
+            <td class="text-right">
+                {% if row.hoursToDone is not null %}
+                    {{ row.hoursToDone < 48 ? '%s hours'|xlt|format(row.hoursToDone) : '%s days'|xlt|format((row.hoursToDone / 24)|round(1)) }}
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

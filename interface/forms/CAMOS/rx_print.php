@@ -152,7 +152,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
                 $content = preg_replace('|\n|', '<br/>', text($raw_content)) ?? '';
                 $content = preg_replace('|<br/><br/>|', '<br/>', $content) ?? '';
 
-                array_push($camos_content, $content);
+                $camos_content[] = $content;
             }
         }
 
@@ -177,7 +177,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
             . 'refills:' . text((string) $rx->refills);
       //      . $rx->substitute_array[$rx->substitute]. ''
       //      . $rx->per_refill . '';
-            array_push($camos_content, $content);
+            $camos_content[] = $content;
         }
     }
 

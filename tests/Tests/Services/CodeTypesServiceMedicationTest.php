@@ -17,7 +17,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use PHPUnit\Framework\TestCase;
 
-class CodeTypesServiceMedicationTest extends TestCase
+final class CodeTypesServiceMedicationTest extends TestCase
 {
     private CodeTypesService $service;
 

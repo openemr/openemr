@@ -67,7 +67,6 @@ class HCFAInfo
      *
      * @param HCFAInfo $first
      * @param HCFAInfo $second
-     * @return int
      */
     public static function cmpHcfaInfo($first, $second): int
     {

@@ -14,7 +14,7 @@ namespace OpenEMR\Tests\Isolated\Common;
 
 use PHPUnit\Framework\TestCase;
 
-class TreeLoadTreeTest extends TestCase
+final class TreeLoadTreeTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

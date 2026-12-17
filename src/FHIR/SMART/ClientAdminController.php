@@ -159,9 +159,7 @@ class ClientAdminController
     /**
      * Given an action and request array dispatch the action to the different request routes this
      * controller handles.
-     * @param Request $request
      * @throws AccessDeniedException
-     * @return Response
      */
     public function dispatch(Request $request): Response
     {
@@ -258,7 +256,6 @@ class ClientAdminController
     }
 
     /**
-     * @return EventDispatcherInterface
      * @throws Exception
      */
     public function getEventDispatcher(): EventDispatcherInterface
@@ -266,13 +263,6 @@ class ClientAdminController
         return $this->kernel->getEventDispatcher();
     }
 
-    /**
-     * @param string $pageName
-     * @param string $template
-     * @param array $templateVars
-     * @param int $statusCode
-     * @return Response
-     */
     private function renderTwigPage(string $pageName, string $template, array $templateVars, int $statusCode = Response::HTTP_OK): Response
     {
         try {
@@ -298,11 +288,6 @@ class ClientAdminController
      * Action handler that displays the details/edit view of a client represented by the OAUTH2 $clientId
      * @param $clientId
      * @param $request
-     * @return Response
-     */
-    /**
-     * @param string $clientId
-     * @param Request $request
      * @return Response
      */
     public function editAction(string $clientId, Request $request): Response
@@ -386,8 +371,6 @@ class ClientAdminController
 
     /**
      * * Action handler that takes care of disabling an OAUTH2 client represented by the $clientId
-     * @param string $clientId
-     * @return Response
      */
     public function disableAction(string $clientId): Response
     {
@@ -405,8 +388,6 @@ class ClientAdminController
 
     /**
      * Action handler that takes care of enabling an OAUTH2 client represented by the $clientId
-     * @param $clientId
-     * @return Response
      */
     public function enableAction(string $clientId): Response
     {
@@ -420,7 +401,6 @@ class ClientAdminController
 
     /**
      * Handles any action that the system doesn't currently know how to address.
-     * @return Response
      */
     public function notFoundAction(): Response
     {
@@ -434,10 +414,6 @@ class ClientAdminController
      * Handles the toggling of the Client isEnabled flag.  Saves the client entity and then redirects back to the
      * edit list displaying the success message passed in.  On error it redirects back to the edit page with the save
      * error.
-     * @param ClientEntity $client
-     * @param $isEnabled
-     * @param $successMessage
-     * @return Response
      */
     private function handleEnabledAction(ClientEntity $client, bool $isEnabled, string $successMessage): Response
     {
@@ -473,9 +449,6 @@ class ClientAdminController
 
     /**
      * Displays the passed in client entity as a form to the screen.
-     * @param ClientEntity $client
-     * @param Request $request
-     * @return Response
      */
     private function renderEdit(ClientEntity $client, Request $request): Response
     {
@@ -656,8 +629,6 @@ class ClientAdminController
     /**
      * Prepares the default request array passed into the class, filling in any missing parameters
      * the class needs in the request.
-     * @param Request $request
-     * @return string
      */
     private function normalizeAction(Request $request): string
     {
@@ -673,7 +644,6 @@ class ClientAdminController
     /**
      * Checks to see if the request needs a CSRF check.  Which everything but
      * the list action (default page) does.
-     * @param string $action
      * @return bool True if CSRF is required, false otherwise.
      */
     private function shouldCheckCSRFTokenForRequest(string $action): bool
@@ -738,10 +708,7 @@ class ClientAdminController
     }
 
     /**
-     * @param $clientId
-     * @param Request $request
      * @throws AccessDeniedException
-     * @return Response
      */
     private function revokeTrustedUserAction(string $clientId, Request $request): Response
     {
@@ -766,9 +733,6 @@ class ClientAdminController
     }
 
     /**
-     * @param $clientId
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
     private function revokeRefreshToken(string $clientId, Request $request): Response
@@ -794,8 +758,6 @@ class ClientAdminController
     }
 
     /**
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
     private function toolsRevokeAccessTokenAction(Request $request): Response
@@ -816,8 +778,6 @@ class ClientAdminController
     }
 
     /**
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
     private function toolsRevokeRefreshToken(Request $request): Response
@@ -838,9 +798,6 @@ class ClientAdminController
     }
 
     /**
-     * @param $clientId
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
     private function revokeAccessToken(string $clientId, Request $request): Response
@@ -1197,8 +1154,6 @@ class ClientAdminController
 
     /**
      * @param Exception $ex
-     * @param ClientEntity $client
-     * @return Response
      */
     private function returnFailedToSaveClientResponse(\Throwable $ex, ClientEntity $client): Response
     {

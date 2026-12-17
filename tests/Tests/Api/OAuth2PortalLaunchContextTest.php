@@ -39,7 +39,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class OAuth2PortalLaunchContextTest extends TestCase
+final class OAuth2PortalLaunchContextTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const PATIENT_SCOPE = 'openid launch patient/Patient.read';

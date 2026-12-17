@@ -29,7 +29,7 @@ use OpenEMR\Services\FHIR\UsersRowPatientAllowlist;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UsersRowPatientAllowlistIsolatedTest extends TestCase
+final class UsersRowPatientAllowlistIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{string}>

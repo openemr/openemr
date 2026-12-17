@@ -26,9 +26,6 @@ class ModuleService
     {
     }
 
-    /**
-     * @return array|bool|null
-     */
     public static function setTaskState($flag, bool $reset = false): array|bool|null
     {
         // The module bootstrap calls this on every request, so write only when the stored
@@ -70,9 +67,6 @@ class ModuleService
         return false;
     }
 
-    /**
-     * @return array
-     */
     public function getVendorGlobals($decrypt = true): array
     {
         $vendors['weno_rx_enable'] = '0';
@@ -125,9 +119,6 @@ class ModuleService
         return $vendors;
     }
 
-    /**
-     * @return void
-     */
     public function saveVendorGlobals($items, $which = null): void
     {
         $crypt = ServiceContainer::getCrypto();
@@ -175,8 +166,6 @@ class ModuleService
 
     /**
      * Grab all Laminas Module setup or columns values.
-     *
-     * @return array
      */
     public function getModuleRegistry($modId, string $col = '*'): array
     {
@@ -234,7 +223,6 @@ class ModuleService
      * @param $modId   string|int module id or directory name
      * @param $flag    string|int 1 or 0 to activate or deactivate module.
      * @param $flag_ui string|int custom flag to activate or deactivate Manager UI button states.
-     * @return array|bool|null
      */
     public static function setModuleState($modId, $flag, $flag_ui): array|bool|null
     {
@@ -264,9 +252,6 @@ class ModuleService
         return !empty($flag['mod_active']);
     }
 
-    /**
-     * @return string
-     */
     public function getProviderName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

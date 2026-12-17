@@ -19,6 +19,8 @@ use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Services\Cache\CacheClaimStore;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -405,7 +407,7 @@ final class JsonWebKeySetCacheTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')
             ->with('JWKS refresh cooldown unavailable; not refetching', $this->anything());
-        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache, refreshClaims: new CacheClaimStore($cache));
 
         $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
 
@@ -419,10 +421,69 @@ final class JsonWebKeySetCacheTest extends TestCase
         $cache = $this->delegatingCache();
         $cache->method('has')->willReturn(false);
         $cache->method('set')->willReturn(false);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: new CacheClaimStore($cache));
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testAnUnknownKidNeverRefetchesWithoutAClaimStore(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testWorkersThatArriveTogetherRefetchOnce(): void
+    {
+        // A cache that never reports the cooldown is what two workers see when both check it
+        // before either records it. The claim store, not the cache, must pick one of them.
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $this->respond(200, $this->jwksJson(self::KID));
+        $cache = $this->delegatingCache();
+        $cache->method('has')->willReturn(false);
+        $cache->method('set')->willReturn(true);
+        $claims = $this->atomicClaimStore();
+        $first = $this->claimingSet($cache, $claims);
+        $second = $this->claimingSet($cache, $claims);
+
+        $this->captureRejection(fn (): object => $first->getSigningKeyAsPem('attacker-kid-1', 'RS384'));
+        $this->captureRejection(fn (): object => $second->getSigningKeyAsPem('attacker-kid-2', 'RS384'));
+
+        self::assertSame(2, $this->requestCount, 'One fetch to fill the cache and one refetch');
+    }
+
+    public function testClaimsTheRefetchPerJwksUriForTheCooldown(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $claims = $this->createMock(ClaimStoreInterface::class);
+        $claims->expects($this->once())->method('claim')
+            ->with($this->callback(static fn (string $key): bool => strlen($key) === 64), JsonWebKeySet::REFRESH_COOLDOWN_SECONDS)
+            ->willReturn(false);
+        $set = $this->claimingSet($this->cache, $claims);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testNoRefetchWhenTheClaimStoreFails(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $claims = $this->createStub(ClaimStoreInterface::class);
+        $claims->method('claim')->willThrowException(new \RuntimeException('APCu segment full'));
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')
-            ->with('JWKS refresh cooldown could not be recorded; not refetching', $this->anything());
-        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+            ->with('JWKS refresh cooldown unavailable; not refetching', $this->anything());
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $this->cache, refreshClaims: $claims);
 
         $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
 
@@ -658,9 +719,35 @@ final class JsonWebKeySetCacheTest extends TestCase
         return $client;
     }
 
+    private function claimingSet(CacheInterface $cache, ClaimStoreInterface $claims): JsonWebKeySet
+    {
+        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: $claims);
+    }
+
+    /**
+     * Stands in for ApcuClaimStore, which needs APCu enabled for the CLI.
+     */
+    private function atomicClaimStore(): ClaimStoreInterface
+    {
+        return new class implements ClaimStoreInterface {
+            /** @var array<string, true> */
+            private array $claimed = [];
+
+            public function claim(string $key, int $ttlSeconds): bool
+            {
+                if (isset($this->claimed[$key])) {
+                    return false;
+                }
+                $this->claimed[$key] = true;
+                return true;
+            }
+        };
+    }
+
     private function uriSet(?CacheInterface $cache): JsonWebKeySet
     {
-        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache);
+        $claims = $cache instanceof CacheInterface ? new CacheClaimStore($cache) : null;
+        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache, refreshClaims: $claims);
     }
 
     /**

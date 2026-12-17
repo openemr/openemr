@@ -29,7 +29,6 @@ class BaseDocumentDownloader implements IDocumentDownloader
 
     /**
      * BaseDocumentDownloader constructor.
-     * @param LoggerInterface|null $logger
      */
     public function __construct(?LoggerInterface $logger = null)
     {

@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 class TelemetryListener implements EventSubscriberInterface
 {
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             KernelEvents::TERMINATE => 'onRequestTerminated',

@@ -449,7 +449,7 @@ function doWait(e){
         </tr>
         </thead>
         <?php
-        if ($start_form !== true) {
+        if (!$start_form) {
             $selects =
                 "po.patient_id, po.procedure_order_id, po.date_ordered, po.date_transmitted, po.lab_id, pp.npi, " .
                 "pc.procedure_order_seq, pc.procedure_code, pc.procedure_name, pc.do_not_send, " .

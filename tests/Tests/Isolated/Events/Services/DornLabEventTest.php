@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DornLabEventTest extends TestCase
+final class DornLabEventTest extends TestCase
 {
     public function testConstructorSetsFormidAndPpid(): void
     {

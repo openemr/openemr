@@ -39,10 +39,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 {
     use FhirServiceBaseEmptyTrait;
 
-    /**
-     * @var FacilityService
-     */
-    private $facilityService;
+    private FacilityService $facilityService;
 
     public function __construct($fhirApiURL = null)
     {

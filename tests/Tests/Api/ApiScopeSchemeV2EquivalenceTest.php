@@ -45,7 +45,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ApiScopeSchemeV2EquivalenceTest extends TestCase
+final class ApiScopeSchemeV2EquivalenceTest extends TestCase
 {
     private string $baseUrl;
 

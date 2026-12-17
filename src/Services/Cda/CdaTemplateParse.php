@@ -286,9 +286,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchObservationPerformedData($entry): void
     {
         // was also called from fetchPhysicalExamPerformedData()
@@ -381,9 +378,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchEncounterPerformed($entry): void
     {
         if ($this->is_qrda_import) {
@@ -485,9 +479,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchMedicalProblemData($entry): void
     {
         if (!empty($entry['act']['entryRelationship']['observation']['value']['code']) || !empty($entry['act']['entryRelationship']['observation']['value']['codeSystem'])) {
@@ -531,9 +522,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchAllergyIntoleranceObservation($entry)
     {
         $isNull = !empty($entry['act']['entryRelationship']['observation']['participant']['participantRole']['playingEntity']['code']['nullFlavor']);
@@ -594,9 +582,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchMedicationData($entry): void
     {
         // @todo provider not correct.
@@ -670,9 +655,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchImmunizationData($entry): void
     {
         if (
@@ -742,9 +724,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchProcedureActivityData($entry): void
     {
         if (
@@ -828,9 +807,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchProcedureDeviceData($entry): void
     {
         if (!empty($entry['procedure']['code']['code']) && (($entry['procedure']['negationInd'] ?? 'false') != 'true')) {
@@ -873,9 +849,6 @@ class CdaTemplateParse
         }
     }
 
-    /**
-     * @param $entry
-     */
     public function fetchProcedurePreformedActivity($entry): void
     {
         if (!empty($entry['act']['code']['code']) || (($entry['act']['negationInd'] ?? 'false') == 'true')) {

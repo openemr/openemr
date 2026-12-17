@@ -87,9 +87,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $organizationService
-     */
     public function setOrganizationService(FhirOrganizationService $organizationService): void
     {
         $this->fhirOrganizationService = $organizationService;
@@ -351,7 +348,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     private function hasAccessToUserLocationData(): bool
     {
-        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser")) !== false;
+        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser"));
     }
 
     private function shouldIncludeContactInformationForLocationType($type, $recordUuid): bool
@@ -360,7 +357,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         // if its not a patient requesting their own record location information we need to check permissions on this.
         if ($type == 'patient' && !$isPatientBoundUuid) {
             // only those with access to a patient's demographic information can get their data
-            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser")) !== false;
+            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser"));
         } elseif ($type == 'user') {
             // only those with access to the user information can get address information about a user.
             return $this->hasAccessToUserLocationData();
@@ -404,7 +401,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         };
     }
 
-    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord)
+    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord): void
     {
         if (!empty($dataRecord['location_role_type'])) {
             // ensure two digit format as the codeset has some leading zeros but in the database its stored as a tinyint

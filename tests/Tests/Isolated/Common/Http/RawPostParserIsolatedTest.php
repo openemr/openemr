@@ -23,7 +23,7 @@ use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Http\RawRequestBodyReader;
 use PHPUnit\Framework\TestCase;
 
-class RawPostParserIsolatedTest extends TestCase
+final class RawPostParserIsolatedTest extends TestCase
 {
     private function readerFor(string $body): RawRequestBodyReader
     {

@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class PatientFlagsCardControllerTest extends TestCase
+final class PatientFlagsCardControllerTest extends TestCase
 {
     private const PID = 42;
     private const USER_ID = 7;

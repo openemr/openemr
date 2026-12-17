@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
-class RouteControllerTest extends TestCase
+final class RouteControllerTest extends TestCase
 {
     protected RouteController $controller;
     protected \PHPUnit\Framework\MockObject\MockObject $mockRepository;
@@ -109,7 +109,7 @@ class RouteControllerTest extends TestCase
         $this->assertEquals(200, $response->getStatusCode());
     }
 
-    private function setupDSIServiceForClientEntity(string $id, string $name)
+    private function setupDSIServiceForClientEntity(string $id, string $name): void
     {
         $client = new ClientEntity();
         $client->setIdentifier($id);
