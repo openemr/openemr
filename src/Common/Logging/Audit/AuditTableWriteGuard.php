@@ -94,7 +94,7 @@ final class AuditTableWriteGuard
         if (Preg::match('/^insert\b/i', $statement) !== 1) {
             return false;
         }
-        if (Preg::match('/\bon\s+duplicate\s+key\s+update\b/i', $statement) !== 1) {
+        if (Preg::match('/\bon\s+duplicate\s+key\s+update\b/i', self::withoutStringLiterals($statement)) !== 1) {
             return false;
         }
         if (Preg::match(
@@ -231,7 +231,8 @@ final class AuditTableWriteGuard
                 return $sql;
             }
             $inner = substr($sql, $start + 1, $end - $start - 1);
-            if (str_contains($inner, '(') || Preg::match('/\bselect\b/i', $inner) === 1) {
+            $visible = self::withoutStringLiterals($inner);
+            if (str_contains($visible, '(') || Preg::match('/\bselect\b/i', $visible) === 1) {
                 continue;
             }
 
@@ -247,6 +248,21 @@ final class AuditTableWriteGuard
         $length = strlen($sql);
         for ($i = $start; $i < $length; $i++) {
             $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $i++;
+                while ($i < $length) {
+                    if ($sql[$i] === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    if ($sql[$i] === $quote) {
+                        break;
+                    }
+                    $i++;
+                }
+                continue;
+            }
             if ($ch === '(') {
                 $depth++;
             } elseif ($ch === ')') {

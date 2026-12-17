@@ -646,9 +646,13 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
+                        $triggerMessage = \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure();
                         $triggerStatus = ServiceContainer::getTwig()->render(
                             'core/audit-trigger-status.html.twig',
-                            ['message' => \OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure()],
+                            [
+                                'message' => $triggerMessage,
+                                'failed' => !str_starts_with($triggerMessage, 'Audit rows reject'),
+                            ],
                         );
                         echo "<p class='text-success'>" . $line . "...</p><br />\n" . $triggerStatus;
                         $versionService->update($desiredVersion);
