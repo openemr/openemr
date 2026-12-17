@@ -50,7 +50,7 @@ const EXPORTS = [
     'activePatientTab', 'closePatientTab', 'findPatientTab', 'isPatientChartTabName', 'notePatientTabOfDialog',
     'notePatientTabRefusal', 'openPatientTab', 'patientTabClicked', 'patientTabIdForWindow', 'patientTabsFull',
     'showPatientLimitIfFull', 'patientTabKeydown', 'patientTabFocusable', 'left_nav', 'patientTabsStopNewPatientForm',
-    'closePatientTabOnServer', 'checkPatientPage', 'holdPatientTabNavigation',
+    'closePatientTabOnServer', 'checkPatientPage', 'holdPatientTabNavigation', 'homeBadgeClicked',
 ];
 let pt;
 
@@ -90,6 +90,9 @@ function respond(data) {
                 return [404, { ...answer(), error: 'unknown_tab' }];
             }
             server.active = data.tab;
+            return [200, answer()];
+        case 'show_none':
+            server.active = null;
             return [200, answer()];
         case 'close':
             server.tabs = server.tabs.filter((tab) => tab.id !== data.tab);
@@ -209,7 +212,26 @@ beforeEach(() => {
 
     // Fresh for each test: the script's top-level declarations stay inside this function.
     pt = new Function(SCRIPT + '\nreturn {' + EXPORTS.join(', ') + '};')();
+    // The home badges the page lists (data-home-badges, tabs_template.html.twig).
+    window.app_view_model.application_data.homeBadges(['cal', 'fin', 'flb'].map((name) => ({
+        name, url: '/openemr/' + name + '.php', label: name, icon: 'fa-' + name, home: true,
+    })));
 });
+
+function homeBadge(name) {
+    return window.app_view_model.application_data.homeBadges().find((badge) => badge.name === name);
+}
+
+// A home view's tab, shown, as navigateTab() and activateTabByName() leave it.
+function showHomeTab(name) {
+    tabs()().forEach((tab) => tab.visible(false));
+    const open = tabs()().find((tab) => tab.name() === name);
+    if (open) {
+        open.visible(true);
+    } else {
+        tabs().push(chartTab(name, null));
+    }
+}
 
 describe('opening and switching patients', () => {
     test('opening a patient makes a patient tab and opens the dashboard', async () => {
@@ -733,42 +755,55 @@ describe('a hidden patient\'s page that finishes loading after the switch', () =
 });
 
 describe('the keyboard', () => {
-    function drawTabs() {
-        document.body.insertAdjacentHTML('beforeend', '<div class="patient-tabs">'
-            + patientTabs().map(() => '<div class="patient-tab" tabindex="-1"></div>').join('') + '</div>');
-        return [...document.querySelectorAll('.patient-tabs .patient-tab')];
+    // The badge row: the three home badges, then one badge per open patient.
+    function drawBadges() {
+        document.body.insertAdjacentHTML('beforeend', '<div class="patient-badges">'
+            + '<div class="patient-badge" tabindex="-1"></div>'.repeat(patientTabs().length + 3) + '</div>');
+        return [...document.querySelectorAll('.patient-badges .patient-badge')];
     }
 
-    test('Tab reaches the shown patient; Enter or Space opens a patient', async () => {
+    test('Tab reaches the shown patient, else the home view shown, else the first badge', async () => {
+        expect(pt.patientTabFocusable(homeBadge('cal'))).toBe(true);
+        showHomeTab('fin');
+        expect(['cal', 'fin', 'flb'].map((name) => pt.patientTabFocusable(homeBadge(name)))).toEqual([false, true, false]);
         await pt.openPatientTab(10);
         await pt.openPatientTab(20);
-        expect(patientTabs().map((tab) => pt.patientTabFocusable(tab))).toEqual([false, true]);
+        expect([homeBadge('fin'), ...patientTabs()].map((badge) => pt.patientTabFocusable(badge))).toEqual([false, false, true]);
+    });
+
+    test('Enter or Space opens a badge', async () => {
+        await pt.openPatientTab(10);
+        await pt.openPatientTab(20);
 
         expect(pt.patientTabKeydown(pt.findPatientTab('tab1'), { key: 'Enter' })).toBe(false);
         await flush();
         expect(pt.activePatientTab().id).toBe('tab1');
 
-        pt.patientTabKeydown(pt.findPatientTab('tab2'), { key: ' ' });
+        pt.patientTabKeydown(homeBadge('flb'), { key: ' ' });
         await flush();
-        expect(pt.activePatientTab().id).toBe('tab2');
+        await flush();
+        expect(pt.activePatientTab()).toBeNull();
+        expect(window.navigateTab).toHaveBeenLastCalledWith('/openemr/flb.php', 'flb', expect.any(Function));
     });
 
-    test('the arrow keys, Home and End move between patients, wrapping around', async () => {
+    test('the arrow keys, Home and End move between badges, wrapping around', async () => {
         server.max = 3;
         await pt.openPatientTab(10);
         await pt.openPatientTab(20);
         await pt.openPatientTab(30);
-        const elements = drawTabs();
+        const elements = drawBadges();
         const [first, second, third] = patientTabs();
 
         pt.patientTabKeydown(first, { key: 'ArrowRight' });
-        expect(document.activeElement).toBe(elements[1]);
+        expect(document.activeElement).toBe(elements[4]);
         pt.patientTabKeydown(first, { key: 'ArrowLeft' });
         expect(document.activeElement).toBe(elements[2]);
+        pt.patientTabKeydown(homeBadge('cal'), { key: 'ArrowLeft' });
+        expect(document.activeElement).toBe(elements[5]);
         pt.patientTabKeydown(third, { key: 'ArrowRight' });
         expect(document.activeElement).toBe(elements[0]);
         pt.patientTabKeydown(second, { key: 'End' });
-        expect(document.activeElement).toBe(elements[2]);
+        expect(document.activeElement).toBe(elements[5]);
         pt.patientTabKeydown(second, { key: 'Home' });
         expect(document.activeElement).toBe(elements[0]);
     });
@@ -776,6 +811,126 @@ describe('the keyboard', () => {
     test('other keys are left alone', async () => {
         await pt.openPatientTab(10);
         expect(pt.patientTabKeydown(pt.findPatientTab('tab1'), { key: 'a' })).toBe(true);
+    });
+});
+
+describe('the home badges', () => {
+    test('show no patient: the shown patient stays open with their chart tabs parked, and the page opens', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        await pt.openPatientTab(20);
+        dashboardLoaded(20);
+
+        expect(await pt.homeBadgeClicked(homeBadge('cal'))).toBe(true);
+
+        expect(server.active).toBeNull();
+        expect(pt.activePatientTab()).toBeNull();
+        expect(patientTabs().map((tab) => tab.pid())).toEqual([10, 20]);
+        expect(window.app_view_model.application_data.patient()).toBeNull();
+        expect(tabs()().map((tab) => [tab.name(), tab.parked(), tab.visible()])).toEqual([
+            ['pat~tab1', true, false],
+            ['pat~tab2', true, false],
+        ]);
+        expect(window.navigateTab).toHaveBeenLastCalledWith('/openemr/cal.php', 'cal', expect.any(Function));
+    });
+
+    test('each opens its own page', async () => {
+        for (const name of ['cal', 'fin', 'flb']) {
+            await pt.homeBadgeClicked(homeBadge(name));
+            expect(window.navigateTab).toHaveBeenLastCalledWith('/openemr/' + name + '.php', name, expect.any(Function));
+        }
+    });
+
+    test('picking a patient again brings back their chart as they left it', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        const phil = window.app_view_model.application_data.patient();
+        await pt.homeBadgeClicked(homeBadge('fin'));
+
+        await pt.patientTabClicked(pt.findPatientTab('tab1'));
+
+        expect(server.active).toBe('tab1');
+        expect(pt.activePatientTab().pid()).toBe(10);
+        expect(window.app_view_model.application_data.patient()).toBe(phil);
+        expect(tabs()().map((tab) => [tab.name(), tab.parked()])).toEqual([['pat', false]]);
+        expect(window.activateTabByName).toHaveBeenLastCalledWith('pat', true);
+    });
+
+    test('an open home view is shown as it is, not reloaded', async () => {
+        tabs().push(chartTab('cal', null));
+
+        await pt.homeBadgeClicked(homeBadge('cal'));
+
+        expect(window.navigateTab).not.toHaveBeenCalled();
+        expect(window.activateTabByName).toHaveBeenLastCalledWith('cal', true);
+    });
+
+    test('when the server keeps the patient shown, nothing changes', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        server.fail = 'show_none';
+
+        expect(await pt.homeBadgeClicked(homeBadge('cal'))).toBe(false);
+
+        expect(pt.activePatientTab().pid()).toBe(10);
+        expect(tabs()().map((tab) => [tab.name(), tab.parked()])).toEqual([['pat', false]]);
+        expect(window.navigateTab).not.toHaveBeenCalledWith('/openemr/cal.php', 'cal', expect.any(Function));
+    });
+
+    test('a home view opened some other way while a patient is shown shows no patient', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+
+        // A keyboard shortcut or a page opened the Calendar's tab, not its badge.
+        showHomeTab('cal');
+        await flush();
+        await flush();
+
+        expect(server.active).toBeNull();
+        expect(pt.activePatientTab()).toBeNull();
+        expect(tabs()().map((tab) => [tab.name(), tab.parked()])).toEqual([['pat~tab1', true], ['cal', false]]);
+    });
+
+    test('says which home view is shown, and keeps the three out of the tab row', () => {
+        const data = window.app_view_model.application_data;
+        tabs().push(chartTab('msg', null));
+        expect(data.homeViewShown()).toBeNull();
+
+        showHomeTab('flb');
+
+        expect(data.homeViewShown()).toBe('flb');
+        expect(data.tabs.sharedTabs().map((tab) => tab.name())).toEqual(['msg']);
+    });
+
+    test('a hidden patient\'s page that reports while no patient is shown stays on its own tab', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        await pt.homeBadgeClicked(homeBadge('cal'));
+
+        pt.left_nav.setPatient('Phil Belford', 10, 'P10', '', ' DOB: 1972-02-09', false);
+        pt.left_nav.loadFrame('enc2', 'enc', 'patient_file/encounter/encounter_top.php?set_encounter=5');
+        await flush();
+
+        expect(window.app_view_model.application_data.patient()).toBeNull();
+        expect(pt.activePatientTab()).toBeNull();
+        expect(pt.findPatientTab('tab1').patient.pid()).toBe(10);
+        expect(window.navigateTab).not.toHaveBeenCalledWith(expect.stringContaining('set_encounter=5'), 'enc', expect.any(Function));
+    });
+
+    test('a link to an open patient while none is shown switches to them and brings back their chart', async () => {
+        await pt.openPatientTab(10);
+        dashboardLoaded(10);
+        await pt.homeBadgeClicked(homeBadge('cal'));
+        // A page linked to Phil's dashboard: the server switched to Phil (setPid()).
+        server.active = 'tab1';
+
+        pt.left_nav.setPatient('Phil Belford', 10, 'P10', '', ' DOB: 1972-02-09', false);
+        await flush();
+        await flush();
+
+        expect(pt.activePatientTab().pid()).toBe(10);
+        expect(window.app_view_model.application_data.patient().pid()).toBe(10);
+        expect(tabs()().map((tab) => [tab.name(), tab.parked()])).toEqual([['pat', false]]);
     });
 });
 

@@ -151,6 +151,15 @@ final readonly class PatientTabService
     }
 
     /**
+     * Show no patient: the open patients stay open, and the session's pid and
+     * encounter are cleared, so no page acts on a patient until one is picked.
+     */
+    public function showNone(): PatientTabSet
+    {
+        return $this->change(static fn(PatientTabSet $set): PatientTabSet => $set->showNone(), true);
+    }
+
+    /**
      * Called when the main pid is set some other way (PatientSessionUtil::setPid()).
      *
      * The tab list, the session's pid and that patient's encounter are written

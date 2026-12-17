@@ -1,7 +1,8 @@
 <?php
 
 /**
- * The tab bar's requests to open, switch to, close, and list patient tabs.
+ * The tab bar's requests to open, switch to, close, and list patient tabs, and to
+ * show no patient (show_none, the Calendar badge).
  *
  * Every answer is {"active": id|null, "max": n, "tabs": [{id, pid, encounter,
  * fname, lname, dob, sex, pubpid}, ...]}. Opening one patient too many answers
@@ -64,6 +65,7 @@ final readonly class PatientTabsEndpoint
                 'open' => $this->service->open($this->pid($request)),
                 'activate' => $this->service->activate($request->request->getString('tab')),
                 'close' => $this->service->close($request->request->getString('tab')),
+                'show_none' => $this->service->showNone(),
                 default => $this->service->current($session),
             };
         } catch (PatientTabLimitReached) {

@@ -1,7 +1,11 @@
 /**
  * patient-tabs.js — several patients open at once, one shown at a time.
  *
- * Each open patient has a patient tab. The tabs of a patient's chart (see
+ * Each open patient has a patient tab, drawn as a badge in the row above the
+ * menu, after the home badges (Calendar, Finder, Flow Board). A home badge
+ * shows its page with no patient: while one is shown, the patient bar and the
+ * tab row are hidden, and those three pages never have a tab in the tab row.
+ * The tabs of a patient's chart (see
  * PATIENT_CHART_TAB_NAMES) belong to the patient that was active when they
  * opened. Switching patients "parks" the old patient's chart tabs — hides them
  * and renames them so name lookups such as navigateTab('pat') only find the
@@ -24,7 +28,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -91,7 +97,7 @@ app_view_model.application_data.tabs.chartTabs = ko.pureComputed(function () {
     return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() !== null && !tab.parked());
 });
 app_view_model.application_data.tabs.sharedTabs = ko.pureComputed(function () {
-    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() === null);
+    return app_view_model.application_data.tabs.tabsList().filter((tab) => tab.owner() === null && !isHomeViewName(tab.homeName));
 });
 // Classes for the patient bar and content area: the shown patient's colour as an edge.
 app_view_model.application_data.activePatientEdgeClass = ko.pureComputed(function () {
@@ -114,30 +120,88 @@ function activePatientTab()
     return findPatientTab(app_view_model.application_data.activePatientTabId());
 }
 
-/**
- * The patient tab the keyboard reaches with Tab: the shown patient's, or the
- * first when none is shown. The others are reached with the arrow keys.
- */
-function patientTabFocusable(patientTab)
+// The home views (OpenEMR\Tabs\HomeView): the tabs of the Calendar, the Finder and the Flow
+// Board. They never show in the tab row, as the home badges open them; while one is shown no
+// patient is shown, and the patient bar and the tab row are hidden (main_frames.html.twig).
+const HOME_VIEW_NAMES = ['cal', 'fin', 'flb'];
+const HOME_VIEW_ICONS = {cal: 'fa-calendar', fin: 'fa-search', flb: 'fa-columns'};
+
+function isHomeViewName(name)
 {
-    const tabs = app_view_model.application_data.patientTabs();
-    const shown = activePatientTab();
-    return shown ? shown === patientTab : tabs[0] === patientTab;
+    return HOME_VIEW_NAMES.includes(name);
+}
+
+// The home badges this user may open, in order, as the page lists them (data-home-badges on
+// this script's tag, tabs_template.html.twig).
+function readHomeBadges(script)
+{
+    let list = [];
+    try {
+        list = JSON.parse(script?.dataset.homeBadges ?? '[]');
+    } catch (e) {
+        list = [];
+    }
+    return (Array.isArray(list) ? list : [])
+        .filter((badge) => badge && isHomeViewName(badge.name) && typeof badge.url === 'string')
+        .map((badge) => ({name: badge.name, url: badge.url, label: String(badge.label ?? badge.name), icon: HOME_VIEW_ICONS[badge.name], home: true}));
+}
+
+app_view_model.application_data.homeBadges = ko.observableArray(readHomeBadges(document.currentScript));
+
+// The home view shown (its tab name), or null when the tab shown is another.
+app_view_model.application_data.homeViewShown = ko.pureComputed(function () {
+    const shown = app_view_model.application_data.tabs.tabsList().find((tab) => tab.visible());
+    return shown && isHomeViewName(shown.name()) ? shown.name() : null;
+});
+
+// A home view shown while a patient is (a page or a shortcut opened its tab, not its badge):
+// show no patient, as its badge would have.
+app_view_model.application_data.homeViewShown.subscribe(function (name) {
+    if (name !== null && activePatientTab() !== null) {
+        oneAtATime(showNoPatientNow);
+    }
+});
+
+// The badge row in keyboard order: the home badges, then the open patients.
+function patientBadges()
+{
+    return [...app_view_model.application_data.homeBadges(), ...app_view_model.application_data.patientTabs()];
 }
 
 /**
- * Keys on a patient tab: Enter or Space opens it; the arrow keys, Home and End
- * move between patient tabs. Other keys do what they normally do.
+ * The badge the keyboard reaches with Tab: the shown patient's, else the home view's
+ * shown, else the first. The others are reached with the arrow keys.
  */
-function patientTabKeydown(patientTab, event)
+function patientTabFocusable(badge)
 {
-    const tabs = app_view_model.application_data.patientTabs();
-    const index = tabs.indexOf(patientTab);
+    const shown = activePatientTab();
+    if (shown) {
+        return shown === badge;
+    }
+    const home = app_view_model.application_data.homeViewShown();
+    if (home !== null && app_view_model.application_data.homeBadges().some((b) => b.name === home)) {
+        return badge.home === true && badge.name === home;
+    }
+    return patientBadges()[0] === badge;
+}
+
+/**
+ * Keys on a badge: Enter or Space opens it; the arrow keys, Home and End move
+ * between badges. Other keys do what they normally do.
+ */
+function patientTabKeydown(badge, event)
+{
+    const tabs = patientBadges();
+    const index = tabs.indexOf(badge);
     let next = null;
     switch (event.key) {
         case 'Enter':
         case ' ':
-            patientTabClicked(patientTab);
+            if (badge.home === true) {
+                homeBadgeClicked(badge);
+            } else {
+                patientTabClicked(badge);
+            }
             return false;
         case 'ArrowRight':
             next = tabs[(index + 1) % tabs.length];
@@ -154,7 +218,7 @@ function patientTabKeydown(patientTab, event)
         default:
             return true;
     }
-    const elements = document.querySelectorAll('.patient-tabs .patient-tab');
+    const elements = document.querySelectorAll('.patient-badges .patient-badge');
     const element = elements[tabs.indexOf(next)];
     if (element) {
         element.focus();
@@ -172,7 +236,8 @@ function hiddenPatientTabOf(pid)
 {
     const shown = activePatientTab();
     const wanted = parseInt(pid, 10);
-    if (shown === null || shown.pid() === wanted) {
+    // With no patient shown (a home view), every open patient is hidden.
+    if (shown !== null && shown.pid() === wanted) {
         return null;
     }
     return app_view_model.application_data.patientTabs().find((tab) => tab.pid() === wanted) || null;
@@ -877,6 +942,57 @@ async function closePatientTabNow(patientTab)
 }
 
 /**
+ * A home badge (Calendar, Finder, Flow Board): show no patient, then its page. The shown
+ * patient stays open, with their chart tabs parked as on a switch, so unsaved work is
+ * kept; the server clears the session's patient, so their pages' requests are refused
+ * until the user picks them again.
+ */
+function homeBadgeClicked(badge)
+{
+    return oneAtATime(async function () {
+        if (!(await showNoPatientNow())) {
+            return false;
+        }
+        openHomeView(badge);
+        return true;
+    });
+}
+
+// Show no patient. Resolves false when the server kept the patient shown.
+async function showNoPatientNow()
+{
+    const shown = activePatientTab();
+    if (shown === null) {
+        return true;
+    }
+    const answer = await patientTabsRequest('show_none');
+    if (answer.status !== 200) {
+        syncPatientTabs(answer.body);
+        return false;
+    }
+    parkChartTabsOf(shown);
+    app_view_model.application_data.activePatientTabId(null);
+    app_view_model.application_data.patient(null);
+    if (WindowTitleAddPatient) {
+        top.document.title = WindowTitleBase;
+    }
+    syncPatientTabs(answer.body);
+    return true;
+}
+
+// Show a home view's tab, opening it if it isn't open. An open one keeps its page.
+function openHomeView(badge)
+{
+    if (app_view_model.application_data.tabs.tabsList().some((tab) => tab.name() === badge.name)) {
+        activateTabByName(badge.name, true);
+        return;
+    }
+    navigateTab(badge.url, badge.name, function () {
+        activateTabByName(badge.name, true);
+    });
+}
+
+/**
  * Called after left_nav.setPatient(): keep the patient tabs in step when a
  * page changed the patient some other way (a set_pid link in this tab).
  * $reportedTab is the open patient whose report left_nav.setPatient() put on
@@ -897,8 +1013,10 @@ async function followPatientChangeNow(reportedTab)
     if (!serverActive) {
         return false;
     }
-    if (before === null) {
+    if (before === null && reportedTab === null) {
         // The first patient of this window: the chart tabs already open are theirs.
+        // (An open patient's page that reported while none was shown is a switch to
+        // that patient, made below, which also brings back their parked chart tabs.)
         app_view_model.application_data.activePatientTabId(serverActive.id);
         adoptOrphanChartTabs(serverActive.id);
     }

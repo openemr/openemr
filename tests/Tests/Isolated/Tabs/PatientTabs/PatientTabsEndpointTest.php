@@ -159,6 +159,20 @@ class PatientTabsEndpointTest extends TestCase
         self::assertCount(1, $closed['tabs']);
     }
 
+    public function testShowingNoPatientKeepsThePatientsListed(): void
+    {
+        $this->post(['action' => 'open', 'pid' => '10']);
+        $this->post(['action' => 'open', 'pid' => '20']);
+
+        [$status, $body] = $this->post(['action' => 'show_none']);
+
+        self::assertSame(JsonResponse::HTTP_OK, $status);
+        self::assertNull($body['active']);
+        self::assertIsArray($body['tabs']);
+        self::assertCount(2, $body['tabs']);
+        self::assertTrue(PatientTabsEndpoint::needsPatientAccess(Request::create('/x', 'POST', ['action' => 'show_none'])));
+    }
+
     public function testSwitchingToATabThatIsGoneIsNotFound(): void
     {
         [$status, $body] = $this->post(['action' => 'activate', 'tab' => 'gone']);

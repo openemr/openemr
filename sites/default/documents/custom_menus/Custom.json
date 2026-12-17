@@ -1,49 +1,5 @@
 [
     {
-        "label": "Calendar",
-        "menu_id": "cal0",
-        "target": "cal",
-        "url": "/interface/main/main_info.php",
-        "children": [],
-        "requirement": 0,
-        "acl_req": [
-            "patients",
-            "appt"
-        ],
-        "global_req_strict": [
-            "!disable_calendar",
-            "!ippf_specific"
-        ]
-    },
-    {
-        "label": "Finder",
-        "menu_id": "fin0",
-        "target": "fin",
-        "url": "/interface/main/finder/dynamic_finder.php",
-        "children": [],
-        "requirement": 0,
-        "acl_req": [
-            "patients",
-            "demo"
-        ]
-    },
-    {
-        "label": "Flow",
-        "menu_id": "pfb0",
-        "target": "flb",
-        "url": "/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1",
-        "children": [],
-        "requirement": 0,
-        "acl_req": [
-            "patients",
-            "appt"
-        ],
-        "global_req_strict": [
-            "!disable_pat_trkr",
-            "!disable_calendar"
-        ]
-    },
-    {
         "label": "Recalls",
         "menu_id": "pfb0",
         "target": "rcb",
@@ -139,22 +95,6 @@
                 "label": "Visits",
                 "icon": "fa-caret-right",
                 "children": [
-                    {
-                        "label": "Calendar",
-                        "menu_id": "cal0",
-                        "target": "cal",
-                        "url": "/interface/main/main_info.php",
-                        "children": [],
-                        "requirement": 0,
-                        "acl_req": [
-                            "patients",
-                            "appt"
-                        ],
-                        "global_req_strict": [
-                            "ippf_specific",
-                            "!disable_calendar"
-                        ]
-                    },
                     {
                         "label": "Create Visit",
                         "menu_id": "nen1",

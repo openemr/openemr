@@ -131,6 +131,15 @@ final readonly class PatientTabSet
     }
 
     /**
+     * Show no patient (the Calendar badge): every patient stays open, and none
+     * is active until the user picks one again.
+     */
+    public function showNone(): self
+    {
+        return new self($this->tabs, null);
+    }
+
+    /**
      * Follow a change of the session's main pid asked for outside the tabs (a
      * page that sets the pid itself rather than through patient-tabs.js).
      *

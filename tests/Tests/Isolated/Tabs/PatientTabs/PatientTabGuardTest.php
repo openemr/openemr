@@ -110,6 +110,19 @@ class PatientTabGuardTest extends TestCase
         ])), $logger);
     }
 
+    public function testWithNoPatientShownEveryPatientTabIsRefused(): void
+    {
+        $tabs = PatientTabSet::empty()->open(10, 'a', 1, 4)->open(20, 'b', 2, 4)->showNone();
+
+        foreach (['a', 'b'] as $tab) {
+            $request = Request::create('/x', 'POST', server: ['HTTP_X_OPENEMR_PATIENT_TAB' => $tab]);
+            $refusal = self::guard()->check($request, $tabs, null, self::session(), 'other tab', 'other window');
+            self::assertSame(409, $refusal?->getStatusCode());
+            self::assertSame($tab, $refusal->headers->get(PatientTabGuard::REFUSED_TAB_HEADER));
+        }
+        self::assertNull(self::guard()->check(Request::create('/x', 'POST'), $tabs, null, self::session(), 'other tab', 'other window'));
+    }
+
     public function testATabRefusalNamesTheTab(): void
     {
         $request = Request::create('/x', 'POST', server: ['HTTP_X_OPENEMR_PATIENT_TAB' => 'a']);

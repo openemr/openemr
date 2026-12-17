@@ -94,6 +94,57 @@ class PatientTabsTest extends PantherTestCase
 
     #[Test]
     #[Depends('testLoginAuthorized')]
+    public function testAHomeBadgeShowsItsPageWithNoPatientBarOrTabRow(): void
+    {
+        try {
+            $this->insertFixtureData();
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            [$first] = $this->pids;
+
+            $this->openPatient($first);
+            $this->client->executeScript('activeChartFrame().oeE2eMark = "kept";');
+            $firstTab = $this->client->executeScript('return activePatientTab().id;');
+            $this->assertIsString($firstTab);
+
+            $this->client->executeScript('document.querySelector(".patient-badges [data-home-view=fin]").click();');
+            $this->client->wait(10)->until(
+                fn(): bool => $this->client->executeScript('return app_view_model.application_data.homeViewShown() === "fin" && activePatientTab() === null;') === true
+            );
+            $this->assertSame(0, $this->sessionPid() ?? 0, 'The Finder should show no patient');
+            $this->assertSame(
+                [false, false, true],
+                $this->client->executeScript(
+                    'const shown = (id) => document.getElementById(id).offsetParent !== null;'
+                    . ' return [shown("attendantData"), shown("tabs_div"), document.querySelector("iframe[name=fin]").offsetParent !== null];'
+                ),
+                'The Finder should be shown without the patient bar or the tab row'
+            );
+            $this->assertSame(
+                [],
+                $this->client->executeScript('return app_view_model.application_data.tabs.sharedTabs().map((t) => t.name()).filter((n) => ["cal", "fin", "flb"].includes(n));'),
+                'Calendar, Finder and Flow Board should never be in the tab row'
+            );
+            $this->assertSame(
+                409,
+                $this->sessionKeyStatusFrom('app_view_model.application_data.tabs.tabsList().find((t) => t.homeName === "pat" && t.owner() === ' . json_encode($firstTab) . ').window'),
+                "A request from the hidden patient's page should be refused while no patient is shown"
+            );
+
+            $this->client->executeScript('patientTabClicked(findPatientTab(arguments[0]));', [$firstTab]);
+            $this->waitForShownPatient($first);
+            $this->assertSame('kept', $this->client->executeScript('return activeChartFrame().oeE2eMark || null;'), "The patient's page should still be loaded after the Finder");
+            $this->assertTrue(
+                $this->client->executeScript('return document.getElementById("attendantData").offsetParent !== null && document.getElementById("tabs_div").offsetParent !== null;'),
+                'The patient bar and the tab row should come back with the patient'
+            );
+        } finally {
+            $this->tearDownSession();
+        }
+    }
+
+    #[Test]
+    #[Depends('testLoginAuthorized')]
     public function testOpeningOnePatientMoreThanTheMaxShowsTheLimitDialogAndChangesNothing(): void
     {
         try {

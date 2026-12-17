@@ -1,17 +1,20 @@
 /**
- * Patient tabs: one colour and shape per open patient, carried by the patient
- * tab, the name in the patient bar, and the edge of the patient bar and
- * content area (interface/main/tabs/js/patient_tabs.js). Also the window lock.
+ * Patient tabs: one colour and shape per open patient, carried by the
+ * patient's badge in the row above the menu, the name in the patient bar, and
+ * the edge of the patient bar and content area
+ * (public/js/patient-tabs/patient-tabs.js). Also the window lock.
  * See docs/multi-patient-tabs.md.
  *
  * Dark themes set $patient-tab-dark-theme: true before importing core, and
  * get a lighter palette, so the colours read on a dark page; the shown
- * patient's tab then takes dark text.
+ * patient's badge then takes dark text.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -37,77 +40,84 @@ $patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
   }
 }
 
-// The same width as the tab styles' top border, so patient tabs and the
-// empty-row placeholder are the same height.
-.tabSpan.patient-tab {
-  border-top: 4px solid var(--patient-tab-color);
+// The badge row (tabs_template.html.twig) sits at the very top of the page,
+// above the menu: the home badges (Calendar, Finder, Flow Board), a divider
+// when patients are open, then one badge per open patient. A badge
+// not shown is outlined in its patient's colour with grey text; the shown one
+// is filled with it.
+.patient-badges {
+  border-bottom: 1px solid var(--primary);
+  gap: 0.375rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.75rem;
 }
 
-// Patients not shown read like the other tabs not shown: plain and grey.
-.patient-tab:not(.patient-tab-active) .tabTitle {
+.patient-badge {
+  align-items: center;
+  background-color: transparent;
+  border: 2px solid var(--patient-tab-color);
   color: var(--gray);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  padding: 0.25rem 0.625rem;
+  white-space: nowrap;
 }
 
-.patient-tab .patient-tab-marker {
+.patient-badge-home {
+  --patient-tab-color: var(--primary);
+}
+
+.patient-badge .patient-tab-marker,
+.patient-badge-home .fa {
   color: var(--patient-tab-color);
 }
 
-.patient-tab.patient-tab-active {
+// Between the home badges and the open patients.
+.patient-badges-divider {
+  align-self: stretch;
+  border-left: 1px solid var(--gray);
+  margin: 0.125rem 0.25rem;
+}
+
+.patient-badge.patient-badge-active {
   background-color: var(--patient-tab-color);
-  // Tabs not shown have a 1px bottom border; this one has the same, in its
-  // fill colour, so the row is one height with only the shown patient open.
-  border-bottom: 1px solid var(--patient-tab-color);
   color: $patient-tab-active-text;
   font-weight: 600;
 }
 
-// Keyboard focus on a patient tab.
-.patient-tab:focus-visible {
+// Keyboard focus on a badge.
+.patient-badge:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
-// The close control is a button that looks like the other tab icons.
+// The close control is a button that looks like the badge's other icons.
 .patient-tab-close {
   background: none;
   border: 0;
+  color: inherit;
   padding: 0;
 }
 
-// .tabSpan .fa (the tab styles) greys tab icons; these keep their colour.
-.tabSpan.patient-tab .patient-tab-similar {
+.patient-badge .patient-tab-similar {
   color: $patient-tab-similar-color;
 }
 
-.tabSpan.patient-tab .patient-tab-not-saved {
+.patient-badge .patient-tab-not-saved {
   color: $patient-tab-not-saved-color;
 }
 
-.patient-tab.patient-tab-active .patient-tab-marker,
-.tabSpan.patient-tab.patient-tab-active .patient-tab-similar {
+.patient-badge.patient-badge-active .patient-tab-marker,
+.patient-badge-home.patient-badge-active .fa,
+.patient-badge.patient-badge-active .patient-tab-similar {
   color: $patient-tab-active-text;
 }
 
 // The limit dialog's list of open patients (patient_tabs.js).
 #patient-tab-limit .patient-tab-marker {
   color: var(--patient-tab-color);
-}
-
-// The row of open patients, above the tab row (tabs_template.html.twig).
-// No fixed height: with no patient open it holds a placeholder shaped like a
-// tab, so it is one tab high in the full and the compact tab layouts alike.
-.patient-tabs {
-  border-bottom: 1px solid var(--primary);
-  overflow-x: auto;
-  padding-left: 1.5rem;
-  padding-top: 4px;
-}
-
-.tabSpan.patient-tabs-empty {
-  border-color: transparent;
-  color: var(--gray);
-  cursor: default;
-  font-style: italic;
 }
 
 .patient-tabs-divider {

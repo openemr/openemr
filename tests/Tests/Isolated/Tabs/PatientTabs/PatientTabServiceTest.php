@@ -102,6 +102,23 @@ class PatientTabServiceTest extends TestCase
         self::assertSame(0, $this->session->get('pid'));
     }
 
+    public function testShowingNoPatientClearsTheSessionPatientAndKeepsThemOpen(): void
+    {
+        $service = $this->service();
+        $service->open(10);
+        $this->session->set('encounter', 500);
+        $service->open(20);
+
+        $set = $service->showNone();
+
+        self::assertNull($set->activeId);
+        self::assertCount(2, $set->tabs);
+        self::assertSame(0, $this->session->get('pid'));
+        self::assertSame(0, $this->session->get('encounter'));
+        $service->activate('tab1');
+        self::assertSame(10, $this->session->get('pid'));
+    }
+
     public function testOpeningOneOverTheMaxChangesNothing(): void
     {
         $service = $this->service(2);

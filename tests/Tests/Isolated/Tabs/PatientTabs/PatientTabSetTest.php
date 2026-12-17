@@ -72,6 +72,15 @@ class PatientTabSetTest extends TestCase
         self::assertSame(['a'], array_map(static fn($tab) => $tab->id, $set->tabs));
     }
 
+    public function testShowingNoPatientKeepsEveryPatientOpen(): void
+    {
+        $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->open(20, 'b', 200, 4)->showNone();
+
+        self::assertNull($set->activeId);
+        self::assertSame(['a', 'b'], array_map(static fn($tab) => $tab->id, $set->tabs));
+        self::assertSame('a', $set->activate('a', 300)->activeId);
+    }
+
     public function testFollowingTheMainPidOpensANewTab(): void
     {
         $set = PatientTabSet::empty()->open(10, 'a', 100, 4)->followMainPid(30, 'x', 200, 4);

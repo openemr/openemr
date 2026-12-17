@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tabs\PatientTabs;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -77,7 +78,7 @@ final readonly class PatientPageStamp
     public static function fromRequestValue(?string $raw, SessionInterface $session): ?self
     {
         $key = self::key($session);
-        if ($raw === null || $key === null || preg_match('/^([0-9a-f]{1,64})\.([1-9][0-9]{0,17})\.([0-9a-f]{64})$/', $raw, $parts) !== 1) {
+        if ($raw === null || $key === null || !Preg::isMatch('/^([0-9a-f]{1,64})\.([1-9][0-9]{0,17})\.([0-9a-f]{64})$/', $raw, $parts)) {
             return null;
         }
         $stamp = new self($parts[1], (int) $parts[2]);

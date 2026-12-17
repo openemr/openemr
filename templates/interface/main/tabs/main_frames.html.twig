@@ -1,0 +1,18 @@
+{#
+ # The tabbed screen below the menu (interface/main/tabs/main.php): the patient bar, the tab row, the
+ # tab frames, and the product registration dialog. Knockout fills each from app_view_model. While a
+ # home view (Calendar, Finder, Flow Board) is shown, the patient bar and the tab row are hidden, so
+ # its page takes their space (patient-tabs.js).
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    David Eschelbacher <psoas@tampabay.rr.com>
+ # @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<div id="attendantData" class="body_title acck" data-bind="template: {name: app_view_model.attendant_template_type, data: application_data}, class: application_data.activePatientEdgeClass, css: {'d-none': application_data.homeViewShown() !== null}"></div>
+<div class="body_title pt-1" id="tabs_div" data-bind="template: {name: 'tabs-controls', data: application_data}, css: {'d-none': application_data.homeViewShown() !== null}"></div>
+<div class="mainFrames d-flex flex-row" id="mainFrames_div" data-bind="class: application_data.activePatientEdgeClass">
+    <div id="framesDisplay" data-bind="template: {name: 'tabs-frames', data: application_data}"></div>
+</div>
+{% include "product_registration/product_registration_modal.html.twig" with {webroot: webroot, allowEmail: allowEmail, allowTelemetry: allowTelemetry} only %}

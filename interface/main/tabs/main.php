@@ -41,6 +41,7 @@ use OpenEMR\Services\LogoService;
 use OpenEMR\Services\ProductRegistrationService;
 use OpenEMR\Services\VersionService;
 use OpenEMR\Tabs\DefaultTabsFilter;
+use OpenEMR\Tabs\HomeView;
 use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use OpenEMR\Telemetry\TelemetryService;
 
@@ -634,7 +635,7 @@ $twig = ServiceContainer::getTwig();
     <?php
     // we use twig templates here so modules can customize some of these files
     // at some point we will twigify all of main.php so we can extend it.
-    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'), 'patientTabsMax' => PatientTabService::forCurrentSite()->maxOpen()]);
+    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'), 'patientTabsMax' => PatientTabService::forCurrentSite()->maxOpen(), 'homeViews' => HomeView::availableToCurrentUser()]);
     echo $twig->render("interface/main/tabs/menu_template.html.twig", []);
     // TODO: patient_data_template.php is a more extensive refactor that could be done in a future feature request but to not jeopardize 7.0.3 release we will hold off.
     ?>
@@ -736,6 +737,7 @@ $twig = ServiceContainer::getTwig();
     }
     ?>
     <div id="mainBox" <?php echo $disp_mainBox ?>>
+        <div id="patientBadges_div" data-bind="template: {name: 'patient-badges', data: application_data}"></div>
         <nav class="navbar navbar-expand-xl navbar-light bg-light py-0">
             <?php if (OEGlobalsBag::getInstance()->getBoolean('display_main_menu_logo')) {
                 $bag = OEGlobalsBag::getInstance();
@@ -777,12 +779,7 @@ $twig = ServiceContainer::getTwig();
             $dispatcher?->dispatch(new RenderEvent(), RenderEvent::EVENT_BODY_RENDER_NAV);
             ?>
         </nav>
-        <div id="attendantData" class="body_title acck" data-bind="template: {name: app_view_model.attendant_template_type, data: application_data}, class: application_data.activePatientEdgeClass"></div>
-        <div class="body_title pt-1" id="tabs_div" data-bind="template: {name: 'tabs-controls', data: application_data}"></div>
-        <div class="mainFrames d-flex flex-row" id="mainFrames_div" data-bind="class: application_data.activePatientEdgeClass">
-            <div id="framesDisplay" data-bind="template: {name: 'tabs-frames', data: application_data}"></div>
-        </div>
-        <?php echo $twig->render("product_registration/product_registration_modal.html.twig", [
+        <?php echo $twig->render("interface/main/tabs/main_frames.html.twig", [
             'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
             'allowEmail' => $allowEmail ?? false,
             'allowTelemetry' => $allowTelemetry ?? false]); ?>

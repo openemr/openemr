@@ -1,13 +1,27 @@
 # Multi-patient tabs (prototype) — running plan
 
-Status: **prototype, in progress** (last updated 2026-12-14). This is a working document kept with the
+Status: **prototype, in progress** (last updated 2026-12-17). Since 2026-12-17 the work
+continues in [#16453](https://github.com/openemr/openemr/pull/16453) (David Eschelbacher,
+from his fork) while Brady is on leave; #16162 holds the history up to then. This is a working document kept with the
 draft PR so design context is not lost between sessions. It will be trimmed or
 moved under `docs/architecture/` before anything is merged.
 
 Tracking issue: [#2556](https://github.com/openemr/openemr/issues/2556) —
 "Improve OpenEMR sessions/cookie management".
 
-## Where to resume (roadmap, updated 2026-12-14)
+## Where to resume (roadmap, updated 2026-12-17)
+
+- [x] **Badge row and the Calendar badge** (David, 2026-12-17). The open
+      patients moved from their row above the tab row to a badge row at the
+      very top of the page, above the menu, shown as pill badges instead of
+      tabs. The first badge, Calendar, shows no patient (see "Calendar badge:
+      no patient shown" under Client: UI).
+- [x] **Home badges: Calendar, Finder, Flow Board** (David, 2026-12-17). All
+      three are badges at the start of the badge row, with a divider before
+      the patients, and are gone from every menu (standard, Custom, front
+      office, answering service, chart review). While one is shown there is
+      no patient, no patient bar and no tab row; none of the three ever has a
+      tab in the tab row (see "Home badges" under Client: UI).
 
 The tabs prototype is done and reviewed (out of draft; CI green; CodeRabbit
 rounds addressed). The agreed next work is the plan in "Plan: no
@@ -295,19 +309,46 @@ patient's frame waits until that patient is shown (Navigation API).
 ### Client: UI
 
 ```
-▌[photo] ● Phil Belford  ×   PID 1 • Male • DOB 1972-02-09        ← patient bar: shape + name in Phil's colour
-  [● Belford, Phil] [◆ Moore, Wanda ✎] [▲ Underwood, Susan]      ← patient row: Phil filled + bold, others plain grey
-▲ Dashboard │ Visit History ┆ Calendar │ Message Center           ← Phil's chart tabs, then shared tabs
+(▦ Calendar) (⌕ Finder) (▥ Flow Board) │ (● Belford, Phil ×) (◆ Moore, Wanda ✎ ×)   ← badge row: Phil filled + bold, others outlined, grey text
+  Recalls  Messages  Tasks  Patient  ...                          ← the menu (no Calendar, Finder or Flow)
+▌[photo] ● Phil Belford  ×   PID 1 • Male • DOB 1972-02-09        ← patient bar: shape + name in Phil's colour (hidden on a home view)
+▲ Dashboard │ Visit History ┆ Message Center                      ← Phil's chart tabs, then shared tabs (hidden on a home view)
 ▌ (content, edge in Phil's colour)
 ```
 
-- Patient row (decided and done 2026-12-13): open patients on their own row
-  above the tab row, in the order opened; there whenever the max is above 1.
+- Badge row (2026-12-17, replacing the patient row of 2026-12-13): a row at
+  the very top of the page, above the menu (`#patientBadges_div` in
+  `main.php`, template `patient-badges`). The home badges first, a vertical
+  divider when a patient is open, then one pill badge per open patient in
+  the order opened. A badge not shown is outlined in its patient's colour
+  with grey text; the shown one is filled and bold. Always there (the menu
+  no longer has the home views), one height, so nothing below it moves.
+- Home badges (2026-12-17): Calendar, Finder and Flow Board, each shown only
+  to a user who may open it (`OpenEMR\Tabs\HomeView`: the menu's ACL and
+  global checks, `data-home-badges` on the script tag). Removed from every
+  menu file. Clicking one shows no patient, as the Calendar badge below
+  does, then its page (its tab, opened if it isn't, kept as it is if it
+  is). While one is shown the patient bar and tab row are hidden
+  (`d-none`), so the page takes their space. The three never appear in the
+  tab row (`sharedTabs` leaves them out). If something else shows one of
+  their tabs while a patient is shown (a keyboard shortcut, the Finder
+  after a patient closes), no patient is shown, as with a badge.
+- Calendar badge: no patient shown (2026-12-17). Clicking it parks the shown
+  patient's chart tabs as a switch does (unsaved work is kept), clears the
+  patient bar and the window title's patient, and shows the Calendar tab
+  (opened if it isn't). The server's `show_none` action (`PatientTabSet::showNone()`)
+  leaves every patient open with none active and sets the session's pid and
+  encounter to 0, so the guard refuses every patient tab's requests (each
+  names a tab that isn't the active one) until the user picks a patient
+  again. A page of an open patient that reports while none is shown (a late
+  load) stays on its own badge; a link to an open patient switches to them
+  and brings back their parked chart.
 - Tab row order: the shown patient's chart tabs (Dashboard, Encounter, Visit
-  History, ...), divider, then the tabs shared by all patients (Calendar,
-  Messages, Finder, ...). Decided 2026-12-12.
+  History, ...), divider, then the tabs shared by all patients (Messages,
+  Reports, ...). Decided 2026-12-12; the home views left the tab row
+  2026-12-17.
 - Each open patient gets a colour **and** a shape (not colour alone), shown on
-  its patient tab, the name in the patient bar, and an edge bar on the patient
+  its badge, the name in the patient bar, and an edge bar on the patient
   bar and content area. No reds or greens.
 - Switching is click-only; the patient bar briefly highlights after a switch.
 - The page must not jump when opening or switching patients: the patient bar
@@ -710,7 +751,8 @@ are the known limitation); the inline script in `new_comprehensive.php`
 
 ## Prototype design notes
 
-- **Patient row.** Open patients sit on their own row above the tab row,
+- **Patient row** (replaced 2026-12-17 by the badge row above the menu; see
+  Client: UI). Open patients sat on their own row above the tab row,
   in the order they were opened, the shown one bold and filled with its
   colour; the others plain and grey like the tab row's tabs not shown,
   keeping their coloured shape and top edge. The
