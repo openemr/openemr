@@ -31,10 +31,7 @@ final class FhirPatientServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 
-    /**
-     * @var FHIRPatient
-     */
-    private $fhirPatientFixture;
+    private FHIRPatient $fhirPatientFixture;
 
     private FhirPatientService $fhirPatientService;
 
