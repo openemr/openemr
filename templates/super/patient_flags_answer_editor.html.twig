@@ -22,7 +22,7 @@
         {% endif %}
     </div>
     <div class="card-body p-2">
-        <form method="post" action="{{ here|attr }}" onsubmit="return top.restoreSession()">
+        <form method="post" action="{{ here|safe_href }}" onsubmit="return top.restoreSession()">
             {{ m.hidden(csrfToken, 'save_option', selected.id) }}
             {% if editingAnswer is not null %}
                 <input type="hidden" name="option_id" value="{{ editingAnswer.id|attr }}" />
@@ -83,13 +83,13 @@
             </div>
         </form>
         {% if editingAnswer is not null %}
-            <form method="post" action="{{ here|attr }}" id="answer-active-form" onsubmit="return top.restoreSession()">
+            <form method="post" action="{{ here|safe_href }}" id="answer-active-form" onsubmit="return top.restoreSession()">
                 {{ m.hidden(csrfToken, 'set_option_active', selected.id) }}
                 <input type="hidden" name="option_id" value="{{ editingAnswer.id|attr }}" />
                 <input type="hidden" name="active" value="{{ editingAnswer.active ? '0' : '1' }}" />
             </form>
             {% if not editingAnswer.inUse %}
-                <form method="post" action="{{ here|attr }}" id="answer-delete-form"
+                <form method="post" action="{{ here|safe_href }}" id="answer-delete-form"
                       data-confirm="{{ 'Delete this answer?'|xla }}" onsubmit="return top.restoreSession()">
                     {{ m.hidden(csrfToken, 'delete_option', selected.id) }}
                     <input type="hidden" name="option_id" value="{{ editingAnswer.id|attr }}" />

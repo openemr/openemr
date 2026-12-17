@@ -51,7 +51,7 @@ if ($web_path) {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $csrf = CsrfUtils::collectCsrfToken(session: $session);
     $state_url = OEGlobalsBag::getInstance()->getWebRoot() . "/library/ajax/upload.php";
-    $web_path = attr($web_path) . '&retrieve&patient_id=' . attr_url($patid) . '&document_id=' . attr_url($docid) . '&as_file=false&type=' . attr_url($type);
+    $web_path = $web_path . '&retrieve&patient_id=' . attr_url($patid) . '&document_id=' . attr_url($docid) . '&as_file=false&type=' . attr_url($type);
 }
 $twig = ServiceContainer::getTwig();
 echo $twig->render("dicom/dicom-viewer.html.twig", [
