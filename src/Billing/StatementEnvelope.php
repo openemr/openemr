@@ -1403,6 +1403,25 @@ body { margin: 0; padding: 0; }
     }
 
     /**
+     * One windowed detail row that stays inside $columns.
+     *
+     * The date keeps ten columns and two spaces. The amount keeps the
+     * last columns, and a value wider than eight columns takes that
+     * width from the description so the row does not pass the sheet.
+     */
+    public static function textDetailLine(string $date, string $description, string $amount, int $columns): string
+    {
+        $dateField = sprintf('%-10s  ', $date);
+        $amountField = sprintf('%8s', $amount);
+        $descWidth = $columns - self::displayColumns($dateField) - self::displayColumns($amountField);
+        if ($descWidth < 1) {
+            $descWidth = 1;
+        }
+
+        return $dateField . self::fitColumns($description, $descWidth) . $amountField;
+    }
+
+    /**
      * How many detail lines from $start fit in $room painted rows.
      * A line is never split. Zero means the next line does not fit.
      *
