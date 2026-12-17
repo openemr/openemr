@@ -13,7 +13,7 @@
 <head>
     <title>{{ "Electronic Health Information Export"|xlt }}</title>
     {{ setupHeader() }}
-    <script src="{{ assetPath }}js/{{ "ehi-exporter.js"|addCacheParam()}}"></script>
+    <script src="{{ (assetPath ~ "js/" ~ "ehi-exporter.js"|addCacheParam())|safe_href }}"></script>
 </head>
     <body class="p-3">
     {% if result %}

@@ -33,7 +33,7 @@
                 {% elseif result == 'FormExpired' %}
                     <div class="alert alert-warning" role="alert">{{ "The form expired. Sign in again."|xlt }}</div>
                 {% endif %}
-                <form method="post" action="{{ page|attr }}?site={{ siteId|attr_url }}" autocomplete="off">
+                <form method="post" action="{{ page|safe_href }}?site={{ siteId|attr_url }}" autocomplete="off">
                     <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}">
                     <input type="hidden" name="upgrade_sign_in" value="1">
                     <div class="form-group">
