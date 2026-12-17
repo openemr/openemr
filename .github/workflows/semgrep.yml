@@ -48,9 +48,9 @@ jobs:
         semgrep --validate --config semgrep.yaml
         status=0
         for fixture in tests/semgrep/fixtures/*.txt; do
-          semgrep --test --config semgrep.yaml "$fixture" || status=1
+          semgrep --test --config semgrep.yaml "${fixture}" || status=1
         done
-        exit "$status"
+        exit "${status}"
 
     - name: Run Semgrep (full scan)
       if: github.event_name != 'pull_request'
