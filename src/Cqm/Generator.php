@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Generates the QDM model classes under src/Cqm/Qdm from the QDM schema
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Cqm;
 
 use Laminas\Code\Generator\ClassGenerator;
@@ -251,7 +261,8 @@ class Generator
             }
 
             $file = FileGenerator::fromArray([
-                'classes' => [$class]
+                'classes' => [$class],
+                'declares' => ['strict_types' => 1],
             ]);
             $code = $file->generate();
             $qdm_dir = __DIR__ . DIRECTORY_SEPARATOR . 'Qdm';
