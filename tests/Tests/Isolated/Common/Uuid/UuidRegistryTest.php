@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Uuid;
 
 use OpenEMR\Common\Uuid\UuidRegistry;
