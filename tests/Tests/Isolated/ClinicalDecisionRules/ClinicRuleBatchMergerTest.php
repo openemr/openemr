@@ -85,6 +85,16 @@ final class ClinicRuleBatchMergerTest extends TestCase
         $this->assertSame(80, ClinicRuleBatchMerger::lastTotalPatients($merged));
     }
 
+    public function testCqmPopulationAndExceptionCountsAreAdded(): void
+    {
+        $first = ['a' => self::row(false, 100, 0, 100, 50) + ['initial_population' => 100, 'exception' => 2]];
+        $second = ['a' => self::row(false, 1, 0, 1, 1) + ['initial_population' => 1, 'exception' => 0]];
+        $merged = ClinicRuleBatchMerger::merge($first, $second, self::percentage(...));
+
+        $this->assertSame(101, $merged['a']['initial_population']);
+        $this->assertSame(2, $merged['a']['exception']);
+    }
+
     public function testInputsAreNotChanged(): void
     {
         $combined = ['a' => self::row(false, 100, 0, 50, 25)];
