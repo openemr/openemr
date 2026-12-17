@@ -919,20 +919,39 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
     // sizing for modals with iframes
     function SizeModaliFrame(e, minSize) {
         let viewPortHt = where.window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
+        const modalContent = jQuery(e.currentTarget).parents('div.modal-content');
+        const toVh = function (px) {
+            // Round up, so the page is never a fraction of a pixel too tall for its frame.
+            return (Math.ceil(px / viewPortHt * 1000) / 10).toFixed(1) + 'vh';
+        };
+        let pageHt = 0;
         let frameContentHt = 0;
         let idoc = null;
         try {
             idoc = e.currentTarget.contentDocument ? e.currentTarget.contentDocument : e.currentTarget.contentWindow.document;
-            jQuery(e.currentTarget).parents('div.modal-content').css({'height': 0});
-            frameContentHt = Math.max(jQuery(idoc).height(), idoc.body.offsetHeight) + 60;
+            modalContent.css({'height': 0});
+            pageHt = Math.max(jQuery(idoc).height(), idoc.body.offsetHeight);
+            frameContentHt = pageHt + 60;
         } catch (err) {
             frameContentHt = minSize + 60;
         }
         frameContentHt = frameContentHt <= minSize ? minSize : frameContentHt;
         frameContentHt = frameContentHt >= viewPortHt ? viewPortHt : frameContentHt;
-        size = (frameContentHt / viewPortHt * 100).toFixed(1);
-        size = size + 'vh';
-        jQuery(e.currentTarget).parents('div.modal-content').css({'height': size});
+        size = toVh(frameContentHt);
+        modalContent.css({'height': size});
+
+        // The 60 above is a guess at the dialog's own parts (title bar, buttons, padding). Measure
+        // the frame the page actually got and correct by the difference, so it fits exactly.
+        if (pageHt > 0) {
+            const gotHt = e.currentTarget.getBoundingClientRect().height;
+            if (gotHt > 0 && Math.abs(pageHt - gotHt) >= 1) {
+                let fitted = frameContentHt + pageHt - gotHt;
+                fitted = fitted <= minSize ? minSize : fitted;
+                fitted = fitted >= viewPortHt ? viewPortHt : fitted;
+                size = toVh(fitted);
+                modalContent.css({'height': size});
+            }
+        }
 
         return size;
     }
