@@ -1,0 +1,91 @@
+<?php
+
+/**
+ * Database-backed tests for the fee sheet review's reading of a visit's
+ * billing lines, which feeds the justify dialog and the review of past visits.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\Billing;
+
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
+use OpenEMR\Forms\FeeSheet\Review\Procedure;
+use PHPUnit\Framework\TestCase;
+
+require_once __DIR__ . '/../../../../interface/forms/fee_sheet/review/fee_sheet_queries.php';
+
+final class FeeSheetReviewItemsTest extends TestCase
+{
+    // An encounter number no real visit uses.
+    private const ENCOUNTER = 990099017;
+
+    protected function tearDown(): void
+    {
+        QueryUtils::sqlStatementThrowException("DELETE FROM billing WHERE encounter = ?", [self::ENCOUNTER]);
+    }
+
+    public function testLinesWithNullColumnsAreReadAsBlanks(): void
+    {
+        // Lines written outside the fee sheet, as an import may leave them:
+        // every nullable column the review reads is NULL.
+        QueryUtils::sqlInsert(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'ICD10', 'C50.911', 0, ?, 1)",
+            [self::ENCOUNTER]
+        );
+        QueryUtils::sqlInsert(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'CPT4', '99213', 0, ?, 1)",
+            [self::ENCOUNTER]
+        );
+
+        $diagnoses = [];
+        $procedures = [];
+        fee_sheet_items(0, self::ENCOUNTER, $diagnoses, $procedures);
+
+        $this->assertCount(1, $diagnoses);
+        $this->assertInstanceOf(CodeInfo::class, $diagnoses[0]);
+        $this->assertSame('C50.911', $diagnoses[0]->code);
+        $this->assertSame('', $diagnoses[0]->description);
+
+        $this->assertCount(1, $procedures);
+        $procedure = $procedures[0];
+        $this->assertInstanceOf(Procedure::class, $procedure);
+        $this->assertSame('99213', $procedure->code);
+        $this->assertSame('', $procedure->description);
+        $this->assertSame('', $procedure->modifiers);
+        $this->assertSame('', $procedure->justify);
+        $this->assertSame('', $procedure->ndc_info);
+        $this->assertSame('1', $procedure->units);
+        $this->assertEquals(0, $procedure->fee);
+    }
+
+    public function testSavedValuesAreReadUnchanged(): void
+    {
+        QueryUtils::sqlInsert(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, activity, code_text, fee, modifier, justify, units, ndc_info)"
+            . " VALUES (NOW(), 'CPT4', '96413', 0, ?, 1, 'Chemo IV infusion', 250.00, '25', 'ICD10|C50.911:', 2, 'N4')",
+            [self::ENCOUNTER]
+        );
+
+        $diagnoses = [];
+        $procedures = [];
+        fee_sheet_items(0, self::ENCOUNTER, $diagnoses, $procedures);
+
+        $this->assertCount(1, $procedures);
+        $procedure = $procedures[0];
+        $this->assertInstanceOf(Procedure::class, $procedure);
+        $this->assertSame('Chemo IV infusion', $procedure->description);
+        $this->assertSame('25', $procedure->modifiers);
+        $this->assertSame('ICD10|C50.911:', $procedure->justify);
+        $this->assertSame('N4', $procedure->ndc_info);
+        $this->assertSame('2', $procedure->units);
+        $this->assertEquals(250, $procedure->fee);
+    }
+}

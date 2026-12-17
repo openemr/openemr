@@ -305,16 +305,21 @@ function common_diagnoses($limit = 10): array
 function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
 {
     $param = [$encounter];
+    // These billing columns allow NULL, and lines written outside the fee
+    // sheet (imports, modules) can leave them NULL. CodeInfo and Procedure
+    // take strings, so read a blank as '' and an empty units as 1, as the
+    // fee sheet itself does. Fee and units stay numbers because the review
+    // writes a copied line back into those columns.
     $sql = <<<'SQL'
     SELECT
         code,
         code_type,
-        code_text,
-        fee,
-        modifier,
-        justify,
-        units,
-        ndc_info, -- added by google-labs-jules
+        COALESCE(code_text, '') AS code_text,
+        COALESCE(fee, 0) AS fee,
+        COALESCE(modifier, '') AS modifier,
+        COALESCE(justify, '') AS justify,
+        COALESCE(units, 1) AS units,
+        COALESCE(ndc_info, '') AS ndc_info, -- added by google-labs-jules
         ct_diag,
         ct_fee,
         ct_mod
