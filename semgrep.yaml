@@ -318,31 +318,37 @@ rules:
   # --- Twig template rules (generic mode) ---
 
   # Autoescape is off in OpenEMR (TwigContainer sets 'autoescape' => false),
-  # so every template escapes by hand. A URL attribute whose whole value is
-  # one Twig tag lets that value pick the scheme, so it needs |safe_href,
+  # so every template escapes by hand. A Twig tag at the start of a URL
+  # attribute picks the scheme, whatever follows it, so it needs |safe_href,
   # which refuses javascript: and other unsafe schemes, or |attr_url or
-  # |js_url as its last filter, applied to the whole expression. The rule
-  # covers href, src, action and formaction in either quote style, and tags
-  # that span lines.
+  # |js_url as its last filter, applied to the whole expression. A bare
+  # path global such as {{ webroot }} or {{ rootdir|attr }} is trusted
+  # instead. The rule covers href, src, action and formaction in either
+  # quote style, and tags that span lines.
   #
-  # Known gap: a value that starts with an unfiltered tag and goes on, as in
-  # href="{{ url }}&page=2", is not reported. Most such values start with a
-  # trusted path such as {{ webroot }}, so reporting them would be mostly
-  # noise. Tests: tests/semgrep/fixtures/semgrep.twig.txt.
+  # A filtered or trusted tag can end without a scheme (|safe_href passes
+  # "javascript" through as a relative URL, and the web root may be empty),
+  # so what follows it can still finish one. It is exempt only when the
+  # value ends after it or the next character cannot go on with a scheme:
+  # not a letter, digit, underscore, +, -, ., colon, whitespace (the URL
+  # parser drops line breaks), & (an entity such as &colon; decodes first)
+  # or { (another tag or block). Twig names are case-sensitive, so the path
+  # group is too.
+  # Tests: tests/semgrep/fixtures/semgrep.twig.txt.
 - id: openemr-twig-unfiltered-url-attribute
   patterns:
   # Both regexes define a quoted Twig string, which may contain backslash
   # escapes and line breaks, and a parenthesized argument list, which may
   # nest to any depth. A "}}" inside a string does not end the tag.
-  - pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?&str)|(?!\}\})[^'"])*\}\}\s*\2(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
-  # A filter binds tighter than ~, ?: and ??, so it covers the whole value
+  - pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?&str)|(?!\}\})[^'"])*\}\}(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
+  # A filter binds tighter than ~, ?: and ??, so it covers the whole tag
   # only after a single name, attribute chain, index or call, or a
   # parenthesized expression. Braces outside strings end the match, so it
-  # stays inside one Twig tag.
-  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{-?\s*(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)\s*-?\}\}\s*\2(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
+  # stays inside one Twig tag. The path group lists the trusted globals.
+  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?:\s*\2|[^\s\w+.:{&-])(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
   message: >-
-    Unfiltered Twig output as a whole URL attribute. Autoescape is off in
-    OpenEMR, so this can inject a javascript: URL or break out of the
+    Unfiltered Twig output at the start of a URL attribute. Autoescape is
+    off in OpenEMR, so this can inject a javascript: URL or break out of the
     attribute. Use |safe_href for a full URL, or |attr_url / |js_url for the
     parts you build.
   languages: [generic]
