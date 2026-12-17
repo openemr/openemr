@@ -36,6 +36,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\Payments\CashPaymentBillingStatusEvent;
 use OpenEMR\Events\Billing\Payments\PostFrontPayment;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\Recorder;
@@ -131,6 +132,13 @@ if (!empty($_POST['form_save'])) {
         }
     }
 
+    $preserveBillingStatus = false;
+    if ($alertmsg === '' && ($_REQUEST['radio_type_of_payment'] ?? '') === 'cash') {
+        $billingStatus = new CashPaymentBillingStatusEvent();
+        $globalsBag->getKernel()->getEventDispatcher()->dispatch($billingStatus, CashPaymentBillingStatusEvent::EVENT_NAME);
+        $preserveBillingStatus = $billingStatus->shouldPreserveBillingStatus();
+    }
+
     if ($alertmsg === '') {
         $patdata = getPatientData($form_pid, 'fname,mname,lname,pubpid');
         $NameNew = $patdata['fname'] . " " . $patdata['lname'] . " " . $patdata['mname'];
@@ -222,7 +230,7 @@ if (!empty($_POST['form_save'])) {
                 }
 
                 if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                //Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
-                    if ($_REQUEST['radio_type_of_payment'] == 'cash') {
+                    if ($_REQUEST['radio_type_of_payment'] == 'cash' && !$preserveBillingStatus) {
                         sqlStatement(
                             "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
                             [4, $enc, $form_pid]
