@@ -433,6 +433,7 @@ final readonly class StatementEnvelope
         $cfg['margin_header'] = 0;
         $cfg['margin_footer'] = 0;
         $cfg['format'] = self::sheetFormat();
+        $cfg['orientation'] = 'P';
         return $cfg;
     }
 
@@ -977,7 +978,6 @@ body { margin: 0; padding: 0; }
         if (
             Preg::match('/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
             && isset($m[1], $m[2], $m[3])
-           
         ) {
             $den = (int) $m[3];
             return $den === 0 ? null : (float) $m[1] + ((float) $m[2] / $den);
@@ -985,7 +985,6 @@ body { margin: 0; padding: 0; }
         if (
             Preg::match('/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
             && isset($m[1], $m[2], $m[3])
-           
         ) {
             $den = (int) $m[3];
             return $den === 0 ? null : (float) $m[1] + ((float) $m[2] / $den);
@@ -993,7 +992,6 @@ body { margin: 0; padding: 0; }
         if (
             Preg::match('/^(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
             && isset($m[1], $m[2])
-           
         ) {
             $den = (int) $m[2];
             return $den === 0 ? null : (float) $m[1] / $den;
@@ -1458,7 +1456,7 @@ body { margin: 0; padding: 0; }
                 $out .= $lines[$shown];
                 $count += $rowCounts[$shown];
             }
-            if (StatementEnvelope::textFooterContinues($count, $footerRows)) {
+            if (StatementEnvelope::textFooterContinues($count, $footerRows, $pageLines)) {
                 $out .= "\014";
             } else {
                 while ($count < $padTo) {
@@ -1495,6 +1493,25 @@ body { margin: 0; padding: 0; }
                 }
             }
             $fit = StatementEnvelope::textLinesWithin($room, $rowCounts, $index);
+            if ($fit < 1 && $index === 0) {
+                $out .= "\014";
+                $banner = $continued . "\n\n" . $heading . "\n\n";
+                $out .= $banner;
+                $pieces = explode("\n", $banner);
+                if ($pieces[array_key_last($pieces)] === '') {
+                    array_pop($pieces);
+                }
+                $count = 0;
+                foreach ($pieces as $piece) {
+                    $count += $piece === '' ? 1 : StatementEnvelope::textRows($piece, $columns);
+                }
+                $room = $pageLines > $count ? $pageLines - $count : 0;
+                $withFooter = $room > $footerRows ? $room - $footerRows : 0;
+                if (StatementEnvelope::textLinesWithin($withFooter, $rowCounts, $index) >= $total) {
+                    $room = $withFooter;
+                }
+                $fit = StatementEnvelope::textLinesWithin($room, $rowCounts, $index);
+            }
             if ($fit < 1) {
                 $fit = 1;
             }
@@ -1505,7 +1522,7 @@ body { margin: 0; padding: 0; }
             }
             $index += $fit;
         }
-        if (StatementEnvelope::textFooterContinues($count, $footerRows)) {
+        if (StatementEnvelope::textFooterContinues($count, $footerRows, $pageLines)) {
             $out .= "\014";
         }
 
@@ -1587,7 +1604,10 @@ body { margin: 0; padding: 0; }
         if ($columns < 1 || self::displayColumns($line) <= $columns) {
             return [$line];
         }
-        if (Preg::match('/\d+\.\d{2}$/', $line) === 1) {
+        // A charge amount that fits once the indent is reduced stays on
+        // that row. A message that ends in an amount and is still wider
+        // than the sheet wraps, the same way any other wide line does.
+        if (Preg::match('/\d+\.\d{2}$/', $line) === 1 && self::displayColumns(ltrim($line)) <= $columns) {
             return [$line];
         }
         $fitted = self::fitPlainTextLine($line, $columns);
@@ -1652,9 +1672,11 @@ body { margin: 0; padding: 0; }
     /**
      * The footer starts on the next sheet when the header already used its rows.
      */
-    public static function textFooterContinues(int $rowsUsed, int $footerRows): bool
+    public static function textFooterContinues(int $rowsUsed, int $footerRows, ?int $pageLines = null): bool
     {
-        return $rowsUsed + $footerRows > self::textPageLines();
+        $limit = $pageLines ?? self::textPageLines();
+
+        return $rowsUsed + $footerRows > $limit;
     }
 
     /**
