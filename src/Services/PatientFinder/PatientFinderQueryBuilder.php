@@ -208,7 +208,7 @@ final class PatientFinderQueryBuilder
                 continue; // populated post-query, not selected in SQL
             }
             if ($column->isSql()) {
-                $select[] = (string) $column->selectExpression . ' AS ' . $this->alias($column->key);
+                $select[] = $column->selectExpression . ' AS ' . $this->alias($column->key);
                 foreach ($column->selectBoundValues as $bind) {
                     $binds[] = $bind;
                 }

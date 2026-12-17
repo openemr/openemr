@@ -126,7 +126,7 @@ return RectorConfig::configure()
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
-    ->withDeadCodeLevel(23)
+    ->withDeadCodeLevel(24)
     ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

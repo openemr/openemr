@@ -226,7 +226,7 @@ final class JwtClientAssertionClaimValidationTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'JWT with invalid claim shape must be rejected. Body: '
-                . (string) $response->getBody()
+                . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -234,7 +234,7 @@ final class JwtClientAssertionClaimValidationTest extends TestCase
             $body['error'] ?? null,
             ['invalid_request', 'invalid_client'],
             'Rejection error should be invalid_request or invalid_client. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
     }
 

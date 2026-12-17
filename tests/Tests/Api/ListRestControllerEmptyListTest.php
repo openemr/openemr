@@ -86,7 +86,7 @@ final class ListRestControllerEmptyListTest extends TestCase
         $this->assertEquals(
             200,
             $response->getStatusCode(),
-            "GET $path on a fresh patient (no rows) must return 200, not 404. Body: " . (string) $response->getBody()
+            "GET $path on a fresh patient (no rows) must return 200, not 404. Body: " . $response->getBody()
         );
 
         $raw = (string) $response->getBody();
