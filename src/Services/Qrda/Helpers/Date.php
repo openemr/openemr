@@ -22,15 +22,10 @@ trait Date
     protected $_performance_period_start;
     protected $_performance_period_end;
 
-    public function value_or_null_flavor($time): string
+    public function value_or_null_flavor(mixed $time): string
     {
-        if (!empty($time) && !str_contains((string) $time, "0000-00-00")) {
-            $time = DateHelper::format_datetime($time);
-            $v = "value='{$time}'";
-        } else {
-            $v = "nullFlavor='UNK'";
-        }
-        return $v;
+        $formatted = DateHelper::format_datetime($time);
+        return $formatted === null ? "nullFlavor='UNK'" : "value='{$formatted}'";
     }
 
     public function performance_period_start(Mustache_Context $context)
