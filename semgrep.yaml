@@ -279,15 +279,20 @@ rules:
 
   # --- JavaScript rules ---
 
-  # Detect eval() on dynamic data (e.g. AJAX responses, variables).
-  # Excludes eval of literal strings which are safe.
-- id: openemr-js-eval-ajax-response
+  # Code built from dynamic data: eval() and the Function constructor run
+  # whatever text they get. A string literal is fixed text, so it passes.
+- id: openemr-js-eval-dynamic
   patterns:
-  - pattern: eval($DATA)
+  - pattern-either:
+    - pattern: eval($DATA)
+    - pattern: new Function(..., $DATA)
+    - pattern: Function(..., $DATA)
   - pattern-not: eval("...")
+  - pattern-not: new Function(..., "...")
+  - pattern-not: Function(..., "...")
   message: >-
-    eval() on dynamic data risks code injection. Use JSON.parse() for data
-    or a safer alternative to eval().
+    eval() or the Function constructor runs dynamic text as code, which risks
+    code injection. Use JSON.parse() for data, or call the code directly.
   languages: [javascript]
   severity: ERROR
   metadata:
@@ -304,16 +309,28 @@ rules:
     impact: HIGH
     confidence: MEDIUM
 
-  # Detect dynamic innerHTML assignments (DOM-based XSS).
-  # Excludes assignments of literal strings which are safe.
-- id: openemr-js-innerhtml-dynamic
+  # Dynamic data written to the page as HTML: innerHTML and outerHTML
+  # assignments, insertAdjacentHTML(), and jQuery's .html() setter. A string
+  # literal, or a template literal with no ${} substitution, is fixed markup,
+  # so it passes.
+- id: openemr-js-html-sink-dynamic
   patterns:
-  - pattern: $EL.innerHTML = $DATA;
-  - pattern-not: $EL.innerHTML = "...";
-  - pattern-not: $EL.innerHTML = '';
+  - pattern-either:
+    - pattern: $EL.innerHTML = $DATA
+    - pattern: $EL.innerHTML += $DATA
+    - pattern: $EL.outerHTML = $DATA
+    - pattern: $EL.insertAdjacentHTML($POS, $DATA)
+    - pattern: $EL.html($DATA)
+  - metavariable-regex:
+      metavariable: $DATA
+      # Semgrep drops a template literal's closing backtick, so it is optional.
+      regex: ^(?!"(?:[^"\\]|\\.)*"$|'(?:[^'\\]|\\.)*'$|`(?:[^`\\$]|\\.|\$(?!\{))*`?$)
+  # Semgrep binds the whole of an "x += y" statement to $DATA as well.
+  - pattern-not: $EL.innerHTML += "..."
   message: >-
-    Assigning dynamic data to innerHTML risks DOM-based XSS.
-    Use textContent for text or sanitize HTML before insertion.
+    Writing dynamic data as HTML risks DOM-based XSS. Set text with
+    textContent (or jQuery's .text()), and build elements with
+    document.createElement().
   languages: [javascript]
   severity: WARNING
   metadata:
