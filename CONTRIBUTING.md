@@ -394,7 +394,7 @@ The OpenEMR development docker environment has a very rich advanced feature set.
       ```
 4. <a name="api"></a>API development and testing.
     - Swagger is including in OpenEMR to ease API documentation, development, and testing.
-    - The following command will update the API documentation (derive documentation from [_rest_routes.inc.php](_rest_routes.inc.php) to [swagger/openemr-api.yaml](swagger/openemr-api.yaml)):
+    - The following command will update the API documentation (derive documentation from the route tables in [apis/routes/](apis/routes/) and the controllers in [src/RestControllers/](src/RestControllers/) to [swagger/openemr-api.yaml](swagger/openemr-api.yaml)):
       ```sh
       openemr-cmd build-api-docs
       ```

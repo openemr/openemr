@@ -276,7 +276,7 @@ When in doubt, read working code rather than this document:
 | Centralized query surface | `src/Common/Database/QueryUtils.php` |
 | Twig environment + extensions | `src/Common/Twig/TwigContainer.php` |
 | Whole-app front controller (direction) | `public/index.php` + `bootstrap.php` + `src/BC/FallbackRouter.php` (PR #9943) |
-| REST front controller (API doorway) | `apis/dispatch.php` + `_rest_routes.inc.php` + `src/Common/Http/HttpRestRouteHandler.php` |
+| REST front controller (API doorway) | `apis/dispatch.php` + `apis/routes/` + `src/Common/Http/HttpRestRouteHandler.php` |
 | Typed config access | `src/Core/OEGlobalsBag.php` |
 | Core↔module event seam | `src/Events/` (e.g. `StyleFilterEvent`, `TwigEnvironmentEvent`); guide and full catalog in [`docs/events/`](../events/README.md) |
 | Permissions / ACL | `src/Common/Acl/AclMain.php` (ACO catalog documented in-file) |
