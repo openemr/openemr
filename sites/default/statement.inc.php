@@ -815,14 +815,18 @@ function create_statement($stmt, bool $forPortal = false): string
         }
         $block = $env->textAddressBlock($remit_name, $remit_addr, $remit_csz, $toLines);
         $out = $block['text'];
-        $out .= sprintf("%-30s %s %-s\n", $clinic_name, StatementEnvelope::stmtString($stmt, 'patient'), StatementEnvelope::stmtString($stmt, 'today'));
-        $out .= sprintf("%-30s %s: %-s\n", $providerNAME, $label_chartnum, StatementEnvelope::stmtString($stmt, 'pid'));
-        $out .= sprintf("%-30s %s\n", $clinic_addr, $label_insinfo);
+        $clinicNameLine = sprintf("%-30s %s %-s", $clinic_name, StatementEnvelope::stmtString($stmt, 'patient'), StatementEnvelope::stmtString($stmt, 'today'));
+        $providerLine = sprintf("%-30s %s: %-s", $providerNAME, $label_chartnum, StatementEnvelope::stmtString($stmt, 'pid'));
+        $clinicAddrLine = sprintf("%-30s %s", $clinic_addr, $label_insinfo);
+        $out .= $clinicNameLine . "\n";
+        $out .= $providerLine . "\n";
+        $out .= $clinicAddrLine . "\n";
         $cszLine = sprintf("%-30s %-s: %-s", $clinic_csz, $label_totaldue, StatementEnvelope::stmtString($stmt, 'amount'));
         $out .= $cszLine . "\n";
         $out .= "\n";
         // The city line is one of the five clinic lines. A wrap takes another row.
         $count = StatementEnvelope::textHeaderRows($block['lines'], $cszLine);
+        $headerLines = [$clinicNameLine, $providerLine, $clinicAddrLine, ''];
     } else {
         $out = "\n\n";
         $out .= sprintf("%-30s %s %-s\n", $clinic_name, $stmt['patient'], $stmt['today']);
@@ -840,21 +844,27 @@ function create_statement($stmt, bool $forPortal = false): string
         $count = 25;
     }
 
-    $out .= "_________________________________________________________________\n";
-    $out .= "\n";
-    $out .= sprintf("%-32s\n", $label_payby . ' ' . $label_cards);
-    $out .= "\n";
-    $out .= sprintf(
-        "%s_____________________  %s______ %s______ %s___________________\n\n",
+    $separatorLine = "_________________________________________________________________";
+    $payLine = sprintf("%-32s", $label_payby . ' ' . $label_cards);
+    $cardLine = sprintf(
+        "%s_____________________  %s______ %s______ %s___________________",
         $label_cardnum,
         $label_expiry,
         $label_cvv,
         $label_sign
     );
-    $out .= "-----------------------------------------------------------------\n";
-    $out .= sprintf("%-20s %s\n", null, $label_retpay);
+    $dashLine = "-----------------------------------------------------------------";
+    $returnLine = sprintf("%-20s %s", '', $label_retpay);
+    $summaryLine = sprintf("_______________________ %s _______________________", $label_pgbrk);
+    $out .= $separatorLine . "\n";
     $out .= "\n";
-    $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
+    $out .= $payLine . "\n";
+    $out .= "\n";
+    $out .= $cardLine . "\n\n";
+    $out .= $dashLine . "\n";
+    $out .= $returnLine . "\n";
+    $out .= "\n";
+    $out .= $summaryLine . "\n";
     $out .= "\n";
     if ($windowed) {
         $out .= StatementEnvelope::textChargeHeading(
@@ -867,6 +877,36 @@ function create_statement($stmt, bool $forPortal = false): string
         $out .= sprintf("%-11s %-46s %s\n", $label_visit, $label_desc, $label_amt);
     }
     $out .= "\n";
+    if ($windowed) {
+        $chargeHeading = StatementEnvelope::textChargeHeading(
+            $label_visit,
+            $label_desc,
+            $label_amt,
+            StatementEnvelope::textPageColumns()
+        );
+        $headerLines = array_merge($headerLines, [
+            $separatorLine,
+            '',
+            $payLine,
+            '',
+            $cardLine,
+            '',
+            $dashLine,
+            $returnLine,
+            '',
+            $summaryLine,
+            '',
+            $chargeHeading,
+            '',
+        ]);
+        $columns = StatementEnvelope::textPageColumns();
+        foreach ($headerLines as $headerLine) {
+            $painted = count(StatementEnvelope::plainTextLines($headerLine, $columns));
+            if ($painted > 1) {
+                $count += $painted - 1;
+            }
+        }
+    }
 
     // Aging covers every charge. Stopping at the page break must not drop a later one.
     //
@@ -1060,11 +1100,13 @@ function create_statement($stmt, bool $forPortal = false): string
 
             $descWidth = 45;
             if ($windowed) {
-                $descWidth = max(1, StatementEnvelope::textPageColumns() - 20);
                 $descText = is_scalar($desc) ? (string) $desc : '';
-                $windowedLines[] = sprintf('%-10s  ', oeFormatShortDate($dos))
-                    . StatementEnvelope::fitColumns($descText, $descWidth)
-                    . sprintf('%8s', $amount) . "\n";
+                $windowedLines[] = StatementEnvelope::textDetailLine(
+                    oeFormatShortDate($dos),
+                    $descText,
+                    $amount,
+                    StatementEnvelope::textPageColumns()
+                ) . "\n";
             } else {
                 $out .= sprintf("%-10s  %-" . $descWidth . "s%8s\n", oeFormatShortDate($dos), $desc, $amount);
                 ++$count;

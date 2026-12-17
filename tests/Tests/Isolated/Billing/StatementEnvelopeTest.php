@@ -1127,6 +1127,26 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame($line, StatementEnvelope::fitPlainTextLine($line, 51 + mb_strlen($name, 'UTF-8')));
     }
 
+
+    public function testAWideAmountStaysInsideTheDetailRow(): void
+    {
+        $line = StatementEnvelope::textDetailLine('12/16/2026', 'Exam', '100000.00', 85);
+        $this->assertSame(85, mb_strwidth($line, 'UTF-8'));
+        $this->assertStringEndsWith('100000.00', $line);
+        $this->assertSame(1, StatementEnvelope::textRows($line, 85));
+
+        $ordinary = StatementEnvelope::textDetailLine('12/16/2026', 'Exam', '12.50', 85);
+        $this->assertSame(85, mb_strwidth($ordinary, 'UTF-8'));
+        $this->assertStringEndsWith('12.50', $ordinary);
+    }
+
+    public function testALongSeparatorTakesAnotherHeaderRow(): void
+    {
+        $line = str_repeat('_', 65);
+        $this->assertSame(2, count(StatementEnvelope::plainTextLines($line, 58)));
+        $this->assertSame(1, count(StatementEnvelope::plainTextLines($line, 85)));
+    }
+
     public function testAnAmountOfLongWordsTakesARowForEachWord(): void
     {
         $word = str_repeat('A', 34);
