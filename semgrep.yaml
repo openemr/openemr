@@ -336,8 +336,9 @@ rules:
   # so every template escapes by hand. A URL attribute whose whole value is
   # one Twig tag lets that value pick the scheme, so it needs |safe_href,
   # which refuses javascript: and other unsafe schemes, or |attr_url or
-  # |js_url as its last filter. The rule covers href, src, action and
-  # formaction in either quote style.
+  # |js_url as its last filter, applied to the whole expression. The rule
+  # covers href, src, action and formaction in either quote style, and tags
+  # that span lines.
   #
   # Known gap: a value that starts with an unfiltered tag and goes on, as in
   # href="{{ url }}&page=2", is not reported. Most such values start with a
@@ -345,8 +346,11 @@ rules:
   # noise. Tests: tests/semgrep/fixtures/semgrep.twig.txt.
 - id: openemr-twig-unfiltered-url-attribute
   patterns:
-  - pattern-regex: (?i)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?!\}\}).)*\}\}\s*\2
-  - pattern-not-regex: (?i)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?!\}\}).)*\|\s*(safe_href|attr_url|js_url)\s*-?\}\}\s*\2
+  - pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?!\}\}).)*\}\}\s*\2
+  # A filter binds tighter than ~, ?: and ??, so it covers the whole value
+  # only after a single name, attribute chain, or call, or a parenthesized
+  # expression.
+  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{-?\s*(?:\w+(?:\.\w+|\[[^\]{}]*\]|\([^(){}]*\))*|\((?:[^()]|\([^()]*\))*\))(?:\s*\|\s*\w+(?:\([^(){}]*\))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)\s*-?\}\}\s*\2
   message: >-
     Unfiltered Twig output as a whole URL attribute. Autoescape is off in
     OpenEMR, so this can inject a javascript: URL or break out of the

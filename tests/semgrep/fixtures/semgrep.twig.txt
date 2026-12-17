@@ -22,6 +22,17 @@
 <button formaction="{{ url }}">Save</button>
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|safe_href|raw }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{
+    url }}">Open</a>
+<!-- The filter applies to id alone, not to the joined URL. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ id|attr_url }}">Open</a>
+<!-- The filter applies to the fallback branch alone. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ enabled ? url : fallback|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ?? fallback|safe_href }}">Open</a>
 
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|safe_href }}">Open</a>
@@ -33,6 +44,20 @@
 <a href="{{ id|attr_url }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ id|js_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{
+    url|safe_href
+}}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ id)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (enabled ? url : fallback)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|trim|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item['url']|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id)|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <form action="{{ url|safe_href }}" method="post"></form>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
