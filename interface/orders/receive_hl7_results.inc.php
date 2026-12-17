@@ -1905,7 +1905,10 @@ function poll_hl7_results(&$info, $labs = 0): string
                     try {
                         $archive->save($archiveDir, "$file.rejected", $hl7);
                     } catch (FilesystemException) {
-                        return xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"';
+                        // Leave the file in the results directory, so no rejected file goes without a copy.
+                        $log .= "Retrieved but Couldn't Save Rejected File #$filecount: $file\n";
+                        $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"']];
+                        continue;
                     }
 
                     if (!unlink("$pathname/$file")) {
