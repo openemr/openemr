@@ -72,17 +72,11 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         parent::__construct($fhirApiURL);
     }
 
-    /**
-     * @param FhirServiceLocator $serviceLocator
-     */
     public function setServiceLocator(FhirServiceLocator $serviceLocator): void
     {
         $this->serviceLocator = $serviceLocator;
     }
 
-    /**
-     * @return FhirServiceLocator
-     */
     public function getServiceLocator(): FhirServiceLocator
     {
         return $this->serviceLocator;
@@ -408,7 +402,6 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
-     * @return void
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
      * @throws ExportException  If there is an error in processing the export
      * @throws ExportCannotEncodeException Thrown if the resource cannot be properly converted into the right format (ie JSON).

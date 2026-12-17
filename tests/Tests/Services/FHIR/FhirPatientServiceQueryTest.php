@@ -22,14 +22,11 @@ use Psr\Log\LoggerInterface;
  *
  */
 
-class FhirPatientServiceQueryTest extends TestCase
+final class FhirPatientServiceQueryTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
-    /**
-     * @var FhirPatientService
-     */
-    private $fhirPatientService;
+    private FhirPatientService $fhirPatientService;
 
     protected function setUp(): void
     {
@@ -49,7 +46,7 @@ class FhirPatientServiceQueryTest extends TestCase
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */
-    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true)
+    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true): void
     {
         $this->assertTrue($processingResult->isValid());
 

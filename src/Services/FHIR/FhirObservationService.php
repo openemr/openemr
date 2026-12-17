@@ -327,8 +327,6 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
 
     /**
      * Picks the sub-service that should handle a write, or the rejection to return instead.
-     *
-     * @return FhirServiceBase|ProcessingResult
      */
     private function getWriteServiceForResource(FHIRDomainResource $fhirResource): FhirServiceBase|ProcessingResult
     {

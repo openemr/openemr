@@ -20,9 +20,7 @@ use Twig\Environment;
 class TeleHealthFrontendSettingsController
 {
     /**
-     * @param string $assetPath
      * @param Environment $twig The twig environment
-     * @param TelehealthGlobalConfig $config
      */
     public function __construct(
         private readonly string $assetPath,

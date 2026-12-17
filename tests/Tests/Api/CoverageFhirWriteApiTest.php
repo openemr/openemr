@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class CoverageFhirWriteApiTest extends TestCase
+final class CoverageFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Coverage';
     private const RESOURCE_TYPE = 'Coverage';

@@ -63,7 +63,7 @@ class CarePlanService extends BaseService
 
     public function __construct($carePlanType = self::TYPE_PLAN_OF_CARE)
     {
-        if (in_array($carePlanType, self::CARE_PLAN_TYPES) !== false) {
+        if (in_array($carePlanType, self::CARE_PLAN_TYPES)) {
             $this->carePlanType = $carePlanType;
         } else {
             throw new \InvalidArgumentException("Invalid care plan type of " . $carePlanType);
@@ -274,7 +274,7 @@ class CarePlanService extends BaseService
                 $recordIndex = $recordsByKey[$key];
 
                 // DON'T concatenate - just add as new array element
-                array_push($orderedRecords[$recordIndex]['details'], $resultRecord['details'][0]);
+                $orderedRecords[$recordIndex]['details'][] = $resultRecord['details'][0];
             }
         }
         foreach ($orderedRecords as $record) {
@@ -291,7 +291,7 @@ class CarePlanService extends BaseService
      * @param TokenSearchField $fieldUUID The uuid search field with the 1..* values to search on
      * @param                  $search    Hashmap of search operators
      */
-    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, &$search)
+    private function populateSurrogateSearchFieldsForUUID(TokenSearchField $fieldUUID, &$search): void
     {
         $formId = $search['form_id'] ?? new TokenSearchField('form_id', []);
         $encounter = $search['encounter'] ?? new ReferenceSearchField('euuid', [], true);
@@ -509,7 +509,6 @@ class CarePlanService extends BaseService
      * @param int $formId form_care_plan form id (already validated to exist by caller).
      * @param array<int, array<string, mixed>> $items
      * @param array<string, mixed> $context Optional user/groupname overrides.
-     * @return ProcessingResult
      */
     public function replace(
         int $encounterId,

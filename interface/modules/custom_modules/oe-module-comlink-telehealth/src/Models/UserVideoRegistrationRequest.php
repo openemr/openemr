@@ -66,36 +66,22 @@ class UserVideoRegistrationRequest
      */
     private $registrationCode;
 
-    /**
-     * @return int
-     */
     public function getDbRecordId(): int
     {
         return $this->dbRecordId;
     }
 
-    /**
-     * @param int $dbRecordId
-     * @return UserVideoRegistrationRequest
-     */
     public function setDbRecordId(int $dbRecordId): UserVideoRegistrationRequest
     {
         $this->dbRecordId = $dbRecordId;
         return $this;
     }
 
-    /**
-     * @return bool
-     */
     public function isPatient(): bool
     {
         return $this->isPatient;
     }
 
-    /**
-     * @param bool $isPatient
-     * @return UserVideoRegistrationRequest
-     */
     public function setIsPatient(bool $isPatient): UserVideoRegistrationRequest
     {
         $this->isPatient = $isPatient;
@@ -103,18 +89,11 @@ class UserVideoRegistrationRequest
     }
 
 
-    /**
-     * @return string
-     */
     public function getUsername(): string
     {
         return $this->username;
     }
 
-    /**
-     * @param string $username
-     * @return UserVideoRegistrationRequest
-     */
     public function setUsername(string $username): UserVideoRegistrationRequest
     {
         if (strlen($username) > 64) {
@@ -124,18 +103,11 @@ class UserVideoRegistrationRequest
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getPassword(): string
     {
         return $this->password;
     }
 
-    /**
-     * @param string $password
-     * @return UserVideoRegistrationRequest
-     */
     public function setPassword(string $password): UserVideoRegistrationRequest
     {
         if (strlen($password) > 256) {
@@ -145,18 +117,11 @@ class UserVideoRegistrationRequest
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getInstituationId(): string
     {
         return $this->instituationId;
     }
 
-    /**
-     * @param string $instituationId
-     * @return UserVideoRegistrationRequest
-     */
     public function setInstituationId(string $instituationId): UserVideoRegistrationRequest
     {
         if (strlen($instituationId) > 64) {
@@ -174,10 +139,6 @@ class UserVideoRegistrationRequest
         return $this->institutionName;
     }
 
-    /**
-     * @param string $institutionName
-     * @return UserVideoRegistrationRequest
-     */
     public function setInstitutionName(string $institutionName): UserVideoRegistrationRequest
     {
         if (strlen($institutionName) > 255) {
@@ -195,10 +156,6 @@ class UserVideoRegistrationRequest
         return $this->firstName;
     }
 
-    /**
-     * @param string $firstName
-     * @return UserVideoRegistrationRequest
-     */
     public function setFirstName(string $firstName): UserVideoRegistrationRequest
     {
         if (strlen($firstName) > 255) {
@@ -216,10 +173,6 @@ class UserVideoRegistrationRequest
         return $this->lastName;
     }
 
-    /**
-     * @param string $lastName
-     * @return UserVideoRegistrationRequest
-     */
     public function setLastName(string $lastName): UserVideoRegistrationRequest
     {
         if (strlen($lastName) > 255) {
@@ -231,25 +184,17 @@ class UserVideoRegistrationRequest
 
     /**
      * Returns true if the username, password, and institutionId have been populated, false otherwise.
-     * @return bool
      */
     public function isValid(): bool
     {
         return !empty($this->username) && !empty($this->password) && !empty($this->instituationId);
     }
 
-    /**
-     * @return string
-     */
     public function getRegistrationCode(): string
     {
         return $this->registrationCode;
     }
 
-    /**
-     * @param string $registrationCode
-     * @return UserVideoRegistrationRequest
-     */
     public function setRegistrationCode(string $registrationCode): UserVideoRegistrationRequest
     {
         $this->registrationCode = $registrationCode;

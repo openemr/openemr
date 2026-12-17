@@ -23,6 +23,7 @@ use OpenEMR\Modules\FaxSMS\Exception\EmailSendFailedException;
 use OpenEMR\Modules\FaxSMS\Exception\InvalidEmailAddressException;
 use OpenEMR\Modules\FaxSMS\Exception\SmtpNotConfiguredException;
 use PHPMailer\PHPMailer\Exception;
+use Symfony\Component\HttpFoundation\Request;
 
 class EmailClient extends AppDispatch implements EmailChannelInterface
 {
@@ -35,7 +36,7 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
     protected CryptoInterface $crypto;
     private readonly bool $smtpEnabled;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oe_enable_email') ?? null)) {
             throw new \RuntimeException(xlt("Access denied! Module not enabled"));
@@ -44,7 +45,7 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
         $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
@@ -60,19 +61,12 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         return $credentials;
     }
 
-    /**
-     * @param $acl
-     * @return int
-     */
     public function authenticate($acl = ['patients', 'appt']): int
     {
         [$s, $v] = $acl;
         return $this->verifyAcl($s, $v);
     }
 
-    /**
-     * @return string
-     */
     public function sendEmail(): string
     {
         $statusMsg = xlt("Email Requests") . "<br />";
@@ -162,9 +156,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         return json_encode($r);
     }
 
-    /**
-     * @return null
-     */
     protected function index(): null
     {
         $this->openRequestedPatient();
@@ -172,27 +163,17 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         return null;
     }
 
-    /**
-     * @return string|bool
-     */
     public function fetchReminderCount(): string|bool
     {
         return "0"; // Caller expects a string result, not HTML;
         // TODO: Implement fetchReminderCount() method.
     }
 
-    /**
-     * @param $uiDateRangeFlag
-     * @return false|string|null
-     */
     public function fetchEmailList($uiDateRangeFlag = true): false|string|null
     {
         return "[]"; // Caller expects JSON result, not HTML;
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Implemented');

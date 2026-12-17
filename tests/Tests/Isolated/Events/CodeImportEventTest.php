@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CodeImportEventTest extends TestCase
+final class CodeImportEventTest extends TestCase
 {
     public function testConstructorSetsProperties(): void
     {

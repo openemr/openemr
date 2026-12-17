@@ -42,8 +42,6 @@ function checkUserSetting($label, $value, $user = null)
 }
 
 /**
- * Set a user setting
- *
  * @param string $label - Setting key
  * @param string $value - Setting value
  * @param int $user - user id number from users table
@@ -60,8 +58,6 @@ function setUserSetting($label, $value, $user = null, $createDefault = true, $ov
 // $label is used to determine which setting to remove
 // $user is the user id number from users table
 /**
- * @param $label
- * @param $user
  * @deprecated 7.0.3 see UserSettingsService::removeUserSetting
  * @return null
  */
@@ -71,7 +67,6 @@ function removeUserSetting($label, $user = null)
 }
 
 /**
- * @param $id
  * @deprecated 7.0.3 see UserSettingsService::getUserIDInfo
  * @return array|false|null
  */

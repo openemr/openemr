@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_2c_Denominator handles the denominator population calculation for §170.315 (g)(2) Required Test 2c which is
  * all of the patients seen by a Eligible Clinician (EC) or Eligible Clinician Group (ECG) during the
  * report period.  Note to be seen means that the provider/billing facility had to have had some kind of encounter with the patient.
@@ -20,7 +19,7 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_SEEN = 'seen';
     const ACTION_DETAILS_KEY_NOT_SEEN = 'not_seen';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct(private $billingFacilityId, private $providerId)
     {
@@ -71,7 +70,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns our action data that we wish to store in the database
-     * @return AmcItemizedActionData
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
     {
@@ -80,7 +78,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

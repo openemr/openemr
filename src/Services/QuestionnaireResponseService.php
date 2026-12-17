@@ -55,8 +55,6 @@ class QuestionnaireResponseService extends BaseService
     }
 
     /**
-     * @param $questionnaire
-     * @return void
      * @throws Exception
      */
     public function setQuestionnaireForms($questionnaire): void
@@ -98,11 +96,6 @@ class QuestionnaireResponseService extends BaseService
         $this->formDisplayNames = $formDisplayNames;
     }
 
-    /**
-     * @param $source
-     * @param $delimiter
-     * @return string
-     */
     public function buildQuestionnaireResponseFlex($source, $delimiter = '|'): string
     {
         $html = <<<head
@@ -154,10 +147,6 @@ class QuestionnaireResponseService extends BaseService
         return $html;
     }
 
-    /**
-     * @param $response
-     * @return array
-     */
     public function parseQuestionnaireResponseForms($response): array
     {
         $o = $this->parse($response);
@@ -261,10 +250,6 @@ class QuestionnaireResponseService extends BaseService
         return ['questionnaire_response_uuid', 'encounter_uuid', 'puuid'];
     }
 
-    /**
-     * @param $search
-     * @param $isAndCondition
-     */
     public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sqlSelectIds = "SELECT DISTINCT qr.questionnaire_response_uuid ";
@@ -333,8 +318,6 @@ class QuestionnaireResponseService extends BaseService
     }
 
     /**
-     * @param       $response
-     * @param       $pid
      * @param ?int  $encounter
      * @param ?string  $qr_id
      * @param ?int  $qr_record_id
@@ -563,12 +546,6 @@ class QuestionnaireResponseService extends BaseService
         return ['id' => $id, 'response_id' => $qr_id, 'new' => !$update_flag];
     }
 
-    /**
-     * @param        $items
-     * @param string $delimiter
-     * @param string $prepend
-     * @return array
-     */
     public function flattenQuestionnaireResponsePairs($items, string $delimiter = '.', string $prepend = ''): array
     {
         $flatArray = [];
@@ -600,12 +577,6 @@ class QuestionnaireResponseService extends BaseService
         return $flatArray;
     }
 
-    /**
-     * @param        $items
-     * @param string $delimiter
-     * @param string $prepend
-     * @return array
-     */
     public function flattenQuestionnaireResponse($items, string $delimiter = '.', string $prepend = ''): array
     {
         $flatArray = [];
@@ -634,10 +605,6 @@ class QuestionnaireResponseService extends BaseService
         return array_merge_recursive([], ...$flatArray);
     }
 
-    /**
-     * @param array $flattenedArray
-     * @return array
-     */
     public function groupByItemsRecursively(array $flattenedArray): array
     {
         $grouped = [];
@@ -667,10 +634,6 @@ class QuestionnaireResponseService extends BaseService
         return $grouped;
     }
 
-    /**
-     * @param $response
-     * @return string
-     */
     public function buildQuestionnaireResponseHtml($response): string
     {
         $html = '<div style="display: flex; flex-direction: column; flex-basis: 100%; line-height: 1.2 !important">';
@@ -689,12 +652,6 @@ class QuestionnaireResponseService extends BaseService
         return $html;
     }
 
-    /**
-     * @param $item
-     * @param $indentLevel
-     * @param $flag
-     * @return string
-     */
     public function renderItem($item, $indentLevel = 0, $flag = 0): string
     {
         $html = '';
@@ -752,10 +709,8 @@ class QuestionnaireResponseService extends BaseService
 
 
     /**
-     * @param      $name
      * @param ?string $q_id
      * @param ?string $uuid
-     * @return array
      */
     public function getQuestionnaireResourceIdAndVersion($name, $q_id = null, $uuid = null): array
     {
@@ -772,11 +727,6 @@ class QuestionnaireResponseService extends BaseService
         return $response;
     }
 
-    /**
-     * @param $id
-     * @param $uuid
-     * @return array
-     */
     public function fetchQuestionnaireResponseById($id, $qr_id, $uuid = null): array
     {
         $id = $id ?: 0;
@@ -795,13 +745,6 @@ class QuestionnaireResponseService extends BaseService
         return $response;
     }
 
-    /**
-     * @param $pid
-     * @param $id
-     * @param $name
-     * @param $q_id
-     * @return array
-     */
     public function fetchQuestionnaireResponse($record_id = null, $qr_id = null): array
     {
         $sql = "Select * From `questionnaire_response` Where `id` = ? Or `response_id` = ?";
@@ -811,7 +754,6 @@ class QuestionnaireResponseService extends BaseService
     }
 
     /**
-     * @param $qr_id
      * @return array
      */
     public function fetchQuestionnaireResponseByResponseId($qr_id)

@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class CdaValidateDocumentsTest extends TestCase {
+final class CdaValidateDocumentsTest extends TestCase {
     const EXAMPLE_DIR = __DIR__ . "/../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/";
 
     private const FIRST_DOCUMENT_ID = 990715001;

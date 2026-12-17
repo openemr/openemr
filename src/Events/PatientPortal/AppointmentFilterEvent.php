@@ -54,7 +54,6 @@ class AppointmentFilterEvent extends Event
 
     /**
      * @param array<string, mixed> $dbRecord
-     * @return AppointmentFilterEvent
      */
     public function setDbRecord(array $dbRecord): AppointmentFilterEvent
     {
@@ -72,7 +71,6 @@ class AppointmentFilterEvent extends Event
 
     /**
      * @param array<string, mixed> $appointment
-     * @return AppointmentFilterEvent
      */
     public function setAppointment(array $appointment): AppointmentFilterEvent
     {

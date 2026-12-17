@@ -45,10 +45,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal';
 
@@ -268,9 +265,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
 
     /**
      * Map OpenEMR plan_status to FHIR Goal lifecycleStatus
-     *
-     * @param string|null $planStatus
-     * @return string
      */
     private function mapPlanStatusToLifecycleStatus(?string $planStatus): string
     {
@@ -295,9 +289,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     /**
      * Map OpenEMR plan_status to FHIR Goal achievementStatus
      * US Core 8.0 new requirement
-     *
-     * @param string $planStatus
-     * @return FHIRCodeableConcept|null
      */
     private function mapPlanStatusToAchievementStatus(string $planStatus): ?FHIRCodeableConcept
     {
@@ -328,9 +319,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     /**
      * Check if goal is SDOH-related based on code or description
      * USCDI v5 requirement for SDOH Goals
-     *
-     * @param array $dataRecord
-     * @return bool
      */
     private function isSDOHGoal(array $dataRecord): bool
     {
@@ -362,7 +350,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -379,7 +366,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * lifecycleStatus -> plan_status, target.dueDate -> proposed_date,
      * description.coding -> code+codetext.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

@@ -25,7 +25,7 @@ use ReflectionProperty;
  * ordering loop, and DQ to neither. When the qualifier does not match, each
  * getter falls through to its own source.
  */
-class ClaimProviderRoutingTest extends TestCase
+final class ClaimProviderRoutingTest extends TestCase
 {
     private const MBO_PROVIDER_ID = 530;
     private const ENCOUNTER_REFERRER_ID = 741;

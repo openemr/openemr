@@ -50,15 +50,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
 
     const RESOURCE_NAME = 'Person';
 
-    /**
-     * @var UserService
-     */
-    private $userService;
+    private UserService $userService;
 
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private PractitionerService $practitionerService;
 
     /**
      * FHIR identifier system for US-NPI, used both to surface NPI in reads and to
@@ -197,7 +191,6 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
      * an NPI; we extract it from a FHIR `identifier` with system US_NPI_SYSTEM. Without
      * one, insertOpenEMRRecord returns a 422-style ProcessingResult.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -375,7 +368,6 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

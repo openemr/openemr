@@ -1,0 +1,48 @@
+<?php
+
+/**
+ * The statement log (patient_statements): one row for each visit on each
+ * statement sent, so a visit's statement history can be read back.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Billing\Statement;
+
+use OpenEMR\Common\Database\QueryUtils;
+
+final class StatementLog
+{
+    /**
+     * Log a statement that went out: a row for each of its visits, all
+     * pointing at the same saved document (none for the portal).
+     *
+     * @param list<StatementVisit> $visits
+     * @param string $statementDate Y-m-d
+     */
+    public static function record(
+        int $pid,
+        StatementDelivery $delivery,
+        array $visits,
+        ?int $documentId,
+        string $statementDate,
+        int $userId,
+    ): void {
+        foreach ($visits as $visit) {
+            QueryUtils::sqlInsert(
+                <<<'SQL'
+                    INSERT INTO patient_statements
+                    (pid, encounter, statement_date, method, amount, document_id, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    SQL,
+                [$pid, $visit->encounter, $statementDate, $delivery->logMethod(), $visit->amount, $documentId, $userId]
+            );
+        }
+    }
+}

@@ -23,7 +23,7 @@ namespace OpenEMR\Tests\Isolated\Cqm\Parity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ParityFixturesTest extends TestCase
+final class ParityFixturesTest extends TestCase
 {
     /**
      * Population => the population it is a subset of, for proportion and

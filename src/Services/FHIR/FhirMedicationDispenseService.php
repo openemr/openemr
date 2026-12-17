@@ -77,7 +77,6 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
      * Retrieves all of the fhir medication dispense resources mapped to the underlying openemr data elements.
      * @param $fhirSearchParameters The FHIR resource search parameters
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult
      */
     public function getAll($fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
@@ -149,7 +148,6 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
      * Performs a FHIR MedicationDispense Resource lookup by FHIR Resource ID
      * @param $fhirResourceId The OpenEMR uuid or mapped uuid that is to be looked up
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult
      */
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
     {

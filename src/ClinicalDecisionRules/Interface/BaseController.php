@@ -83,7 +83,6 @@ abstract class BaseController
     }
 
     /**
-     *
      * @return RuleManager
      */
     public function getRuleManager()
@@ -110,6 +109,6 @@ abstract class BaseController
             $this->viewBean->helpers = [];
         }
 
-        array_push($this->viewBean->helpers, $helper);
+        $this->viewBean->helpers[] = $helper;
     }
 }

@@ -59,11 +59,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     }
 
 
-    /**
-     * Set the JWT authentication service
-     *
-     * @param JWTClientAuthenticationService $jwtAuthService
-     */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
     {
         $this->jwtAuthService = $jwtAuthService;
@@ -138,10 +133,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Converts a scopes query array to a string so its in the format we need for the scope repository
-     *
-     * @param array $scopes
-     *
-     * @return string
      */
     private function convertScopesArrayToQueryString(array $scopes): string
     {
@@ -150,7 +141,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
-     * @param ServerRequestInterface $request
      * @return array
      * @throws OAuthServerException
      */

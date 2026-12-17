@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class KeychainTest extends TestCase
+final class KeychainTest extends TestCase
 {
     public function testHasKey(): void
     {

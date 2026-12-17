@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the jquery-datetimepicker.
  * (with and without a time selector)
  *

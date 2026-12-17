@@ -74,7 +74,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -147,7 +146,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      * Search for specimens across all procedure orders
      *
      * @param array $searchParams OpenEMR search parameters (as ISearchField objects)
-     * @return array
      */
     private function searchSpecimens(array $searchParams): array
     {
@@ -201,9 +199,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Create specimen record from database result
      * Maps database columns to internal array structure
-     *
-     * @param array $row
-     * @return array
      */
     private function createSpecimenRecordFromDatabaseResult(array $row): array
     {
@@ -446,9 +441,7 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Check if FHIR status matches requested status parameter
      *
-     * @param string $fhirStatus
      * @param mixed $requestedStatus
-     * @return bool
      */
     private function matchesRequestedStatus(string $fhirStatus, $requestedStatus): bool
     {
@@ -490,8 +483,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
 
     /**
      * Get patient context search field
-     *
-     * @return FhirSearchParameterDefinition
      */
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
@@ -504,8 +495,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
 
     /**
      * Get profile URIs for US Core Specimen
-     *
-     * @return array
      */
     public function getProfileURIs(): array
     {

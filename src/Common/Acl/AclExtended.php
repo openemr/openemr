@@ -164,12 +164,12 @@ class AclExtended
         if (is_array($group)) {
             foreach ($group as $value) {
                 if (!in_array($value, $current_user_groups)) {
-                    array_push($current_user_groups, $value);
+                    $current_user_groups[] = $value;
                 }
             }
         } else {
             if (!in_array($group, $current_user_groups)) {
-                array_push($current_user_groups, $group);
+                $current_user_groups[] = $group;
             }
         }
         $user_data = sqlFetchArray(sqlStatement("SELECT * FROM users WHERE username = ?", [$username]));
@@ -196,13 +196,13 @@ class AclExtended
         if (is_array($group)) {
             foreach ($current_user_groups as $value) {
                 if (!in_array($value, $group)) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         } else {
             foreach ($current_user_groups as $value) {
                 if ($value != $group) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         }
@@ -510,7 +510,7 @@ class AclExtended
         $arr2 = [];
         foreach ($arr as $value) {
             if ($value != $val) {
-                array_push($arr2, $value);
+                $arr2[] = $value;
             }
         }
         return $arr2;
@@ -746,7 +746,7 @@ class AclExtended
                     $message .= "\t\t<returntitle>" . xlx($retLabel)  . "</returntitle>\n";
                     $message .= "\t</return>\n";
 
-                    array_push($returns, $ret);
+                    $returns[] = $ret;
                 }
             }
         }
@@ -991,7 +991,6 @@ class AclExtended
     }
 
     /**
-     * Update the ACL.
      * It will check to ensure the ACL hasn't already been updated.
      *
      * @param  array   $array_acl_id_number   Array containing hopefully one element, which is an integer, and is identifier of acl to be updated.
@@ -1133,7 +1132,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified user.
      *
      * @param  string  $username              Name of user
-     * @return bool
      */
     public static function iHavePermissionsOf($username): bool
     {
@@ -1158,7 +1156,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified group.
      *
      * @param  string  $group_name            Name of group
-     * @return bool
      */
     public static function iHaveGroupPermissions($group_name): bool
     {

@@ -21,10 +21,22 @@ require_once($srcdir . "/report.inc.php");
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+// Coding for any encounter, or for the user's own encounter with the narrower permission (as in diagnosis.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
 
 
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);

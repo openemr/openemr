@@ -52,10 +52,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var ImmunizationService
-     */
-    private $immunizationService;
+    private ImmunizationService $immunizationService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-immunization';
 
@@ -574,7 +571,6 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

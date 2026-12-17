@@ -508,6 +508,8 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                     slot_taken_choose: "This appointment slot is already used, please choose another.",
                     seen: "This appointment has been checked in. It is moved from the appointment dialog.",
                     seen_block: "A patient on this block has been checked in. The block is moved from the appointment dialog.",
+                    past_block: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new date, but its patients stay on the old date at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, use the back arrow.",
+                    past_block_provider: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new provider, but its patients stay with the old provider at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, use the back arrow.",
                     csrf: "Your session may have expired. Reload the calendar and try again."
                 },
                 failedOther: "The appointment was not moved.",
@@ -527,14 +529,14 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
             openGroup: goGid,
             // Moves the appointment to another date (index.php answers {saved, reason}).
             reschedule: function (move) {
-                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : ''});
+                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : '', sure: move.sure ? '1' : ''});
             },
             // A line's choices, and saving one (index.php answers {current, options} or {saved, reason}).
             options: function (line) {
                 return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, options: '1'});
             },
             change: function (line) {
-                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : ''});
+                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : '', sure: line.sure ? '1' : ''});
             },
             changed: pcRedrawCalendar,
             datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {
@@ -573,13 +575,14 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                     pc_move: '1', eid: String(move.eid),
                     from: move.from, from_time: move.fromTime, from_provider: String(move.fromProvider),
                     to: move.to, time: move.time, provider: String(move.provider), position: move.position,
-                    anyway: move.anyway ? '1' : '', check: move.check ? '1' : ''
+                    from_duration: move.fromDuration || '', duration: move.duration || '',
+                    anyway: move.anyway ? '1' : '', sure: move.sure ? '1' : '', check: move.check ? '1' : ''
                 });
             },
             reschedule: function (move) {
                 return pcHoverPost({
                     pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to,
-                    anyway: move.anyway ? '1' : '', check: move.check ? '1' : ''
+                    anyway: move.anyway ? '1' : '', sure: move.sure ? '1' : '', check: move.check ? '1' : ''
                 });
             },
             moved: pcRedrawCalendar,
@@ -616,6 +619,8 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                     slot_taken_choose: "This appointment slot is already used, please choose another.",
                     seen: "This appointment has been checked in. It is moved from the appointment dialog.",
                     seen_block: "A patient on this block has been checked in. The block is moved from the appointment dialog.",
+                    past_block: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new date, but its patients stay on the old date at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, choose Cancel.",
+                    past_block_provider: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new provider, but its patients stay with the old provider at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, choose Cancel.",
                     csrf: "Your session may have expired. Reload the calendar and try again."
                 },
                 failedOther: "The appointment was not moved.",

@@ -35,11 +35,6 @@ class DrugSalesService extends BaseService
         return ['uuid', 'patient_uuid', 'prescription_uuid','encounter_uuid', 'dispenser_uuid'];
     }
 
-    /**
-     * @param $search
-     * @param $isAndCondition
-     * @return ProcessingResult
-     */
     public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT

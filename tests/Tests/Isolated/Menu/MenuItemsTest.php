@@ -20,7 +20,7 @@ use OpenEMR\Menu\BaseMenuItem;
 use OpenEMR\Menu\MenuItems;
 use PHPUnit\Framework\TestCase;
 
-class MenuItemsTest extends TestCase
+final class MenuItemsTest extends TestCase
 {
     public function testConstructorWithEmptyArray(): void
     {

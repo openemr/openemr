@@ -99,12 +99,6 @@ $patdata = getPatientData($patient_id, 'fname,mname,lname,pubpid,street,city,sta
 $prevsvcdate = '';
 /**
  * Output HTML for an invoice line item.
- *
- * @param string $svcdate
- * @param string $description
- * @param float $amount
- * @param int $quantity
- * @return void
  */
 function receiptDetailLine(string $svcdate, string $description, float $amount, int $quantity): void
 {
@@ -766,7 +760,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
       // If applicable, set the invoice reference number.
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
             $invoice_refno = trim((string) $_POST['form_irnumber']);
         } else {
@@ -1033,7 +1026,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                             array_push($sqlBindArray, $code_types[$code_type]['id'], $brow['code']);
                                             if ($brow['modifier']) {
                                                 $query .= "modifier = ?";
-                                                array_push($sqlBindArray, $brow['modifier']);
+                                                $sqlBindArray[] = $brow['modifier'];
                                             } else {
                                                 $query .= "(modifier IS NULL OR modifier = '')";
                                             }

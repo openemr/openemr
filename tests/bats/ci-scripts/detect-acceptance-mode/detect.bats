@@ -19,6 +19,9 @@
 #   - emit_expected_version + read_tree_version (openemr/openemr#13753):
 #     build_locally=true reads version.php; build_locally=false mirrors
 #     to_version; missing/malformed version.php fails loud
+#   - emit_run_upgrade (openemr/openemr#15930): only rel-820 (8.2.x
+#     tree + auto-derived from 8.0.0) drops the upgrade cells; every
+#     other line keeps them (regression wall)
 #
 # What's NOT covered
 #   - actual GitHub Actions expression rendering — the tests set the
@@ -696,4 +699,148 @@ PHP
     run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ "${output}" == *"::error::resolved from_version '8.2' does not match required X.Y.Z"* ]]
+}
+
+# --- run_upgrade: rel-820-only upgrade skip (openemr/openemr#15930) ---
+#
+# 8.0.0 is FINAL in the shipped manifest but has no v8_0_0 GitHub
+# Release tarball, so rel-820's derived from_version (8.0.0) can only
+# 404. The skip is keyed on that exact (8.2.x tree, derived 8.0.0)
+# pair. Every other line must keep the upgrade cells so a missing
+# from-tarball there still fails loudly.
+
+# FINAL versions from website-openemr's releases.json (2026-12) that
+# matter to the sql fixtures below. 8.1.0 and 8.1.1 never shipped.
+REAL_SHIPPED=$'7.0.3\n7.0.4\n8.0.0\n8.2.0\n8.3.0\n8.4.0\n8.4.1\n8.5.0\n8.6.0'
+
+# Puts the test on the build-tarball path (a tools/release/ push) with
+# auto-derived from_version -- the path where rel-820 used to 404.
+build_tarball_push_with_derived_from() {
+    export EVENT_NAME="push"
+    export PUSH_REF="refs/heads/some-branch"
+    export PUSH_BEFORE_SHA="aaa"
+    export PUSH_HEAD_SHA="bbb"
+    export MOCK_GIT_DIFF_OUTPUT="tools/release/foo.php"
+    export DISPATCH_FROM_VERSION=""
+    export MOCK_SHIPPED_VERSIONS="${REAL_SHIPPED}"
+}
+
+@test "run_upgrade: rel-820 (8.2.0 tree, derived from 8.0.0) -> run_upgrade=false with a notice" {
+    seed_version_php 8 2 0
+    seed_sql_upgrade_fixtures 7_0_4-to-8_0_0 8_0_0-to-8_1_0 8_1_0-to-8_1_1 8_1_1-to-8_2_0
+    build_tarball_push_with_derived_from
+    export GITHUB_STEP_SUMMARY="${CWD}/step_summary"
+    run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    local emitted
+    emitted="$(read_output)"
+    [[ "${emitted}" == *"build_locally=true"* ]]
+    [[ "${emitted}" == *"from_version=8.0.0"* ]]
+    [[ "${emitted}" == *"run_upgrade=false"* ]]
+    [[ "${emitted}" != *"run_upgrade=true"* ]]
+    [[ "${output}" == *"::notice::Skipping the upgrade and wizard-upgrade cells on the 8.2.x line"* ]]
+    grep -q 'openemr/openemr#15930' "${GITHUB_STEP_SUMMARY}"
+}
+
+@test "run_upgrade: a later 8.2.x patch tree (8.2.3) on rel-820 still skips" {
+    seed_version_php 8 2 3
+    seed_sql_upgrade_fixtures 7_0_4-to-8_0_0 8_0_0-to-8_1_0 8_1_0-to-8_1_1 8_1_1-to-8_2_0
+    build_tarball_push_with_derived_from
+    run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "$(read_output)" == *"run_upgrade=false"* ]]
+}
+
+@test "run_upgrade regression: every other release line keeps the upgrade cells" {
+    # Real per-branch shapes (version.php + newest sql hops, 2026-12).
+    # Each row: <label> <major> <minor> <patch> <expected from> <sql hops...>
+    local rows=(
+        "master 8 7 0 8.6.0 8_4_1-to-8_5_0 8_5_0-to-8_6_0 8_6_0-to-8_7_0"
+        "rel-860 8 6 0 8.5.0 8_4_0-to-8_4_1 8_4_1-to-8_5_0 8_5_0-to-8_6_0"
+        "rel-850 8 5 0 8.4.1 8_3_0-to-8_4_0 8_4_0-to-8_4_1 8_4_1-to-8_5_0"
+        "rel-840 8 4 1 8.4.0 8_2_0-to-8_3_0 8_3_0-to-8_4_0 8_4_0-to-8_4_1"
+        "rel-830 8 3 0 8.2.0 8_0_0-to-8_1_0 8_1_0-to-8_1_1 8_1_1-to-8_2_0 8_2_0-to-8_3_0"
+    )
+    local row label major minor patch want hops emitted
+    for row in "${rows[@]}"; do
+        read -r label major minor patch want hops <<< "${row}"
+        rm -rf sql
+        : > "${GITHUB_OUTPUT}"
+        seed_version_php "${major}" "${minor}" "${patch}"
+        # shellcheck disable=SC2086
+        seed_sql_upgrade_fixtures ${hops}
+        build_tarball_push_with_derived_from
+        run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+        [[ ${status} -eq 0 ]] || { echo "${label}: exit ${status}: ${output}"; return 1; }
+        emitted="$(read_output)"
+        [[ "${emitted}" == *"from_version=${want}"* ]] || { echo "${label}: ${emitted}"; return 1; }
+        [[ "${emitted}" == *"run_upgrade=true"* ]] || { echo "${label}: ${emitted}"; return 1; }
+        [[ "${output}" != *"Skipping the upgrade"* ]] || { echo "${label}: skipped"; return 1; }
+    done
+}
+
+@test "run_upgrade regression: 8.2.x tree whose derived from is not 8.0.0 keeps the upgrade cells" {
+    # e.g. an 8.2.1 patch cycle: 8_2_0-to-8_2_1 makes 8.2.0 (which has
+    # a GitHub Release) the derived from_version.
+    seed_version_php 8 2 1
+    seed_sql_upgrade_fixtures 7_0_4-to-8_0_0 8_0_0-to-8_1_0 8_1_0-to-8_1_1 8_1_1-to-8_2_0 8_2_0-to-8_2_1
+    build_tarball_push_with_derived_from
+    run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    local emitted
+    emitted="$(read_output)"
+    [[ "${emitted}" == *"from_version=8.2.0"* ]]
+    [[ "${emitted}" == *"run_upgrade=true"* ]]
+}
+
+@test "run_upgrade regression: derived from 8.0.0 on a non-8.2 tree keeps the upgrade cells (fails loud downstream)" {
+    # 8.3.0 and 8.20.0 trees (8.20 must not prefix-match 8.2) where
+    # the manifest lacks 8.2.0, so the derivation lands on 8.0.0.
+    local v
+    for v in "8 3 0" "8 20 0"; do
+        rm -rf sql
+        : > "${GITHUB_OUTPUT}"
+        # shellcheck disable=SC2086
+        seed_version_php ${v}
+        seed_sql_upgrade_fixtures 7_0_4-to-8_0_0 8_0_0-to-8_1_0 8_1_1-to-8_2_0 8_2_0-to-8_3_0
+        build_tarball_push_with_derived_from
+        export MOCK_SHIPPED_VERSIONS=$'7.0.4\n8.0.0'
+        run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+        [[ ${status} -eq 0 ]] || { echo "${v}: exit ${status}"; return 1; }
+        [[ "$(read_output)" == *"from_version=8.0.0"* ]] || { echo "${v}: wrong from"; return 1; }
+        [[ "$(read_output)" == *"run_upgrade=true"* ]] || { echo "${v}: skipped"; return 1; }
+    done
+}
+
+@test "run_upgrade regression: explicit DISPATCH_FROM_VERSION=8.0.0 on an 8.2 tree is never skipped" {
+    seed_version_php 8 2 0
+    export EVENT_NAME="workflow_dispatch"
+    export DISPATCH_BUILD_LOCALLY="true"
+    export DISPATCH_FROM_VERSION="8.0.0"
+    run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ "$(read_output)" == *"run_upgrade=true"* ]]
+    [[ "${output}" != *"Skipping the upgrade"* ]]
+}
+
+@test "run_upgrade: every successful emit path writes exactly one run_upgrade" {
+    # Default setup (explicit DISPATCH_FROM_VERSION=8.2.0) on the
+    # schedule path and the build-tarball push path.
+    export EVENT_NAME="schedule"
+    run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ $(grep -c '^run_upgrade=' "${GITHUB_OUTPUT}") -eq 1 ]]
+    grep -qx 'run_upgrade=true' "${GITHUB_OUTPUT}"
+}
+
+@test "run_upgrade: derived from 8.0.0 with unreadable version.php -> exit 1, no silent skip" {
+    rm -f version.php
+    seed_sql_upgrade_fixtures 7_0_4-to-8_0_0 8_0_0-to-8_1_0 8_1_0-to-8_1_1 8_1_1-to-8_2_0
+    export EVENT_NAME="schedule"
+    export DISPATCH_FROM_VERSION=""
+    export MOCK_SHIPPED_VERSIONS="${REAL_SHIPPED}"
+    run bash "${DETECT_ACCEPTANCE_MODE_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ "${output}" == *"::error::read_tree_version"* ]]
+    [[ "$(read_output)" != *"run_upgrade="* ]]
 }

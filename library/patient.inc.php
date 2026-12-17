@@ -213,7 +213,6 @@ function genFacilityTitle($repname = '', $facid = 0, $logo = ""): string
 }
 
 /**
-GET FACILITIES
 
 returns all facilities or just the id for the first one
 (FACILITY FILTERING (lemonsoftware))
@@ -420,8 +419,6 @@ function getInsuranceNameByDate(
  * To prevent sql injection on this function, if a variable is used for $given parameter, then
  * it needs to be escaped via whitelisting prior to using this function.
  * @deprecated use EmployerService->getMostRecentEmployerData()
- * @param $pid
- * @param $given
  * @return array|false
  */
 function getEmployerData($pid, $given = "*")
@@ -516,15 +513,15 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
     if (array_key_exists('last', $names) && $names['last'] == '') {
         // Do not search last name
         $where = "fname LIKE ? ";
-        array_push($sqlBindArray, $names['first']);
+        $sqlBindArray[] = $names['first'];
         if (($names['middle'] ?? '') !== '') {
             $where .= "AND mname LIKE ? ";
-            array_push($sqlBindArray, $names['middle']);
+            $sqlBindArray[] = $names['middle'];
         }
     } elseif (array_key_exists('first', $names) && $names['first'] == '') {
         // Do not search first name or middle name
         $where = "lname LIKE ? ";
-        array_push($sqlBindArray, $names['last']);
+        $sqlBindArray[] = $names['last'];
     } elseif (empty($names['first']) && !empty($names['last'])) {
         // Search both first name and last name with same term
         $names['first'] = $names['last'];
@@ -544,7 +541,7 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
             $where .= " AND ( patient_data." . $restrictCol .
                 " = ( SELECT facility_id FROM users WHERE username = ?) OR patient_data." .
                 $restrictCol . " = '' ) ";
-            array_push($sqlBindArray, $session->get("authUser"));
+            $sqlBindArray[] = $session->get("authUser");
         }
     }
 
@@ -624,14 +621,14 @@ function getPatientId($pid = "%", $given = "pid, id, lname, fname, mname, provid
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $sqlBindArray = [];
     $where = "pubpid LIKE ? ";
-    array_push($sqlBindArray, $pid . "%");
+    $sqlBindArray[] = $pid . "%";
     if (!empty(OEGlobalsBag::getInstance()->getString('pt_restrict_field')) && OEGlobalsBag::getInstance()->getBoolean('pt_restrict_by_id')) {
         if ($session->get("authUser") != 'admin' || OEGlobalsBag::getInstance()->getBoolean('pt_restrict_admin')) {
             $restrictCol = escape_sql_column_name(OEGlobalsBag::getInstance()->getString('pt_restrict_field'), ['patient_data']);
             $where .= "AND ( patient_data." . $restrictCol .
                     " = ( SELECT facility_id FROM users WHERE username = ?) OR patient_data." .
                     $restrictCol . " = '' ) ";
-            array_push($sqlBindArray, $session->get("authUser"));
+            $sqlBindArray[] = $session->get("authUser");
         }
     }
 
@@ -727,10 +724,10 @@ function getByPatientDemographicsFilter(
 
         if ($val == 'pid') {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " = ? ";
-                array_push($sqlBindArray, $searchTerm);
+                $sqlBindArray[] = $searchTerm;
         } else {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " like ? ";
-                array_push($sqlBindArray, $searchTerm . "%");
+                $sqlBindArray[] = $searchTerm . "%";
         }
 
         $i++;
@@ -752,7 +749,7 @@ function getByPatientDemographicsFilter(
         "b.code_type != 'COPAY' AND " .
         "b.code LIKE ? " .
         ") > 0";
-        array_push($sqlBindArray, $search_service_code);
+        $sqlBindArray[] = $search_service_code;
     }
 
     $sql = "SELECT $given FROM patient_data WHERE $where ORDER BY $orderby";
@@ -914,14 +911,14 @@ function getPatientDOB($DOB = "%", $given = "pid, id, lname, fname, mname", $ord
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $sqlBindArray = [];
     $where = "DOB like ? ";
-    array_push($sqlBindArray, $DOB . "%");
+    $sqlBindArray[] = $DOB . "%";
     if (!empty(OEGlobalsBag::getInstance()->getString('pt_restrict_field'))) {
         if ($session->get("authUser") != 'admin' || OEGlobalsBag::getInstance()->getBoolean('pt_restrict_admin')) {
             $restrictCol = escape_sql_column_name(OEGlobalsBag::getInstance()->getString('pt_restrict_field'), ['patient_data']);
             $where .= "AND ( patient_data." . $restrictCol .
                     " = ( SELECT facility_id FROM users WHERE username = ?) OR patient_data." .
                     $restrictCol . " = '' ) ";
-            array_push($sqlBindArray, $session->get("authUser"));
+            $sqlBindArray[] = $session->get("authUser");
         }
     }
 
@@ -952,7 +949,7 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
 {
     $sqlBindArray = [];
     $where = "ss LIKE ?";
-    array_push($sqlBindArray, $ss . "%");
+    $sqlBindArray[] = $ss . "%";
     $sql = "SELECT $given FROM patient_data WHERE $where ORDER BY $orderby";
     // Snapshot the WHERE binds; the count query has no pagination placeholders.
     $countBindArray = $sqlBindArray;
@@ -980,7 +977,7 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
     $phone = preg_replace("/[[:punct:]]/", "", (string) $phone);
     $sqlBindArray = [];
     $where = "REPLACE(REPLACE(phone_home, '-', ''), ' ', '') REGEXP ?";
-    array_push($sqlBindArray, $phone);
+    $sqlBindArray[] = $phone;
     $sql = "SELECT $given FROM patient_data WHERE $where ORDER BY $orderby";
     // Snapshot the WHERE binds; the count query has no pagination placeholders.
     $countBindArray = $sqlBindArray;
@@ -1143,8 +1140,6 @@ function pdValueOrNull($key, $value): string
  *
  * If successful, returns the pid of the patient
  *
- * @param $pid
- * @param $new
  * @param bool $create
  * @return mixed
  */
@@ -1197,12 +1192,7 @@ function newEmployerData(
 /**
  * Create or update employer data from an array.
  *
- * @param $pid
- * @param $new
- * @param $create
- * @param array|null $patientData
  * @deprecated Use EmployerService->updateEmployerData() instead.
- * @return void
  */
 function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
 {
@@ -1347,11 +1337,11 @@ function updateInsuranceData($id, $new): void
     $sql = "UPDATE insurance_data SET ";
     foreach ($use as $key => $value) {
         $sql .= "`" . $key . "` = ?, ";
-        array_push($sqlBindArray, $value);
+        $sqlBindArray[] = $value;
     }
 
     $sql = substr($sql, 0, -2) . " WHERE id = ?";
-    array_push($sqlBindArray, $id);
+    $sqlBindArray[] = $id;
 
     sqlStatement($sql, $sqlBindArray);
 }

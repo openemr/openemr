@@ -63,10 +63,7 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-coverage';
 
-    /**
-     * @var InsuranceService
-     */
-    private $coverageService;
+    private InsuranceService $coverageService;
 
     // insurance_companies.ins_type_code to the ActCode coverage type, for an insurer with no CQM
     // Source of Payment. The keys are the ids of the insurance_type_codes table, and each comment is
@@ -342,7 +339,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * Determine coverage status based on effective dates
      *
      * @param array $dataRecord
-     * @return string
      */
     private function determineStatus($dataRecord): string
     {
@@ -382,7 +378,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * coding, or, for Self Pay, the Source of Payment for self-pay.
      *
      * @param array $dataRecord
-     * @return FHIRCodeableConcept
      */
     private function mapCoverageType($dataRecord): FHIRCodeableConcept
     {
@@ -419,7 +414,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * Map subscriber relationship to FHIR relationship CodeableConcept
      *
      * @param string $relationship
-     * @return FHIRCodeableConcept
      */
     private function mapRelationship($relationship): FHIRCodeableConcept
     {
@@ -449,7 +443,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * Map insurance type to coordination of benefits order
      *
      * @param string $insuranceType
-     * @return FHIRPositiveInt|null
      */
     private function mapCoverageOrder($insuranceType): ?FHIRPositiveInt
     {
@@ -481,7 +474,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * row inside insertOpenEMRRecord. Non-self relationships require the missing fields to be
      * supplied via FHIR extensions; without them the CoverageValidator will surface a 422.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> OpenEMR-shaped record
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -620,7 +612,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * for accept_assignment and policy_type. Validation is enforced downstream by CoverageValidator.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
     protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
@@ -649,7 +640,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      *
      * @param string $fhirResourceId The OpenEMR record's FHIR Resource ID (uuid)
      * @param array<array-key, mixed> $updatedOpenEMRRecord
-     * @return ProcessingResult
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
@@ -782,7 +772,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * cannot be resolved; null on success.
      *
      * @param array<array-key, mixed> $record (mutated in place)
-     * @return ProcessingResult|null
      */
     private function resolveReferences(array &$record): ?ProcessingResult
     {
@@ -925,7 +914,6 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

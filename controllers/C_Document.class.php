@@ -38,6 +38,9 @@ use OpenEMR\Services\DocumentFolderListService;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class C_Document extends Controller
 {
@@ -53,6 +56,8 @@ class C_Document extends Controller
     private bool $skip_acl_check = false;
     private readonly DocumentTemplateService $templateService;
     private bool $returnRetrieveKey = false;
+    private readonly ClockInterface $clock;
+    private readonly RequestTerminator $terminator;
 
     /**
      * @param bool $withCsrfToken false when nothing will be rendered, e.g. the REST API reading a file;
@@ -61,6 +66,8 @@ class C_Document extends Controller
     public function __construct(
         ?CryptoInterface $crypto = null,
         bool $withCsrfToken = true,
+        ?ClockInterface $clock = null,
+        ?RequestTerminator $terminator = null,
     ) {
         parent::__construct();
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -90,6 +97,8 @@ class C_Document extends Controller
         // Create a crypto object that will be used for for encryption/decryption
         $this->cryptoGen = $crypto ?? ServiceContainer::getCrypto();
         $this->templateService = new DocumentTemplateService();
+        $this->clock = $clock ?? ServiceContainer::getClock();
+        $this->terminator = $terminator ?? new RequestTerminator();
     }
 
     /** @var array<int, true> ids of the folders the classic tree shows open (the upload target and its parents) */
@@ -402,14 +411,7 @@ class C_Document extends Controller
                 $resp = $couch->retrieve_doc($couch_docid);
                 $content = $resp->data;
                 if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                    //$log_content .= date('Y-m-d H:i:s')." ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                    $this->document_upload_download_log($d->get_foreign_id(), $log_content);
-                    die(xlt("File retrieval from CouchDB failed"));
+                    $this->failCouchDbFetch($d);
                 }
                 // place it in a temporary file and will remove the file below after emailed
                 $temp_couchdb_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/couch_' . date("YmdHis") . $d->get_url_file();
@@ -682,7 +684,7 @@ class C_Document extends Controller
                     if ($disable_exit == true) {
                         return null;
                     }
-                    (new RequestTerminator())->error(404, '');
+                    $this->terminator->error(404, '');
                 }
                 break;
         }
@@ -728,14 +730,7 @@ class C_Document extends Controller
             //Take thumbnail file when is not null and file is presented online
             $content = !$as_file && !is_null($th_url) && !$show_original ? $resp->th_data : $resp->data;
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                $log_content .= date('Y-m-d H:i:s') . " ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                $this->document_upload_download_log($d->get_foreign_id(), $log_content);
-                die(xlt("File retrieval from CouchDB failed"));
+                $this->failCouchDbFetch($d);
             }
             $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : base64_decode((string) $content);
             if ($disable_exit == true) {
@@ -778,14 +773,7 @@ class C_Document extends Controller
                     $contentM = base64_decode((string) $respM->data);
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                    $this->document_upload_download_log($d->get_foreign_id(), $log_content);
-                    die(xlt("File retrieval from CouchDB failed"));
+                    $this->failCouchDbFetch($d);
                 }
                 // place the from-file into a temporary file
                 $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
@@ -880,19 +868,24 @@ class C_Document extends Controller
                 $url = $temp_url;
             }
 
-            $retrieveOffsiteDocument = new PatientRetrieveOffsiteDocument($d->get_url(), $d);
-            $updatedOffsiteDocumentEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
-                $retrieveOffsiteDocument,
-                PatientRetrieveOffsiteDocument::REMOTE_DOCUMENT_LOCATION
-            );
-            // if a module writer has an independent offsite storage mechanism used this accomdoates that.
-            // If the file is not found locally, it will be found remotely.  Systems like s3, blob stores, etc, can
-            // be tied and and use those urls.  Note NO security is handled here so any kind of security mechanism must
-            // be handled on the receiving end's URL (s3/azure for example use signed urls with signature verification)
-            if ($updatedOffsiteDocumentEvent->getOffsiteUrl() !== null) {
-                header('Content-Description: File Transfer');
-                header("Location: " . $updatedOffsiteDocumentEvent->getOffsiteUrl());
-                exit;
+            // A document with no URL has nothing to look up offsite.
+            $documentUrl = $d->get_url();
+            if ($documentUrl !== null) {
+                $retrieveOffsiteDocument = new PatientRetrieveOffsiteDocument($documentUrl, $d);
+                $updatedOffsiteDocumentEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
+                    $retrieveOffsiteDocument,
+                    PatientRetrieveOffsiteDocument::REMOTE_DOCUMENT_LOCATION
+                );
+                // if a module writer has an independent offsite storage mechanism used this accommodates that.
+                // If the file is not found locally, it will be found remotely.  Systems like s3, blob stores, etc, can
+                // be tied and use those urls.  Note NO security is handled here so any kind of security mechanism must
+                // be handled on the receiving end's URL (s3/azure for example use signed urls with signature verification)
+                $offsiteUrl = $updatedOffsiteDocumentEvent->getOffsiteUrl();
+                if ($offsiteUrl !== null) {
+                    $this->terminator->respond(
+                        new RedirectResponse($offsiteUrl, Response::HTTP_FOUND, ['Content-Description' => 'File Transfer'])
+                    );
+                }
             }
         }
 
@@ -1080,7 +1073,7 @@ class C_Document extends Controller
         }
         $category = QueryUtils::querySingleRow("SELECT `aco_spec` FROM `categories` WHERE `id` = ?", [$category_id]);
         $acoSpec = is_array($category) ? ($category['aco_spec'] ?? null) : null;
-        return AclMain::aclCheckAcoSpec($acoSpec) !== false;
+        return AclMain::aclCheckAcoSpec($acoSpec);
     }
 
     public function move_action_process(?string $patient_id, $document_id)
@@ -1592,6 +1585,25 @@ class C_Document extends Controller
             }
         }
         return $node;
+    }
+
+    /**
+     * Log a failed CouchDB document fetch, stamping every line with one time,
+     * then end the request with a 500.
+     */
+    private function failCouchDbFetch(Document $d): never
+    {
+        $now = $this->clock->now()->format('Y-m-d H:i:s');
+        $this->document_upload_download_log($d->get_foreign_id(), <<<LOG
+            {$now} ==> Retrieving document
+            {$now} ==> URL: {$d->get_url()}
+            {$now} ==> CouchDB Document Id: {$d->get_couch_docid()}
+            {$now} ==> CouchDB Revision Id: {$d->get_couch_revid()}
+            {$now} ==> Failed to fetch document content from CouchDB.
+
+
+            LOG);
+        $this->terminator->error(500, xlt('File retrieval from CouchDB failed'));
     }
 
     //public function for logging  the errors in writing file to CouchDB/Hard Disk

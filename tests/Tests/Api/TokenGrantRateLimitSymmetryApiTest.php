@@ -71,7 +71,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class TokenGrantRateLimitSymmetryApiTest extends TestCase
+final class TokenGrantRateLimitSymmetryApiTest extends TestCase
 {
     private const TARGET_USERNAME = 'admin';
     private const CORRECT_PASSWORD = 'pass';
@@ -350,7 +350,7 @@ class TokenGrantRateLimitSymmetryApiTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

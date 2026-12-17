@@ -19,7 +19,10 @@
  * `from_time`, '' for a Visit List patient, and `from_provider`) and where it was dropped
  * (`to`, `time` H:i, `provider`, and `position`, the Order # on the Visit List it was dropped
  * on, `last` for after its last patient as the list is when it is saved, or '' for the grid),
- * answered as a move is.
+ * answered as a move is. An optional `from_duration` (seconds) is the length the calendar showed,
+ * refused as changed when the appointment no longer has it; an optional `duration` (1 second to
+ * 30 days) is the length a Visit List patient gets on the grid: the Undo of a timed appointment
+ * put on a list sends the length it had.
  *
  * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}
  * when it would be saved, or the warning or refusal a save would get. A drag that asks before
@@ -87,7 +90,7 @@ final readonly class RescheduleEndpoint
         if ($from === null || $to === null) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body), !self::checkOnly($body)));
+        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body), !self::checkOnly($body), self::sure($body)));
     }
 
     /**
@@ -119,11 +122,16 @@ final readonly class RescheduleEndpoint
 
         $expect = $body['expect'] ?? null;
         $value = $body['value'] ?? null;
-        // A comment may be empty, before or after; a picked value never is.
-        if (!is_string($expect) || !is_string($value) || ($field->isPicked() && ($expect === '' || $value === ''))) {
+        // A comment or Stop # may be empty, before or after. Any other value never is, except an
+        // Order # the list hasn't numbered yet, before it is given a place.
+        $mayStartEmpty = $field->mayBeEmpty() || $field === ChangeField::Order;
+        if (
+            !is_string($expect) || !is_string($value)
+            || ($value === '' && !$field->mayBeEmpty()) || ($expect === '' && !$mayStartEmpty)
+        ) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body)));
+        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body)));
     }
 
     /**
@@ -133,10 +141,12 @@ final readonly class RescheduleEndpoint
      */
     private function respondToDrag(int $eventId, array $body): JsonResponse
     {
-        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null);
-        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null);
+        // The length the calendar showed (from_duration), and the length (duration) a Visit List
+        // patient gets on the grid: an Undo giving back what it had, else its category's.
+        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null, $body['from_duration'] ?? '', PHP_INT_MAX);
+        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null, $body['duration'] ?? '', CalendarSlot::LONGEST_DURATION);
         $position = $body['position'] ?? null;
-        if ($from === null || $to === null || $to->time === '' || !is_string($position)) {
+        if ($from === null || $to === null || $to->time === '' || $to->duration === 0 || !is_string($position)) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
         $place = null;
@@ -148,7 +158,7 @@ final readonly class RescheduleEndpoint
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
             }
         }
-        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body)));
+        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body), self::sure($body)));
     }
 
     private function result(RescheduleResult $result): JsonResponse
@@ -168,6 +178,9 @@ final readonly class RescheduleEndpoint
             RescheduleResult::ProviderUnavailable => $this->warning('provider_unavailable'),
             RescheduleResult::SlotTaken => $this->warning('slot_taken'),
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
+            // Any user who may move the block may answer this one.
+            RescheduleResult::PastBlockDate => self::failure('past_block', JsonResponse::HTTP_CONFLICT, true),
+            RescheduleResult::PastBlockProvider => self::failure('past_block_provider', JsonResponse::HTTP_CONFLICT, true),
             RescheduleResult::NoList => self::failure('no_list', JsonResponse::HTTP_CONFLICT),
             RescheduleResult::Allowed => new JsonResponse(['saved' => false, 'allowed' => true]),
         };
@@ -194,6 +207,18 @@ final readonly class RescheduleEndpoint
     }
 
     /**
+     * Whether the user answered yes to moving a past Visit List block (sure=1), which any user
+     * who may move the block may answer. It is its own answer, not anyway=1: a yes to it does
+     * not pass the calendar's other warnings.
+     *
+     * @param array<mixed> $body
+     */
+    private static function sure(array $body): bool
+    {
+        return ($body['sure'] ?? null) === '1';
+    }
+
+    /**
      * A warning: the box asks whether to save anyway, or, when the user may not, says to choose
      * another (the reason ends in _choose).
      */
@@ -213,16 +238,25 @@ final readonly class RescheduleEndpoint
     }
 
     /**
-     * A slot of the grid from a posted date, time (H:i, or '' for none) and provider, or null.
+     * A slot of the grid from a posted date, time (H:i, or '' for none), provider and length
+     * (seconds up to $longest, or '' for none), or null.
      */
-    private static function slot(mixed $date, mixed $time, mixed $provider): ?CalendarSlot
+    private static function slot(mixed $date, mixed $time, mixed $provider, mixed $duration, int $longest): ?CalendarSlot
     {
         $day = self::date($date);
         $providerId = self::eventId($provider);
         if ($day === null || $providerId === null || !is_string($time) || ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1)) {
             return null;
         }
-        return new CalendarSlot($day, $time, $providerId);
+        // At most 18 digits, so the number fits in an int before it is compared with $longest.
+        if (!is_string($duration) || ($duration !== '' && (!ctype_digit($duration) || strlen($duration) > 18))) {
+            return null;
+        }
+        $seconds = $duration === '' ? null : (int) $duration;
+        if ($seconds !== null && $seconds > $longest) {
+            return null;
+        }
+        return new CalendarSlot($day, $time, $providerId, $seconds);
     }
 
     /**

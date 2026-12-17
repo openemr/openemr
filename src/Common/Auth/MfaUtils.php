@@ -98,11 +98,24 @@ class MfaUtils
 
     /**
      * Check if user registered to MFA
-     * @return bool
      */
     public function isMfaRequired(): bool
     {
         return !empty($this->types);
+    }
+
+    /**
+     * Whether this user must enroll a second factor before they are let in.
+     *
+     * True only when the site requires MFA ($forceMfa, the force_mfa global)
+     * and the user has no registered second factor yet. A user who already
+     * has one is challenged for it instead, so this returns false for them.
+     * The caller passes the global in rather than this class reading it, so
+     * the decision stays testable in isolation.
+     */
+    public function mustEnrollMfa(bool $forceMfa): bool
+    {
+        return $forceMfa && !$this->isMfaRequired();
     }
 
     public function getType()
@@ -111,7 +124,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check the validity of the authentication token
      * @return bool
      * @throws \Exception
@@ -159,7 +171,6 @@ class MfaUtils
     /**
      * @param $token - token that sent in the request
      * Check code from TOTP application or device
-     * @return bool
      */
     private function checkTOTP($token): bool
     {
@@ -296,9 +307,7 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check code from U2F Key
-     * @return bool
      */
     private function checkU2F($token): bool
     {
@@ -357,7 +366,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * check if token valid
      * @return bool
      * @throws \Exception

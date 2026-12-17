@@ -25,6 +25,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -34,6 +36,8 @@ class Document extends ORDataObject
      * @var EventDispatcherInterface $eventDispatcher
      */
     private $eventDispatcher;
+
+    private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
 
     public const TABLE_NAME = "documents";
 
@@ -86,28 +90,7 @@ class Document extends ORDataObject
         int $pathDepth,
         int $randomSubdir,
     ): array {
-        $higherLevelPath = preg_replace("/[^A-Za-z0-9\/]/", "_", $higherLevelPath);
-        $validPatientId = ValidationUtils::validateInt($patientId, min: 1);
-
-        if ($higherLevelPath !== '' && $validPatientId !== false) {
-            $relativePath = $higherLevelPath . '/';
-        } elseif ($higherLevelPath !== '') {
-            $relativePath = $higherLevelPath . '/' . $randomSubdir . '/';
-            ++$pathDepth;
-        } elseif ($validPatientId === false) {
-            $relativePath = $patientId . '/' . $randomSubdir . '/';
-            $pathDepth = 2;
-            $patientId = 0;
-        } else {
-            $relativePath = $patientId . '/';
-            $pathDepth = 1;
-        }
-
-        return [
-            'relativePath' => $relativePath,
-            'depth' => $pathDepth,
-            'patientId' => $patientId,
-        ];
+        return DocumentStoragePath::calculate($higherLevelPath, $patientId, $pathDepth, $randomSubdir);
     }
 
     /**
@@ -297,6 +280,10 @@ class Document extends ORDataObject
         }
 
         $this->eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $this->documentCreatedNotifier = new PatientDocumentCreatedEventNotifier(
+            $this->eventDispatcher,
+            ServiceContainer::getLogger(),
+        );
     }
 
     /**
@@ -320,7 +307,6 @@ class Document extends ORDataObject
     }
 
     /**
-     *
      * @return bool true if the document expiration date has expired
      */
     public function has_expired(): bool
@@ -507,7 +493,6 @@ class Document extends ORDataObject
 
     /**
      * Returns all of the documents for a specific patient
-     * @param int $patient_id
      * @return array
      */
     public static function getDocumentsForPatient(int $patient_id)
@@ -518,7 +503,6 @@ class Document extends ORDataObject
 
     /**
      * Return an array of documents that are connected to another table record in the system.
-     * @param int $foreign_id
      * @return Document[]
      */
     public static function getDocumentsForForeignReferenceId(string $foreign_table, int $foreign_id)
@@ -594,7 +578,6 @@ class Document extends ORDataObject
 
     /**
      * The unique database reference to another table record (Foreign Key)
-     * @return int|null
      */
     public function get_foreign_reference_id(): ?int
     {
@@ -603,7 +586,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the database table name for the foreign reference id
-     * @return string|null
      */
     public function get_foreign_reference_table(): ?string
     {
@@ -679,9 +661,9 @@ class Document extends ORDataObject
     {
         $this->url = $url;
     }
-    public function get_url()
+    public function get_url(): ?string
     {
-        return $this->url;
+        return is_string($this->url) ? $this->url : null;
     }
     public function set_thumb_url($url): void
     {
@@ -904,9 +886,9 @@ class Document extends ORDataObject
         $this->couch_docid = $str;
     }
 
-    public function get_couch_docid()
+    public function get_couch_docid(): ?string
     {
-        return $this->couch_docid;
+        return is_string($this->couch_docid) ? $this->couch_docid : null;
     }
 
     public function set_couch_revid($str): void
@@ -914,9 +896,9 @@ class Document extends ORDataObject
         $this->couch_revid = $str;
     }
 
-    public function get_couch_revid()
+    public function get_couch_revid(): ?string
     {
-        return $this->couch_revid;
+        return is_string($this->couch_revid) ? $this->couch_revid : null;
     }
 
     public function set_uuid(?string $uuid): void
@@ -999,7 +981,7 @@ class Document extends ORDataObject
             $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
             $thumbnail_class = new Thumbnail($thumb_size);
 
-            $has_thumbnail = !is_null($tmpfile) ? $thumbnail_class->file_support_thumbnail($tmpfile) : false;
+            $has_thumbnail = !is_null($tmpfile) && $thumbnail_class->file_support_thumbnail($tmpfile);
 
             if ($has_thumbnail) {
                 $thumbnail_resource = $thumbnail_class->create_thumbnail(null, $data);
@@ -1150,6 +1132,41 @@ class Document extends ORDataObject
             $this->_db->Execute($sql, [$category_id, $this->get_id()]);
         }
 
+        // Notify listeners after the document row exists. Fail-open: a throwing
+        // listener must not undo storage (see PatientDocumentCreatedEventNotifier).
+        // Offsite-only storage returned earlier and never reaches here.
+        $documentId = ValidationUtils::validateInt($this->get_id(), min: 1);
+        if ($documentId === false) {
+            return '';
+        }
+
+        $rawPid = $this->get_foreign_id();
+        if (in_array($rawPid, ['', null, 0, '0'], true)) {
+            $rawPid = $patient_id;
+        }
+        // Patient-document event only: positive numeric pid (rejects folder names
+        // such as system-fhir-export left in memory after CouchDB foreign_id=0).
+        $pid = ValidationUtils::validateInt($rawPid, min: 1);
+        if ($pid === false) {
+            return '';
+        }
+
+        $uuidBytes = $this->get_uuid();
+        $uuidString = strlen($uuidBytes) === 16
+            ? UuidRegistry::uuidToString($uuidBytes)
+            : $uuidBytes;
+
+        $mimetype = $this->mimetype;
+        $hash = $this->hash;
+        $this->documentCreatedNotifier->notify(
+            $documentId,
+            $uuidString,
+            $pid,
+            is_string($mimetype) ? $mimetype : '',
+            is_string($hash) ? $hash : '',
+            static fn(): string => $data,
+        );
+
         return '';
     }
 
@@ -1219,7 +1236,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the content from the filesystem for this document
-     * @return string
      * @throws BadMethodCallException If you attempt to retrieve a document that is not stored on the file system
      * @throws RuntimeException if the filesystem file does not exist or content cannot be accessed.
      */

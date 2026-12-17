@@ -87,9 +87,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $organizationService
-     */
     public function setOrganizationService(FhirOrganizationService $organizationService): void
     {
         $this->fhirOrganizationService = $organizationService;
@@ -244,7 +241,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
-     * @return void
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
      * @throws ExportException  If there is an error in processing the export
      * @throws ExportCannotEncodeException Thrown if the resource cannot be properly converted into the right format (ie JSON).
@@ -299,7 +295,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -320,7 +315,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     /**
      * @param string[] $patientUuids
-     * @return ISearchField
      */
     private function getPatientContextSearchFieldForPatientUuids(array $patientUuids, ?ISearchField $uuidSearch = null): ISearchField
     {
@@ -354,7 +348,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     private function hasAccessToUserLocationData(): bool
     {
-        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser")) !== false;
+        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser"));
     }
 
     private function shouldIncludeContactInformationForLocationType($type, $recordUuid): bool
@@ -363,7 +357,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         // if its not a patient requesting their own record location information we need to check permissions on this.
         if ($type == 'patient' && !$isPatientBoundUuid) {
             // only those with access to a patient's demographic information can get their data
-            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser")) !== false;
+            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser"));
         } elseif ($type == 'user') {
             // only those with access to the user information can get address information about a user.
             return $this->hasAccessToUserLocationData();
@@ -407,7 +401,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         };
     }
 
-    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord)
+    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord): void
     {
         if (!empty($dataRecord['location_role_type'])) {
             // ensure two digit format as the codeset has some leading zeros but in the database its stored as a tinyint

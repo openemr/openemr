@@ -18,17 +18,11 @@ use PHPUnit\Framework\TestCase;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FacilityServiceTest extends TestCase
+final class FacilityServiceTest extends TestCase
 {
-    /**
-     * @var FacilityService
-     */
-    private $facilityService;
+    private FacilityService $facilityService;
 
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
     private array $facilityFixture;
 

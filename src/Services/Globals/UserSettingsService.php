@@ -73,8 +73,6 @@ class UserSettingsService
     }
 
     /**
-     * Set a user setting
-     *
      * @param string $label - Setting key
      * @param string $value - Setting value
      * @param int $user - user id number from users table

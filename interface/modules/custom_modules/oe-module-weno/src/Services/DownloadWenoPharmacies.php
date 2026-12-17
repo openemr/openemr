@@ -154,8 +154,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @param bool   $isFullRebuild
-     * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int
     {
@@ -401,7 +399,6 @@ class DownloadWenoPharmacies
      *
      * @param string $path_to_extract
      * @param string $storeLocation
-     * @return int|false|string
      */
     public function extractFile($path_to_extract, $storeLocation): int|false|string
     {
@@ -870,7 +867,7 @@ class DownloadWenoPharmacies
     private function normalizeDateTime(string $value): ?string
     {
         $value = trim($value);
-        if ($value === '' || $value === '0000-00-00' || $value === '0000-00-00 00:00:00') {
+        if (in_array($value, ['', '0000-00-00', '0000-00-00 00:00:00'], true)) {
             return null;
         }
         $dt = \DateTime::createFromFormat('m/d/Y h:i:s A', $value);

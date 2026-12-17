@@ -122,7 +122,7 @@ class OEGlobalsBagTypedGetterRule implements Rule
                 )
             )
                 ->identifier('openemr.untypedGlobalGet')
-                ->tip(sprintf('OEGlobalsBag extends ParameterBag which provides typed getters: getBoolean(), getInt(), getString()'))
+                ->tip('OEGlobalsBag extends ParameterBag which provides typed getters: getBoolean(), getInt(), getString()')
                 ->build(),
         ];
     }

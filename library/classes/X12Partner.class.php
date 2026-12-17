@@ -7,8 +7,10 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -52,7 +54,7 @@ class X12Partner extends ORDataObject
     public ?string $x12_sftp_receive_worked_dir = null;
     public ?string $x12_era_auto_post_user = null; // users.id received 835s are posted as, unattended
     public $x12_client_id;
-    public $x12_client_secret;
+    public ?string $x12_client_secret = null;
     public $x12_token_endpoint;
     public $x12_eligibility_endpoint;
     public $x12_claim_status_endpoint;
@@ -139,13 +141,11 @@ class X12Partner extends ORDataObject
     public function get_x12_submitter_name()
     {
         $xa = $this->get_x12_submitter_array();
-        return $xa[$this->get_x12_submitter_id()] ?? null;
+        return $xa[$this->get_x12_submitter_id() ?? ''] ?? null;
     }
 
     /**
      * SFTP credentials for direct submit to x-12 partners.
-     *
-     * @param $string
      */
     public function set_x12_sftp_login($string)
     {
@@ -502,12 +502,12 @@ class X12Partner extends ORDataObject
         return $this->x12_client_id;
     }
 
-    public function set_x12_client_secret($string)
+    public function set_x12_client_secret(string $string): void
     {
         $this->x12_client_secret = $string;
     }
 
-    public function get_x12_client_secret()
+    public function get_x12_client_secret(): ?string
     {
         return $this->x12_client_secret;
     }

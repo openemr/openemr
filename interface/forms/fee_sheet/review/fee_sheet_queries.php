@@ -53,18 +53,18 @@ function update_issues($pid, $encounter, $diags): void
 
     $sqlFindProblem = "SELECT id, title FROM lists WHERE ";
     $sqlFindProblem .= " ( (`begdate` IS NULL) OR (`begdate` IS NOT NULL AND `begdate`<=?) ) AND " ;
-    array_push($lists_params, $target_date);
+    $lists_params[] = $target_date;
     $sqlFindProblem .= " ( (`enddate` IS NULL) OR (`enddate` IS NOT NULL AND `enddate`>=?) ) ";
-    array_push($lists_params, $target_date);
+    $lists_params[] = $target_date;
     $sqlFindProblem .= "  AND pid=? AND diagnosis like ? ";
-    array_push($lists_params, $pid);
-    array_push($lists_params, "");
+    $lists_params[] = $pid;
+    $lists_params[] = "";
 
     $idx_diagnosis = count($lists_params) - 1;
 
     $sqlFindIssueEncounter = "SELECT encounter FROM issue_encounter WHERE pid=? AND encounter=? AND list_id=?";
     array_push($encounter_params, $pid, $encounter);
-    array_push($encounter_params, "");
+    $encounter_params[] = "";
 
     $patientIssuesService = new PatientIssuesService();
 
@@ -92,7 +92,7 @@ function update_issues($pid, $encounter, $diags): void
             }
         }
 
-        if (!($list_id == null)) {
+        if ($list_id != null) {
             // We found a problem corresponding to this diagnosis
             $encounter_params[$idx_list_id] = $list_id;
             // link the issue, Idempotent if its already linked
@@ -160,7 +160,7 @@ function create_diags($req_pid, $req_encounter, $diags): void
         $count = sqlNumRows($search);
         if ($count == 0) {
             $bound_params = [];
-            array_push($bound_params, $req_encounter);
+            $bound_params[] = $req_encounter;
             $diag->addArrayParams($bound_params);
             array_push($bound_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
             $res = sqlInsert($sqlCreateDiag, $bound_params);
@@ -209,7 +209,7 @@ function create_procs($req_pid, $req_encounter, $procs): void
     $authProvider = $session->get('authProvider');
     foreach ($procs as $proc) {
         $insert_params = [];
-        array_push($insert_params, $req_encounter);
+        $insert_params[] = $req_encounter;
         $proc->addArrayParams($insert_params);
         array_push($insert_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
         $proc->addProcParameters($insert_params);

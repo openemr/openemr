@@ -60,6 +60,17 @@ enum RescheduleResult
     /** Checked in or out, or on the Flow Board, on its date: the dialog moves it. */
     case Seen;
 
+    /**
+     * A Visit List block on a date that has passed, moved to another date: its patients stay
+     * on the old date (they are history), so it is moved only when asked again, sure.
+     */
+    case PastBlockDate;
+
+    /**
+     * A Visit List block on a date that has passed, given another provider: its patients stay
+     * with the old provider (they are history), so it is changed only when asked again, sure.
+     */
+    case PastBlockProvider;
     /** Dropped on a Visit List that is no longer there (no block of the provider starts then). */
     case NoList;
 

@@ -25,7 +25,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class EventAuditLoggerAuthFailureTest extends TestCase
+final class EventAuditLoggerAuthFailureTest extends TestCase
 {
     private SessionInterface&MockObject $session;
     private AuditConfig $config;

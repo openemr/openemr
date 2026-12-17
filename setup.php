@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Installation script.
  *
  *   To make this script a bit more simpler to figure out, here is a listing of the "state"(s)

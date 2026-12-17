@@ -57,6 +57,8 @@ return RectorConfig::configure()
         __DIR__ . '/src',
         __DIR__ . '/templates',
         __DIR__ . '/tests',
+        __DIR__ . '/tools/event-catalog/bin',
+        __DIR__ . '/tools/event-catalog/src',
         __DIR__ . '/tools/release/bin',
         __DIR__ . '/tools/release/src',
         __DIR__ . '/version.php',
@@ -124,7 +126,9 @@ return RectorConfig::configure()
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
-    ->withDeadCodeLevel(5)
-    ->withCodeQualityLevel(5)
+    ->withDeadCodeLevel(20)
+    ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
-    ->withTypeCoverageLevel(19);
+    ->withTypeCoverageLevel(22)
+    // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels
+    ->withTypeCoverageDocblockLevel(0);

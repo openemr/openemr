@@ -28,7 +28,7 @@ use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ClientCredentialsDisabledClientTest extends TestCase
+final class ClientCredentialsDisabledClientTest extends TestCase
 {
     private string $baseUrl;
     /** @var ?non-empty-string */

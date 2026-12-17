@@ -17,7 +17,7 @@ use OpenEMR\Services\Qrda\QrdaReportService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 
-class QrdaReportServiceTest extends TestCase {
+final class QrdaReportServiceTest extends TestCase {
 
     private FixtureManager $fixtureManager;
     protected function setUp(): void

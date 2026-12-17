@@ -238,8 +238,6 @@ trait FhirDocumentReferenceTrait {
     }
 
     /**
-     * @param $dataRecord
-     * @param $encode
      * @return FHIRDocumentReference|string
      * @throws \JsonException
      */
@@ -254,8 +252,6 @@ trait FhirDocumentReferenceTrait {
     }
 
     /**
-     * @param FHIRDocumentReference $resource
-     * @return string
      * @throws \JsonException
      */
     protected function encodeResource(FHIRDocumentReference $resource): string

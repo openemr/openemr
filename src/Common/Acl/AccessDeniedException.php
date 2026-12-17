@@ -16,11 +16,9 @@ use Throwable;
 class AccessDeniedException extends \Exception
 {
     /**
-     * @param string $requiredSection
      * @param string $subCategory
      * @param string $message
      * @param int $code
-     * @param ?Throwable $previous
      */
     public function __construct(
         private readonly string $requiredSection,
@@ -35,17 +33,11 @@ class AccessDeniedException extends \Exception
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @return string
-     */
     public function getRequiredSection(): string
     {
         return $this->requiredSection;
     }
 
-    /**
-     * @return string
-     */
     public function getSubCategory(): string
     {
         return $this->subCategory;

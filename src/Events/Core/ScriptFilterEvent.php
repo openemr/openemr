@@ -35,18 +35,11 @@ class ScriptFilterEvent extends TemplatePageEvent
         $this->scripts = [];
     }
 
-    /**
-     * @return array
-     */
     public function getScripts(): array
     {
         return $this->scripts;
     }
 
-    /**
-     * @param array $scripts
-     * @return ScriptFilterEvent
-     */
     public function setScripts(array $scripts): ScriptFilterEvent
     {
         $safeScripts = ModulesApplication::filterSafeLocalModuleFiles($scripts);

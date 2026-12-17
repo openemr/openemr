@@ -76,10 +76,7 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    /**
-     * @var PatientValidator
-     */
-    private $patientValidator;
+    private readonly PatientValidator $patientValidator;
 
     private readonly PatientActiveStatus $activeStatus;
 
@@ -160,7 +157,6 @@ class PatientService extends BaseService
      * returns the newly-created patient data array, or false in the case of
      * an error with the sql insert
      *
-     * @param $data
      * @return false|int
      */
     public function databaseInsert($data)
@@ -937,10 +933,8 @@ class PatientService extends BaseService
         . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY pid";
         $providerIds = QueryUtils::fetchRecords($sql, []);
         $mappedPids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $mappedPids[$record['pid']] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $mappedPids[$record['pid']] = $record['providerID'];
         }
         return $mappedPids;
     }
@@ -955,11 +949,9 @@ class PatientService extends BaseService
             . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY uuid";
         $providerIds = QueryUtils::fetchRecords($sql, $patientUuids);
         $mappedUuids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $uuid = UuidRegistry::uuidToString($record['uuid']);
-                $mappedUuids[$uuid] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $uuid = UuidRegistry::uuidToString($record['uuid']);
+            $mappedUuids[$uuid] = $record['providerID'];
         }
         return $mappedUuids;
     }
@@ -997,7 +989,6 @@ class PatientService extends BaseService
      * first out list.
      *
      * @param Array $patient
-     * @return void
      */
     public function touchRecentPatientList(array $patient): void
     {
@@ -1082,7 +1073,6 @@ class PatientService extends BaseService
      * Admin > Config > Appearance.
      *
      * @param int $user_id The id of a given user, defaults to the currently logged in user
-     * @return array
      */
     public function getRecentPatientList(int $user_id = 0): array
     {

@@ -274,7 +274,7 @@ class BillingReport
             "order by billing.pid, billing.date ASC";
         $res = sqlStatement($sql, [$code_type]);
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
-            array_push($array, $row["id"]);
+            $array[] = $row["id"];
         }
         return $array;
     }

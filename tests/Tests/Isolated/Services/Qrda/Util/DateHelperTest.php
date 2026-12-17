@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Services\Qrda\Util;
 use OpenEMR\Services\Qrda\Util\DateHelper;
 use PHPUnit\Framework\TestCase;
 
-class DateHelperTest extends TestCase
+final class DateHelperTest extends TestCase
 {
     public function testFormatDatetimeCqmWithValidDatetime(): void
     {

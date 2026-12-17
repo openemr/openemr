@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_7_Numerator handles the numerator AMC checks for the number of transitions of care and referrals in the
  * denominator where a summary of care record was created using CEHRT and exchanged electronically.  IN order for
  * the summary of care record to count it must include the problem list, current medication list, and current
@@ -33,7 +32,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_CCDA_NOT_SENT = 'no_ccda_sent';
     const ACTION_DETAILS_KEY_CCDA_INVALID = 'ccda_invalid';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {
@@ -45,12 +44,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         return "AMC_315g_7 Numerator";
     }
 
-    /**
-     * @param AmcPatient $patient
-     * @param $beginDate
-     * @param $endDate
-     * @return bool
-     */
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
 
@@ -124,7 +117,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

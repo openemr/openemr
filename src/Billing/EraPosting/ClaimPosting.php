@@ -82,38 +82,25 @@ final class ClaimPosting
         $checkNumber = $claim->checkNumber;
         $checkDate = $claim->checkDate;
 
-        $invoiceKey = [
-            'our_claim_id' => $claim->ourClaimId,
-            'patient_lname' => $claim->patientLastName,
-            'patient_fname' => $claim->patientFirstName,
-        ];
-        [$foundPid, $foundEncounter, $foundInvoice] = SLEOB::slInvoiceNumber($invoiceKey);
-        $invnumber = is_scalar($foundInvoice) ? (string) $foundInvoice : '';
-
-        // Get details, if we have them, for the invoice.
-        $inverror = true;
-        $codes = [];
-        $encounterRow = [];
-        $pid = 0;
-        $encounter = 0;
-        if ((bool) $foundPid && (bool) $foundEncounter) {
-            $row = QueryUtils::querySingleRow(
-                "SELECT e.*, p.fname, p.mname, p.lname FROM form_encounter AS e, patient_data AS p WHERE "
-                . "e.pid = ? AND e.encounter = ? AND p.pid = e.pid",
-                [$foundPid, $foundEncounter]
-            );
-            if (!is_array($row) || $row === []) {
-                $invnumber = $claim->ourClaimId;
-            } else {
-                $inverror = false;
-                $encounterRow = $row;
-                $pid = is_numeric($row['pid'] ?? null) ? (int) $row['pid'] : 0;
-                $encounter = is_numeric($row['encounter'] ?? null) ? (int) $row['encounter'] : 0;
-                $codes = InvoiceSummary::arGetInvoiceSummary($pid, $encounter, true);
+        $identity = $this->claimIdentity($claim);
+        $invnumber = $identity->invoiceNumber;
+        $pid = $identity->pid;
+        $encounter = $identity->encounter;
+        $codes = $identity->codes;
+        $encounterRow = $identity->encounterRow;
+        $inverror = $identity->notFound || $identity->lineControlMismatch;
+        $ambiguousClaimId = $identity->ambiguous;
+        if ($identity->notFound) {
+            $this->issue(ClaimIssue::ClaimNotFound);
+            if ($ambiguousClaimId) {
+                $this->issue(ClaimIssue::ClaimIdAmbiguous);
             }
         }
-        if ($inverror) {
-            $this->issue(ClaimIssue::ClaimNotFound);
+        // The claim id names one patient and encounter; the line control numbers the payer
+        // returned (the billing.id of each line) must not name another.
+        $lineControlMismatch = $identity->lineControlMismatch;
+        if ($lineControlMismatch) {
+            $this->issue(ClaimIssue::LineControlMismatch);
         }
 
         // The level the payer processed the claim at.
@@ -138,7 +125,11 @@ final class ClaimPosting
 
         $this->message(ReportStyle::Info, "Claim status $csc: " . (BillingUtilities::CLAIM_STATUS_CODES_CLP02[$csc] ?? ''));
 
-        if ($inverror) {
+        if ($lineControlMismatch) {
+            $this->message(ReportStyle::Error, "The following claim's line control numbers belong to another patient or visit; it was not posted");
+        } elseif ($inverror && $ambiguousClaimId) {
+            $this->message(ReportStyle::Error, "The following claim's ID has no separator and fits more than one patient; it was not posted");
+        } elseif ($inverror) {
             $this->message(ReportStyle::Error, "The following claim is not in our database");
         }
 
@@ -160,7 +151,7 @@ final class ClaimPosting
                 }
                 $codeValue = implode(',', $reasons);
                 // A re-posted ERA must not add the same denial again.
-                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
+                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue, $this->payerId)) {
                     $this->message(ReportStyle::Error, "Denial already recorded for this claim; not recorded again");
                 } else {
                     // process_file holds the reasons: a denial has no file name.
@@ -510,6 +501,64 @@ final class ClaimPosting
             '3', '21' => 3,
             default => 1,
         };
+    }
+
+    private function claimIdentity(ClaimPayment $claim): ClaimIdentity
+    {
+        $invoiceKey = [
+            'our_claim_id' => $claim->ourClaimId,
+            'patient_lname' => $claim->patientLastName,
+            'patient_fname' => $claim->patientFirstName,
+            'line_control_numbers' => $claim->lineControlNumbers(),
+        ];
+        [$foundPid, $foundEncounter, $foundInvoice, $ambiguous] = SLEOB::slInvoiceNumber($invoiceKey);
+        $invoiceNumber = is_scalar($foundInvoice) ? (string) $foundInvoice : '';
+        $codes = [];
+        $encounterRow = [];
+        $pid = 0;
+        $encounter = 0;
+        $notFound = true;
+
+        $hasResolvedPidAndEncounter = (bool) $foundPid && (bool) $foundEncounter;
+        if ($hasResolvedPidAndEncounter) {
+            $row = QueryUtils::querySingleRow(
+                "SELECT e.*, p.fname, p.mname, p.lname FROM form_encounter AS e, patient_data AS p WHERE "
+                    . "e.pid = ? AND e.encounter = ? AND p.pid = e.pid",
+                [$foundPid, $foundEncounter]
+            );
+            if (!is_array($row) || $row === []) {
+                $invoiceNumber = $claim->ourClaimId;
+            } else {
+                $notFound = false;
+                $encounterRow = $row;
+                $pid = is_numeric($row['pid'] ?? null) ? (int) $row['pid'] : 0;
+                $encounter = is_numeric($row['encounter'] ?? null) ? (int) $row['encounter'] : 0;
+                $codes = InvoiceSummary::arGetInvoiceSummary($pid, $encounter, true);
+            }
+        }
+
+        // The claim id names one patient and encounter; the line control numbers the payer
+        // returned (the billing.id of each line) must not name another.
+        $lineControlMismatch = !$notFound
+            && LineControlNumbers::nameAnotherClaim($claim->lineControlNumbers(), $pid, $encounter);
+        if ($lineControlMismatch) {
+            $invoiceNumber = $claim->ourClaimId;
+            $pid = 0;
+            $encounter = 0;
+            $codes = [];
+            $encounterRow = [];
+        }
+
+        return new ClaimIdentity(
+            $invoiceNumber,
+            $pid,
+            $encounter,
+            $codes,
+            $encounterRow,
+            $notFound,
+            $ambiguous === true,
+            $lineControlMismatch
+        );
     }
 
     /**

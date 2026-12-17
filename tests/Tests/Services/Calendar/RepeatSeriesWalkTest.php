@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../library/appointments.inc.php';
 
-class RepeatSeriesWalkTest extends TestCase
+final class RepeatSeriesWalkTest extends TestCase
 {
     private int $pid = 0;
 

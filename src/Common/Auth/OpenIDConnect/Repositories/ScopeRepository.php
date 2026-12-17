@@ -53,7 +53,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * ScopeRepository constructor.
-     * @param SessionInterface|null $session
      */
     public function __construct(private ?SessionInterface $session = null)
     {
@@ -130,7 +129,6 @@ class ScopeRepository implements ScopeRepositoryInterface
      * We check the scopes against the server supported scopes.
      * Checking the request against the client scopes comes later in the authorization process.
      * @param string $identifier
-     * @return ScopeEntity|null
      */
     public function getScopeEntityByIdentifier($identifier): ?ScopeEntity
     {
@@ -171,9 +169,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param ScopeEntity[] $scopes
-     * @param $grantType
-     * @param ClientEntityInterface $clientEntity
-     * @param $userIdentifier
      * @return array|ScopeEntityInterface[]
      */
     public function finalizeScopes(
@@ -424,7 +419,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasUserScopes(array $scopes): bool
     {
@@ -433,7 +427,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasSystemScopes(array $scopes): bool
     {

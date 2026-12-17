@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_7_Denominator handles the denominator population calculation for §170.315 (g)(2) Required Test 7 which is
  * all of the referrals or transitions of care records created by an Eligible Clinician (EC) or Eligible Clinician
  * Group (ECG) during the report period.
@@ -17,7 +16,7 @@
 class AMC_315g_7_Denominator implements AmcFilterIF, IAmcItemizedReport
 {
     const ACTION_LABEL = 'referral_within_period';
-    private $actionData;
+    private readonly \AmcItemizedActionData $actionData;
     public function __construct()
     {
         $this->actionData = new AmcItemizedActionData();
@@ -47,7 +46,6 @@ class AMC_315g_7_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns our action data that we wish to store in the database
-     * @return AmcItemizedActionData
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
     {
@@ -56,7 +54,6 @@ class AMC_315g_7_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

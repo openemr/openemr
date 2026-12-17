@@ -50,10 +50,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-note';
 
-    /**
-     * @var ClinicalNotesService
-     */
-    private $service;
+    private ClinicalNotesService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -281,7 +278,6 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
     /**
      * @param FHIRMeta $meta
      * @param array $dataRecord
-     * @return void
      */
     protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
     {

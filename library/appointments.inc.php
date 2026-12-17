@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * RM - allow multiple providers to have been chosen
  *
  *
@@ -369,7 +368,7 @@ function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id 
 
     if ($provider_id) {
         $where .= " AND e.pc_aid = ?";
-        array_push($sqlBindArray, $provider_id);
+        $sqlBindArray[] = $provider_id;
     }
 
     if ($facility_id) {
@@ -400,11 +399,11 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
             }
             $where .= ")";
             foreach ($provider_id as $x) {
-                array_push($sqlBindArray, $x);
+                $sqlBindArray[] = $x;
             }
         } else {
             $where .= " AND e.pc_aid = ?";
-            array_push($sqlBindArray, $provider_id);
+            $sqlBindArray[] = $provider_id;
         }
     }
 
@@ -412,29 +411,29 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
         // pc_pid is a varchar: compared with text, its index finds the patient's events; compared with a
         // number, every event is read and converted.
         $where .= " AND e.pc_pid = ?";
-        array_push($sqlBindArray, \OpenEMR\Services\AppointmentService::calendarPidOrNull($patient_id));
+        $sqlBindArray[] = \OpenEMR\Services\AppointmentService::calendarPidOrNull($patient_id);
     } elseif ($group_id) {
         //if $group_id this means we want only the group events
         $where .= " AND e.pc_gid = ? AND e.pc_pid = ''";
-        array_push($sqlBindArray, $group_id);
+        $sqlBindArray[] = $group_id;
     } else {
         $where .= " AND e.pc_pid != ''";
     }
 
     if ($facility_id) {
         $where .= " AND e.pc_facility = ?";
-        array_push($sqlBindArray, $facility_id);
+        $sqlBindArray[] = $facility_id;
     }
 
     //Appointment Status Checking
     if ($pc_appstatus != '') {
         $where .= " AND e.pc_apptstatus = ?";
-        array_push($sqlBindArray, $pc_appstatus);
+        $sqlBindArray[] = $pc_appstatus;
     }
 
     if ($pc_catid != null) {
         $where .= " AND e.pc_catid = ?";
-        array_push($sqlBindArray, $pc_catid);
+        $sqlBindArray[] = $pc_catid;
     }
 
     if ($patient_name != null) {
@@ -800,7 +799,7 @@ function fetchRecurrences($pid): array
                     . "JOIN openemr_postcalendar_categories AS pc ON pe.pc_catid=pc.pc_catid "
                     . "WHERE pe.pc_pid = ?  AND pe.pc_recurrtype > 0;";
     $sqlBindArray = [];
-    array_push($sqlBindArray, \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid));
+    $sqlBindArray[] = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
     $res = sqlStatement($query, $sqlBindArray);
     $result_data = [];
     while ($row = sqlFetchArray($res)) {

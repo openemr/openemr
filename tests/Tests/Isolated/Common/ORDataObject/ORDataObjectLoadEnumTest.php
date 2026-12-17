@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\ORDataObject;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use PHPUnit\Framework\TestCase;
 
-class ORDataObjectLoadEnumTest extends TestCase
+final class ORDataObjectLoadEnumTest extends TestCase
 {
     protected function setUp(): void
     {

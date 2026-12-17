@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Script to find open appointment slots
  *
  * @package   OpenEMR
@@ -191,7 +190,7 @@ if ($_REQUEST['providerid']) {
     if (($_REQUEST['facility'] ?? '') > 0) {
             $facility = $_REQUEST['facility'];
             $query .= " AND pc_facility = ?";
-            array_push($sqlBindArray, $facility);
+            $sqlBindArray[] = $facility;
     }
 
     // end facility filtering whimmel 29apr08

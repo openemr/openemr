@@ -307,8 +307,6 @@ class FaxDocumentService
     }
 
     /**
-     * Delete fax document
-     *
      * @param string $faxSid Fax SID
      * @param bool $deleteFile Whether to delete the physical file
      * @return bool Success status

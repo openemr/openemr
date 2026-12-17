@@ -64,9 +64,6 @@ class FhirDocRefService
     }
 
     /**
-     * @param $searchParams
-     * @param $puuidBind
-     * @return ProcessingResult
      * @throws SearchFieldException if there is an invalid search field parameter
      * @throws \Exception If another system exception occurs
      */
@@ -145,8 +142,6 @@ class FhirDocRefService
     /**
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
-     * @param $oeSearchParameters
-     * @return FHIRDocumentReference
      * @throws \Exception
      */
     private function getMostCurrentCCDReference($oeSearchParameters): FHIRDocumentReference

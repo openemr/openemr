@@ -23,7 +23,6 @@ class ExternalCodesCreatedEvent extends Event
 
     /**
      * ExternalCodesEvent constructor.
-     * @param $externalCodes
      */
     public function __construct(private $externalCodeData)
     {

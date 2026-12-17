@@ -398,6 +398,8 @@ npm run dev               # Dev theme build, static CSS sync, then webpack watch
 
 ## Coding Standards
 
+- Keep new inline style attributes out of Twig templates; `TwigInlineStyleTest` enforces the shrinking baseline and explicit email/print exemptions.
+
 ### Legacy Code Is Not the Standard
 
 OpenEMR's codebase predates modern PHP and contains many antipatterns: global
@@ -482,6 +484,12 @@ Every new PHP file starts with `declare(strict_types=1)`. When the calling
 file does not declare it, PHP silently coerces scalar arguments to the
 declared type: `true` becomes `1` for an `int` parameter and `"1e3"` becomes
 `1000`, hiding bugs that surface later as data corruption.
+`RequireStrictTypesRule` enforces this, with the older files in its baseline.
+
+Don't add the declaration to an existing file as part of an unrelated change.
+It changes how every call in that file coerces scalars, so it is a behavior
+change of its own; see
+[RequireStrictTypesRule](.phpstan/README.md#requirestricttypesrule).
 
 Every property, parameter, and return type should have a native type
 declaration. Reserve PHPDoc types for information native types cannot express
@@ -686,7 +694,26 @@ PHPStan runs at level 10 (`max`). Key principles:
 
 - **Fix at the source, not the sink.** When PHPStan reports a type error, trace
   it back to where the wrong type was introduced. Do not suppress at the point
-  where it manifests.
+  where it manifests. If your change wraps a call to a method in this codebase
+  in `is_string()`, `trim()`, a cast, or `?? ''` because the method has no
+  native return type, or returns a value its callers should never get, you are
+  at the sink: give the method a native return type, fix the value there, and
+  update its callers in the same change. This comes before keeping the diff
+  small. The out-of-scope rule under "Avoid baselines" limits baseline cleanup;
+  it does not decide where a fix belongs. A method whose native type is already
+  right is not a sink: when it returns `?string` and `null` means "not found",
+  handle that case at the call.
+- **Avoid `false`-on-error functions.** Many PHP functions signal failure by
+  returning `false` instead of throwing: `json_encode()`, `preg_split()`,
+  `file_get_contents()`, `fopen()`, and others. Don't call them directly. Use a
+  library with honest types instead: Symfony's `Filesystem` or Flysystem for
+  files, `Composer\Pcre\Preg` for regular expressions (`ForbiddenFunctionsRule`
+  flags the `preg_*` functions), and the `Request` object's input bags for
+  request data. When no
+  library fits, call the function only inside a small wrapper in `src/` that
+  returns the success type and throws on failure, as
+  `OpenEMR\Common\Utils\Json` does for `json_encode()` and `json_decode()`.
+  Use or extend an existing wrapper before writing a new one.
 - **Narrow, don't cast.** When a value is `mixed` or a union type, narrow with
   `is_string()`, `instanceof`, etc. — do not cast with `(string)`, `(int)`.
   Casts silently coerce invalid data.
@@ -756,12 +783,14 @@ override or implement.
 
 ### AI Assistance Trailer
 
-Add a trailer naming the tool to every commit AI helped make, including docs
+Add a trailer naming the model to every commit AI helped make, including docs
 and deletions: `Generated-By` only if the AI made every change in the commit,
-`Assisted-By` if a person made any.
+`Assisted-By` if a person made any. You may add the harness (the agent tool or
+environment, such as Claude Code, Codex, or Copilot) in parentheses after the
+model.
 
 ```bash
-git commit --trailer "Generated-By: Claude Code" -m "fix(calendar): correct date parsing"
+git commit --trailer "Generated-By: Claude Opus 4.5 (Claude Code)" -m "fix(calendar): correct date parsing"
 ```
 
 ## Service Layer Pattern
@@ -838,6 +867,11 @@ When modifying PHP files, ensure proper docblock:
 ```
 
 Preserve existing authors/copyrights when editing files.
+
+Name a real author and copyright holder: a person, an organization, or both.
+Don't write a collective placeholder such as `OpenEMR Contributors`. It names
+no one, so it records neither who wrote the file nor who holds its copyright.
+If you can't name one, leave that `@author` or `@copyright` line out.
 
 The `License Headers` check and its pre-commit hook run
 `php bin/console --skip-globals openemr:license-headers` on every PHP, JS,

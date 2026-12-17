@@ -43,6 +43,8 @@ final readonly class LegacyChangeChoices implements ChangeChoices
     public function options(ChangeField $field, RescheduleAppointment $appointment): array
     {
         return match ($field) {
+            ChangeField::Order => $this->places($appointment->eventId),
+            ChangeField::Stop => $this->stops($appointment->eventId),
             ChangeField::Time => $this->times($appointment->duration),
             ChangeField::Provider => self::providers(),
             ChangeField::Facility => $this->facilities(),
@@ -50,8 +52,23 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             ChangeField::Status => self::statuses(),
             // Typed, not picked.
             ChangeField::Comment => [],
-            ChangeField::Order => $this->places($appointment->eventId),
         };
+    }
+
+    /**
+     * None, then 1 to the number of patients on the patient's Visit List: patients at one
+     * address share a stop, so a list never needs more stops than patients.
+     *
+     * @return list<ChangeOption>
+     */
+    private function stops(int $eventId): array
+    {
+        $list = $eventId > 0 ? $this->visitLists->listOf($eventId) : null;
+        $options = [new ChangeOption('', xl('None'), '')];
+        for ($stop = 1; $stop <= count($list->entries ?? []); $stop++) {
+            $options[] = new ChangeOption((string) $stop, (string) $stop, (string) $stop);
+        }
+        return $options;
     }
 
     /**

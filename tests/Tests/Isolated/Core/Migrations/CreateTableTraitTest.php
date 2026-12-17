@@ -46,7 +46,7 @@ interface TestableCreateTableMigration
 #[Group('isolated')]
 #[Group('core')]
 #[Group('migrations')]
-class CreateTableTraitTest extends TestCase
+final class CreateTableTraitTest extends TestCase
 {
     public function testCreateTableSetsCharsetAndCollationAndAddsSql(): void
     {

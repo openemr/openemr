@@ -33,33 +33,21 @@ class CommandContext
      */
     private $scriptName;
 
-    /**
-     * @return string
-     */
     public function getRootPath(): string
     {
         return $this->rootPath;
     }
 
-    /**
-     * @param string $rootPath
-     */
     public function setRootPath(string $rootPath): void
     {
         $this->rootPath = $rootPath;
     }
 
-    /**
-     * @return string
-     */
     public function getScriptName(): string
     {
         return $this->scriptName;
     }
 
-    /**
-     * @param string $scriptName
-     */
     public function setScriptName(string $scriptName): void
     {
         $this->scriptName = $scriptName;

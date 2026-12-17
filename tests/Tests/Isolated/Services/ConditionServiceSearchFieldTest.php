@@ -29,7 +29,7 @@ namespace OpenEMR\Tests\Isolated\Services;
 
 use PHPUnit\Framework\TestCase;
 
-class ConditionServiceSearchFieldTest extends TestCase
+final class ConditionServiceSearchFieldTest extends TestCase
 {
     private string $conditionServiceContent = '';
     private string $allergyServiceContent = '';

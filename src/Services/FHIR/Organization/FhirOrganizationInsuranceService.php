@@ -56,10 +56,7 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
     private const ADDRESS_NEEDS_CITY_AND_STATE = 'An insurance company address needs a city and a state';
 
-    /**
-     * @var InsuranceCompanyService
-     */
-    private $insuranceService;
+    private InsuranceCompanyService $insuranceService;
 
     /**
      * Today, for whether an address or contact point has ended.
@@ -103,7 +100,6 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

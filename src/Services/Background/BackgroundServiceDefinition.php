@@ -44,16 +44,16 @@ final readonly class BackgroundServiceDefinition
      * @param ?string $requireOnce file that defines a global function; null for a class handler
      */
     public function __construct(
-        public readonly string $name,
-        public readonly string $title,
-        public readonly string $function,
-        public readonly ?string $requireOnce = null,
-        public readonly int $executeInterval = 0,
-        public readonly int $sortOrder = 100,
-        public readonly bool $active = false,
-        public readonly bool $running = false,
-        public readonly ?string $nextRun = null,
-        public readonly ?string $lockExpiresAt = null,
+        public string $name,
+        public string $title,
+        public string $function,
+        public ?string $requireOnce = null,
+        public int $executeInterval = 0,
+        public int $sortOrder = 100,
+        public bool $active = false,
+        public bool $running = false,
+        public ?string $nextRun = null,
+        public ?string $lockExpiresAt = null,
     ) {
     }
 

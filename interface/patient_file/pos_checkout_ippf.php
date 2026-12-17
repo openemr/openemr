@@ -289,17 +289,7 @@ function pull_tax($lineid, &$aTaxes)
 /**
  * Output HTML for a receipt line item.
  *
- * @param string $code_type
- * @param string $code
- * @param string $description
- * @param int $quantity
- * @param float $charge
  * @param string &$aTotals
- * @param string $lineid
- * @param string $billtime
- * @param string $postdate
- * @param string $chargecat
- * @return void
  */
 function ippfReceiptDetailLine(
     string $code_type,
@@ -1704,7 +1694,6 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
     // If applicable, set the invoice reference number.
     if (!$current_irnumber) {
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
             $invoice_refno = trimPost('form_irnumber');
         } else {

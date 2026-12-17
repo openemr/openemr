@@ -59,7 +59,6 @@ class InstModuleTable
 
     /**
      * @param string $dir
-     * @return bool
      */
     public function installSQL($modId, $mod_type, $dir): bool
     {
@@ -321,7 +320,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -435,7 +434,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -458,7 +457,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -571,7 +570,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -609,9 +608,6 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Save Module Hook settings
-     */
     public function saveModuleHookSettings($modId, $hook)
     {
         $sql = "INSERT INTO modules_settings SET mod_id = ?,
@@ -696,21 +692,19 @@ class InstModuleTable
         //GET MODULE DIRECTORY OF DISABLING MODULE
         $modDirectory = $this->getModuleDirectory($mod_id);
         $usedModArr = [];
-        if (count($modArray) > 0) {
-            //LOOP THROUGH INSTALLED MODULES
-            foreach ($modArray as $module) {
-                if ($module->modId <> "") {
-                    //GET MODULE DEPENDED MODULES
-                    $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
-                    $depModArr = $this->getDependencyModulesDir($module->modId);
-                    if (count($depModArr) > 0) {
-                        //LOOP THROUGH DEPENDENCY MODULES
-                        //CHECK IF THE DISABLING MODULE IS BEING DEPENDED BY OTHER INSTALLED MODULES
-                        foreach ($depModArr as $depModule) {
-                            if ($modDirectory == $depModule) {
-                                $depFlag = "1";
-                                $usedModArr[] = $InstalledmodDirectory;
-                            }
+        //LOOP THROUGH INSTALLED MODULES
+        foreach ($modArray as $module) {
+            if ($module->modId <> "") {
+                //GET MODULE DEPENDED MODULES
+                $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
+                $depModArr = $this->getDependencyModulesDir($module->modId);
+                if (count($depModArr) > 0) {
+                    //LOOP THROUGH DEPENDENCY MODULES
+                    //CHECK IF THE DISABLING MODULE IS BEING DEPENDED BY OTHER INSTALLED MODULES
+                    foreach ($depModArr as $depModule) {
+                        if ($modDirectory == $depModule) {
+                            $depFlag = "1";
+                            $usedModArr[] = $InstalledmodDirectory;
                         }
                     }
                 }
@@ -1014,8 +1008,6 @@ class InstModuleTable
     }
 
     /**
-     * validateNickName
-     *
      * @param String $name nickname
      * @return int Number of modules already using the nickname.
      **/
@@ -1030,7 +1022,6 @@ class InstModuleTable
      * Returns true if the given module at the module directory actually exists in the codebase
      *
      * @param  $moduleDirectory The directory path of the module
-     * @return bool
      */
     private function existsModuleConfigFile($moduleDirectory): bool
     {

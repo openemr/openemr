@@ -29,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingManagerLink;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\InvoiceSummary;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusRepository;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormLocator;
@@ -79,12 +80,12 @@ $auth_demo = AclMain::aclCheckCore('patients', 'demo');
 $glog_view_write = AclMain::aclCheckCore("groups", "glog", false, ['view', 'write']);
 // Whoever may open the Billing Manager from the menu gets a link to it on each billed encounter.
 $auth_billing_manager = AclMain::aclCheckCore('acct', 'eob', '', 'write') || AclMain::aclCheckCore('acct', 'bill', '', 'write');
+// The same people may ask a payer for a billed encounter's claim status, once an X12 partner is set up for it.
+$claim_status_enabled = $auth_billing_manager
+    && (new ClaimStatusRepository(ServiceContainer::getCrypto()))->hasClaimStatusPartner();
 
 // Perhaps the view choice should be saved as a session variable.
 //
-$tmp = sqlQuery("select authorized from users " .
-  "where id = ?", [$session->get('authUserID')]);
-$billing_view = ($tmp['authorized']) ? 0 : 1;
 if (isset($_GET['billing'])) {
     $billing_view = empty($_GET['billing']) ? 0 : 1;
 } else {
@@ -275,12 +276,31 @@ window.onload = function() {
 </head>
 <body>
 <div class="container-fluid mt-3" id="encounters"> <!-- large outer DIV -->
+    <?php
+    if (!($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed) || ($is_group && !$glog_view_write)) {
+        echo "<body>\n<html>\n";
+        echo "<p>(" . xlt('Encounters not authorized') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
+    }
+    ?>
     <span class='title'>
         <?php
         if ($issue) {
             echo xlt('Past Encounters for') . ' ';
-            $tmp = sqlQuery("SELECT title FROM lists WHERE id = ?", [$issue]);
-            echo text($tmp['title']);
+            // The title of the open patient's issue, for a user who may see issues of its type.
+            // aclCheckIssue() allows a type it doesn't know, so the type must also be an active one.
+            $issueRow = sqlQuery("SELECT title, type FROM lists WHERE id = ? AND pid = ?", [$issue, $pid]);
+            $issueTitle = is_array($issueRow) ? ($issueRow['title'] ?? null) : null;
+            $issueType = is_array($issueRow) ? ($issueRow['type'] ?? null) : null;
+            if (
+                is_string($issueTitle)
+                && is_string($issueType)
+                && isset($ISSUE_TYPES[$issueType])
+                && AclMain::aclCheckIssue($issueType)
+            ) {
+                echo text($issueTitle);
+            }
         } else {
             //There isn't documents for therapy group yet
             echo $attendant_type == 'pid' ? xlt('Visit History') : xlt('Past Therapy Group Encounters');
@@ -289,13 +309,6 @@ window.onload = function() {
     </span>
     <?php
     // Setup the GET string to append when switching between billing and clinical views.
-    if (!($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed) || ($is_group && !$glog_view_write)) {
-        echo "<body>\n<html>\n";
-        echo "<p>(" . xlt('Encounters not authorized') . ")</p>\n";
-        echo "</body>\n</html>\n";
-        exit();
-    }
-
     $pagestart = 0;
     if (isset($_GET['pagesize'])) {
         $pagesize = $_GET['pagesize'];
@@ -774,24 +787,22 @@ window.onload = function() {
                         // system.  Display them in red, as they should be unusual.
                         // Except copays aren't unusual but displaying them in red
                         // helps billers spot them quickly :)
-                        if (!empty($arinvoice)) {
-                            foreach ($arinvoice as $codekey => $val) {
-                                if ($binfo[0]) {
-                                    for ($i = 0; $i < 5; ++$i) {
-                                        $binfo[$i] .= '<br />';
-                                    }
-                                }
+                        foreach ($arinvoice as $codekey => $val) {
+                            if ($binfo[0]) {
                                 for ($i = 0; $i < 5; ++$i) {
-                                    $binfo[$i] .= "<p class='text-danger'>";
+                                    $binfo[$i] .= '<br />';
                                 }
-                                $binfo[0] .= text($codekey);
-                                $binfo[1] .= text(oeFormatMoney($val['chg'] + $val['adj']));
-                                $binfo[2] .= text(oeFormatMoney($val['chg'] - $val['bal']));
-                                $binfo[3] .= text(oeFormatMoney($val['adj']));
-                                $binfo[4] .= text(oeFormatMoney($val['bal']));
-                                for ($i = 0; $i < 5; ++$i) {
-                                    $binfo[$i] .= "</font>";
-                                }
+                            }
+                            for ($i = 0; $i < 5; ++$i) {
+                                $binfo[$i] .= "<p class='text-danger'>";
+                            }
+                            $binfo[0] .= text($codekey);
+                            $binfo[1] .= text(oeFormatMoney($val['chg'] + $val['adj']));
+                            $binfo[2] .= text(oeFormatMoney($val['chg'] - $val['bal']));
+                            $binfo[3] .= text(oeFormatMoney($val['adj']));
+                            $binfo[4] .= text(oeFormatMoney($val['bal']));
+                            for ($i = 0; $i < 5; ++$i) {
+                                $binfo[$i] .= "</font>";
                             }
                         }
 
@@ -806,6 +817,15 @@ window.onload = function() {
                                 "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
                                 "parent.left_nav.loadFrame(" . $billingManagerTab . ", " . $billingManagerTab . ", this.dataset.url);'>" .
                                 xlt('Billing Manager') . "</a>";
+                        }
+                        // Asks the payer for the claim status in a dialog, without opening the encounter.
+                        if ($claim_status_enabled && is_numeric($result4['encounter'])) {
+                            $binfo[0] .= "<br /><a href='#' class='claim-status-link small' data-encounter='" .
+                                attr((string) (int) $result4['encounter']) . "' data-title='" . xla('Claim Status') .
+                                "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
+                                "dlgopen(\"../../billing/claim_status.php?\" + new URLSearchParams({encounter: this.dataset.encounter, " .
+                                "csrf_token_form: top.csrf_token_js}), \"\", \"modal-lg\", 450, false, this.dataset.title);'>" .
+                                xlt('Claim Status') . "</a>";
                         }
                     } // end if there is billing
 

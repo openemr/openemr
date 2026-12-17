@@ -145,7 +145,6 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
     // sexual_orientation
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
 
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
@@ -227,7 +226,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
         return $processingResult;
     }
 
-    private function parsePatientDataIntoObservationRecords(ProcessingResult $processingResult, array $record, array $observationCodesToReturn)
+    private function parsePatientDataIntoObservationRecords(ProcessingResult $processingResult, array $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array

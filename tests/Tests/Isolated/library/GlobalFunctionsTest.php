@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class GlobalFunctionsTest extends TestCase
+final class GlobalFunctionsTest extends TestCase
 {
     /**
      * Globals this test changed, with whether each was set and its prior value.

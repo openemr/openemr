@@ -39,7 +39,7 @@ class Bootstrap
     /**
      * @var GlobalConfig Holds our module global configuration values that can be used throughout the module.
      */
-    private $globalsConfig;
+    private readonly GlobalConfig $globalsConfig;
 
     /**
      * @var string The folder name of the module.  Set dynamically from searching the filesystem.
@@ -56,7 +56,6 @@ class Bootstrap
 
     /**
      * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
-     * @param ?Kernel $kernel
      */
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,

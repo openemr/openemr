@@ -475,10 +475,6 @@ class EncounterccdadispatchController extends AbstractActionController
         }
     }
 
-    /**
-     * @param $dir_source
-     * @return string
-     */
     public function get_file_name($dir_source): string
     {
         $tmpfile = '';
@@ -499,9 +495,6 @@ class EncounterccdadispatchController extends AbstractActionController
     }
 
     /**
-     * @param $tmpfile
-     * @param $practice_filename
-     * @param $file_size
      * @return void
      */
     public function download_file($tmpfile, $practice_filename, $file_size)

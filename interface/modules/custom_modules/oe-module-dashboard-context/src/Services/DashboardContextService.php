@@ -438,9 +438,6 @@ class DashboardContextService
         return $contexts;
     }
 
-    /**
-     * Create a custom context
-     */
     public function createCustomContext(
         int $userId,
         string $contextName,
@@ -462,9 +459,6 @@ class DashboardContextService
         return false;
     }
 
-    /**
-     * Delete a custom context
-     */
     public function deleteCustomContext(int $contextId, int $userId): bool
     {
         return QueryUtils::sqlStatementThrowException(

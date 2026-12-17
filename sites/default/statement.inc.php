@@ -389,7 +389,7 @@ function create_HTML_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
@@ -680,7 +680,7 @@ function create_statement($stmt): string
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
-    $out .= sprintf("_________________________________________________________________\n");
+    $out .= "_________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-32s\n", $label_payby . ' ' . $label_cards);
     $out .= "\n";
@@ -691,7 +691,7 @@ function create_statement($stmt): string
         $label_cvv,
         $label_sign
     );
-    $out .= sprintf("-----------------------------------------------------------------\n");
+    $out .= "-----------------------------------------------------------------\n";
     $out .= sprintf("%-20s %s\n", null, $label_retpay);
     $out .= "\n";
     $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
@@ -813,7 +813,7 @@ function create_statement($stmt): string
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
@@ -1077,7 +1077,7 @@ function osp_create_HTML_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);

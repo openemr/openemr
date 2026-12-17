@@ -32,9 +32,6 @@ abstract class AbstractQdmService
      * because we want to pass in a standard set of dependencies.
      *
      * AbstractQdmService constructor.
-     *
-     * @param QdmRequestInterface $request
-     * @param CodeTypesService    $codeTypesService
      */
     final public function __construct(QdmRequestInterface $request, CodeTypesService $codeTypesService)
     {
@@ -133,9 +130,6 @@ abstract class AbstractQdmService
         return $form->alwaysFiled() ? $kept : "(NOT EXISTS ($filings AND `forms`.`deleted` = 1) OR $kept)";
     }
 
-    /**
-     * @return QdmRequestInterface
-     */
     public function getRequest(): QdmRequestInterface
     {
         return $this->request;
@@ -164,7 +158,6 @@ abstract class AbstractQdmService
      * Convert a code formatted in openEMR database style, ie: system:code
      * to a QDM Object
      *
-     * @param  $openEmrCode
      * @return Code|null
      * @throws \Exception
      */
@@ -204,7 +197,6 @@ abstract class AbstractQdmService
      * For issues that have multiple diagnosis coded, they are semicolon-separated
      * explode() will return an array containing the individual diagnosis if there is no semicolon.
      *
-     * @param  $openEmrMultiCode
      * @return array
      */
     public function explodeAndMakeCodeArray($openEmrMultiCode)

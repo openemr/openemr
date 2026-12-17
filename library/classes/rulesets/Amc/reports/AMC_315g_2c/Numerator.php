@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_2c_Numerator handles the numerator population calculation for §170.315 (g)(2) Required Test 2c which has
  * the following requirement from MIPS for Required Test 2:
  *
@@ -37,7 +36,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_PATIENT_OPT_OUT = 'patient_opt_out';
     const ACTION_DETAILS_KEY_MISSING_CREDENTIALS = 'missing_creds';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {
@@ -134,7 +133,6 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

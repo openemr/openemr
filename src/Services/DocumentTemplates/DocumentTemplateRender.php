@@ -77,11 +77,6 @@ class DocumentTemplateRender
 
     /**
      * Parse and render template directives.
-     *
-     * @param $template_id
-     * @param $template_content
-     * @param $json_data
-     * @return string
      */
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
@@ -162,7 +157,6 @@ class DocumentTemplateRender
     /**
      * Top level function for scanning and replacement of a file's contents.
      *
-     * @param $s
      * @return mixed|string
      */
     private function doSubs($s, $formData): mixed
@@ -553,10 +547,6 @@ class DocumentTemplateRender
 
     /**
      * Check if the current location has the specified {string}.
-     *
-     * @param $s
-     * @param $key
-     * @return bool
      */
     private function keySearch($s, $key): bool
     {
@@ -571,10 +561,6 @@ class DocumentTemplateRender
     /**
      * Replace the {string} at the current location with the specified data.
      * Also update the location to resume scanning accordingly.
-     *
-     * @param $s
-     * @param $data
-     * @return string
      */
     private function keyReplace($s, $data): string
     {
@@ -585,8 +571,6 @@ class DocumentTemplateRender
     /**
      * Do some final processing of field data before it's put into the document.
      *
-     * @param        $data
-     * @param string $title
      * @return array|string|string[]
      */
     private function dataFixup($data, string $title = ''): array|string
@@ -614,9 +598,6 @@ class DocumentTemplateRender
 
     /**
      * Return a string naming all issues for the specified patient and issue type.
-     *
-     * @param $type
-     * @return string
      */
     private function getIssues($type): string
     {
@@ -648,7 +629,6 @@ class DocumentTemplateRender
      * @param mixed  $template_id record id or by name of template
      * @param string $source      'exists' = 'onsite_documents' or 'new' = 'document_templates'
      * @param bool   $render      false returns raw template with directives in place;
-     * @return array
      */
     public function fetchTemplateDocument(mixed $template_id, string $source = 'new', bool $render = false): array
     {

@@ -17,7 +17,6 @@ interface IGlobalsAware
 {
     /**
      * @param OEGlobalsBag $globalsBag The globals bag that will be used in the object.
-     * @return void
      */
     public function setGlobalsBag(OEGlobalsBag $globalsBag): void;
 

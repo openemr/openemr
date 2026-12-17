@@ -120,9 +120,6 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    /**
-     * @return TeleHealthUserRepository
-     */
     public function getUserRepository(): TeleHealthUserRepository
     {
         return $this->userRepository;
@@ -139,7 +136,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the http client used for api requests to be set for testing or extension purposes
-     * @param Client $client
      */
     public function setHttpClient(Client $client)
     {
@@ -148,7 +144,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the user repository to be set for testing or extension purposes
-     * @param TeleHealthUserRepository $userRepository
      */
     public function setTelehealthUserRepository(TeleHealthUserRepository $userRepository)
     {
@@ -157,7 +152,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Provisions a new user with the Comlink video api system
-     * @param UserVideoRegistrationRequest $request
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -216,7 +210,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
-     * @param UserVideoRegistrationRequest $request
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUserFromRequest(UserVideoRegistrationRequest $request)

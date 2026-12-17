@@ -59,10 +59,7 @@ class Bootstrap
      */
     private $twig;
 
-    /**
-     * @var TelehealthGlobalConfig
-     */
-    private $globalsConfig;
+    private readonly TelehealthGlobalConfig $globalsConfig;
 
     const COMLINK_VIDEO_TELEHEALTH_API = 'comlink_telehealth_video_uri';
 
@@ -110,7 +107,6 @@ class Bootstrap
 
     /**
      * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
-     * @param ?Kernel $kernel
      */
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
@@ -406,7 +402,7 @@ class Bootstrap
         return $service;
     }
 
-    private function storeService($className, $obj)
+    private function storeService($className, $obj): void
     {
         $this->serviceRegistry[$className] = $obj;
     }

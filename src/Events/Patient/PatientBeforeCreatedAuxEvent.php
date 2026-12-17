@@ -34,8 +34,6 @@ class PatientBeforeCreatedAuxEvent extends Event
      * BeforePatientUpdatedEvent constructor takes an array
      * of key/value pairs that represent fields of the patient_data
      * table
-     *
-     * @param array $patientData
      */
     public function __construct(private $pid, private array $patientData)
     {
@@ -54,7 +52,6 @@ class PatientBeforeCreatedAuxEvent extends Event
 
     /**
      * @param mixed $patientData
-     * @param $pid
      */
     public function setPatientData($pid, array $patientData): void
     {

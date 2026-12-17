@@ -27,7 +27,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PasswordGrantAdditionalNegativesTest extends TestCase
+final class PasswordGrantAdditionalNegativesTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;

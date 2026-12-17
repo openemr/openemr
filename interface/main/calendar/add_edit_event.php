@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * Add or edit an event in the calendar.
  *
  * The event editor looks something like this:
@@ -39,6 +39,8 @@
  * @author Brady Miller <brady.g.miller@gmail.com>
  * @author Jerry Padgett <sjpadgett@gmail.com>
  * @author David Eschelbacher <psoas@tampabay.rr.com>
+ * @author Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -49,6 +51,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use OpenEMR\Appointment\AppointmentProviders;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -85,7 +88,7 @@ if (isset($_GET['group'])) {
 if (isset($_GET['prov'])) {
     // The calendar passes the category type (1). The provider tab link passes the word true.
     $provFlag = $_GET['prov'];
-    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
+    $_GET['prov'] = in_array($provFlag, [true, 'true', '1', 1], true);
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;
@@ -394,7 +397,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
-                array_push($days_every_week_arr, $i);
+                $days_every_week_arr[] = $i;
             }
         }
 
@@ -833,7 +836,11 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
     $appointmentService->deleteAppointment($eid, $_POST['recurr_affect'], $_POST['selected_date']);
 }
 
-$info_msg .= $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore);
+// One transaction, so the Visit Lists it locks and renumbers stay locked until all of it is
+// written; another save on those lists waits for it rather than leaving duplicate numbers.
+$info_msg .= QueryUtils::inOuterTransaction(
+    static fn(): string => $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore)
+);
 
 if (!empty($_POST['form_action'])) {
     $closeEvent = new AppointmentDialogCloseEvent();
@@ -1005,9 +1012,9 @@ if ($groupid) {
     }
 }
 
- // Get the providers list.
-    $ures = sqlStatement("SELECT id, username, fname, lname FROM users WHERE " .
-    "authorized != 0 AND active = 1 ORDER BY lname, fname");
+ // Get the providers list. It keeps an existing appointment's own providers even if
+ // they are no longer active, so saving does not move the appointment to someone else.
+    $providers = AppointmentProviders::forEditor(is_numeric($eid) ? (int) $eid : 0);
 
  // Get event categories.
     $cres = sqlStatement("SELECT pc_catid, pc_catname, pc_recurrtype, pc_duration, pc_end_all_day " .
@@ -1106,10 +1113,12 @@ $addEditEventConfig = [
     'userId' => $userid,
     'visitList' => $visitListMode,
     'visitListBlock' => $visitListForm->blockWarning,
+    'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
         'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
+        'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
         'last' => xl('Last'),
         'occurNames' => [
             xl('1st{{nth}}'),
@@ -1331,7 +1340,7 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             <?php
             foreach ($patienttitle as $value) {
                 if ($value != "") {
-                    echo trim($value);
+                    echo text(trim($value));
                 }
                 if (count($patienttitle) > 1) {
                     echo "<br />";
@@ -1373,18 +1382,18 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
         }
         // build the selection tool
         echo "<select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >";
-        while ($urow = sqlFetchArray($ures)) {
-            echo "    <option value='" . attr($urow['id']) . "'";
+        foreach ($providers as $urow) {
+            echo "    <option value='" . attr((string) $urow['id']) . "'";
             if ($userid) {
                 if (in_array($urow['id'], $providers_array) || ($urow['id'] == $userid)) {
                     echo " selected";
                 }
             }
             echo ">" . text($urow['lname']);
-            if ($urow['fname']) {
+            if ($urow['fname'] !== '') {
                 echo ", " . text($urow['fname']);
             }
-            echo "</option>\n";
+            echo ($urow['active'] ? '' : ' (' . xlt('Inactive') . ')') . "</option>\n";
         }
 
         echo '</select>';
@@ -1417,16 +1426,16 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
             }
         }
         echo "<select class='form-control' name='form_provider' id='provd'>";
-        while ($urow = sqlFetchArray($ures)) {
-            echo "    <option value='" . attr($urow['id']) . "'";
+        foreach ($providers as $urow) {
+            echo "    <option value='" . attr((string) $urow['id']) . "'";
             if ($urow['id'] == $defaultProvider) {
                 echo " selected";
             }
             echo ">" . text($urow['lname']);
-            if ($urow['fname']) {
+            if ($urow['fname'] !== '') {
                 echo ", " . text($urow['fname']);
             }
-            echo "</option>\n";
+            echo ($urow['active'] ? '' : ' (' . xlt('Inactive') . ')') . "</option>\n";
         }
         echo "</select>";
     }
@@ -1879,7 +1888,7 @@ function deleteEvent() {
 
 function SubmitForm() {
     var f = document.forms[0];
-    if (!pcVisitListBlockConfirm(addEditEventConfig.visitListBlock, f)) return false;
+    if (!pcVisitListPastBlockConfirm(addEditEventConfig.visitListPastBlock, f, DateToYYYYMMDD_js(f.form_date.value)) || !pcVisitListBlockConfirm(addEditEventConfig.visitListBlock, f)) return false;
     <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && empty($_GET['prov'])) { // multi providers appt is not supported by check slot avail window, so skip. && is not provider tab. ?>
     if (f.form_action.value != 'delete' && !addEditEventConfig.visitList) {
         // Check slot availability (a Visit List patient has no slot of its own).

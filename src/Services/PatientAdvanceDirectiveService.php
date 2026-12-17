@@ -102,11 +102,6 @@ class PatientAdvanceDirectiveService extends BaseService
 
     }
 
-    /**
-     * @param $openEMRSearchParameters
-     * @param $isAndCondition
-     * @return ProcessingResult
-     */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
         $openEMRSearchParameters['deleted'] = new TokenSearchField('deleted', [new TokenSearchValue("0")]);
@@ -345,7 +340,6 @@ class PatientAdvanceDirectiveService extends BaseService
      *
      * @param int $pid Patient ID
      * @param string $type Document type to check
-     * @return bool
      */
     public function hasAdvanceDirectiveType($pid, $type): bool
     {
@@ -404,8 +398,6 @@ class PatientAdvanceDirectiveService extends BaseService
     }
 
     /**
-     * Get LOINC code for document type
-     *
      * @param string $docType Document type
      * @return array LOINC code information
      */

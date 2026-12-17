@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_2c handles the population calculation for §170.315 (g)(2) Required Test 2c which has
  * the following requirement from MIPS for Required Test 2:
  *

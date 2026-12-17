@@ -187,8 +187,6 @@ class EhiExporter
     }
 
     /**
-     * @param array $patientPids
-     * @param bool $includePatientDocuments
      * @param int $defaultZipSize
      * @return EhiExportJob
      * @throws \Exception
@@ -224,8 +222,6 @@ class EhiExporter
     }
 
     /**
-     * @param $job
-     * @param $patientPids
      * @return mixed
      * @throws \Exception
      */
@@ -249,7 +245,6 @@ class EhiExporter
     }
 
     /**
-     * @param EhiExportJob $job
      * @param array $patientPids
      * @throws \Exception
      */
@@ -356,7 +351,7 @@ class EhiExporter
         return $updatedJobTask;
     }
 
-    private function getXmlNode(string $path)
+    private function getXmlNode(string $path): \SimpleXMLElement
     {
         $contents = file_get_contents($path);
         if ($contents === false) {
@@ -533,7 +528,7 @@ class EhiExporter
         return $document;
     }
 
-    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state)
+    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state): void
     {
         $tempDir = $state->getTempSysDir();
         // grab list of files in the directory
@@ -598,7 +593,7 @@ class EhiExporter
         return $document;
     }
 
-    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state)
+    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state): void
     {
         // if we have to do anything custom that is different than our custom table definition
     }
@@ -642,7 +637,7 @@ class EhiExporter
         $additionalAssets = ['form_painmap'];
         return in_array($tableName, $additionalAssets);
     }
-    private function exportAdditionalAssets(\ZipArchive $zip, $tableName)
+    private function exportAdditionalAssets(\ZipArchive $zip, $tableName): void
     {
         $additionalAssets = [
             'form_painmap' => [
@@ -722,7 +717,7 @@ class EhiExporter
         return $record;
     }
 
-    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids)
+    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids): void
     {
         $tableDef = $exportState->getTableDefinitionForTable('documents');
         $documentRecords = $tableDef->getRecords();
@@ -778,7 +773,7 @@ class EhiExporter
         ];
     }
 
-    private function addDocumentationReadme(\ZipArchive $zip)
+    private function addDocumentationReadme(\ZipArchive $zip): void
     {
         $readmeContents = $this->twig->render(Bootstrap::MODULE_NAME . '/README.text.twig', [
             'webBaseUrl' => OEGlobalsBag::getInstance()->get('site_addr_oath') . OEGlobalsBag::getInstance()->getWebRoot()

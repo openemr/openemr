@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Patient\Cards;
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
@@ -124,13 +125,17 @@ class CareTeamViewCard extends CardModel
         return $templateVars;
     }
 
-    private function handleFormSubmission()
+    private function handleFormSubmission(): void
     {
         $request = $this->request->request;
         if ($request->getString('save_care_team') !== 'true') {
             return;
         }
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        // Saving takes the same permission the card's edit control is shown for
+        if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+            AccessDeniedHelper::deny('Care team save: patients/demo write required');
+        }
 
         $teamId = ValidationUtils::validateInt($request->getString('team_id'));
         $teamId = $teamId === false ? null : $teamId;

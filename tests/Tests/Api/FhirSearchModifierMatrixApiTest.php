@@ -48,7 +48,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirSearchModifierMatrixApiTest extends TestCase
+final class FhirSearchModifierMatrixApiTest extends TestCase
 {
     private const SCOPE = 'openid api:fhir user/Patient.read user/Encounter.read user/Condition.read offline_access';
     private const FAMILY_PREFIX = 'ZzModGate';
@@ -713,7 +713,7 @@ class FhirSearchModifierMatrixApiTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

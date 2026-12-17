@@ -15,7 +15,7 @@ use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class FhirQuestionnaireFormServiceUnitTest extends TestCase
+final class FhirQuestionnaireFormServiceUnitTest extends TestCase
 {
     public function testCreateProvenanceResource(): void
     {

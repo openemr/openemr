@@ -1019,8 +1019,6 @@ class CarecoordinationController extends AbstractActionController
      * PHP 7 requires foreach iterables to not be null / undefined.  There's a ton of code in the revandapprove.phtml file that assumes
      * the arrays are not empty... so to skip over the foreach's we are giving them empty values.
      *
-     * @param $audit_master_id
-     * @param $table_name
      * @return array
      */
     private function getRevAndApproveAuditArray($audit_master_id, $table_name)
@@ -1032,7 +1030,7 @@ class CarecoordinationController extends AbstractActionController
         return $audit;
     }
 
-    private function sanitizeZip($zipLocation)
+    private function sanitizeZip($zipLocation): void
     {
         // TODO: @adunsulag NOTE that zip files can be in any order... so we can't assume that this is alphabetical
         // to fix this may involve extracting the zip and re-ordering all of the entries...
@@ -1111,7 +1109,7 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function printZipContents($zipLocation)
+    private function printZipContents($zipLocation): void
     {
         $z = new \ZipArchive();
         $z->open($zipLocation);
@@ -1122,7 +1120,7 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function importZipUpload($request)
+    private function importZipUpload($request): void
     {
         // our file structure is
         // import_name / patient_name / ccda.xml

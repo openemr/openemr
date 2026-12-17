@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 
-class StatementRunRequestTest extends TestCase
+final class StatementRunRequestTest extends TestCase
 {
     public function testASearchIsNotARun(): void
     {

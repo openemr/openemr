@@ -30,12 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FhirRelatedPersonRestController
 {
-    /**
-     * @var FhirRelatedPersonService
-     */
-    private $fhirRelatedPersonService;
+    private readonly FhirRelatedPersonService $fhirRelatedPersonService;
 
-    private $fhirService;
+    private readonly FhirResourcesService $fhirService;
     private $fhirValidate;
     private $logger;
 
@@ -256,7 +253,7 @@ class FhirRelatedPersonRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle(FhirRelatedPersonService::RESOURCE_NAME, $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

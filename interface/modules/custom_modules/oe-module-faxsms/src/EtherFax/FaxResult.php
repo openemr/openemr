@@ -55,7 +55,6 @@ class FaxResult
 
     /**
      * Returns the constant name for the value provided.
-     * @param $result
      * @return int|string|null
      */
     public static function getFaxResult($result)

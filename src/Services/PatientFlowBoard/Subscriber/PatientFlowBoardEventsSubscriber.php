@@ -26,7 +26,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
    /**
      * @return array<string, mixed> The event names to listen to
      */
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         $events = [];
         // we only subscribe to this event if the drug_screen is enabled as a feature
@@ -66,7 +66,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
      * @param $percentage
      * @param $yearly_limit
      */
-    private function random_drug_test($tracker_id, $percentage, $yearly_limit)
+    private function random_drug_test($tracker_id, $percentage, $yearly_limit): void
     {
 
         # Check if randomization has not yet been done (is random_drug_test NULL). If already done, then exit.
