@@ -1927,6 +1927,13 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
     If targets in all categories are optional and do not succeed, return false
     */
 
+    // Excluded database targets satisfy the action without showing a due reminder.
+    // Exact comparison is essential: database_check can also return 'continue'.
+    $excluded = resolve_target_sql($rule, $group_id, 'target_database', 0);
+    if ($excluded && database_check($patient_id, $excluded, $interval, $dateFocus, $dateTarget) === true) {
+        return true;
+    }
+
     // -------- Database Target ----
     // Database Target (includes)
     $target = resolve_target_sql($rule, $group_id, 'target_database');
