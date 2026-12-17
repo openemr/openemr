@@ -1619,7 +1619,7 @@ function dragto_IMPPLAN_zone(event, ui) { if (IMPPLAN_busy(true)) return;
  * The data is appended to the end of the text.
  * It doesn't know what is already there (yet) so numbering if desired must be done manually.
  */
-function dragto_IMPPLAN(event, ui) {
+function dragto_IMPPLAN(event, ui) { if (IMPPLAN_busy(true)) return;
     var findme = ui.draggable.find("span").attr("id");
     var group = findme.match(/DX_(.*)_(.*)/)[1];
     var location = findme.match(/DX_(.*)_(.*)/)[2];
