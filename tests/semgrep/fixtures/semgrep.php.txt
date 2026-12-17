@@ -2,13 +2,19 @@
 
 declare(strict_types=1);
 
-// Test cases for the custom rules in /semgrep.yaml. Run them with:
+// Test cases for the PHP rules in /semgrep.yaml. Each file in this directory
+// holds the cases for one language. Run one with:
 //   semgrep --test --config semgrep.yaml tests/semgrep/fixtures/semgrep.php.txt
 // Each "ruleid:" comment marks a line the rule must report, and each "ok:"
-// comment a line it must not. Double-quoted strings appear only where a case
-// is about interpolation or about double-quoted literals. Nothing executes
-// this file, so the .txt extension keeps PHP tooling from treating it as
-// source; Semgrep parses it as PHP because the command names it directly.
+// comment a line it must not. "todoruleid:" and "todook:" mark known gaps:
+// lines the rule should report but misses, or reports but should not. They
+// never fail the test, so whoever fixes a gap turns its marker into
+// "ruleid:" or "ok:". Test runs ignore a rule's paths: filter, so a case need
+// not sit under the rule's directories. Double-quoted strings appear only
+// where a case is about interpolation or about double-quoted literals.
+// Nothing executes these files, so the .txt extension keeps other tooling
+// from treating them as source; Semgrep parses each one in the rule's
+// language because the command names it directly.
 
 use OpenEMR\Common\Database\QueryUtils;
 
@@ -157,3 +163,103 @@ $connection->executeStatement('DELETE FROM ' . self::TABLE_NAME);
 $connection->fetchOne('SELECT title FROM lists WHERE id = ?', [$id]);
 // ok: openemr-sql-injection-dynamic-query
 $connection->prepare('SELECT * FROM lists WHERE id = ?');
+
+// OAuth2 regression guards
+
+function oauthCases($request, $response, $client, $row, $token): void
+{
+    // ruleid: openemr-oauth2-pathinfo-superglobal-read
+    $path = $_SERVER['PATH_INFO'];
+    // ruleid: openemr-oauth2-pathinfo-superglobal-read
+    $path = $request->server->get('PATH_INFO');
+    // ok: openemr-oauth2-pathinfo-superglobal-read
+    $path = $request->getPathInfo();
+
+    // ruleid: openemr-oauth2-cors-reflect-origin-without-allowlist
+    $response->headers->set('Access-Control-Allow-Origin', $request->headers->get('Origin'));
+    // ruleid: openemr-oauth2-cors-reflect-origin-without-allowlist
+    $response->headers->set("Access-Control-Allow-Origin", $request->getHeader('Origin')[0]);
+    // ok: openemr-oauth2-cors-reflect-origin-without-allowlist
+    $response->headers->set('Access-Control-Allow-Origin', $allowedOrigin);
+
+    // ruleid: openemr-oauth2-nonconstant-time-secret-compare
+    if ($row['registration_token'] !== $token) {
+        return;
+    }
+    // ruleid: openemr-oauth2-nonconstant-time-secret-compare
+    if ($token === $client->getClientSecret()) {
+        return;
+    }
+    // ok: openemr-oauth2-nonconstant-time-secret-compare
+    if (!hash_equals($row['registration_token'], $token)) {
+        return;
+    }
+    // ok: openemr-oauth2-nonconstant-time-secret-compare
+    if ($row['client_id'] === $token) {
+        return;
+    }
+}
+
+// echoed-request and printed-request
+
+function xssCases($request, $row): void
+{
+    // ruleid: echoed-request
+    echo $_GET['name'];
+    // ruleid: echoed-request
+    echo '<td>' . $_POST['note'] . '</td>';
+    $id = $_REQUEST['id'];
+    // ruleid: echoed-request
+    echo $id;
+    // ruleid: printed-request
+    print $_GET['name'];
+    // ruleid: printed-request
+    print '<td>' . $_POST['note'] . '</td>';
+
+    // ok: echoed-request
+    echo text($_GET['name']);
+    // ok: echoed-request
+    echo '<input value="' . attr($_POST['note']) . '">';
+    // ok: echoed-request
+    echo xlt($_GET['label']);
+    // ok: echoed-request
+    echo js_escape($_GET['name']);
+    // ok: echoed-request
+    echo attr_url($_GET['name']);
+    // ok: echoed-request
+    echo intval($_GET['count']);
+    // ok: echoed-request
+    echo 'literal text';
+    // ok: printed-request
+    print text($_GET['name']);
+    // ok: printed-request
+    print 'literal text';
+
+    // todook: echoed-request
+    echo safe_href($_GET['url']);
+    // todook: echoed-request
+    echo xlc($_GET['label']);
+    $rows = textArray($_POST['rows']);
+    // todook: echoed-request
+    echo $rows['name'];
+    // todook: printed-request
+    print safe_href($_GET['url']);
+
+    // todoruleid: echoed-request
+    echo $_COOKIE['theme'];
+    // todoruleid: echoed-request
+    echo $_SERVER['PHP_SELF'];
+    // todoruleid: echoed-request
+    echo $_SERVER['REQUEST_URI'];
+    // todoruleid: echoed-request
+    echo filter_input(INPUT_GET, 'name');
+    // todoruleid: echoed-request
+    echo $request->query->get('name');
+    // todoruleid: echoed-request
+    echo $request->request->get('name');
+    // todoruleid: echoed-request
+    printf('<td>%s</td>', $_GET['name']);
+    // strip_tags() leaves quotes, so it does not make attribute context safe.
+    // todoruleid: echoed-request
+    echo '<input value="' . strip_tags($_GET['name']) . '">';
+}

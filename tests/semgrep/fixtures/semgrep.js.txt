@@ -1,0 +1,36 @@
+// Test cases for the JavaScript rules in /semgrep.yaml. semgrep.php.txt
+// explains the annotations and how to run them.
+
+// openemr-js-eval-ajax-response
+
+// ruleid: openemr-js-eval-ajax-response
+eval(response);
+// ruleid: openemr-js-eval-ajax-response
+eval('var x = ' + data);
+// ok: openemr-js-eval-ajax-response
+eval("1 + 1");
+// ok: openemr-js-eval-ajax-response
+eval('1 + 1');
+
+// openemr-js-innerhtml-dynamic
+
+// ruleid: openemr-js-innerhtml-dynamic
+element.innerHTML = response;
+// ruleid: openemr-js-innerhtml-dynamic
+element.innerHTML = '<b>' + name + '</b>';
+// ruleid: openemr-js-innerhtml-dynamic
+element.innerHTML = `<b>${name}</b>`;
+// ok: openemr-js-innerhtml-dynamic
+element.innerHTML = "<b>Loading</b>";
+// ok: openemr-js-innerhtml-dynamic
+element.innerHTML = '';
+// todook: openemr-js-innerhtml-dynamic
+element.innerHTML = ``;
+// todoruleid: openemr-js-innerhtml-dynamic
+element.outerHTML = response;
+// todoruleid: openemr-js-innerhtml-dynamic
+element.insertAdjacentHTML('beforeend', response);
+// todoruleid: openemr-js-innerhtml-dynamic
+$('#result').html(response);
+// todoruleid: openemr-js-innerhtml-dynamic
+new Function(response)();
