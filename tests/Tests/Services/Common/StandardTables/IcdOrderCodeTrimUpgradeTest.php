@@ -24,14 +24,17 @@ final class IcdOrderCodeTrimUpgradeTest extends TestCase
 {
     private const UPGRADE_FILE = '8_6_0-to-8_7_0_upgrade.sql';
 
+    /** The line ending the CMS order files use, which icd_import() kept on long_desc. */
+    private const CRLF = "\r\n";
+
     /** A revision no real release uses, so cleanup removes only the fixture rows. */
     private int $dxRevision;
     private int $pcsRevision;
 
     protected function setUp(): void
     {
-        $this->dxRevision = self::maxRevision('icd10_dx_order_code') + 1000;
-        $this->pcsRevision = self::maxRevision('icd10_pcs_order_code') + 1000;
+        $this->dxRevision = self::revisionAbove('SELECT COALESCE(MAX(`revision`), 0) AS rev FROM `icd10_dx_order_code`');
+        $this->pcsRevision = self::revisionAbove('SELECT COALESCE(MAX(`revision`), 0) AS rev FROM `icd10_pcs_order_code`');
     }
 
     protected function tearDown(): void
@@ -43,10 +46,10 @@ final class IcdOrderCodeTrimUpgradeTest extends TestCase
     public function testUpgradeCleansRowsLoadedWithPadding(): void
     {
         // As icd_import() stored them before #15254: fixed-width fields with their blanks, and the line's CRLF on long_desc.
-        $this->insertDx('A00    ', 'A00.    ', 'Cholera' . str_repeat(' ', 53), "Cholera\r\n");
-        $this->insertDx('A001   ', 'A00.1  ', 'Cholera due to Vibrio cholerae 01, biovar eltor' . str_repeat(' ', 12), "Cholera due to Vibrio cholerae 01, biovar eltor\r\n");
-        $this->insertDx('S27322A', 'S27.322A', 'Contusion of lung, bilateral, initial encounter', "Contusion of lung, bilateral, initial encounter for closed injury\r\n");
-        $this->insertPcs('0016070', "Bypass Cerebral Ventricle to Nasopharynx with Autologous Tissue Substitute, Open Approach\r\n");
+        $this->insertDx('A00    ', 'A00.    ', 'Cholera' . str_repeat(' ', 53), 'Cholera' . self::CRLF);
+        $this->insertDx('A001   ', 'A00.1  ', 'Cholera due to Vibrio cholerae 01, biovar eltor' . str_repeat(' ', 12), 'Cholera due to Vibrio cholerae 01, biovar eltor' . self::CRLF);
+        $this->insertDx('S27322A', 'S27.322A', 'Contusion of lung, bilateral, initial encounter', 'Contusion of lung, bilateral, initial encounter for closed injury' . self::CRLF);
+        $this->insertPcs('0016070', 'Bypass Cerebral Ventricle to Nasopharynx with Autologous Tissue Substitute, Open Approach' . self::CRLF);
 
         $this->runUpgradeBlock('#IfTable icd10_dx_order_code');
         $this->runUpgradeBlock('#IfTable icd10_pcs_order_code');
@@ -115,9 +118,9 @@ final class IcdOrderCodeTrimUpgradeTest extends TestCase
         }
     }
 
-    private static function maxRevision(string $table): int
+    private static function revisionAbove(string $maxRevisionSql): int
     {
-        $max = QueryUtils::fetchSingleValue("SELECT COALESCE(MAX(`revision`), 0) AS rev FROM `$table`", 'rev');
-        return is_numeric($max) ? (int) $max : 0;
+        $max = QueryUtils::fetchSingleValue($maxRevisionSql, 'rev');
+        return (is_numeric($max) ? (int) $max : 0) + 1000;
     }
 }
