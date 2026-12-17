@@ -1105,6 +1105,14 @@
             var dicomFailed = false;
             var dicomSent = dicomFiles.length > 0;
             up.submit.disabled = true;
+            // The request carries the DICOM folder and study name of this click: a second study cannot be chosen
+            // meanwhile, or the clearing below would drop it unsent. (Ordinary-file batches leave them free.)
+            if (dicomSent) {
+                up.dicom.disabled = true;
+                if (up.destination) {
+                    up.destination.disabled = true;
+                }
+            }
             setStatus(i18n.uploading, false);
             restoreSession();
             jobs.reduce(function (chain, job) {
@@ -1134,6 +1142,10 @@
                 return load().then(closeUpload);
             }).then(function () {
                 up.submit.disabled = false;
+                up.dicom.disabled = false;
+                if (up.destination) {
+                    up.destination.disabled = false;
+                }
             });
         }
 

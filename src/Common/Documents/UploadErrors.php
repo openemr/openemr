@@ -84,11 +84,11 @@ final class UploadErrors
         $this->add($t('Unable to decrypt the file, so did not upload') . ' ' . $fileName . '. ' . $t('Check the pass phrase.'));
     }
 
-    /** The folder of DICOM images could not be zipped, so there is nothing to upload. */
+    /** The folder of DICOM images could not be zipped, so it was not uploaded (other files of the request are not affected). */
     public function dicomZipFailed(): void
     {
         $t = $this->translate;
-        $this->add($t('The folder of DICOM images could not be zipped, so nothing was uploaded.'));
+        $this->add($t('The folder of DICOM images could not be zipped, so it was not uploaded.'));
     }
 
     /** A message returned by createDocument() or by the site's documentUploadPostProcess() plugin; anything but text is ignored. */

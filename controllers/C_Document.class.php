@@ -316,6 +316,13 @@ class C_Document extends Controller
                     $filetext = fread($tmpfile, $_FILES['file']['size'][$key]);
                     fclose($tmpfile);
                     if ($doDecryption) {
+                        // A file that does not start with a known encryption version is no encrypted file: decrypt() would
+                        // throw a ValueError, so say so here the same way as for a wrong pass phrase.
+                        $versionPrefix = substr((string) $filetext, 0, KeyVersion::PREFIX_LENGTH);
+                        if (strlen($versionPrefix) < KeyVersion::PREFIX_LENGTH || !ctype_digit($versionPrefix) || KeyVersion::tryFrom((int) $versionPrefix) === null) {
+                            $errors->decryptionFailed($nameForError);
+                            continue;
+                        }
                         $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
                         try {
                             $filetext = $passwordCrypto->decrypt((string) $filetext, (string) $passphrase);

@@ -1240,6 +1240,34 @@ describe('page wiring', () => {
         expect(document.getElementById('docDestination').value).toBe('Study B');
     });
 
+    test('the DICOM folder controls wait while a DICOM folder uploads, then they are free and empty', async () => {
+        setUp();
+        await flush();
+        let release;
+        window.fetch = jest.fn((url) => {
+            if (String(url).indexOf('document&upload') !== -1) {
+                return new Promise((resolve) => {
+                    release = () => resolve({ ok: true, text: () => Promise.resolve('<div id="documents_actions"></div>') });
+                });
+            }
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) });
+        });
+        const dicom = document.getElementById('docDicomInput');
+        Object.defineProperty(dicom, 'files', { configurable: true, value: [new File(['x'], 'IM0001.dcm')] });
+        document.getElementById('docUploadFolder').value = '3';
+        document.getElementById('docUploadSubmit').click();
+        await flush();
+        expect(dicom.disabled).toBe(true);
+        expect(document.getElementById('docDestination').disabled).toBe(true);
+        release();
+        for (let i = 0; i < 10; i++) {
+            await flush();
+        }
+        expect(dicom.disabled).toBe(false);
+        expect(document.getElementById('docDestination').disabled).toBe(false);
+        expect(document.getElementById('docDestination').value).toBe('');
+    });
+
     test('imdeleted belongs to the Folders view only: the classic tree keeps what the page had', async () => {
         const stock = jest.fn();
         window.imdeleted = stock;

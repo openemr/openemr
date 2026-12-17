@@ -61,7 +61,7 @@ final class UploadErrorsTest extends TestCase
     {
         $e = $this->errors();
         $e->dicomZipFailed();
-        $this->assertSame("The folder of DICOM images could not be zipped, so nothing was uploaded.\n", $e->text());
+        $this->assertSame("The folder of DICOM images could not be zipped, so it was not uploaded.\n", $e->text());
     }
 
     public function testAnEmptyFileAddsTheSizeLine(): void
