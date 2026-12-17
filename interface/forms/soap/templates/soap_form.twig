@@ -19,7 +19,7 @@ SOAP form
         <div class="row">
             <div class="col-12">
                 <h2>{{'SOAP'|xlt}}</h2>
-                <form name="soap" method="post" action="{{ FORM_ACTION|safe_href }}/interface/forms/soap/save.php" onsubmit="return top.restoreSession()">
+                <form name="soap" method="post" action="{{ (FORM_ACTION ~ '/interface/forms/soap/save.php')|safe_href }}" onsubmit="return top.restoreSession()">
                     <input type="hidden" name="csrf_token_form" value="{{ csrfTokenRaw()|attr }}" />
                     <fieldset>
                         <legend>{{ 'Subjective' | xlt }}</legend>
