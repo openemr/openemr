@@ -10,6 +10,8 @@
  *
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Pharmacy\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
