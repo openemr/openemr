@@ -671,9 +671,3 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
-
--- The installer and the upgrade applicator create the audit triggers.
--- Those triggers reject an update or a delete. The anchor stays
--- updatable so the chain can advance. If the triggers are not created,
--- the application guard only sees statements on the audited connection.
--- ExecuteNoLog does not go through that guard.

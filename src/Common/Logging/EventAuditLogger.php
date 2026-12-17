@@ -28,7 +28,9 @@ use OpenEMR\Common\Logging\Audit\SelectRequestSummary;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Traits\SingletonTrait;
+use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
@@ -94,6 +96,7 @@ class EventAuditLogger implements AuditLoggerInterface
             config: $auditConfig,
             breakglassChecker: new BreakglassChecker($auditConn),
             clock: ServiceContainer::getClock(),
+            failureLogger: ServiceContainer::getLogger(),
         );
     }
 
@@ -108,6 +111,7 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly AuditConfig $config,
         private readonly BreakglassCheckerInterface $breakglassChecker,
         private readonly ClockInterface $clock,
+        private readonly ?LoggerInterface $failureLogger = null,
     ) {
         $this->pendingSelects = new SelectRequestSummary();
     }
@@ -309,21 +313,32 @@ class EventAuditLogger implements AuditLoggerInterface
         int $success,
         string $comments = '',
     ): void {
-        $this->recordLogItem(
-            $success,
-            $event,
-            $user,
-            $groupname,
-            $comments,
-            null,
-            $event,
-            'open-emr',
-            null,
-            null,
-            '',
-            null,
-            true,
-        );
+        try {
+            $this->recordLogItem(
+                $success,
+                $event,
+                $user,
+                $groupname,
+                $comments,
+                null,
+                $event,
+                'open-emr',
+                null,
+                null,
+                '',
+                null,
+                true,
+            );
+        } catch (DbalException $exception) {
+            $this->failureLogger?->error('Committed audit write failed', [
+                'event' => $event,
+                'user' => $user,
+                'group' => $groupname,
+                'success' => $success,
+                'comments' => $comments,
+                'exception' => $exception,
+            ]);
+        }
     }
 
     /**
@@ -806,7 +821,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $afterWith = true;
                 continue;
             }
-            if (in_array($word, ['select', 'update', 'insert', 'delete', 'replace'], true)) {
+            if (in_array($word, ['select', 'update', 'insert', 'delete', 'replace', 'alter'], true)) {
                 return substr($sql, $start);
             }
         }

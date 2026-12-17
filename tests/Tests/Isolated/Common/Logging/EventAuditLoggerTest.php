@@ -27,7 +27,9 @@ use OpenEMR\Common\Logging\EventCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final class EventAuditLoggerTest extends TestCase
@@ -1233,6 +1235,55 @@ final class EventAuditLoggerTest extends TestCase
         $logger->auditSQLEvent('ALTER TABLE patient_data ADD COLUMN middle varchar(255)', true);
 
         self::assertSame('patient-record-alter', $captured[0]->event);
+    }
+
+    /**
+     * A comment before ALTER is still a schema change, not a chart read.
+     */
+    public function testACommentedAlterOfTheChartIsNotASelect(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('/* maintenance */ ALTER TABLE patient_data ADD COLUMN middle varchar(255)', true);
+
+        self::assertSame('patient-record-alter', $captured[0]->event);
+    }
+
+    /**
+     * A committed write stays saved when the audit insert fails.
+     */
+    public function testCommittedEventLogsTheAuditFailureAndReturns(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willThrowException(new InvalidArgumentException('insert failed'));
+        $failure = $this->createMock(LoggerInterface::class);
+        $failure->expects($this->once())->method('error');
+        $logger = new EventAuditLogger(
+            sink: $sink,
+            session: $this->session,
+            config: $this->config,
+            breakglassChecker: $this->breakglassChecker,
+            clock: $this->clock,
+            failureLogger: $failure,
+        );
+
+        $logger->newCommittedEvent('update', 'drwho', 'default', 1, 'saved row');
     }
 
     /**
