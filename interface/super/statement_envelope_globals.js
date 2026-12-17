@@ -51,8 +51,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function explicitUnit(raw) {
     var s = String(raw).toLowerCase();
-    if (/centimet(?:er|re)s?|\bcm\b/.test(s)) { return 'cm'; }
-    if (/inches|inch|"|\bin\b/.test(s)) { return 'in'; }
+    if (/centimet(?:er|re)s?|\d\s*cm\b|\bcm\b/.test(s)) { return 'cm'; }
+    if (/inches|inch|"|\d\s*in\b|\bin\b/.test(s)) { return 'in'; }
     return null;
   }
   function parseMeasure(s) {
@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
     s = s.replace(/\s+(?:centimeters|centimetres|centimeter|centimetre|inches|inch|in|cm)\.?$/i, '');
     s = s.replace(/\b(?:in|cm)\.?$/i, '');
     var glued = s.match(/^(.*?)(?:in|cm)\.?$/i);
-    if (glued && /^[\d.\s\/-]+$/.test(glued[1])) { s = glued[1].trim(); }
+    if (glued && /^[\d.\s/-]+$/.test(glued[1])) { s = glued[1].trim(); }
     s = s.replace(/\s+/g, ' ').trim();
     var m = s.match(/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/);
     if (m) {

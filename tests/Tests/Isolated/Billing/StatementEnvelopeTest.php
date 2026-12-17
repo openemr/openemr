@@ -863,6 +863,8 @@ final class StatementEnvelopeTest extends TestCase
             $this->assertTrue(StatementEnvelope::textFooterContinues(35, 25));
             OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
             $this->assertFalse(StatementEnvelope::textFooterContinues(40, 10));
+            $this->assertTrue(StatementEnvelope::textFooterContinues(12, 2, 12));
+            $this->assertFalse(StatementEnvelope::textFooterContinues(10, 2, 12));
         } finally {
             self::restorePdfSize($had, $previous);
         }
@@ -1022,6 +1024,47 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertStringEndsWith("FOOTER\n", $out);
     }
 
+    public function testAChargeThatDoesNotFitTheFirstSheetStartsTheNext(): void
+    {
+        $out = StatementEnvelope::windowedDetail(
+            "header\n",
+            64,
+            ["charge\nextra\n"],
+            [2],
+            64,
+            65,
+            2,
+            "FOOTER\n",
+            "HEADING\n",
+            'Continued',
+            80
+        );
+
+        $this->assertNotFalse(strpos($out, "\014"));
+        $this->assertLessThan(strpos($out, "charge\n"), strpos($out, "\014"));
+        $this->assertStringContainsString('Continued', $out);
+    }
+
+    public function testTheFooterUsesTheSuppliedPageBudget(): void
+    {
+        $out = StatementEnvelope::windowedDetail(
+            "header\n",
+            11,
+            ["charge\n"],
+            [1],
+            12,
+            12,
+            2,
+            "FOOTER\n",
+            "HEADING\n",
+            'Continued',
+            80
+        );
+
+        $this->assertNotFalse(strpos($out, "\014"));
+        $this->assertLessThan(strpos($out, "FOOTER\n"), strpos($out, "\014"));
+    }
+
     public function testATextPageMarkIsNotPartOfTheStatement(): void
     {
         $page = StatementEnvelope::markTextPage("Clinic\n", true);
@@ -1053,6 +1096,12 @@ final class StatementEnvelopeTest extends TestCase
         );
         $amount = str_repeat(' ', 38) . '12.50';
         $this->assertSame([$amount], StatementEnvelope::plainTextLines($amount, 20));
+        $wide = str_repeat('Please call ', 12) . '12.34';
+        $wrapped = StatementEnvelope::plainTextLines($wide, 40);
+        $this->assertGreaterThan(1, count($wrapped));
+        foreach ($wrapped as $row) {
+            $this->assertLessThanOrEqual(40, mb_strlen($row, 'UTF-8'));
+        }
     }
 
     public function testAnIndentedRemitLineKeepsTheCity(): void

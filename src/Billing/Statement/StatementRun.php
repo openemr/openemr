@@ -107,7 +107,7 @@ final readonly class StatementRun
                 $skippedAddress[] = $patient;
                 $this->logger->warning('Statement not sent: the address does not fit the envelope window', [
                     'pid' => $pid,
-                    'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits),
+                    'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->encounter, $visits),
                     'delivery' => $delivery->name,
                 ]);
                 continue;
@@ -119,7 +119,7 @@ final readonly class StatementRun
                 $belowMinimum[] = $patient;
                 $this->logger->warning('Statement not sent: the print rules leave it empty', [
                     'pid' => $pid,
-                    'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits),
+                    'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->encounter, $visits),
                     'amount' => $amountDue,
                     'delivery' => $delivery->name,
                 ]);

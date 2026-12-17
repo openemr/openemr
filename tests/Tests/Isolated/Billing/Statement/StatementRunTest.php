@@ -197,7 +197,7 @@ final class StatementRunTest extends TestCase
         $this->assertSame([[
             'warning',
             'Statement not sent: the print rules leave it empty',
-            ['pid' => 1, 'encounters' => [11], 'amount' => 3.0, 'delivery' => 'Print'],
+            ['pid' => 1, 'encounters' => [101], 'amount' => 3.0, 'delivery' => 'Print'],
         ]], $this->logger->records);
     }
 
@@ -240,7 +240,7 @@ final class StatementRunTest extends TestCase
         $this->assertSame([[
             'warning',
             'Statement not sent: the address does not fit the envelope window',
-            ['pid' => 1, 'encounters' => [11], 'delivery' => 'Print'],
+            ['pid' => 1, 'encounters' => [101], 'delivery' => 'Print'],
         ]], $this->logger->records);
     }
 

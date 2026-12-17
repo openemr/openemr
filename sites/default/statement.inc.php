@@ -82,7 +82,13 @@ $STMT_TEMP_FILE_PDF = OEGlobalsBag::getInstance()->getString('temporary_files_di
  */
 function make_statement($stmt)
 {
-    $forPortal = !empty($_POST['form_portalnotify']) && is_auth_portal($stmt['pid']);
+    $portalNotify = $_POST['form_portalnotify'] ?? null;
+    $forPortal = $portalNotify !== null
+        && $portalNotify !== ''
+        && $portalNotify !== '0'
+        && $portalNotify !== 0
+        && $portalNotify !== false
+        && is_auth_portal($stmt['pid']);
     if (OEGlobalsBag::getInstance()->get('statement_appearance') == "1") {
         if ($forPortal) {
             return osp_create_HTML_statement($stmt);
