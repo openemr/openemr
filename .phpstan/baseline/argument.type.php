@@ -18892,11 +18892,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$items_processed of function updateReportDatabase expects int, array\\|float\\|int\\|null given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/clinical_rules.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$new of function dueStatusCompare expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
