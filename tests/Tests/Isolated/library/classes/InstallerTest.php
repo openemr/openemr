@@ -22,7 +22,7 @@ use Psr\Log\NullLogger;
 
 final class InstallerTest extends TestCase
 {
-    protected Installer $installer;
+    private Installer $installer;
 
     private function createMockInstaller(array $config = [], array $mockMethods = []): MockObject
     {

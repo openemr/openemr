@@ -21,6 +21,10 @@ use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstCl
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
+use Rector\Symfony\CodeQuality\Rector\BinaryOp\ResponseStatusCodeRector;
+use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRector;
+use Rector\Symfony\CodeQuality\Rector\MethodCall\AssertSameResponseCodeWithDebugContentsRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
@@ -111,6 +115,21 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Isolated/Billing/BillingLoggerTest.php',
             __DIR__ . '/tests/Tests/Isolated/Common/Database/ConnectionManagerTest.php',
         ],
+        // Event listeners here return the event on purpose.
+        EventSubscriberMethodReturnVoidRector::class,
+        // Adds a response content dump as the assert message.
+        AssertSameResponseCodeWithDebugContentsRector::class,
+        // These files have no @license tag yet.
+        PrivatizeLocalGetterToPropertyRector::class => [
+            __DIR__ . '/interface/modules/zend_modules/module/Patientvalidation/src/Patientvalidation/Controller/PatientvalidationController.php',
+        ],
+        ResponseStatusCodeRector::class => [
+            __DIR__ . '/interface/super/rules/index.php',
+            __DIR__ . '/src/ClinicalDecisionRules/Interface/Controller/ControllerLog.php',
+            __DIR__ . '/tests/Tests/Isolated/Api/ApiApplicationTest.php',
+            __DIR__ . '/tests/Tests/Isolated/RestControllers/Authorization/OAuth2PublicJsonWebKeyControllerTest.php',
+            __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ActionRouterTest.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -149,6 +168,11 @@ return RectorConfig::configure()
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
+    ->withPreparedSets(
+        privatization: true,
+        doctrineCodeQuality: true,
+        symfonyCodeQuality: true,
+    )
     ->withDeadCodeLevel(24)
     ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels

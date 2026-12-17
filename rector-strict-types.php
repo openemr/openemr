@@ -35,6 +35,14 @@ return RectorConfig::configure()
         __DIR__ . '/interface',
         __DIR__ . '/library',
         __DIR__ . '/portal',
+        // Test input files (analyzer data, golden input/expected pairs) must
+        // stay exactly as written; some exist to lack the declaration.
+        __DIR__ . '/tests/*/data/*',
+        __DIR__ . '/tests/*/fixtures/*',
+        // Its header carries a third-party copyright and license notice, so
+        // the License Headers check fails on any change and the project
+        // cannot add its own @license tag.
+        __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
     ])
     ->withPaths([
         __DIR__ . '/Documentation',
