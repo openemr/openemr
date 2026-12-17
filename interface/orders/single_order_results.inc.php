@@ -18,8 +18,12 @@
 * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
 *
 * @package   OpenEMR
+* @link      https://www.open-emr.org
 * @author    Rod Roark <rod@sunsetsystems.com>
 * @author    Jerry Padgett <sjpadgett@gmail.com>
+* @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+* @copyright Copyright (c) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
+* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
@@ -256,6 +260,22 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
             }
 
             echo "</td>\n";
+        } else {
+            echo "  <td>";
+            echo myCellText($result_result) . $source_link;
+            echo "</td>\n";
+            echo "  <td>";
+            echo myCellText($result_range);
+            echo "</td>\n";
+            echo "  <td>";
+            // Units comes from the lab so might not match anything in the proc_unit list,
+            // but in that case the call will return the same value.
+            echo myCellText(getListItemTitle('proc_unit', $result_units));
+            echo "</td>\n";
+        }
+
+        // The narrative notes of an attached document are listed whether or not the result also has a value.
+        if ($result_document_id) {
             $narrative_notes = sqlQuery("select group_concat(note SEPARATOR '\n') as notes from notes where foreign_id = ?", [$result_document_id]);
             if (!empty($narrative_notes)) {
                 $nnotes = explode("\n", $narrative_notes['notes'] ?? '');
@@ -276,18 +296,6 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
                     $result_noteid .= 1 + storeNote($narrative_note_list);
                 }
             }
-        } else {
-            echo "  <td>";
-            echo myCellText($result_result) . $source_link;
-            echo "</td>\n";
-            echo "  <td>";
-            echo myCellText($result_range);
-            echo "</td>\n";
-            echo "  <td>";
-            // Units comes from the lab so might not match anything in the proc_unit list,
-            // but in that case the call will return the same value.
-            echo myCellText(getListItemTitle('proc_unit', $result_units));
-            echo "</td>\n";
         }
 
         echo "  <td align='center'>";
