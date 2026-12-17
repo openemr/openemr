@@ -189,6 +189,11 @@
         }
 
         $(function () {
+            $('#change_credentials_id').on('click', function (e) {
+                e.preventDefault();
+                changeCredentials(e);
+            });
+
             {% if isTelemetryAllowed == 1 %}
 
             $('a[id$="-go"]').on('click', function (e) {
@@ -552,7 +557,7 @@
                                 <div class="modal-body">
                                     <div>
                                         <span>{{ 'Please see forum here' | xlt }}
-                                            <a href="{{ 'https://community.open-emr.org/' }} " target="_blank">{{ "Visit Forum" | xlt }} </a>
+                                            <a href="https://community.open-emr.org/" target="_blank">{{ "Visit Forum" | xlt }} </a>
                                         </span>
                                     </div>
                                 </div>
