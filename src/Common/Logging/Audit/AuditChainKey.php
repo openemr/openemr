@@ -109,7 +109,7 @@ final readonly class AuditChainKey
     {
         $key = bin2hex(random_bytes(32));
         $temp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
-        $previousUmask = umask(0022);
+        $previousUmask = umask(0077);
         try {
             $written = file_put_contents($temp, $key, LOCK_EX);
         } finally {
@@ -121,7 +121,7 @@ final readonly class AuditChainKey
             }
             throw new \RuntimeException('Unable to store the audit chain key.');
         }
-        if (!chmod($temp, 0644)) {
+        if (!chmod($temp, 0600)) {
             unlink($temp);
             throw new \RuntimeException('Unable to store the audit chain key.');
         }
