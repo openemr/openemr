@@ -19,7 +19,7 @@ final class DicomViewerUrl
     /**
      * Append the retrieve query to the controller URL the viewer was given.
      *
-     * The result is not HTML-escaped. The template escapes the whole value
+     * It leaves the result unescaped. The template escapes the whole value
      * once, with safe_href, when it writes it into an attribute.
      */
     public static function retrieve(string $webPath, string $patientId, string $documentId, string $type): string
