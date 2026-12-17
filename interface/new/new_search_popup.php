@@ -90,7 +90,7 @@ $simpleSearch = $_GET['simple_search'] ?? null;
     border-bottom: 1px solid var(--gray200);
   }
 
-  .topResult {
+  .topresult {
     background-color: <?php echo attr($searchcolor); ?>;
   }
 
