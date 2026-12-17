@@ -200,7 +200,7 @@ function oauthCases($request, $response, $client, $row, $token): void
     }
 }
 
-// echoed-request and printed-request
+// echoed-request
 
 function xssCases($request, $row): void
 {
@@ -211,10 +211,39 @@ function xssCases($request, $row): void
     $id = $_REQUEST['id'];
     // ruleid: echoed-request
     echo $id;
-    // ruleid: printed-request
+    // ruleid: echoed-request
     print $_GET['name'];
-    // ruleid: printed-request
+    // ruleid: echoed-request
     print '<td>' . $_POST['note'] . '</td>';
+    // ruleid: echoed-request
+    printf('<td>%s</td>', $_GET['name']);
+    // ruleid: echoed-request
+    vprintf('<td>%s</td>', [$_GET['name']]);
+    // ruleid: echoed-request
+    echo $_COOKIE['theme'];
+    // ruleid: echoed-request
+    echo $_SERVER['PHP_SELF'];
+    // ruleid: echoed-request
+    echo $_SERVER["REQUEST_URI"];
+    // ruleid: echoed-request
+    echo $_SERVER['HTTP_REFERER'];
+    // ruleid: echoed-request
+    echo filter_input(INPUT_GET, 'name');
+    // ruleid: echoed-request
+    echo filter_input(INPUT_GET, 'name', FILTER_UNSAFE_RAW);
+    // ruleid: echoed-request
+    echo $request->query->get('name');
+    // ruleid: echoed-request
+    echo $request->request->getString('name');
+    // ruleid: echoed-request
+    echo $request->cookies->get('theme');
+    // ruleid: echoed-request
+    echo $request->headers->get('Referer');
+    // ruleid: echoed-request
+    echo $request->getRequestUri();
+    // strip_tags() leaves quotes, so it does not make attribute context safe.
+    // ruleid: echoed-request
+    echo '<input value="' . strip_tags($_GET['name']) . '">';
 
     // ok: echoed-request
     echo text($_GET['name']);
@@ -223,43 +252,36 @@ function xssCases($request, $row): void
     // ok: echoed-request
     echo xlt($_GET['label']);
     // ok: echoed-request
+    echo xlc($_GET['label']);
+    // ok: echoed-request
     echo js_escape($_GET['name']);
     // ok: echoed-request
     echo attr_url($_GET['name']);
     // ok: echoed-request
+    echo '<a href="' . safe_href($_GET['url']) . '">';
+    $rows = textArray($_POST['rows']);
+    // ok: echoed-request
+    echo $rows['name'];
+    // ok: echoed-request
     echo intval($_GET['count']);
     // ok: echoed-request
     echo 'literal text';
-    // ok: printed-request
+    // ok: echoed-request
     print text($_GET['name']);
-    // ok: printed-request
+    // ok: echoed-request
     print 'literal text';
-
-    // todook: echoed-request
-    echo safe_href($_GET['url']);
-    // todook: echoed-request
-    echo xlc($_GET['label']);
-    $rows = textArray($_POST['rows']);
-    // todook: echoed-request
-    echo $rows['name'];
-    // todook: printed-request
-    print safe_href($_GET['url']);
-
-    // todoruleid: echoed-request
-    echo $_COOKIE['theme'];
-    // todoruleid: echoed-request
-    echo $_SERVER['PHP_SELF'];
-    // todoruleid: echoed-request
-    echo $_SERVER['REQUEST_URI'];
-    // todoruleid: echoed-request
-    echo filter_input(INPUT_GET, 'name');
-    // todoruleid: echoed-request
-    echo $request->query->get('name');
-    // todoruleid: echoed-request
-    echo $request->request->get('name');
-    // todoruleid: echoed-request
-    printf('<td>%s</td>', $_GET['name']);
-    // strip_tags() leaves quotes, so it does not make attribute context safe.
-    // todoruleid: echoed-request
-    echo '<input value="' . strip_tags($_GET['name']) . '">';
+    // ok: echoed-request
+    printf('<td>%s</td>', text($_GET['name']));
+    // ok: echoed-request
+    echo $_SERVER['SERVER_NAME'];
+    // ok: echoed-request
+    echo filter_input(INPUT_GET, 'name', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+    // ok: echoed-request
+    echo filter_input(INPUT_GET, 'count', FILTER_VALIDATE_INT);
+    // ok: echoed-request
+    echo $request->query->getInt('count');
+    // ok: echoed-request
+    echo $request->query->getAlnum('mode');
+    // ok: echoed-request
+    echo text($request->query->getString('name'));
 }

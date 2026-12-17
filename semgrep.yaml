@@ -1,117 +1,67 @@
 # Test cases for every rule live in tests/semgrep/fixtures/, one file per
 # language. The Semgrep workflow runs them with semgrep --test.
 rules:
-  # Override echoed-request rule from p/php to add OpenEMR sanitizers
-  # This prevents false positives for OpenEMR's escaping functions like attr(), text(), xlt(), etc.
-  # See: library/htmlspecialchars.inc.php for function implementations
+  # Request input written to the response without escaping. This replaces
+  # p/php's echoed-request and printed-request (the workflow excludes both)
+  # and keeps the echoed-request id, so dismissed code-scanning alerts stay
+  # dismissed. One rule covers echo, print, and printf()/vprintf(), so the
+  # sanitizer list lives in one place: semgrep-core rejects YAML aliases.
+  #
+  # Sources are the superglobals, the client-controlled $_SERVER keys,
+  # filter_input() without an escaping or numeric filter, and Symfony Request
+  # reads that return strings. strip_tags() is not a sanitizer: it leaves
+  # quotes, so its output can still break out of an attribute. The rule has
+  # no autofix, because the right escaper depends on the output context.
+  # Tests: tests/semgrep/fixtures/semgrep.php.txt.
 - id: echoed-request
   mode: taint
   message: >-
-    `Echo`ing user input risks cross-site scripting vulnerability.
-    Use `attr()` for attribute values or `text()` for text content.
-    See library/htmlspecialchars.inc.php for available sanitizers.
+    Writing request input to the response risks cross-site scripting. Escape
+    it for where it lands: text() for HTML text, attr() for an attribute
+    value, safe_href() for a whole URL, attr_url() or js_url() for part of
+    one, js_escape() for JavaScript. See library/htmlspecialchars.inc.php.
   languages: [php]
   severity: ERROR
   pattern-sources:
   - pattern: $_REQUEST
   - pattern: $_GET
   - pattern: $_POST
+  - pattern: $_COOKIE
+  - patterns:
+    - pattern: $_SERVER[$KEY]
+    - metavariable-regex:
+        metavariable: $KEY
+        regex: ^["'](PHP_SELF|REQUEST_URI|QUERY_STRING|PATH_INFO|PATH_TRANSLATED|HTTP_\w+)["']$
+  - patterns:
+    - pattern: filter_input(...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_FULL_SPECIAL_CHARS, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_SPECIAL_CHARS, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_NUMBER_INT, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_INT, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_FLOAT, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_BOOL, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_BOOLEAN, ...)
+  - patterns:
+    - pattern-either:
+      - pattern: $REQ->query->$METHOD(...)
+      - pattern: $REQ->request->$METHOD(...)
+      - pattern: $REQ->cookies->$METHOD(...)
+      - pattern: $REQ->headers->$METHOD(...)
+    - metavariable-regex:
+        metavariable: $METHOD
+        regex: ^(get|getString|all)$
+  - pattern: $REQ->getRequestUri()
+  - pattern: $REQ->getQueryString()
+  - pattern: $REQ->getUri()
   pattern-sinks:
   - pattern: echo $...VARS;
-  pattern-sanitizers:
-      # Standard PHP sanitizers
-  - pattern: htmlentities(...)
-  - pattern: htmlspecialchars(...)
-  - pattern: strip_tags(...)
-  - pattern: isset(...)
-  - pattern: empty(...)
-  - pattern: intval(...)
-  - pattern: http_build_query(...)
-      # WordPress sanitizers
-  - pattern: esc_html(...)
-  - pattern: esc_attr(...)
-  - pattern: wp_kses(...)
-      # Laravel/Symfony/Twig sanitizers
-  - pattern: e(...)
-  - pattern: twig_escape_filter(...)
-      # CodeIgniter sanitizers
-  - pattern: xss_clean(...)
-  - pattern: html_escape(...)
-      # Drupal sanitizers
-  - pattern: Html::escape(...)
-  - pattern: Xss::filter(...)
-      # Laminas sanitizers
-  - pattern: escapeHtml(...)
-  - pattern: escapeHtmlAttr(...)
-      # OpenEMR sanitizers (library/htmlspecialchars.inc.php)
-  - pattern: text(...)
-  - pattern: attr(...)
-  - pattern: attr_url(...)
-  - pattern: attr_js(...)
-  - pattern: js_escape(...)
-  - pattern: js_url(...)
-  - pattern: xlt(...)
-  - pattern: xla(...)
-  - pattern: xlj(...)
-  - pattern: xlx(...)
-  - pattern: xmlEscape(...)
-  - pattern: csvEscape(...)
-  - pattern: errorLogEscape(...)
-      # OpenEMR display functions (library/options.inc.php) - use htmlspecialchars internally
-  - pattern: generate_display_field(...)
-  - pattern: generate_select_list(...)
-      # OpenEMR layout editor functions (interface/super/edit_layout.php) - use attr()/text() internally
-  - pattern: genLayoutOptions(...)
-  - pattern: genGroupSelector(...)
-      # JSON encoding - safe for HTML context (encodes special chars)
-  - pattern: json_encode(...)
-      # CSRF token - returns 40-char hex substring of HMAC-SHA256 (src/Common/Csrf/CsrfUtils.php)
-  - pattern: CsrfUtils::collectCsrfToken(...)
-  fix: echo attr($...VARS);
-  metadata:
-    technology:
-    - php
-    cwe:
-    - "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
-    owasp:
-    - A07:2017 - Cross-Site Scripting (XSS)
-    - A03:2021 - Injection
-    category: security
-    references:
-    - https://www.php.net/manual/en/function.htmlentities.php
-    - https://www.php.net/manual/en/reserved.variables.request.php
-    - https://www.php.net/manual/en/reserved.variables.post.php
-    - https://www.php.net/manual/en/reserved.variables.get.php
-    - https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
-    cwe2022-top25: true
-    cwe2021-top25: true
-    subcategory:
-    - vuln
-    likelihood: MEDIUM
-    impact: MEDIUM
-    confidence: MEDIUM
-
-  # Override printed-request rule from p/php to add OpenEMR sanitizers
-  # Same as echoed-request above, but for print statements instead of echo
-- id: printed-request
-  mode: taint
-  message: >-
-    `Print`ing user input risks cross-site scripting vulnerability.
-    Use `attr()` for attribute values or `text()` for text content.
-    See library/htmlspecialchars.inc.php for available sanitizers.
-  languages: [php]
-  severity: ERROR
-  pattern-sources:
-  - pattern: $_REQUEST
-  - pattern: $_GET
-  - pattern: $_POST
-  pattern-sinks:
   - pattern: print $...VARS;
+  - pattern: printf(...)
+  - pattern: vprintf(...)
   pattern-sanitizers:
       # Standard PHP sanitizers
   - pattern: htmlentities(...)
   - pattern: htmlspecialchars(...)
-  - pattern: strip_tags(...)
   - pattern: isset(...)
   - pattern: empty(...)
   - pattern: intval(...)
@@ -134,15 +84,18 @@ rules:
   - pattern: escapeHtmlAttr(...)
       # OpenEMR sanitizers (library/htmlspecialchars.inc.php)
   - pattern: text(...)
+  - pattern: textArray(...)
   - pattern: attr(...)
   - pattern: attr_url(...)
   - pattern: attr_js(...)
+  - pattern: safe_href(...)
   - pattern: js_escape(...)
   - pattern: js_url(...)
   - pattern: xlt(...)
   - pattern: xla(...)
   - pattern: xlj(...)
   - pattern: xlx(...)
+  - pattern: xlc(...)
   - pattern: xmlEscape(...)
   - pattern: csvEscape(...)
   - pattern: errorLogEscape(...)
@@ -156,7 +109,6 @@ rules:
   - pattern: json_encode(...)
       # CSRF token - returns 40-char hex substring of HMAC-SHA256 (src/Common/Csrf/CsrfUtils.php)
   - pattern: CsrfUtils::collectCsrfToken(...)
-  fix: print attr($...VARS);
   metadata:
     technology:
     - php
