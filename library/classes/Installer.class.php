@@ -809,6 +809,10 @@ $config = ' . $configMarker . '; /////////////
         }
         // @codeCoverageIgnoreEnd
 
+        // Gacl and the audit logger keep the first read of this file.
+        // The rewrite above is invisible to them until that read is dropped.
+        DatabaseConnectionOptions::forgetSite(dirname($this->conffile));
+
         return true;
     }
 
@@ -1635,7 +1639,37 @@ $config = ' . $configMarker . '; /////////////
             return false;
         }
 
+        $this->provisionAuditChainKey();
+
         return true;
+    }
+
+    /**
+     * A new ledger gets a chain key. A copied ledger that already has
+     * links does not, so a missing key is not replaced.
+     */
+    private function provisionAuditChainKey(): void
+    {
+        if (!$this->dbh instanceof \mysqli) {
+            return;
+        }
+        $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
+        if (!is_string($siteDir) || $siteDir === '') {
+            return;
+        }
+        $alreadyChained = false;
+        try {
+            $result = $this->dbh->query(
+                "SELECT 1 FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1"
+            );
+            $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+            if ($result instanceof \mysqli_result) {
+                $result->free();
+            }
+        } catch (\mysqli_sql_exception) {
+            return;
+        }
+        \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger($siteDir, $alreadyChained);
     }
 
     /**

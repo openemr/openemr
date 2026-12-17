@@ -1,0 +1,266 @@
+<?php
+
+/**
+ * The chain walk, fed rows instead of the class source.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
+
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\Audit\AuditChain;
+use OpenEMR\Common\Logging\Audit\AuditChainChecker;
+use OpenEMR\Common\Logging\Audit\AuditChainFailure;
+use OpenEMR\Common\Logging\Audit\AuditChainFailureItem;
+use OpenEMR\Common\Logging\Audit\AuditChainReader;
+use OpenEMR\Common\Logging\Audit\AuditChainRows;
+use PHPUnit\Framework\TestCase;
+
+class AuditChainReaderTest extends TestCase
+{
+    private const string KEY = 'site-key';
+
+    /**
+     * A row with no chain is missing, even when it sits inside the window.
+     */
+    public function testAnUnchainedRowIsMissing(): void
+    {
+        $checker = new AuditChainChecker(AuditChain::genesis(), self::KEY);
+        $checker->add('12', 'checksum', '');
+
+        $this->assertSame([AuditChainFailure::Missing], $this->kinds($checker));
+    }
+
+    /**
+     * A link that was not produced from the previous row is a break.
+     */
+    public function testARewoundLinkBreaksTheWalk(): void
+    {
+        $first = AuditChain::link(AuditChain::genesis(), '10', 'sum-10', self::KEY);
+        $second = AuditChain::link($first, '11', 'sum-11', self::KEY);
+        $checker = new AuditChainChecker(AuditChain::genesis(), self::KEY);
+        $checker->add('10', 'sum-10', $first);
+        $checker->add('11', 'sum-11', $second);
+        $checker->add('12', 'sum-12', $first);
+
+        $this->assertSame([AuditChainFailure::Break], $this->kinds($checker));
+    }
+
+    /**
+     * An anchor that still matches the stored row is not reported as a deleted tail.
+     * A dropped delete trigger can put an older matching anchor back, and this check cannot see that.
+     */
+    public function testAMatchingAnchorIsNotADeletedTail(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '11', 'sum-11', self::KEY);
+
+        $this->assertFalse(AuditChainChecker::anchorDeleted('11', $chain, $chain));
+    }
+
+    /**
+     * An anchor that names a row whose stored chain differs was rewound or rewritten.
+     */
+    public function testAnAnchorThatDoesNotMatchTheRowIsDeleted(): void
+    {
+        $stored = AuditChain::link(AuditChain::genesis(), '12', 'sum-12', self::KEY);
+        $older = AuditChain::link(AuditChain::genesis(), '11', 'sum-11', self::KEY);
+
+        $this->assertTrue(AuditChainChecker::anchorDeleted('12', $older, $stored));
+        $this->assertTrue(AuditChainChecker::anchorDeleted('12', $older, null));
+    }
+
+    /**
+     * A gap inside the window is missing, and a matching anchor is not a deleted tail.
+     */
+    public function testTheReaderReportsAnUnchainedRowAndKeepsAMatchingAnchor(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                'MIN(log_id)' => ['min_id' => '10'],
+                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'WHERE log_id = ?' => ['chain' => $chain],
+            ],
+            [
+                'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
+                'c.log_id IS NULL' => [['log_id' => '12']],
+            ],
+        );
+
+        $this->assertSame(
+            [AuditChainFailure::Missing],
+            $this->readerKinds($rows),
+        );
+    }
+
+    /**
+     * A day with no chained row still has to connect the link before it to the link after it.
+     */
+    public function testTheReaderLinksAcrossAnEmptyWindow(): void
+    {
+        $before = AuditChain::link(AuditChain::genesis(), '1', '', self::KEY);
+        $after = AuditChain::link(AuditChain::genesis(), '2', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'l.date < ?' => ['log_id' => '1', 'checksum' => '', 'chain' => $before],
+                'l.date > ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $after],
+            ],
+            [],
+        );
+
+        $this->assertSame(
+            [AuditChainFailure::Break],
+            $this->readerKinds($rows),
+        );
+    }
+
+    /**
+     * Two rows before a quiet day stay valid. The row next to the gap
+     * is linked from the row before it, not from the start of the chain.
+     */
+    public function testAnEmptyWindowKeepsTheLinkBeforeTheQuietDay(): void
+    {
+        $first = AuditChain::link(AuditChain::genesis(), '1', '', self::KEY);
+        $second = AuditChain::link($first, '2', '', self::KEY);
+        $third = AuditChain::link($second, '3', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'l.date < ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $second],
+                'c.log_id < ?' => ['chain' => $first],
+                'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $third],
+            ],
+            [],
+        );
+
+        $this->assertSame([], $this->readerKinds($rows));
+    }
+
+    /**
+     * An anchor whose stored chain was replaced is a deleted tail.
+     */
+    public function testTheReaderReportsARewoundAnchor(): void
+    {
+        $stored = AuditChain::link(AuditChain::genesis(), '12', '', self::KEY);
+        $older = AuditChain::link(AuditChain::genesis(), '11', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '12', 'max_id' => '12'],
+                'log_chain_anchor' => ['log_id' => '12', 'chain' => $older],
+                'WHERE log_id = ?' => ['chain' => $stored],
+            ],
+            [
+                'c.log_id >= ?' => [['log_id' => '12', 'checksum' => '', 'chain' => $stored]],
+            ],
+        );
+
+        $this->assertSame(
+            [AuditChainFailure::Anchor],
+            $this->readerKinds($rows),
+        );
+    }
+
+
+    public function testAPermissionFailureIsNotAnUpgrade(): void
+    {
+        $failure = new SqlQueryException('SELECT 1', 'SELECT command denied', 1142, null, 'SELECT command denied');
+
+        self::assertSame(AuditChainFailure::Read, AuditChainReader::kindForQueryFailure($failure));
+    }
+
+    public function testAMissingTableIsAnUpgrade(): void
+    {
+        $failure = new SqlQueryException("SHOW TABLES", "Table 'openemr.log_chain_anchor' doesn't exist", 1146);
+
+        self::assertSame(AuditChainFailure::Upgrade, AuditChainReader::kindForQueryFailure($failure));
+    }
+
+    public function testAMismatchShowsTheRecomputedDigest(): void
+    {
+        $values = ['2026-01-01', 'login'];
+        $stored = AuditChain::boundedChecksum(['other']);
+
+        self::assertSame(AuditChain::boundedChecksum($values), AuditChain::digestForDisplay($stored, $values));
+        self::assertSame($stored, AuditChain::digestForDisplay($stored, ['other']));
+    }
+
+    /**
+     * @return list<AuditChainFailure>
+     */
+    private function readerKinds(AuditChainRows $rows): array
+    {
+        return array_map(
+            static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind,
+            AuditChainReader::failuresFrom($rows, '2026-01-01', '2026-01-02', self::KEY),
+        );
+    }
+
+    /**
+     * @return list<AuditChainFailure>
+     */
+    private function kinds(AuditChainChecker $checker): array
+    {
+        return array_map(
+            static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind,
+            $checker->failures(),
+        );
+    }
+}
+
+/**
+ * Returns the first scripted row whose SQL fragment is in the query.
+ */
+final readonly class ScriptedChainRows implements AuditChainRows
+{
+    /**
+     * @param array<string, array<string, mixed>|null> $ones
+     * @param array<string, list<array<string, mixed>>> $manys
+     */
+    public function __construct(
+        private array $ones,
+        private array $manys,
+    ) {
+    }
+
+    public function one(string $sql, array $params): ?array
+    {
+        foreach ($this->ordered(array_keys($this->ones)) as $needle) {
+            if (str_contains($sql, $needle)) {
+                return $this->ones[$needle];
+            }
+        }
+
+        return null;
+    }
+
+    public function many(string $sql, array $params): array
+    {
+        foreach ($this->ordered(array_keys($this->manys)) as $needle) {
+            if (str_contains($sql, $needle)) {
+                return $this->manys[$needle];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param list<string> $needles
+     * @return list<string>
+     */
+    private function ordered(array $needles): array
+    {
+        usort($needles, static fn (string $left, string $right): int => strlen($right) <=> strlen($left));
+
+        return $needles;
+    }
+}
