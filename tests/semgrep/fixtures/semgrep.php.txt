@@ -61,6 +61,17 @@ sqlQuery('SELECT ' . escape_sql_column_name($column, ['lists']) . ' FROM lists W
 sqlStatement('SELECT * FROM lists ORDER BY date ' . escape_sort_order($direction));
 // ok: openemr-sql-injection-dynamic-query
 sqlStatement('SELECT * FROM lists ORDER BY date ' . ($descending ? 'DESC' : 'ASC'));
+// A conditional operand passes only when every value it can return does.
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists WHERE pid = ' . ('' ?: $pid));
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT ' . (escape_identifier($column) ?: $pid) . ' FROM lists');
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists ORDER BY date ' . ($descending ? $direction : 'ASC'));
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . ($table ?? 'lists'));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . (escape_table_name($table) ?: 'lists'));
 // ok: openemr-sql-injection-dynamic-query
 sqlStatement($sql, $binds);
 
@@ -130,9 +141,13 @@ $connection->fetchAllAssociative('SELECT * FROM lists WHERE pid = ' . $pid);
 // ruleid: openemr-sql-injection-dynamic-query
 $database->fetchOneRow('SELECT * FROM lists WHERE id = ' . $id, []);
 // ruleid: openemr-sql-injection-dynamic-query
+$connection->prepare('SELECT * FROM lists WHERE id = ' . $id);
+// ruleid: openemr-sql-injection-dynamic-query
 $GLOBALS['adodb']['db']->Execute('DELETE FROM lists WHERE id = ' . $id);
 
 // ok: openemr-sql-injection-dynamic-query
 $connection->executeStatement('DELETE FROM ' . self::TABLE_NAME);
 // ok: openemr-sql-injection-dynamic-query
 $connection->fetchOne('SELECT title FROM lists WHERE id = ?', [$id]);
+// ok: openemr-sql-injection-dynamic-query
+$connection->prepare('SELECT * FROM lists WHERE id = ?');
