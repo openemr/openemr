@@ -19,6 +19,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthException;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthExpiredException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -368,6 +369,10 @@ class OneTimeAuth
             throw new OneTimeAuthException(xlt("Authentication Failed! Contact administrator."));
         }
 
+        $lookupPid = $auth['pid'] ?? null;
+        if (is_int($lookupPid) || (is_string($lookupPid) && ctype_digit($lookupPid))) {
+            EventAuditLogger::getInstance()->setRequestPatientId((int) $lookupPid);
+        }
         $patientService = new PatientService();
         $patient = $patientService->findByPid($auth['pid']);
 
