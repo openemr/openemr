@@ -151,6 +151,11 @@ second')|safe_href }}">Open</a>
 <a href="{{ webroot|attr_url|attr }}/x">Open</a>
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ WebRoot }}/x">Open</a>
+<!-- An exempt attribute inside a Twig string does not hide the one around it. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ 'href="{{ webroot }}/"' }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ 'href="{{ x|safe_href }}"' }}">Open</a>
 
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|safe_href }}#top">Open</a>
