@@ -124,9 +124,9 @@ class HttpRestRouteHandler
             if ($exception instanceof HttpException) {
                 // rethrow http exceptions as is
                 throw $exception;
-            } else {
-                throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, "System error occurred", $exception);
             }
+
+            throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, "System error occurred", $exception);
         }
     }
 
@@ -190,8 +190,8 @@ class HttpRestRouteHandler
         // as well as more complex params
         if (!empty($parsedRoute->getInstanceIdentifier())) {
             return 'r'; // read permission for instance level operations
-        } else {
-            return 's'; // anything that is not an instance level operation is a search request
         }
+
+        return 's'; // anything that is not an instance level operation is a search request
     }
 }

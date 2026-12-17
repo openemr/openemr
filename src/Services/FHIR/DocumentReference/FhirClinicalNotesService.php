@@ -239,8 +239,8 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

@@ -79,9 +79,9 @@ if (filter_input(INPUT_POST, 'export')) {
         }
 
         exit;
-    } else {
-        echo "<h1>" . xlt("failed") . "</h1>";
     }
+
+    echo "<h1>" . xlt("failed") . "</h1>";
 }
 
 if (filter_input(INPUT_POST, 'import')) {

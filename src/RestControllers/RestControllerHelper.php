@@ -587,11 +587,11 @@ class RestControllerHelper
             // a 404 rather than the correlated 500 it is.
             ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() 404 records not found");
             return new JsonResponse([], Response::HTTP_NOT_FOUND);
-        } else {
-            $dataResult = $processingResult->getData();
-            ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => count($dataResult)]);
-            return new JsonResponse($dataResult[0], $successStatusCode);
         }
+
+        $dataResult = $processingResult->getData();
+        ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() Records found", ['count' => count($dataResult)]);
+        return new JsonResponse($dataResult[0], $successStatusCode);
     }
 
     public function setSearchParams($resource, FHIRCapabilityStatementResource $capResource, $service)

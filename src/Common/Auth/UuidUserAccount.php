@@ -66,9 +66,9 @@ class UuidUserAccount
 
         if (!empty($userAccount)) {
             return $userAccount;
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     // get user role
@@ -76,9 +76,9 @@ class UuidUserAccount
     {
         if (!empty($this->userRole)) {
             return $this->userRole;
-        } else {
-            return $this->collectUserRole();
         }
+
+        return $this->collectUserRole();
     }
 
     // collect user role
@@ -123,8 +123,8 @@ class UuidUserAccount
 
         if (!empty($this->userRole)) {
             return $this->userRole;
-        } else {
-            return null;
         }
+
+        return null;
     }
 }

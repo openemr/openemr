@@ -368,9 +368,9 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**

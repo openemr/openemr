@@ -170,9 +170,9 @@ class PatientPortalService
             // default is admin forms
             if (!self::verifyAcl($sect, $v)) {
                 return false;
-            } else {
-                return true;
             }
+
+            return true;
         }
         return true;
     }

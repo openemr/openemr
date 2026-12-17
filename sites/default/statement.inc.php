@@ -50,12 +50,12 @@ function make_statement($stmt)
     if (OEGlobalsBag::getInstance()->get('statement_appearance') == "1") {
         if (!empty($_POST['form_portalnotify']) && is_auth_portal($stmt['pid'])) {
             return osp_create_HTML_statement($stmt);
-        } else {
-            return create_HTML_statement($stmt);
         }
-    } else {
-        return create_statement($stmt);
+
+        return create_HTML_statement($stmt);
     }
+
+    return create_statement($stmt);
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
@@ -286,12 +286,12 @@ function create_HTML_statement($stmt)
                         if ($note_flag) {
                             // only 1 note per item or results in too much detail
                             continue;
-                        } else {
-                            $desc = xl('Note') . ' ' . substr((string) oeFormatShortDate($ddate), 0, 6) .
-                                substr((string) oeFormatShortDate($ddate), 8, 2) .
-                                ': ' . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
-                            $note_flag = true;
                         }
+
+                        $desc = xl('Note') . ' ' . substr((string) oeFormatShortDate($ddate), 0, 6) .
+                            substr((string) oeFormatShortDate($ddate), 8, 2) .
+                            ': ' . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
+                        $note_flag = true;
                     } else {
                         continue; // no need to print notes for 2nd insurances
                     }

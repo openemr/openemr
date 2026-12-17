@@ -130,9 +130,9 @@ class ProductRegistrationService
         if ($email === '') {
             $this->optOutStrategy();
             return null;
-        } else {
-            return $this->optInStrategy($email);
         }
+
+        return $this->optInStrategy($email);
     }
 
     private function optInStrategy(string $email): string

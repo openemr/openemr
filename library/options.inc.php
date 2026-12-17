@@ -3284,9 +3284,9 @@ function getCodeDescription($codestring, $defaulttype = 'ICD10')
     $desc = lookup_code_descriptions("$ctype:$code");
     if (!empty($desc)) {
         return $desc;
-    } else {
-        return $codestring;
     }
+
+    return $codestring;
 }
 
 // This checks if the given field with the given value should have an action applied.
@@ -4278,9 +4278,9 @@ function get_layout_form_value($frow, $prefix = 'form_')
 
     if (is_string($value)) {
         return trim($value);
-    } else {
-        return $value;
     }
+
+    return $value;
 }
 
 // Generate JavaScript validation logic for the required fields.

@@ -486,9 +486,9 @@ class Document extends ORDataObject
         $id = \OpenEMR\Common\Database\QueryUtils::fetchSingleValue($sql, 'id', [UuidRegistry::uuidToBytes($uuid)]);
         if (!empty($id)) {
             return new Document($id);
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     /**
@@ -653,9 +653,9 @@ class Document extends ORDataObject
     {
         if (!empty($this->hash) && strlen((string) $this->hash) < 50) {
             return "SHA1";
-        } else {
-            return "SHA3-512";
         }
+
+        return "SHA3-512";
     }
     public function set_url($url): void
     {
@@ -1030,10 +1030,10 @@ class Document extends ORDataObject
             $resp = $couch->save_doc($couchdata);
             if (!$resp->id || !$resp->rev) {
                 return xl('CouchDB save failed');
-            } else {
-                $docid = $resp->id;
-                $revid = $resp->rev;
             }
+
+            $docid = $resp->id;
+            $revid = $resp->rev;
 
             $this->url = $filename;
             $this->couch_docid = $docid;

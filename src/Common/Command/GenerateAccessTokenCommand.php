@@ -107,9 +107,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 unset($password);
                 unset($username);
                 return Command::FAILURE;
-            } else {
-                unset($password);
             }
+
+            unset($password);
 
             if ($input->getOption('force-system-user')) {
                 $username = UserService::SYSTEM_USER_USERNAME;

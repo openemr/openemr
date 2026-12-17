@@ -117,9 +117,9 @@ abstract class BaseValidator
         );
         if (!empty($result[$field])) {
             return true;
-        } else {
-            return $validationResult;
         }
+
+        return $validationResult;
     }
 
     /**

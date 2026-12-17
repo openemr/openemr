@@ -314,9 +314,9 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
 
     /**

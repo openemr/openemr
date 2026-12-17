@@ -255,9 +255,9 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
     // end AI Generated
 

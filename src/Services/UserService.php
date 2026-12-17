@@ -366,9 +366,9 @@ class UserService
         $id = sqlQuery("SELECT `id` FROM `users` WHERE BINARY `username` = ?", [$username]);
         if (!empty($id['id'])) {
             return $id['id'];
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -380,12 +380,12 @@ class UserService
         $uuidFields = $this->getUuidFields();
         if (empty($uuidFields)) {
             return $row;
-        } else {
-            // convert all of our byte columns to strings
-            foreach ($uuidFields as $fieldName) {
-                if (isset($row[$fieldName])) {
-                    $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
-                }
+        }
+
+        // convert all of our byte columns to strings
+        foreach ($uuidFields as $fieldName) {
+            if (isset($row[$fieldName])) {
+                $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
             }
         }
         return $row;

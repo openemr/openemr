@@ -80,9 +80,9 @@ function todaysEncounterCheck($patient_id, $enc_date = '', $reason = '', $fac_id
     if ($encounter && (int)OEGlobalsBag::getInstance()->get('auto_create_new_encounters') !== 2) {
         if ($return_existing) {
             return $encounter;
-        } else {
-            return 0;
         }
+
+        return 0;
     }
 
     // Insert it through EncounterService so it gets a UUID and fires the save events.
@@ -99,9 +99,9 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
     if ($encounter) {
         if ($return_existing) {
             return $encounter;
-        } else {
-            return 0;
         }
+
+        return 0;
     }
 
     if (is_array($provider)) {
@@ -303,13 +303,14 @@ function check_event_exist($eid)
     if (sqlNumRows($origEvent) > 0) {
         $origEventRow = sqlFetchArray($origEvent);
         return $origEventRow['pc_eid'];
-    } else {
-        if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {//;'20110228'
-            return false;
-        } else {//this happens in delete case
-            return true;
-        }
     }
+
+    if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {//;'20110228'
+        return false;
+    }
+
+        //this happens in delete case
+    return true;
 }
 //===============================================================================
 // insert an event

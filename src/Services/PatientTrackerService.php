@@ -334,9 +334,9 @@ class PatientTrackerService extends BaseService
         );
         if (empty($tracker['start_datetime'])) {
             return false;
-        } else {
-            return $tracker['start_datetime'];
         }
+
+        return $tracker['start_datetime'];
     }
 
     /**
@@ -357,9 +357,9 @@ class PatientTrackerService extends BaseService
         );
         if (empty($tracker['start_datetime'])) {
             return false;
-        } else {
-            return $tracker['start_datetime'];
         }
+
+        return $tracker['start_datetime'];
     }
 
     public static function getApptStatus($appointments): array

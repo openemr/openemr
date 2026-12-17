@@ -94,12 +94,12 @@ function handleUpdateReportingPeriod()
             'message' => xl('Reporting period updated successfully'),
             'period' => $period
         ];
-    } else {
-        return [
-            'success' => false,
-            'message' => xl('Invalid reporting period selected')
-        ];
     }
+
+    return [
+        'success' => false,
+        'message' => xl('Invalid reporting period selected')
+    ];
 }
 
 /**

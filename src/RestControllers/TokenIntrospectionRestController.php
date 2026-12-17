@@ -93,16 +93,16 @@ class TokenIntrospectionRestController {
         $serverRequest = $this->convertRestRequestToPsrRequest($request);
         if ($this->getJWTClientAuthenticationService()->hasJWTClientAssertion($serverRequest)) {
             return true;
-        } else {
-            // client_id is inside the refresh token so we can skip this check
-            if ($request->request->get('token_hint', '') !== 'refresh_token') {
-                // normally we'd throw a 401 on this but inferno fails to validate if we have a token but no client id/secret
-                // so we will just return inactive.
-                if (empty($request->request->get('client_id'))) {
-                    return false;
-                }
-                // we don't check client_secret as public clients can get access tokens without a secret
+        }
+
+        // client_id is inside the refresh token so we can skip this check
+        if ($request->request->get('token_hint', '') !== 'refresh_token') {
+            // normally we'd throw a 401 on this but inferno fails to validate if we have a token but no client id/secret
+            // so we will just return inactive.
+            if (empty($request->request->get('client_id'))) {
+                return false;
             }
+            // we don't check client_secret as public clients can get access tokens without a secret
         }
         return true;
     }

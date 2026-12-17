@@ -72,9 +72,9 @@ class InstModuleTable
         if ($mod_type == self::MODULE_TYPE_ZEND) {
             // first try with the sql folder then try w/o the sql folder
             return $this->installSQLWithLineSplitter($installScript);
-        } else {
-            return $this->installSQLWithUpgradeService($installScript);
         }
+
+        return $this->installSQLWithUpgradeService($installScript);
 
         return false;
     }
@@ -143,9 +143,9 @@ class InstModuleTable
 
 
                 return true;
-            } else {
-                return false;
             }
+
+            return false;
         }
         return false;
     }
@@ -591,9 +591,9 @@ class InstModuleTable
 
             if (!empty($modArr['mod_id'])) {
                 return "1";
-            } else {
-                return "0";
             }
+
+            return "0";
         }
     }
 
@@ -776,12 +776,12 @@ class InstModuleTable
         if (!empty($check) && is_array($check) && (count($check) > 0)) {
             if ($check['mod_active'] == "1") {
                 return "Enabled";
-            } else {
-                return "Disabled";
             }
-        } else {
-            return "Missing";
+
+            return "Disabled";
         }
+
+        return "Missing";
     }
 
     public function getHangers(): array
@@ -817,9 +817,9 @@ class InstModuleTable
 
         if (!empty($modArr['obj_name'])) {
             return "1";
-        } else {
-            return "0";
         }
+
+        return "0";
     }
 
     //GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS

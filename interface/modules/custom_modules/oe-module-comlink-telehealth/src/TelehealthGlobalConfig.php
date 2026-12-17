@@ -107,19 +107,19 @@ class TelehealthGlobalConfig
         // return the portal address to be used.
         if ($this->getGlobalSetting('portal_onsite_two_basepath') == '1') {
             return $this->getQualifiedSiteAddress() . '/portal/patient';
-        } else {
-            $site_addr = $this->getGlobalSetting('portal_onsite_two_address');
-            if (stripos((string)$site_addr, "portal") !== false) {
-                $site_addr = strtok($site_addr, '?');
-                if (stripos($site_addr, "index.php") !== false) {
-                    $site_addr = dirname($site_addr);
-                }
-                if (str_ends_with($site_addr, '/')) {
-                    $site_addr = substr($site_addr, 0, -1);
-                }
-            }
-            return $site_addr;
         }
+
+        $site_addr = $this->getGlobalSetting('portal_onsite_two_address');
+        if (stripos((string)$site_addr, "portal") !== false) {
+            $site_addr = strtok($site_addr, '?');
+            if (stripos($site_addr, "index.php") !== false) {
+                $site_addr = dirname($site_addr);
+            }
+            if (str_ends_with($site_addr, '/')) {
+                $site_addr = substr($site_addr, 0, -1);
+            }
+        }
+        return $site_addr;
     }
 
     public function getPublicWebPath()
@@ -132,9 +132,9 @@ class TelehealthGlobalConfig
         $setting = $this->getGlobalSetting(self::COMLINK_ONETIME_PASSWORD_LOGIN);
         if ($setting === null) {
             return false;
-        } else {
-            return $setting;
         }
+
+        return $setting;
     }
 
     public function isThirdPartyInvitationsEnabled(): bool

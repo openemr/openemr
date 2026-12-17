@@ -863,54 +863,54 @@ function edih_278_html($filename, $bht03 = ''): string
         csv_edihist_log("edih_278_html: called with no file arguments");
         $html_str .= "Error, no file given<br />" . PHP_EOL;
         return $html_str;
-    } else {
-        $obj278 = csv_check_x12_obj($filename, 'f278');
-        if ($obj278 !== false) {
-            if ($bht03) {
-                // particular transaction
-                $html_str .= edih_278_transaction_html($obj278, $bht03);
-            } else {
-                // file contents
-                $env_ar = $obj278->edih_envelopes();
-                if (!isset($env_ar['ST'])) {
-                    $html_str .= "<p>edih_278_html: file parse error, envelope error</p>" . PHP_EOL;
-                    $html_str .= text($obj278->edih_message());
-                    return $html_str;
-                } else {
-                    $html_str .= "<div id='accordion'>" . PHP_EOL;
+    }
+
+    $obj278 = csv_check_x12_obj($filename, 'f278');
+    if ($obj278 !== false) {
+        if ($bht03) {
+            // particular transaction
+            $html_str .= edih_278_transaction_html($obj278, $bht03);
+        } else {
+            // file contents
+            $env_ar = $obj278->edih_envelopes();
+            if (!isset($env_ar['ST'])) {
+                $html_str .= "<p>edih_278_html: file parse error, envelope error</p>" . PHP_EOL;
+                $html_str .= text($obj278->edih_message());
+                return $html_str;
+            }
+
+            $html_str .= "<div id='accordion'>" . PHP_EOL;
+
+            foreach ($env_ar['ST'] as $st) {
+                foreach ($env_ar['GS'] as $gs) {
+                    if ($gs['icn'] != $st['icn']) {
+                        continue;
+                    }
+
+                    if ($gs['gsn'] == $st['gsn']) {
+                        $gs_date = edih_format_date($gs['date']);
+                        $gs_sender = $gs['sender'];
+                        break;
+                    }
                 }
 
-                foreach ($env_ar['ST'] as $st) {
-                    foreach ($env_ar['GS'] as $gs) {
-                        if ($gs['icn'] != $st['icn']) {
-                            continue;
-                        }
-
-                        if ($gs['gsn'] == $st['gsn']) {
-                            $gs_date = edih_format_date($gs['date']);
-                            $gs_sender = $gs['sender'];
-                            break;
-                        }
-                    }
-
+                //
+                // get each transaction
+                foreach ($st['bht03'] as $bht) {
+                    $html_str .= "<h3>" . text($bht) . " Services Review</h3>" . PHP_EOL;
+                    $html_str .= "<div id='ac_" . attr($bht) . "'>" . PHP_EOL;
                     //
-                    // get each transaction
-                    foreach ($st['bht03'] as $bht) {
-                        $html_str .= "<h3>" . text($bht) . " Services Review</h3>" . PHP_EOL;
-                        $html_str .= "<div id='ac_" . attr($bht) . "'>" . PHP_EOL;
-                        //
-                        $html_str .= edih_278_transaction_html($obj278, $bht);
-                        //
-                        $html_str .= "</div>" . PHP_EOL;
-                    }
-
+                    $html_str .= edih_278_transaction_html($obj278, $bht);
+                    //
                     $html_str .= "</div>" . PHP_EOL;
                 }
+
+                $html_str .= "</div>" . PHP_EOL;
             }
-        } else {
-            csv_edihist_log("edih_278_html: error in retrieving file object");
-            $html_str .= "<p>x12 278 file parse error</p>" . PHP_EOL;
         }
+    } else {
+        csv_edihist_log("edih_278_html: error in retrieving file object");
+        $html_str .= "<p>x12 278 file parse error</p>" . PHP_EOL;
     }
 
     //

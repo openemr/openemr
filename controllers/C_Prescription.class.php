@@ -1241,10 +1241,10 @@ class C_Prescription extends Controller
         if ($mail->Send()) {
             $this->assign("process_result", "Email was successfully sent to: " . $email);
             return $patient;
-        } else {
-            $this->assign("process_result", "There has been a mail error sending to " . $_POST['email_to'] . " " . $mail->ErrorInfo);
-            return $patient;
         }
+
+        $this->assign("process_result", "There has been a mail error sending to " . $_POST['email_to'] . " " . $mail->ErrorInfo);
+        return $patient;
     }
 
     public function do_lookup()

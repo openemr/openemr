@@ -258,9 +258,9 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
 
         if ($encode) {
             return json_encode($goal);
-        } else {
-            return $goal;
         }
+
+        return $goal;
     }
 
     /**

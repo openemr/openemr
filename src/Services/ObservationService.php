@@ -254,9 +254,9 @@ class ObservationService extends BaseService
         ]);
         if ($result->hasData()) {
             return $result->getData();
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     public function searchAndPopulateChildObservations($search, $isAndCondition = true): ProcessingResult

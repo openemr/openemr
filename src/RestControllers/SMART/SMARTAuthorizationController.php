@@ -143,13 +143,13 @@ class SMARTAuthorizationController
             return $this->ehrLaunchAutoSubmit($request);
         } elseif (false !== stripos($end_point, self::SMART_STYLE_URL)) {
             return $this->smartAppStyles();
-        } else {
-            $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
-            return (new Psr17Factory())->createResponse()
-                ->withStatus(404)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
         }
+
+        $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
+        return (new Psr17Factory())->createResponse()
+            ->withStatus(404)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
     }
 
     public function ehrLaunchAutoSubmit(HttpRestRequest $request): ResponseInterface

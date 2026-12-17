@@ -337,38 +337,38 @@ if (($_REQUEST['unlock'] ?? null) === '1') {
     echo $lock['LOCKEDDATE'];
 
     exit;
-} else {
-    $query = "SELECT LOCKED,LOCKEDBY,LOCKEDDATE from form_eye_locking WHERE ID=?";
-    $lock = sqlQuery($query, [$form_id]);
-    if (($lock['LOCKED'] ?? '') && ($_REQUEST['uniqueID'] != $lock['LOCKEDBY'])) {
-        // This session not the owner or it is not new so it is locked
-        // Did the user send a demand to take ownership?
-        if ($lock['LOCKEDBY'] != $_REQUEST['ownership']) {
-            //tell them they are locked out by another user now
-            echo "Code 400";
-            // or return a JSON encoded string with current LOCK ID?
-            // echo "Sorry Charlie, you get nothing since this is locked...  No save for you!";
-            exit;
-        } elseif ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
-            // then they are taking ownership - all others get locked...
-            // new LOCKEDBY becomes our uniqueID LOCKEDBY
-            $_REQUEST['LOCKED'] = '1';
-            $_REQUEST['LOCKEDBY'] = $_REQUEST['uniqueID'];
-            //update table
-            $query = "update form_eye_locking set LOCKED=?,LOCKEDBY=? where id=?";
-            sqlQuery($query, ['1', $_REQUEST['LOCKEDBY'], $form_id]);
-            //go on to save what we want...
-        }
-    } elseif (!($lock['LOCKED'] ?? '')) { // it is not locked yet
+}
+
+$query = "SELECT LOCKED,LOCKEDBY,LOCKEDDATE from form_eye_locking WHERE ID=?";
+$lock = sqlQuery($query, [$form_id]);
+if (($lock['LOCKED'] ?? '') && ($_REQUEST['uniqueID'] != $lock['LOCKEDBY'])) {
+    // This session not the owner or it is not new so it is locked
+    // Did the user send a demand to take ownership?
+    if ($lock['LOCKEDBY'] != $_REQUEST['ownership']) {
+        //tell them they are locked out by another user now
+        echo "Code 400";
+        // or return a JSON encoded string with current LOCK ID?
+        // echo "Sorry Charlie, you get nothing since this is locked...  No save for you!";
+        exit;
+    } elseif ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
+        // then they are taking ownership - all others get locked...
+        // new LOCKEDBY becomes our uniqueID LOCKEDBY
         $_REQUEST['LOCKED'] = '1';
-        $query = "update form_eye_locking set LOCKED=?,LOCKEDBY=?,LOCKEDDATE=NOW() where id=?";
-        sqlQuery($query, ['1', ($_REQUEST['LOCKEDBY'] ?? ''), $form_id]);
+        $_REQUEST['LOCKEDBY'] = $_REQUEST['uniqueID'];
+        //update table
+        $query = "update form_eye_locking set LOCKED=?,LOCKEDBY=? where id=?";
+        sqlQuery($query, ['1', $_REQUEST['LOCKEDBY'], $form_id]);
         //go on to save what we want...
     }
+} elseif (!($lock['LOCKED'] ?? '')) { // it is not locked yet
+    $_REQUEST['LOCKED'] = '1';
+    $query = "update form_eye_locking set LOCKED=?,LOCKEDBY=?,LOCKEDDATE=NOW() where id=?";
+    sqlQuery($query, ['1', ($_REQUEST['LOCKEDBY'] ?? ''), $form_id]);
+    //go on to save what we want...
+}
 
-    if (!($_REQUEST['LOCKEDBY'] ?? '')) {
-        $_REQUEST['LOCKEDBY'] = random_int(0, mt_getrandmax());
-    }
+if (!($_REQUEST['LOCKEDBY'] ?? '')) {
+    $_REQUEST['LOCKEDBY'] = random_int(0, mt_getrandmax());
 }
 
 if (($_REQUEST["mode"]  ?? '') == "new") {
@@ -596,143 +596,145 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
-        } else {
-            if ($form_type == 'ROS') { //ROS
-                $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
-                sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
-                $PMSFH = build_PMSFH($pid);
-                send_json_values($PMSFH);
-                exit;
-            } elseif ($form_type == 'SOCH') { //SocHx
-                $newdata = [];
-                $fres = sqlStatement("SELECT * FROM layout_options " .
-                    "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
-                    "ORDER BY group_id, seq");
+        }
+
+        if ($form_type == 'ROS') { //ROS
+            $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
+            sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
+            $PMSFH = build_PMSFH($pid);
+            send_json_values($PMSFH);
+            exit;
+        } elseif ($form_type == 'SOCH') { //SocHx
+            $newdata = [];
+            $fres = sqlStatement("SELECT * FROM layout_options " .
+                "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
+                "ORDER BY group_id, seq");
+            while ($frow = sqlFetchArray($fres)) {
+                $field_id = $frow['field_id'];
+                //get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
+                if (isset($_POST["form_$field_id"])) {
+                    $newdata[$field_id] = get_layout_form_value($frow);
+                }
+            }
+            //have to figure where to put comments in this next line for the rest of openemr
+            updateHistoryData($pid, $newdata);
+            if ($_REQUEST['marital_status'] > '') {
+                // have to match input with list_option for marital to not break openEMR
+                $query = "select * from list_options where list_id='marital'";
+                $fres = sqlStatement($query);
                 while ($frow = sqlFetchArray($fres)) {
-                    $field_id = $frow['field_id'];
-                    //get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
-                    if (isset($_POST["form_$field_id"])) {
-                        $newdata[$field_id] = get_layout_form_value($frow);
+                    if (($_REQUEST['marital_status'] == $frow['option_id']) || ($_REQUEST['marital_status'] == $frow['title'])) {
+                        $status = $frow['option_id'];
+                        $query = "UPDATE patient_data set status=? where pid=?";
+                        sqlStatement($query, [$status, $pid]);
                     }
                 }
-                //have to figure where to put comments in this next line for the rest of openemr
-                updateHistoryData($pid, $newdata);
-                if ($_REQUEST['marital_status'] > '') {
-                    // have to match input with list_option for marital to not break openEMR
-                    $query = "select * from list_options where list_id='marital'";
-                    $fres = sqlStatement($query);
-                    while ($frow = sqlFetchArray($fres)) {
-                        if (($_REQUEST['marital_status'] == $frow['option_id']) || ($_REQUEST['marital_status'] == $frow['title'])) {
-                            $status = $frow['option_id'];
-                            $query = "UPDATE patient_data set status=? where pid=?";
-                            sqlStatement($query, [$status, $pid]);
-                        }
-                    }
+            }
+
+            if ($_REQUEST['occupation'] > '') {
+                $query = "UPDATE patient_data set occupation=? where pid=?";
+                sqlStatement($query, [$_REQUEST['occupation'], $pid]);
+            }
+
+            $PMSFH = build_PMSFH($pid);
+            send_json_values($PMSFH);
+            exit;
+        } elseif ($form_type == 'FH') {
+            // Write only the family history columns the panel posted; the
+            // ones it has no field for (mental illness, suicide) keep
+            // whatever the History screen holds.
+            $familyHistory = FamilyHistory::postedColumns($_REQUEST);
+            if ($familyHistory !== []) {
+                QueryUtils::sqlStatementThrowException(
+                    FamilyHistory::updateSql(),
+                    [...FamilyHistory::updateValues($familyHistory), $pid]
+                );
+            }
+            $PMSFH = build_PMSFH($pid);
+            send_json_values($PMSFH);
+            exit;
+        }
+
+        if ($_REQUEST['form_title'] == '') {
+            return;
+        }
+
+        $subtype = '';
+        if ($form_type == "POH") {
+            $form_type = "medical_problem";
+            $subtype = "eye";
+        } elseif ($form_type == "PMH") {
+            $form_type = "medical_problem";
+        } elseif ($form_type == "Allergy") {
+            $form_type = "allergy";
+        } elseif ($form_type == "Surgery") {
+            $form_type = "surgery";
+        } elseif ($form_type == "POS") {
+            $form_type = "surgery";
+            $subtype = "eye";
+        } elseif (($form_type == "Medication") || ($form_type == "Eye Meds")) {
+            $form_type = "medication";
+            if (($_REQUEST['form_eye_subtype'] ?? '') !== '') {
+                $subtype = "eye";
+                //we always want a default begin date
+                //if it is empty, fill it with today
+                if ($_REQUEST['form_begin'] == '') {
+                    $_REQUEST['form_begin'] = date("Y-m-d");
                 }
+            }
 
-                if ($_REQUEST['occupation'] > '') {
-                    $query = "UPDATE patient_data set occupation=? where pid=?";
-                    sqlStatement($query, [$_REQUEST['occupation'], $pid]);
-                }
+            if ($_REQUEST['form_begin'] == '') {
+                $_REQUEST['form_begin'] = $visit_date ?? date('Y-m-d');
+            }
+        }
 
-                $PMSFH = build_PMSFH($pid);
-                send_json_values($PMSFH);
-                exit;
-            } elseif ($form_type == 'FH') {
-                // Write only the family history columns the panel posted; the
-                // ones it has no field for (mental illness, suicide) keep
-                // whatever the History screen holds.
-                $familyHistory = FamilyHistory::postedColumns($_REQUEST);
-                if ($familyHistory !== []) {
-                    QueryUtils::sqlStatementThrowException(
-                        FamilyHistory::updateSql(),
-                        [...FamilyHistory::updateValues($familyHistory), $pid]
-                    );
-                }
-                $PMSFH = build_PMSFH($pid);
-                send_json_values($PMSFH);
-                exit;
-            } else {
-                if ($_REQUEST['form_title'] == '') {
-                    return;
-                }
+        $i = 0;
+        $form_begin = DateToYYYYMMDD($_REQUEST['form_begin']);
+        $form_end   = DateToYYYYMMDD($_REQUEST['form_end']);
+        $form_return = DateToYYYYMMDD($_REQUEST['form_return'] ?? '');
+        // The injury_part / injury_type / text_type values aren't set
+        // anywhere in this branch; pre-init so PHPStan can verify the
+        // SQL parameter list (passing null preserves prior runtime
+        // behavior, which silently coerced "undefined" to null).
+        $form_injury_part ??= null;
+        $form_injury_type ??= null;
+        $text_type ??= null;
 
-                $subtype = '';
-                if ($form_type == "POH") {
-                    $form_type = "medical_problem";
-                    $subtype = "eye";
-                } elseif ($form_type == "PMH") {
-                    $form_type = "medical_problem";
-                } elseif ($form_type == "Allergy") {
-                    $form_type = "allergy";
-                } elseif ($form_type == "Surgery") {
-                    $form_type = "surgery";
-                } elseif ($form_type == "POS") {
-                    $form_type = "surgery";
-                    $subtype = "eye";
-                } elseif (($form_type == "Medication") || ($form_type == "Eye Meds")) {
-                    $form_type = "medication";
-                    if (($_REQUEST['form_eye_subtype'] ?? '') !== '') {
-                        $subtype = "eye";
-                        //we always want a default begin date
-                        //if it is empty, fill it with today
-                        if ($_REQUEST['form_begin'] == '') {
-                            $_REQUEST['form_begin'] = date("Y-m-d");
-                        }
-                    }
+        /**
+         *  When adding an issue, see if the issue is already here.
+         *  If so we need to update it.  If not we are adding it.
+         *  Check the PMSFH array first by title.
+         *  If not present in PMSFH, check the DB to be sure.
+         */
+        foreach (($PMSFH[0][$panelType] ?? []) as $item) {
+            if ($item['title'] == $_REQUEST['form_title']) {
+                $issue = $item['issue'];
+            }
+        }
 
-                    if ($_REQUEST['form_begin'] == '') {
-                        $_REQUEST['form_begin'] = $visit_date ?? date('Y-m-d');
-                    }
-                }
+        if (!$issue) {
+            $panel = PmsfhPanel::tryFrom($panelType);
+            $subtypeCond = $panel
+                ? $panel->subtypeFilter()->condition()
+                : new SqlFragment('AND subtype = ?', [$subtype]);
+            // nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string -- $subtypeCond->sql is one of four literals from SubtypeFilter::condition(); $panelType only selects the case and all values stay parameterized
+            $query = "SELECT id,pid from lists where title=? and type=? and pid=? {$subtypeCond->sql}";
+            $issue = QueryUtils::fetchSingleValue(
+                $query,
+                'id',
+                [$_REQUEST['form_title'], $form_type, $pid, ...$subtypeCond->params]
+            ) ?? 0;
+        }
 
-                $i = 0;
-                $form_begin = DateToYYYYMMDD($_REQUEST['form_begin']);
-                $form_end   = DateToYYYYMMDD($_REQUEST['form_end']);
-                $form_return = DateToYYYYMMDD($_REQUEST['form_return'] ?? '');
-                // The injury_part / injury_type / text_type values aren't set
-                // anywhere in this branch; pre-init so PHPStan can verify the
-                // SQL parameter list (passing null preserves prior runtime
-                // behavior, which silently coerced "undefined" to null).
-                $form_injury_part ??= null;
-                $form_injury_type ??= null;
-                $text_type ??= null;
+        $issue = 0 + $issue;
+        $form_reinjury_id = ($_REQUEST['form_reinjury_id'] ?? '') === '' ? '0' : $_REQUEST['form_reinjury_id'];
+        $form_injury_grade = ($_REQUEST['form_injury_grade'] ?? '') === '' ? '' : $_REQUEST['form_injury_grade'];
+        $form_outcome = ($_REQUEST['form_outcome'] ?? '') === '' ? '0' : $_REQUEST['form_outcome'];
 
-                /**
-                 *  When adding an issue, see if the issue is already here.
-                 *  If so we need to update it.  If not we are adding it.
-                 *  Check the PMSFH array first by title.
-                 *  If not present in PMSFH, check the DB to be sure.
-                 */
-                foreach (($PMSFH[0][$panelType] ?? []) as $item) {
-                    if ($item['title'] == $_REQUEST['form_title']) {
-                        $issue = $item['issue'];
-                    }
-                }
-
-                if (!$issue) {
-                    $panel = PmsfhPanel::tryFrom($panelType);
-                    $subtypeCond = $panel
-                        ? $panel->subtypeFilter()->condition()
-                        : new SqlFragment('AND subtype = ?', [$subtype]);
-                    // nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string -- $subtypeCond->sql is one of four literals from SubtypeFilter::condition(); $panelType only selects the case and all values stay parameterized
-                    $query = "SELECT id,pid from lists where title=? and type=? and pid=? {$subtypeCond->sql}";
-                    $issue = QueryUtils::fetchSingleValue(
-                        $query,
-                        'id',
-                        [$_REQUEST['form_title'], $form_type, $pid, ...$subtypeCond->params]
-                    ) ?? 0;
-                }
-
-                $issue = 0 + $issue;
-                $form_reinjury_id = ($_REQUEST['form_reinjury_id'] ?? '') === '' ? '0' : $_REQUEST['form_reinjury_id'];
-                $form_injury_grade = ($_REQUEST['form_injury_grade'] ?? '') === '' ? '' : $_REQUEST['form_injury_grade'];
-                $form_outcome = ($_REQUEST['form_outcome'] ?? '') === '' ? '0' : $_REQUEST['form_outcome'];
-
-                if ($issue != '0') { //if this issue already exists we are updating it...
-                    // TODO: @adunsulag at some point update eye_mag to use PatientIssuesService for all lists management
-                    QueryUtils::sqlStatementThrowException(
-                        <<<'SQL'
+        if ($issue != '0') { //if this issue already exists we are updating it...
+            // TODO: @adunsulag at some point update eye_mag to use PatientIssuesService for all lists management
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
                         UPDATE `lists`
                         SET
                             `type` = ?,
@@ -757,31 +759,31 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                             `subtype` = ?
                         WHERE `id` = ?
                         SQL,
-                        [
-                            $form_type,
-                            $_REQUEST['form_title'],
-                            $_REQUEST['form_comments'],
-                            $form_begin ?: null,
-                            $form_end ?: null,
-                            empty($form_return) ? null : $form_return,
-                            $_REQUEST['form_diagnosis'],
-                            $_REQUEST['form_occur'],
-                            $_REQUEST['form_classification'],
-                            $form_reinjury_id,
-                            $_REQUEST['form_referredby'],
-                            $form_injury_grade,
-                            $form_injury_part,
-                            $form_injury_type,
-                            $form_outcome,
-                            $_REQUEST['form_destination'],
-                            $_REQUEST['form_reaction'],
-                            $subtype,
-                            $issue,
-                        ]
-                    );
-                    if ($text_type == "medication" && $form_end != '') {
-                        QueryUtils::sqlStatementThrowException(
-                            <<<'SQL'
+                [
+                    $form_type,
+                    $_REQUEST['form_title'],
+                    $_REQUEST['form_comments'],
+                    $form_begin ?: null,
+                    $form_end ?: null,
+                    empty($form_return) ? null : $form_return,
+                    $_REQUEST['form_diagnosis'],
+                    $_REQUEST['form_occur'],
+                    $_REQUEST['form_classification'],
+                    $form_reinjury_id,
+                    $_REQUEST['form_referredby'],
+                    $form_injury_grade,
+                    $form_injury_part,
+                    $form_injury_type,
+                    $form_outcome,
+                    $_REQUEST['form_destination'],
+                    $_REQUEST['form_reaction'],
+                    $subtype,
+                    $issue,
+                ]
+            );
+            if ($text_type == "medication" && $form_end != '') {
+                QueryUtils::sqlStatementThrowException(
+                    <<<'SQL'
                             UPDATE `prescriptions`
                             SET `medication` = 0
                             WHERE
@@ -789,12 +791,12 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                                 AND UPPER(TRIM(`drug`)) = ?
                                 AND `medication` = 1
                             SQL,
-                            [$pid, strtoupper((string) $_REQUEST['form_title'])]
-                        );
-                    }
-                } else {
-                    $issue = QueryUtils::sqlInsert(
-                        <<<'SQL'
+                    [$pid, strtoupper((string) $_REQUEST['form_title'])]
+                );
+            }
+        } else {
+            $issue = QueryUtils::sqlInsert(
+                <<<'SQL'
                         INSERT INTO `lists` (
                             `date`, `pid`, `type`, `title`, `activity`, `comments`,
                             `begdate`, `enddate`, `returndate`,
@@ -807,47 +809,45 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                             ?, ?, ?, ?, ?
                         )
                         SQL,
-                        [
-                            $pid,
-                            $form_type,
-                            $_REQUEST['form_title'],
-                            $_REQUEST['form_comments'],
-                            $form_begin ?: null,
-                            $form_end ?: null,
-                            empty($form_return) ? null : $form_return,
-                            $_REQUEST['form_diagnosis'],
-                            $_REQUEST['form_occur'],
-                            $_REQUEST['form_classification'],
-                            $_REQUEST['form_referredby'],
-                            $session->get('authUser'),
-                            $session->get('authProvider'),
-                            $form_outcome,
-                            $_REQUEST['form_destination'],
-                            $_REQUEST['form_reaction'],
-                            $subtype,
-                        ]
-                    );
+                [
+                    $pid,
+                    $form_type,
+                    $_REQUEST['form_title'],
+                    $_REQUEST['form_comments'],
+                    $form_begin ?: null,
+                    $form_end ?: null,
+                    empty($form_return) ? null : $form_return,
+                    $_REQUEST['form_diagnosis'],
+                    $_REQUEST['form_occur'],
+                    $_REQUEST['form_classification'],
+                    $_REQUEST['form_referredby'],
+                    $session->get('authUser'),
+                    $session->get('authProvider'),
+                    $form_outcome,
+                    $_REQUEST['form_destination'],
+                    $_REQUEST['form_reaction'],
+                    $subtype,
+                ]
+            );
 
-                    // For record/reporting purposes, place entry in lists_touch table.
-                    setListTouch($pid, $form_type);
+            // For record/reporting purposes, place entry in lists_touch table.
+            setListTouch($pid, $form_type);
 
-                    // If requested, link the issue to a specified encounter.
-                    // we always link them, automatically.
-                    if ($encounter) {
-                        $patientIssuesService = new PatientIssuesService();
-                        $patientIssuesService->linkIssueToEncounter($pid, $encounter, $issue, $session->get('authUserID'));
-                    }
-                }
-
-                $irow = '';
-                //if it is a medication do we need to do something with dosage fields?
-                //leave all in title field form now.
+            // If requested, link the issue to a specified encounter.
+            // we always link them, automatically.
+            if ($encounter) {
+                $patientIssuesService = new PatientIssuesService();
+                $patientIssuesService->linkIssueToEncounter($pid, $encounter, $issue, $session->get('authUserID'));
             }
-
-            $PMSFH = build_PMSFH($pid);
-            send_json_values($PMSFH);
-            exit;
         }
+
+        $irow = '';
+        //if it is a medication do we need to do something with dosage fields?
+        //leave all in title field form now.
+
+        $PMSFH = build_PMSFH($pid);
+        send_json_values($PMSFH);
+        exit;
     }
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
@@ -1268,10 +1268,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 echo display_PRIOR_section('REFRACTIONS', $visit['id'], $visit['id'], $pid);
             }
             exit;
-        } else {
-            echo display_PRIOR_section($_REQUEST['zone'], $_REQUEST['orig_id'], $_REQUEST['id_to_show'], $pid);
-            exit;
         }
+
+        echo display_PRIOR_section($_REQUEST['zone'], $_REQUEST['orig_id'], $_REQUEST['id_to_show'], $pid);
+        exit;
     }
 }
 

@@ -334,9 +334,9 @@ class EncountermanagerTable
             }
 
             return ("Successfully Sent");
-        } else {
-            return ("Delivery failed to send or was not allowed to:" . $d_Address);
         }
+
+        return ("Delivery failed to send or was not allowed to:" . $d_Address);
     }
 
     public function getFileID($pid, $limit = 1)

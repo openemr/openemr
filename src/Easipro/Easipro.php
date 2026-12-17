@@ -125,11 +125,11 @@ class Easipro
         $mail->AltBody = $message;
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+        return false;
     }
 
     // Record assessment result and send notification
@@ -177,10 +177,10 @@ class Easipro
         $mail->AltBody = $message;
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+        return false;
     }
 }

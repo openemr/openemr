@@ -55,9 +55,9 @@ class RuleCriteriaAge extends RuleCriteria
     {
         if ($this->type == "min") {
             return xl("Min");
-        } else {
-            return xl("Max");
         }
+
+        return xl("Max");
     }
 
     public function getView(): string

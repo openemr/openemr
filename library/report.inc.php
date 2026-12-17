@@ -399,13 +399,13 @@ function getRecHistoryData($pid)
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
-                if (($retar[$key][$arcount[$key]]["value"] != $val)) {
-                    $arcount[$key]++;
-                    $retar[$key][$arcount[$key]]["value"] = $val;
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            }
+
+            $curdate = $result["date"];
+            if (($retar[$key][$arcount[$key]]["value"] != $val)) {
+                $arcount[$key]++;
+                $retar[$key][$arcount[$key]]["value"] = $val;
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -426,15 +426,15 @@ function getRecEmployerData($pid): array
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
+            }
 
-                $arcount[$key] ??= null;
-                if (empty($retar[$key][$arcount[$key]]["value"]) || ($retar[$key][$arcount[$key]]["value"] != $val)) {
-                    $arcount[$key]++;
-                    $retar[$key][$arcount[$key]]["value"] = $val;
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            $curdate = $result["date"];
+
+            $arcount[$key] ??= null;
+            if (empty($retar[$key][$arcount[$key]]["value"]) || ($retar[$key][$arcount[$key]]["value"] != $val)) {
+                $arcount[$key]++;
+                $retar[$key][$arcount[$key]]["value"] = $val;
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -456,14 +456,14 @@ function getRecPatientData($pid): array
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id", "uuid"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
-                $arcount[$key] ??= null;
-                if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
-                    $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
-                    $retar[$key][$arcount[$key]]["value"] = $val ?? '';
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            }
+
+            $curdate = $result["date"];
+            $arcount[$key] ??= null;
+            if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
+                $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
+                $retar[$key][$arcount[$key]]["value"] = $val ?? '';
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }
@@ -485,14 +485,14 @@ function getRecInsuranceData($pid, $ins_type): array
         foreach ($result as $key => $val) {
             if (in_array($key, ["pid", "date", "id", "uuid"])) {
                 continue;
-            } else {
-                $curdate = $result["date"];
-                $arcount[$key] ??= null;
-                if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
-                    $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
-                    $retar[$key][$arcount[$key]]["value"] = $val ?? '';
-                    $retar[$key][$arcount[$key]]["date"] = $curdate;
-                }
+            }
+
+            $curdate = $result["date"];
+            $arcount[$key] ??= null;
+            if (($retar[$key][$arcount[$key]]["value"] ?? '') != $val) {
+                $arcount[$key] = (!empty($arcount[$key])) ? ($arcount[$key] + 1) : 1;
+                $retar[$key][$arcount[$key]]["value"] = $val ?? '';
+                $retar[$key][$arcount[$key]]["date"] = $curdate;
             }
         }
     }

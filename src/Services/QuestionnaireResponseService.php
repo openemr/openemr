@@ -312,9 +312,9 @@ class QuestionnaireResponseService extends BaseService
                 $processingResult->addData($this->createResultRecordFromDatabaseResult($record));
             }
             return $processingResult;
-        } else {
-            return new ProcessingResult();
         }
+
+        return new ProcessingResult();
     }
 
     /**

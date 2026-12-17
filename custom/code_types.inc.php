@@ -905,10 +905,10 @@ function sequential_code_set_search($form_code_type, $search_term, $limit = null
             if ($is_hit_mode) {
                 // just return the mode
                 return $mode;
-            } else {
-                // returns the count number if count is true or returns the data if count is false
-                return $res;
             }
+
+            // returns the count number if count is true or returns the data if count is false
+            return $res;
         }
     }
 
@@ -990,14 +990,14 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     if ($count) {
         //return the count
         return $counter;
-    } else {
-        // Finish the query string
-        $query .= ")) as atari $limit_query";
+    }
 
-        // Process and return the query (if there was a hit)
-        if ($flag_hit) {
-            return sqlStatement($query, $sql_bind_array);
-        }
+    // Finish the query string
+    $query .= ")) as atari $limit_query";
+
+    // Process and return the query (if there was a hit)
+    if ($flag_hit) {
+        return sqlStatement($query, $sql_bind_array);
     }
 
     return null;

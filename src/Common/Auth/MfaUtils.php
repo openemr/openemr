@@ -351,11 +351,11 @@ class MfaUtils
                     [json_encode($registration), $this->uid, $this->regs[$strhandle]]
                 );
                 return true;
-            } else {
-                error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
-                $authUtils->recordFailedMfaChallenge($authUser);
-                return false;
             }
+
+            error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
+            $authUtils->recordFailedMfaChallenge($authUser);
+            return false;
         } catch (\u2flib_server\Error $e) {
             // Authentication failed so we will build the U2F form again.
             $form_response = '';
