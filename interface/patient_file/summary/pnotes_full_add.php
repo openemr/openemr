@@ -59,7 +59,7 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient notes');
 }
 
-//the number of records to display per screen
+// the number of records to display per screen
 $N = 25;
 
 $mode   = $_REQUEST['mode'] ?? null;
@@ -164,7 +164,7 @@ $ures = sqlStatement("SELECT username, fname, lname FROM users " .
 $pres = getPatientData($patient_id, "lname, fname");
 $patientname = $pres['lname'] . ", " . $pres['fname'];
 
-//retrieve all notes
+// retrieve all notes
 $result = getPnotesByDate(
     "",
     $active,

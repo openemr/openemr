@@ -110,15 +110,15 @@ function oeFormatClientID($id)
  */
 function DateFormatRead($mode = 'legacy'): string
 {
-    //For the 3 supported date format,the javascript code also should be twicked to display the date as per it.
-    //Output of this function is given to 'ifFormat' parameter of the 'Calendar.setup'.
-    //This will show the date as per the global settings.
+    // For the 3 supported date format,the javascript code also should be twicked to display the date as per it.
+    // Output of this function is given to 'ifFormat' parameter of the 'Calendar.setup'.
+    // This will show the date as per the global settings.
     if (OEGlobalsBag::getInstance()->get('date_display_format') == 0) {
         if ($mode == 'legacy') {
             return "%Y-%m-%d";
         } elseif ($mode == 'validateJS') {
             return "YYYY-MM-DD";
-        } else { //$mode=='jquery-datetimepicker'
+        } else { // $mode=='jquery-datetimepicker'
             return "Y-m-d";
         }
     } elseif (OEGlobalsBag::getInstance()->get('date_display_format') == 1) {
@@ -126,7 +126,7 @@ function DateFormatRead($mode = 'legacy'): string
             return "%m/%d/%Y";
         } elseif ($mode == 'validateJS') {
             return "MM/DD/YYYY";
-        } else { //$mode=='jquery-datetimepicker'
+        } else { // $mode=='jquery-datetimepicker'
             return "m/d/Y";
         }
     }
@@ -140,7 +140,7 @@ function DateFormatRead($mode = 'legacy'): string
         return "DD/MM/YYYY";
     }
 
-    //$mode=='jquery-datetimepicker'
+    // $mode=='jquery-datetimepicker'
     return "d/m/Y";
 }
 
@@ -162,7 +162,7 @@ function TimeToHHMMSS($TimeValue): string
 
 function DateTimeToYYYYMMDDHHMMSS($DateTimeValue): string
 {
-    //This function accepts a timestamp in any of the selected formats, and as per the global setting, converts it to the yyyy-mm-dd hh:mm:ss format.
+    // This function accepts a timestamp in any of the selected formats, and as per the global setting, converts it to the yyyy-mm-dd hh:mm:ss format.
 
     // First deal with the date
     $fixed_date = DateToYYYYMMDD(substr((string) $DateTimeValue, 0, 10));

@@ -165,7 +165,7 @@ if (!$isStaticAnalysis) {
     // ICD9 External Definitions
     define_external_table($code_external_tables, 4, 'icd9_dx_code', 'formatted_dx_code', 'long_desc', 'short_desc', ["active='1'"], 'revision DESC');
     define_external_table($code_external_tables, 5, 'icd9_sg_code', 'formatted_sg_code', 'long_desc', 'short_desc', ["active='1'"], 'revision DESC');
-    //**** End ICD9 External Definitions
+    // **** End ICD9 External Definitions
 
     // SNOMED Definitions
     // For generic SNOMED-CT, there is no need to join with the descriptions table to get a specific description Type
@@ -199,12 +199,12 @@ if (!$isStaticAnalysis) {
 
     define('SNOMED_RF2_EXTERNAL_TABLE_INDEXES', [10,11,12]);
 
-    //**** End SNOMED Definitions
+    // **** End SNOMED Definitions
 
     // ICD 10 Definitions
     define_external_table($code_external_tables, 1, 'icd10_dx_order_code', 'formatted_dx_code', 'long_desc', 'short_desc', ["active='1'","valid_for_coding = '1'"], 'revision DESC');
     define_external_table($code_external_tables, 6, 'icd10_pcs_order_code', 'pcs_code', 'long_desc', 'short_desc', ["active='1'","valid_for_coding = '1'"], 'revision DESC');
-    //**** End ICD 10 Definitions
+    // **** End ICD 10 Definitions
 
     define_external_table($code_external_tables, 13, 'valueset', 'code', 'description', 'description', [], '');
     define_external_table($code_external_tables, 14, 'valueset_oid', 'code', 'description', 'description', [], '');
@@ -429,17 +429,17 @@ function collect_codetypes($category, $return_format = "array")
                 $return[] = $ct_key;
             }
         } else {
-            //return nothing since no supported category was chosen
+            // return nothing since no supported category was chosen
         }
     }
 
     if ($return_format == "csv") {
-        //return it as a csv string
+        // return it as a csv string
         return csv_like_join($return);
     }
 
-    //$return_format == "array"
-    //return the array
+    // $return_format == "array"
+    // return the array
     return $return;
 }
 
@@ -788,7 +788,7 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
 
             $table_id = $code_types[$codetype]['external'] ?? '';
             if (!isset($code_external_tables[$table_id])) {
-                //using an external code that is not yet supported, so skip.
+                // using an external code that is not yet supported, so skip.
                 continue;
             }
 
@@ -941,7 +941,7 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     }
 
     if ($count) {
-        //start the counter
+        // start the counter
         $counter = 0;
     } else {
         // Figure out the appropriate limit clause
@@ -956,7 +956,7 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
 
     // Loop through each code type
     $flag_first = true;
-    $flag_hit = false; //ensure there is a hit to avoid trying an empty query
+    $flag_hit = false; // ensure there is a hit to avoid trying an empty query
     foreach ($form_code_types as $form_code_type) {
         // only use the count method here, since it's much more efficient than doing the actual query
         $mode_hit = sequential_code_set_search($form_code_type, $search_term, null, $modes, true, $active, null, null, $filter_elements, true);
@@ -988,7 +988,7 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     }
 
     if ($count) {
-        //return the count
+        // return the count
         return $counter;
     } else {
         // Finish the query string

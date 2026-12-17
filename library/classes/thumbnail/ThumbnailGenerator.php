@@ -79,11 +79,11 @@ class ThumbnailGenerator
         $results = sqlStatement($sql);
         while ($row = sqlFetchArray($results)) {
             switch ((int)$row['storagemethod']) {
-                //for hard disk store
+                // for hard disk store
                 case 0:
                     $new_file = $this->generate_HD_file($row['url'], $row['path_depth']);
                     break;
-                //for CouchDB store
+                // for CouchDB store
                 case 1:
                     $new_file =  $this->generate_couch_file($row['couch_docid'], $row['url']);
                     break;
@@ -114,16 +114,16 @@ class ThumbnailGenerator
      */
     private function generate_HD_file($url, $path_depth)
     {
-        //remove 'file://'
+        // remove 'file://'
         $url = preg_replace("|^(.*)://|", "", (string) $url);
 
-        //change full path to current webroot.  this is for documents that may have
-        //been moved from a different filesystem and the full path in the database
-        //is not current.  this is also for documents that may of been moved to
-        //different patients. Note that the path_depth is used to see how far down
-        //the path to go. For example, originally the path_depth was always 1, which
-        //only allowed things like documents/1/<file>, but now can have more structured
-        //directories. For example a path_depth of 2 can give documents/encounters/1/<file>
+        // change full path to current webroot.  this is for documents that may have
+        // been moved from a different filesystem and the full path in the database
+        // is not current.  this is also for documents that may of been moved to
+        // different patients. Note that the path_depth is used to see how far down
+        // the path to go. For example, originally the path_depth was always 1, which
+        // only allowed things like documents/1/<file>, but now can have more structured
+        // directories. For example a path_depth of 2 can give documents/encounters/1/<file>
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $from_all = explode("/", (string) $url);

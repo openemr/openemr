@@ -303,7 +303,7 @@ class QuestionnaireService extends BaseService
                     $forms[$path] = &$form;
                     if ($this->isRepeating($parent)) {
                         $c = $this->checkForNestedRepeatingGroups($parents);
-                        $repeatingFormNames[] = $instrumentName; //for response parsing;
+                        $repeatingFormNames[] = $instrumentName; // for response parsing;
                         $repeatingFormPaths[] = ['name' => $instrumentName, 'path' => $linkPath, 'depth' => $c];
                     }
                 }
@@ -335,9 +335,9 @@ class QuestionnaireService extends BaseService
             $formDictionary[] = array_combine($keys, $d);
         }
         // grab our dictionary
-        //rewind($out);
-        //$csv = stream_get_contents($out);
-        //$form_out['csv_dictionary'] = $csv; // Just not sure if we'll need, but I may store anyway.
+        // rewind($out);
+        // $csv = stream_get_contents($out);
+        // $form_out['csv_dictionary'] = $csv; // Just not sure if we'll need, but I may store anyway.
         fclose($out);
         $form_out['form_display']['labels'] = $formDisplayNames;
         $form_out['form_display']['paths'] = $formDisplayPaths;

@@ -410,7 +410,7 @@ class C_Prescription extends Controller
             return;
         }
 
-        //print_r($_POST);
+        // print_r($_POST);
 
     // Stupid Smarty code treats empty values as not specified values.
     // Since active is a checkbox, represent the unchecked state as -1.
@@ -423,7 +423,7 @@ class C_Prescription extends Controller
 
         $this->prescriptions[0] = new Prescription($_POST['id']);
         parent::populate_object($this->prescriptions[0]);
-        //echo $this->prescriptions[0]->toString(true);
+        // echo $this->prescriptions[0]->toString(true);
         $this->prescriptions[0]->persist();
         $_POST['process'] = "";
 
@@ -548,7 +548,7 @@ class C_Prescription extends Controller
     public function multiprint_header(&$pdf, $p)
     {
         $this->providerid = $p->provider->id;
-        //print header
+        // print header
         $pdf->ezImage(OEGlobalsBag::getInstance()->get('oer_config')['prescriptions']['logo'], null, '50', '', 'center', '');
         $pdf->ezColumnsStart(['num' => 2, 'gap' => 10]);
         $res = sqlQuery(
@@ -973,7 +973,7 @@ class C_Prescription extends Controller
 
         [$pdf, $patient] = $this->generatePdfObjectForPrescriptionIds($id);
 
-        $pFirstName = $patient->fname; //modified by epsdky for prescription filename change to include patient name and ID
+        $pFirstName = $patient->fname; // modified by epsdky for prescription filename change to include patient name and ID
         $pFName = convert_safe_file_dir_name($pFirstName);
         $modedFileName = "Rx_{$pFName}_{$patient->id}.pdf";
         $pdf->ezStream(['Content-Disposition' => $modedFileName]);
@@ -1270,8 +1270,8 @@ class C_Prescription extends Controller
             $this->assign("NO_RESULTS", xl("No results found for") . ": " . $_POST['drug']);
         }
 
-        //print_r($_POST);
-        //$this->assign("PROCESS","");
+        // print_r($_POST);
+        // $this->assign("PROCESS","");
 
         $_POST['process'] = "";
     }
@@ -1279,12 +1279,12 @@ class C_Prescription extends Controller
     public function fax_prescription($p, $faxNum)
     {
         $err = "Sent fax";
-        //strip - ,(, ), and ws
+        // strip - ,(, ), and ws
         $faxNum = preg_replace("/(-*)(\(*)(\)*)(\s*)/", "", (string) $faxNum);
-        //validate the number
+        // validate the number
 
         if (!empty($faxNum) && is_numeric($faxNum)) {
-            //get the sendfax command and execute it
+            // get the sendfax command and execute it
             $cmd = $this->pconfig['sendfax'];
             // prepend any prefix to the fax number
             $pref = $this->pconfig['prefix'];
@@ -1292,7 +1292,7 @@ class C_Prescription extends Controller
             if (empty($cmd)) {
                 $err .= " Send fax not set in includes/config.php";
             } else {
-                //generate file to fax
+                // generate file to fax
                 $faxFile = "Failed";
                 $this->print_prescription($p, $faxFile);
                 if (empty($faxFile)) {
@@ -1301,7 +1301,7 @@ class C_Prescription extends Controller
 
                 $fileName = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/" . $p->get_id() .
                 $p->get_patient_id() . "_fax_.pdf";
-                //print "filename is $fileName";
+                // print "filename is $fileName";
                 touch($fileName); // php bug
                 $handle = fopen($fileName, "w");
                 if (!$handle) {
@@ -1314,7 +1314,7 @@ class C_Prescription extends Controller
 
                 fclose($handle);
                 $args = " -n -d $faxNum $fileName";
-                //print "command is $cmd $args<br />";
+                // print "command is $cmd $args<br />";
                 exec($cmd . $args);
             }
         } else {
@@ -1335,7 +1335,7 @@ class C_Prescription extends Controller
         // $print_header = true;
         $on_this_page = 0;
 
-        //print prescriptions body
+        // print prescriptions body
         $this->_state = false; // Added by Rod - see Controller.class.php
         $ids = preg_split('/::/', substr((string) $id, 1, strlen((string) $id) - 2), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($ids as $id) {

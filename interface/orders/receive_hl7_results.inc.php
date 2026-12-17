@@ -45,7 +45,7 @@ $rhl7_return = [];
 
 function parseZPS($segment): string
 {
-    $composites = $segment; //explode('|', $segment);
+    $composites = $segment; // explode('|', $segment);
 
     // Try to parse composites
     foreach ($composites as $key => $composite) {
@@ -624,7 +624,7 @@ function labNotice($pid, $newtext, $assigned_to = 'admin', $datetime = '', $labn
     if (!$assigned_to) {
         $assigned_to = $authUser;
     }
-    $notify = $assigned_to; //@todo get user lookup
+    $notify = $assigned_to; // @todo get user lookup
 
     $body = date('Y-m-d H:i') . ' (' . $labname . ' to ' . $notify . ') ' . $newtext;
 
@@ -732,7 +732,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     global $rhl7_return;
     global $orphanLog;
     global $lab_npi;
-    //$direction = 'R';
+    // $direction = 'R';
     // This will hold returned error messages and related variables.
     $rhl7_return = [];
     $rhl7_return['mssgs'] = [];
@@ -1510,7 +1510,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $ares['date'] = $arep['date_report'] ?? ''; // $arep is left over from the OBR logic.
                 // Append this result to those for the most recent report.
                 // Note the 'procedure_report_id' item is not yet present.
-                //$amain[count($amain) - 1]['res'][] = $ares;
+                // $amain[count($amain) - 1]['res'][] = $ares;
             } elseif ($a[2] == 'CWE') {
                 $ares['result'] = rhl7CWE($a[5], $d2);
             } elseif ($a[2] == 'SN') {
@@ -1529,7 +1529,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $ares['result_code'] = $result_code;
             $ares['result_text'] = $result_text;
             $ares['date'] = rhl7DateTime($a[14] ?? '');
-            //$ares['facility'] = rhl7Text($a[15]);
+            // $ares['facility'] = rhl7Text($a[15]);
             // Ensoftek: Units may have multiple segments(as seen in MU2 samples), parse and take just first segment.
             $tmp = explode($d2, ($a[6] ?? ''));
             $ares['units'] = rhl7Text($tmp[0]);
@@ -1631,7 +1631,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $amain[0]['rep']['report_notes'] .= rhl7Text($a[3], true) . "\n";
             }
         } elseif ('ZPS' == $a[0] && 'ORU' == $msgtype) {
-            //global $ares;
+            // global $ares;
             $performingOrganization = parseZPS($a);
             if (!empty($performingOrganization)) {
                 $alast = count($amain) - 1;

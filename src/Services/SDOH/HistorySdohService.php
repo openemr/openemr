@@ -559,7 +559,7 @@ class HistorySdohService extends BaseService
             return $map[$v] ?? $v;
         };
 
-        //$needsGoal = fn($status): bool => $norm($status) !== '' && $norm($status) !== 'unknown';
+        // $needsGoal = fn($status): bool => $norm($status) !== '' && $norm($status) !== 'unknown';
         $needsGoal = fn($status): bool => in_array($status, ['present', 'at_risk', 'yes', 'often', 'always'], true);
 
         $when = $info['assessment_date'] ?? $info['sdoh_assessment_date'] ?? $info['updated_at'] ?? null;

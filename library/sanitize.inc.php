@@ -95,7 +95,7 @@ function check_integer($value): bool
     return (empty(preg_match('/[^0-9]/', (string) $value)));
 }
 
-//Basename functionality for nonenglish languages (without this, basename function omits nonenglish characters).
+// Basename functionality for nonenglish languages (without this, basename function omits nonenglish characters).
 function basename_international($path): string
 {
     $parts = preg_split('~[\\\\/]~', (string) $path);

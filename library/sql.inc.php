@@ -372,7 +372,7 @@ function HelpfulDie($statement, $sqlerr = ''): never
             echo "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
         }
         $logMsg .= "--" . $sqlerr;
-    }//if error
+    }// if error
     $backtrace = debug_backtrace();
     if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
         for ($level = 1; $level < count($backtrace); $level++) {

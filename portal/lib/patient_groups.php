@@ -328,7 +328,7 @@ if (!isset($_GET['render_group_assignments'])) {
                 <nav id='dispose' class='navbar navbar-light bg-light sticky-top'>
                     <div class='btn-group ml-auto'>
                         <button type='button' class='btn btn-primary btn-save btn-sm' onclick='return submitGroups();'><?php echo xlt('Save'); ?></button>
-                        <button type='button' class='btn btn-secondary btn-cancel btn-sm' onclick='dlgclose();'><?php /*echo xlt('Quit'); */?></button>
+                        <button type='button' class='btn btn-secondary btn-cancel btn-sm' onclick='dlgclose();'><?php /* echo xlt('Quit'); */?></button>
                         <span id='search_spinner' class="d-none"><i class='fa fa-spinner fa-spin fa-2x ml-1'></i></span>
                     </div>
                 </nav>

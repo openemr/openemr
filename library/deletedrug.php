@@ -17,7 +17,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('patient', 'rx', '', 'write')) {
     echo xlt('ACL Administration Not Authorized');
     exit;

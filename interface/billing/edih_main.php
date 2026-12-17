@@ -55,7 +55,7 @@ if (!defined("SEG_TERM_DELIM")) {
     define("SEG_TERM_DELIM", "~");
 }
 
-//clearinghouse practice
+// clearinghouse practice
 if (!defined("IBR_DELIMITER")) {
     define("IBR_DELIMITER", "|");
 }
@@ -96,11 +96,11 @@ if (OEGlobalsBag::getInstance()->has('OE_SITE_DIR')) {
 }
 
 // if we are not set up, create directories and csv files
-//if (!is_dir(__DIR__ . '/edihist' . IBR_HISTORY_DIR) ) {
+// if (!is_dir(__DIR__ . '/edihist' . IBR_HISTORY_DIR) ) {
 $html_str = '';
 if (!is_dir($edih_tmp_dir)) {
     //
-    //echo "setup with base directory: $edih_base_dir <br />" .PHP_EOL;
+    // echo "setup with base directory: $edih_base_dir <br />" .PHP_EOL;
     if (csv_setup() == true) {
         $html_str = '';
         if (is_dir($edih_tmp_dir)) {
@@ -319,7 +319,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         }
 
         csv_edihist_log($bg_str);
-        //$html_str .= var_dump($_GET) . PHP_EOL;
+        // $html_str .= var_dump($_GET) . PHP_EOL;
     }
 } else {
     die("EDI History: invalid input method <br />");
@@ -328,7 +328,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
 //
 $isclear = csv_clear_tmpdir();
 if (!$isclear) {
-    //echo "file contents remain in $edih_tmp_dir <br />".PHP_EOL;
+    // echo "file contents remain in $edih_tmp_dir <br />".PHP_EOL;
     csv_edihist_log("file contents remain in $edih_tmp_dir");
 }
 

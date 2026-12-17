@@ -212,7 +212,7 @@ class ORDataObject
         if (is_array($results)) {
             foreach ($results as $field_name => $field) {
                 $func = "set_" . $field_name;
-                //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
+                // echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
                 // Pass a stored '0' to its setter; skip only values that hold nothing.
                 if (is_callable([$this, $func]) && !in_array($field, [null, '', []], true)) {
                     $this->$func($field);

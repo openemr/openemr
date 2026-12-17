@@ -257,7 +257,7 @@ global $OE_SITE_DIR; // The Installer sets this
 
 $docsDirectory = "$OE_SITE_DIR/documents";
 
-//These are files and dir checked before install for
+// These are files and dir checked before install for
 // correct permissions.
 if (is_dir($OE_SITE_DIR)) {
     $writableFileList = [$installer->conffile];
@@ -1857,7 +1857,7 @@ CHKDIR;
                             break;
                         }
 
-                        //RP_CHECK_LOGIC
+                        // RP_CHECK_LOGIC
                         $session->set('bootstrapStateInSetup', 1);
                         $site_id_esc = attr($site_id);
                         $csrf_id = CsrfUtils::collectCsrfToken($session, 'state1');

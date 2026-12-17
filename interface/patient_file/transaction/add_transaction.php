@@ -428,10 +428,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Add/Edit Patient Transaction'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "back",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "back",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "transactions.php",//only for actions - reset, link and back
+    'action_href' => "transactions.php",// only for actions - reset, link and back
     'show_help_icon' => true,
     'help_file_name' => "add_edit_transactions_dashboard_help.php"
 ];

@@ -97,7 +97,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
                 }
             }
 
-            #Update the tracker file.
+            # Update the tracker file.
             sqlStatement("UPDATE patient_tracker SET " .
                 "random_drug_test = ? " .
                 "WHERE id =? ", [$drugtest,$tracker_id]);

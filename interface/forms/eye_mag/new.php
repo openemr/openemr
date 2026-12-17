@@ -83,7 +83,7 @@ if (!empty($erow['form_id']) && ($erow['form_id'] > '0')) {
     formFooter();
     exit;
 } else {
-    $id = (!empty($erow2['count'])) ? $erow2['count']++ : null; //erow2['count'] is not defined and formSubmit doesn't use it since we are inserting...
+    $id = (!empty($erow2['count'])) ? $erow2['count']++ : null; // erow2['count'] is not defined and formSubmit doesn't use it since we are inserting...
     $providerid = findProvider(attr($pid), $encounter);
     $newid = formSubmit($table_name, $_POST, $id, $providerid);
     $tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',

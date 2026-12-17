@@ -177,7 +177,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "generate")) {
         $pdf->ezStream();
         exit;
     } else { // $form_format = html
-        $cpstring = text($cpstring); //escape to prevent stored cross script attack
+        $cpstring = text($cpstring); // escape to prevent stored cross script attack
         $cpstring = str_replace("\n", "<br />", $cpstring);
         $cpstring = str_replace("\t", "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;", $cpstring);
         ?>

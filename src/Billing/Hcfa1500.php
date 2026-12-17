@@ -572,7 +572,7 @@ class Hcfa1500
                     $claim->cptNDCQuantity($this->hcfa_proc_index));
             }
 
-            //Note Codes.
+            // Note Codes.
             $this->putHcfa($lino, 25, 7, $claim->cptNotecodes($this->hcfa_proc_index));
 
             // 24i and 24j Top. ID Qualifier and Rendering Provider ID

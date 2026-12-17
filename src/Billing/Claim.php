@@ -164,7 +164,7 @@ class Claim
             "deleted IS NULL AND payer_type = 0 AND account_code = 'PCP'",
             [$pid, $encounter_id]
         );
-            //new fees screen copay gives account_code='PCP'
+            // new fees screen copay gives account_code='PCP'
         while ($rowMoneyGot = sqlFetchArray($resMoneyGot)) {
                 $PatientPay = $rowMoneyGot['PatientPay'] * -1;
                 $copay -= $PatientPay;
@@ -697,7 +697,7 @@ class Claim
         }
     }
 
-//***MS Add - since we are a TPA we need to include this
+// ***MS Add - since we are a TPA we need to include this
     public function x12_submitter_name()
     {
         if (!OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
@@ -2291,10 +2291,10 @@ class Claim
                         // for all diagnoses on HCFA-1500 form and there would be ambiguity with E and V codes
                         $this->diagtype = $code_data[0];
 
-                        //code is in the second part of the $code_data array.
+                        // code is in the second part of the $code_data array.
                         $diag = $strip_periods == true ? str_replace('.', '', $code_data[1]) : $code_data[1];
                     } else {
-                        //No prepended code type label
+                        // No prepended code type label
                         $diag = $strip_periods ? str_replace('.', '', $code_data[0]) : $code_data[0];
                     }
 
@@ -2343,10 +2343,10 @@ class Claim
             if (!empty($tmp)) {
                 $code_data = explode('|', $tmp);
                 if (!empty($code_data[1])) {
-                    //Strip the prepended code type label
+                    // Strip the prepended code type label
                     $diag = str_replace('.', '', $code_data[1]);
                 } else {
-                    //No prepended code type label
+                    // No prepended code type label
                     $diag = str_replace('.', '', $code_data[0]);
                 }
 

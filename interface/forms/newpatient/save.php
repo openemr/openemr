@@ -85,7 +85,7 @@ $in_collection = $_POST['in_collection'] ?? null;
 $parent_enc_id = $_POST['parent_enc_id'] ?? null;
 $encounter_provider = $_POST['provider_id'] ?? null;
 $referring_provider_id = $_POST['referring_provider_id'] ?? null;
-//save therapy group if exist in external_id column
+// save therapy group if exist in external_id column
 $external_id = $_POST['form_gid'] ?? '';
 $ordering_provider_id = $_POST['ordering_provider_id'] ?? null;
 $taxonomyRequest = Request::createFromGlobals()->request;
@@ -121,11 +121,11 @@ if (!empty($encounter_type)) {
         $encounter_type_description = $option['title'];
     }
 }
-//RM - class_code can't be empty - use default class or if default not set take first in the list
+// RM - class_code can't be empty - use default class or if default not set take first in the list
 if (empty($class_code)) {
     // use default from Value Set ActEncounterCode list
     $listService = new ListService();
-    $option = $listService->getOptionsByListName('_ActEncounterCode'); //get all classes
+    $option = $listService->getOptionsByListName('_ActEncounterCode'); // get all classes
     // find the default
     foreach ($option as $code) {
         if ($code['is_default']) {

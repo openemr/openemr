@@ -14,7 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/* Library functions for register*/
+/* Library functions for register */
 
 use GuzzleHttp\Client;
 use OpenEMR\BC\ServiceContainer;

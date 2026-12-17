@@ -206,7 +206,7 @@ class UserService
         }
 
         //--------------------------------
-        //(CHEMED) facility filter
+        // (CHEMED) facility filter
         $param2 = "";
         if (!empty($facility)) {
             if (OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) {

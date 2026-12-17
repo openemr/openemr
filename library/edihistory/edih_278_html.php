@@ -27,7 +27,7 @@
  */
 
 //
-//require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
+// require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
 //
 /*
  * HTML display of x12 278 file
@@ -111,7 +111,7 @@ function edih_278_transaction_html($obj278, $bht03)
                 continue;
             }
 
-            //'src''rcv'sbr''dep''evt''svc''
+            // 'src''rcv'sbr''dep''evt''svc''
             if (strncmp((string) $seg, 'HL' . $de, 3) === 0) {
                 $sar = explode($de, (string) $seg);
                 $hl = $sar[1];
@@ -344,8 +344,8 @@ function edih_278_transaction_html($obj278, $bht03)
                 * */
                 $elem06 = (isset($sar[6])) ? $cd27x->get_271_code('UM06', $sar[6]) : '';
                 // UM07 UM08 not used
-                //$elem07 = (isset($sar[7])) ? $cd27x->get_271_code('UM07', $sar[7]) : '';
-                //$elem08 = (isset($sar[8])) ? $cd27x->get_271_code('UM08', $sar[8]) : '';
+                // $elem07 = (isset($sar[7])) ? $cd27x->get_271_code('UM07', $sar[7]) : '';
+                // $elem08 = (isset($sar[8])) ? $cd27x->get_271_code('UM08', $sar[8]) : '';
                 //
                 if ($loopid == '2000E') {
                     $evt_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem01) . " <em>Certification Type:</em> " . text($elem02) . "</td></tr>" . PHP_EOL;

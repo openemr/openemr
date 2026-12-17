@@ -540,7 +540,7 @@ JS;
             <?php echo $submitParentJs; ?>
             } <?php
         } else {
-            //Someone is going to have to go over this with a fine-toothed comb because I couldn't really parse the original here
+            // Someone is going to have to go over this with a fine-toothed comb because I couldn't really parse the original here
             if ($isProv) { ?>
                 if (confirm(<?php echo xlj('Provider not available, use it anyway?'); ?>)) {
                 <?php
@@ -564,7 +564,7 @@ JS;
                 alert(<?php echo xlj('This appointment slot is already used, please choose another.'); ?>);
                 <?php
             }
-        } //close if is holiday
+        } // close if is holiday
     }
 } ?>
 

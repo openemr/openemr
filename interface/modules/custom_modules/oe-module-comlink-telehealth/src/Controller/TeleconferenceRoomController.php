@@ -1454,7 +1454,7 @@ class TeleconferenceRoomController
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
-        //$related_session_pid = $session['pid_related'] ?? null;
+        // $related_session_pid = $session['pid_related'] ?? null;
         $sessionPid = intval($session['pid'] ?? 0);
         if (0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid)) {
             return true;

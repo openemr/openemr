@@ -1117,7 +1117,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->logger->debug("AuthorizationController->userLogin() login valid, continuing oauth process");
         }
 
-        //Require MFA if turned on
+        // Require MFA if turned on
         try {
             $mfa = new MfaUtils($this->userId);
             $mfaToken = $mfa->tokenFromRequest($request->request->get('mfa_type'));
@@ -1132,7 +1132,7 @@ class AuthorizationController implements LoggerAwareInterface
                 }
                 return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
             }
-            //Check the validity of the authentication token
+            // Check the validity of the authentication token
             if ($request->request->get('user_role') === 'api'  && $mfa->isMfaRequired() && !is_null($mfaToken)) {
                 if (!$mfaToken || !$mfa->check($mfaToken, $request->request->get('mfa_type'))) {
                     // Log failed MFA authentication attempt

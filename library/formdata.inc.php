@@ -25,7 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 function add_escape_custom($s): string
 {
-    //prepare for safe mysql insertion
+    // prepare for safe mysql insertion
     $s = mysqli_real_escape_string(OEGlobalsBag::getInstance()->get('dbh'), ($s ?? ''));
     return $s;
 }
@@ -56,7 +56,7 @@ function escape_sort_order($s)
 
 function process_cols_escape($s)
 {
-    //returns an array of columns
+    // returns an array of columns
     $columns = explode(",", $s);
     if (count($columns) > 1) {
         return $columns;
@@ -267,12 +267,12 @@ function formData($name, $type = 'P', $isTrim = false): string
  */
 function formDataCore($s, $isTrim = false): string
 {
-    //trim if selected
+    // trim if selected
     if ($isTrim) {
         $s = trim($s);
     }
 
-    //add escapes for safe database insertion
+    // add escapes for safe database insertion
     $s = add_escape_custom($s);
     return $s;
 }

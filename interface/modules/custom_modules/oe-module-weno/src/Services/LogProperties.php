@@ -155,7 +155,7 @@ class LogProperties
             "UserEmail" => $email['email'],
             "MD5Password" => $md5
         ];
-        $plaintext = json_encode($p);                //json encode email and password
+        $plaintext = json_encode($p);                // json encode email and password
         if ($this->enc_key && $md5) {
             return base64_encode(openssl_encrypt($plaintext, $this->method, $this->key, OPENSSL_RAW_DATA, $this->iv));
         } else {

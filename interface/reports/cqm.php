@@ -127,10 +127,10 @@ $formData = [
         'heading_title' => xl('Add/Edit Patient Transaction'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "cqm.php",//only for actions - reset, link and back
+        'action_href' => "cqm.php",// only for actions - reset, link and back
         'show_help_icon' => $show_help,
         'help_file_name' => $help_file_name
     ]

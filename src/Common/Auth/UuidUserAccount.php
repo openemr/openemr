@@ -19,7 +19,7 @@ use OpenEMR\Services\UserService;
 
 class UuidUserAccount
 {
-    private $userRole; //user role
+    private $userRole; // user role
 
     const USER_ROLE_USERS = 'users';
     const USER_ROLE_PATIENT = 'patient';

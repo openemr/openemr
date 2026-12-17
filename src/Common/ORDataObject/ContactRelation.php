@@ -55,11 +55,11 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
     private $start_date;
     private $end_date;
     private $notes;
-    //private $metadata;
-    //private $created_at;
-    //private $updated_at;
-    //private $created_by;
-    //private $updated_by;
+    // private $metadata;
+    // private $created_at;
+    // private $updated_at;
+    // private $created_by;
+    // private $updated_by;
 
     // Object references
     private $_contact;
@@ -82,13 +82,13 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
         $this->relationship = null;
         $this->role = null;
         $this->notes = null;
-        //$this->metadata = null;
+        // $this->metadata = null;
         $this->start_date = null;
         $this->end_date = null;
-        //$this->created_at = new DateTime();
-        //$this->created_by = $session->get('authUser');
-        //$this->updated_at = new DateTime();
-        //$this->updated_by = $session->get('authUser');
+        // $this->created_at = new DateTime();
+        // $this->created_by = $session->get('authUser');
+        // $this->updated_at = new DateTime();
+        // $this->updated_by = $session->get('authUser');
 
         if (!empty($this->id)) {
             $this->populate();
@@ -507,11 +507,11 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
             'start_date' => $this->get_start_date(),
             'end_date' => $this->get_end_date(),
             'notes' => $this->get_notes(),
-            //'metadata' => $this->get_metadata(),
-            //'created_at' => $this->get_created_at(),
-            //'updated_at' => $this->get_updated_at(),
-            //'created_by' => $this->get_created_by(),
-            //'updated_by' => $this->get_updated_by()
+            // 'metadata' => $this->get_metadata(),
+            // 'created_at' => $this->get_created_at(),
+            // 'updated_at' => $this->get_updated_at(),
+            // 'created_by' => $this->get_created_by(),
+            // 'updated_by' => $this->get_updated_by()
         ];
     }
 

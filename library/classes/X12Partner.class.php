@@ -41,7 +41,7 @@ class X12Partner extends ORDataObject
     public $processing_format_array;
     public $x12_gs03; // Application Sender's Code. If this isn't set then we will use the $x12_receiver_id(ISA08).
 
-    //for submitting claims via sftp
+    // for submitting claims via sftp
     public $x12_sftp_login;
     public $x12_sftp_pass;
     public $x12_sftp_host;
@@ -70,7 +70,7 @@ class X12Partner extends ORDataObject
         $this->_table = "x12_partners";
         $this->processing_format_array = $this->_load_enum("processing_format", false);
         $this->processing_format = array_key_first($this->processing_format_array);
-        //most recent x12 version mandated by HIPAA and CMS
+        // most recent x12 version mandated by HIPAA and CMS
         // $this->x12_version = "004010X098A1";
         $this->x12_version = "005010X222A1";
         $this->x12_isa05 = "ZZ";
@@ -414,7 +414,7 @@ class X12Partner extends ORDataObject
 
     public function get_processing_format()
     {
-        //this is enum so it can be string or int
+        // this is enum so it can be string or int
         if (!is_numeric($this->processing_format)) {
             $ta = $this->processing_format_array;
             return ($ta[$this->processing_format] ?? null);
@@ -425,7 +425,7 @@ class X12Partner extends ORDataObject
 
     public function get_processing_format_array()
     {
-        //flip it because normally it is an id to name lookup, for templates it needs to be a name to id lookup
+        // flip it because normally it is an id to name lookup, for templates it needs to be a name to id lookup
         return array_flip($this->processing_format_array);
     }
 

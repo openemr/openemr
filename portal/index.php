@@ -20,7 +20,7 @@
 Header("X-Frame-Options: DENY");
 Header("Content-Security-Policy: frame-ancestors 'none'");
 
-//setting the session & other config options
+// setting the session & other config options
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthException;
@@ -48,21 +48,21 @@ $sessionAllowWrite = true;
 SessionWrapperFactory::getInstance()->setSessionReadOnly(false);
 $session = SessionWrapperFactory::getInstance()->getPortalSession();
 
-//don't require standard openemr authorization in globals.php
+// don't require standard openemr authorization in globals.php
 $ignoreAuth_onsite_portal = true;
 
-//includes
+// includes
 require_once '../interface/globals.php';
 require_once __DIR__ . "/lib/appsql.class.php";
 $logit = new ApplicationTable();
 
-//For redirect if the site on session does not match
+// For redirect if the site on session does not match
 $landingpage = $globalsBag->getString('web_root') . "/portal/index.php?site=" . urlencode((string) $session->get('site_id', ''));
 $logoService = new LogoService();
 $logoSrc = $logoService->getLogo("portal/login/primary");
-$logo2ndSrc = $logoService->getLogo("portal/login/secondary"); /*rm - add secondary logo */
+$logo2ndSrc = $logoService->getLogo("portal/login/secondary"); /* rm - add secondary logo */
 
-//exit if portal is turned off
+// exit if portal is turned off
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
@@ -342,7 +342,7 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
         $defaultLangID = $result2[0]["lang_id"];
         $defaultLangName = $result2[0]["lang_description"];
     } else {
-        //default to english if any problems
+        // default to english if any problems
         $defaultLangID = 1;
         $defaultLangName = "English";
     }
@@ -368,7 +368,7 @@ if (!($session->has('password_update') || ($globalsBag->getBoolean('portal_two_p
             $result3[$iter] = $row;
         }
         if (count($result3) == 1) {
-            //default to english if only return one language
+            // default to english if only return one language
             $hiddenLanguageField = "<input type='hidden' name='languageChoice' value='1' />\n";
         }
     } else {

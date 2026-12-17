@@ -400,7 +400,7 @@ class InsuranceCompany extends ORDataObject
         . "Attn:" . $this->attn . "\n"
         . "Payer ID:" . $this->cms_id . "\n"
         . "ALT Payer ID:" . $this->alt_cms_id . "\n"
-        //. "Phone: " . $this->phone_numbers[0]->toString($html) . "\n"
+        // . "Phone: " . $this->phone_numbers[0]->toString($html) . "\n"
         . "Address: " . $this->address->toString($html) . "\n";
         return $html ? nl2br($string) : $string;
     }

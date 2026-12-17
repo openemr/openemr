@@ -121,10 +121,10 @@ foreach ($parameters['otherid'] as $otherID) {
     // How to handle the data that should be unique to each patient:
     //  Demographics, Employment, Insurance, and History ??
     //
-    //UpdateTable("patient_data", "pid", $otherID, $$parameters['masterid']);
-    //UpdateTable("employer_data", "pid", $otherPID, $masterPID);
-    //UpdateTable("history_data", "pid", $otherPID, $masterPID);
-    //UpdateTable("insurance_data", "pid", $otherPID, $masterPID);
+    // UpdateTable("patient_data", "pid", $otherID, $$parameters['masterid']);
+    // UpdateTable("employer_data", "pid", $otherPID, $masterPID);
+    // UpdateTable("history_data", "pid", $otherPID, $masterPID);
+    // UpdateTable("insurance_data", "pid", $otherPID, $masterPID);
 
     // alter the patient's last name to indicate they have been merged into another record
     $newlname = "~~~MERGED~~~" . $orow['lname'];

@@ -17,7 +17,7 @@
  *
  */
 
-//Include required scripts/libraries
+// Include required scripts/libraries
 require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;

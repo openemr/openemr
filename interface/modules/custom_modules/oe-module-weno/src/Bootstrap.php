@@ -224,7 +224,7 @@ class Bootstrap
         $topMenu->children = [];
         $topMenu->acl_req = ["admin", "super"];
         $topMenu->global_req = ["weno_rx_enable"];
-        //Prescription Log
+        // Prescription Log
         $menuItem = new \stdClass();
         $menuItem->requirement = 0;
         $menuItem->target = 'rep';
@@ -234,7 +234,7 @@ class Bootstrap
         $menuItem->children = [];
         $menuItem->acl_req = ["patients", "rx"];
         $menuItem->global_req = ["weno_rx_enable"];
-        //Weno log
+        // Weno log
         $dlMenu = new \stdClass();
         $dlMenu->requirement = 0;
         $dlMenu->target = 'adm1';
@@ -244,7 +244,7 @@ class Bootstrap
         $dlMenu->children = [];
         $dlMenu->acl_req = ["admin", "super"];
         $dlMenu->global_req = ["weno_rx_enable"];
-        //Weno Setup
+        // Weno Setup
         $setupMenu = new \stdClass();
         $setupMenu->requirement = 0;
         $setupMenu->target = 'adm0';

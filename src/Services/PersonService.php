@@ -37,7 +37,7 @@ class PersonService extends BaseService
      */
     public function create(array $data): ProcessingResult
     {
-        //Future:  if $data has telecom or email, create rows in contactService and contact_telecom
+        // Future:  if $data has telecom or email, create rows in contactService and contact_telecom
 
         $processingResult = new ProcessingResult();
 

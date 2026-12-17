@@ -43,7 +43,7 @@ function getProceduresInfo($oid, $encounter): array
         $orders[] = $rows['diagnoses'];
         $orders[] = $rows['provider_id'];
         $orders[] = $rows['date_collected'];
-        $orders[] = $rows['lab_id'];            //procedure_order.ppid
+        $orders[] = $rows['lab_id'];            // procedure_order.ppid
         $orders[] = $rows['clinical_hx'];
         $orders[] = $rows['date_ordered'];
         $orders[] = $rows['patient_instructions'];
@@ -115,9 +115,9 @@ function saveBarCode($bar, $pid, $order): void
 
 function getBarId($lab_id, $pid): bool|array|string|null
 {
-    //housekeeping needs to be done.  -SG 2023-05-03
-    //lab orders can be deleted, and it does not reflect in the requisition table.
-    //the requisition needs to be removed if a lab order is deleted
+    // housekeeping needs to be done.  -SG 2023-05-03
+    // lab orders can be deleted, and it does not reflect in the requisition table.
+    // the requisition needs to be removed if a lab order is deleted
     $checkForLabOrder = "SELECT * FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?";
     $sql = "SELECT `req_id` FROM `requisition` WHERE `lab_id` = ? AND `pid` = ?";
     $bar = sqlQuery($sql, [$lab_id,$pid]);

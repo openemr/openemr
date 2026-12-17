@@ -217,7 +217,7 @@ class NotificationEventListener implements EventSubscriberInterface
             $status .= text($this->emailNotification($recipientEmail, $html_message));
         }
         $status .= "\n";
-        echo(nl2br($status)); //preserve html for alert status
+        echo(nl2br($status)); // preserve html for alert status
         return 'okay';
     }
 
@@ -321,7 +321,7 @@ class NotificationEventListener implements EventSubscriberInterface
             $status .= text($this->emailNotification($recipientEmail, $html_message)); // TODO use mail client
         }
         $status .= "\n";
-        echo (nl2br($status)); //preserve html for alert status
+        echo (nl2br($status)); // preserve html for alert status
         return 'okay';
     }
 

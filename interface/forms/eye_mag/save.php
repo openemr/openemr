@@ -106,7 +106,7 @@ $PMSFH_SAVE = ($_REQUEST['PMSFH_save'] ?? '') === '1';
 // checks those itself.
 $COPY_REQUEST = $request->request->getString('copy') !== '';
 if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode != "retrieve") or ($requestMode == "show_PDF"))) {
-    echo "Sorry Charlie..."; //should lead to a database of errors for explanation.
+    echo "Sorry Charlie..."; // should lead to a database of errors for explanation.
     exit;
 }
 
@@ -315,7 +315,7 @@ $zone = $_REQUEST['zone'] ?? '';
 
 $providerID = findProvider($pid, $encounter);
 if ($providerID == '0') {
-    $providerID = $userauthorized;//who is the default provider?
+    $providerID = $userauthorized;// who is the default provider?
 }
 
 // The form is submitted to be updated or saved in some way.
@@ -328,15 +328,15 @@ if (($_REQUEST['unlock'] ?? null) === '1') {
     // if it's locked and they own it ($REQUEST[LOCKEDBY] == LOCKEDBY), they can unlock it
     $query = "SELECT LOCKED,LOCKEDBY,LOCKEDDATE from form_eye_locking WHERE ID=?";
     $lock = sqlQuery($query, [$form_id]);
-    if (($lock['LOCKED'] > '')) { //&& ($_REQUEST['LOCKEDBY'] == $lock['LOCKEDBY'])) {
+    if (($lock['LOCKED'] > '')) { // && ($_REQUEST['LOCKEDBY'] == $lock['LOCKEDBY'])) {
         $query = "update form_eye_locking set LOCKED='',LOCKEDBY='' where id=?";
         sqlQuery($query, [$form_id]);
     }
 
     exit;
 } elseif (($_REQUEST['acquire_lock'] ?? null) === "1") {
-    //we are taking over the form's active state, others will go read-only
-    $query = "UPDATE form_eye_locking set LOCKED='1',LOCKEDBY=? where id=?";//" and LOCKEDBY=?";
+    // we are taking over the form's active state, others will go read-only
+    $query = "UPDATE form_eye_locking set LOCKED='1',LOCKEDBY=? where id=?";// " and LOCKEDBY=?";
     $result = sqlQuery($query, [$_REQUEST['uniqueID'], $form_id ]);
     $query = "SELECT LOCKEDDATE from form_eye_locking WHERE ID=?";
     $lock = sqlQuery($query, [$form_id]);
@@ -350,7 +350,7 @@ if (($_REQUEST['unlock'] ?? null) === '1') {
         // This session not the owner or it is not new so it is locked
         // Did the user send a demand to take ownership?
         if ($lock['LOCKEDBY'] != $_REQUEST['ownership']) {
-            //tell them they are locked out by another user now
+            // tell them they are locked out by another user now
             echo "Code 400";
             // or return a JSON encoded string with current LOCK ID?
             // echo "Sorry Charlie, you get nothing since this is locked...  No save for you!";
@@ -360,16 +360,16 @@ if (($_REQUEST['unlock'] ?? null) === '1') {
             // new LOCKEDBY becomes our uniqueID LOCKEDBY
             $_REQUEST['LOCKED'] = '1';
             $_REQUEST['LOCKEDBY'] = $_REQUEST['uniqueID'];
-            //update table
+            // update table
             $query = "update form_eye_locking set LOCKED=?,LOCKEDBY=? where id=?";
             sqlQuery($query, ['1', $_REQUEST['LOCKEDBY'], $form_id]);
-            //go on to save what we want...
+            // go on to save what we want...
         }
     } elseif (!($lock['LOCKED'] ?? '')) { // it is not locked yet
         $_REQUEST['LOCKED'] = '1';
         $query = "update form_eye_locking set LOCKED=?,LOCKEDBY=?,LOCKEDDATE=NOW() where id=?";
         sqlQuery($query, ['1', ($_REQUEST['LOCKEDBY'] ?? ''), $form_id]);
-        //go on to save what we want...
+        // go on to save what we want...
     }
 
     if (!($_REQUEST['LOCKEDBY'] ?? '')) {
@@ -382,7 +382,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     $newid = formSubmit('form_eye_base', '', $id, $userauthorized);
 
     addForm($encounter, $form_name, $newid, $form_folder, $pid, $userauthorized);
-        //we need to poulate all the rest of  $tables with an $newid and blank values...
+        // we need to poulate all the rest of  $tables with an $newid and blank values...
     $tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',
         'form_eye_acuity','form_eye_refraction','form_eye_biometrics',
         'form_eye_external', 'form_eye_antseg','form_eye_postseg',
@@ -450,9 +450,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
         $content = ob_get_clean();
         // Below is for including style sheet for report specific styles. Left here for future use.
-        //$styles = file_get_contents('../css/report.css');
-        //$pdf->writeHTML($styles, 1);
-        //$pdf->writeHTML($content, 2);
+        // $styles = file_get_contents('../css/report.css');
+        // $pdf->writeHTML($styles, 1);
+        // $pdf->writeHTML($content, 2);
 
         $pdf->writeHTML($content);
         $tmpdir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/'; // Best to get a known system temp directory to ensure a writable directory.
@@ -462,7 +462,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $size = filesize($temp_filename);
         $return = addNewDocument($filename, $type, $temp_filename, 0, $size, $session->get('authUserID'), $pid, $category_id);
         $doc_id = $return['doc_id'];
-        $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
+        $sql = "UPDATE documents set encounter_id=? where id=?"; // link it to this encounter
         sqlQuery($sql, [$encounter, $doc_id]);
 
         unlink($temp_filename);
@@ -497,13 +497,13 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             ]);
         }
 
-        //Since we are potentially ignoring duplicates, build json IMPPLAN_items and return it to the user to rebuild IMP/Plan area
+        // Since we are potentially ignoring duplicates, build json IMPPLAN_items and return it to the user to rebuild IMP/Plan area
         $IMPPLAN_items = build_IMPPLAN_items($pid, $form_id);
         echo json_encode($IMPPLAN_items);
         exit;
     }
 
-    //change PCP/referring doc
+    // change PCP/referring doc
     if (($_POST['action'] ?? '') == 'docs') {
         $query = "update patient_data set ref_providerID=?,providerID=? where pid =?";
         sqlQuery($query, [$_POST['rDOC'], $_POST['pcp'], $pid]);
@@ -511,7 +511,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $DOCS = [];
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         if ($_POST['pcp']) {
-            //return PCP's data to end user to update their form
+            // return PCP's data to end user to update their form
             $query = "SELECT * FROM users WHERE id =?";
             $DOC1 = sqlQuery($query, [$_POST['pcp']]);
             $DOCS['pcp']['name'] = $DOC1['fname'] . " " . $DOC1['lname'];
@@ -527,7 +527,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             // does the fax already exist?
             $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
             $FAX_PCP = sqlQuery($query, [$_REQUEST['pcp'], $pid, $encounter]);
-            if ($FAX_PCP['ID']) { //it is here already, make them print and manually fax it.  Show icon
+            if ($FAX_PCP['ID']) { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['pcp']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_pcp'>
                                                 <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_PCP['DOC_ID'] . "'
@@ -549,7 +549,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         }
 
         if ($_REQUEST['rDOC']) {
-            //return referring Doc's data to end user to update their form
+            // return referring Doc's data to end user to update their form
             $query = "SELECT * FROM users WHERE id =?";
             $DOC2 = sqlQuery($query, [$_REQUEST['rDOC']]);
             $DOCS['ref']['name'] = $DOC2['fname'] . " " . $DOC2['lname'];
@@ -566,7 +566,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             // does the fax already exist?
             $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
             $FAX_REF = sqlQuery($query, [$_REQUEST['rDOC'], $pid, $encounter]);
-            if ($FAX_REF['ID'] > '') { //it is here already, make them print and manually fax it.  Show icon
+            if ($FAX_REF['ID'] > '') { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['ref']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_ref'>
                                                 <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_REF['DOC_ID'] . "'
@@ -615,25 +615,25 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             send_json_values($PMSFH);
             exit;
         } else {
-            if ($form_type == 'ROS') { //ROS
+            if ($form_type == 'ROS') { // ROS
                 $query = "UPDATE form_eye_ros set ROSGENERAL=?,ROSHEENT=?,ROSCV=?,ROSPULM=?,ROSGI=?,ROSGU=?,ROSDERM=?,ROSNEURO=?,ROSPSYCH=?,ROSMUSCULO=?,ROSIMMUNO=?,ROSENDOCRINE=?,ROSCOMMENTS=?,pid=? where id=?";
                 sqlStatement($query, [$_REQUEST['ROSGENERAL'], $_REQUEST['ROSHEENT'], $_REQUEST['ROSCV'], $_REQUEST['ROSPULM'], $_REQUEST['ROSGI'], $_REQUEST['ROSGU'], $_REQUEST['ROSDERM'], $_REQUEST['ROSNEURO'], $_REQUEST['ROSPSYCH'], $_REQUEST['ROSMUSCULO'], $_REQUEST['ROSIMMUNO'], $_REQUEST['ROSENDOCRINE'], $_REQUEST['ROSCOMMENTS'],$pid, $form_id]);
                 $PMSFH = build_PMSFH($pid);
                 send_json_values($PMSFH);
                 exit;
-            } elseif ($form_type == 'SOCH') { //SocHx
+            } elseif ($form_type == 'SOCH') { // SocHx
                 $newdata = [];
                 $fres = sqlStatement("SELECT * FROM layout_options " .
                     "WHERE form_id = 'HIS' AND uor > 0 AND field_id != '' " .
                     "ORDER BY group_id, seq");
                 while ($frow = sqlFetchArray($fres)) {
                     $field_id = $frow['field_id'];
-                    //get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
+                    // get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
                     if (isset($_POST["form_$field_id"])) {
                         $newdata[$field_id] = get_layout_form_value($frow);
                     }
                 }
-                //have to figure where to put comments in this next line for the rest of openemr
+                // have to figure where to put comments in this next line for the rest of openemr
                 updateHistoryData($pid, $newdata);
                 if ($_REQUEST['marital_status'] > '') {
                     // have to match input with list_option for marital to not break openEMR
@@ -692,8 +692,8 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     $form_type = "medication";
                     if (($_REQUEST['form_eye_subtype'] ?? '') !== '') {
                         $subtype = "eye";
-                        //we always want a default begin date
-                        //if it is empty, fill it with today
+                        // we always want a default begin date
+                        // if it is empty, fill it with today
                         if ($_REQUEST['form_begin'] == '') {
                             $_REQUEST['form_begin'] = date("Y-m-d");
                         }
@@ -747,7 +747,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 $form_injury_grade = ($_REQUEST['form_injury_grade'] ?? '') === '' ? '' : $_REQUEST['form_injury_grade'];
                 $form_outcome = ($_REQUEST['form_outcome'] ?? '') === '' ? '0' : $_REQUEST['form_outcome'];
 
-                if ($issue != '0') { //if this issue already exists we are updating it...
+                if ($issue != '0') { // if this issue already exists we are updating it...
                     // TODO: @adunsulag at some point update eye_mag to use PatientIssuesService for all lists management
                     QueryUtils::sqlStatementThrowException(
                         <<<'SQL'
@@ -858,8 +858,8 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 }
 
                 $irow = '';
-                //if it is a medication do we need to do something with dosage fields?
-                //leave all in title field form now.
+                // if it is a medication do we need to do something with dosage fields?
+                // leave all in title field form now.
             }
 
             $PMSFH = build_PMSFH($pid);
@@ -879,7 +879,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $query = "delete from billing where encounter =?";
         sqlStatement($query, [$encounter]);
         $dups = [];
-        foreach ($CODING as $item) { //need toremove duplicate codes
+        foreach ($CODING as $item) { // need toremove duplicate codes
             if (!is_array($item)) {
                 continue;
             }
@@ -919,15 +919,15 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         exit;
     }
     /*** END CODE to DEAL WITH PMSFH/ISSUE_TYPES  ****/
-    //Update the visit status for this appointment (from inside the Coding Engine)
-    //we also have to update the flow board...  They are not linked automatically.
-    //Flow board counts items for each events so we need to insert new item and update total for the event, via pc_eid...
+    // Update the visit status for this appointment (from inside the Coding Engine)
+    // we also have to update the flow board...  They are not linked automatically.
+    // Flow board counts items for each events so we need to insert new item and update total for the event, via pc_eid...
     if (($_REQUEST['action'] ?? '') == 'new_appt_status') {
         if ($_POST['new_status']) {
-            //make sure visit_date is in YYYY-MM-DD format
+            // make sure visit_date is in YYYY-MM-DD format
             $Vdated = new DateTime($_POST['visit_date']);
             $Vdate = $Vdated->format('Y-m-d');
-            //get eid
+            // get eid
             $sql = "select * from patient_tracker where  `pid` = ? and `apptdate`=?";
             // Scope the tracker lookup to the session pid; the previous
             // $_POST['pid'] read is redundant with the patient context that
@@ -939,7 +939,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 $tracker = QueryUtils::querySingleRow($sql, [$pid, $Vdate]);
                 if ($tracker !== false) {
                     QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?", [($tracker['lastseq'] + 1), $tracker['id']]);
-                    #Add a tracker item.
+                    # Add a tracker item.
                     $sql = "INSERT INTO `patient_tracker_element` " .
                         "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
                         "VALUES (?,NOW(),?,?,?,?)";
@@ -992,21 +992,21 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             }
             $fields ??= [];
             $fields['PLAN'] ??= '';
-            $fields['PLAN'] .= $_POST['PLAN'][$i] . "|"; //this makes an entry for form_eyemag: PLAN
+            $fields['PLAN'] .= $_POST['PLAN'][$i] . "|"; // this makes an entry for form_eyemag: PLAN
             $ORDERS_sql = "INSERT INTO form_eye_mag_orders (form_id,pid,ORDER_DETAILS,ORDER_PRIORITY,ORDER_STATUS,ORDER_DATE_PLACED,ORDER_PLACED_BYWHOM) VALUES (?,?,?,?,?,?,?)";
             $okthen = sqlQuery($ORDERS_sql, [$form_id, $pid, $_POST['PLAN'][$i], $i, 'pending', $visit_date, $providerID]);
         }
 
-        $_POST['PLAN'] = mb_substr(($fields['PLAN'] ?? ''), 0, -1); //get rid of trailing "|"
+        $_POST['PLAN'] = mb_substr(($fields['PLAN'] ?? ''), 0, -1); // get rid of trailing "|"
     }
 
     $M = empty($_POST['TEST']) ? 0 : count($_POST['TEST']);
     if ($M > '0') {
         for ($i = 0; $i < $M; $i++) {
-            $_POST['Resource'] .= $_POST['TEST'][$i] . "|"; //this makes an entry for form_eyemag: Resource
+            $_POST['Resource'] .= $_POST['TEST'][$i] . "|"; // this makes an entry for form_eyemag: Resource
         }
 
-        $_POST['Resource'] = mb_substr($_POST['Resource'], 0, -1); //get rid of trailing "|"
+        $_POST['Resource'] = mb_substr($_POST['Resource'], 0, -1); // get rid of trailing "|"
     }
 
     /** Empty Checkboxes need to be entered manually as they are only submitted via POST when they are checked
@@ -1126,7 +1126,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $sql2 = '';
         if (sqlNumRows($result) > 0) {
             while ($row = sqlFetchArray($result)) {
-                //exclude critical columns/fields and those needing special processing from update
+                // exclude critical columns/fields and those needing special processing from update
                 if (
                     $row['Field'] == 'id' or
                     $row['Field'] == 'date' or
@@ -1153,7 +1153,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $success = sqlStatement($sql, $fields);
         }
     }
-    //now save any Wear RXs (1-4) entered.
+    // now save any Wear RXs (1-4) entered.
 
     $rx_number = '1';
     if ($_POST['W_1'] == '1') {
@@ -1182,7 +1182,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         sqlQuery($query, [$encounter, $pid, $form_id, '1']);
     }
     if ($_POST['W_2'] == '1') {
-        //store W_2
+        // store W_2
         $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
         `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
         `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
@@ -1207,7 +1207,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         sqlQuery($query, [$encounter, $pid, $form_id, '2']);
     }
     if ($_POST['W_3'] == '1') {
-        //store W_3
+        // store W_3
         $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
         `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
         `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
@@ -1232,7 +1232,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         sqlQuery($query, [$encounter, $pid, $form_id, '3']);
     }
     if ($_POST['W_4'] == '1') {
-        //store W_4
+        // store W_4
         $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
         `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
         `OSVA` ,`OSADD` ,`OSNEARVA` ,`ODMIDADD` ,`OSMIDADD` ,
@@ -1261,7 +1261,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
         sqlQuery($query, [$encounter, $pid, $form_id, $i]);
     }
-    //now return the obj
+    // now return the obj
     $send['IMPPLAN_items'] = build_IMPPLAN_items($pid, $form_id);
     $send['Clinical'] = start_your_engines($_REQUEST);
     $send['PMH_panel'] = display_PMSFH('2');
@@ -1316,7 +1316,7 @@ if ($_REQUEST['canvas'] ?? '') {
     $sql = "SELECT * from documents where documents.name like ?";
     $ans1 = sqlQuery($sql, ['%' . $base_name . '%']);
     $category_id = null;
-    if ($ans1['id'] ?? '') {  //it is new, add it
+    if ($ans1['id'] ?? '') {  // it is new, add it
         $file = substr((string) $ans1['url'], 7);
         foreach (glob($file) as $file_to_delete) {
             unlink($file_to_delete);
@@ -1324,7 +1324,7 @@ if ($_REQUEST['canvas'] ?? '') {
         $query = "select id from categories where name like 'Drawings%'";
         $result = sqlStatement($query);
         $ID = sqlFetchArray($result);
-        $category_id = $ID['id'];//we need to know where to store this new one.
+        $category_id = $ID['id'];// we need to know where to store this new one.
 
         $sql = "DELETE from categories_to_documents where document_id = ?";
         sqlQuery($sql, [$ans1['id']]);
@@ -1340,7 +1340,7 @@ if ($_REQUEST['canvas'] ?? '') {
 
     $return = addNewDocument($filename, $type, $_POST["imgBase64"], 0, $size, $session->get('authUserID'), $pid, $category_id);
     $doc_id = $return['doc_id'];
-    $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
+    $sql = "UPDATE documents set encounter_id=? where id=?"; // link it to this encounter
     sqlQuery($sql, [$encounter, $doc_id]);
 
     echo "doc stored.";

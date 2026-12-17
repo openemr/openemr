@@ -135,7 +135,7 @@ if (!empty($_POST['form_csvexport'])) {
                     // Build a drop-down list of providers.
                             //
                             $query = "SELECT id, lname, fname FROM users WHERE " .
-                              "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                              "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
                             $ures = sqlStatement($query);
                             echo "   <select name='form_provider' class='form-control'>\n";
                             echo "    <option value=''>-- " . xlt('All') . " --\n";

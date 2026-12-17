@@ -147,7 +147,7 @@ function receiptPaymentLine($paydate, $amount, $description = ''): void
  */
 function normal_generate_receipt($patient_id, $encounter = 0): void
 {
- //REMEMBER the entire receipt is generated here, have to echo DOC type etc and closing tags to create a valid webpsge
+ // REMEMBER the entire receipt is generated here, have to echo DOC type etc and closing tags to create a valid webpsge
     global $sl_err, $sl_cash_acc, $details, $facilityService;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -722,7 +722,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
             $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
-            //Fetching the existing code and modifier
+            // Fetching the existing code and modifier
                 $ResultSearchNew = sqlStatement(
                     "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
                     "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -963,10 +963,10 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];

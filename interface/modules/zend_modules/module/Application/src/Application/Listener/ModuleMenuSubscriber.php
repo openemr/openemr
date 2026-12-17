@@ -177,7 +177,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 }
 
                 if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
-                    //create new label
+                    // create new label
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";

@@ -137,7 +137,7 @@ function getFacility($facid = 0)
     }
 
     if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-        //facility is saved in sessions
+        // facility is saved in sessions
         $facility  = $facilityService->getById($session->get('facilityId'));
     } else {
         if ($facid == 0) {
@@ -231,7 +231,7 @@ function getFacilities($first = '')
     }
 }
 
-//(CHEMED) facility filter
+// (CHEMED) facility filter
 function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
 {
     $param1 = "";
@@ -242,7 +242,7 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
     }
 
     //--------------------------------
-    //(CHEMED) facility filter
+    // (CHEMED) facility filter
     $param2 = "";
     $sqlBindArray = [];
     if ($facility) {
@@ -498,15 +498,15 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
     }
 
     // Debugging section below
-    //if(array_key_exists('first',$names)) {
+    // if(array_key_exists('first',$names)) {
     //    error_log("first name search term :".$names['first']);
-    //}
-    //if(array_key_exists('middle',$names)) {
+    // }
+    // if(array_key_exists('middle',$names)) {
     //    error_log("middle name search term :".$names['middle']);
-    //}
-    //if(array_key_exists('last',$names)) {
+    // }
+    // if(array_key_exists('last',$names)) {
     //    error_log("last name search term :".$names['last']);
-    //}
+    // }
     // Debugging section above
 
     $sqlBindArray = [];
@@ -969,7 +969,7 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
     return $returnval;
 }
 
-//(CHEMED) Search by phone number
+// (CHEMED) Search by phone number
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
 function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
@@ -997,7 +997,7 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
     return $returnval;
 }
 
-//----------------------input functions
+// ----------------------input functions
 function newPatientData(
     $db_id = "",
     $title = "",
