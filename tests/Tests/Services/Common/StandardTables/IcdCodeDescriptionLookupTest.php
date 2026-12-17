@@ -34,6 +34,8 @@ final class IcdCodeDescriptionLookupTest extends TestCase
         // ICD-10-CM codes start with a letter, so these fixture codes cannot collide with loaded ones.
         $this->insertDx('0Z0', '0Z0', 'Three-character fixture');
         $this->insertDx('0Z01', '0Z0.1', 'Longer fixture');
+        // A row as icd_import() stored it before #15254 and before the upgrade step ran.
+        $this->insertDx('0Z1', '0Z1.', 'Not yet upgraded fixture');
     }
 
     protected function tearDown(): void
@@ -47,6 +49,12 @@ final class IcdCodeDescriptionLookupTest extends TestCase
         $this->assertSame('Three-character fixture', lookup_code_descriptions('ICD10:0Z0.'));
         $this->assertSame('Three-character fixture', lookup_code_descriptions('ICD10:0Z0.    '));
         $this->assertSame('Three-character fixture; Longer fixture', lookup_code_descriptions('ICD10:0Z0.;ICD10:0Z0.1'));
+    }
+
+    public function testThreeCharacterCodesFindRowsTheUpgradeHasNotCleanedYet(): void
+    {
+        $this->assertSame('Not yet upgraded fixture', lookup_code_descriptions('ICD10:0Z1.'));
+        $this->assertSame('Not yet upgraded fixture', lookup_code_descriptions('ICD10:0Z1'));
     }
 
     public function testLongerCodesMatchOnlyTheirFormattedForm(): void

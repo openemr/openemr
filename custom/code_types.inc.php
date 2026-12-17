@@ -832,7 +832,8 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
             }
 
             // Before #15254, icd_import() stored 3-character ICD-10 codes such as I10 as "I10.",
-            // and diagnoses saved from that list still carry the dot. Look those up by the bare code.
+            // and diagnoses saved from that list still carry the dot. Match either form, so the
+            // lookup works before and after the upgrade step removes the dot from the code table.
             if ($table_name === 'icd10_dx_order_code' && is_string($code)) {
                 $code = rtrim($code);
                 if (strlen($code) === 4 && str_ends_with($code, '.')) {
@@ -840,9 +841,16 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
                 }
             }
 
+            $code_match = "=? ";
+            $code_values = [$code];
+            if ($table_name === 'icd10_dx_order_code' && is_string($code) && strlen($code) === 3) {
+                $code_match = " IN (?, ?) ";
+                $code_values = [$code, $code . '.'];
+            }
+
             // Specify the code in the query.
-            $sql .= $table_name . "." . $code_col . "=? ";
-            $sqlArray[] = $code;
+            $sql .= $table_name . "." . $code_col . $code_match;
+            array_push($sqlArray, ...$code_values);
 
             // Add the modifier if necessary for CPT and HCPCS which differentiates code
             if ($modifier) {
