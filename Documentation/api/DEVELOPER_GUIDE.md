@@ -765,6 +765,7 @@ Portal Routes are added to _rest_routes_portal.inc.php
 ```php
 <?php
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\MyResourceRestController;
 
 // Add to existing routes array
@@ -1013,7 +1014,6 @@ FHIR Routes are added to the appropriate FHIR version _rest_routes_fhir_r4_us_co
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php`:
 ```php
 <?php
-use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\FHIR\FhirMyResourceRestController;
 

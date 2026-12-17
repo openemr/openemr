@@ -193,7 +193,7 @@ class RestConfig
      *             Scheduled for removal no earlier than 8.8.0.
      * @param string $section
      * @param string $value
-     * @param string|list<string> $aclPermission
+     * @param string|list<string>|null $aclPermission null acts like the default, as it did before
      */
     public static function request_authorization_check(HttpRestRequest $request, $section, $value, $aclPermission = ''): void
     {
@@ -203,7 +203,7 @@ class RestConfig
             self::authorization_check($section, $value, $request->getSession()->get('authUser'), $aclPermission);
             return;
         }
-        RestApiAclPermissionChecker::getInstance()->check($request, $section, $value, $aclPermission);
+        RestApiAclPermissionChecker::getInstance()->check($request, $section, $value, $aclPermission ?? '');
     }
 
     public static function authorization_check($section, $value, $user = '', $aclPermission = ''): void
