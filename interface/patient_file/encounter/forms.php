@@ -909,7 +909,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     $noteData = sqlQuery($queryString, [$doc_iter['id']]);
                     $note = '';
                     if ($noteData) {
-                        $notes = [];
                         $notes = explode("|", (string) $noteData['docNotes']);
                         $dates = explode("|", (string) $noteData['docDates']);
                         for ($i = 0, $iMax = count($notes); $i < $iMax; $i++) {
