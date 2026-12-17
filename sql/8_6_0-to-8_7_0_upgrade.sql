@@ -582,8 +582,3 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
--- The installer and the upgrade applicator create the audit triggers.
--- Those triggers reject an update or a delete. The anchor stays
--- updatable so the chain can advance. If the triggers are not created,
--- the application guard only sees statements on the audited connection.
--- ExecuteNoLog does not go through that guard.
