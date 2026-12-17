@@ -341,6 +341,11 @@ rules:
   # to any depth, and the trusted path globals. A "}}" inside a string does
   # not end the tag.
   #
+  # \b also matches after a hyphen, so data-src and data-href are reported:
+  # script often copies them into src or href. action and formaction are not
+  # matched after a hyphen, because data-action and similar attributes name
+  # an action and are not URLs.
+  #
   # The first branch is the exemption. A filter binds tighter than ~, ?:
   # and ??, so it covers the whole tag only after a single name, attribute
   # chain, index or call, or a parenthesized expression. Braces outside
@@ -350,7 +355,7 @@ rules:
   # same regex, not in a pattern-not-regex, because Semgrep drops a finding
   # that any pattern-not-regex match overlaps, so an href inside a Twig
   # string would hide the attribute around it.
-  pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*(?:\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?=\s*\2|[^\s\w+.:{&-])(*SKIP)(*FAIL)|\{\{(?:(?&str)|(?!\}\})[^'"])*\}\})(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
+  pattern-regex: (?is)\b(href|src|(?<!-)action|(?<!-)formaction)\s*=\s*(["'])\s*(?:\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?=\s*\2|[^\s\w+.:{&-])(*SKIP)(*FAIL)|\{\{(?:(?&str)|(?!\}\})[^'"])*\}\})(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
   message: >-
     Unfiltered Twig output at the start of a URL attribute. Autoescape is
     off in OpenEMR, so this can inject a javascript: URL or break out of the
