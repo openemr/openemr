@@ -55,10 +55,10 @@ final readonly class InvoiceListRow
      * The row for a query result, or null when the category leaves it out.
      *
      * @param array<string, mixed> $row one row of InvoiceList's query
-     * @param int $payerCount the patient's insurance levels on the service date (0-3)
+     * @param int|\Closure(array):int $payerCount the patient's insurance levels on the service date (0-3)
      * @param bool $fromEra listing an ERA's invoices: paid-up ones stay listed
      */
-    public static function fromQueryRow(array $row, int $payerCount, InvoiceCategory $category, bool $fromEra = false, bool $onlyWithDebt = false): ?self
+    public static function fromQueryRow(array $row, int|\Closure $payerCount, InvoiceCategory $category, bool $fromEra = false, bool $onlyWithDebt = false): ?self
     {
         $charges = self::amount($row['charges'] ?? null);
         $copays = self::amount($row['copays'] ?? null);
@@ -75,6 +75,9 @@ final readonly class InvoiceListRow
 
         $inCollections = stristr(self::text($row, 'billing_note'), 'IN COLLECTIONS') !== false
             || self::int($row, 'in_collection') === 1;
+        if ($payerCount instanceof \Closure) {
+            $payerCount = $payerCount($row);
+        }
         $dunCount = SLEOB::dunningCount(self::int($row, 'stmt_count'), self::int($row, 'last_level_closed'), $payerCount);
         $due = $owed > 0;
         $included = match ($category) {

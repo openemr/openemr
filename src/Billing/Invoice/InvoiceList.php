@@ -54,25 +54,28 @@ final class InvoiceList
      */
     public static function find(string $condition, array $binds, InvoiceCategory $category, bool $fromEra = false, bool $onlyWithDebt = false): array
     {
-        $records = QueryUtils::fetchRecords(sprintf(self::QUERY, $condition), $binds);
+        $result = QueryUtils::sqlStatementThrowException(sprintf(self::QUERY, $condition), $binds);
         $rows = [];
-        // Insurance levels per patient and service date: a patient's invoices often share a date.
-        $payerCounts = [];
-        foreach ($records as $record) {
-            $row = [];
-            foreach ($record as $column => $value) {
-                if (is_string($column)) {
-                    $row[$column] = $value;
-                }
+        $count = 0;
+        // The query groups each patient's encounters together. Retain coverage lookups
+        // for that patient only, including non-adjacent visits on the same date.
+        $lastPatient = null;
+        $countsByDate = [];
+        $payerCount = static function (array $row) use (&$lastPatient, &$countsByDate): int {
+            if ($row['pid'] !== $lastPatient) {
+                $lastPatient = $row['pid'];
+                $countsByDate = [];
             }
-            $key = (is_scalar($row['pid'] ?? null) ? (string) $row['pid'] : '') . '|' . (is_scalar($row['date'] ?? null) ? (string) $row['date'] : '');
-            $payerCount = $payerCounts[$key] ??= self::payerCount($row);
+            return $countsByDate[$row['date']] ??= self::payerCount($row);
+        };
+        while ($row = QueryUtils::fetchArrayFromResultSet($result)) {
+            ++$count;
             $listed = InvoiceListRow::fromQueryRow($row, $payerCount, $category, $fromEra, $onlyWithDebt);
             if ($listed !== null) {
                 $rows[] = $listed;
             }
         }
-        return [count($records), $rows];
+        return [$count, $rows];
     }
 
     /**
