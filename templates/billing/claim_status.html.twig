@@ -1,0 +1,98 @@
+{#
+ # Claim Status: what the payer said about one encounter's claim, in the dialog the Visit
+ # History billing view opens. Rendered by
+ # OpenEMR\Controllers\Interface\Billing\ClaimStatusController.
+ #
+ # The statuses, amounts and errors came from the payer. Autoescape is off in OpenEMR, so
+ # every value goes through |text, |attr or a translation filter.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Waite <stephen.waite@cmsvt.com>
+ # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{# The payer level as the page names it. #}
+{% macro level(level) %}
+    {%- if level == 1 -%}{{ 'Primary'|xlt }}
+    {%- elseif level == 2 -%}{{ 'Secondary'|xlt }}
+    {%- else -%}{{ 'Tertiary'|xlt }}
+    {%- endif -%}
+{% endmacro %}
+
+{% block pagetitle %}{{ 'Claim Status'|xlt }}{% endblock %}
+
+{% block content %}
+{% import _self as claim %}
+<div class="mt-2">
+    {% if target %}
+        <p class="mb-2">
+            {{ claim.level(target.payerLevel) }}:
+            <strong>{{ target.payerName|text }}</strong>,
+            {{ 'Date of Service'|xlt }} {{ target.inquiry.dateOfService.format('Y-m-d')|shortDate|text }}<br />
+            <span class="text-muted small">{{ 'Tracking Number'|xlt }} {{ target.inquiry.trackingNumber|text }}</span>
+        </p>
+    {% endif %}
+
+    {% if failure != '' %}
+        <div class="alert alert-danger" id="claim-status-failure">
+            {{ 'The claim status could not be checked'|xlt }}: {{ failure|text }}
+        </div>
+    {% endif %}
+
+    {% if statuses is not empty %}
+        <table class="table table-sm table-striped" id="claim-status-lines">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Category'|xlt }}</th>
+                    <th scope="col">{{ 'Status'|xlt }}</th>
+                    <th scope="col">{{ 'Effective'|xlt }}</th>
+                    <th scope="col" class="text-right">{{ 'Billed'|xlt }}</th>
+                    <th scope="col" class="text-right">{{ 'Paid'|xlt }}</th>
+                    <th scope="col">{{ 'Paid Date'|xlt }}</th>
+                    <th scope="col">{{ 'Check'|xlt }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in statuses %}
+                    <tr>
+                        <td>{{ line.categoryCode|text }} {{ line.category|text }}</td>
+                        <td>{{ line.statusCode|text }} {{ line.status|text }}</td>
+                        <td>{{ line.effectiveDate|text }}</td>
+                        <td class="text-right">{{ line.submittedAmount|text }}</td>
+                        <td class="text-right">{{ line.amountPaid|text }}</td>
+                        <td>{{ line.paidDate|text }}</td>
+                        <td>{{ line.checkNumber|text }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if errors is not empty %}
+        <div class="alert alert-warning" id="claim-status-errors">
+            <p class="mb-1">{{ 'The payer returned'|xlt }}:</p>
+            <ul class="mb-0">
+                {% for error in errors %}
+                    <li>{{ error|text }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% elseif target and statuses is empty %}
+        <div class="alert alert-warning" id="claim-status-empty">
+            {{ 'The payer returned no claim status'|xlt }} (HTTP {{ httpStatus|text }}).
+        </div>
+    {% endif %}
+
+    {% if encounter > 0 %}
+        <p class="small mb-0">
+            {{ 'Check with'|xlt }}:
+            {% for level in 1..3 %}
+                <a href="claim_status.php?{{ {encounter: encounter, payer_level: level, csrf_token_form: csrfToken}|url_encode|attr }}" onclick="top.restoreSession()">{{ claim.level(level) }}</a>{% if not loop.last %} |{% endif %}
+            {% endfor %}
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -26,7 +26,7 @@ use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SsrfSafeUrlValidatorIsolatedTest extends TestCase
+final class SsrfSafeUrlValidatorIsolatedTest extends TestCase
 {
     /**
      * Sanity check that the resolver-off constructor path accepts a URL that

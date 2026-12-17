@@ -211,7 +211,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Subject/encounter/requester references are left as uuid strings here; they are
      * resolved to numeric ids inside insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -896,9 +895,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->codeTypesService;
     }
 
-    /**
-     * @param CodeTypesService $codeTypesService
-     */
     public function setCodeTypesService(CodeTypesService $codeTypesService): void
     {
         $this->codeTypesService = $codeTypesService;
@@ -910,9 +906,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->prescriptionService;
     }
 
-    /**
-     * @param PrescriptionService $prescriptionService
-     */
     public function setPrescriptionService(PrescriptionService $prescriptionService): void
     {
         $this->prescriptionService = $prescriptionService;
@@ -924,9 +917,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $fhirOrganizationService
-     */
     public function setFhirOrganizationService(FhirOrganizationService $fhirOrganizationService): void
     {
         $this->fhirOrganizationService = $fhirOrganizationService;

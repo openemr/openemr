@@ -302,7 +302,7 @@ class AclMain
         $groupPlacemakers = "";
         $firstFlag = true;
         while ($row = sqlFetchArray($res_groups)) {
-            array_push($groups_sql_param, $row['group_id']);
+            $groups_sql_param[] = $row['group_id'];
             if ($firstFlag) {
                 $groupPlacemakers = "?";
                 $firstFlag = false;
@@ -323,7 +323,7 @@ class AclMain
         $sql_group_acl_denied  = $sql_group_acl_base . " AND group_settings.allowed = '0'";
 
         // Complete the group queries sql binding array
-        array_push($groups_sql_param, $section_identifier);
+        $groups_sql_param[] = $section_identifier;
 
         $res_user_denied    = QueryUtils::querySingleRow($sql_user_acl, [$section_identifier, $user_id, 0]);
         $count_user_denied  = $res_user_denied['count'] ?? 0;

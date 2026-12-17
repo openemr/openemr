@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * - US Core Encounter Diagnosis Profile
  * - US Core Problems and Health Concerns Profile
  */
-class FhirConditionService8_0_0Test extends TestCase
+final class FhirConditionService8_0_0Test extends TestCase
 {
     /**
      * @var FhirConditionService

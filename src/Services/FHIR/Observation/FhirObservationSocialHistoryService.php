@@ -69,10 +69,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     const USCGI_PROFILE_SMOKING_STATUS = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus';
 
-    /**
-     * @var SocialHistoryService
-     */
-    private $service;
+    private SocialHistoryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -92,7 +89,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     public function supportsCode($code): bool
     {
-        return array_search($code, array_keys(self::COLUMN_MAPPINGS)) !== false;
+        return in_array($code, array_keys(self::COLUMN_MAPPINGS));
     }
 
 

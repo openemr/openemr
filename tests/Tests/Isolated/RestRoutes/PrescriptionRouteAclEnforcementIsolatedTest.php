@@ -47,7 +47,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
+final class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
 {
     private string $routeContent = '';
 
@@ -75,7 +75,7 @@ class PrescriptionRouteAclEnforcementIsolatedTest extends TestCase
     private function extractRouteBody(string $routeKey): string
     {
         $escapedKey = preg_quote($routeKey, '/');
-        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)\s*\{(.*?)\n    \},/s';
+        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)(?:\s*:\s*[\w\\\\|?]+)?\s*\{(.*?)\n    \},/s';
         if (preg_match($pattern, $this->routeContent, $matches) === 1) {
             return $matches[1];
         }

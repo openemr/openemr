@@ -54,10 +54,6 @@ class EmployerService extends BaseService
         ];
     }
 
-    /**
-     * @param $openEMRSearchParameters
-     * @param $isAndCondition
-     */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
         try {

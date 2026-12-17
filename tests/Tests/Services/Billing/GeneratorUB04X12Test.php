@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class GeneratorUB04X12Test extends TestCase
+final class GeneratorUB04X12Test extends TestCase
 {
     private const PID = 99990072;
     private const ENC = 99990172;

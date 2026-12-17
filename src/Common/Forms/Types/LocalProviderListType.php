@@ -20,7 +20,7 @@ class LocalProviderListType implements IOptionFormType
 {
     const OPTIONS_TYPE_INDEX = 11;
 
-    private string $providerListQuery = "";
+    private string $providerListQuery;
 
     private ?array $providerList;
 

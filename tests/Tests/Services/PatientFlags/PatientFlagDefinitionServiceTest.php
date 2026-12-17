@@ -31,7 +31,7 @@ use OpenEMR\Services\PatientFlags\PatientFlagDefinitionService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PatientFlagDefinitionServiceTest extends TestCase
+final class PatientFlagDefinitionServiceTest extends TestCase
 {
     private const TITLE_PREFIX = 'PFTEST ';
     private const TEST_PID = 999_999_001;

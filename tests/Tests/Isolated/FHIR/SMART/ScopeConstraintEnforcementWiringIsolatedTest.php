@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class ScopeConstraintEnforcementWiringIsolatedTest extends TestCase
+final class ScopeConstraintEnforcementWiringIsolatedTest extends TestCase
 {
     private static function source(string $relativePath): string
     {

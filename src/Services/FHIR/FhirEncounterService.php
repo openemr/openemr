@@ -73,10 +73,7 @@ class FhirEncounterService extends FhirServiceBase implements
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-encounter';
 
 
-    /**
-     * @var EncounterService
-     */
-    private $encounterService;
+    private EncounterService $encounterService;
 
     public function __construct()
     {

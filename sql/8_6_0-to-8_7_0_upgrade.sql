@@ -435,3 +435,27 @@ CREATE TABLE `task_template` (
 #IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
 #EndIf
+
+-- Full-length lab identifiers and the patient account number (#16092). Historical
+-- rows keep NULL here; the receiver falls back to control_id and external_id.
+#IfMissingColumn procedure_order placer_order_number
+ALTER TABLE `procedure_order` ADD `placer_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-2 placer order number (first component) as received from the lab';
+#EndIf
+
+#IfMissingColumn procedure_order filler_order_number
+ALTER TABLE `procedure_order` ADD `filler_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-3 filler order number (first component) as received from the lab; OBR-3 is per OBR, so a lab that gives each test its own accession leaves only the first here';
+#EndIf
+
+#IfMissingColumn procedure_order patient_account_number
+ALTER TABLE `procedure_order` ADD `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty';
+#EndIf
+
+#IfNotTable upgrade_lock
+CREATE TABLE `upgrade_lock` (
+  `id` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'always 1: the table holds one row while an upgrade runs',
+  `connection_id` bigint(20) unsigned NOT NULL COMMENT 'CONNECTION_ID() of the database connection the running upgrade uses',
+  `holder` varchar(64) NOT NULL COMMENT 'the page or command running the upgrade',
+  `acquired_at` datetime NOT NULL COMMENT 'when the upgrade took the lock, in UTC',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Held by the running upgrade, so a second run for the site does not start';
+#EndIf

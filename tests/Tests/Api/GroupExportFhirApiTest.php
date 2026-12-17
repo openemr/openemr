@@ -25,7 +25,7 @@ use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class GroupExportFhirApiTest extends TestCase
+final class GroupExportFhirApiTest extends TestCase
 {
     use JsonResponseHandlerTrait;
 

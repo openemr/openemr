@@ -41,7 +41,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFlagServiceTest extends TestCase
+final class PatientFlagServiceTest extends TestCase
 {
     private const TITLE_PREFIX = 'PFTEST ';
     private const USER_ID = 1;
@@ -210,7 +210,7 @@ class PatientFlagServiceTest extends TestCase
     public function aListenerThatFailsDoesNotUndoTheChange(): void
     {
         $id = $this->flag('Controlled substance');
-        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): void {
+        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): never {
             throw new \RuntimeException('listener failed');
         });
 

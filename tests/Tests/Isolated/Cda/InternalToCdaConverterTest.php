@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Tests conversion of internal clinical data to C-CDA.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
@@ -20,7 +22,7 @@ use OpenEMR\Cda\InternalToCdaConverter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class InternalToCdaConverterTest extends TestCase
+final class InternalToCdaConverterTest extends TestCase
 {
     private const FIXTURE_DIR = __DIR__ . '/../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/';
 
@@ -1609,6 +1611,41 @@ class InternalToCdaConverterTest extends TestCase
         self::assertSame(1, $kept->length, 'A non-empty extension must be kept');
     }
 
+    public function testAllergyObservationIdsUseUniqueUuidRootsWhenShaExtensionIsMissing(): void
+    {
+        $xpath = $this->convertToXPath(<<<'XML'
+            <CCDA>
+                <allergies>
+                    <allergy>
+                        <title>Penicillin</title>
+                    </allergy>
+                    <allergy>
+                        <title>Latex</title>
+                    </allergy>
+                    <allergy>
+                        <sha_extension>2.16.840.1.113883.19.5.999</sha_extension>
+                        <title>Peanuts</title>
+                    </allergy>
+                </allergies>
+            </CCDA>
+            XML);
+
+        $ids = $xpath->query("//hl7:observation[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.7']/hl7:id");
+        self::assertNotFalse($ids, 'Query must be valid');
+        self::assertSame(3, $ids->length, 'Each allergy should have an observation ID');
+
+        $roots = [];
+        foreach ($ids as $id) {
+            self::assertInstanceOf(\DOMElement::class, $id);
+            $roots[] = $id->getAttribute('root');
+        }
+
+        self::assertTrue(\Ramsey\Uuid\Uuid::isValid($roots[0]));
+        self::assertTrue(\Ramsey\Uuid\Uuid::isValid($roots[1]));
+        self::assertNotSame($roots[0], $roots[1], 'Allergies without sha_extension need distinct roots');
+        self::assertSame('2.16.840.1.113883.19.5.999', $roots[2], 'A supplied root should be preserved');
+    }
+
     /**
      * A care team member with no phone or start date carries nullFlavor. An
      * empty TEL has no URL scheme and an empty TS is not a date.
@@ -2308,6 +2345,11 @@ class InternalToCdaConverterTest extends TestCase
         $this->replaceRootIdForQuery("//hl7:observation/hl7:code[@code='76690-7']", $xpath, $xpathExpected);
         $this->replaceRootIdForQuery("//hl7:section/hl7:entry/hl7:organizer/hl7:code[@code='86744-0']", $xpath, $xpathExpected);
         $this->replaceRootIdForQuery("//hl7:component/hl7:act/hl7:code[@code='85847-2']", $xpath, $xpathExpected);
+        $this->replaceRootIdForQuery(
+            "//hl7:observation[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.7']/hl7:code[@code='ASSERTION']",
+            $xpath,
+            $xpathExpected
+        );
 
         // The document id and setId are generated per document.
         foreach (['/hl7:ClinicalDocument/hl7:id', '/hl7:ClinicalDocument/hl7:setId'] as $query) {
@@ -2357,7 +2399,12 @@ class InternalToCdaConverterTest extends TestCase
             $actualId = $actualIdList->item(0);
             $expectedId = $expectedIdList->item(0);
             if ($actualId instanceof \DOMElement && $expectedId instanceof \DOMElement) {
-                $actualId->setAttribute('root', $expectedId->getAttribute('root'));
+                $expectedRoot = $expectedId->getAttribute('root');
+                if ($expectedRoot !== '') {
+                    $actualId->setAttribute('root', $expectedRoot);
+                } else {
+                    $actualId->removeAttribute('root');
+                }
             }
         }
     }

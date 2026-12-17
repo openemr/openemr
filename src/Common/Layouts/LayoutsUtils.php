@@ -56,7 +56,7 @@ class LayoutsUtils
     private static function parseOptions(?string $options): array
     {
         // "0" and "null" have always meant no options here.
-        if ($options === null || $options === '' || $options === '0' || $options === 'null') {
+        if (in_array($options, [null, '', '0', 'null'], true)) {
             return [];
         }
 

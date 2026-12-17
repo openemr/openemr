@@ -23,9 +23,7 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once("../globals.php");
 
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
-
 # This is based on session array.
-$pid_list = [];
 $pid_list = $session->get('pidList');
 
 #get label type and number of labels on sheet

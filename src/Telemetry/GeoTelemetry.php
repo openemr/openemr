@@ -218,9 +218,6 @@ class GeoTelemetry implements GeoTelemetryInterface
 
     /**
      * Get raw text data from a given URL
-     *
-     * @param string $url
-     * @return string
      */
     protected function fetchText(string $url): string
     {
@@ -277,9 +274,6 @@ class GeoTelemetry implements GeoTelemetryInterface
 
     /**
      * Get geolocation data from a given URL
-     *
-     * @param string $url
-     * @return array
      */
     protected function fetchJson(string $url): array
     {

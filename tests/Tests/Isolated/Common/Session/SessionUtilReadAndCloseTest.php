@@ -26,7 +26,7 @@ use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class SessionUtilReadAndCloseTest extends TestCase
+final class SessionUtilReadAndCloseTest extends TestCase
 {
     /** @var array<mixed, mixed> */
     private array $originalCookie;
@@ -545,7 +545,7 @@ class SessionUtilReadAndCloseTest extends TestCase
 
         $exceptionCaught = false;
         try {
-            $method->invoke(null, function (): void {
+            $method->invoke(null, function (): never {
                 throw new \RuntimeException('Test exception');
             });
         } catch (\RuntimeException $e) {

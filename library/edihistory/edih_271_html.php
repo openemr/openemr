@@ -41,7 +41,6 @@
  *
  * @param mixed $obj271 edih_x12_file type 271
  * @param string $bht03 bht03 or clm01 reference for transaction
- * @return string
  */
 function edih_271_transaction_html($obj271, $bht03): string
 {

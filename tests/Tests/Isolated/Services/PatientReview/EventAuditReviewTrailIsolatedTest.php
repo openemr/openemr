@@ -28,7 +28,7 @@ use OpenEMR\Services\PatientReview\ReviewStatus;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class EventAuditReviewTrailIsolatedTest extends TestCase
+final class EventAuditReviewTrailIsolatedTest extends TestCase
 {
     private static function appWrite(
         int $id,

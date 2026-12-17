@@ -61,7 +61,6 @@ class ScopeEntity implements ScopeEntityInterface
     private const COLON_LEGACY_CONTEXTS = ['api', 'site'];
 
     /**
-     * @param string $scopeString
      * @throws \InvalidArgumentException if the scope string is invalid or if
      *         a non-legacy context uses the colon delimiter
      */

@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
-class TransactionDisplayTest extends TestCase
+final class TransactionDisplayTest extends TestCase
 {
     /** @var array<string, array{present: bool, value: mixed}> */
     private array $globals = [];

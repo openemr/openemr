@@ -37,17 +37,11 @@ class FhirQuestionnaireResponseRestController
      */
     private readonly FhirResourcesService $fhirService;
 
-    /**
-     * @param ?FhirQuestionnaireResponseService $resourceService
-     */
     public function __construct(private readonly ?FhirQuestionnaireResponseService $resourceService = null)
     {
         $this->fhirService = new FhirResourcesService();
     }
 
-    /**
-     * @return FhirQuestionnaireResponseService
-     */
     public function getFhirQuestionnaireResponseService(): FhirQuestionnaireResponseService
     {
         return $this->resourceService;

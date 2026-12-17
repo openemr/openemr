@@ -1774,7 +1774,7 @@ function test_filter($patient_id, $rule, $dateTarget)
         // find procedure items that were entered prior to $dateTarget timepoint
         // procedure_check() is called for both filters and targets. 3rd and 4th params are interval and $dateFocus
         $pc = procedure_check($patient_id, $filter, '', '', $dateTarget);
-        if (!$pc === false) {
+        if ($pc) {
             return false;
         } elseif ($pc === 'continue') {
             ;
@@ -1984,13 +1984,7 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         }
     }
 
-    if ($anySuccess === '') {
-        return false;
-    } elseif ($anySuccess === true) {
-        return true;
-    } else {
-        return false;
-    }
+    return $anySuccess === true;
 }
 
 /**
@@ -3403,7 +3397,6 @@ function reminder_results_integrate($reminderOldArray, $reminderNew, $mode): arr
  *
  * @param  string $old (options are past_due, due, soon_due, not_due)
  * @param  string $new (options are past_due, due, soon_due, not_due)
- * @return bool
  */
 function dueStatusCompare(string $old, string $new): bool
 {

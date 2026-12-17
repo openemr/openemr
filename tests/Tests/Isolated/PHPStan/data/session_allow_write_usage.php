@@ -32,11 +32,21 @@ function optInConditionally(bool $write): bool
     return $sessionAllowWrite;
 }
 
-function stayReadOnly(): ?int
+// Always falsy, so the session stays read-only — the rule must not flag these.
+function stayReadOnly(): bool
 {
-    // Always falsy, so the session stays read-only — the rule must not flag these.
     $sessionAllowWrite = false;
+    return $sessionAllowWrite;
+}
+
+function stayReadOnlyWithInt(): int
+{
     $sessionAllowWrite = 0;
+    return $sessionAllowWrite;
+}
+
+function stayReadOnlyWithNull(): ?int
+{
     $sessionAllowWrite = null;
     return $sessionAllowWrite;
 }

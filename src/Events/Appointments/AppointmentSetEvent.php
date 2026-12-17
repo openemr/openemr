@@ -39,9 +39,6 @@ class AppointmentSetEvent extends Event
     ) {
     }
 
-    /**
-     * @return array
-     */
     public function givenAppointmentData(): array
     {
         return $this->post;

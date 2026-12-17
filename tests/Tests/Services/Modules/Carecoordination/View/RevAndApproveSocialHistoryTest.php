@@ -27,7 +27,7 @@ use OpenEMR\Services\SocialHistoryService;
 use OpenEMR\Tests\Services\Cda\CdaSocialHistoryWriterTest;
 use PHPUnit\Framework\TestCase;
 
-class RevAndApproveSocialHistoryTest extends TestCase
+final class RevAndApproveSocialHistoryTest extends TestCase
 {
     private int $pid;
     private string $template;

@@ -119,9 +119,6 @@ class LogProperties
         return [$from, $to];
     }
 
-        /**
-     * @return string
-     */
     public function logEpcs(): string
     {
         $email['email'] = $this->weno_admin_email;
@@ -148,9 +145,6 @@ class LogProperties
         }
     }
 
-    /**
-     * @return string
-     */
     public function logReview(): string
     {
         $email = $this->getProviderEmail();
@@ -239,9 +233,6 @@ class LogProperties
         return true;
     }
 
-    /**
-     * @return string|array
-     */
     public function getProviderEmail(): string|array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

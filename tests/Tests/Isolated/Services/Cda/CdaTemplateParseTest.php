@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class CdaTemplateParseTest extends TestCase
+final class CdaTemplateParseTest extends TestCase
 {
     private CdaTemplateParse $parser;
     /** @var ReflectionClass<CdaTemplateParse> */

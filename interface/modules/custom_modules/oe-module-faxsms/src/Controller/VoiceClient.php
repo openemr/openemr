@@ -134,9 +134,6 @@ class VoiceClient extends AppDispatch
         return json_decode($decrypt, true);
     }
 
-    /**
-     * @return array
-     */
     public function getCredentials(): array
     {
         if (!file_exists($this->cacheDir)) {

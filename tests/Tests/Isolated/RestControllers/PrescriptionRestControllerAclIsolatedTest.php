@@ -27,7 +27,7 @@ namespace OpenEMR\Tests\Isolated\RestControllers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PrescriptionRestControllerAclIsolatedTest extends TestCase
+final class PrescriptionRestControllerAclIsolatedTest extends TestCase
 {
     private string $controllerContent = '';
 

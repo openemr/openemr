@@ -22,7 +22,7 @@ use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirQuestionnaireFormServiceTest extends TestCase
+final class FhirQuestionnaireFormServiceTest extends TestCase
 {
     /**
      * @param array<mixed> $item

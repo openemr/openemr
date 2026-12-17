@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Immunization;
 
 use PHPUnit\Framework\TestCase;
@@ -26,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  *
  * No database required - just tests the code logic!
  */
-class ImmunizationSqlInjectionFixTest extends TestCase
+final class ImmunizationSqlInjectionFixTest extends TestCase
 {
     /**
      * Test that input validation rejects SQL injection payloads

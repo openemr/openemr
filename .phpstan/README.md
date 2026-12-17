@@ -50,6 +50,7 @@ $apiKey = $cryptoGen->decryptStandard($globals->get('gateway_api_key'));
 - Legacy `sql.inc.php` functions in the `src/` directory
 - `call_user_func()` and `call_user_func_array()` functions (use modern PHP syntax instead)
 - `error_log()` function (use `Psr\Log\LoggerInterface` instead, through OpenEMR\BC\ServiceContainer::getLogger() if needed)
+- `preg_match()`, `preg_match_all()`, `preg_replace()`, `preg_replace_callback()`, `preg_replace_callback_array()`, `preg_split()` and `preg_grep()` (use `Composer\Pcre\Preg` instead)
 
 **Rationale for SQL functions:** Contributors should use `QueryUtils` or `DatabaseQueryTrait` instead for modern database patterns.
 
@@ -110,6 +111,30 @@ $logger = ServiceContainer::getLogger();
 $logger->error("Something went wrong", ['error' => $error]);
 $logger->info("User logged in", ['userId' => $userId]);
 ```
+
+**Rationale for preg_* functions:** They report a failed match or a bad pattern by returning `false` or `null`, which a caller can miss and pass on as `''` or `0`. `Composer\Pcre\Preg` has the same methods, throws `Composer\Pcre\PcreException` instead, and returns only the success type. `preg_quote()` cannot fail and stays allowed.
+
+**Before (❌ Forbidden):**
+```php
+$names = preg_split('/\s+/', $given, 2);
+if ($names !== false && isset($names[1])) {
+```
+
+**After (✅ Recommended):**
+```php
+use Composer\Pcre\Preg;
+
+$names = Preg::split('/\s+/', $given, 2);
+if (isset($names[1])) {
+```
+
+`Preg::isMatch()` returns a `bool`, which reads better in a condition than `Preg::match() === 1`. `Preg::match()` always sets `PREG_UNMATCHED_AS_NULL`, so a group that did not take part in the match is `null`, not `''`.
+
+Some calls need more than a rename, because `Preg` rejects arguments that change the shape of the result. It throws `InvalidArgumentException` for these:
+
+- **`PREG_SET_ORDER`** in `matchAll()`: not supported. Restructure the loop to read the default pattern-ordered groups, for example `$matches[1][$i]` instead of `$matches[$i][1]`.
+- **`PREG_OFFSET_CAPTURE`** in a match: call `matchWithOffsets()` or `matchAllWithOffsets()` instead, and `splitWithOffsets()` for `PREG_SPLIT_OFFSET_CAPTURE`. `replaceCallback()` and `replaceCallbackArray()` accept the flag, so keep it there.
+- **An array `$subject`** in `replace()`, `replaceCallback()` or `replaceCallbackArray()`: pass one string at a time in a `foreach`. Each call resets `$count`, so if the caller uses it, add up the count from every iteration.
 
 ### ForbiddenClassesRule
 
@@ -318,6 +343,20 @@ return new Response($twig->render('example/rows.html.twig', [
 ```
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
+
+### RequireStrictTypesRule
+
+**Purpose:** Requires every PHP file to start with `declare(strict_types=1)`, as `AGENTS.md` asks of new files.
+
+**What it catches:** a file whose first statement is not `declare(strict_types=1)`, including `declare(strict_types=0)` and a `declare` of something else. A shebang line before `<?php` is allowed.
+
+**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. So add the declaration to listed files in a change of its own, with the burn-down tooling:
+
+1. `composer strict-types-candidates -- <paths>` lists the files that can take the declaration safely. It runs `SafeDeclareStrictTypesRector` (in `tests/Rector/Rules/`) through `rector-strict-types.php`, which accepts a file only when the native type of every call and attribute argument, return value and typed-property assignment already matches its declared type. It skips files with inline HTML, counts a call it cannot resolve as unsafe, and leaves out the frozen `interface/`, `library/` and `portal/` directories.
+2. `composer strict-types-apply -- <paths>` adds the declaration below the file header of those files.
+3. `composer phpstan-baseline` removes their `openemr.strictTypesMissing` entries. It regenerates the whole baseline, so check what it wrote: `git diff --numstat .phpstan/baseline/` must list only `openemr.strictTypesMissing.php`, with no added lines. Any other change means the batch or its base added a PHPStan error. Find it and fix it, or drop the file that caused it from the batch, rather than committing the new entry. The PHPStan Baseline Diff comment on the PR compares only totals per identifier, so a removed entry and an added one under the same identifier cancel out there; it does not replace this check.
+
+PHPStan's type errors are not a substitute for step 1. While the declaration is missing, PHPStan accepts a `Stringable` object for a `string` parameter, which strict mode rejects, and many `argument.type`, `return.type` and `assign.propertyType` entries are PHPDoc-only mismatches that strict mode never sees. A file the rule skips needs its coercions fixed before it can take the declaration.
 
 ## Baseline
 

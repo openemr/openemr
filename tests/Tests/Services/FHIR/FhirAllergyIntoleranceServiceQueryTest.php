@@ -22,17 +22,11 @@ use Psr\Log\LoggerInterface;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FhirAllergyIntoleranceServiceQueryTest extends TestCase
+final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 {
-    /**
-     * @var FixtureManager
-     */
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
-    /**
-     * @var FhirAllergyIntoleranceService
-     */
-    private $fhirService;
+    private FhirAllergyIntoleranceService $fhirService;
 
     const FHIR_BASE_URL = "/api/fhirs/default";
 
@@ -71,7 +65,7 @@ class FhirAllergyIntoleranceServiceQueryTest extends TestCase
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */
-    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true)
+    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true): void
     {
         $this->assertTrue($processingResult->isValid());
 
@@ -117,7 +111,7 @@ class FhirAllergyIntoleranceServiceQueryTest extends TestCase
     */
     #[Test]
     #[DataProvider('searchParameterPatientReferenceDataProvider')]
-    public function testGetAllPatientReference($parameterName, $parameterValue): void
+    public function testGetAllPatientReference(string $parameterName, string $parameterValue): void
     {
         $pubpid = FixtureManager::PATIENT_FIXTURE_PUBPID_PREFIX . "%";
         $select = "SELECT `lists`.`pid`,`patient_data`.`uuid` FROM `lists` INNER JOIN `patient_data` ON `patient_data`.`pid` = "

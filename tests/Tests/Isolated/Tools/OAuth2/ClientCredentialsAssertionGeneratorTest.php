@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
-class ClientCredentialsAssertionGeneratorTest extends TestCase
+final class ClientCredentialsAssertionGeneratorTest extends TestCase
 {
     private string $privateKeyPem = '';
     private string $publicKeyPem = '';

@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\FacilityService;
 use PHPUnit\Framework\TestCase;
 
-class FacilityIdStoredTest extends TestCase
+final class FacilityIdStoredTest extends TestCase
 {
     private int $facilityId = 0;
 

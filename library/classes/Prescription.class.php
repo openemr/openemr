@@ -538,7 +538,7 @@ class Prescription extends ORDataObject
 
     public function set_id($id): void
     {
-        if ($id !== null && $id !== '' && $id !== 0 && is_numeric($id)) {
+        if (!in_array($id, [null, '', 0], true) && is_numeric($id)) {
             $this->id = (int) $id;
         }
     }
@@ -651,7 +651,7 @@ class Prescription extends ORDataObject
     public function gen_lists_medication($list_id): void
     {
         $instructions = $this->size . ($this->unit_array[$this->unit] ?? '') . "\t\t" . $this->get_dosage_display();
-        if ($list_id !== null && $list_id !== '' && $list_id !== 0) {
+        if (!in_array($list_id, [null, '', 0], true)) {
             $listsMedication = QueryUtils::fetchRecords("select prescription_id,list_id from lists_medication where list_id = ? limit 1", [$list_id]);
             if ($listsMedication !== []) {
                 $bind = [$instructions, $this->usage_category ?? '', $this->usage_category_title ?? ''

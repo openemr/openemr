@@ -16,7 +16,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderColumn;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnRegistry;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderColumnRegistryTest extends TestCase
+final class PatientFinderColumnRegistryTest extends TestCase
 {
     private function registry(string ...$keys): PatientFinderColumnRegistry
     {

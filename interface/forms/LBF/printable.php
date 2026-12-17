@@ -369,7 +369,7 @@ while ($frow = sqlFetchArray($fres)) {
     }
 
     // Skip this field if its do-not-print option is set.
-    if (isOption($edit_options, 'X') !== false) {
+    if (isOption($edit_options, 'X')) {
         continue;
     }
 

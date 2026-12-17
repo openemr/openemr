@@ -473,10 +473,6 @@ class ServerScopeListEntity
         return $requiredSmart[$scope] ?? "";
     }
 
-    /**
-     * @param $resource
-     * @param $context
-     */
     public function lookupDescriptionForResourceScope($resource, $context): string
     {
         $description = "";

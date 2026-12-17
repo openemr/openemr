@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class DrugSalesServiceTest extends TestCase
+final class DrugSalesServiceTest extends TestCase
 {
     private DrugSalesService $service;
 

@@ -20,7 +20,7 @@ use OpenEMR\Services\ReferralTaskNotice;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ReferralTaskNoticeTest extends TestCase
+final class ReferralTaskNoticeTest extends TestCase
 {
     private bool $translationBefore;
 

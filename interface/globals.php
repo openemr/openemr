@@ -203,11 +203,11 @@ if (preg_match("/^[^\/]/", $web_root)) {
 //   $webserver_root = "/var/www/openemr";
 //   $web_root =  "/openemr";
 
-$ResolveServerHost = static function () {
+$ResolveServerHost = static function (): string {
     $scheme = ($_SERVER['REQUEST_SCHEME'] ?? 'https') . "://";
     $possibleHostSources = ['HTTP_X_FORWARDED_HOST', 'HTTP_HOST', 'SERVER_NAME', 'SERVER_ADDR'];
     $sourceTransformations = [
-        "HTTP_X_FORWARDED_HOST" => function ($value) {
+        "HTTP_X_FORWARDED_HOST" => function ($value): string {
             $elements = explode(',', $value);
             return trim(end($elements));
         }
@@ -468,11 +468,9 @@ if (!empty($glrow)) {
         $gl_name = $glrow['gl_name'];
         $gl_value = $glrow['gl_value'];
         // Adjust for user specific settings
-        if (!empty($gl_user)) {
-            foreach ($gl_user as $setting) {
-                if ($gl_name == $setting['setting_label']) {
-                    $gl_value = $setting['setting_value'];
-                }
+        foreach ($gl_user as $setting) {
+            if ($gl_name == $setting['setting_label']) {
+                $gl_value = $setting['setting_value'];
             }
         }
 

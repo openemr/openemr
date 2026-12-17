@@ -358,7 +358,7 @@ class CcrTable
                                 continue;
                             }
                             $patient_data_fields .= "$escaped=?,";
-                            array_push($patient_data_values, $data[$var_name]);
+                            $patient_data_values[] = $data[$var_name];
                         }
                     }
                 }
@@ -366,7 +366,7 @@ class CcrTable
         }
 
         if (count($patient_data_values) > 0) {
-            array_push($patient_data_values, $data['pid']);
+            $patient_data_values[] = $data['pid'];
             $patient_data_fields = substr($patient_data_fields, 0, -1);
             $query = "UPDATE patient_data SET $patient_data_fields WHERE pid=?";
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);

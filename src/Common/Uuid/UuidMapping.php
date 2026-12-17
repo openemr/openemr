@@ -110,7 +110,7 @@ class UuidMapping
     //   when presented with that use case (this is why the uuid column in uuid_mapping is not unique btw).
     public static function createMissingResourceUuids($resource, $table, $resourcePath = null)
     {
-        return QueryUtils::inTransaction(function () use ($resource, $table, $resourcePath) {
+        return QueryUtils::inTransaction(function () use ($resource, $table, $resourcePath): int {
             $counter = 0;
             do {
                 $count = self::createMissingResourceUuidsStep($resource, $table, $resourcePath);

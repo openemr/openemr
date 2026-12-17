@@ -234,7 +234,6 @@ class AuthorizationListener implements EventSubscriberInterface
      *
      * @param HttpRestRequest $request The request to update, will have query parameters modified if there are granular constraints
      * @param ScopeEntity $scope The scope to match against
-     * @return void
      */
     private function updateRequestWithConstraints(HttpRestRequest $request, ScopeEntity $endpointScope): void
     {
