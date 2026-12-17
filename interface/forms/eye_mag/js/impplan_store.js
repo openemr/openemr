@@ -34,16 +34,25 @@ function IMPPLAN_message(id, text) {
 }
 
 /*
+ * False while the chart is READ-ONLY (released, or opened while another user
+ * has it): the Impression/Plan is not changed or saved then.
+ */
+function IMPPLAN_chart_active() {
+    return $('#chart_status').val() !== 'off';
+}
+
+/*
  * While the stored list loads after a takeover, nothing entered in the
  * Impression/Plan area could be kept, so the area is read-only. state is
  * 'loading', 'failed' (stays read-only until the form is reloaded), or ''.
+ * The area is also read-only while the chart is.
  */
 function IMPPLAN_set_locked(state) {
-    var locked = state !== '';
+    var locked = state !== '' || !IMPPLAN_chart_active();
     $('#IMP').prop('readonly', locked);
     $('#IMPPLAN_zone').find('textarea').prop('readonly', locked);
     $('#IMPPLAN_zone').find('[contenteditable]').attr('contenteditable', locked ? 'false' : 'true');
-    $('#IMPPLAN_zone, #IMPPLAN_text').css({'pointer-events': locked ? 'none' : '', 'opacity': locked ? '0.6' : ''});
+    $('#IMPPLAN_zone, #IMPPLAN_text').css({'pointer-events': locked ? 'none' : '', 'opacity': state !== '' ? '0.6' : ''});
     IMPPLAN_load_failed = state === 'failed';
     var text = '';
     if (state === 'loading') {
@@ -55,16 +64,28 @@ function IMPPLAN_set_locked(state) {
 }
 
 /*
- * True while the stored list is loading: a change to the Impression/Plan made
+ * Puts the area's read-only state back after the chart state changes or the
+ * area is redrawn (a redraw makes new, editable boxes).
+ */
+function IMPPLAN_refresh_lock() {
+    IMPPLAN_set_locked(IMPPLAN_load_failed ? 'failed' : (IMPPLAN_loading ? 'loading' : ''));
+}
+
+/*
+ * True while the stored list is loading or the chart is READ-ONLY: a change to the Impression/Plan made
  * now would be lost, so the caller makes none. say: tell the user (for a click
  * or a drop; typing is already blocked by the read-only area).
  */
 function IMPPLAN_busy(say) {
-    if (!IMPPLAN_loading) return false;
+    if (!IMPPLAN_loading && IMPPLAN_chart_active()) return false;
     if (say) {
-        window.alert(IMPPLAN_load_failed
-            ? IMPPLAN_xl('The Impression/Plan could not be loaded. Reload the form before changing it.')
-            : IMPPLAN_xl('The Impression/Plan is still loading. Try again in a moment.'));
+        var msg = 'The Impression/Plan is still loading. Try again in a moment.';
+        if (!IMPPLAN_loading) {
+            msg = 'This chart is READ-ONLY.';
+        } else if (IMPPLAN_load_failed) {
+            msg = 'The Impression/Plan could not be loaded. Reload the form before changing it.';
+        }
+        window.alert(IMPPLAN_xl(msg));
     }
     return true;
 }
@@ -86,7 +107,7 @@ function store_IMPPLAN(storage,nodisplay) {
     if (typeof storage === "undefined") return;
     // Until the stored list has loaded, the page's list may be empty or old, and
     // saving it would replace what is stored.
-    if (IMPPLAN_loading) return;
+    if (IMPPLAN_loading || !IMPPLAN_chart_active()) return;
     // One save at a time, oldest first: the server replaces the whole list on
     // each save, so two in flight can land out of order. A newer list replaces
     // a queued one.
@@ -154,6 +175,7 @@ function send_IMPPLAN() {
                    var selStart = (activeId && typeof active.selectionStart === 'number') ? active.selectionStart : null;
                    var selEnd = (selStart !== null) ? active.selectionEnd : null;
                    build_IMPPLAN(obj.IMPPLAN_items);
+                   IMPPLAN_refresh_lock();
                    var again = activeId ? document.getElementById(activeId) : null;
                    if (again) {
                        again.focus();
@@ -173,7 +195,7 @@ function send_IMPPLAN() {
  * Leaving the plan box saves it at once (its change handler).
  */
 function plan_typed_IMPPLAN(item, text) {
-    if (IMPPLAN_loading || !obj.IMPPLAN_items || !obj.IMPPLAN_items[item]) return;
+    if (IMPPLAN_busy(false) || !obj.IMPPLAN_items || !obj.IMPPLAN_items[item]) return;
     obj.IMPPLAN_items[item].plan = text;
     IMPPLAN_edits++;
     clearTimeout(IMPPLAN_typing_timer);
@@ -218,8 +240,9 @@ function loaded_IMPPLAN(localImpPlan, gen) {
         // (an exam autosave, an older refresh) leaves the list and the gate alone.
         if (gen === IMPPLAN_load_gen) {
             IMPPLAN_loading = false;
-            IMPPLAN_set_locked('');
             build_IMPPLAN(obj.IMPPLAN_items);
+            // Editable again, unless the chart was made READ-ONLY meanwhile.
+            IMPPLAN_set_locked('');
             // A New Dx typed and left during the load waited in its box: add it now.
             if ($('#IMP').val() !== '' && document.activeElement !== document.getElementById('IMP')) {
                 $('#IMP').trigger('blur');
@@ -233,6 +256,7 @@ function loaded_IMPPLAN(localImpPlan, gen) {
     if (current && localImpPlan === null) {
         // First load: take the stored list.
         build_IMPPLAN(obj.IMPPLAN_items);
+        IMPPLAN_refresh_lock();
         return;
     }
     // Keep the page's list; a refresh sent before a reload never replaces it.
@@ -255,7 +279,7 @@ function load_failed_IMPPLAN(gen) {
  */
 window.addEventListener('pagehide', function() {
     var unsent = (IMPPLAN_typing_timer !== null) || (IMPPLAN_save_pending !== null);
-    if (!unsent || IMPPLAN_save_active || IMPPLAN_loading || !obj || !Array.isArray(obj.IMPPLAN_items)) return;
+    if (!unsent || IMPPLAN_save_active || IMPPLAN_busy(false) || !obj || !Array.isArray(obj.IMPPLAN_items)) return;
     if (typeof navigator.sendBeacon !== 'function') return;
     clearTimeout(IMPPLAN_typing_timer);
     IMPPLAN_typing_timer = null;

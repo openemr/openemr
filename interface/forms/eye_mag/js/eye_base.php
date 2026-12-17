@@ -1767,7 +1767,7 @@ function toggle_active_flags(new_state) {
             //Either way a save in READ-ONLY mode fails - just returns this pop_up again, without saving...
         this_form_id = $("#form_id").val();
         $("#COPY_SECTION").val("READONLY-"+this_form_id);
-    }
+    } IMPPLAN_refresh_lock(); // the Impression/Plan area follows the chart state
 }
 /*
  * Function to update a form in READ-ONLY mode with any data added by the Active version of this form_id/encounter form
