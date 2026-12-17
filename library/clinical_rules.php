@@ -582,7 +582,7 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
 
         $dataSheet_batch = test_rules_clinic($provider, $type, $dateTarget, $mode, '', $plan, $organize_mode, $options_modified, $pat_prov_rel, (($batchSize * $i) + 1), $batchSize);
         // Add this batch to the batches before it; $dataSheet must live outside the loop or only the last batch is left.
-        /** @var array<array-key, array{is_sub: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string}> $dataSheet_batch */
+        /** @var array<array-key, array{is_sub?: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string}> $dataSheet_batch */
         $dataSheet = ClinicRuleBatchMerger::merge($dataSheet, $dataSheet_batch, calculate_percentage(...));
 
         //Update database to track results

@@ -22,13 +22,13 @@ final class ClinicRuleBatchMerger
     /**
      * Add the counts of the next batch to the results of the batches before it.
      *
-     * A sub row (is_sub) belongs to the main row above it, so only the target count is added for it and
+     * A sub row (is_sub; main rows may not have the key at all) belongs to the main row above it, so only the target count is added for it and
      * its percentage uses the filter and exclusion counts of that main row.
      *
-     * @param array<array-key, array{is_sub: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string, ...}> $combined results of the batches so far, [] before the first batch
-     * @param array<array-key, array{is_sub: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string, ...}> $batch results of the next batch
+     * @param array<array-key, array{is_sub?: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string, ...}> $combined results of the batches so far, [] before the first batch
+     * @param array<array-key, array{is_sub?: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string, ...}> $batch results of the next batch
      * @param callable(int, int, int): string $percentage calculate_percentage()
-     * @return array<array-key, array{is_sub: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string, ...}>
+     * @return array<array-key, array{is_sub?: mixed, total_patients: int, excluded: int, pass_filter: int, pass_target: int, percentage: string, ...}>
      */
     public static function merge(array $combined, array $batch, callable $percentage): array
     {
@@ -43,7 +43,7 @@ final class ClinicRuleBatchMerger
                 $combined[$key] = $row;
                 continue;
             }
-            if (!$row['is_sub']) {
+            if (!($row['is_sub'] ?? false)) {
                 $combined[$key]['total_patients'] += $row['total_patients'];
                 $combined[$key]['excluded'] += $row['excluded'];
                 $combined[$key]['pass_filter'] += $row['pass_filter'];
@@ -60,13 +60,13 @@ final class ClinicRuleBatchMerger
     /**
      * The patient count of the last main row, which the report shows as its progress.
      *
-     * @param array<array-key, array{is_sub: mixed, total_patients: int, ...}> $combined
+     * @param array<array-key, array{is_sub?: mixed, total_patients: int, ...}> $combined
      */
     public static function lastTotalPatients(array $combined): ?int
     {
         $total = null;
         foreach ($combined as $row) {
-            if (!$row['is_sub']) {
+            if (!($row['is_sub'] ?? false)) {
                 $total = $row['total_patients'];
             }
         }

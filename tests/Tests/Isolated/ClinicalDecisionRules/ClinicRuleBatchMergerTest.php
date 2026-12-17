@@ -73,6 +73,18 @@ final class ClinicRuleBatchMergerTest extends TestCase
         $this->assertSame(self::percentage(131, 10, 31), $sheet['b']['percentage']);
     }
 
+    public function testMainRowsWithoutAnIsSubKeyAreMainRows(): void
+    {
+        // The rule engine does not set is_sub on a main row; only sub rows carry it.
+        $row = ['total_patients' => 40, 'excluded' => 0, 'pass_filter' => 20, 'pass_target' => 10, 'percentage' => ''];
+        $merged = ClinicRuleBatchMerger::merge(['a' => $row], ['a' => $row], self::percentage(...));
+
+        $this->assertSame(80, $merged['a']['total_patients']);
+        $this->assertSame(40, $merged['a']['pass_filter']);
+        $this->assertSame(20, $merged['a']['pass_target']);
+        $this->assertSame(80, ClinicRuleBatchMerger::lastTotalPatients($merged));
+    }
+
     public function testInputsAreNotChanged(): void
     {
         $combined = ['a' => self::row(false, 100, 0, 50, 25)];
