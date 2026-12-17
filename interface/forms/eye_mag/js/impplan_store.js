@@ -20,7 +20,7 @@ var IMPPLAN_loading = false;     // a reload is out: no Impression/Plan saves un
 var IMPPLAN_save_typed = false;  // the next store_IMPPLAN() call comes from typing
 var IMPPLAN_load_failed = false; // the reload failed: the area stays read-only
 var IMPPLAN_idle_waiters = [];   // IMPPLAN_after_saves() callbacks waiting for the saves to finish
-var IMPPLAN_save_failed = false;  // a save since the last idle point did not store the list
+var IMPPLAN_save_failed = false;  // the last save did not store the list; cleared when one does
 
 function IMPPLAN_xl(msg) {
     return typeof xl === 'function' ? xl(msg) : msg;
@@ -155,6 +155,7 @@ function send_IMPPLAN() {
                    }
                    // Edits made since this save was sent are newer than its reply.
                    if (IMPPLAN_save_pending !== null || pending.edits !== IMPPLAN_edits) return;
+                   IMPPLAN_save_failed = false;
                    // The table keeps one row per title and plan start (INSERT IGNORE), so a
                    // reply can be short a row the user still has, e.g. while a plan being
                    // typed briefly matches another item's. Keep the user's list; the next
@@ -199,12 +200,12 @@ function send_IMPPLAN() {
 
 /*
  * Runs done(saved) once every Impression/Plan edit has been sent and answered:
- * a plan still waiting for a pause in typing goes out now. saved is false if a
- * save failed meanwhile. The Report and Fax build their PDF from the stored list,
- * so they wait for this.
+ * a plan still waiting for a pause in typing goes out now, and so does the list
+ * if the last save failed. saved is false if the list is still not stored. The
+ * Report and Fax build their PDF from the stored list, so they wait for this.
  */
 function IMPPLAN_after_saves(done) {
-    if (IMPPLAN_typing_timer !== null) {
+    if (IMPPLAN_typing_timer !== null || (IMPPLAN_save_failed && !IMPPLAN_save_active && IMPPLAN_save_pending === null)) {
         clearTimeout(IMPPLAN_typing_timer);
         IMPPLAN_typing_timer = null;
         IMPPLAN_save_typed = true;
@@ -218,7 +219,6 @@ function IMPPLAN_run_idle() {
     var waiters = IMPPLAN_idle_waiters;
     var saved = !IMPPLAN_save_failed;
     IMPPLAN_idle_waiters = [];
-    IMPPLAN_save_failed = false;
     waiters.forEach(function(done) { done(saved); });
 }
 
