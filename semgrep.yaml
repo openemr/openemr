@@ -347,14 +347,14 @@ rules:
 - id: openemr-twig-unfiltered-url-attribute
   patterns:
   # Both regexes define a quoted Twig string, which may contain backslash
-  # escapes, and a parenthesized argument list, which may nest to any depth.
-  # A "}}" inside a string does not end the tag.
-  - pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?&str)|(?!\}\})[^'"])*\}\}\s*\2(?(DEFINE)(?<str>'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
+  # escapes and line breaks, and a parenthesized argument list, which may
+  # nest to any depth. A "}}" inside a string does not end the tag.
+  - pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{(?:(?&str)|(?!\}\})[^'"])*\}\}\s*\2(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
   # A filter binds tighter than ~, ?: and ??, so it covers the whole value
   # only after a single name, attribute chain, or call, or a parenthesized
   # expression. Braces outside strings end the match, so it stays inside
   # one Twig tag.
-  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{-?\s*(?:\w+(?:\.\w+|\[[^\]{}]*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)\s*-?\}\}\s*\2(?(DEFINE)(?<str>'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
+  - pattern-not-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*\{\{-?\s*(?:\w+(?:\.\w+|\[[^\]{}]*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)\s*-?\}\}\s*\2(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\)))
   message: >-
     Unfiltered Twig output as a whole URL attribute. Autoescape is off in
     OpenEMR, so this can inject a javascript: URL or break out of the

@@ -41,6 +41,9 @@
 <!-- A closing delimiter inside a string does not end the tag. -->
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|default('}}') }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('first
+second') }}">Open</a>
 <!-- A filter on one deeply nested operand does not cover the value. -->
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ fn(g(h('x'))) ~ url|safe_href }}">Open</a>
@@ -78,6 +81,9 @@
 <a href="{{ linkFor(')')|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ linkFor(item.id|default(fn(g('x'))))|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('first
+second')|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ linkFor('it\'s')|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
