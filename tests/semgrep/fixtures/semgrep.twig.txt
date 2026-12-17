@@ -183,3 +183,8 @@ second')|safe_href }}">Open</a>
 <img src="{{ images_static_relative | attr }}/logo.png" alt="">
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <img src="{{ globals.images_static_relative }}/info.png" alt="">
+<!-- An href inside the string of an exempt tag is not reported. -->
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor('href="{{ url }}"')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (webroot ~ 'href="{{ url }}"')|safe_href }}/x">Open</a>

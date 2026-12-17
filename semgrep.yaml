@@ -341,14 +341,16 @@ rules:
   # to any depth, and the trusted path globals. A "}}" inside a string does
   # not end the tag.
   #
-  # The negative lookahead is the exemption. A filter binds tighter than ~,
-  # ?: and ??, so it covers the whole tag only after a single name,
-  # attribute chain, index or call, or a parenthesized expression. Braces
-  # outside strings end the lookahead, so it stays inside one Twig tag. It
-  # sits in the same regex, not in a pattern-not-regex, because Semgrep
-  # drops a finding that any pattern-not-regex match overlaps, so an href
-  # inside a Twig string would hide the attribute around it.
-  pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*(?!\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?:\s*\2|[^\s\w+.:{&-]))\{\{(?:(?&str)|(?!\}\})[^'"])*\}\}(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
+  # The first branch is the exemption. A filter binds tighter than ~, ?:
+  # and ??, so it covers the whole tag only after a single name, attribute
+  # chain, index or call, or a parenthesized expression. Braces outside
+  # strings end the branch, so it stays inside one Twig tag. It matches the
+  # whole exempt tag, and (*SKIP)(*FAIL) resumes the search after it, so an
+  # href inside one of its strings is not reported either. It sits in the
+  # same regex, not in a pattern-not-regex, because Semgrep drops a finding
+  # that any pattern-not-regex match overlaps, so an href inside a Twig
+  # string would hide the attribute around it.
+  pattern-regex: (?is)\b(href|src|action|formaction)\s*=\s*(["'])\s*(?:\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?=\s*\2|[^\s\w+.:{&-])(*SKIP)(*FAIL)|\{\{(?:(?&str)|(?!\}\})[^'"])*\}\})(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
   message: >-
     Unfiltered Twig output at the start of a URL attribute. Autoescape is
     off in OpenEMR, so this can inject a javascript: URL or break out of the
