@@ -380,8 +380,6 @@ function rhl7CWE($s, $componentdelimiter): string
  */
 function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
 {
-    $specimen_display = '';
-
     // SPM4: Specimen Type: Example: 119297000^BLD^SCT^BldSpc^Blood^99USA^^^Blood Specimen
     $specimen_display = rhl7CWE($specimen[4], $d2);
 

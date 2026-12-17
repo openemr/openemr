@@ -249,7 +249,7 @@ class DownloadWenoPharmacies
 
                 $stmtInsert->bind_param($types, ...$values);
                 if (!$stmtInsert->execute()) {
-                    throw new Exception('Insert failed for pharmacy NCPDP ' . (string) $row['NCPDP_safe']);
+                    throw new Exception('Insert failed for pharmacy NCPDP ' . $row['NCPDP_safe']);
                 }
                 $imported++;
             }
@@ -507,7 +507,7 @@ class DownloadWenoPharmacies
             $zip = new ZipArchive();
             $openResult = $zip->open($storeLocation);
             if ($openResult !== true) {
-                $message = 'Pharmacy download zip open failed (code ' . (string) $openResult . ', bytes=' . $bytes . ')';
+                $message = 'Pharmacy download zip open failed (code ' . $openResult . ', bytes=' . $bytes . ')';
                 $wenoLog->insertWenoLog($logContext, $message);
                 $this->logger->error($message, ['file' => $storeLocation]);
                 return false;

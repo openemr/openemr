@@ -26,6 +26,8 @@ use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromDocblockSetUpDefinedRe
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProviderRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 use Rector\ValueObject\PhpVersion;
@@ -115,6 +117,13 @@ return RectorConfig::configure()
         AddParamTypeBasedOnPHPUnitDataProviderRector::class => [
             __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
         ],
+        // The container compiler inlines these closures, see above.
+        ClosureReturnTypeRector::class => [
+            __DIR__ . '/config/database.php',
+            __DIR__ . '/library/registry.inc.php',
+            __DIR__ . '/tests/Tests/Isolated/Billing/BillingLoggerTest.php',
+            __DIR__ . '/tests/Tests/Isolated/Common/Database/ConnectionManagerTest.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -143,10 +152,12 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_82)
     ->withRules([
+        AddClosureNeverReturnTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
         CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
+        ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
@@ -156,7 +167,7 @@ return RectorConfig::configure()
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
-    ->withDeadCodeLevel(20)
+    ->withDeadCodeLevel(24)
     ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

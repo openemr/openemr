@@ -178,32 +178,99 @@ rules:
     impact: MEDIUM
     confidence: MEDIUM
 
-  # OpenEMR-specific SQL functions with string concatenation
-  # These functions are unique to OpenEMR and not covered by p/php or p/security-audit
-- id: openemr-sql-injection-sqlstatement
+  # SQL text built from dynamic values, at every call whose first argument
+  # is SQL: the legacy library/sql.inc.php functions, QueryUtils and
+  # DatabaseQueryTrait, Doctrine DBAL connections, OpenEMR\BC\Database, and
+  # raw ADOdb. p/php's tainted-sql-string covers only superglobal input.
+  #
+  # The rule allows a concatenation operand that is a string literal, an
+  # identifier escaper, a class constant, a "?" placeholder list, or a
+  # ternary between two literals. It reports int casts and intval() too:
+  # LIMIT and OFFSET take "?" placeholders with int-cast binds. A
+  # double-quoted literal counts only when it interpolates nothing. Semgrep
+  # can hand the regex a truncated operand in files with multibyte
+  # characters, so the closing quote is optional. Semgrep binds concatenation
+  # operands associatively, so the regex checks only the start of each
+  # operand and checks the operands after it on their own. A conditional
+  # operand (?:, ??, or a ternary) passes only when every value it can
+  # return passes, unless it sits inside an escaper. Function names match in
+  # any case, as PHP resolves them.
+  #
+  # Known gap, a Semgrep limit: the rule does not check a query that code
+  # assembles in a variable before the call.
+  # Tests: tests/semgrep/fixtures/semgrep.php.txt (semgrep --test).
+- id: openemr-sql-injection-dynamic-query
   patterns:
-  - pattern: sqlStatement($QUERY, ...)
-  - pattern-not: sqlStatement("...", ...)
+  - pattern-either:
+    - pattern: $FN($QUERY, ...)
+    - pattern: $CLASS::$FN($QUERY, ...)
+    - pattern: $OBJ->$FN($QUERY, ...)
+  - metavariable-regex:
+      metavariable: $FN
+      regex: >-
+        (?i)^(sqlStatement|sqlStatementNoLog|sqlStatementThrowException|sqlStatementCdrEngine|sqlQuery|sqlQueryNoLog|sqlQueryCdrEngine|sqlInsert|sqlInsertClean_audit|sqlGetAssoc|privQuery|privStatement|fetchRecords|fetchRecordsNoLog|fetchSingleValue|fetchTableColumn|fetchTableColumnAssoc|querySingleRow|selectHelper|fetchOneRow|executeQuery|executeStatement|fetchOne|fetchAssociative|fetchAllAssociative|fetchNumeric|fetchAllNumeric|fetchFirstColumn|fetchAllKeyValue|iterateAssociative|Execute|ExecuteNoLog|GetOne|GetRow|GetAll|GetAssoc|SelectLimit|prepare)$
   - metavariable-pattern:
       metavariable: $QUERY
       pattern-either:
-      - pattern: $X . $Y
-      - pattern: '"$X$Y"'
-  message: Potential SQL injection in sqlStatement() - use parameterized queries
+      # An interpolated variable cannot pass through an escaper.
+      - pattern: '"...$V..."'
+      - patterns:
+        - pattern-either:
+          - pattern: $L . $V
+          - pattern: $V . $R
+        - metavariable-regex:
+            metavariable: $V
+            regex: &safe-sql-operand >-
+              ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\s*(?:\.|$)|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
+      # A conditional operand passes only when each value it can return does.
+      - patterns:
+        - pattern-either:
+          - pattern: $L . $T
+          - pattern: $T . $R
+        - metavariable-pattern:
+            metavariable: $T
+            patterns:
+            - pattern-either:
+              - pattern: '$C ? $V : $W'
+              - pattern: '$C ? $W : $V'
+              - pattern: '$V ?: $W'
+              - pattern: '$W ?: $V'
+              - pattern: '$V ?? $W'
+              - pattern: '$W ?? $V'
+            # An escaper sanitizes whichever value a conditional inside it returns.
+            - pattern-not-inside: escape_table_name(...)
+            - pattern-not-inside: escape_sql_column_name(...)
+            - pattern-not-inside: escape_identifier(...)
+            - pattern-not-inside: escape_sort_order(...)
+            - pattern-not-inside: QueryUtils::escapeTableName(...)
+            - pattern-not-inside: QueryUtils::escapeColumnName(...)
+            - pattern-not-inside: $this->escapeTableName(...)
+            - pattern-not-inside: $this->escapeColumnName(...)
+            - metavariable-regex:
+                metavariable: $V
+                regex: *safe-sql-operand
+  message: >-
+    SQL text built from a dynamic value. Pass values as bind parameters (`?`
+    placeholders and the binds array); bind LIMIT and OFFSET values cast to
+    int rather than concatenating them. Escape identifiers that cannot be
+    bound with escape_table_name(), escape_sql_column_name(),
+    escape_identifier(), escape_sort_order(), or
+    QueryUtils::escapeTableName() / QueryUtils::escapeColumnName().
   languages: [php]
-  severity: ERROR
-- id: openemr-sql-injection-sqlquery
-  patterns:
-  - pattern: sqlQuery($QUERY, ...)
-  - pattern-not: sqlQuery("...", ...)
-  - metavariable-pattern:
-      metavariable: $QUERY
-      pattern-either:
-      - pattern: $X . $Y
-      - pattern: '"$X$Y"'
-  message: Potential SQL injection in sqlQuery() - use parameterized queries
-  languages: [php]
-  severity: ERROR
+  severity: WARNING
+  metadata:
+    technology:
+    - php
+    cwe:
+    - "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+    owasp:
+    - A03:2021 - Injection
+    category: security
+    subcategory:
+    - audit
+    likelihood: MEDIUM
+    impact: HIGH
+    confidence: MEDIUM
 
   # --- JavaScript rules ---
 

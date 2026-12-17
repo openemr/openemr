@@ -171,7 +171,7 @@ class C_EncounterVisitForm
     {
         $facilities = $facilityService->getAllServiceLocations();
 
-        $facilities = array_map(function ($facility) use ($default_fac_override) {
+        $facilities = array_map(function ($facility) use ($default_fac_override): array {
             $item = [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
