@@ -27,9 +27,11 @@ use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRect
 use Rector\Symfony\CodeQuality\Rector\MethodCall\AssertSameResponseCodeWithDebugContentsRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromDocblockSetUpDefinedRector;
+use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProviderRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
@@ -143,6 +145,13 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Isolated/RestControllers/Authorization/OAuth2PublicJsonWebKeyControllerTest.php',
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ActionRouterTest.php',
         ],
+        // Rector 2.9.3+ applies these to far more methods than 2.9.2 did: about
+        // 1,100 public methods across 300 files would gain a return type. A
+        // subclass outside the repo, such as a module, that overrides one
+        // without the same return type then fails to load, so that change is
+        // a breaking change and gets its own PR, which removes these skips.
+        AddVoidReturnTypeWhereNoReturnRector::class,
+        ReturnTypeFromStrictTypedPropertyRector::class,
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
