@@ -19,6 +19,8 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
@@ -427,8 +429,95 @@ class TwigTemplateRenderTest extends TestCase
                     'showFollowupInterval' => $show,
                     'followupInterval' => 'r/s "2 wks" of 5',
                     'followupIntervalMaxLength' => 64,
+                    'followupChoices' => FollowupInterval::CHOICES,
                 ],
                 $fixtureDir . "/appointment-comments-fields-$tab.html",
+            ];
+        }
+
+        $schedule = [
+            'date' => '2026-03-16',
+            'allDay' => false,
+            'startHour' => 9,
+            'startMinute' => '30',
+            'twelveHour' => true,
+            'pm' => false,
+            'duration' => 15,
+            'hiddenClass' => '',
+            'visitListForm' => VisitListForm::inactive(),
+            'showFindAvailable' => true,
+            'repeatsRegularly' => false,
+            'repeatsOnDays' => false,
+            'frequencies' => [1 => 'every', 2 => '2nd'],
+            'frequency' => null,
+            'repeatTypes' => [0 => 'day', 1 => 'week', 5 => '?', 6 => '?'],
+            'repeatType' => null,
+            'endDate' => '',
+            'excludedDates' => '',
+            'excludedDatesTitle' => '',
+            'weekdays' => [1 => 'Su', 2 => 'Mo', 3 => 'Tu'],
+            'checkedDays' => [],
+        ];
+        yield 'appointment editor schedule, new' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            $schedule,
+            $fixtureDir . '/appointment-schedule-fields-new.html',
+        ];
+        yield 'appointment editor schedule, repeats weekly with an excluded date' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'repeatsRegularly' => true,
+                'frequency' => '2',
+                'repeatType' => '1',
+                'endDate' => '2026-06-01',
+                'excludedDates' => '20260323',
+                'excludedDatesTitle' => "Excluded:\n23 Mar 2026\n",
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-weekly.html',
+        ];
+        yield 'appointment editor schedule, days of week' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'allDay' => true,
+                'twelveHour' => false,
+                'repeatsOnDays' => true,
+                'endDate' => '2026-06-01',
+                'checkedDays' => ['2', '3'],
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-days.html',
+        ];
+        yield 'appointment editor schedule, Visit List patient' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'hiddenClass' => ' d-none',
+                'visitListForm' => new VisitListForm(true, '3', ''),
+                'showFindAvailable' => false,
+                'duration' => 0,
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-visit-list.html',
+        ];
+        foreach (['new' => false, 'saved' => true] as $state => $saved) {
+            yield "appointment editor action bar, $state" => [
+                'calendar/add_edit_event/action_bar.html.twig',
+                [
+                    'saved' => $saved,
+                    'askAll' => $saved,
+                ],
+                $fixtureDir . "/appointment-action-bar-$state.html",
+            ];
+            yield "appointment editor header, $state" => [
+                'calendar/add_edit_event/header.html.twig',
+                [
+                    'saved' => $saved,
+                    'informant' => $saved ? 'Alice "Al" Smith' : '',
+                    'changedAt' => $saved ? '2026-03-16 09:12:00' : '',
+                    'kinds' => [
+                        ['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => !$saved],
+                        ['label' => 'Provider', 'href' => 'add_edit_event.php?prov=true&eid=7&date=2026-03-16', 'active' => $saved],
+                        ['label' => 'Group', 'href' => 'add_edit_event.php?group=true&eid=7&date=2026-03-16', 'active' => false],
+                    ],
+                ],
+                $fixtureDir . "/appointment-header-$state.html",
             ];
         }
 

@@ -1,0 +1,439 @@
+/**
+ * The appointment dialog (interface/main/calendar/add_edit_event.php): a header with the
+ * appointment kind as a pill switch, the Details card beside the When and Notes cards on a
+ * shaded page, labels beside their fields, toggles for the time and repeat choices, and the
+ * buttons kept in view at the bottom while the form scrolls.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+@use 'sass:color';
+
+// The size of the main window's tab titles.
+$appointment-font-size: 0.9rem;
+$appointment-control-height: calc(1.5em + 0.375rem + 2px);
+$appointment-label-width: 6.25rem;
+$appointment-radius: 0.5rem;
+$appointment-label-color: color.mix($gray-500, $gray-600, 50%);
+$appointment-border: 1px solid $gray-300;
+$appointment-chip-border: 1px solid $gray-400;
+$appointment-on-primary: color-yiq($primary);
+$appointment-card-shadow: 0 1px 2px rgba($black, 0.05);
+$appointment-pill-shadow: 0 1px 3px rgba($black, 0.2);
+$appointment-bar-shadow: 0 -2px 6px rgba($black, 0.06);
+$appointment-question-border: 4px solid $warning;
+
+.add-edit-event {
+  background-color: $gray-100;
+  font-size: $appointment-font-size;
+
+  // The dialog frame is a little taller than the page (library/dialog.js adds a fixed margin), so
+  // the page fills the frame and the buttons sit at its bottom edge.
+  > .container-fluid {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+
+    > form {
+      display: flex;
+      flex: 1 0 auto;
+      flex-direction: column;
+    }
+  }
+
+  .form-control,
+  .form-control-sm {
+    border-radius: 0.375rem;
+    font-size: $appointment-font-size;
+    height: $appointment-control-height;
+    padding: 0.1875rem 0.5rem;
+    // A little heavier than regular. Common fonts here (Helvetica, Arial) have only regular and
+    // bold, so a weight between them renders as one or the other; a thin outline does not.
+    -webkit-text-stroke: 0.3px currentcolor;
+
+    &::placeholder {
+      -webkit-text-stroke: 0;
+    }
+  }
+
+  select.form-control {
+    padding-right: 1.25rem;
+  }
+
+  select[multiple].form-control {
+    height: auto;
+  }
+
+  .btn {
+    align-items: center;
+    border-radius: 0.375rem;
+    display: inline-flex;
+    font-size: $appointment-font-size;
+    gap: 0.375rem;
+    padding: 0.25rem 0.875rem;
+  }
+
+  .btn-sm {
+    padding: 0.125rem 0.625rem;
+  }
+}
+
+// The title and the Patient / Provider / Group switch.
+.appointment-header {
+  align-items: center;
+  background-color: $body-bg;
+  border-bottom: $appointment-border;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0 -0.75rem 0.75rem;
+  padding: 0.625rem 0.75rem;
+}
+
+.appointment-heading {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.appointment-informant {
+  color: $gray-600;
+  font-size: 0.8rem;
+  margin: 0.125rem 0 0;
+}
+
+.appointment-kind {
+  background-color: $gray-200;
+  border-radius: 1rem;
+  margin-left: auto;
+  padding: 0.1875rem;
+
+  .nav-link {
+    border-radius: 1rem;
+    color: $gray-700;
+    padding: 0.25rem 1rem;
+
+    &.active {
+      background-color: $body-bg;
+      box-shadow: $appointment-pill-shadow;
+      color: $body-color;
+      font-weight: 600;
+    }
+  }
+}
+
+.appointment-layout {
+  display: grid;
+  flex: 1 0 auto;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+  @media (width <= 575.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// The right column's last card reaches the bottom of the left one.
+.appointment-column {
+  display: flex;
+  flex-direction: column;
+
+  > :last-child {
+    flex: 1 0 auto;
+  }
+}
+
+.appointment-card {
+  background-color: $body-bg;
+  border: $appointment-border;
+  border-radius: $appointment-radius;
+  box-shadow: $appointment-card-shadow;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.75rem 0.375rem;
+}
+
+.appointment-card-title {
+  align-items: center;
+  color: $primary;
+  display: flex;
+  font-size: 0.8rem;
+  font-weight: 700;
+  gap: 0.5rem;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.625rem;
+  text-transform: uppercase;
+}
+
+.appointment-card-header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  justify-content: space-between;
+  margin-bottom: 0.625rem;
+
+  .appointment-card-title {
+    margin-bottom: 0;
+  }
+}
+
+// One label and its field, side by side, the label's text on the line of the field's text.
+.appointment-field {
+  align-items: baseline;
+  column-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: $appointment-label-width minmax(0, 1fr);
+  margin-bottom: 0.5rem;
+}
+
+// Labels in gray, so the values in the boxes stand out.
+.appointment-field > label,
+.appointment-field-labels {
+  text-align: end;
+}
+
+.appointment-field > label,
+.appointment-field-labels > label {
+  color: $appointment-label-color;
+  line-height: 1.2;
+  margin-bottom: 0;
+}
+
+// A line above a field row, setting it apart from the rows before it.
+.appointment-field-divided {
+  border-top: $appointment-border;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.appointment-field-aside {
+  margin: -0.25rem 0 0.5rem calc(#{$appointment-label-width} + 0.75rem);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.appointment-when .appointment-field {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+
+.appointment-note {
+  color: $gray-600;
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.appointment-inline {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+
+  > label {
+    color: $gray-600;
+    margin-bottom: 0;
+  }
+}
+
+.appointment-input-date {
+  width: 7.5rem;
+}
+
+.appointment-input-number {
+  width: 4.5rem;
+}
+
+.appointment-input-auto {
+  width: auto;
+}
+
+// Hour, minute and AM/PM on one line.
+.appointment-time {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.25rem;
+
+  .form-control {
+    text-align: center;
+    width: 2.75rem;
+  }
+
+  .appointment-time-ampm {
+    margin-left: 0.25rem;
+    text-align: start;
+    width: 4.75rem;
+  }
+}
+
+// A radio button or checkbox shown by its label: a switch segment, a chip or a day.
+.appointment-toggle {
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  width: 1px;
+}
+
+.appointment-segmented {
+  background-color: $gray-200;
+  border-radius: 1rem;
+  display: inline-flex;
+  padding: 0.125rem;
+
+  label {
+    border-radius: 1rem;
+    color: $gray-700;
+    cursor: pointer;
+    font-size: 0.85rem;
+    margin: 0;
+    padding: 0.125rem 0.75rem;
+  }
+
+  .appointment-toggle:checked + label {
+    background-color: $primary;
+    color: $appointment-on-primary;
+  }
+
+  .appointment-toggle:focus-visible + label {
+    box-shadow: $input-btn-focus-box-shadow;
+  }
+}
+
+.appointment-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+.appointment-chip,
+.appointment-day-label {
+  align-items: center;
+  background-color: $body-bg;
+  border: $appointment-chip-border;
+  border-radius: 1rem;
+  color: $gray-700;
+  cursor: pointer;
+  display: inline-flex;
+  margin: 0;
+}
+
+.appointment-chip {
+  gap: 0.375rem;
+  padding: 0.125rem 0.75rem;
+}
+
+.appointment-day-label {
+  font-size: 0.8rem;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+.appointment-toggle:checked + .appointment-chip,
+.appointment-toggle:checked + .appointment-day-label {
+  background-color: $primary;
+  border-color: $primary;
+  color: $appointment-on-primary;
+}
+
+.appointment-toggle:focus-visible + .appointment-chip,
+.appointment-toggle:focus-visible + .appointment-day-label {
+  box-shadow: $input-btn-focus-box-shadow;
+}
+
+.appointment-toggle:disabled + .appointment-chip,
+.appointment-toggle:disabled + .appointment-day-label {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.appointment-repeat {
+  border-top: $appointment-border;
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+
+  > div {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.appointment-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+// The buttons, kept in view at the bottom.
+.appointment-actions {
+  background-color: $body-bg;
+  border-top: $appointment-border;
+  bottom: 0;
+  box-shadow: $appointment-bar-shadow;
+  margin: 0 -0.75rem;
+  padding: 0.625rem 0.75rem;
+  margin-top: auto;
+  position: sticky;
+  z-index: 2;
+}
+
+.appointment-buttons {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.appointment-push {
+  margin-left: auto;
+}
+
+
+.appointment-save {
+  min-width: 6rem;
+}
+
+.appointment-question {
+  background-color: $gray-100;
+  border-left: $appointment-question-border;
+  border-radius: 0.375rem;
+  margin-bottom: 0.625rem;
+  padding: 0.5rem 0.75rem;
+
+  p {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  p .fa {
+    color: $warning;
+    margin-top: 0.25rem;
+  }
+}
+
+// The Follow-up box joined to its menu button, with square corners where they meet.
+.appointment-followup {
+  > .form-control {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .btn {
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+  }
+
+  .dropdown-menu {
+    font-size: $appointment-font-size;
+    min-width: 7rem;
+  }
+}

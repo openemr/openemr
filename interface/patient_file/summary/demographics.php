@@ -451,7 +451,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 eid: eventid,
                 date: apptdate
             });
-            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', 800, 500, '', title);
+            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', 800, 624, '', title);
         }
 
         function advdirconfigure() {
@@ -489,7 +489,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 patientid: <?php echo js_escape($pid); ?>
             });
             const url = '../../main/calendar/add_edit_event.php?' + params.toString();
-            dlgopen(url, '_blank', 800, 500, '', title);
+            dlgopen(url, '_blank', 800, 616, '', title);
             return false;
         }
 

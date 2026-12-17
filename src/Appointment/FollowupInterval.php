@@ -26,6 +26,12 @@ final class FollowupInterval
     public const MAX_LENGTH = 64;
 
     /**
+     * The common intervals the editor offers in a menu beside the field, which still takes any
+     * text. Each is translated where it is shown and saved as shown.
+     */
+    public const CHOICES = ['NPV', '1 wk', '2 wk', '3 wk', '4 wk', '1 month', '3 month', '6 month'];
+
+    /**
      * The interval to save: '' when the field is blank, or null when the form has no such field
      * (the Provider tab), so an update keeps what is stored. A duplicate saves what the field
      * shows, as it does the comment.

@@ -66,14 +66,12 @@ function set_display() {
             f.form_prefcat.style.display = '';
             f.form_duration.disabled = false;
             f.form_duration.value = 0;
-            document.getElementById('tdallday4').style.color = 'var(--gray)';
         } else {
             style_prefcat.display = 'none';
             style_apptstatus.display = '';
             f.form_prefcat.style.display = 'none';
             f.form_apptstatus.style.display = '';
             f.form_duration.disabled = false;
-            document.getElementById('tdallday4').style.color = '';
         }
     }
 }
@@ -108,15 +106,9 @@ function set_category() {
 function set_allday() {
     const f = document.forms[0];
     const s = f.form_category;
-    let color1 = 'var(--gray)';
-    let color2 = 'var(--gray)';
     let timeDisabled = true;
     let durationDisabled = true;
-    if (document.getElementById('rballday1').checked) {
-        color1 = '';
-    }
     if (document.getElementById('rballday2').checked) {
-        color2 = '';
         timeDisabled = false;
         if (s.selectedIndex >= 0) {
             var catid = s.options[s.selectedIndex].value;
@@ -127,9 +119,6 @@ function set_allday() {
             durationDisabled = false;
         }
     }
-    document.getElementById('tdallday1').style.color = color1;
-    document.getElementById('tdallday2').style.color = color2;
-    document.getElementById('tdallday5').style.color = color2;
     f.form_hour.disabled = timeDisabled;
     f.form_minute.disabled = timeDisabled;
     if (addEditEventConfig.timeDisplayFormat == 1 && f.form_ampm) {
@@ -142,26 +131,28 @@ function set_allday() {
 function set_repeat() {
     var f = document.forms[0];
     var isdisabled = true;
-    var mycolor = 'var(--gray)';
-    var myvisibility = 'hidden';
     if (f.form_repeat.checked) {
         f.days_every_week.checked = false;
-        document.getElementById("days_label").style.color = mycolor;
         var days = document.getElementById("days").getElementsByTagName('input');
-        var labels = document.getElementById("days").getElementsByTagName('label');
         for (var i = 0; i < days.length; i++) {
             days[i].disabled = isdisabled;
-            labels[i].style.color = mycolor;
         }
         isdisabled = false;
-        mycolor = 'var(--black)';
-        myvisibility = 'visible';
     }
     f.form_repeat_type.disabled = isdisabled;
     f.form_repeat_freq.disabled = isdisabled;
     f.form_enddate.disabled = isdisabled;
-    document.getElementById('tdrepeat1').style.color = mycolor;
-    document.getElementById('tdrepeat2').style.color = mycolor;
+    showRepeatChoices();
+}
+
+// Show the repeat choices only for the kind of repeat that is checked, and the
+// until date for either.
+function showRepeatChoices() {
+    const f = document.forms[0];
+    const show = (id, shown) => document.getElementById(id)?.classList.toggle('d-none', !shown);
+    show('repeat_options', f.form_repeat.checked);
+    show('days', f.days_every_week.checked);
+    show('repeat_until', f.form_repeat.checked || f.days_every_week.checked);
 }
 
 // Event when days_every_week is checked.
@@ -172,34 +163,25 @@ function set_days_every_week() {
         f.form_repeat.checked = false;
         f.form_repeat_type.disabled = true;
         f.form_repeat_freq.disabled = true;
-        document.getElementById('tdrepeat1').style.color = 'var(--gray)';
 
         //enable end_date setting
-        document.getElementById('tdrepeat2').style.color = 'var(--black)';
         f.form_enddate.disabled = false;
 
         var isdisabled = false;
-        var mycolor = 'var(--black)';
-        var myvisibility = 'visible';
     } else {
         var isdisabled = true;
-        var mycolor = 'var(--gray)';
-        var myvisibility = 'hidden';
     }
-    document.getElementById("days_label").style.color = mycolor;
     var days = document.getElementById("days").getElementsByTagName('input');
-    var labels = document.getElementById("days").getElementsByTagName('label');
     for (var i = 0; i < days.length; i++) {
         days[i].disabled = isdisabled;
-        labels[i].style.color = mycolor;
     }
 
     //If no repetition is checked, disable end_date setting.
     if (!f.days_every_week.checked && !f.form_repeat.checked) {
         //disable end_date setting
-        document.getElementById('tdrepeat2').style.color = mycolor;
         f.form_enddate.disabled = isdisabled;
     }
+    showRepeatChoices();
 }
 
 // Monitor start date changes to adjust repeat type options.
@@ -306,3 +288,13 @@ function find_available(extra) {
     // completed.
     dlgopen(url.pathname + url.search + extra, 'find_appt_popup', 725, 200, '', title);
 }
+
+// A choice in the Follow-up menu fills the Follow-up box, which still takes any text.
+document.addEventListener('click', (event) => {
+    const choice = event.target instanceof Element ? event.target.closest('[data-followup]') : null;
+    const box = document.getElementById('form_followup_interval');
+    if (choice && box) {
+        box.value = choice.dataset.followup;
+        box.focus();
+    }
+});

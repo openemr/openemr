@@ -11,7 +11,7 @@
    @author    David Eschelbacher <psoas@tampabay.rr.com>
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
-<label for="form_patient">{{ 'Patient'|xlt }}:</label>
+<label for="form_patient">{{ 'Patient'|xlt }}</label>
 <div class="patient-lookup" data-patient-lookup="appointment" data-choose-patient="{{ 'Choose the patient from the list, or clear the Patient box.'|xla }}"
     {% include 'patient/lookup/lookup_attributes.html.twig' %}>
     <input class="form-control" type="text" name="form_patient" id="form_patient" value="{{ patientName|attr }}"

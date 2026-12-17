@@ -1,0 +1,19 @@
+<div class="appointment-actions">
+    <div id="recurr_popup" class="appointment-question d-none" role="group" aria-labelledby="recurr_question">
+        <p id="recurr_question"><i class="fa fa-redo" aria-hidden="true"></i>Option one, apply the changes to only the Current event. Option two, apply to this event and all Future occurrences or lastly, apply to All event occurrences?</p>
+        <div>
+            <div class="appointment-buttons">
+                <button type="button" class="btn btn-primary" id="current_event">Current</button>
+                <button type="button" class="btn btn-primary" id="future_events">Future</button>
+                                    <button type="button" class="btn btn-primary" name="all_events" id="all_events">All</button>
+                                <button type="button" class="btn btn-link appointment-push" id="recurr_cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <div class="appointment-buttons">
+        <button class="btn btn-primary appointment-save" type="button" name="form_save" id="form_save"><i class="fa fa-check" aria-hidden="true"></i>Save</button>
+        <button class="btn btn-outline-secondary" type="button" name="form_duplicate" id="form_duplicate"><i class="fa fa-copy" aria-hidden="true"></i>Create Duplicate</button>
+                    <button class="btn btn-link text-danger appointment-push" type="button" name="form_delete" id="form_delete"><i class="fa fa-trash-alt" aria-hidden="true"></i>Delete</button>
+                <button class="btn btn-link" type="button" id="cancel" onclick="dlgclose()">Cancel</button>
+    </div>
+</div>

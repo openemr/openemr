@@ -198,7 +198,7 @@ if (empty($_POST['form_csvexport'])) {
         }
 
         function oldEvt(eventid) {
-            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eventid), 'blank', 775, 500);
+            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eventid), 'blank', 775, 561);
         }
 
         </script>

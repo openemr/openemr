@@ -1,10 +1,30 @@
-<div class="form-row mx-2">
-    <div class="col-sm form-group">
-        <label for='form_comments'>Comments:</label>
-        <input class='form-control' type='text' name='form_comments' id='form_comments' value='Bring &quot;all&quot; meds' title='Optional information about this event' />
+<section class="appointment-card" aria-labelledby="appointment_notes_title">
+    <h2 class="appointment-card-title" id="appointment_notes_title"><i class="fa fa-sticky-note" aria-hidden="true"></i>Notes</h2>
+    <div class="appointment-field">
+        <label for='form_comments'>Comments</label>
+        <div>
+            <input class='form-control' type='text' name='form_comments' id='form_comments' value='Bring &quot;all&quot; meds' title='Optional information about this event' />
+        </div>
     </div>
-    <div class="col-sm-4 form-group">
-        <label for='form_followup_interval'>Follow-up interval:</label>
-        <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='64' value='r/s &quot;2 wks&quot; of 5' title='Optional; when this patient is to be seen again' />
-    </div>
-</div>
+            <div class="appointment-field">
+            <label for='form_followup_interval'>Follow-up</label>
+            <div>
+                <div class="input-group appointment-followup">
+                    <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='64' value='r/s &quot;2 wks&quot; of 5' title='Optional; when this patient is to be seen again' />
+                    <div class="input-group-append">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Choose a follow-up"></button>
+                        <div class="dropdown-menu dropdown-menu-right">
+                                                            <button class="dropdown-item" type="button" data-followup="NPV">NPV</button>
+                                                            <button class="dropdown-item" type="button" data-followup="1 wk">1 wk</button>
+                                                            <button class="dropdown-item" type="button" data-followup="2 wk">2 wk</button>
+                                                            <button class="dropdown-item" type="button" data-followup="3 wk">3 wk</button>
+                                                            <button class="dropdown-item" type="button" data-followup="4 wk">4 wk</button>
+                                                            <button class="dropdown-item" type="button" data-followup="1 month">1 month</button>
+                                                            <button class="dropdown-item" type="button" data-followup="3 month">3 month</button>
+                                                            <button class="dropdown-item" type="button" data-followup="6 month">6 month</button>
+                                                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
