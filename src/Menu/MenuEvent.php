@@ -25,7 +25,6 @@ class MenuEvent extends Event
      *
      * This event allows you to change the controller that will handle the
      * request.
-     *
      */
     const MENU_UPDATE = 'menu.update';
 

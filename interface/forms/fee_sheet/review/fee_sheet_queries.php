@@ -300,7 +300,6 @@ function common_diagnoses($limit = 10): array
  * @param int   $encounter       the encounter ID
  * @param array &$diagnoses      return by reference of all the diagnoses
  * @param array &$procedures     return by reference of all the procedures
- *
  */
 function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
 {

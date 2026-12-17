@@ -2612,7 +2612,6 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
  *  This function displays via echo the PMSFH/ROS in the report
  *
  *  @param array $PMSFH
- *
  */
 function show_PMSFH_report($PMSFH): void
 {

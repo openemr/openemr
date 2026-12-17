@@ -24,7 +24,6 @@ use Psr\Log\LoggerInterface;
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 final class FhirPatientServiceCrudTest extends TestCase

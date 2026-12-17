@@ -65,7 +65,6 @@ interface MenuItemInterface
      *     ["inventory", "reporting"]
      * ]
      * ```
-     *
      */
     public function getAcl(): array;
 

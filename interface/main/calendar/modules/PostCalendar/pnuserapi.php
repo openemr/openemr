@@ -58,7 +58,6 @@ if (!defined('__POSTCALENDAR__')) {
  *
  *  To read the license please read the docs/license.txt or visit
  *  http://www.gnu.org/copyleft/gpl.html
- *
  */
 
 //=========================================================================

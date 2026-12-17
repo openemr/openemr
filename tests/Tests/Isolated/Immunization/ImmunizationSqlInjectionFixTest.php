@@ -180,7 +180,6 @@ final class ImmunizationSqlInjectionFixTest extends TestCase
 
     /**
      * Test empty patient_id handling
-     *
      */
     public function testEmptyPatientId(): void
     {

@@ -2168,7 +2168,6 @@ final class EventAuditLoggerTest extends TestCase
 
     /**
      * Test logHttpRequest method with various HTTP request methods
-     *
      */
     #[DataProvider('httpRequestDataProvider')]
     public function testLogHttpRequestParameterized(

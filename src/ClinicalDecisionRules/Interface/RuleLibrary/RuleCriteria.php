@@ -59,7 +59,6 @@ abstract class RuleCriteria
     public $guid;
 
     /**
-     *
      * @var RuleCriteriaType
      */
     public $criteriaType;

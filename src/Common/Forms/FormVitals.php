@@ -18,7 +18,6 @@ namespace OpenEMR\Common\Forms;
 
 /**
  * class FormVitals
- *
  */
 
 use OpenEMR\Common\Forms\BmiCategory;
