@@ -719,12 +719,22 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
     #[Test]
     public function bidirectionalObrWithoutPlacerRecordsItsFiller(): void
     {
-        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+        $encounterId = 234567;
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $encounterId);
 
         // The first OBR names the order but has no filler. The second leaves
         // OBR-2 empty, so it reuses the first OBR's order, and sends the filler.
         $hl7 = self::messageHeader()
-            . $this->patientGroup('Firstaccession', '19700101', 'M', '110', (string) $orderId, '', orderId: $orderId)
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                (string) $orderId,
+                '',
+                visitNumber: (string) $encounterId,
+                orderId: $orderId
+            )
             . self::segment('OBR', [1 => '2', 3 => 'FILL-SECOND-OBR', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
             . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '111', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
 
@@ -732,6 +742,137 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 
         $this->assertSame('FILL-SECOND-OBR', $this->orderRow($orderId)['filler_order_number']);
         $this->assertSame(['110', '111'], $this->resultsOnOrder($orderId));
+    }
+
+    #[Test]
+    #[DataProvider('dryRunProvider')]
+    public function bidirectionalCachedObrRejectsEncounterMismatch(bool $dryRun): void
+    {
+        $firstEncounter = 345678;
+        $secondEncounter = 345679;
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $firstEncounter);
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '110',
+                placer: (string) $orderId,
+                filler: '',
+                visitNumber: (string) $firstEncounter,
+                orderId: $orderId
+            )
+            . self::segment('PV1', [1 => '1', 19 => (string) $secondEncounter], 19) . chr(13)
+            . self::segment('OBR', [1 => '2', 3 => 'FILL-WRONG-ENCOUNTER', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '111', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B', $dryRun);
+
+        $this->assertTrue($response['fatal']);
+        $this->assertStringContainsString(
+            "Encounter ID '$firstEncounter' for OBR placer order number '$orderId' does not match the PV1 encounter number '$secondEncounter'",
+            $this->messageText($response)
+        );
+        $this->assertNull(
+            $this->orderRow($orderId)['filler_order_number'],
+            'An OBR for another encounter must not record its filler on the cached order'
+        );
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function dryRunProvider(): array
+    {
+        return [
+            'live' => [false],
+            'dry run' => [true],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('childObrEncounterProvider')]
+    public function childObrValidatesTheParentOrderEncounter(bool $pv119MatchesParent): void
+    {
+        $parentEncounter = 456701;
+        $otherEncounter = 456702;
+        $parentOrderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $parentEncounter);
+        $otherOrderId = $this->insertOrder(self::FIRST_PUBPID, '', encounterId: $otherEncounter);
+
+        // Another OBR caches its order after the parent report is buffered.
+        // The child leaves OBR-2 empty and names the first report in OBR-29.
+        $hl7 = self::messageHeader()
+            . self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^Firstaccession', 7 => '19700101', 8 => 'M', 18 => ''], 20) . chr(13)
+            . self::segment('PV1', [1 => '1', 19 => (string) $parentEncounter], 19) . chr(13)
+            . self::segment('OBR', [1 => '1', 2 => (string) $parentOrderId, 3 => 'FILL-PARENT', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '100', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13)
+            . self::segment('PV1', [1 => '1', 19 => (string) $otherEncounter], 19) . chr(13)
+            . self::segment('OBR', [1 => '2', 2 => (string) $otherOrderId, 3 => 'FILL-OTHER', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '200', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        if ($pv119MatchesParent) {
+            $hl7 .= self::segment('PV1', [1 => '1', 19 => (string) $parentEncounter], 19) . chr(13);
+        }
+
+        $hl7 .= self::segment('OBR', [1 => '3', 3 => 'FILL-CHILD', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F', 26 => '1^1', 29 => '1^FILL-PARENT'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '300', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        if ($pv119MatchesParent) {
+            $this->receive($hl7, false, 'B');
+
+            $this->assertSame(['100', '300'], $this->resultsOnOrder($parentOrderId));
+            $this->assertSame(['200'], $this->resultsOnOrder($otherOrderId));
+            return;
+        }
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue($response['fatal'] ?? false, 'A child for another encounter must be rejected');
+        $this->assertStringContainsString(
+            "Encounter ID '$parentEncounter' for OBR placer order number '$parentOrderId' does not match the PV1 encounter number '$otherEncounter'",
+            $this->messageText($response)
+        );
+        $this->assertSame([], $this->resultsOnOrder($parentOrderId), 'A child for another encounter must not be filed on the parent order');
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function childObrEncounterProvider(): array
+    {
+        return [
+            'PV1 matches the parent order' => [true],
+            'PV1 matches the cached other order' => [false],
+        ];
+    }
+
+    #[Test]
+    public function childObrCannotUseParentReportFromEarlierPatientGroup(): void
+    {
+        $parentOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^Firstaccession', 7 => '19700101', 8 => 'M', 18 => ''], 20) . chr(13)
+            . self::segment('OBR', [1 => '1', 2 => (string) $parentOrderId, 3 => 'FILL-PARENT-GROUP', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '100', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13)
+            . self::segment('PID', [1 => '2', 5 => self::LAST_NAME . '^Secondaccession', 7 => '19800202', 8 => 'F', 18 => ''], 20) . chr(13)
+            . self::segment('OBR', [1 => '2', 2 => '', 3 => 'FILL-CHILD-GROUP', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F', 26 => '1^1', 29 => '1^FILL-PARENT-GROUP'], 30) . chr(13)
+            . self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => '300', 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25) . chr(13);
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue($response['fatal'] ?? false, 'A child naming a parent report from another patient group must be rejected');
+        $this->assertStringContainsString('Procedure order not found: 0', $this->messageText($response));
+        $this->assertSame([], $this->resultsOnOrder($parentOrderId), 'The child must not file results on the first patient order');
+        $this->assertSame(0, $this->orderCount(self::SECOND_PUBPID), 'The rejected child must not create an order for the second patient');
     }
 
     #[Test]
