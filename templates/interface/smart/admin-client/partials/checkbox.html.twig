@@ -1,6 +1,7 @@
+{# @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 <div class="form-check form-check-inline">
     <input type="checkbox" id="{{ key|attr }}" name="{{ key|attr }}"
-           class="form-check-input" value="{{ setting.value|attr }}" readonly
+           class="form-check-input" value="{{ setting.value|attr }}" disabled
     {% if setting.checked %}checked='checked'{% endif %} />
     <label for="{{ key|attr }}" class="form-check-label">
         {{ setting.label|text }}

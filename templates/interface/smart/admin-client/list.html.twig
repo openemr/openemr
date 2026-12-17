@@ -20,7 +20,7 @@ List of registered API clients.
                 <th>
                     {{ "Edit"|xlt }}
                 </th>
-                <th>{{ "Client Name / Client ID"|xlt }}</th>
+                <th>{{ "Client Name"|xlt }}</th>
                 <th>{{ "Enabled"|xlt }}</th>
                 <th>{{ "Client Type"|xlt }}</th>
                 <th>{{ "DSI Type"|xlt }}</th>
@@ -44,8 +44,6 @@ List of registered API clients.
                     </td>
                     <td>
                         {{ clientNavigationRecord.client.name|text }}
-                        <br />
-                        <em>{{ clientNavigationRecord.client.identifier|text }}</em>
                     </td>
                     <td>{{ clientNavigationRecord.client.isEnabled() ? "Enabled"|xlt : "Disabled"|xlt }}</td>
                     <td>{{ clientNavigationRecord.client.isConfidential() ? "Confidential"|xlt : "Public"|xlt }}</td>

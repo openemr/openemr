@@ -37,7 +37,7 @@ final class RouteControllerTest extends TestCase
 
     private \PHPUnit\Framework\MockObject\MockObject $mockTwig;
 
-    private \PHPUnit\Framework\MockObject\MockObject $actionUrlBuilder;
+    private ActionUrlBuilder $actionUrlBuilder;
 
     private \PHPUnit\Framework\MockObject\MockObject $dsiService;
 
@@ -49,11 +49,11 @@ final class RouteControllerTest extends TestCase
         $this->mockRepository = $this->createMock(ClientRepository::class);
         $this->mockLogger = $this->createMock(SystemLogger::class);
         $this->mockTwig = $this->createMock(Environment::class);
-        $this->actionUrlBuilder = $this->createMock(ActionUrlBuilder::class);
         $this->dsiService = $this->createMock(DecisionSupportInterventionService::class);
         $this->dsiService->method('getClientRepository')->willReturn($this->mockRepository);
         $this->session = new Session(new MockArraySessionStorage());
         CsrfUtils::setupCsrfKey($this->session);
+        $this->actionUrlBuilder = new ActionUrlBuilder($this->session, '/admin-client.php');
         $this->controller = new RouteController($this->session, $this->mockLogger, $this->mockTwig, $this->actionUrlBuilder, $this->dsiService);
     }
 
@@ -101,9 +101,10 @@ final class RouteControllerTest extends TestCase
 
     public function testDispatch(): void
     {
-        $id = "1";
+        $id = 'test-client-123';
         $this->setupDSIServiceForClientEntity($id, "Test Client");
-        $request = new Request(['action' => 'external-cdr/edit/' . $id]);
+        $reference = $this->actionUrlBuilder->clientReference($id);
+        $request = new Request(['action' => 'external-cdr/edit/' . $reference]);
         $this->assertTrue($this->controller->supportsRequest($request));
         $response = $this->controller->dispatch($request);
         $this->assertEquals(200, $response->getStatusCode());
@@ -115,30 +116,30 @@ final class RouteControllerTest extends TestCase
         $client->setIdentifier($id);
         $client->setName($name);
         $dsiService = new PredictiveDSIServiceEntity($client);
-        $this->dsiService->method("getService")->willReturn($dsiService);
+        $this->dsiService->method("getService")->with($id)->willReturn($dsiService);
     }
     public function testSaveAction(): void
     {
-        $id = "1";
+        $id = 'test-client-123';
         $this->setupDSIServiceForClientEntity($id, "Test Client");
+        $reference = $this->actionUrlBuilder->clientReference($id);
         $this->session->set('authUserID', 1);
-        $request = new Request(['action' => 'external-cdr/save/' . $id]);
+        $request = new Request(['action' => 'external-cdr/save/' . $reference]);
         $request->request->set("predictive_details_developer", "OpenEMR");
         $request->request->set("predictive_details_funding", "Donations");
         $request->request->set('_token', CsrfUtils::collectCsrfToken($this->session));
 
         $this->dsiService->expects($this->once())->method("updatePredictiveDSIAttributes");
 
-        // $saveResponseUrl = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'edit', $service->getId()], ['queryParams' => ['status' => $status]]);
-        $this->actionUrlBuilder->expects($this->once())->method("buildUrl")
-            ->with(
-                $this->identicalTo([RouteController::EXTERNAL_CDR_ACTION, 'edit', $id]),
-                $this->identicalTo(['queryParams' => ['status' => 'success']])
-            );
-
-        // smoke test
         $this->assertTrue($this->controller->supportsRequest($request), "Request should be supported");
         $response = $this->controller->dispatch($request);
-        $this->assertEquals(302, $response->getStatusCode());
+        self::assertSame(302, $response->getStatusCode());
+        $location = $response->headers->get('Location');
+        self::assertNotNull($location);
+        $query = parse_url($location, PHP_URL_QUERY);
+        self::assertIsString($query);
+        parse_str($query, $params);
+        self::assertSame('external-cdr/edit/' . $reference, $params['action'] ?? null);
+        self::assertSame('success', $params['status'] ?? null);
     }
 }
