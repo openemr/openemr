@@ -38,6 +38,9 @@
 <a href="{{ url }}" title="{{ name|safe_href }}">Open</a>
 <!-- ruleid: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ (url ~ ')') }}" title="{{ name|safe_href }}">Open</a>
+<!-- An escaped quote does not end a string, so |safe_href covers only the last group. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ ('a\''|slice(0,0)) ~ url ~ ('b\''|slice(0,0))|safe_href }}">Open</a>
 
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ url|safe_href }}">Open</a>
@@ -67,6 +70,10 @@
 <a href="{{ linkFor(item.id|default('x'))|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ linkFor(')')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor('it\'s')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor("say \"hi\"")|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
 <a href="{{ (url ~ '(')|safe_href }}">Open</a>
 <!-- ok: openemr-twig-unfiltered-url-attribute -->
