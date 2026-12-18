@@ -148,13 +148,12 @@ trait FhirObservationTrait
         // AI-generated implementation ends
         if ($encode) {
             return $this->encodeObservation($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
     /**
-     * @param FHIRObservation $observation
      * @throws \JsonException
      */
     protected function encodeObservation(FHIRObservation $observation): string
@@ -348,8 +347,6 @@ trait FhirObservationTrait
 
     /**
      * issued date (optional for US Core 7+ but mustSupport for US Core 3.1.1)
-     * @param FHIRObservation $observation
-     * @param array $dataRecord
      */
     protected function setObservationIssued(FHIRObservation $observation, array $dataRecord): void
     {
@@ -550,7 +547,7 @@ trait FhirObservationTrait
     protected function getValidStatus($status)
     {
         $statii = self::OBSERVATION_VALID_STATII;
-        if (in_array($status, $statii) !== false) {
+        if (in_array($status, $statii)) {
             return $status;
         }
         return "unknown";
@@ -600,9 +597,9 @@ trait FhirObservationTrait
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
@@ -615,16 +612,14 @@ trait FhirObservationTrait
     {
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
-        if (!empty($mappedRecords)) {
-            foreach ($mappedRecords as $record) {
-                $resourcePath = $record['resource_path'] ?? '';
-                $code = $this->getCodeFromResourcePath($resourcePath);
-                if (empty($code)) {
-                    // TODO: @adunsulag handle this exception
-                    continue;
-                }
-                $codeMappings[$code] = $record['uuid'];
+        foreach ($mappedRecords as $record) {
+            $resourcePath = $record['resource_path'] ?? '';
+            $code = $this->getCodeFromResourcePath($resourcePath);
+            if (empty($code)) {
+                // TODO: @adunsulag handle this exception
+                continue;
             }
+            $codeMappings[$code] = $record['uuid'];
         }
         return $codeMappings;
     }

@@ -11,11 +11,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\OeUI;
 
 /**
- * RenderFormFieldHelper
- *
  * Helper class to decide if a form field should be rendered based on a variety
  * of possible settings.
  */
@@ -46,7 +46,6 @@ class RenderFormFieldHelper
      *
      * @param string $option The condition to test
      * @param string $mode The current state of the form field
-     * @return bool
      */
     public static function shouldDisplayFormField($option, $mode): bool
     {

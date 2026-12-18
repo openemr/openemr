@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EmailSendTest extends TestCase
+final class EmailSendTest extends TestCase
 {
     use EmailTestingTrait;
 

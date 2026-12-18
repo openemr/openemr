@@ -34,9 +34,6 @@ class ContactRelationService extends BaseService
 
     private readonly ContactService $contactService;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -677,7 +674,6 @@ class ContactRelationService extends BaseService
     /**
      * TODO: @adunsulag should this be moved to its own class? Need to balance cohesion vs single responsibility principles
      * @param array<string, ISearchField> $searchParameters
-     * @param bool $isAndCondition
      */
     public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult {
         $processingResult = new ProcessingResult();
@@ -1221,13 +1217,14 @@ class ContactRelationService extends BaseService
      * @param int $ownerId The ID in that table
      * @param array $relatedPersonData Array of relationship data from form
      * @return array Array of saved relationship records
+     * @throws ContactRecordOwnershipException when a submitted relation belongs to a different contact or person
      */
     public function saveRelatedPersons(
         string $ownerTable,
         int $ownerId,
         array $relatedPersonData
     ): array {
-        return QueryUtils::inTransaction(function () use ($ownerTable, $ownerId, $relatedPersonData) {
+        return QueryUtils::inTransaction(function () use ($ownerTable, $ownerId, $relatedPersonData): array {
             $this->getLogger()->debug("Batch saving relationships", [
                 'owner_table' => $ownerTable,
                 'owner_id' => $ownerId,
@@ -1242,6 +1239,14 @@ class ContactRelationService extends BaseService
 
             // Iterate through array of RelatedPerson objects
             try {
+                $expectedContactId = $this->contactService->getOrCreateForEntity($ownerTable, $ownerId)->get_id()
+                    ?? throw new \RuntimeException('The owner of the relations has no contact');
+                (new ContactRecordOwnership())->assertOwned(
+                    ContactRecordTable::Relation,
+                    $expectedContactId,
+                    $relatedPersonData
+                );
+
                 foreach ($relatedPersonData as $index => $relatedPerson) {
                     $action = $relatedPerson['data_action'] ?? '';
 
@@ -1270,6 +1275,9 @@ class ContactRelationService extends BaseService
                             'index' => $index
                         ]);
                         continue;
+                    }
+                    if (!is_numeric($ownerContactId) || (int) $ownerContactId !== $expectedContactId) {
+                        throw new ContactRecordOwnershipException('A relation was submitted for a different contact');
                     }
 
                     // Get target table and ID
@@ -1309,6 +1317,20 @@ class ContactRelationService extends BaseService
                         $targetTable = 'person';
                     }
 
+                    if ($action !== 'ADD') {
+                        if (empty($owner_contact_relation_id) || !is_numeric($owner_contact_relation_id)) {
+                            $this->getLogger()->warning("Missing relation_id for UPDATE", [
+                                'index' => $index
+                            ]);
+                            continue;
+                        }
+                        // The edit changes the related person too, so it must be the relation's own.
+                        $relation = new ContactRelation((int) $owner_contact_relation_id);
+                        if ($relation->get_target_table() !== 'person' || $relation->get_target_id() !== $targetId) {
+                            throw new ContactRecordOwnershipException('A relation was submitted for a different person');
+                        }
+                    }
+
                     $person_metadata = [
                         'first_name' => $relatedPerson['first_name'] ?? '',
                         'middle_name' => $relatedPerson['middle_name'] ?? '',
@@ -1323,10 +1345,11 @@ class ContactRelationService extends BaseService
                                 'index' => $index
                             ]);
                             continue;
-                        } else {  // UPDATE
-                            $personService = new PersonService();
-                            $personService->update($targetId, $person_metadata);
                         }
+
+                        // UPDATE
+                        $personService = new PersonService();
+                        $personService->update($targetId, $person_metadata);
                     }
 
                     $contact_relation_metadata = [
@@ -1346,15 +1369,9 @@ class ContactRelationService extends BaseService
                     if ($action == 'ADD') {
                         // For ADD, we need to create relationship to target person
                         // createRelationship expects: contactId, targetTable, targetId
-                        $result = $this->createRelationship($ownerContactId, $targetTable, $targetId, $contact_relation_metadata);
+                        $result = $this->createRelationship($expectedContactId, $targetTable, $targetId, $contact_relation_metadata);
                     } else { // UPDATE
-                        if (empty($owner_contact_relation_id)) {
-                            $this->getLogger()->warning("Missing relation_id for UPDATE", [
-                                'index' => $index
-                            ]);
-                            continue;
-                        }
-                        $result = $this->updateRelationship($owner_contact_relation_id, $contact_relation_metadata);
+                        $result = $this->updateRelationship((int) $owner_contact_relation_id, $contact_relation_metadata);
                     }
 
                     if ($result->hasData()) {

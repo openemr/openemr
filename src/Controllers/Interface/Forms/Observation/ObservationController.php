@@ -69,9 +69,6 @@ class ObservationController
     /**
      * Handle observation new/edit form using Twig template
      * AI Generated: Enhanced to support QuestionnaireResponse linking
-     *
-     * @param Request $request
-     * @return Response
      */
     public function newAction(Request $request): Response
     {
@@ -174,9 +171,6 @@ class ObservationController
     /**
      * Handle observation list view using Twig template
      * AI Generated: New method to render list view from observation_list_screen.html design
-     *
-     * @param Request $request
-     * @return Response
      */
     public function listAction(Request $request): Response
     {
@@ -196,7 +190,7 @@ class ObservationController
             $parentObservation = new TokenSearchField("parent_observation_id", [new TokenSearchValue(null)]);
             $parentObservation->setModifier(SearchModifier::MISSING);
             $result = $this->observationService->searchAndPopulateChildObservations(['pid' => $pid, 'encounter' => $encounter
-                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); //, 'parent_observation' => $parentObservation]);
+                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); // , 'parent_observation' => $parentObservation]);
             $observations = $result->getData();
 
             // Prepare template data
@@ -242,9 +236,6 @@ class ObservationController
     /**
      * Handle observation save with enhanced data structure
      * AI Generated: Enhanced to support Design 1 sub-observations and new schema, to handle QuestionnaireResponse linking
-     *
-     * @param Request $request
-     * @return Response
      */
     public function saveAction(Request $request): Response
     {
@@ -424,7 +415,7 @@ class ObservationController
                     continue;
                 }
                 $submittedId = $submitted['id'] ?? null;
-                $isNew = $submittedId === null || $submittedId === '' || $submittedId === 0 || $submittedId === '0';
+                $isNew = in_array($submittedId, [null, '', 0, '0'], true);
                 $subId = match (true) {
                     $isNew => 0,
                     is_int($submittedId) && $submittedId > 0 => $submittedId,
@@ -529,9 +520,6 @@ class ObservationController
     /**
      * Extract sub-observations data from form POST
      * AI Generated: New method to handle Design 1 sub-observations
-     *
-     * @param array $postData
-     * @return array
      */
     private function extractSubObservationsData(array $mainObservation, array $postData): array
     {
@@ -572,9 +560,6 @@ class ObservationController
     /**
      * Handle observation delete
      * AI Generated: Enhanced to handle sub-observations
-     *
-     * @param Request $request
-     * @return Response
      */
     public function deleteAction(Request $request): Response
     {
@@ -646,12 +631,6 @@ class ObservationController
 
     /**
      * Handle observation report (unchanged from original)
-     *
-     * @param int $pid
-     * @param int $encounter
-     * @param int $cols
-     * @param int|null $id
-     * @return Response
      */
     public function reportAction(int $pid, int $encounter, int $cols, ?int $id): Response
     {
@@ -666,9 +645,6 @@ class ObservationController
 
     /**
      * Handle observation view (delegates to new)
-     *
-     * @param Request $request
-     * @return Response
      */
     public function viewAction(Request $request): Response
     {
@@ -677,17 +653,13 @@ class ObservationController
 
     /**
      * Create HTTP Response
-     *
-     * @param string $content
-     * @param int $status
-     * @return Response
      */
     private function createResponse(string $content, int $status = Response::HTTP_OK): Response
     {
         return new Response($content, $status, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
-    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): Response
+    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): RedirectResponse
     {
         return new RedirectResponse($url, $status);
     }
@@ -701,9 +673,6 @@ class ObservationController
 
     /**
      * Generate form redirect HTML
-     *
-     * @param string $title
-     * @return string
      */
     private function getFormJumpHtml(string $title): string
     {
@@ -713,13 +682,10 @@ class ObservationController
     /**
      * Render observation report (unchanged from original)
      *
-     * @param int $pid
-     * @param int $encounter
-     * @param mixed $cols
+     * @param int $cols
      * @param int|null $id
-     * @return string
      */
-    private function renderReport(int $pid, int $encounter, $cols, $id): string
+    private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {
         if (!$id) {
             return "";
@@ -738,9 +704,6 @@ class ObservationController
     /**
      * Format observation for display in list or report
      * AI Generated: New method to support consistent display formatting
-     *
-     * @param array $observation
-     * @return array
      */
     public function formatObservationForDisplay(array $observation): array
     {
@@ -774,8 +737,6 @@ class ObservationController
 
     /**
      * Get ObservationService instance (for testing)
-     *
-     * @return ObservationService
      */
     public function getObservationService(): ObservationService
     {
@@ -784,8 +745,6 @@ class ObservationController
 
     /**
      * Get FormService instance (for testing)
-     *
-     * @return FormService
      */
     public function getFormService(): FormService
     {
@@ -806,10 +765,10 @@ class ObservationController
         } elseif ($request->query->getInt('form_id') <= 0) {
             // if we only have an id(form_id) provided we show the list view as data exists for this form
             return true;
-        } else {
-            // we have either a form_id (new observation) or both id and form_id provided (edit observation)
-            // show the edit view
-            return false;
         }
+
+        // we have either a form_id (new observation) or both id and form_id provided (edit observation)
+        // show the edit view
+        return false;
     }
 }

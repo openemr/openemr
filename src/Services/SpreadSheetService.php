@@ -28,13 +28,6 @@ class SpreadSheetService extends Spreadsheet
     private array $header;
     private array $row;
 
-    /**
-     * SpreadSheetService constructor.
-     *
-     * @param array $arrayData
-     * @param array $fields
-     * @param string $fileName
-     */
     public function __construct(private array $arrayData, private array $fields, private readonly string $fileName = 'report')
     {
         if ($this->isCli()) {
@@ -79,8 +72,6 @@ class SpreadSheetService extends Spreadsheet
 
     /**
      * Download the spreadsheet
-     *
-     * @param string $format
      */
     public function downloadSpreadsheet(string $format = 'Csv'): void
     {

@@ -48,7 +48,7 @@ function formSubmit($tableName, $values, $id, $authorized = "0")
             continue;
         }
         if (str_starts_with((string) $key, "openemr_net_cpt")) {
-            //code to auto add cpt code
+            // code to auto add cpt code
             if (!empty($value)) {
                 $code_array = explode(" ", (string) $value, 2);
 

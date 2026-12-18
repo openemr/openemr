@@ -30,7 +30,7 @@ if (isset($_POST["ajax_mode"])) {
 //=================================
 function AjaxDropDownCode(): void
 {
-    if ($_POST["ajax_mode"] == "set") {//insurance
+    if ($_POST["ajax_mode"] == "set") {// insurance
         $CountIndex = 1;
         $StringForAjax = "<div id='AjaxContainerInsurance'><table class='table table-sm table-striped w-100 bg-light text-dark'>
 	  <tr class='text bg-dark text-light'>
@@ -38,9 +38,9 @@ function AjaxDropDownCode(): void
 		<td width='300'>" . xlt('Name') . "</td>
 	    <td width='200'>" . xlt('Address') . "</td>
 	  </tr>" .
-        //ProcessKeyForColoring(event,$CountIndex)==>Shows the navigation in the listing by change of colors and focus.Happens when down or up arrow is pressed.
-        //PlaceValues(event,'&nbsp;','')==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
-        //PutTheValuesClick('&nbsp;','')==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+        // ProcessKeyForColoring(event,$CountIndex)==>Shows the navigation in the listing by change of colors and focus.Happens when down or up arrow is pressed.
+        // PlaceValues(event,'&nbsp;','')==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+        // PutTheValuesClick('&nbsp;','')==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
         "<tr class='text' height='20'  bgcolor='" . attr($bgcolor ?? '') . "' id=\"tr_insurance_" . attr($CountIndex) . "\"
 	  onkeydown=\"ProcessKeyForColoring(event," . attr_js($CountIndex) . ");PlaceValues(event,'&nbsp;','')\"   onclick=\"PutTheValuesClick('&nbsp;','')\">
 			<td colspan='3' align='center'><a id='anchor_insurance_code_" . attr($CountIndex) . "' href='#'></a></td>
@@ -73,16 +73,16 @@ function AjaxDropDownCode(): void
     }
 
 //===============================================================================
-    if ($_POST["ajax_mode"] == "set_patient") {//patient.
+    if ($_POST["ajax_mode"] == "set_patient") {// patient.
         if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
             http_response_code(403);
             exit;
         }
-    //From 2 areas this ajax is called.So 2 pairs of functions are used.
-        //PlaceValues==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
-        //PutTheValuesClick==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
-        //PlaceValuesDistribute==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
-        //PutTheValuesClickDistribute==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+    // From 2 areas this ajax is called.So 2 pairs of functions are used.
+        // PlaceValues==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+        // PutTheValuesClick==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+        // PlaceValuesDistribute==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+        // PutTheValuesClickDistribute==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
         if (isset($_POST['patient_code']) && $_POST['patient_code'] != '') {
             $patient_code = trim(($_POST['patient_code'] ?? ''));
             if (isset($_POST['submit_or_simple_type']) && $_POST['submit_or_simple_type'] == 'Simple') {
@@ -93,12 +93,12 @@ function AjaxDropDownCode(): void
                 $StringToAppend2 = "PlaceValuesDistribute";
             }
 
-            $patient_code_complete = $_POST['patient_code'];//we need the spaces here
+            $patient_code_complete = $_POST['patient_code'];// we need the spaces here
         } elseif (isset($_POST['insurance_text_ajax']) && $_POST['insurance_text_ajax'] != '') {
             $patient_code = trim(($_POST['insurance_text_ajax'] ?? ''));
             $StringToAppend = "PutTheValuesClick";
             $StringToAppend2 = "PlaceValues";
-            $patient_code_complete = $_POST['insurance_text_ajax'];//we need the spaces here
+            $patient_code_complete = $_POST['insurance_text_ajax'];// we need the spaces here
         }
 
         $CountIndex = 1;
@@ -110,7 +110,7 @@ function AjaxDropDownCode(): void
 	    <td width='100'>" . xlt('Middle Name') . "</td>
 	    <td width='100'>" . xlt('Date of Birth') . "</td>
 	  </tr>" .
-        //ProcessKeyForColoring(event,$CountIndex)==>Shows the navigation in the listing by change of colors and focus.Happens when down or up arrow is pressed.
+        // ProcessKeyForColoring(event,$CountIndex)==>Shows the navigation in the listing by change of colors and focus.Happens when down or up arrow is pressed.
         "<tr class='text' id=\"tr_insurance_" . attr($CountIndex) . "\"
 	  onkeydown=\"ProcessKeyForColoring(event," . attr_js($CountIndex) . ");$StringToAppend2(event,'&nbsp;','')\"   onclick=\"$StringToAppend('&nbsp;','')\">
 			<td colspan='5' align='center'><a id='anchor_insurance_code_" . attr($CountIndex) . "' href='#'></a></td>
@@ -155,9 +155,9 @@ function AjaxDropDownCode(): void
     }
 
 //===============================================================================
-    if ($_POST["ajax_mode"] == "encounter") {//encounter
-    //PlaceValuesEncounter==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
-        //PutTheValuesClickEncounter==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+    if ($_POST["ajax_mode"] == "encounter") {// encounter
+    // PlaceValuesEncounter==>Used while -->KEY PRESS<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
+        // PutTheValuesClickEncounter==>Used while -->CLICK<-- over list.List vanishes and the clicked one gets listed in the parent page's text box.
         if (isset($_POST['encounter_patient_code'])) {
             $patient_code = trim(($_POST['encounter_patient_code'] ?? ''));
             $StringToAppend = "PutTheValuesClickEncounter";
@@ -170,7 +170,7 @@ function AjaxDropDownCode(): void
 		<td width='100'>" . xlt('Encounter') . "</td>
 		<td width='100'>" . xlt('Date') . "</td>
 	  </tr>" .
-        //ProcessKeyForColoring(event,$CountIndex)==>Shows the navigation in the listing by change of colors and focus.Happens when down or up arrow is pressed.
+        // ProcessKeyForColoring(event,$CountIndex)==>Shows the navigation in the listing by change of colors and focus.Happens when down or up arrow is pressed.
         "<tr class='text' height='20'  bgcolor='" . attr($bgcolor) . "' id=\"tr_insurance_" . attr($CountIndex) . "\"
 	  onkeydown=\"ProcessKeyForColoring(event," . attr_js($CountIndex) . ");$StringToAppend2(event,'&nbsp;','')\"   onclick=\"$StringToAppend('&nbsp;','')\">
 			<td colspan='2' align='center'><a id='anchor_insurance_code_" . attr($CountIndex) . "' href='#'></a></td>

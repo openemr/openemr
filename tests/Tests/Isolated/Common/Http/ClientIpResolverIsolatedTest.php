@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-class ClientIpResolverIsolatedTest extends TestCase
+final class ClientIpResolverIsolatedTest extends TestCase
 {
     /** @var array<string> */
     private array $savedProxies = [];

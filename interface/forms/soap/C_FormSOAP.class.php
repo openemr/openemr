@@ -96,9 +96,6 @@ class C_FormSOAP extends Controller
             $_POST['process'] = "";
         }
     }
-    /**
-     * @return string
-     */
     private function getTemplatePath(): string
     {
         return \dirname(__DIR__) . DIRECTORY_SEPARATOR . "soap/templates" . DIRECTORY_SEPARATOR;

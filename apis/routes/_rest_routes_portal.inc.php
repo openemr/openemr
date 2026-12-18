@@ -30,11 +30,11 @@ return [
         $return = (new PatientRestController())->getOne($request->getPatientUUIDString(), $request);
         return $return;
     },
-    "GET /portal/patient/encounter" => function (HttpRestRequest $request) {
+    "GET /portal/patient/encounter" => function (HttpRestRequest $request): array {
         $return = (new EncounterRestController())->getAll($request->getPatientUUIDString());
         return $return;
     },
-    "GET /portal/patient/encounter/:euuid" => function ($euuid, HttpRestRequest $request) {
+    "GET /portal/patient/encounter/:euuid" => function ($euuid, HttpRestRequest $request): array {
         $return = (new EncounterRestController())->getOne($request->getPatientUUIDString(), $euuid);
         return $return;
     },

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CsvEscapeTest
- *
  * Tests the csvEscape() function for CSV formula injection prevention.
  * Verifies that dangerous formula prefixes (=, +, -, @, \t, \r) are
  * properly neutralized in CSV cell values.
@@ -23,7 +21,7 @@ namespace OpenEMR\Tests\Isolated\library;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CsvEscapeTest extends TestCase
+final class CsvEscapeTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

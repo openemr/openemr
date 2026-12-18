@@ -85,9 +85,10 @@ function doOneDay($catid, $udate, $starttime, $duration, $prefcatid): void
         } elseif ($catid == 3) { // out of office
             $slots[$i] |= 2;
             break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
         }
+
+        // all other events reserve time
+        $slots[$i] |= 4;
     }
 }
 
@@ -190,7 +191,7 @@ if ($_REQUEST['providerid']) {
     if (($_REQUEST['facility'] ?? '') > 0) {
             $facility = $_REQUEST['facility'];
             $query .= " AND pc_facility = ?";
-            array_push($sqlBindArray, $facility);
+            $sqlBindArray[] = $facility;
     }
 
     // end facility filtering whimmel 29apr08
@@ -540,7 +541,7 @@ JS;
             <?php echo $submitParentJs; ?>
             } <?php
         } else {
-            //Someone is going to have to go over this with a fine-toothed comb because I couldn't really parse the original here
+            // Someone is going to have to go over this with a fine-toothed comb because I couldn't really parse the original here
             if ($isProv) { ?>
                 if (confirm(<?php echo xlj('Provider not available, use it anyway?'); ?>)) {
                 <?php
@@ -564,7 +565,7 @@ JS;
                 alert(<?php echo xlj('This appointment slot is already used, please choose another.'); ?>);
                 <?php
             }
-        } //close if is holiday
+        } // close if is holiday
     }
 } ?>
 

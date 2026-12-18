@@ -21,9 +21,6 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class MainMenuRole extends MenuRole
 {
-    /**
-     * Constructor
-     */
     public function __construct(private readonly EventDispatcherInterface $dispatcher)
     {
         // This is where the magic happens to support special menu items.

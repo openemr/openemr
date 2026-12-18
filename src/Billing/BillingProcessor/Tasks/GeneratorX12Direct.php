@@ -87,8 +87,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      *
      * We also set up a BillingClaimBatch for each x-12 partner in case
      * we have any claims to write to them in this group of claims.
-     *
-     * @param $context
      */
     public function setup(array $context)
     {
@@ -152,8 +150,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
     /**
      * In validate-only mode, we just build the batch and print to screen,
      * the claim remains unaltered in the database.
-     *
-     * @param BillingClaim $claim
      */
     public function validateOnly(BillingClaim $claim)
     {
@@ -165,7 +161,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * In validate-and-clear mode, we mark the claim as 'billed'
      * and build the batch file.
      *
-     * @param BillingClaim $claim
      * @return mixed
      */
     public function validateAndClear(BillingClaim $claim)
@@ -190,8 +185,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
     /**
      * This is the 'normal' mode, where we validate and clear each claim,
      * and also complete it and write the batch file to the database.
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -210,7 +203,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * uses the TR3 format which has a different claim loop than the other
      * gen_x12 function.
      *
-     * @param BillingClaim $claim
      * @return mixed
      */
     protected function updateBatchFile(BillingClaim $claim)
@@ -247,7 +239,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $claim->getSelectedPayerId()
         ))->isSelfOfInsured(0);
 
-        //$is_self_of_insured = $claim->isSelfOfInsured();
+        // $is_self_of_insured = $claim->isSelfOfInsured();
         $segs = explode("~\n", (string) X125010837P::genX12837P(
             $claim->getPid(),
             $claim->getEncounter(),
@@ -277,8 +269,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * by AbstractGenerator's complete() method.
      *
      * We call finish with a closure that
-     *
-     * @param array $context
      */
     public function completeToFile(array $context)
     {
@@ -344,9 +334,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * This uses the generator's 'action' attribute to decide whether
      * to generate the edi file or not. If we're in NORMAL mode, generate the
      * file.
-     *
-     * @param array $context
-     * @param callable $callback
      */
     protected function finish(array $context, callable $callback)
     {

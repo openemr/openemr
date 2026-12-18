@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class SessionWrapperFactoryTest extends TestCase
+final class SessionWrapperFactoryTest extends TestCase
 {
     /**
      * Store original superglobals to restore after each test
@@ -348,7 +348,6 @@ class SessionWrapperFactoryTest extends TestCase
 
     /**
      * Test that all non-portal session types route to core session
-     *
      */
     #[DataProvider('nonPortalSessionTypeProvider')]
     public function testAllNonPortalSessionTypesRouteToCore(string $sessionType): void
@@ -875,7 +874,6 @@ class SessionWrapperFactoryTest extends TestCase
 
     /**
      * Test: Injected session takes priority regardless of any App cookie value
-     *
      */
     #[DataProvider('appCookieProvider')]
     public function testInjectedSessionTakesPriorityOverAnyCookie(string $cookieValue): void

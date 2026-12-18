@@ -22,7 +22,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class CalculatedObservationEventsSubscriber implements EventSubscriberInterface
 {
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             ServiceSaveEvent::EVENT_POST_SAVE => 'onServicePostSaveEvent',
@@ -32,7 +32,6 @@ class CalculatedObservationEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives all of the save events from the OpenEMR services (that support the event) and populates any mapping uuids
      * that are needed.
-     * @param ServiceSaveEvent $event
      */
     public function onServicePostSaveEvent(ServiceSaveEvent $event, $eventName)
     {

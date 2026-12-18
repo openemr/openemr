@@ -24,12 +24,12 @@ use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Tests\Fixtures\MedicationDispenseFixtureManager;
 use PHPUnit\Framework\TestCase;
 
-class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
+final class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
 {
     private $medicationDispenseService;
     private $localDispensaryService;
 //    private $immunizationService;
-    private $fixtureManager;
+    private MedicationDispenseFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

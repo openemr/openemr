@@ -103,9 +103,9 @@ function optionalAge($frow, $date, &$asof, $description = ''): string
     $edit_options = $frow['edit_options'] ?? null;
 
     $date = substr((string) $date, 0, 10);
-    if (isOption($edit_options, 'A') !== false) {
+    if (isOption($edit_options, 'A')) {
         $format = 0;
-    } elseif (isOption($edit_options, 'B') !== false) {
+    } elseif (isOption($edit_options, 'B')) {
         $format = 3;
     } else {
         return '';
@@ -326,7 +326,7 @@ function generate_select_list(
             ];
         }
     } elseif (!$got_selected && strlen($currvalue ?? '') > 0 && $multiple) {
-        //if not found in main list, display all selected values that exist in backup list
+        // if not found in main list, display all selected values that exist in backup list
         $list_id = $backup_list;
 
         $got_selected_backup = false;
@@ -627,7 +627,7 @@ function generate_form_field($frow, $currvalue): void
 
     // Support edit option T which assigns the (possibly very long) description as
     // the default value.
-    if (isOption($edit_options, 'T') !== false) {
+    if (isOption($edit_options, 'T')) {
         if (strlen($currescaped) == 0) {
             $currescaped = $description;
         }
@@ -637,7 +637,7 @@ function generate_form_field($frow, $currvalue): void
     }
 
     // Support using the description as a placeholder
-    $placeholder = (isOption($edit_options, 'DAP') === true) ? " placeholder='{$description}' " : '';
+    $placeholder = (isOption($edit_options, 'DAP')) ? " placeholder='{$description}' " : '';
 
     // added 5-2009 by BM to allow modification of the 'empty' text title field.
     //  Can pass $frow['empty_title'] with this variable, otherwise
@@ -647,7 +647,7 @@ function generate_form_field($frow, $currvalue): void
     $showEmpty = true;
     if (isset($frow['empty_title'])) {
         if ($frow['empty_title'] == "SKIP") {
-            //do not display an 'empty' choice
+            // do not display an 'empty' choice
             $showEmpty = false;
             $empty_title = "Unassigned";
         } else {
@@ -737,9 +737,9 @@ function generate_form_field($frow, $currvalue): void
             title='{$description}'
             value='{$currescaped}'";
         $tmp = $lbfchange;
-        if (isOption($edit_options, 'C') !== false) {
+        if (isOption($edit_options, 'C')) {
             $tmp .= "capitalizeMe(this);";
-        } elseif (isOption($edit_options, 'U') !== false) {
+        } elseif (isOption($edit_options, 'U')) {
             $tmp .= "this.value = this.value.toUpperCase();";
         }
 
@@ -757,7 +757,7 @@ function generate_form_field($frow, $currvalue): void
             echo " onblur='maskblur(this,\"$tmp\")'";
         }
 
-        if (isOption($edit_options, '1') !== false && strlen($currescaped) > 0) {
+        if (isOption($edit_options, '1') && strlen($currescaped) > 0) {
             echo " readonly";
         }
 
@@ -905,13 +905,13 @@ function generate_form_field($frow, $currvalue): void
         // Alternatively the letter R in edit_options means that abook_type
         // must be "dist", indicating the Distributor type.
 
-        if (isOption($edit_options, 'L') !== false) {
+        if (isOption($edit_options, 'L')) {
             $tmp = "abook_type = 'ord_lab'";
-        } elseif (isOption($edit_options, 'O') !== false) {
+        } elseif (isOption($edit_options, 'O')) {
             $tmp = "abook_type LIKE 'ord\\_%'";
-        } elseif (isOption($edit_options, 'V') !== false) {
+        } elseif (isOption($edit_options, 'V')) {
             $tmp = "abook_type LIKE 'vendor%'";
-        } elseif (isOption($edit_options, 'R') !== false) {
+        } elseif (isOption($edit_options, 'R')) {
             $tmp = "abook_type LIKE 'dist'";
         } else {
             $tmp = "( username = '' OR authorized = 1 )";
@@ -1459,7 +1459,7 @@ function generate_form_field($frow, $currvalue): void
 
         echo " $disabled />" . xlt('N/A') . "&nbsp;</td>";
         //
-        //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
+        // Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         echo "<td class='text'><div id='smoke_code'></div></td>";
         echo "</tr>";
         echo "</table>";
@@ -1477,7 +1477,7 @@ function generate_form_field($frow, $currvalue): void
         echo "<div style='display: none'><textarea name='form_{$field_id}' id='form_{$field_id}' class='form-control$smallform' style='display: none' $lbfonchange $disabled>" . $currvalue . "</textarea></div>";
         echo "</a>";
         echo "</div>";
-    } elseif ($data_type == 35) { //facilities drop-down list
+    } elseif ($data_type == 35) { // facilities drop-down list
         if (empty($currvalue)) {
             $currvalue = 0;
         }
@@ -1492,7 +1492,7 @@ function generate_form_field($frow, $currvalue): void
             false,
             $smallform
         );
-    } elseif ($data_type == 36 || $data_type == 33) { //multiple select, supports backup list
+    } elseif ($data_type == 36 || $data_type == 33) { // multiple select, supports backup list
         echo generate_select_list(
             "form_$field_id",
             $list_id,
@@ -1543,7 +1543,7 @@ function generate_form_field($frow, $currvalue): void
         echo "<img class='signature' id='form_{$field_id_esc}_img' title='$description'
             data-pid='$cpid' data-user='$cuser' data-type='$datatype'
             data-action='fetch_signature' alt='Get Signature' src='" . attr($currvalue) . "'>\n";
-    } elseif ($data_type == 44) { //multiple select facility
+    } elseif ($data_type == 44) { // multiple select facility
         if (empty($currvalue)) {
             $currvalue = 0;
         }
@@ -1703,7 +1703,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
     $showEmpty = true;
     if (isset($frow['empty_title'])) {
         if ($frow['empty_title'] == "SKIP") {
-            //do not display an 'empty' choice
+            // do not display an 'empty' choice
             $showEmpty = false;
             $empty_title = "Unassigned";
         } else {
@@ -2211,7 +2211,7 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
             [$currvalue]
         );
         echo empty($urow['id']) ? '&nbsp;' : text($urow['name']);
-    } elseif ($data_type == 36) { //Multi-select. Supports backup lists.
+    } elseif ($data_type == 36) { // Multi-select. Supports backup lists.
         if (empty($fld_length)) {
             $fld_length = $list_id == 'titles' ? 3 : 10;
         }
@@ -2302,7 +2302,6 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
 }
 
 /**
- * @param $list_id
  * @param bool $translate
  *
  * Generate a key-value array containing each row of the specified list,
@@ -2353,7 +2352,7 @@ function generate_display_field($frow, $currvalue): string
         $lrow = sqlQuery("SELECT title FROM list_options " .
         "WHERE list_id = ? AND option_id = ? AND activity = 1", [$list_id,$currvalue]);
           $s = htmlspecialchars(xl_list_label($lrow['title'] ?? ''), ENT_NOQUOTES);
-        //if there is no matching value in the corresponding lists check backup list
+        // if there is no matching value in the corresponding lists check backup list
         // only supported in data types 1,26,43,46
         if (empty($lrow) && !empty($backup_list) && (in_array($data_type, [1, 26, 43, 46]))) {
               $lrow = sqlQuery("SELECT title FROM list_options " .
@@ -2379,7 +2378,7 @@ function generate_display_field($frow, $currvalue): string
     } elseif ($data_type == 3) { // long or multi-line text field
         $s = nl2br(htmlspecialchars((string) $currvalue, ENT_NOQUOTES));
     } elseif ($data_type == 4) { // date
-        $asof = ''; //not used here, but set to prevent a php warning when call optionalAge
+        $asof = ''; // not used here, but set to prevent a php warning when call optionalAge
         $s = '';
         $description = (isset($frow['description']) ? htmlspecialchars(xl_layout_label($frow['description']), ENT_QUOTES) : '');
         $age_asof_date = '';
@@ -2424,7 +2423,7 @@ function generate_display_field($frow, $currvalue): string
     } elseif ($data_type == 14) { // address book
         $urow = sqlQuery("SELECT fname, lname, specialty, organization FROM users " .
         "WHERE id = ?", [$currvalue]);
-        //ViSolve: To display the Organization Name if it exist. Else it will display the user name.
+        // ViSolve: To display the Organization Name if it exist. Else it will display the user name.
         if (!empty($urow['organization'])) {
             $uname = $urow['organization'];
         } else {
@@ -2724,7 +2723,7 @@ function generate_display_field($frow, $currvalue): string
             $lrow = sqlQuery("SELECT title FROM list_options " .
             "WHERE list_id = ? AND option_id = ? AND activity = 1", [$list_id,$value]);
             if ($lrow == 0 && !empty($backup_list)) {
-                  //use back up list
+                  // use back up list
                   $lrow = sqlQuery("SELECT title FROM list_options " .
                     "WHERE list_id = ? AND option_id = ? AND activity = 1", [$backup_list,$value]);
             }
@@ -2849,7 +2848,7 @@ function generate_plaintext_field($frow, $currvalue)
             [$list_id, $currvalue]
         );
         $s = xl_list_label($lrow['title'] ?? '');
-        //if there is no matching value in the corresponding lists check backup list
+        // if there is no matching value in the corresponding lists check backup list
         // only supported in data types 1,26,43
         if ($lrow == 0 && !empty($backup_list) && (in_array($data_type, [1, 26, 43, 46]))) {
             $lrow = sqlQuery("SELECT title FROM list_options " .
@@ -3113,7 +3112,7 @@ function generate_plaintext_field($frow, $currvalue)
             "WHERE list_id = ? AND option_id = ? AND activity = 1", [$list_id,$value]);
 
             if ($lrow == 0 && !empty($backup_list)) {
-                  //use back up list
+                  // use back up list
                   $lrow = sqlQuery("SELECT title FROM list_options " .
                     "WHERE list_id = ? AND option_id = ? AND activity = 1", [$backup_list,$value]);
             }
@@ -3285,9 +3284,9 @@ function getCodeDescription($codestring, $defaulttype = 'ICD10')
     $desc = lookup_code_descriptions("$ctype:$code");
     if (!empty($desc)) {
         return $desc;
-    } else {
-        return $codestring;
     }
+
+    return $codestring;
 }
 
 // This checks if the given field with the given value should have an action applied.
@@ -3733,7 +3732,7 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
                 $skip_this_field = isSkipped($group_fields, $currvalue) == 'skip';
 
                 // Skip this field if its do-not-print option is set.
-                if (isOption($edit_options, 'X') !== false) {
+                if (isOption($edit_options, 'X')) {
                     $skip_this_field = true;
                 }
 
@@ -4279,9 +4278,9 @@ function get_layout_form_value($frow, $prefix = 'form_')
 
     if (is_string($value)) {
         return trim($value);
-    } else {
-        return $value;
     }
+
+    return $value;
 }
 
 // Generate JavaScript validation logic for the required fields.
@@ -4598,12 +4597,12 @@ function expand_collapse_widget($title, $label, $buttonLabel, $buttonLink, $butt
         $styling .= " class='" . attr($bodyClass) . "'";
     }
 
-    //next, create the first div tag to hold the information
+    // next, create the first div tag to hold the information
     // note the code that calls this function will then place the ending div tag after the data
     echo "<div id='" . attr($label) . "_ps_expand' " . $styling . ">";
 }
 
-//billing_facility function will give the dropdown list which contain billing facilities.
+// billing_facility function will give the dropdown list which contain billing facilities.
 function billing_facility($name, $select): void
 {
     $fres = (new FacilityService())->getAllBillingLocations();
@@ -4630,7 +4629,7 @@ function getListItemTitle($list, $option)
     return LayoutsUtils::getListItemTitle($list, $option);
 }
 
-//function to get the translated title value in Patient Transactions
+// function to get the translated title value in Patient Transactions
 function getLayoutTitle($list, $option)
 {
     $row = sqlQuery("SELECT grp_title FROM layout_group_properties " .
@@ -4641,7 +4640,7 @@ function getLayoutTitle($list, $option)
     }
     return xl_list_label($row['grp_title']);
 }
-//Added on 5-jun-2k14 (regarding get the smoking code descriptions)
+// Added on 5-jun-2k14 (regarding get the smoking code descriptions)
 function getSmokeCodes(): array
 {
     $smoking_codes_arr = [];
@@ -4826,8 +4825,6 @@ EOD;
  *  Test if modifier($test) is in array of options for data type.
  * @deprecated use LayoutsUtils::isOption
  * @param mixed $options legacy callers pass raw layout values; only a string holds options
- * @param string $test
- * @return bool
  */
 function isOption($options, string $test): bool
 {

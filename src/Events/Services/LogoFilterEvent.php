@@ -13,6 +13,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Services;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -37,34 +39,22 @@ class LogoFilterEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getLogoType(): string
     {
         return $this->logoType;
     }
 
-    /**
-     * @return string
-     */
     public function getFilePath(): string
     {
         return $this->filePath;
     }
 
 
-    /**
-     * @return string
-     */
     public function getWebPath(): string
     {
         return $this->webPath;
     }
 
-    /**
-     * @return LogoFilterEvent
-     */
     public function setWebPath(string $webPath): LogoFilterEvent
     {
         $this->webPath = $webPath;

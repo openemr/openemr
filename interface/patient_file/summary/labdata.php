@@ -263,7 +263,7 @@ function checkAll(bx) {
                         $rowspan = count($value_select);
                         echo "<div class='table-responsive'><table class='border table'>";
                         echo "<tr>";
-                        #echo "<th class='list'>Item</td>";
+                        # echo "<th class='list'>Item</td>";
                         echo "<th class='list'>" . xlt('Name') . "</th> ";
                         echo "<th class='list'>&nbsp;" . xlt('Result') . "&nbsp;</th> ";
                         echo "<th class='list'>" . xlt('Range') . "</th> ";
@@ -271,7 +271,7 @@ function checkAll(bx) {
                         echo "<th class='list'>" . xlt('Date') . "</th> ";
                         echo "<th class='list'>" . xlt('Review') . "</th> ";
                         echo "<th class='list'>" . xlt('Enc') . "</th> ";
-                        #echo "<th class='list'>resultID</th> ";
+                        # echo "<th class='list'>resultID</th> ";
                         echo "</tr>";
                         // get complete data of each item
                         foreach ($value_select as $this_value) {
@@ -433,7 +433,7 @@ function checkAll(bx) {
                         // print matrix
                         echo "<div class='table-responsive'><table class='border table' cellpadding='2'>";
                         echo "<tr>";
-                        #echo "<th class='matrix'>Item</th>";
+                        # echo "<th class='matrix'>Item</th>";
                         echo "<th class='matrix'>" . xlt('Name') . "</th>";
                         echo "<th class='matrix'>" . xlt('Range') . "</th>";
                         echo "<th class='matrix'>" . xlt('Unit') . "</th>";
@@ -448,7 +448,7 @@ function checkAll(bx) {
                         $a = true;
                         while ($a == true) {
                             echo "<tr>";
-                            #echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_code']) . "</td>";
+                            # echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_code']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_text']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['range']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['units']) . "</td>";

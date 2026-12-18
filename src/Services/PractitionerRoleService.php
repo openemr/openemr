@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerRoleService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -29,9 +27,6 @@ class PractitionerRoleService extends BaseService
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('facility_user_ids');
@@ -507,7 +502,6 @@ class PractitionerRoleService extends BaseService
     /**
      * Grabs all of the roles and groups them by practitioner.  The data result set will be a hashmap with the keys
      * being the practitioner id and the value being an array of practitioner role records.
-     * @param $practitionerIds
      * @return ProcessingResult
      */
     public function getAllByPractitioners($practitionerIds)
@@ -572,12 +566,12 @@ class PractitionerRoleService extends BaseService
             foreach ($search as $fieldName => $fieldValue) {
                 // support wildcard match on specific fields
                 if (in_array($fieldName, $wildcardFields)) {
-                    array_push($whereClauses, $fieldName . ' LIKE ?');
-                    array_push($sqlBindArray, '%' . $fieldValue . '%');
+                    $whereClauses[] = $fieldName . ' LIKE ?';
+                    $sqlBindArray[] = '%' . $fieldValue . '%';
                 } else {
                     // equality match
-                    array_push($whereClauses, $fieldName . ' = ?');
-                    array_push($sqlBindArray, $fieldValue);
+                    $whereClauses[] = $fieldName . ' = ?';
+                    $sqlBindArray[] = $fieldValue;
                 }
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';

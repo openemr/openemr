@@ -22,7 +22,6 @@
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -36,7 +35,7 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_PATIENT_OPT_OUT = 'patient_opt_out';
     const ACTION_DETAILS_KEY_MISSING_CREDENTIALS = 'missing_creds';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {
@@ -133,7 +132,6 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

@@ -245,9 +245,6 @@ class HttpRestRequest extends Request implements Stringable
         return $this->resource;
     }
 
-    /**
-     * @param string|null $resource
-     */
     public function setResource(?string $resource): void
     {
         $this->resource = $resource;
@@ -286,10 +283,6 @@ class HttpRestRequest extends Request implements Stringable
         return $user['id'] ?? null;
     }
 
-    /**
-     * @param string|null $userUUIDString
-     * @param array $requestUser
-     */
     public function setRequestUser(?string $userUUIDString, array $requestUser): void
     {
         $this->requestUser = $requestUser;
@@ -322,7 +315,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Checks if the request's access token has the given scope contained within the access token scopes.
-     * @param ScopeEntity $scopeEntity
      */
     public function requestHasScopeEntity(ScopeEntity $scopeEntity): bool
     {
@@ -407,9 +399,6 @@ class HttpRestRequest extends Request implements Stringable
         return $this->requestSite;
     }
 
-    /**
-     * @param string $requestSite
-     */
     public function setRequestSite(string $requestSite): void
     {
         // TODO: @adunsulag should we update the request URI to remove the site from the path?
@@ -434,9 +423,6 @@ class HttpRestRequest extends Request implements Stringable
         return $this->clientId;
     }
 
-    /**
-     * @param string $clientId
-     */
     public function setClientId(string $clientId): void
     {
         $this->clientId = $clientId;
@@ -447,9 +433,6 @@ class HttpRestRequest extends Request implements Stringable
         return $this->accessTokenId;
     }
 
-    /**
-     * @param string $accessTokenId
-     */
     public function setAccessTokenId(string $accessTokenId): void
     {
         $this->accessTokenId = $accessTokenId;
@@ -460,9 +443,6 @@ class HttpRestRequest extends Request implements Stringable
         return $this->isLocalApi;
     }
 
-    /**
-     * @param bool $isLocalApi
-     */
     public function setIsLocalApi(bool $isLocalApi): void
     {
         $this->isLocalApi = $isLocalApi;
@@ -529,9 +509,6 @@ class HttpRestRequest extends Request implements Stringable
         return $this->apiType;
     }
 
-    /**
-     * @param string $apiType
-     */
     public function setApiType(string $apiType): void
     {
         if (!in_array($apiType, ['fhir', 'oemr', 'port'])) {
@@ -542,7 +519,7 @@ class HttpRestRequest extends Request implements Stringable
 
     public function isPatientRequest(): bool
     {
-        return $this->patientRequest === true;
+        return $this->patientRequest;
     }
 
     public function isFhirRequest(): bool
@@ -580,7 +557,7 @@ class HttpRestRequest extends Request implements Stringable
     public function isFhirSearchRequest(): bool
     {
         if ($this->isFhir() && $this->getMethod() === 'POST') {
-            return str_ends_with((string) $this->getRequestPath(), '_search') !== false;
+            return str_ends_with((string) $this->getRequestPath(), '_search');
         }
         return false;
     }
@@ -605,6 +582,10 @@ class HttpRestRequest extends Request implements Stringable
 
         $endOfPath = strpos($pathInfo, '/', 1);
         if ($endOfPath === false) {
+            // A lone segment equal to the site is the site root, not a path.
+            if ($pathInfo === '/' . $this->requestSite) {
+                return '/';
+            }
             return $pathInfo; // no site prefix found
         }
         return substr($pathInfo, $endOfPath);
@@ -625,7 +606,6 @@ class HttpRestRequest extends Request implements Stringable
 
     /**
      * Set the full URL to the api server that api requests are appended to.
-     * @param string $apiBaseFullUrl
      */
     public function setApiBaseFullUrl(string $apiBaseFullUrl): void
     {

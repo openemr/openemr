@@ -66,7 +66,6 @@ class Claim
     /**
      * @param $pid patient id
      * @param $encounter_id encounter id
-     * @param $x12_partner_id
      * @param ?string $payerId insurance company to build the claim for, in place of
      *   the payer on the encounter's billing rows; lets Validate Only show the claim
      *   for the payer selected in the billing manager without saving that choice
@@ -165,7 +164,7 @@ class Claim
             "deleted IS NULL AND payer_type = 0 AND account_code = 'PCP'",
             [$pid, $encounter_id]
         );
-            //new fees screen copay gives account_code='PCP'
+            // new fees screen copay gives account_code='PCP'
         while ($rowMoneyGot = sqlFetchArray($resMoneyGot)) {
                 $PatientPay = $rowMoneyGot['PatientPay'] * -1;
                 $copay -= $PatientPay;
@@ -693,12 +692,12 @@ class Claim
         */
         if (!empty($this->x12_partner['x12_gs03'])) {
             return $this->x12_partner['x12_gs03'];
-        } else {
-            return ($this->x12_partner['x12_receiver_id'] ?? '');
         }
+
+        return ($this->x12_partner['x12_receiver_id'] ?? '');
     }
 
-//***MS Add - since we are a TPA we need to include this
+// ***MS Add - since we are a TPA we need to include this
     public function x12_submitter_name()
     {
         if (!OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
@@ -1010,9 +1009,9 @@ class Claim
     {
         if ($this->billing_facility['tax_id_type']) {
             return $this->billing_facility['tax_id_type'];
-        } else {
-            return null;
         }
+
+        return null;
     }
 
   # The billing facility and the patient must both accept for this to return true.
@@ -1030,12 +1029,12 @@ class Claim
     {
         if (!$this->x12_submitter_name()) {
             return $this->x12Clean(trim((string) $this->billing_facility['attn']));
-        } else {
-            $query = "SELECT fname, lname FROM users WHERE id = ?";
-            $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
-            $contact_name = $this->x12Clean(trim($ores['fname'] ?? '')) . " " . $this->x12Clean(trim($ores['lname'] ?? ''));
-            return $contact_name;
         }
+
+        $query = "SELECT fname, lname FROM users WHERE id = ?";
+        $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
+        $contact_name = $this->x12Clean(trim($ores['fname'] ?? '')) . " " . $this->x12Clean(trim($ores['lname'] ?? ''));
+        return $contact_name;
     }
 
     public function billingContactPhone(): string
@@ -1065,11 +1064,11 @@ class Claim
     {
         if (!$this->x12_submitter_name()) {
             return $this->x12Clean(trim($this->billing_facility['email'] ?? ''));
-        } else {
-            $query = "SELECT email FROM users WHERE id = ?";
-            $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
-            return $this->x12Clean(trim($ores['email'] ?? ''));
         }
+
+        $query = "SELECT email FROM users WHERE id = ?";
+        $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
+        return $this->x12Clean(trim($ores['email'] ?? ''));
     }
 
     /**
@@ -1079,11 +1078,11 @@ class Claim
     {
         if (!$this->x12_submitter_name()) {
             return $this->x12Clean($this->x12_sender_id());
-        } else {
-            $query = "SELECT federaltaxid FROM users WHERE id = ?";
-            $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
-            return $this->x12Clean(trim($ores['federaltaxid'] ?? ''));
         }
+
+        $query = "SELECT federaltaxid FROM users WHERE id = ?";
+        $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
+        return $this->x12Clean(trim($ores['federaltaxid'] ?? ''));
     }
 
     /**
@@ -1158,16 +1157,13 @@ class Claim
         return $this->x12Clean($this->x12NpiDigits((string) $this->facility['facility_npi']));
     }
 
-    /**
-     * @return string
-     */
     public function facilityPOS(): string
     {
         if ($this->encounter['pos_code']) {
             return sprintf('%02d', trim((string) $this->encounter['pos_code']));
-        } else {
-            return sprintf('%02d', trim((string) $this->facility['pos_code']));
         }
+
+        return sprintf('%02d', trim((string) $this->facility['pos_code']));
     }
 
     /**
@@ -1259,9 +1255,9 @@ class Claim
     {
         if (strcmp((string) $this->claimType($ins), 'MB') == 0 && $this->payerSequence($ins) != 'P') {
             return $this->payers[$ins]['data']['policy_type'];
-        } else {
-            return '';
         }
+
+        return '';
     }
 
     /**
@@ -1633,8 +1629,6 @@ class Claim
     /**
      * This should be UNEMPLOYED, STUDENT, PT STUDENT, or anything else to
      * indicate employed.
-     *
-     * @return string
      */
     public function patientOccupation(): string
     {
@@ -1649,9 +1643,6 @@ class Claim
         return $this->x12Clean(trim((string) $this->procs[$prockey]['code']));
     }
 
-    /**
-     * @return string
-     */
     public function cptModifier($prockey): string
     {
         // Split on the colon or space and clean each modifier
@@ -1659,7 +1650,7 @@ class Claim
         $cln_mods = [];
         $mods = preg_split("/[: ]/", trim((string) $this->procs[$prockey]['modifier']));
         foreach ($mods as $mod) {
-            array_push($cln_mods, $this->x12Clean($mod));
+            $cln_mods[] = $this->x12Clean($mod);
         }
 
         return (implode(':', $cln_mods));
@@ -1746,11 +1737,7 @@ class Claim
             return false;
         }
 
-        return QueryUtils::fetchRecords(
-            'SELECT 1 FROM `codes` AS c JOIN `code_types` AS t ON t.`ct_id` = c.`code_type`'
-            . ' WHERE t.`ct_key` = ? AND c.`code` = ? AND c.`superbill` = ? LIMIT 1',
-            [$codeType, $code, $category]
-        ) !== [];
+        return ServiceCategory::hasCode($category, $codeType, $code);
     }
 
     /**
@@ -1842,9 +1829,6 @@ class Claim
         return $this->onsetDate() !== '';
     }
 
-    /**
-     * @return string
-     */
     public function serviceDate(): string
     {
         return str_replace('-', '', substr((string) $this->encounter['date'], 0, 10));
@@ -2307,10 +2291,10 @@ class Claim
                         // for all diagnoses on HCFA-1500 form and there would be ambiguity with E and V codes
                         $this->diagtype = $code_data[0];
 
-                        //code is in the second part of the $code_data array.
+                        // code is in the second part of the $code_data array.
                         $diag = $strip_periods == true ? str_replace('.', '', $code_data[1]) : $code_data[1];
                     } else {
-                        //No prepended code type label
+                        // No prepended code type label
                         $diag = $strip_periods ? str_replace('.', '', $code_data[0]) : $code_data[0];
                     }
 
@@ -2359,10 +2343,10 @@ class Claim
             if (!empty($tmp)) {
                 $code_data = explode('|', $tmp);
                 if (!empty($code_data[1])) {
-                    //Strip the prepended code type label
+                    // Strip the prepended code type label
                     $diag = str_replace('.', '', $code_data[1]);
                 } else {
-                    //No prepended code type label
+                    // No prepended code type label
                     $diag = str_replace('.', '', $code_data[0]);
                 }
 

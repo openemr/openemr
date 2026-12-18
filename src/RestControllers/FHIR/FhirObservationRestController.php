@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirObservationRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -24,8 +22,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
  */
 class FhirObservationRestController
 {
-    private $fhirObservationService;
-    private $fhirService;
+    private readonly FhirObservationService $fhirObservationService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -154,7 +152,8 @@ class FhirObservationRestController
      * Queries for FHIR observation resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
+     * @param array<string, mixed> $searchParams
+     * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -256,7 +255,7 @@ class FhirObservationRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Observation', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

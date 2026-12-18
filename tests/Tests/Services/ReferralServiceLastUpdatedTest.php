@@ -21,7 +21,7 @@ use OpenEMR\Services\Search\TokenSearchField;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ReferralServiceLastUpdatedTest extends TestCase
+final class ReferralServiceLastUpdatedTest extends TestCase
 {
     /**
      * @return array<string, array{list<string>, bool, int}>

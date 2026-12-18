@@ -130,7 +130,7 @@ class ApiResponseLoggerListener implements EventSubscriberInterface
                 'response' => $logResponse
             ];
             if ($patientId === 0) {
-                $patientId = null; //entries in log table are blank for no patient_id, whereas in api_log are 0, which is why above $api value uses 0 when empty
+                $patientId = null; // entries in log table are blank for no patient_id, whereas in api_log are 0, which is why above $api value uses 0 when empty
             }
             $this->getEventAuditLogger()->recordLogItem(
                 1,

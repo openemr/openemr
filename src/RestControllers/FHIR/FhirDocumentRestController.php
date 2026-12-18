@@ -38,7 +38,7 @@ class FhirDocumentRestController
     /**
      * @var BaseDocumentDownloader Default document downloader
      */
-    private $defaultMimeTypeHandler;
+    private readonly BaseDocumentDownloader $defaultMimeTypeHandler;
 
     private readonly LoggerInterface $logger;
 
@@ -123,30 +123,28 @@ class FhirDocumentRestController
             }
             // need to return the fact that the document has expired
             return (new Psr17Factory())->createResponse(StatusCode::NOT_FOUND);
-        } else {
-            // if we have registered mime type handlers we will process them here, otherwise we use the default handler.
-            foreach ($this->mimeTypeHandlers as $mimeType => $handler) {
-                if ($mimeType === $document->get_mimetype()) {
-                    return $handler->downloadDocument($document);
-                }
-            }
-            $this->logger->debug(
-                "FhirDocumentRestController->downloadDocument() Sending to default mime type handler",
-                ['document' => $documentId, 'username' => $this->session->get('authUser')]
-            );
-            $response = $this->defaultMimeTypeHandler->downloadDocument($document);
-            $this->logger->debug(
-                "FhirDocumentRestController->downloadDocument() Response returned",
-                ['document' => $documentId, 'username' => $this->session->get('authUser'), 'contentLength' => $response->getHeader("Content-Length")]
-            );
-            return $response;
         }
+
+        // if we have registered mime type handlers we will process them here, otherwise we use the default handler.
+        foreach ($this->mimeTypeHandlers as $mimeType => $handler) {
+            if ($mimeType === $document->get_mimetype()) {
+                return $handler->downloadDocument($document);
+            }
+        }
+        $this->logger->debug(
+            "FhirDocumentRestController->downloadDocument() Sending to default mime type handler",
+            ['document' => $documentId, 'username' => $this->session->get('authUser')]
+        );
+        $response = $this->defaultMimeTypeHandler->downloadDocument($document);
+        $this->logger->debug(
+            "FhirDocumentRestController->downloadDocument() Response returned",
+            ['document' => $documentId, 'username' => $this->session->get('authUser'), 'contentLength' => $response->getHeader("Content-Length")]
+        );
+        return $response;
     }
 
     /**
      * Adds a mime type handler that knows how to process and download the given mime type.
-     * @param $mimeType
-     * @param IDocumentDownloader $handler
      */
     public function addMimeTypeHandler($mimeType, IDocumentDownloader $handler)
     {

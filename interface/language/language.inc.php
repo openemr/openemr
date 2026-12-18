@@ -14,9 +14,9 @@ function check_pattern($data, $pat): bool
 {
     if (preg_match("/" . addcslashes((string) $pat, '/') . "/", (string) $data)) {
         return true ;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 // Function to insert/modify items in the language log table, lang_custom

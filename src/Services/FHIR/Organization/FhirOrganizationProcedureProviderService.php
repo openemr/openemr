@@ -36,10 +36,7 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
     use FhirServiceBaseEmptyTrait;
 
 
-    /**
-     * @var ProcedureProviderService
-     */
-    private $service;
+    private ProcedureProviderService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -140,8 +137,8 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 }

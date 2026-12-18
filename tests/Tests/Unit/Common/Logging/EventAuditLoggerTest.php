@@ -50,10 +50,7 @@ abstract class MockAdodbResultSet
 
 final class EventAuditLoggerTest extends TestCase
 {
-    /**
-     * @var EventAuditLogger
-     */
-    private $eventAuditLogger;
+    private EventAuditLogger $eventAuditLogger;
 
     private SessionInterface&MockObject $session;
 
@@ -2171,7 +2168,6 @@ final class EventAuditLoggerTest extends TestCase
 
     /**
      * Test logHttpRequest method with various HTTP request methods
-     *
      */
     #[DataProvider('httpRequestDataProvider')]
     public function testLogHttpRequestParameterized(

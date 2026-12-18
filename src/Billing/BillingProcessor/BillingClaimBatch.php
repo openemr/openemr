@@ -66,17 +66,11 @@ class BillingClaimBatch
         $this->bat_gs06 = (str_contains($this->context['claims'][0]->action ?? '', 'validate')) ? '2' : BillingClaimBatchControlNumber::getGs06();
     }
 
-    /**
-     * @return array
-     */
     public function getClaims(): array
     {
         return $this->claims;
     }
 
-    /**
-     * @param array $claims
-     */
     public function setClaims(array $claims): void
     {
         $this->claims = $claims;
@@ -90,49 +84,31 @@ class BillingClaimBatch
         $this->claims[] = $claim;
     }
 
-    /**
-     * @return string
-     */
     public function getBatContent(): string
     {
         return $this->bat_content;
     }
 
-    /**
-     * @return string
-     */
     public function getBatFiledir(): string
     {
         return $this->bat_filedir;
     }
 
-    /**
-     * @param string $bat_filedir
-     */
     public function setBatFiledir(string $bat_filedir): void
     {
         $this->bat_filedir = $bat_filedir;
     }
 
-    /**
-     * @return string
-     */
     public function getBatIcn(): string
     {
         return $this->bat_icn;
     }
 
-    /**
-     * @return string
-     */
     public function getBatFilename(): string
     {
         return $this->bat_filename;
     }
 
-    /**
-     * @param string $bat_filename
-     */
     public function setBatFilename(string $bat_filename): void
     {
         $this->bat_filename = $bat_filename;
@@ -148,7 +124,6 @@ class BillingClaimBatch
      * This will usually only ever have one element, but just in case
      * There are more than one x-12 partner configured and input through
      * billing manager, we handle the array case.
-     *
      */
     public function write_batch_file()
     {
@@ -168,7 +143,7 @@ class BillingClaimBatch
         // If we are automatically uploading claims to X12 partners, do that here right after we
         // write the 'official' batch file
         if (
-            true === $success &&
+            $success &&
             OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')
         ) {
             $unique_x12_partners = $this->extractUniqueX12PartnersFromClaims($this->claims);

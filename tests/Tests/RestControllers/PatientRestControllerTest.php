@@ -23,14 +23,14 @@ use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ServerBag;
 
-class PatientRestControllerTest extends TestCase
+final class PatientRestControllerTest extends TestCase
 {
     const PATIENT_API_URL = "/apis/api/patient";
 
     /** @var array<string, string> */
     private array $patientData;
     private PatientRestController $patientController;
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

@@ -20,8 +20,6 @@ use OpenEMR\Events\Patient\PatientUpdatedEvent;
 
 /**
  * Get new or updated patient data and do something with it
- *
- * @param $patientData
  */
 function send_patient_data_to_remote_system($patientData): void
 {
@@ -36,7 +34,6 @@ function send_patient_data_to_remote_system($patientData): void
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
  *
- * @param PatientCreatedEvent $patientCreatedEvent
  * @return mixed
  */
 function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCreatedEvent)
@@ -51,7 +48,6 @@ function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCre
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
  *
- * @param PatientUpdatedEvent $patientUpdatedEvent
  * @return PatientUpdatedEvent
  */
 function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpdatedEvent)

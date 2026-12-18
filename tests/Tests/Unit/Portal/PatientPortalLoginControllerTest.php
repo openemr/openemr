@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type ProviderInfoRow from PortalLoginCredentialsRepository
  */
 
-class PatientPortalLoginControllerTest extends TestCase
+final class PatientPortalLoginControllerTest extends TestCase
 {
     private InMemoryPortalSessionAccessor $session;
     private InMemoryPortalLoginCredentialsRepository $repo;

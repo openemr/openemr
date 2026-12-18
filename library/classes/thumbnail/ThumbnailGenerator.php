@@ -17,10 +17,7 @@
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
- */
-
-/**
- * Class ThumbnailGenerator
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -28,12 +25,9 @@ use OpenEMR\Core\OEGlobalsBag;
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
-    private $thumb_obj = null;
-    private $couch_obj = null;
+    private readonly \Thumbnail $thumb_obj;
+    private $couch_obj;
 
-    /**
-     * ThumbnailGenerator constructor.
-     */
     public function __construct()
     {
         $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
@@ -78,11 +72,11 @@ class ThumbnailGenerator
         $results = sqlStatement($sql);
         while ($row = sqlFetchArray($results)) {
             switch ((int)$row['storagemethod']) {
-                //for hard disk store
+                // for hard disk store
                 case 0:
                     $new_file = $this->generate_HD_file($row['url'], $row['path_depth']);
                     break;
-                //for CouchDB store
+                // for CouchDB store
                 case 1:
                     $new_file =  $this->generate_couch_file($row['couch_docid'], $row['url']);
                     break;
@@ -109,21 +103,20 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in hard disk
-     * @param $url
      * @return bool|string
      */
     private function generate_HD_file($url, $path_depth)
     {
-        //remove 'file://'
+        // remove 'file://'
         $url = preg_replace("|^(.*)://|", "", (string) $url);
 
-        //change full path to current webroot.  this is for documents that may have
-        //been moved from a different filesystem and the full path in the database
-        //is not current.  this is also for documents that may of been moved to
-        //different patients. Note that the path_depth is used to see how far down
-        //the path to go. For example, originally the path_depth was always 1, which
-        //only allowed things like documents/1/<file>, but now can have more structured
-        //directories. For example a path_depth of 2 can give documents/encounters/1/<file>
+        // change full path to current webroot.  this is for documents that may have
+        // been moved from a different filesystem and the full path in the database
+        // is not current.  this is also for documents that may of been moved to
+        // different patients. Note that the path_depth is used to see how far down
+        // the path to go. For example, originally the path_depth was always 1, which
+        // only allowed things like documents/1/<file>, but now can have more structured
+        // directories. For example a path_depth of 2 can give documents/encounters/1/<file>
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $from_all = explode("/", (string) $url);
@@ -161,7 +154,6 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in CouchDB
-     * @param $doc_id
      * @return bool|string
      */
     private function generate_couch_file($doc_id, $file_name)
@@ -197,7 +189,6 @@ class ThumbnailGenerator
 
     /**
      * Return file name for thumbnail (adding 'th_')
-     * @param $file_name
      */
     private function get_thumb_name($file_name): string
     {
@@ -207,9 +198,8 @@ class ThumbnailGenerator
 
     /**
      * save error in error log
-     * @param $url
      */
-    private function error_log($url)
+    private function error_log($url): void
     {
 
         error_log('Failed to create thumbnail of ' . errorLogEscape($url));

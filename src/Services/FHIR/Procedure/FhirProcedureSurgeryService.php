@@ -43,10 +43,7 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 
-    /**
-     * @var SurgeryService
-     */
-    private $service;
+    private SurgeryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -158,9 +155,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -181,9 +178,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     private function createProfile(string $profileUri): FHIRCanonical

@@ -10,15 +10,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\Services\FHIR\Utils\FhirServiceLocator;
 
 class FhirExportServiceLocator
 {
-    /**
-     * FhirExportServiceLocator constructor.
-     */
     public function __construct(private readonly FhirServiceLocator $innerLocator)
     {
     }

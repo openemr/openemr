@@ -245,9 +245,9 @@ if (isset($_REQUEST['filter'])) {
     $filter_key = [];
     foreach ($_REQUEST['filter'] as $var) {
         $var += 0;
-        array_push($filter, $var);
+        $filter[] = $var;
         $var_key = convert_type_id_to_key($var);
-        array_push($filter_key, $var_key);
+        $filter_key[] = $var_key;
     }
 }
 
@@ -257,7 +257,7 @@ $search_financial_reporting = $_REQUEST['search_financial_reporting'] ?? null;
 
 $search_active = $_REQUEST['search_active'] ?? null;
 
-//Build the filter_elements array
+// Build the filter_elements array
 $filter_elements = [];
 if (!empty($search_reportable)) {
     $filter_elements['reportable'] = $search_reportable;
@@ -504,7 +504,7 @@ if ($fend > ($count ?? null)) {
                             <?php } ?>
                         <?php } ?>
                         <?php if ($value['external']) {
-                            array_push($external_sets, $key);
+                            $external_sets[] = $key;
                         } ?>
                     <?php } // end foreach ?>
 

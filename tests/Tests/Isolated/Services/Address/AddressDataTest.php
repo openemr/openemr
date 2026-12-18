@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Services\Address;
 use OpenEMR\Services\Address\AddressData;
 use PHPUnit\Framework\TestCase;
 
-class AddressDataTest extends TestCase
+final class AddressDataTest extends TestCase
 {
     public function testConstructor(): void
     {

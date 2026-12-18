@@ -16,6 +16,8 @@
 * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -83,10 +85,6 @@ class TokenIntrospectionRestController {
         return $response;
     }
 
-    /**
-     * @param HttpRestRequest $request
-     * @return bool
-     */
     public function validateInitialRequestParameters(HttpRestRequest $request): bool {
 
         if (empty($request->request->get('token'))) {
@@ -95,40 +93,31 @@ class TokenIntrospectionRestController {
         $serverRequest = $this->convertRestRequestToPsrRequest($request);
         if ($this->getJWTClientAuthenticationService()->hasJWTClientAssertion($serverRequest)) {
             return true;
-        } else {
-            // client_id is inside the refresh token so we can skip this check
-            if ($request->request->get('token_hint', '') !== 'refresh_token') {
-                // normally we'd throw a 401 on this but inferno fails to validate if we have a token but no client id/secret
-                // so we will just return inactive.
-                if (empty($request->request->get('client_id'))) {
-                    return false;
-                }
-                // we don't check client_secret as public clients can get access tokens without a secret
+        }
+
+        // client_id is inside the refresh token so we can skip this check
+        if ($request->request->get('token_hint', '') !== 'refresh_token') {
+            // normally we'd throw a 401 on this but inferno fails to validate if we have a token but no client id/secret
+            // so we will just return inactive.
+            if (empty($request->request->get('client_id'))) {
+                return false;
             }
+            // we don't check client_secret as public clients can get access tokens without a secret
         }
         return true;
     }
 
-    /**
-     * @param Psr17Factory|null $psr17Factory
-     */
     public function setPsr17Factory(?Psr17Factory $psr17Factory): void
     {
         $this->psr17Factory = $psr17Factory;
     }
 
-    /**
-     * @return Psr17Factory|null
-     */
     public function getPsr17Factory(): ?Psr17Factory
     {
         $this->psr17Factory ??= new Psr17Factory();
         return $this->psr17Factory;
     }
 
-    /**
-     * @param AccessTokenRepository|null $accessTokenRepository
-     */
     public function setAccessTokenRepository(?AccessTokenRepository $accessTokenRepository): void
     {
         $this->accessTokenRepository = $accessTokenRepository;
@@ -144,9 +133,6 @@ class TokenIntrospectionRestController {
         return $this->refreshTokenRepository;
     }
 
-    /**
-     * @param RefreshTokenRepository|null $refreshTokenRepository
-     */
     public function setRefreshTokenRepository(?RefreshTokenRepository $refreshTokenRepository): void
     {
         $this->refreshTokenRepository = $refreshTokenRepository;
@@ -157,9 +143,6 @@ class TokenIntrospectionRestController {
         return $this->trustedUserService;
     }
 
-    /**
-     * @param TrustedUserService|null $trustedUserService
-     */
     public function setTrustedUserService(?TrustedUserService $trustedUserService): void
     {
         $this->trustedUserService = $trustedUserService;
@@ -188,7 +171,6 @@ class TokenIntrospectionRestController {
     }
 
     /**
-     * @return OAuth2KeyConfig
      * @throws \OpenEMR\Common\Auth\OAuth2KeyException
      */
     public function getOAuth2KeyConfig(): OAuth2KeyConfig {
@@ -216,6 +198,8 @@ class TokenIntrospectionRestController {
             $this->getJWTRepository(),
             $this->clock,
             $this->getSystemLogger(),
+            jwksCache: ServiceContainer::getCache(),
+            jwksRefreshClaims: ServiceContainer::getClaimStore(),
         );
         return $this->jwtClientAuthenticationService;
     }
@@ -324,7 +308,7 @@ class TokenIntrospectionRestController {
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
 
                 // Verify extracted client ID matches provided client_id if both present
-                if ($clientId !== null && $clientId !== '' && $clientId !== $extractedClientId) {
+                if (!in_array($clientId, [null, '', $extractedClientId], true)) {
                     throw new OAuthServerException('Client ID mismatch', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
 

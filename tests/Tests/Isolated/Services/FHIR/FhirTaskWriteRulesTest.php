@@ -22,8 +22,9 @@ use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
-class FhirTaskWriteRulesTest extends TestCase
+final class FhirTaskWriteRulesTest extends TestCase
 {
     private const PATIENT = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
     private const REQUEST = '95e9d3fb-fe7b-448a-aa60-d40b11b486a5';
@@ -73,6 +74,10 @@ class FhirTaskWriteRulesTest extends TestCase
         $this->assertMatchesRegularExpression('/^2026-10-1[67] \d\d:\d\d:\d\d$/', (string)$fields['authored_on'], 'in the server\'s time zone');
     }
 
+    /**
+     * A PUT that leaves an element out clears it, except the due date: a client that doesn't send
+     * Task.restriction, written before OpenEMR kept one, leaves the date staff set (#15721).
+     */
     public function testLeftOutElementsAreClearedNotKept(): void
     {
         // A PUT replaces the task: an element the body leaves out becomes empty.
@@ -82,7 +87,56 @@ class FhirTaskWriteRulesTest extends TestCase
             $this->assertArrayHasKey($column, $read['fields']);
             $this->assertNull($read['fields'][$column], $column);
         }
+        $this->assertArrayNotHasKey('due_date', $read['fields'], 'without Task.restriction the due date is left as it is');
         $this->assertSame([[], []], [$read['inputs'], $read['outputs']], 'and so do its inputs and outputs');
+
+        $cleared = FhirTaskWriteRules::read(self::task(['restriction' => []]));
+        $this->assertArrayHasKey('due_date', $cleared['fields']);
+        $this->assertNull($cleared['fields']['due_date'], 'a restriction without an end clears it');
+    }
+
+    /** A restriction or period that isn't an object is refused, and leaves the due date as it is. */
+    public function testAMalformedRestrictionIsRefusedNotReadAsNoDueDate(): void
+    {
+        $lists = [[['period' => ['end' => '2026-12-10']]], ['period' => [['end' => '2026-12-10']]]];
+        foreach (['oops', ['period' => 'oops'], ...$lists] as $restriction) {
+            $read = FhirTaskWriteRules::read(self::task(['restriction' => $restriction]));
+            $this->assertArrayHasKey('restriction', $read['errors']);
+            $this->assertArrayNotHasKey('due_date', $read['fields']);
+        }
+        // [] is how an empty object decodes: an empty restriction still clears the date.
+        $empty = FhirTaskWriteRules::read(self::task(['restriction' => []]));
+        $this->assertArrayNotHasKey('restriction', $empty['errors']);
+        $this->assertNull($empty['fields']['due_date']);
+    }
+
+    /**
+     * Task.restriction.period.end is when the work is due: a date alone means by the end of that day,
+     * and a dateTime is kept in the server's time zone (#15721).
+     */
+    public function testTheDueDateIsTheRestrictionPeriodsEnd(): void
+    {
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('Asia/Kolkata');
+        try {
+            $date = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-12-10']]]));
+            $this->assertSame([], $date['errors']);
+            $this->assertSame('2026-12-10 23:59:59', $date['fields']['due_date']);
+
+            $dateTime = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-12-10T15:00:00Z']]]));
+            $this->assertSame([], $dateTime['errors']);
+            $this->assertSame('2026-12-10 20:30:00', $dateTime['fields']['due_date'], 'in the server\'s time zone, half hours included');
+        } finally {
+            date_default_timezone_set($zone);
+        }
+
+        $bad = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-02-30']]]));
+        $this->assertArrayHasKey('restriction', $bad['errors']);
+        $this->assertNull($bad['fields']['due_date']);
+
+        $noEnd = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['start' => '2026-12-01']]]));
+        $this->assertSame([], $noEnd['errors']);
+        $this->assertNull($noEnd['fields']['due_date'], 'only the end of the period is a due date');
     }
 
     /**
@@ -415,7 +469,7 @@ class FhirTaskWriteRulesTest extends TestCase
     {
         $task = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'Task', 'id' => self::PARENT, 'meta' => ['versionId' => '4']]));
         $this->assertSame('W/"4"', $task->headers->get('ETag'));
-        $outcome = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'OperationOutcome'], 400));
+        $outcome = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'OperationOutcome'], Response::HTTP_BAD_REQUEST));
         $this->assertFalse($outcome->headers->has('ETag'), 'only a Task has a version to give');
     }
 }

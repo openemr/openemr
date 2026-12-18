@@ -54,7 +54,7 @@ use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
 use Symfony\Component\HttpFoundation\Request;
 
-class FaxDocumentSendAuthorizationTest extends TestCase
+final class FaxDocumentSendAuthorizationTest extends TestCase
 {
     private const MODULE_DIR = '/interface/modules/custom_modules/oe-module-faxsms';
 

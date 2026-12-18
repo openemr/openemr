@@ -126,7 +126,7 @@ class Controller extends Smarty implements ControllerInterface
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
-                //echo "c: $func on w: "  . $var . "<br />";
+                // echo "c: $func on w: "  . $var . "<br />";
 
                 $obj->$func($var, $_POST);
             }
@@ -319,7 +319,7 @@ class Controller extends Smarty implements ControllerInterface
     {
          $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
          $link = array_shift($url_parts);
-         //print_r($url_parts);
+         // print_r($url_parts);
 
         $inline_arg = '';
         $first_part = $url_parts[0] ?? '';

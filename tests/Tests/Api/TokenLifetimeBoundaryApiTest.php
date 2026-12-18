@@ -46,7 +46,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class TokenLifetimeBoundaryApiTest extends TestCase
+final class TokenLifetimeBoundaryApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */
@@ -190,7 +190,7 @@ class TokenLifetimeBoundaryApiTest extends TestCase
             200,
             $resp->getStatusCode(),
             'Token with api_token.expiry 5 seconds in the future must be accepted. Body: '
-                . (string) $resp->getBody()
+                . $resp->getBody()
         );
     }
 
@@ -229,7 +229,7 @@ class TokenLifetimeBoundaryApiTest extends TestCase
             401,
             $resp->getStatusCode(),
             'Token with api_token.expiry 1 second in the past must be rejected. Body: '
-                . (string) $resp->getBody()
+                . $resp->getBody()
         );
     }
 
@@ -275,7 +275,7 @@ class TokenLifetimeBoundaryApiTest extends TestCase
             $resp->getStatusCode(),
             'DB expiry 30s in the past must override the JWT exp claim '
                 . 'that is still an hour in the future — DB wins over JWT leeway. Body: '
-                . (string) $resp->getBody()
+                . $resp->getBody()
         );
     }
 
@@ -327,7 +327,7 @@ class TokenLifetimeBoundaryApiTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Password grant should succeed — body: ' . (string) $response->getBody()
+            'Password grant should succeed — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

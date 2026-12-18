@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class CoverageFhirApiTest extends TestCase
+final class CoverageFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Coverage';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';

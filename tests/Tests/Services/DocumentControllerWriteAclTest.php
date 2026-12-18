@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Services;
 
 use C_Document;
@@ -22,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
-class DocumentControllerWriteAclTest extends TestCase
+final class DocumentControllerWriteAclTest extends TestCase
 {
     /** Arbitrary patient id the fixture document belongs to. */
     private const DOC_PATIENT_ID = 987654;

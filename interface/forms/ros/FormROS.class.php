@@ -12,7 +12,6 @@
 
 /**
  * class
- *
  */
 
 use OpenEMR\Common\ORDataObject\ORDataObject;

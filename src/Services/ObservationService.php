@@ -121,7 +121,7 @@ class ObservationService extends BaseService
         return $this->statiiById[$status] ?? $status;
     }
 
-    private function getOptionsByListName($listName): array
+    private function getOptionsByListName(string $listName): array
     {
         $options = $this->getListService()->getOptionsByListName($listName);
         $optionsById = [];
@@ -134,11 +134,6 @@ class ObservationService extends BaseService
     /**
      * Get observation data by form id including sub-observations
      * AI Generated: Enhanced to support parent-child observation relationships
-     *
-     * @param int $formId
-     * @param int $pid
-     * @param int $encounter
-     * @return array
      */
     public function getObservationsByFormId(int $formId, int $pid, int $encounter): array
     {
@@ -159,10 +154,7 @@ class ObservationService extends BaseService
      * Get observation by ID with enhanced questionnaire_response_id support
      * AI Generated: Enhanced to include questionnaire_response_id in results
      *
-     * @param int $id
-     * @param int $pid
      * @param bool $includeChildObservations Whether to include sub-observations
-     * @return array|null
      */
     public function getObservationById(int $id, int $pid, bool $includeChildObservations = false): ?array
     {
@@ -186,9 +178,6 @@ class ObservationService extends BaseService
 
     /**
      * AI Generated: Get linked QuestionnaireResponse details
-     *
-     * @param int $questionnaireResponseId
-     * @return array|null
      */
     private function getLinkedQuestionnaireResponse(int $questionnaireResponseId): ?array
     {
@@ -208,10 +197,6 @@ class ObservationService extends BaseService
     /**
      * Get all observations for a patient/encounter with hierarchical structure
      * AI Generated: New method to support list view functionality
-     *
-     * @param int $pid
-     * @param int $encounter
-     * @return array
      */
     public function getAllObservationsForEncounter(int $pid, int $encounter): array
     {
@@ -230,7 +215,6 @@ class ObservationService extends BaseService
     }
 
     /**
-     * @param $row
      * @return array
      */
     protected function createResultRecordFromDatabaseResult($row): array
@@ -262,9 +246,6 @@ class ObservationService extends BaseService
     /**
      * Get sub-observations for a parent observation
      * AI Generated: New method to support Design 1 sub-observation functionality
-     *
-     * @param int $parentObservationId
-     * @return array
      */
     public function getSubObservations(int $parentObservationId): array
     {
@@ -273,9 +254,9 @@ class ObservationService extends BaseService
         ]);
         if ($result->hasData()) {
             return $result->getData();
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     public function searchAndPopulateChildObservations($search, $isAndCondition = true): ProcessingResult
@@ -319,7 +300,6 @@ class ObservationService extends BaseService
     /**
      * @param ISearchField[]|string[]|array $search
      * @param bool $isAndCondition
-     * @return ProcessingResult
      */
     public function search($search, $isAndCondition = true): ProcessingResult
     {
@@ -480,8 +460,6 @@ class ObservationService extends BaseService
 
     /**
      * Get the next available form ID
-     *
-     * @return int
      */
     public function getNextFormId(): int
     {
@@ -493,7 +471,6 @@ class ObservationService extends BaseService
      * @param int $formId Form id to ensure we don't delete other observations in this form.
      * @param int $pid Patient id to ensure we don't delete other patients data
      * @param int $encounter Encounter id to ensure we don't delete other encounters data
-     * @return void
      */
     public function deleteObservationById(int $id, int $formId, int $pid, int $encounter): void
     {
@@ -508,7 +485,6 @@ class ObservationService extends BaseService
      * Save observation data with enhanced schema support
      * AI Generated: Updated to use new database schema fields
      *
-     * @param array $observationData
      * @return array The updated observation data including the ID
      */
     private function saveObservationRecord(array $observationData): array
@@ -622,8 +598,6 @@ class ObservationService extends BaseService
 
     /**
      * Get observation types from list options
-     *
-     * @return array
      */
     public function getObservationTypes(): array
     {
@@ -662,7 +636,6 @@ class ObservationService extends BaseService
      * Validate observation data before saving
      * AI Generated: New method for data validation
      *
-     * @param array $observationData
      * @return array Array of validation errors (empty if valid)
      */
     public function validateObservationData(array $observationData): array
@@ -748,9 +721,6 @@ class ObservationService extends BaseService
 
     /**
      * AI Generated: Check if questionnaire response exists in database
-     *
-     * @param int $questionnaireResponseId
-     * @return bool
      */
     private function questionnaireResponseExists(int $questionnaireResponseId): bool
     {
@@ -762,11 +732,6 @@ class ObservationService extends BaseService
     /**
      * Search observations by criteria
      * AI Generated: New method to support filtering in list view
-     *
-     * @param int $pid
-     * @param int $encounter
-     * @param array $searchCriteria
-     * @return array
      */
     public function searchObservations(int $pid, int $encounter, array $searchCriteria = []): array
     {

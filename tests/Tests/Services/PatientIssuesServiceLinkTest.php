@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\PatientIssuesService;
 use PHPUnit\Framework\TestCase;
 
-class PatientIssuesServiceLinkTest extends TestCase
+final class PatientIssuesServiceLinkTest extends TestCase
 {
     /** A patient, encounter and issue that exist only in this test's issue_encounter rows. */
     private string $pid = '';

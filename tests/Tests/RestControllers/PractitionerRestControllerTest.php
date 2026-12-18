@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\ServerBag;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PractitionerRestControllerTest extends TestCase
+final class PractitionerRestControllerTest extends TestCase
 {
     const PRACTITIONER_API_URL = "/apis/api/practitioner";
 
@@ -25,8 +25,8 @@ class PractitionerRestControllerTest extends TestCase
     /**
      * @var PractitionerRestController
      */
-    private $practitionerController;
-    private $fixtureManager;
+    private PractitionerRestController $practitionerController;
+    private PractitionerFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

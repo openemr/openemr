@@ -120,9 +120,6 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    /**
-     * @return TeleHealthUserRepository
-     */
     public function getUserRepository(): TeleHealthUserRepository
     {
         return $this->userRepository;
@@ -173,27 +170,27 @@ class TeleHealthRemoteRegistrationService
             ServiceContainer::getLogger()->error("TeleHealthRemoteRegistrationService: Failed to provision user {username}", ['username' => $request->getUsername()
                 , 'response' => $response]);
             return false;
-        } else {
-            $userSaveRecord = new TeleHealthUser();
-            try {
-                $userSaveRecord->setIsPatient($request->isPatient());
-                $userSaveRecord->setDbRecordId($request->getDbRecordId());
-                $userSaveRecord->setUsername($request->getUsername());
-                $userSaveRecord->setAuthToken($securePassword);
-                $userSaveRecord->setDateRegistered(new \DateTime());
-                $userSaveRecord->setIsActive(true);
-                $userSaveRecord->setRegistrationCode($request->getRegistrationCode());
-                $userId = $this->userRepository->saveUser($userSaveRecord);
-                $this->logger->debug("Registered user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
-            } catch (SqlQueryException $exception) {
-                $this->logger->error("User registered on comlink api but did not save to database", ['exception' => $exception, 'record' => $userSaveRecord]);
-                throw $exception;
-            }
-            return $userId;
         }
+
+        $userSaveRecord = new TeleHealthUser();
+        try {
+            $userSaveRecord->setIsPatient($request->isPatient());
+            $userSaveRecord->setDbRecordId($request->getDbRecordId());
+            $userSaveRecord->setUsername($request->getUsername());
+            $userSaveRecord->setAuthToken($securePassword);
+            $userSaveRecord->setDateRegistered(new \DateTime());
+            $userSaveRecord->setIsActive(true);
+            $userSaveRecord->setRegistrationCode($request->getRegistrationCode());
+            $userId = $this->userRepository->saveUser($userSaveRecord);
+            $this->logger->debug("Registered user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
+        } catch (SqlQueryException $exception) {
+            $this->logger->error("User registered on comlink api but did not save to database", ['exception' => $exception, 'record' => $userSaveRecord]);
+            throw $exception;
+        }
+        return $userId;
     }
 
-    private function getEndpointUrl($endpoint): string
+    private function getEndpointUrl(string $endpoint): string
     {
         return $this->apiURL . $endpoint;
     }
@@ -237,14 +234,14 @@ class TeleHealthRemoteRegistrationService
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to update provisioned user {username}", ['username' => $request->getUsername()
                 , 'response' => $response]);
             return false;
-        } else {
-            $dbUserRecord->setAuthToken($securePassword);
-            $dbUserRecord->setIsActive(true);
-            $dbUserRecord->setRegistrationCode($request->getRegistrationCode());
-            $userId = $this->userRepository->saveUser($dbUserRecord);
-            $this->logger->debug("Updated user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
-            return $userId;
         }
+
+        $dbUserRecord->setAuthToken($securePassword);
+        $dbUserRecord->setIsActive(true);
+        $dbUserRecord->setRegistrationCode($request->getRegistrationCode());
+        $userId = $this->userRepository->saveUser($dbUserRecord);
+        $this->logger->debug("Updated user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
+        return $userId;
     }
 
     public function suspendUser(string $username, string $password): bool
@@ -265,9 +262,9 @@ class TeleHealthRemoteRegistrationService
         if ($response['status'] != 200) {
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to suspend user {username}", ['username' => $username, 'response' => $response]);
             return false;
-        } else {
-            $this->logger->debug("Suspended user on comlink api ", ['username' => $username]);
         }
+
+        $this->logger->debug("Suspended user on comlink api ", ['username' => $username]);
         $dbUserRecord->setIsActive(false);
         $this->userRepository->saveUser($dbUserRecord);
         return true;
@@ -290,9 +287,9 @@ class TeleHealthRemoteRegistrationService
         if ($response['status'] != 200) {
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to resume user {username}", ['username' => $username, 'response' => $response]);
             return false;
-        } else {
-            $this->logger->debug("Resumed user on comlink api ", ['username' => $username]);
         }
+
+        $this->logger->debug("Resumed user on comlink api ", ['username' => $username]);
         $dbUserRecord->setIsActive(true);
         $this->userRepository->saveUser($dbUserRecord);
         return true;
@@ -313,9 +310,9 @@ class TeleHealthRemoteRegistrationService
         if ($response['status'] != 200) {
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to deactivate user {username}", ['username' => $username, 'response' => $response]);
             return false;
-        } else {
-            $this->logger->debug("Deactivated user on comlink api ", ['username' => $username]);
         }
+
+        $this->logger->debug("Deactivated user on comlink api ", ['username' => $username]);
         $dbUserRecord->setIsActive(false);
         $this->userRepository->saveUser($dbUserRecord);
         return true;
@@ -331,7 +328,7 @@ class TeleHealthRemoteRegistrationService
         return ['status' => $response['internalStatus'], 'message' => $response['internalError']];
     }
 
-    private function sendAPIRequest($endpointUrl, array $body): array
+    private function sendAPIRequest(string $endpointUrl, array $body): array
     {
         // because this could be an already existing event we've tried saving before we decode the json, even though
         // on the first event notification we may be doubling the work

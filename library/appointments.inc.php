@@ -48,7 +48,7 @@ $ORDERHASH = [
     'trackerstatus' => [ 'trackerstatus', 'date', 'time', 'patient' ],
 ];
 
-/*Arrays for the interpretation of recurrence patterns.*/
+/* Arrays for the interpretation of recurrence patterns. */
 $REPEAT_FREQ = [
     '1' => xl('Every'),
     '2' => xl('Every 2nd'),
@@ -357,7 +357,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
     }
 
     return $events2;
-////////////////////// End of code inserted by epsdky
+// //////////////////// End of code inserted by epsdky
 }
 
 function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id = null): array
@@ -368,7 +368,7 @@ function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id 
 
     if ($provider_id) {
         $where .= " AND e.pc_aid = ?";
-        array_push($sqlBindArray, $provider_id);
+        $sqlBindArray[] = $provider_id;
     }
 
     if ($facility_id) {
@@ -381,14 +381,14 @@ function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id 
     return $appointments;
 }
 
-//Support for therapy group appointments added by shachar z.
+// Support for therapy group appointments added by shachar z.
 function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_id = null, $facility_id = null, $pc_appstatus = null, $with_out_provider = null, $with_out_facility = null, $pc_catid = null, $tracker_board = false, $nextX = 0, $group_id = null, $patient_name = null): array
 {
     $sqlBindArray = [];
 
     $where = "";
 
- //RM multiple providers
+ // RM multiple providers
     if (!empty($provider_id)) {
         // provider_id can be a string or an array
         if (is_array($provider_id)) {
@@ -399,11 +399,11 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
             }
             $where .= ")";
             foreach ($provider_id as $x) {
-                array_push($sqlBindArray, $x);
+                $sqlBindArray[] = $x;
             }
         } else {
             $where .= " AND e.pc_aid = ?";
-            array_push($sqlBindArray, $provider_id);
+            $sqlBindArray[] = $provider_id;
         }
     }
 
@@ -411,29 +411,29 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
         // pc_pid is a varchar: compared with text, its index finds the patient's events; compared with a
         // number, every event is read and converted.
         $where .= " AND e.pc_pid = ?";
-        array_push($sqlBindArray, \OpenEMR\Services\AppointmentService::calendarPidOrNull($patient_id));
+        $sqlBindArray[] = \OpenEMR\Services\AppointmentService::calendarPidOrNull($patient_id);
     } elseif ($group_id) {
-        //if $group_id this means we want only the group events
+        // if $group_id this means we want only the group events
         $where .= " AND e.pc_gid = ? AND e.pc_pid = ''";
-        array_push($sqlBindArray, $group_id);
+        $sqlBindArray[] = $group_id;
     } else {
         $where .= " AND e.pc_pid != ''";
     }
 
     if ($facility_id) {
         $where .= " AND e.pc_facility = ?";
-        array_push($sqlBindArray, $facility_id);
+        $sqlBindArray[] = $facility_id;
     }
 
-    //Appointment Status Checking
+    // Appointment Status Checking
     if ($pc_appstatus != '') {
         $where .= " AND e.pc_apptstatus = ?";
-        array_push($sqlBindArray, $pc_appstatus);
+        $sqlBindArray[] = $pc_appstatus;
     }
 
     if ($pc_catid != null) {
         $where .= " AND e.pc_catid = ?";
-        array_push($sqlBindArray, $pc_catid);
+        $sqlBindArray[] = $pc_catid;
     }
 
     if ($patient_name != null) {
@@ -441,12 +441,12 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
         array_push($sqlBindArray, $patient_name, $patient_name);
     }
 
-    //Without Provider checking
+    // Without Provider checking
     if ($with_out_provider != '') {
         $where .= " AND e.pc_aid = ''";
     }
 
-    //Without Facility checking
+    // Without Facility checking
     if ($with_out_facility != '') {
         $where .= " AND e.pc_facility = 0";
     }
@@ -456,7 +456,7 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
     return $appointments;
 }
 
-//Support for therapy group appointments added by shachar z.
+// Support for therapy group appointments added by shachar z.
 function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null): array
 {
 
@@ -589,7 +589,7 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
             $next_appointment_datetime = strtotime($next_appointment_date . " " . $next_appointment_time);
             $curr_time = $start_datetime;
             while ($curr_time < $next_appointment_datetime - (getSlotSize() / 2)) {
-                //create a new appointment ever 15 minutes
+                // create a new appointment ever 15 minutes
                 $time = date("H:i:s", $curr_time);
                 $available_slot = createAvailableSlot(
                     $appointments[$i]['pc_eventDate'],
@@ -799,7 +799,7 @@ function fetchRecurrences($pid): array
                     . "JOIN openemr_postcalendar_categories AS pc ON pe.pc_catid=pc.pc_catid "
                     . "WHERE pe.pc_pid = ?  AND pe.pc_recurrtype > 0;";
     $sqlBindArray = [];
-    array_push($sqlBindArray, \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid));
+    $sqlBindArray[] = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
     $res = sqlStatement($query, $sqlBindArray);
     $result_data = [];
     while ($row = sqlFetchArray($res)) {
@@ -817,19 +817,19 @@ function ends_in_a_week($end_date): bool
     $timestamp_in_a_week = strtotime('+7 day');
     $timestamp_end_date = strtotime((string) $end_date);
     if ($timestamp_in_a_week > $timestamp_end_date) {
-        return true; //ends in a week
+        return true; // ends in a week
     }
 
     return false; // ends in more than a week
 }
 
-//Checks if recurrence is current (didn't end yet).
+// Checks if recurrence is current (didn't end yet).
 function recurrence_is_current($end_date): bool
 {
     $end_date_timestamp = strtotime((string) $end_date);
     $current_timestamp = time();
     if ($current_timestamp <= $end_date_timestamp) {
-        return true; //recurrence is current
+        return true; // recurrence is current
     }
 
     return false;

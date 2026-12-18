@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenInstantiationsRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -26,7 +25,7 @@ final class ForbiddenInstantiationsRuleTest extends RuleTestCase
     /**
      * Use the production instantiation rule when analyzing test fixtures.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenInstantiationsRule
     {
         return new ForbiddenInstantiationsRule();
     }

@@ -52,9 +52,6 @@ class SearchQueryFragment implements \Stringable
         return $this->fragment;
     }
 
-    /**
-     * @param string $fragment
-     */
     public function setFragment(string $fragment): void
     {
         $this->fragment = $fragment;

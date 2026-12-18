@@ -34,7 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['add'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    //validate
+    // validate
     if ($_POST['constant_name'] == "") {
             echo xlt('Constant name is blank') . '<br />';
             $err = 'y';
@@ -50,11 +50,11 @@ if (!empty($_POST['add'])) {
     if (!empty($err) && ($err == 'y')) {
         $val_constant = $_POST['constant_name'];
     } else {
-            //insert into the main table
+            // insert into the main table
         $sql = "INSERT INTO lang_constants SET constant_name=?";
         sqlStatement($sql, [$_POST['constant_name']]);
 
-                //insert into the log table - to allow persistent customizations
+                // insert into the log table - to allow persistent customizations
             insert_language_log('', '', $_POST['constant_name'], '');
 
         echo xlt('Constant') . ' ' . text($_POST['constant_name']) . ' ' . xlt('added') . '<br />';

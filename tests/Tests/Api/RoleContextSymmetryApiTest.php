@@ -41,7 +41,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @phpstan-type HttpResponse array{status: int, body: string, headers: array<array<string>>}
  */
-class RoleContextSymmetryApiTest extends TestCase
+final class RoleContextSymmetryApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */
@@ -373,14 +373,14 @@ class RoleContextSymmetryApiTest extends TestCase
             400,
             $resp->getStatusCode(),
             'DCR must reject a patient-write scope request with 400 invalid_scope. Status: '
-            . $resp->getStatusCode() . ', Body: ' . (string) $resp->getBody()
+            . $resp->getStatusCode() . ', Body: ' . $resp->getBody()
         );
         $body = json_decode((string) $resp->getBody(), true);
         $this->assertIsArray($body);
         $this->assertSame(
             'invalid_scope',
             $body['error'] ?? null,
-            'DCR rejection of a patient-write scope must carry error=invalid_scope. Body: ' . (string) $resp->getBody()
+            'DCR rejection of a patient-write scope must carry error=invalid_scope. Body: ' . $resp->getBody()
         );
     }
 
@@ -407,7 +407,7 @@ class RoleContextSymmetryApiTest extends TestCase
             'headers' => ['Content-Type' => 'application/json'],
             'json' => $payload,
         ]);
-        $this->assertSame(201, $response->getStatusCode(), 'DCR must succeed. Body: ' . (string) $response->getBody());
+        $this->assertSame(201, $response->getStatusCode(), 'DCR must succeed. Body: ' . $response->getBody());
         $data = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id'] ?? null);
@@ -501,7 +501,7 @@ class RoleContextSymmetryApiTest extends TestCase
         $this->assertSame(
             200,
             $authResp->getStatusCode(),
-            'System-role client_credentials grant must succeed. Body: ' . (string) $authResp->getBody()
+            'System-role client_credentials grant must succeed. Body: ' . $authResp->getBody()
         );
         $token = $client->getAccessToken();
         $this->assertIsString($token);

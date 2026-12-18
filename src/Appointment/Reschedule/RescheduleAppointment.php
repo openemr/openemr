@@ -1,8 +1,6 @@
 <?php
 
 /**
- * RescheduleAppointment
- *
  * What moving an appointment to another date, or changing a line of it, needs to know about it.
  *
  * @package   OpenEMR

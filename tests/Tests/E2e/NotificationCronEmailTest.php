@@ -26,7 +26,7 @@ use OpenEMR\Modules\FaxSMS\Enums\ServiceType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class NotificationCronEmailTest extends TestCase
+final class NotificationCronEmailTest extends TestCase
 {
     private const TEST_EMAIL = 'test-notification-cron@example.com';
     private const NOTIFICATION_HOURS = 24;

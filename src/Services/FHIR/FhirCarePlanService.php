@@ -48,10 +48,7 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan';
 
@@ -149,9 +146,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($carePlanResource);
-        } else {
-            return $carePlanResource;
         }
+
+        return $carePlanResource;
     }
 
     /**
@@ -717,7 +714,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * as opaque uuid strings here; they are resolved to numeric ids inside
      * insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> {
      *   uuid?: surrogate-key (encounter-uuid + "-SK-" + form_id) for updates,
      *   puuid?: patient uuid,

@@ -781,7 +781,7 @@ HTML;
         }
 
         $payloadId = "3b8c13f5-11e2-43bf-bc47-737cca04f3fe"; // a default fallback
-        if (function_exists('openssl_random_pseudo_bytes') === true) {
+        if (function_exists('openssl_random_pseudo_bytes')) {
             $data = openssl_random_pseudo_bytes(16);
             $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
             $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
@@ -984,13 +984,13 @@ HTML;
                         break;
 
                     case 'NM1':
-                        if ($loop['id'] === 1) {//"PR" payer
+                        if ($loop['id'] === 1) {// "PR" payer
                             $in['payer_org'] = $elements[3];
                             $in['payer_member_id'] = $elements[9];
-                        } elseif ($loop['id'] === 2) { //"1P" or "FA"
+                        } elseif ($loop['id'] === 2) { // "1P" or "FA"
                             $in['provider_org'] = $elements[3];
                             $in['provider_member_id'] = $elements[9];
-                        } elseif ($elements[1] == "IL" || $loop['context'] == "TRN") { //"IL"
+                        } elseif ($elements[1] == "IL" || $loop['context'] == "TRN") { // "IL"
                             $in['trace'] = $trace;
                             $in['subscriber_lname'] = $elements[3];
                             $in['subscriber_fname'] = $elements[4];
@@ -1025,7 +1025,7 @@ HTML;
                         }
                         $trace++;
                         if ($in['pid']) {
-                            $in['benefits'] = $benefits ?: [];
+                            $in['benefits'] = $benefits;
                             $subscribers[] = $in;
                             $loop['context'] = $elements[0];
                             $benefits = [];
@@ -1079,7 +1079,7 @@ HTML;
                             'message' => '' // any MSG segments that may be assoc with this EB.
                         ];
                         $loop['context'] = "EB";
-                        array_push($benefits, $eb);
+                        $benefits[] = $eb;
                         break;
 
                     case 'AAA':
@@ -1088,7 +1088,7 @@ HTML;
                             'reason_code' => $elements[3] . " : " . $codes->get_271_code("AAA03", $elements[3]),
                             'follow_up' => $elements[4] . " : " . $codes->get_271_code("AAA04", $elements[4])
                         ];
-                        array_push($AAA, $error);
+                        $AAA[] = $error;
                         break;
 
                     case 'MSG':
@@ -1100,9 +1100,9 @@ HTML;
                         break;
 
                     case 'SE':
-                        $in['benefits'] = $benefits ?: [];
+                        $in['benefits'] = $benefits;
                         if ($in['pid']) {
-                            array_push($subscribers, $in);
+                            $subscribers[] = $in;
                         }
                         $loop['context'] = $elements[0];
                         $benefits = [];

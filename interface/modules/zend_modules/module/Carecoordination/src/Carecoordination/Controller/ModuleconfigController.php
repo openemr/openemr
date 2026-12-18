@@ -57,8 +57,8 @@ class ModuleconfigController extends AbstractActionController
 
     public function getHookConfig(): array
     {
-    //SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
-    //SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
+    // SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
+    // SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
         $hooks  =  [
                 '0' => [
                         'name'  => "send_to_hie",

@@ -29,10 +29,7 @@ use ReflectionProperty;
  */
 final class CryptoGenTest extends TestCase
 {
-    /**
-     * @var CryptoGen
-     */
-    private $cryptoGen;
+    private CryptoGen $cryptoGen;
 
     /**
      * @var array<string, mixed> Original $GLOBALS backup

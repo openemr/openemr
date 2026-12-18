@@ -91,7 +91,7 @@ final class LibraryContext
     public function recordLocalId(string $localId, mixed $value): void
     {
         $existing = $this->localIds[$localId] ?? null;
-        if ($existing === null || $existing === false || $existing === [] || $existing === '') {
+        if (in_array($existing, [null, false, [], ''], true)) {
             $this->localIds[$localId] = $value;
         }
     }
@@ -120,7 +120,7 @@ final class LibraryContext
         if (isset($all[$name])) {
             foreach ($this->localIds as $localId => $value) {
                 $existing = $all[$name][$localId] ?? null;
-                if ($existing === null || $existing === false || $existing === [] || $existing === '') {
+                if (in_array($existing, [null, false, [], ''], true)) {
                     $all[$name][$localId] = $value;
                 }
             }

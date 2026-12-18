@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientPortal;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -54,7 +56,6 @@ class AppointmentFilterEvent extends Event
 
     /**
      * @param array<string, mixed> $dbRecord
-     * @return AppointmentFilterEvent
      */
     public function setDbRecord(array $dbRecord): AppointmentFilterEvent
     {
@@ -72,7 +73,6 @@ class AppointmentFilterEvent extends Event
 
     /**
      * @param array<string, mixed> $appointment
-     * @return AppointmentFilterEvent
      */
     public function setAppointment(array $appointment): AppointmentFilterEvent
     {

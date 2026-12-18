@@ -28,7 +28,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class MessageApiTest extends TestCase
+final class MessageApiTest extends TestCase
 {
     private const FIXTURE_TITLE = "test-fixture-MessageApiTest";
     private const DEMO_PATIENT_PID = 1;
@@ -71,7 +71,7 @@ class MessageApiTest extends TestCase
             'title' => self::FIXTURE_TITLE,
             'message_status' => 'New',
         ]);
-        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . (string) $response->getBody());
+        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertArrayHasKey('mid', $body);
@@ -114,7 +114,7 @@ class MessageApiTest extends TestCase
                 'message_status' => 'Done',
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $row = QueryUtils::querySingleRow(
             "SELECT message_status FROM pnotes WHERE id = ?",

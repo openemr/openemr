@@ -17,6 +17,8 @@
  * This interface was generated with the assistance of GitHub Copilot and Claude 3.7 Sonnet
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Utils\Interfaces;
 
 interface ISQLUpgradeService
@@ -24,7 +26,6 @@ interface ISQLUpgradeService
     public function isRenderOutputToScreen(): bool;
 
     /**
-     * @param bool $renderOutputToScreen
      * @return $this
      */
     public function setRenderOutputToScreen(bool $renderOutputToScreen);
@@ -37,7 +38,6 @@ interface ISQLUpgradeService
     public function isThrowExceptionOnError(): bool;
 
     /**
-     * @param bool $throwExceptionOnError
      * @return $this
      */
     public function setThrowExceptionOnError(bool $throwExceptionOnError);

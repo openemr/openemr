@@ -158,7 +158,7 @@ $normalurl = 'patient_file/encounter/encounter_top.php?' . http_build_query([
 $nexturl = $normalurl;
 
 // todo - check else solution
-//setencounter($encounter);
+// setencounter($encounter);
 
 /*// Update the list of issues associated with this encounter.
 sqlStatement("DELETE FROM issue_encounter WHERE " .

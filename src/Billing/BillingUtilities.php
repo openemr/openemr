@@ -1583,7 +1583,7 @@ class BillingUtilities
             $payer_id = 0;
         }
 
-        if ($status == 7) {//$status==7 is the claim denial case.
+        if ($status == 7) {// $status==7 is the claim denial case.
             $claimset .= ", status = ?";
             $sqlBindClaimset[] = $status;
         } elseif ($status >= 0) {
@@ -1599,7 +1599,7 @@ class BillingUtilities
             }
         }
 
-        if ($status == 7) {//$status==7 is the claim denial case.
+        if ($status == 7) {// $status==7 is the claim denial case.
             $billset .= ", bill_process = ?";
             $sqlBindBillset[] = $status;
         } elseif ($bill_process >= 0) {
@@ -1609,8 +1609,8 @@ class BillingUtilities
             $sqlBindBillset[] = $bill_process;
         }
 
-        if ($status == 7) {//$status==7 is the claim denial case.
-            $claimset .= ", process_file = ?";//Denial reason code is stored here
+        if ($status == 7) {// $status==7 is the claim denial case.
+            $claimset .= ", process_file = ?";// Denial reason code is stored here
             $sqlBindClaimset[] = $process_file;
         } elseif ($process_file) {
             $claimset .= ", process_file = ?, process_time = NOW()";
@@ -1692,8 +1692,8 @@ class BillingUtilities
                         version = ?
                     SQL;
                     $sqlBindArray = array_merge($sqlBindArray, $sqlBindClaimset);
-                    array_push($sqlBindArray, $version['increment']);
-                } else {//Claim automatic forward case.startTra
+                    $sqlBindArray[] = $version['increment'];
+                } else {// Claim automatic forward case.startTra
                     $sql = <<<'SQL'
                     INSERT INTO claims SET
                         patient_id = ?,
@@ -1786,7 +1786,7 @@ class BillingUtilities
             "deleted IS NULL AND pid = ? AND encounter = ? AND payer_type = 0 AND account_code = 'PCP'",
             [$patient_id, $encounter]
         );
-        //new fees screen copay gives account_code='PCP'
+        // new fees screen copay gives account_code='PCP'
         $rowMoneyGot = sqlFetchArray($resMoneyGot);
         $Copay = $rowMoneyGot['PatientPay'];
         return $Copay * -1;

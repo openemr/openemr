@@ -413,8 +413,8 @@ class SmartLaunchController
     }
 
     private function getLaunchCodeContext(
-        $patientUUID,
-        $encounterId = null,
+        ?string $patientUUID,
+        ?string $encounterId = null,
         $intent = null
     ): SMARTLaunchToken {
         $token = new SMARTLaunchToken($patientUUID, $encounterId);

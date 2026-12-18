@@ -39,10 +39,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private PractitionerService $practitionerService;
 
     /**
      * When true, getAll() drops any FHIR search parameter not on
@@ -208,9 +205,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
         if ($encode) {
             return json_encode($practitionerResource);
-        } else {
-            return $practitionerResource;
         }
+
+        return $practitionerResource;
     }
 
     /**
@@ -370,7 +367,6 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * oracle over the columns the row filter hides (a caller could probe
      * `email=<value>` and read presence/absence from a redacted result).
      *
-     * @param array $fhirSearchParameters
      * @return ISearchField[]
      */
     protected function createOpenEMRSearchParameters(array $fhirSearchParameters, ?string $puuidBind = null): array

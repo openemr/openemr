@@ -31,7 +31,7 @@ use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireObservationExtractionDatabaseTest extends TestCase
+final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 {
     private const PUBPID = 'phpunit-questionnaire-observations';
     private const ADDRESS_BOOK_ORGANIZATION = 'phpunit-questionnaire-observations address book';
@@ -286,7 +286,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $failure = null;
         try {
-            QueryUtils::inTransaction(function () use ($responseId): void {
+            QueryUtils::inTransaction(function () use ($responseId): never {
                 $this->extraction->record($responseId, $this->pid, 'admin');
                 throw new \RuntimeException('the approval fails after recording');
             });
