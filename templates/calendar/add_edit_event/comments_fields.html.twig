@@ -16,7 +16,7 @@
     </div>
 {% if showFollowupInterval %}
     <div class="col-sm-4 form-group">
-        <label for='form_followup_interval'>{{ 'Follow-up interval'|xlt }}:</label>
+        <label for='form_followup_interval'>{{ 'Follow-up'|xlt }}:</label>
         <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='{{ followupIntervalMaxLength|attr }}' value='{{ (followupInterval ?? '')|attr }}' title='{{ 'Optional; when this patient is to be seen again'|xla }}' />
     </div>
 {% endif %}

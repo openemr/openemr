@@ -1129,10 +1129,10 @@ $GLOBALS_METADATA = [
         ],
 
         'gbl_appt_followup_interval' => [
-            xl('Show Appointment Follow-up Interval'),
+            xl('Show Appointment Follow-up'),
             'bool',                           // data type
             '1',                              // default = true
-            xl('Show the Follow-up interval field in the appointment dialog and on the calendar\'s appointment hover box. Turn off to hide both. Intervals already saved are kept and come back if this is turned on again.')
+            xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Turn off to hide both. Follow-ups already saved are kept and come back if this is turned on again.')
         ],
 
     ],
