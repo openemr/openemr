@@ -42,6 +42,11 @@ final class ReviewCodesTest extends TestCase
             "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'CPT4', '99213', 0, ?, 1)",
             [self::ENCOUNTER]
         );
+        // A procedure line with no code at all: nothing a review could copy.
+        QueryUtils::sqlInsert(
+            "INSERT INTO billing (date, code_type, pid, encounter, activity) VALUES (NOW(), 'CPT4', 0, ?, 1)",
+            [self::ENCOUNTER]
+        );
         // Neither a diagnosis nor a code type with fees: the review leaves it out.
         QueryUtils::sqlInsert(
             "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'LOINC', '2345-7', 0, ?, 1)",
@@ -94,6 +99,13 @@ final class ReviewCodesTest extends TestCase
                 [self::ENCOUNTER]
             );
         }
+        // Diagnosis lines with no code, billed often enough to rank: never offered.
+        for ($i = 0; $i < 3; $i++) {
+            QueryUtils::sqlInsert(
+                "INSERT INTO billing (date, code_type, pid, encounter, activity) VALUES (NOW(), 'ICD10', 0, ?, 1)",
+                [self::ENCOUNTER]
+            );
+        }
 
         $found = array_values(array_filter(
             (new ReviewCodes())->mostCommonDiagnoses(1000),
@@ -104,5 +116,12 @@ final class ReviewCodesTest extends TestCase
         $this->assertSame('ICD10', $found[0]->code_type);
         $this->assertSame('', $found[0]->description);
         $this->assertFalse($found[0]->selected);
+        $this->assertSame(
+            [],
+            array_filter(
+                (new ReviewCodes())->mostCommonDiagnoses(1000),
+                static fn(CodeInfo $diagnosis): bool => $diagnosis->code === ''
+            )
+        );
     }
 }

@@ -41,6 +41,10 @@ final class ReviewAddDescriptionTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException(
+            "DELETE FROM uuid_registry WHERE table_name = 'issue_encounter' AND uuid IN (SELECT uuid FROM issue_encounter WHERE pid = ?)",
+            [self::PID]
+        );
         QueryUtils::sqlStatementThrowException("DELETE FROM issue_encounter WHERE pid = ?", [self::PID]);
         QueryUtils::sqlStatementThrowException("DELETE FROM lists WHERE pid = ?", [self::PID]);
         QueryUtils::sqlStatementThrowException("DELETE FROM lists_touch WHERE pid = ?", [self::PID]);

@@ -26,7 +26,7 @@ final class ReviewCodes
      * The active billing lines of an encounter, in the order they were added.
      *
      * Lines of a diagnosis code type come back as diagnoses, lines of a code type
-     * with fees as procedures; other lines are left out. These columns allow NULL,
+     * with fees as procedures; other lines, and lines with no code, are left out. These columns allow NULL,
      * and lines written outside the fee sheet (imports, modules) can leave them
      * NULL: a NULL text column reads as a blank, empty units as 1 (as the fee
      * sheet itself does) and an empty fee as 0. Fee and units stay numbers because
@@ -55,6 +55,7 @@ final class ReviewCodes
             WHERE
                 billing.encounter = ?
                 AND billing.activity > 0
+                AND billing.code <> ''
             ORDER BY billing.id
             SQL,
             [$encounter]
@@ -89,7 +90,8 @@ final class ReviewCodes
 
     /**
      * The diagnoses billed most often, across all patients, of the active
-     * diagnosis code types; a NULL description reads as a blank.
+     * diagnosis code types; lines with no code are left out and a NULL
+     * description reads as a blank.
      *
      * @return list<CodeInfo>
      */
@@ -109,6 +111,7 @@ final class ReviewCodes
                     FROM code_types
                     WHERE code_types.ct_active = 1 AND code_types.ct_diag = 1
                 )
+                AND billing.code <> ''
             GROUP BY billing.code_type, billing.code, billing.code_text
             ORDER BY num DESC
             LIMIT ?
