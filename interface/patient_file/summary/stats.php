@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,6 +23,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\ActiveMedicationListService;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -150,33 +153,31 @@ foreach ($ISSUE_TYPES as $key => $arr) {
     if ($old_key == "medication" && OEGlobalsBag::getInstance()->getBoolean('erx_enable') && $erx_upload_complete == 1) {
         $display_current_medications_below = 0;
 
-        if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
-            $res = sqlStatement("SELECT * FROM prescriptions WHERE patient_id=? AND active='1'", [$pid]);
-            $list = [];
-            $rxArr = [];
-            while ($row = sqlFetchArray($res)) {
-                $row['unit'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_units'], $row['unit']);
-                $row['form'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_form'], $row['form']);
-                $row['route'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_route'], $row['route']);
-                $row['interval'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_interval'], $row['interval']);
-                $unit = ($row['size'] > 0) ? text($row['size']) . " " . $row['unit'] : "";
-                $row['unit'] = $unit;
-                $rxArr[] = $row;
-            }
-
-            $id = "current_prescriptions";
-            $viewArgs = [
-                'title' => xl('Current Medications'),
-                'id' => $id,
-                'initiallyCollapsed' => getUserSetting($id) == 0,
-                'auth' => false,
-                'rxList' => $rxArr,
-            ];
-
-            echo $t->render('patient/card/erx.html.twig', $viewArgs);
-
-            $old_key = '';
+        $res = sqlStatement("SELECT * FROM prescriptions WHERE patient_id=? AND active='1'", [$pid]);
+        $list = [];
+        $rxArr = [];
+        while ($row = sqlFetchArray($res)) {
+            $row['unit'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_units'], $row['unit']);
+            $row['form'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_form'], $row['form']);
+            $row['route'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_route'], $row['route']);
+            $row['interval'] = generate_display_field(['data_type' => '1', 'list_id' => 'drug_interval'], $row['interval']);
+            $unit = ($row['size'] > 0) ? text($row['size']) . " " . $row['unit'] : "";
+            $row['unit'] = $unit;
+            $rxArr[] = $row;
         }
+
+        $id = "current_prescriptions";
+        $viewArgs = [
+            'title' => xl('Current Medications'),
+            'id' => $id,
+            'initiallyCollapsed' => getUserSetting($id) == 0,
+            'auth' => false,
+            'rxList' => $rxArr,
+        ];
+
+        echo $t->render('patient/card/erx.html.twig', $viewArgs);
+
+        $old_key = '';
     }
 
     $issues = getListData($pid, $key);
@@ -224,6 +225,15 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         }
 
         if ($id == "medication_ps_expand") {
+            $medListService = new ActiveMedicationListService();
+            $medPid = ActiveMedicationListService::requestedPatientId(null, $pid);
+            $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
+                && AclMain::aclCheckCore('patients', 'rx');
+            $activeMeds = $medListService->getActiveList($medPid, $includePrescriptions);
+            $viewArgs['list'] = $activeMeds;
+            $viewArgs['inactiveCount'] = count($medListService->getInactiveList($medPid, $activeMeds, $includePrescriptions));
+            $viewArgs['printPid'] = $medPid;
+            $viewArgs['prescriptionsHidden'] = !$includePrescriptions;
             echo $t->render('patient/card/medication.html.twig', $viewArgs);
         } else {
             echo $t->render('patient/card/medical_problems.html.twig', $viewArgs);
