@@ -115,13 +115,14 @@ if (isset($mode) && $thisauthwrite) {
         sqlStatement("DELETE FROM codes WHERE id = ?", [$code_id]);
         $code_id = 0;
     } elseif ($mode == "add" || $mode == "modify_complete") { // this covers both adding and modifying
-        // A stored "I10." and a submitted "I10" are the same ICD-10 code. A dotted
-        // entry kept beside its "I10" twin only collides with another "I10.". An edit
-        // that keeps its code and modifier is checked only for exact duplicates, so
-        // either entry of a pair the upgrade kept stays editable.
-        $stored = $code_id === '' ? null : QueryUtils::querySingleRow('SELECT `code`, `modifier` FROM `codes` WHERE `id` = ?', [$code_id]);
-        $unchanged = is_array($stored) && $stored['code'] === $code && $stored['modifier'] === $modifier;
-        $dup_codes = ($is_icd10 && is_string($code) && !$unchanged) ? Icd10DxCodeForms::duplicateValues($code) : [$code];
+        // A stored "I10." and a submitted "I10" are the same ICD-10 code, so a new
+        // entry, or an edit that changes the code, type or modifier, checks both forms.
+        // An unchanged edit checks only exact duplicates, so either entry of a pair
+        // the upgrade kept stays editable.
+        $stored = $code_id === '' ? null : QueryUtils::querySingleRow('SELECT `code`, `code_type`, `modifier` FROM `codes` WHERE `id` = ?', [$code_id]);
+        $unchanged = is_array($stored) && $stored['code'] === $code && $stored['modifier'] === $modifier
+            && is_numeric($stored['code_type']) && is_numeric($code_type) && $stored['code_type'] == $code_type;
+        $dup_codes = ($is_icd10 && is_string($code) && !$unchanged) ? Icd10DxCodeForms::matchValues($code) : [$code];
         $dup_code_sql = implode(', ', array_map(fn($value): string => sprintf("'%s'", ffescape($value)), $dup_codes));
         $crow = sqlQuery("SELECT COUNT(*) AS count FROM codes WHERE " .
             "code_type = '" . ffescape($code_type) . "' AND " .

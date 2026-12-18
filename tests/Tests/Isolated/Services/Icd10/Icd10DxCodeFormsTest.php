@@ -54,13 +54,6 @@ final class Icd10DxCodeFormsTest extends TestCase
         $this->assertSame('A00.1', Icd10DxCodeForms::savedCode('A00.1', $lookup));
     }
 
-    public function testDuplicateValues(): void
-    {
-        $this->assertSame(['I10', 'I10.'], Icd10DxCodeForms::duplicateValues('I10'));
-        $this->assertSame(['I10.'], Icd10DxCodeForms::duplicateValues('I10.'));
-        $this->assertSame(['A00.1'], Icd10DxCodeForms::duplicateValues('A00.1'));
-    }
-
     #[DataProvider('canonicalProvider')]
     public function testCanonical(string $code, string $expected): void
     {

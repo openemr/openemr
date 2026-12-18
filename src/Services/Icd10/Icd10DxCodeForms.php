@@ -64,19 +64,4 @@ final class Icd10DxCodeForms
         }
         return $canonical;
     }
-
-    /**
-     * The stored codes a saved code collides with. A canonical code collides
-     * with both forms; a dotted code kept beside its twin collides only with
-     * another dotted entry.
-     *
-     * @return non-empty-list<string>
-     */
-    public static function duplicateValues(string $savedCode): array
-    {
-        if (strlen($savedCode) === 4 && str_ends_with($savedCode, '.')) {
-            return [$savedCode];
-        }
-        return self::matchValues($savedCode);
-    }
 }
