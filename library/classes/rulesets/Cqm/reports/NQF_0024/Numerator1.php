@@ -22,6 +22,6 @@ class NQF_0024_Numerator1 implements CqmFilterIF
 
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
-        return (bool) Helper::check(ClinicalType::PHYSICAL_EXAM, PhysicalExam::FINDING_BMI_PERC, $patient, $beginDate, $endDate);
+        return Helper::check(ClinicalType::PHYSICAL_EXAM, PhysicalExam::FINDING_BMI_PERC, $patient, $beginDate, $endDate);
     }
 }

@@ -22,6 +22,6 @@ class NQF_0024_Exclusion implements CqmFilterIF
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
         //Also exclude patients with a diagnosis of pregnancy during the measurement period.
-        return (bool) Helper::check(ClinicalType::DIAGNOSIS, Diagnosis::PREGNANCY, $patient, $beginDate, $endDate);
+        return Helper::check(ClinicalType::DIAGNOSIS, Diagnosis::PREGNANCY, $patient, $beginDate, $endDate);
     }
 }

@@ -42,6 +42,6 @@ class AMC_304d_STG2_Denominator implements AmcFilterIF
                 $endDate_encounter = $beginDate;
 
         $twoEncounter = [ Encounter::OPTION_ENCOUNTER_COUNT => 2 ];
-        return (bool) Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OFF_VIS, $patient, $beginDate_encounter, $endDate_encounter, $twoEncounter);
+        return Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OFF_VIS, $patient, $beginDate_encounter, $endDate_encounter, $twoEncounter);
     }
 }

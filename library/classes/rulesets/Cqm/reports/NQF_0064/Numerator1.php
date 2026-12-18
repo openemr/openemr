@@ -22,6 +22,6 @@ class NQF_0064_Numerator1 implements CqmFilterIF
 
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
-        return (bool) Helper::checkLab(LabResult::LDL_TEST, $patient, $beginDate, $endDate);
+        return Helper::checkLab(LabResult::LDL_TEST, $patient, $beginDate, $endDate);
     }
 }

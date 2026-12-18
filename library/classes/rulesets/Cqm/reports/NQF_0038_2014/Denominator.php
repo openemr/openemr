@@ -33,6 +33,6 @@ class NQF_0038_2014_Denominator implements CqmFilterIF
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
         $oneEncounter = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-        return (bool) Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OUT_PCP_OBGYN, $patient, $beginDate, $endDate, $oneEncounter);
+        return Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OUT_PCP_OBGYN, $patient, $beginDate, $endDate, $oneEncounter);
     }
 }

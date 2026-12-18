@@ -24,6 +24,6 @@ class NQF_0059_Numerator implements CqmFilterIF
     {
         $range = new Range(8, Range::POS_INF);
         $options = [ LabResult::OPTION_RANGE => $range ];
-        return (bool) Helper::checkLab(LabResult::HB1AC_TEST, $patient, $beginDate, $endDate, $options);
+        return Helper::checkLab(LabResult::HB1AC_TEST, $patient, $beginDate, $endDate, $options);
     }
 }
