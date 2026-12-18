@@ -104,6 +104,10 @@ readonly DECIDE='
                 else "counted" end),
          current: ((.commits.nodes[0].commit.status.context.state // "none") | ascii_downcase)
        }]
+    # The oldest pull request on a head decides whether the head counts at all.
+    | group_by(.sha)
+    | map(sort_by(.createdAt, .number) | .[0].kind as $kind | map(. + {kind: $kind}))
+    | add // []
     | (map(select(.kind != "counted")) | map(. + {rank: 0, count: 0}))
       + (map(select(.kind == "counted"))
          | group_by(.login)
@@ -171,6 +175,14 @@ apply() {
     local description note
 
     if [[ ${want} = "${current}" ]]; then
+        # Pull requests on one head share its status, so the status can be red
+        # already while this one's comment is still missing.
+        if [[ ${want} = failure && ${DRY_RUN:-} != true ]]; then
+            comment_once "${repo}" "${number}" "${login}" "${count}" "${limit}"
+            if [[ ${comment_state} = posted ]]; then
+                printf '#%s: failure (%s of %s open by %s, limit %s, commented)\n' "${number}" "${rank}" "${count}" "${login}" "${limit}"
+            fi
+        fi
         return
     fi
     if [[ ${kind} = exempt ]]; then

@@ -12,8 +12,9 @@
 #     the limit, and not at all with PR_LIMIT_MERGES=0
 #   - pull requests opened before PR_LIMIT_SINCE pass and don't count
 #   - pull requests sharing a head commit count once and all take the
-#     oldest one's verdict
-#   - a status already right is not written again
+#     oldest one's verdict, including whether the head counts at all
+#   - a status already right is not written again; a red status whose
+#     comment is missing gets the comment, as twins on one head share it
 #   - a waiting pull request turns green once the author is under the limit
 #   - the comment is posted once, and only when the bot posted the marker
 #   - DRY_RUN prints instead of writing
@@ -136,11 +137,36 @@ teardown() {
 
 @test "status already right -> nothing written" {
     MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20 SUCCESS),$(pr 2 alice NONE 2026-12-21 FAILURE),$(pr 3 m MEMBER 2026-12-20 SUCCESS)") \
+        MOCK_COMMENTS="[[$(comment 'github-actions[bot]' '<!-- pr-limit -->')]]" \
         PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
     [[ ${status} -eq 0 ]]
     [[ -z ${output} ]]
     [[ ! -e statuses.log ]]
     [[ ! -e posted ]]
+}
+
+@test "red status without its comment -> comment retried, status left alone" {
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20 SUCCESS),$(pr 2 alice NONE 2026-12-21 FAILURE)") \
+        PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = '#2: failure (2 of 2 open by alice, limit 1, commented)' ]]
+    [[ -e posted/2.md ]]
+    [[ ! -e statuses.log ]]
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20 SUCCESS),$(pr 2 alice NONE 2026-12-21 FAILURE)") \
+        PR_LIMIT=1 DRY_RUN=true run bash "${PR_LIMIT_SCRIPT}"
+    [[ -z ${output} ]]
+}
+
+@test "pre-cutoff head with a newer twin -> the head doesn't count" {
+    local twin
+    twin=$(pr 5 alice NONE 2026-12-25 | jq -c '.headRefOid = "sha1"')
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-01),${twin},$(pr 6 alice NONE 2026-12-26),$(pr 7 alice NONE 2026-12-27),$(pr 8 alice NONE 2026-12-28)") \
+        PR_LIMIT=3 PR_LIMIT_SINCE=2026-12-18 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = *'#1: success (opened before the limit, alice)'* ]]
+    [[ ${output} = *'#5: success (opened before the limit, alice)'* ]]
+    [[ ${output} = *'#8: success (3 of 3 open by alice)'* ]]
+    ! grep -q failure statuses.log
 }
 
 @test "back under the limit -> the waiting pull request turns green" {
