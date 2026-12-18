@@ -10,8 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//header("Permissions-Policy: speaker=(self)");
-//header("Feature-Policy: speaker 'self'");
+// header("Permissions-Policy: speaker=(self)");
+// header("Feature-Policy: speaker 'self'");
 
 $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../../globals.php");

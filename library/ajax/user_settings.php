@@ -42,7 +42,7 @@ $isUserSettingKeyAllowed = static function (mixed $key) use ($allowList): bool {
     return true;
 };
 
-//If 'mode' is either a 1 or 0 and 'target' ends with _expand
+// If 'mode' is either a 1 or 0 and 'target' ends with _expand
 //  Then will update the appropriate user _expand flag
 if ((isset($_POST['mode']) && ( $_POST['mode'] == 1 || $_POST['mode'] == 0 )) && ( str_ends_with((string) $_POST['target'], "_expand") )) {
     $expandTarget = $_POST['target'];
@@ -51,7 +51,7 @@ if ((isset($_POST['mode']) && ( $_POST['mode'] == 1 || $_POST['mode'] == 0 )) &&
     }
 }
 
-//mdsupport : Generic user setting
+// mdsupport : Generic user setting
 if ((isset($_POST['lab'])) && (isset($_POST['val']))) {
     $labKey = $_POST['lab'];
     if ($isUserSettingKeyAllowed($labKey)) {

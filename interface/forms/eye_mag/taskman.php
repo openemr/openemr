@@ -26,7 +26,7 @@ if (!$_SERVER['SERVER_NAME']) {
 }
 
 if (!$_SERVER['HTTP_HOST']) {
-    $_SERVER['HTTP_HOST'] = 'default'; //need to figure out how to do this for non-default installs
+    $_SERVER['HTTP_HOST'] = 'default'; // need to figure out how to do this for non-default installs
 }
 
 // Check if running as a cronjob

@@ -29,7 +29,7 @@ if (!AclMain::aclCheckCore('patients', 'rx')) {
     AccessDeniedHelper::deny('CAMOS prescription print: patients/rx required');
 }
 
-//practice data
+// practice data
 $physician_name = '';
 $practice_fname = '';
 $practice_lname = '';
@@ -42,7 +42,7 @@ $practice_phone = '';
 $practice_fax = '';
 $practice_license = '';
 $practice_dea = '';
-//patient data
+// patient data
 $patient_name = '';
 $patient_address = '';
 $patient_city = '';
@@ -82,7 +82,7 @@ if ($result = QueryUtils::fetchArrayFromResultSet($query)) {
     $patient_dob = $result['DOB'] ?? '';
 }
 
-//update user information if selected from form
+// update user information if selected from form
 if (filter_input(INPUT_POST, 'update')) { // OPTION update practice inf
     if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
@@ -106,7 +106,7 @@ if (filter_input(INPUT_POST, 'update')) { // OPTION update practice inf
     );
 }
 
-//get user information
+// get user information
 $query = QueryUtils::sqlStatementThrowException("SELECT * FROM users WHERE id = ?", [$session->get('authUserID')]);
 /** @var array{fname: ?string, lname: ?string, title: ?string, street: ?string, city: ?string, state: ?string, zip: ?string, phone: ?string, fax: ?string, federaldrugid: ?string} $userRow */
 if ($userRow = QueryUtils::fetchArrayFromResultSet($query)) {
@@ -162,7 +162,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
                 continue;
             }
             $rx = new Prescription($rxId);
-            //$content = $rx->drug.' '.$rx->form.' '.$rx->dosage;
+            // $content = $rx->drug.' '.$rx->form.' '.$rx->dosage;
             $content = ''
             . text($rx->drug) . ' '
             . text($rx->size)
@@ -181,7 +181,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         }
     }
 
-    if (!filter_input(INPUT_GET, 'letterhead')) { //OPTION print a prescription with css formatting
+    if (!filter_input(INPUT_GET, 'letterhead')) { // OPTION print a prescription with css formatting
         ?>
   <html>
   <head>
@@ -194,7 +194,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
 <img src='./hline.jpg' id='hline'>
 <img src='./vline.jpg' id='vline'>
         <?php
-        if ($camos_content[0]) { //decide if we are printing this rx
+        if ($camos_content[0]) { // decide if we are printing this rx
             ?>
             <?php
             function topHeaderRx(string $physician_name, string $practice_address, string $practice_city, string $practice_state, string $practice_zip, string $practice_phone, string $practice_fax, string $practice_dea): void
@@ -249,7 +249,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         ?>
         <?php
 
-        if ($camos_content[1]) { //decide if we are printing this rx
+        if ($camos_content[1]) { // decide if we are printing this rx
             ?>
 <div id='rx2'  class='rx' >
 <div class='topheader'>
@@ -280,7 +280,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         ?>
         <?php
 
-        if ($camos_content[2]) { //decide if we are printing this rx
+        if ($camos_content[2]) { // decide if we are printing this rx
             ?>
 <div id='rx3'  class='rx' >
 <div class='topheader'>
@@ -311,7 +311,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         ?>
         <?php
 
-        if ($camos_content[3]) { //decide if we are printing this rx
+        if ($camos_content[3]) { // decide if we are printing this rx
             ?>
 <div id='rx4'  class='rx' >
 <div class='topheader'>
@@ -377,7 +377,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         <body>
     <div class='paddingdiv'>
             <?php
-    //bold
+    // bold
             print "<div style='font-weight:bold;'>";
             print text($physician_name) . "<br/>\n";
             print text($practice_address) . "<br/>\n";
@@ -388,11 +388,11 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
             print date("l, F jS, Y") . "<br/>\n";
             print "<br/>\n";
             print "</div>";
-        //not bold
+        // not bold
             print "<div style='font-size:90%;'>";
             print $content;
             print "</div>";
-        //bold
+        // bold
             print "<div style='font-weight:bold;'>";
             print "<br/>\n";
             print "<br/>\n";
@@ -419,7 +419,7 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
             exit;
         }
 
-        //print letterhead to pdf
+        // print letterhead to pdf
         $pdf = new Cezpdf();
         $pdf->selectFont('Times-Bold');
         $pdf->ezSetCmMargins(3, 1, 1, 1);
@@ -526,7 +526,7 @@ return count_turnoff;
 <input type=submit name='print_html' value='<?php echo xla('Print (HTML)'); ?>'>
     <?php
 
-//check if an encounter is set
+// check if an encounter is set
     if ($session->get('encounter') == null) {
         $query = QueryUtils::sqlStatementThrowException("SELECT x.id AS id, x.category, x.subcategory, x.item FROM $tbl_camos AS x JOIN forms AS y ON (x.id = y.form_id) WHERE y.pid = ? AND y.form_name LIKE 'CAMOS%' AND x.activity = 1", [$session->get('pid')]);
     } else {
@@ -552,12 +552,12 @@ return count_turnoff;
     }
 
     echo "</div>\n";
-    echo "<div id='log'>\n";//temp for debugging
+    echo "<div id='log'>\n";// temp for debugging
     echo "</div>\n";
-//create Prescription object for the purpose of drawing data from the Prescription
-//table for those who wish to do so
+// create Prescription object for the purpose of drawing data from the Prescription
+// table for those who wish to do so
     $rxarray = Prescription::prescriptions_factory($session->get('pid'));
-//now give a choice of drugs from the Prescription table
+// now give a choice of drugs from the Prescription table
     foreach ($rxarray as $val) {
         echo "<input type=checkbox name='chrx_" . attr((string) $val->id) . "'>" .
         text($val->drug) . ':' . text($val->start_date) . "<br/>\n";
@@ -618,7 +618,7 @@ return count_turnoff;
 <input type=submit name=update value='<?php echo xla('Update'); ?>'>
 </form>
     <?php
-} //end of else statement
+} // end of else statement
 ?>
 </body>
 </html>

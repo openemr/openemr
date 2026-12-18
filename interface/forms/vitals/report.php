@@ -62,7 +62,7 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
 
             $key = ucwords(str_replace("_", " ", $key));
 
-            //modified by BM 06-2009 for required translation
+            // modified by BM 06-2009 for required translation
             if ($key == "Temp Method" || $key == "BMI Status") {
                 if ($key == "BMI Status") {
                     if ($is_pediatric_patient) {
@@ -143,7 +143,7 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('l/min') . "</div></td>";
                 } elseif ($key == "BMI") {
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('kg/m^2') . "</div></td>";
-                } else { //pulse and respirations
+                } else { // pulse and respirations
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('per min') . "</div></td>";
                 }
             } elseif (in_array($key, ["Ped Weight Height", 'Ped Bmi', 'Ped Head Circ'])) {

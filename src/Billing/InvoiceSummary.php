@@ -195,7 +195,7 @@ class InvoiceSummary
                 }
 
                 if ($row['account_code'] == "PCP") {
-                    //copay
+                    // copay
                     $tmp['src'] = 'Pt Paid';
                 } else {
                     $tmp['src'] = empty($row['session_id']) ? $row['memo'] : $row['reference'];

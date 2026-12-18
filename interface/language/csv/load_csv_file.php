@@ -28,7 +28,7 @@ if (!$thisauth) {
     exit();
 }
 
-//default to language ID 3 (should be spanish)
+// default to language ID 3 (should be spanish)
 $defaultLangID = 3;
 
 $sqlLanguages = "SELECT *, lang_description as trans_lang_description FROM lang_languages ORDER BY lang_id";

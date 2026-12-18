@@ -273,7 +273,7 @@ class CcrTable
   */
     public function getImmunizations($data)
     {
-        $query = "SELECT * FROM immunizations WHERE patient_id = ?";//removed the field 'added_erroneously' from where condition
+        $query = "SELECT * FROM immunizations WHERE patient_id = ?";// removed the field 'added_erroneously' from where condition
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 

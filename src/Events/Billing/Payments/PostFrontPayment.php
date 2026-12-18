@@ -19,6 +19,6 @@ class PostFrontPayment extends Event
     const ACTION_POST_FRONT_PAYMENT = 'billing.payment.action.post.front.payment';
     public function __construct()
     {
-        //Do something epic here
+        // Do something epic here
     }
 }

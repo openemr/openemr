@@ -83,8 +83,8 @@ function transmitMessage($message, $recipient, $verifyFinalDelivery = false): st
  */
 function transmitCCD($pid, $ccd_out, $recipient, $requested_by, $xml_type = "CCD", $format_type = 'xml', $message = '', $filename = '', $verifyFinalDelivery = false, ?int $referralId = null): string
 {
-    //get patient name in Last_First format (used for CCDA filename) and
-    //First Last for the message text.
+    // get patient name in Last_First format (used for CCDA filename) and
+    // First Last for the message text.
     $patientData = getPatientPID(["pid" => $pid]);
     if (empty($patientData)) { // shouldn't ever happen but we need to check anyways
         return( xl(ErrorConstants::ERROR_MESSAGE_UNEXPECTED_RESPONSE));
@@ -106,7 +106,7 @@ function transmitCCD($pid, $ccd_out, $recipient, $requested_by, $xml_type = "CCD
         $att_filename = $filename;
         // extension already initialized to ""
     } elseif (!empty($patientName2)) {
-        //spaces are the argument delimiter for the phiMail API calls and must be removed
+        // spaces are the argument delimiter for the phiMail API calls and must be removed
         // CCDA format requires patient name in last, first format
         $att_filename = str_replace(" ", "_", $xml_type . "_" . $patientData[0]['lname']
             . "_" . $patientData[0]['fname']);

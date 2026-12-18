@@ -503,7 +503,7 @@ $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
 $session->remove('open_patient_tab');
 
 if ($is_expired) {
-    //display the php file containing the password expiration message.
+    // display the php file containing the password expiration message.
     array_unshift($_tabs, [
         'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
         'id' => "adm",

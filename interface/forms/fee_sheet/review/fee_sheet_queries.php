@@ -251,7 +251,7 @@ function issue_diagnoses($pid, $encounter): array
             $code_type = $diagnosis[0];
             $new_info = new CodeInfo($code, $code_type, $title, $res['selected'] != 0);
 
-            //ensure that a diagnostic element is allowed to be created from a problem element
+            // ensure that a diagnostic element is allowed to be created from a problem element
             if ($new_info->allowed_to_create_diagnosis_from_problem != "TRUE") {
                 continue;
             }

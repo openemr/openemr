@@ -24,7 +24,7 @@ class MfaUtils
     const TOTP = 'TOTP';
     const U2F = 'U2F';
 
-    private $types = []; //type of MFA
+    private $types = []; // type of MFA
     private $regs;
     private $registrations;
     /**

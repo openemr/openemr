@@ -16,7 +16,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Include required scripts/libraries
+// Include required scripts/libraries
 require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;

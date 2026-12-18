@@ -93,7 +93,7 @@ class ClinicalNoteParser
             $textXML = $textNode->C14N();
             // todo: explore why can't recover namespace with this method!
             // todo: this method ensures all nested content is included. Generally, this is not needed.
-            //$textXML = $this->innerXML($textNode);
+            // $textXML = $this->innerXML($textNode);
         } else {
             $narrativeNotes = [];
         }

@@ -98,7 +98,7 @@ if (
     exit();
 }
 
-//set default start date of flow board to value based on globals
+// set default start date of flow board to value based on globals
 if (!OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) {
     $from_date = date('Y-m-d');
 } elseif (!is_null($_REQUEST['form_from_date'] ?? null)) {
@@ -108,26 +108,26 @@ if (!OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) {
     $from_date = date('Y-m-d');
 } elseif ((OEGlobalsBag::getInstance()->get('ptkr_start_date')) == 'B0') {
     if (date('w') == OEGlobalsBag::getInstance()->get('first_day_week')) {
-        //today is the first day of the week
+        // today is the first day of the week
         $from_date = date('Y-m-d');
     } elseif (OEGlobalsBag::getInstance()->get('first_day_week') == 0) {
-        //Sunday
+        // Sunday
         $from_date = date('Y-m-d', strtotime('previous sunday'));
     } elseif (OEGlobalsBag::getInstance()->get('first_day_week') == 1) {
-        //Monday
+        // Monday
         $from_date = date('Y-m-d', strtotime('previous monday'));
     } elseif (OEGlobalsBag::getInstance()->get('first_day_week') == 6) {
-        //Saturday
+        // Saturday
         $from_date = date('Y-m-d', strtotime('previous saturday'));
     } else {
         $from_date = date('Y-m-d');
     }
 } else {
-    //shouldn't be able to get here...
+    // shouldn't be able to get here...
     $from_date = date('Y-m-d');
 }
 
-//set default end date of flow board to value based on globals
+// set default end date of flow board to value based on globals
 if (OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) {
     if (str_starts_with((string) OEGlobalsBag::getInstance()->get('ptkr_end_date'), 'Y')) {
         $ptkr_time = substr((string) OEGlobalsBag::getInstance()->get('ptkr_end_date'), 1, 1);
@@ -238,7 +238,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                 <div id="flb_table" name="flb_table" class="w-100">
             <?php
 } else {
-    //end of if !$_REQUEST['flb_table'] - this is the table we fetch via ajax during a refreshMe() call
+    // end of if !$_REQUEST['flb_table'] - this is the table we fetch via ajax during a refreshMe() call
     // get all appts for date range and refine view client side.  very fast...
     $appointments = [];
     $datetime = date("Y-m-d H:i:s");
@@ -254,7 +254,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
         return $listTitles[$list][$option] ??= getListItemTitle($list, $option);
     };
     $when = ['showOrder' => array_any($appointments, static fn(array $row): bool => isset($row['visit_list']))];
-    //grouping of the count of every status
+    // grouping of the count of every status
     $appointments_status = getApptStatus($appointments);
 
     // Show the lock icon only when the encounter column is visible AND the
@@ -316,10 +316,10 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         $date_appt = $appointment['pc_eventDate'];
                         $date_squash = str_replace("-", "", $date_appt);
                         if (empty($appointment['room']) && ($logged_in ?? null) && ($setting_bootstrap_submenu != 'hide')) {
-                            //Patient has not arrived yet, display MedEx Reminder info
-                            //one icon per type of response.
-                            //If there was a SMS dialog, display it as a mouseover/title
-                            //Display date received also as mouseover title.
+                            // Patient has not arrived yet, display MedEx Reminder info
+                            // one icon per type of response.
+                            // If there was a SMS dialog, display it as a mouseover/title
+                            // Display date received also as mouseover title.
                             $other_title = '';
                             $title = '';
                             $icon2_here = '';
@@ -390,7 +390,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                         $icon_here[$msg_type] = $msgTypeIcons['SCHEDULED']['html'];
                                     }
                                 }
-                                //these are additional icons if present
+                                // these are additional icons if present
                                 if ($row['msg_reply'] == "CALL") {
                                     $icon_here[$msg_type] = $msgTypeIcons['CALL']['html'];
                                     if (($appointment['allow_sms'] != "NO") && ($appointment['phone_cell'] > '')) {
@@ -405,7 +405,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                     $icon2_here .= $msgTypeIcons['Other']['html'];
                                 }
                             }
-                            //if pc_apptstatus == '-', update it now to=status
+                            // if pc_apptstatus == '-', update it now to=status
                             if (!empty($other_title)) {
                                 $appointment['messages'] = $icon2_here . $icon_extra;
                             }
@@ -492,7 +492,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         </td>
 
                         <?php
-                        //time in current status
+                        // time in current status
                         $to_time = strtotime(date("Y-m-d H:i:s"));
                         if (strtotime((string) $newend) != '') {
                             $from_time = strtotime((string) $newarrive);
@@ -517,7 +517,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             $pat = $MedEx->display->possibleModalities($appointment);
                             echo "<span style='font-size:0.7rem;' onclick='return calendarpopup(" . attr_js($appt_eid) . "," . attr_js($date_squash) . ")'>" . $pat['SMS'] . $pat['AVM'] . $pat['EMAIL'] . "</span>";
                         }
-                        //end time in current status
+                        // end time in current status
                         echo "</td>";
                         ?>
                         <td class="detail text-center">
@@ -588,7 +588,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         ?>
                         </tr>
                         <?php
-                    } //end foreach
+                    } // end foreach
                     ?>
                     </tbody>
                 </table>
@@ -600,7 +600,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
                 </div>
             </div>
         </div>
-    </div><?php //end container ?>
+    </div><?php // end container ?>
     <!-- form used to open a new top level window when a patient row is clicked -->
     <form name='fnew' method='post' target='_blank' action='../main/main_screen.php?auth=login&site=<?php echo attr_url($session->get('site_id')); ?>'>
         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
@@ -613,7 +613,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
 </body>
 </html>
     <?php
-} //end of second !$_REQUEST['flb_table']
+} // end of second !$_REQUEST['flb_table']
 
 
 exit;

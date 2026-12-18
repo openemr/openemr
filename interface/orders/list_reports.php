@@ -555,7 +555,7 @@ function doWait(e){
                     ++$encount;
                 }
 
-                //$bgcolor = "#" . (($encount & 1) ? "ddddff" : "ffdddd");
+                // $bgcolor = "#" . (($encount & 1) ? "ddddff" : "ffdddd");
                 echo " <tr class='detail'>\n";
 
                 // Generate patient columns.

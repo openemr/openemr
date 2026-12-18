@@ -63,7 +63,7 @@ if (!$ASC_DESC) {
     $ASC_DESC = "DESC"; # order DESC by default
 }
 
-//---------- end $_POSTed vars
+// ---------- end $_POSTed vars
 
 
 // set up some vars
@@ -84,7 +84,7 @@ $globalplot     = 0;        # flag if global plot-button is shown
 $globalplot_c   = [];  # flag if global plot-button is shown
 $track_count    = 0;        # counts tracks and generates div-ids
 $row            = 0;        # cumulative data-row counter (used at $row++ inside loop)
-//-----------end setup vars
+// -----------end setup vars
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -185,7 +185,7 @@ echo "</td>";
 echo "<td class='menu'><input class='graph_button' type='submit' name='submit' value='" . xla('Order Tracks') . "' /></td>";
 echo "<input type='hidden' name='formid' value='" . attr((string) $formid) . "'>";
 echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromencounter) . "'>";
-//--------/end Choose output ASC/DESC
+// --------/end Choose output ASC/DESC
 
 // go to encounter or go to demographics
 //---------------------------------------------
@@ -217,7 +217,7 @@ $myrow = sqlQuery($spell, [$formid]);
     $the_procedure_name = $myrow["the_name"];
 
 
-//echo "<div>";
+// echo "<div>";
 
 // print out track report
 //###########################
@@ -254,7 +254,7 @@ while ($myrow = sqlFetchArray($query)) {
     $localplot      = 0; // show graph-button?
     $col            = 0; // how many Items per row
     $row_lc         = 0; // local row counter
-    //--- end reset local arrays
+    // --- end reset local arrays
 
 
     // get every single tracks
@@ -301,7 +301,7 @@ while ($myrow = sqlFetchArray($query)) {
             echo "</tr>";
         }
 
-        //-----/end print local table head
+        // -----/end print local table head
 
         // data-rows
         echo "<tr><td class='time'>&nbsp;" . text($thistime) . "</td>";
@@ -442,7 +442,7 @@ echo "</td>";
 echo "<td class='menu'><input class='graph_button' type='submit' name='submit' value='" . xlt('Order Tracks') . "' /></td>";
 echo "<input type='hidden' name='formid' value='" . attr((string) $formid) . "'>";
 echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromencounter) . "'>";
-//--------/end Choose output ASC/DESC
+// --------/end Choose output ASC/DESC
 
 
 // go to encounter or go to demographics
@@ -461,6 +461,6 @@ if ($fromencounter == 0) {
 echo "</tr></table>";
 echo "</form>";
 echo "</div>";
-//------------ that's it, bye
+// ------------ that's it, bye
 formFooter();
 ?>

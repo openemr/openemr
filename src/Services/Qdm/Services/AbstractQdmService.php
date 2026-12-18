@@ -164,7 +164,7 @@ abstract class AbstractQdmService
         $codeModel = null;
         $code = null;
         $system = null;
-        $res = !empty($openEmrCode) ? explode(":", (string) $openEmrCode) : []; //split diagnosis type and code
+        $res = !empty($openEmrCode) ? explode(":", (string) $openEmrCode) : []; // split diagnosis type and code
 
         // TODO For some reason, the import imports allergy codes like this: 'RXNORM:CVX:135' OR 'RXNORM:CVX:135'
         // so we have to account for the case where there are three parts to our exploded code

@@ -57,7 +57,7 @@ class InstallerController extends AbstractActionController
         }
 
         $this->scanAndRegisterCustomModules();
-        //get the list of installed and new modules
+        // get the list of installed and new modules
         $result = $this->InstallerTable->allModules();
         $allModules = [];
         foreach ($result as $dataArray) {
@@ -382,7 +382,7 @@ class InstallerController extends AbstractActionController
 
         $request = $this->getRequest();
         $postArr = $request->getPost();
-        //DELETE OLD HOOKS OF A MODULE
+        // DELETE OLD HOOKS OF A MODULE
         $this->InstallerTable->deleteModuleHooks($postArr['mod_id']);
         if (!empty($postArr['hook_hanger']) && count($postArr['hook_hanger']) > 0) {
             foreach ($postArr['hook_hanger'] as $hookId => $hooks) {
@@ -417,9 +417,9 @@ class InstallerController extends AbstractActionController
             $configuration[$tmp['field_name']] = $tmp;
         }
 
-        //INSERT MODULE HOOKS IF NOT EXISTS
+        // INSERT MODULE HOOKS IF NOT EXISTS
         $moduleDirectory = $this->InstallerTable->getModuleDirectory($modId);
-        //GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+        // GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
         $hooksArr = $this->InstallerTable->getModuleHooks($moduleDirectory) ?: [];
 
         if (count($hooksArr) > 0) {
@@ -431,13 +431,13 @@ class InstallerController extends AbstractActionController
                 }
             }
         } else {
-            //DELETE ADDED HOOKS TO HANGERS OF THIS MODULE, IF NO HOOKS EXIST IN THIS MODULE
+            // DELETE ADDED HOOKS TO HANGERS OF THIS MODULE, IF NO HOOKS EXIST IN THIS MODULE
             $this->InstallerTable->deleteModuleHooks($modId);
-            //DELETE MODULE HOOKS
+            // DELETE MODULE HOOKS
             $this->InstallerTable->deleteModuleHookSettings($modId);
         }
 
-        //GET MODULE ACL SECTION FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+        // GET MODULE ACL SECTION FROM A FUNCTION IN CONFIGURATION MODEL CLASS
         $aclArray = $this->InstallerTable->getModuleAclSections($moduleDirectory);
         if (count($aclArray) > 0) {
             $this->InstallerTable->insertAclSections($aclArray, $moduleDirectory, $modId);
@@ -556,7 +556,7 @@ class InstallerController extends AbstractActionController
      */
     public function getModuleVersionFromFile($modId)
     {
-        //SQL version of Module
+        // SQL version of Module
         $dirModule = $this->InstallerTable->getRegistryEntry($modId, "mod_directory");
         $ModulePath = OEGlobalsBag::getInstance()->getSrcDir() . "/../" . OEGlobalsBag::getInstance()->get('baseModDir') . "zend_modules/module/" . $dirModule->modDirectory;
         if (!is_dir($ModulePath)) {
