@@ -1,11 +1,14 @@
 # Extending manual ERA review
 
-Manual ERA upload uses the native 835 parser. After the upload and any configured history
-copy are archived, `ManualEraArchivedEvent` supplies the validated filename stem, digest
+Manual ERA upload uses the native 835 parser. After the posting original is preserved and any missing configured history
+copy is archived, `ManualEraArchivedEvent` supplies the validated filename stem, digest
 and number of claims. The same bytes may produce this event again on a retry. Treat it
 as notice of an available original. A listener can supply an alternative list of matched
 local invoices for display via `setInvoiceMatches()`. This list never authorizes posting. The archive directories
-must support creating a hard link within each directory.
+must support creating a hard link within each directory. When ERA Posting has replaced
+the posting original, uploading those same bytes resumes its review and preserves the
+separate historical copy. A manual upload with different bytes cannot replace the
+posting original. The native authorized replacement workflow still owns that decision.
 
 A module can extend the `manual_era_controls` Twig block to customize the entry to
 check selection. On an explicit submit of the native check selector, the form dispatches

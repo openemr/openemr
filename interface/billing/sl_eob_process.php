@@ -438,7 +438,8 @@ if ($archiveDigest !== null) {
     $reviewedCopy = ManualEraUpload::openReviewedCopy($eraFilePath, $archiveDigest);
     if ($reviewedCopy === null) {
         http_response_code(409);
-        die(xlt('The reviewed ERA has changed or is unavailable. Reopen the original before processing checks.'));
+        ServiceContainer::getTwig()->display('billing/manual-era-conflict.html.twig');
+        exit;
     }
     $eraFilePath = $reviewedCopy['path'];
 }

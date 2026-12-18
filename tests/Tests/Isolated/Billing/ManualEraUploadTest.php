@@ -36,6 +36,36 @@ final class ManualEraUploadTest extends TestCase
         }
     }
 
+    public function testReplacedPostingOriginalCanBeReviewedWithoutRewritingHistory(): void
+    {
+        $site = sys_get_temp_dir() . '/manual-era-' . bin2hex(random_bytes(8));
+        $era = $site . '/documents/era';
+        $history = $site . '/documents/edi/history/f835';
+        $stem = '20261201_123_PAYER';
+        $posting = "$era/$stem.edi";
+        $copy = "$history/$stem.835";
+        $upload = "$site/upload";
+        mkdir($era, 0700, true);
+        mkdir($history, 0700, true);
+        try {
+            file_put_contents($copy, 'previous');
+            file_put_contents($posting, 'replacement');
+            file_put_contents($upload, 'previous');
+            self::assertNull(ManualEraUpload::archiveForSite($site, $stem, $upload)['digest']);
+            file_put_contents($upload, 'replacement');
+            self::assertSame(hash('sha256', 'replacement'), ManualEraUpload::archiveForSite($site, $stem, $upload)['digest']);
+            self::assertSame('previous', file_get_contents($copy));
+            self::assertSame('replacement', file_get_contents($posting));
+        } finally {
+            unlink($upload);
+            unlink($posting);
+            unlink($copy);
+            foreach ([$era, $history, dirname($history), dirname($history, 2), dirname($era), $site] as $directory) {
+                rmdir($directory);
+            }
+        }
+    }
+
     public function testRetryCompletesMissingCopyAndKeepsExistingOriginal(): void
     {
         $dir = sys_get_temp_dir() . '/manual-era-' . bin2hex(random_bytes(8));
