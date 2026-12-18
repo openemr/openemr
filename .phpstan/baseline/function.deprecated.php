@@ -344,12 +344,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/printed_fee_sheet.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
-use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/printed_fee_sheet.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
 use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
     'count' => 1,
@@ -398,22 +392,10 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/summary/stats.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
-use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
     'count' => 6,
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
-use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/reports/appointments_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
@@ -426,12 +408,6 @@ $ignoreErrors[] = [
 Use FormService\\:\\:getFormByEncounter\\(\\) instead$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/reports/encounters_report.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
-use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/reports/patient_flow_board_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:

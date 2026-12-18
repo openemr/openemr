@@ -30,17 +30,6 @@ function oeFormatShortDate($date = 'today', bool $showYear = true)
 
 
 /**
- * Returns the formatted time string according the global time format
- * 0 - Time format 24 hr
- * 1 - Time format 12 hr
- *@deprecated use DateFormatterUtils::oeFormatTime()
- */
-function oeFormatTime($time, $format = "global", bool $seconds = false): string
-{
-    return DateFormatterUtils::oeFormatTime($time, $format, $seconds);
-}
-
-/**
  * Returns the complete formatted datetime string according the global date and time format
  */
 function oeTimestampFormatDateTime($timestamp): string
