@@ -17,13 +17,14 @@ namespace OpenEMR\Forms\EyeMag;
 final class WearingRx
 {
     /**
-     * The lens columns of a form_eye_mag_wearing row. The acuities with the
-     * glasses (ODVA, OSVA) are left out: the report shows them with the other
-     * acuities, and they can be entered with no prescription.
+     * The lens columns of a form_eye_mag_wearing row, prism as its horizontal
+     * and vertical power and base. The acuities with the glasses (ODVA, OSVA)
+     * are left out: the report shows them with the other acuities, and they
+     * can be entered with no prescription.
      */
     public const LENS_COLUMNS = [
-        'ODSPH', 'ODCYL', 'ODAXIS', 'ODADD', 'ODMIDADD', 'ODPRISM',
-        'OSSPH', 'OSCYL', 'OSAXIS', 'OSADD', 'OSMIDADD', 'OSPRISM',
+        'ODSPH', 'ODCYL', 'ODAXIS', 'ODADD', 'ODMIDADD', 'ODHPD', 'ODHBASE', 'ODVPD', 'ODVBASE',
+        'OSSPH', 'OSCYL', 'OSAXIS', 'OSADD', 'OSMIDADD', 'OSHPD', 'OSHBASE', 'OSVPD', 'OSVBASE',
     ];
 
     /**

@@ -29,8 +29,8 @@ final class WearingRxTest extends TestCase
     private static function blankRow(): array
     {
         $row = array_fill_keys(WearingRx::LENS_COLUMNS, '');
-        $row['ODPRISM'] = null;
-        $row['OSPRISM'] = null;
+        $row['ODHPD'] = null;
+        $row['OSVBASE'] = null;
         return $row + ['RX_NUMBER' => '1', 'ODVA' => '', 'OSVA' => '', 'COMMENTS' => '', 'RX_TYPE' => '0'];
     }
 
@@ -66,7 +66,10 @@ final class WearingRxTest extends TestCase
             'right axis' => ['ODAXIS', '090'],
             'left add' => ['OSADD', '+2.50'],
             'right mid add' => ['ODMIDADD', '+1.25'],
-            'left prism' => ['OSPRISM', '2 BI'],
+            'right horizontal prism' => ['ODHPD', '2'],
+            'left horizontal prism base' => ['OSHBASE', 'BI'],
+            'right vertical prism' => ['ODVPD', '1.5'],
+            'left vertical prism base' => ['OSVBASE', 'BU'],
         ];
     }
 
