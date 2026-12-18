@@ -35,13 +35,8 @@ $numerator_label = '';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $request = CurrentRequest::get();
-if ($request->query->count() > 0 || $request->request->count() > 0) {
-    $csrfToken = $request->request->has('csrf_token_form')
-        ? $request->request->getString('csrf_token_form')
-        : $request->query->getString('csrf_token_form');
-    if (!CsrfUtils::verifyCsrfToken($csrfToken, session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+if (!CsrfUtils::verifyFormRequest($request, $session)) {
+    CsrfUtils::csrfNotVerified();
 }
 
 if (!AclMain::aclCheckCore('patients', 'demo')) {
