@@ -1241,11 +1241,6 @@ if (!$out_of_encounter) { // do not do stuff that is encounter specific if not i
 <input type='button' name='submit form' value='<?php echo xla('Submit All Content'); ?>' onClick="js_button('submit','submit')">
 <input type='button' name='submit form' value='<?php echo xla('Submit Selected Content'); ?>' onClick="js_button('submit','submit_selection')">
     <?php
-}
-?>
-<?php
-
-if (!$out_of_encounter) { // do not do stuff that is encounter specific if not in an encounter
     echo "<a href='" . FormActionBarSettings::EXIT_URL . "' onclick='top.restoreSession()'>[" . xlt('Leave The Form') . "]</a>";
     echo "<a href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/CAMOS/help.html' target='new'> | [" . xlt('Help') . "]</a>";
 //  echo $previous_encounter_data; //probably don't need anymore now that we have clone last visit

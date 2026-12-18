@@ -706,8 +706,6 @@ window.onload = function() {
                                 $arid = (int) $tmp['id'];
                             if ($arid) {
                                 $arinvoice = InvoiceSummary::arGetInvoiceSummary($pid, $result4['encounter'], true);
-                            }
-                            if ($arid) {
                                 $arlinkbeg = "<a onclick='editInvoice(event, " . attr_js($arid) . ")" . "'" . " class='text' style='color:#00cc00'>";
                                 $arlinkend = "</a>";
                             }
