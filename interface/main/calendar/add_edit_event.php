@@ -1116,6 +1116,7 @@ $addEditEventConfig = [
     'visitListBlock' => $visitListForm->blockWarning,
     'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
+        'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
         'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
@@ -1287,6 +1288,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
             <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+                'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search', true),
                 'patientName' => $patientname ?? '',
                 'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
                 'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
