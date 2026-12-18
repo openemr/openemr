@@ -29,6 +29,6 @@ class NQF_0024_Numerator3 implements CqmFilterIF
         $exercise = sqlQuery("SELECT * FROM `rule_patient_data` " .
                              "WHERE `category`='act_cat_edu' AND `item`='act_exercise' AND `complete`='YES' " .
                              "AND `pid`=? AND `date`>=? AND `date`<=?", [$patient->id,$beginDate,$endDate]);
-        return !empty($exercise);
+        return is_array($exercise);
     }
 }

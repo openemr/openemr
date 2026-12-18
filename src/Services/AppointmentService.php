@@ -616,7 +616,7 @@ class AppointmentService extends BaseService
     {
         $row = sqlQuery("SELECT toggle_setting_1 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        return !empty($row['toggle_setting_1']);
+        return is_array($row) && !in_array($row['toggle_setting_1'], [0, '0'], true);
     }
 
     /**
@@ -626,7 +626,7 @@ class AppointmentService extends BaseService
     {
         $row = sqlQuery("SELECT toggle_setting_2 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        return !empty($row['toggle_setting_2']);
+        return is_array($row) && !in_array($row['toggle_setting_2'], [0, '0'], true);
     }
 
     public function isPendingStatus($option): bool

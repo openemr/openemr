@@ -115,7 +115,7 @@ function isRegistered($directory, $state = 1): bool
 {
     $sql = "select id from registry where directory=? and state=?";
     $result = sqlQuery($sql, [$directory, $state]);
-    return !empty($result['id']);
+    return is_array($result);
 }
 
 function getTherapyGroupCategories(): array

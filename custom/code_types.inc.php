@@ -252,7 +252,7 @@ function isSnomedSpanish(): bool
 {
     // See if most recent SNOMED entry is International:Spanish
     $sql = sqlQuery("SELECT `revision_version` FROM `standardized_tables_track` WHERE `name` = 'SNOMED' ORDER BY `id` DESC");
-    return (!empty($sql)) && ($sql['revision_version'] == "International:Spanish");
+    return is_array($sql) && $sql['revision_version'] === 'International:Spanish';
 }
 
 /**
