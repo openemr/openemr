@@ -13,11 +13,16 @@
  */
 
 // Need to unwrap data to ensure user/patient is authorized
-$data = (array)(json_decode(file_get_contents("php://input"), true, 512, JSON_THROW_ON_ERROR));
-$req_pid = $data['pid'];
-$user = $data['user'];
-$type = $data['type'];
-$isPortal = $data['is_portal'];
+$data = json_decode(file_get_contents("php://input"), true, 512);
+if (!is_array($data)) {
+    // No or malformed request body (for example the URL opened in a browser): refuse cleanly.
+    http_response_code(400);
+    exit();
+}
+$req_pid = $data['pid'] ?? null;
+$user = $data['user'] ?? null;
+$type = $data['type'] ?? null;
+$isPortal = $data['is_portal'] ?? null;
 $signer = '';
 $ignoreAuth = false;
 
