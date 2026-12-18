@@ -30,56 +30,56 @@ use OpenEMR\Services\UserService;
 header("Content-type: text/xml");
 header("Cache-Control: no-cache");
 
-//initiate error array
+// initiate error array
 $error = [];
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-//verify csrf
+// verify csrf
 if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
     echo error_xml(xl('Authentication Error'));
     CsrfUtils::csrfNotVerified(false);
 }
 
-//ensure user has proper access: listing takes any admin/acl return value, while adding and
-//removing memberships, groups and permissions takes the write return value
+// ensure user has proper access: listing takes any admin/acl return value, while adding and
+// removing memberships, groups and permissions takes the write return value
 $requiredReturnValue = in_array(CurrentRequest::get()->request->getString('action'), ['add', 'remove'], true) ? 'write' : '';
 if (!AclMain::aclCheckCore('admin', 'acl', '', $requiredReturnValue)) {
     echo error_xml(xl('ACL Administration Not Authorized'));
     CsrfUtils::csrfNotVerified(false);
 }
 
-//Display red alert if Emergency Login ACL is activated for a user.
+// Display red alert if Emergency Login ACL is activated for a user.
 if ($_POST["action"] === "add") {
     if (!empty($_POST["selection"]) && is_array($_POST["selection"]) && in_array("Emergency Login", $_POST["selection"])) {
         $error[] = xl('Emergency Login ACL is chosen. The user is still in active state, please de-activate the user and activate the same when required during emergency situations. Visit Administration->Users for activation or de-activation.');
     }
 }
 
-//PROCESS USERNAME REQUESTS
+// PROCESS USERNAME REQUESTS
 if ($_POST["control"] === "username") {
     if ($_POST["action"] === "list") {
-        //return username list with alert if user is not joined to group
+        // return username list with alert if user is not joined to group
         echo username_listings_xml($error);
     }
 }
 
 
-//PROCESS MEMBERSHIP REQUESTS
+// PROCESS MEMBERSHIP REQUESTS
 if ($_POST["control"] === "membership") {
     if ($_POST["action"] === "list") {
-        //return membership data
+        // return membership data
         echo user_group_listings_xml($_POST["name"], $error);
     }
 
     if ($_POST["action"] === "add") {
         if ($_POST["selection"][0] === "null") {
-            //no selection, return soft error, and just return membership data
+            // no selection, return soft error, and just return membership data
             $error[] = (xl('No group was selected') . "!");
             echo user_group_listings_xml($_POST["name"], $error);
             exit;
         }
 
-        //add the group, then log it, then return updated membership data
+        // add the group, then log it, then return updated membership data
         AclExtended::addUserAros($_POST["name"], $_POST["selection"]);
         EventAuditLogger::getInstance()->newEvent("security-administration-update", $session->get('authUser'), $session->get('authProvider'), 1, "Added " . $_POST["name"] . " to following access group(s): " . implode(', ', $_POST["selection"]));
         echo user_group_listings_xml($_POST["name"], $error);
@@ -87,7 +87,7 @@ if ($_POST["control"] === "membership") {
 
     if ($_POST["action"] === "remove") {
         if ($_POST["selection"][0] === "null") {
-            //no selection, return soft error, and just return membership data
+            // no selection, return soft error, and just return membership data
             $error[] = (xl('No group was selected') . "!");
             echo user_group_listings_xml($_POST["name"], $error);
             exit;
@@ -98,7 +98,7 @@ if ($_POST["control"] === "membership") {
         $gacl_protect = checkUserSetting("gacl_protect", "1", $userNametoID) || $_POST["name"] === "admin";
 
         if ($gacl_protect && in_array("Administrators", $_POST["selection"])) {
-            //unable to remove admin user from administrators group, process remove,
+            // unable to remove admin user from administrators group, process remove,
             // send soft error, then return data
             $error[] = (xl('Not allowed to remove this user from the Administrators group') . "!");
             AclExtended::removeUserAros($_POST["name"], $_POST["selection"]);
@@ -106,7 +106,7 @@ if ($_POST["control"] === "membership") {
             exit;
         }
 
-        //remove the group(s), then log it, then return updated membership data
+        // remove the group(s), then log it, then return updated membership data
         AclExtended::removeUserAros($_POST["name"], $_POST["selection"]);
         EventAuditLogger::getInstance()->newEvent("security-administration-update", $session->get('authUser'), $session->get('authProvider'), 1, "Removed " . $_POST["name"] . " from following access group(s): " . implode(', ', $_POST["selection"]));
         echo user_group_listings_xml($_POST["name"], $error);
@@ -114,15 +114,15 @@ if ($_POST["control"] === "membership") {
 }
 
 
-//PROCESS ACL REQUESTS
+// PROCESS ACL REQUESTS
 if ($_POST["control"] === "acl") {
     if ($_POST["action"] === "list") {
-        //return acl titles with return values
+        // return acl titles with return values
         echo AclExtended::aclListingsXml($error);
     }
 
     if ($_POST["action"] === "add") {
-        //validate form data
+        // validate form data
         $form_error = false;
         if (empty($_POST["title"])) {
             $form_error = true;
@@ -159,20 +159,20 @@ if ($_POST["control"] === "acl") {
             $error[] = ("description_" . xl('Please only use alphabetic characters') . "!");
         }
 
-        //process if data is valid
+        // process if data is valid
         if (!$form_error) {
             AclExtended::aclAdd($_POST["title"], $_POST["identifier"], $_POST["return_value"], $_POST["description"]);
             echo "<?xml version=\"1.0\"?>\n" .
              "<response>\n" .
              "\t<success>SUCCESS</success>\n" .
              "</response>\n";
-        } else { //$form_error = true, so return errors
+        } else { // $form_error = true, so return errors
             echo error_xml($error);
         }
     }
 
     if ($_POST["action"] === "remove") {
-        //validate form data
+        // validate form data
         $form_error = false;
         if (empty($_POST["title"])) {
             $form_error = true;
@@ -184,61 +184,61 @@ if ($_POST["control"] === "acl") {
             $error[] = ("aclTitle_" . xl('Not allowed to delete the Administrators group') . "!");
         }
 
-        //process if data is valid
+        // process if data is valid
         if (!$form_error) {
             AclExtended::aclRemove($_POST["title"], $_POST["return_value"]);
             echo "<?xml version=\"1.0\"?>\n" .
              "<response>\n" .
              "\t<success>SUCCESS</success>\n" .
              "</response>\n";
-        } else { //$form_error = true, so return errors
+        } else { // $form_error = true, so return errors
             echo error_xml($error);
         }
     }
 
     if ($_POST["action"] === "returns") {
-        //simply return all the possible acl return_values
+        // simply return all the possible acl return_values
         echo AclExtended::returnValuesXml($error);
     }
 }
 
 
-//PROCESS ACO REQUESTS
+// PROCESS ACO REQUESTS
 if ($_POST["control"] === "aco") {
     if ($_POST["action"] === "list") {
-        //send acl data
+        // send acl data
         echo AclExtended::acoListingsXml($_POST["name"], $_POST["return_value"], $error);
     }
 
     if ($_POST["action"] === "add") {
         if ($_POST["selection"][0] === "null") {
-            //no selection, return soft error, and just return data
+            // no selection, return soft error, and just return data
             $error[] = (xl('Nothing was selected') . "!");
             echo AclExtended::acoListingsXml($_POST["name"], $_POST["return_value"], $error);
             exit;
         }
 
-        //add the aco, then return updated membership data
+        // add the aco, then return updated membership data
         AclExtended::aclAddAcos($_POST["name"], $_POST["return_value"], $_POST["selection"]);
         echo AclExtended::acoListingsXml($_POST["name"], $_POST["return_value"], $error);
     }
 
     if ($_POST["action"] === "remove") {
         if ($_POST["selection"][0] === "null") {
-            //no selection, return soft error, and just return data
+            // no selection, return soft error, and just return data
             $error[] = (xl('Nothing was selected') . "!");
             echo AclExtended::acoListingsXml($_POST["name"], $_POST["return_value"], $error);
             exit;
         }
 
         if ($_POST["name"] === "Administrators") {
-            //will not allow removal of acos from Administrators ACL
+            // will not allow removal of acos from Administrators ACL
             $error[] = (xl('Not allowed to inactivate anything from the Administrators ACL') . "!");
             echo AclExtended::acoListingsXml($_POST["name"], $_POST["return_value"], $error);
             exit;
         }
 
-        //remove the acos, then return updated data
+        // remove the acos, then return updated data
         AclExtended::aclRemoveAcos($_POST["name"], $_POST["return_value"], $_POST["selection"]);
         echo AclExtended::acoListingsXml($_POST["name"], $_POST["return_value"], $error);
     }
@@ -271,7 +271,7 @@ function username_listings_xml($err): string
           "\t\t<username>" . $iter["username"] . "</username>\n";
         $username_acl_groups = AclExtended::aclGetGroupTitles($iter["username"]);
         if (!$username_acl_groups) {
-            //not joined to any group, so send alert
+            // not joined to any group, so send alert
             $message .= "\t\t<alert>no membership</alert>\n";
         }
 
@@ -298,7 +298,7 @@ function user_group_listings_xml($username, $err): string
 {
     $list_acl_groups = AclExtended::aclGetGroupTitleList();
     $username_acl_groups = AclExtended::aclGetGroupTitles($username);
-    //note aclGetGroupTitles() returns a 0 if user in no groups
+    // note aclGetGroupTitles() returns a 0 if user in no groups
 
     $message = "<?xml version=\"1.0\"?>\n" .
     "<response>\n" .

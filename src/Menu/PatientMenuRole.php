@@ -300,7 +300,7 @@ class PatientMenuRole extends MenuRole
      */
     public function setPatientMenuUrl($menu_parsed)
     {
-        //to make the url absolute to web root and to account for external urls i.e. those beginning with http or https
+        // to make the url absolute to web root and to account for external urls i.e. those beginning with http or https
         foreach ($menu_parsed as $menu_obj) {
             if (property_exists($menu_obj, 'url')) {
                 $menu_obj->url = $this->getAbsoluteWebRoot($menu_obj->url);

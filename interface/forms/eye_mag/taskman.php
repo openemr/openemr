@@ -26,7 +26,7 @@ if (!$_SERVER['SERVER_NAME']) {
 }
 
 if (!$_SERVER['HTTP_HOST']) {
-    $_SERVER['HTTP_HOST'] = 'default'; //need to figure out how to do this for non-default installs
+    $_SERVER['HTTP_HOST'] = 'default'; // need to figure out how to do this for non-default installs
 }
 
 // Check if running as a cronjob
@@ -70,7 +70,6 @@ require_once("report.php");
  *      3.  If the Object is ready to be created, create it. (e-signed required? <-- not implemented)
  *      4.  If the Object is created and it is a Report, Flag DB done (completed =1).
  *      5.  If the Object is created and it is a Fax, send it, and Flag DB done.
- *
  */
 global $encounter;
 global $pid;

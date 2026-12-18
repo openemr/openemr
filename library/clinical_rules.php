@@ -417,10 +417,10 @@ function compare_log_alerts($patient_id, $current_targets, $category = 'clinical
 
   // Compare the current with most recent log
     if (($category == 'clinical_reminder_widget') || ($category == 'active_reminder_popup')) {
-        //using fancy structure to store multiple elements
+        // using fancy structure to store multiple elements
         $new_targets = array_diff_key($current_targets, $prior_targets);
     } else { // $category == 'allergy_alert'
-        //using simple array
+        // using simple array
         $new_targets = array_diff($current_targets, $prior_targets);
     }
 
@@ -585,14 +585,14 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
             // For first cycle, simply copy it to dataSheet
             $dataSheet = $dataSheet_batch;
         } else {
-            //debug
-            //error_log("CDR: ".print_r($dataSheet,TRUE),0);
-            //error_log("CDR: ".($batchSize*$i)." records",0);
+            // debug
+            // error_log("CDR: ".print_r($dataSheet,TRUE),0);
+            // error_log("CDR: ".($batchSize*$i)." records",0);
 
             // Integrate batch results into main dataSheet
             foreach ($dataSheet_batch as $key => $row) {
                 if (!$row['is_sub']) {
-                    //skip this stuff for the sub entries (and use previous main entry in percentage calculation)
+                    // skip this stuff for the sub entries (and use previous main entry in percentage calculation)
                     $total_patients = $dataSheet[$key]['total_patients'] + $row['total_patients'];
                     $dataSheet[$key]['total_patients'] = $total_patients;
                     $excluded = $dataSheet[$key]['excluded'] + $row['excluded'];
@@ -607,7 +607,7 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
             }
         }
 
-        //Update database to track results
+        // Update database to track results
         updateReportDatabase($report_id, ($total_patients ?? null));
     }
 
@@ -697,7 +697,7 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
     $facilityService = new FacilityService();
     $billingLocations = $facilityService->getAllBillingLocations();
     if (!empty($billingLocations)) {
-        //Collect applicable rules
+        // Collect applicable rules
         // Note that due to a limitation in the this function, the patient_id is explicitly
         //  for grouping items when not being done in real-time or for official reporting.
         //  So for cases such as patient reminders on a clinic scale, the calling function
@@ -978,7 +978,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
   //    Reminder that action is due
   //    Reminder that action is post-due
 
-  //Collect applicable rules
+  // Collect applicable rules
   // Note that due to a limitation in the this function, the patient_id is explicitly
   //  for grouping items when not being done in real-time or for official reporting.
   //  So for cases such as patient reminders on a clinic scale, the calling function
@@ -1014,7 +1014,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
             $target_dates[0] = $dateTarget;
         }
 
-        //Reset the counters
+        // Reset the counters
         $total_patients = 0;
         $pass_filter = 0;
         $exclude_filter = 0;
@@ -1029,7 +1029,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator') + 1);
             }
 
-            //skip this section if not report and more than one target group
+            // skip this section if not report and more than one target group
             foreach ($patientData as $rowPatient) {
                 // First, deal with deceased patients
                 //  (for now will simply skip the patient)
@@ -1100,13 +1100,13 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                     }
 
                     foreach ($target_dates as $dateFocus) {
-                        //Skip if date is set to SKIP
+                        // Skip if date is set to SKIP
                         if ($dateFocus == "SKIP") {
                             $dateCounter++;
                             continue;
                         }
 
-                        //Set date counter and reminder token (applicable for reminders only)
+                        // Set date counter and reminder token (applicable for reminders only)
                         // HR: $reminder_due is the status the reminder will have if the current value of $dateFocus passes the target
                         // If target does not pass on last (3rd) pass, the status of 'past_due' will be used
                         if ($dateCounter == 1) {
@@ -1208,7 +1208,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                     OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator') + 1);
                 }
 
-                //Reset the target counter
+                // Reset the target counter
                 $pass_target = 0;
 
                 foreach ($patientData as $rowPatient) {
@@ -1246,13 +1246,13 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                         }
 
                         foreach ($target_dates as $dateFocus) {
-                            //Skip if date is set to SKIP
+                            // Skip if date is set to SKIP
                             if ($dateFocus == "SKIP") {
                                 $dateCounter++;
                                 continue;
                             }
 
-                            //Set date counter and reminder token (applicable for reminders only)
+                            // Set date counter and reminder token (applicable for reminders only)
                             if ($dateCounter == 1) {
                                 $reminder_due = "not_due";
                             } elseif ($dateCounter == 2) {
@@ -1261,7 +1261,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                                 $reminder_due = "due";
                             }
 
-                            //Check if pass target
+                            // Check if pass target
                             // HR: I added $dateTarget param to test_targets to allow right boundary to be $dateTarget regardless of $dateFocus value
                             $passTarget = test_targets($rowPatient['pid'], $rowRule['id'], $i, $dateFocus, $dateTarget);
                             if ($passTarget) {
@@ -1414,11 +1414,11 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
                         $patientNumber = sqlNumRows($rez);
                     }
                 } else {
-                    //batching
+                    // batching
                     $sql .= " LIMIT " . intval($batchSize) . " OFFSET " . (intval($start) - 1);
                     $rez = sqlStatementCdrEngine($sql, [$provider, $provider, $provider]);
                 }
-            } else {  //$pat_prov_rel == 'primary'
+            } else {  // $pat_prov_rel == 'primary'
                 // Choose patients that are assigned to the specific physician (primary physician in patient demographics)
                 if ($start == null || $batchSize == null || $onlyCount) {
                     $rez = sqlStatementCdrEngine("SELECT `pid` FROM `patient_data` " .
@@ -2268,7 +2268,7 @@ function set_rule_activity_patient($rule, $type, $setting, $patient_id): void
         $setting = null;
     }
 
-  //Collect main rule to allow setting of the access_control
+  // Collect main rule to allow setting of the access_control
     $original_query = "SELECT * FROM `clinical_rules` WHERE `id` = ? AND `pid` = 0";
     $patient_rule_original = sqlQueryCdrEngine($original_query, [$rule]);
 
@@ -2439,7 +2439,7 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
     }
 
     // HR: removing $cond_loop from this logic. Doesn't seem to be adding anything. See discussion below
-    //$cond_loop = 0;
+    // $cond_loop = 0;
     foreach ($filter as $row) {
         // Row description
         //   [0]=>special modes
@@ -2477,11 +2477,11 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
                 // Record the match
                 // HR: I don't see what $cond_loop is adding here. $isMatch will be either 'continue' or true. If was either 'continue' or true, and this target succeeded
                 // (regardless of whether required or optional), set $isMatch to true. if required target fails, database_check() returns false immediately
-                ///if ($cond_loop > 0) { // For multiple condition check
+                // /if ($cond_loop > 0) { // For multiple condition check
                 //     $isMatch = $isMatch && 1;
-                //} else {
+                // } else {
                 $isMatch = true;
-                //}
+                // }
             } else {
                 // If this is a required entry then return false
                 if ($row['required_flag']) {
@@ -2492,7 +2492,7 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
             }
         }
 
-        //$cond_loop++;
+        // $cond_loop++;
     }
 
     // return results of check
@@ -2587,10 +2587,10 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
     if (sqlNumRows($sql) > 0) {
         $isMatch = true;
     } else {
-        //if ($row['required_flag']) {
+        // if ($row['required_flag']) {
         // appointment_check is not called with a $filter param, so no $row['required_flag'] to check. Assume this check is required, so return false on failure
         return false;
-        //}
+        // }
     }
 
     return $isMatch;
@@ -2665,7 +2665,6 @@ function lists_check($patient_id, $filter, $dateTarget)
  *
  * (1) If data ends with **, operators ne/eq are replaced by (NOT)LIKE operators
  * (2) If $data contains '#CURDATE#', then it will be converted to the current date.
- *
  */
 function exist_database_item($patient_id, $table, ?string $column = null, $data_comp = '', ?string $data = null, $num_items_comp = null, $num_items_thres = null, $intervalType = '', $intervalValue = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2696,7 +2695,7 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
         $customSQL = " AND `added_erroneously` = '0' ";
     }
 
-    //adding table list for where condition
+    // adding table list for where condition
     $whereTables = '';
     if ($table == 'procedure_result') {
         $whereTables = ", procedure_order_code, " .
@@ -2725,8 +2724,8 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
         }
 
         if ($whereTables == "" && str_contains($table, 'form_')) {
-            //To handle standard forms starting with form_
-            //In this case, we are assuming the date field is "date"
+            // To handle standard forms starting with form_
+            // In this case, we are assuming the date field is "date"
             $sql = sqlStatementCdrEngine(
                 "SELECT b." . escape_sql_column_name($column, [$table]) . " " .
                 "FROM forms a " .
@@ -2776,7 +2775,6 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
  * @return bool true if check passed, otherwise false
  *
  * (1) If result_data ends with **, operators ne/eq are replaced by (NOT)LIKE operators
- *
  */
 function exist_procedure_item($patient_id, $proc_title, $proc_code, $result_comp, ?string $result_data = null, $num_items_comp = null, $num_items_thres = null, $intervalType = '', $intervalValue = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2948,7 +2946,6 @@ function exist_lifestyle_item($patient_id, $lifestyle, $status, $dateTarget): bo
  * @return bool true if check passed, otherwise false
  *
  * (1) If value ends with **, operators ne/eq are replaced by (NOT)LIKE operators
- *
  */
 function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
 {

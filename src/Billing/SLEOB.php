@@ -102,7 +102,7 @@ class SLEOB
             ") VALUES ( ?, ?, ?, ?, ?, ? )", [$payer_id, $session->get('authUserID'), $reference, $check_date, $deposit_date, $pay_total]);
     }
 
-    //writing the check details to Session Table on ERA proxcessing
+    // writing the check details to Session Table on ERA proxcessing
     public static function arPostSession($payer_id, $check_number, $check_date, $pay_total, $post_to_date, $deposit_date, $debug)
     {
         $query = "INSERT INTO ar_session( " .
@@ -312,7 +312,7 @@ class SLEOB
     public static function arSetupSecondary($patient_id, $encounter_id, $debug, $crossover = 0): bool
     {
         if ($crossover == 1) {
-            //if claim forwarded setting a new status
+            // if claim forwarded setting a new status
             $status = 6;
         } else {
             $status = 1;

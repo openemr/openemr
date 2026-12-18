@@ -117,10 +117,10 @@ $viewArgs = [
         'heading_title' => xl('Clinical Notes Form'),
         'include_patient_name' => false,
         'expandable' => true,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => false, // there could be a help icon at some point here but we don't use it for now
         'help_file_name' => ''
     ]

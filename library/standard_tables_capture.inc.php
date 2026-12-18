@@ -421,14 +421,14 @@ function snomedRF2_import(): bool
 
     // executing the create statement for tables, these are defined in snomed_capture.inc file
     // this is skipped if the US extension is being added
-    //if (!$us_extension) {
-        //var_dump($us_extension);
+    // if (!$us_extension) {
+        // var_dump($us_extension);
     foreach ($table_array_for_snomed as $val) {
         if (trim($val) != '') {
             sqlStatement($val);
         }
     }
-    //}
+    // }
 
     // reading the SNOMED directory and identifying the files to import and replacing the variables by originals values.
     if (is_dir($dir) && $handle = opendir($dir)) {

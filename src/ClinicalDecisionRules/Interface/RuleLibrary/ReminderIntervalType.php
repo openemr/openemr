@@ -25,7 +25,6 @@ class ReminderIntervalType
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */

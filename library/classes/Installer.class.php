@@ -746,7 +746,7 @@ class Installer implements InstallerInterface
 
 ';
 
-        $it_died = 0;   //fmg: variable keeps running track of any errors
+        $it_died = 0;   // fmg: variable keeps running track of any errors
 
         // writeToFile returns int|false — bytes written, or false. The
         // prior `writeToFile(...) or $it_died++` idiom only caught false
@@ -795,7 +795,7 @@ $config = ' . $configMarker . '; /////////////
         $writeFull($string) or $it_died++;
         $this->closeFile($fd) or $it_died++;
 
-        //it's rather irresponsible to not report errors when writing this file.
+        // it's rather irresponsible to not report errors when writing this file.
         if ($it_died != 0) {
             $this->error_message = "ERROR. Couldn't write $it_died lines to config file '$this->conffile'.\n";
             return false;
@@ -1951,9 +1951,9 @@ $config = ' . $configMarker . '; /////////////
                                             <label for='my_radio_button_id" . attr($id) . "'><img height='160px' src='" . attr($theme_file_path) . "' width='100%'></label>
                                             <p class='m-0'>" . text($theme_title) . "</p><input id='my_radio_button_id" . attr($id) . "' name='stylesheet' type='radio' value='" . attr($theme_value) . "'>
                                         </div>";
-            $theme_img_number = $i % 6; //to ensure that last file in array will always generate 5 and will end the row
+            $theme_img_number = $i % 6; // to ensure that last file in array will always generate 5 and will end the row
             switch ($theme_img_number) {
-                case 0: //start row
+                case 0: // start row
                     echo $div_start . "\r\n";
                     echo $img_div . "\r\n";
                     break;
@@ -1965,7 +1965,7 @@ $config = ' . $configMarker . '; /////////////
                     echo $img_div . "\r\n";
                     break;
 
-                case 5://end row
+                case 5:// end row
                     echo $img_div . "\r\n";
                     echo $div_end . "\r\n";
                     echo "<br />" . "\r\n";

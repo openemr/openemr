@@ -1665,7 +1665,7 @@ $GLOBALS_METADATA = [
             xl('This will hide any e-sign logs on the patient report')
         ],
     ],
-    //Documents Tab
+    // Documents Tab
     'Documents' => [
 
         'document_storage_method' => [
@@ -4052,7 +4052,7 @@ $GLOBALS_METADATA = [
                 'P' => xl('Portrait'),
                 'L' => xl('Landscape')
             ],
-            'P', //default
+            'P', // default
             xl("Choose Layout Direction"),
         ],
         'pdf_language' => [
@@ -4339,7 +4339,7 @@ $GLOBALS_METADATA = [
                 'D' => xl('Download'),
                 'I' => xl('Inline')
             ],
-            'D', //default
+            'D', // default
             xl("Choose Download or Display Inline"),
         ],
 

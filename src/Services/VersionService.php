@@ -96,7 +96,7 @@ class VersionService extends BaseService implements VersionServiceInterface
      */
     public function canRealPatchBeApplied(array $version): bool
     {
-        //Collected below function call to a variable, since unable to directly include
+        // Collected below function call to a variable, since unable to directly include
         // function calls within empty() in php versions < 5.5 .
         $version_getrealpatch = $version['v_realpatch'];
         return !empty($version_getrealpatch) && ($version['v_realpatch'] != "") && ($version['v_realpatch'] > 0);

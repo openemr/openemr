@@ -54,7 +54,7 @@ class SpherePayment
                 } else {
                     $url = Sphere::PATIENTFRONT_PRODUCTION_URL;
                 }
-            } else { //$this->front == 'clinic'
+            } else { // $this->front == 'clinic'
                 $frontSpecific = 'clinic-phone';
                 $frontSpecificRetail = 'clinic-retail';
                 $trxcustid = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_trxcustid'));
@@ -84,7 +84,7 @@ class SpherePayment
         if ($this->front == 'patient') {
             // Add specific parameters for patient front to the $mainUrl
             $this->mainUrl .= '&hide_ticket=y&cvc_help=y&avs=y&postal=y&fulladdress=y&show_email=y';
-        } else { //$this->front == 'clinic'
+        } else { // $this->front == 'clinic'
             // Add specific parameters for clinic front (both phone and retail) to the $mainUrl
             $operatorEntry = (new UserService())->getCurrentlyLoggedInUser();
             $operatorName = $operatorEntry['fname'] . " " . $operatorEntry['lname'];
@@ -239,7 +239,7 @@ class SpherePayment
             return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'patient\')">' . xlt("Credit Card Pay") . '</button>';
         }
 
-        //$front == 'clinic'
+        // $front == 'clinic'
         return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
                '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
     }

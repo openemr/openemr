@@ -127,7 +127,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
     $output = getFormData(trim(filter_input(INPUT_POST, 'start') ?: ''), trim(filter_input(INPUT_POST, 'end') ?: ''), trim(filter_input(INPUT_POST, 'lname') ?: ''), trim(filter_input(INPUT_POST, 'fname') ?: ''));
     ksort($output);
 
-    if (filter_input(INPUT_POST, 'submit_html')) { //print as html
+    if (filter_input(INPUT_POST, 'submit_html')) { // print as html
         ?>
         <html>
         <head>
@@ -169,11 +169,11 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
         foreach ($output as $dailynote) {
             foreach ($dailynote as $note_id => $notecontents) {
                 $noteIdStr = (string) $note_id;
-                preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); //the unique note id contains the pid and encounter
+                preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); // the unique note id contains the pid and encounter
                 $pid = (int) ($matches[1] ?? 0);
                 $enc = (int) ($matches[2] ?? 0);
 
-                //new page code here
+                // new page code here
                 print "<DIV class='page'>";
 
                 print xlt("Date") . ": " . text($notecontents['date']) . "<br/>";
@@ -271,11 +271,11 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
                 $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
                 $safeName = convert_safe_file_dir_name($user_id);
                 if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
-                //show the image here
+                // show the image here
                 }
 
                 print "<span class='heading'>" . text($name) . "</span><br/>";
-                    print "</DIV>"; //end of last page
+                    print "</DIV>"; // end of last page
             }
         }
         ?>
@@ -298,10 +298,10 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
     foreach ($output as $dailynote) {
         foreach ($dailynote as $note_id => $notecontents) {
             $noteIdStr = (string) $note_id;
-            preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); //the unique note id contains the pid and encounter
+            preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); // the unique note id contains the pid and encounter
             $pid = (int) ($matches[1] ?? 0);
             $enc = (int) ($matches[2] ?? 0);
-            if (!$first) { //generate a new page each time except first iteration when nothing has been printed yet
+            if (!$first) { // generate a new page each time except first iteration when nothing has been printed yet
                 $pdf->ezNewPage();
             } else {
                 $first = 0;
@@ -417,7 +417,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
  */
 function getFormData(string $start_date, string $end_date, string $lname, string $fname): array
 {
- //dates in sql format
+ // dates in sql format
 
         // All 4 parameters have previously been trimmed
 
@@ -524,7 +524,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
                 } elseif ($results2['category'] == 'prescriptions') {
                     $dates[$datekey][$pidEnc]['prescriptions'][] = (string) preg_replace("/\n+/", ' ', ($results2['content'] ?? ''));
                 } elseif ($results2['category'] == 'communications') {
-                    //do nothing
+                    // do nothing
                 } elseif ($results2['category'] == 'calorie intake') {
                     $values = ['subcategory' => $results2['subcategory'],
                         'item' => $results2['item'],
@@ -547,7 +547,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
  */
 function formatVitals(array $raw): string
 {
- //pass raw vitals array, format and return as string
+ // pass raw vitals array, format and return as string
     $height = '';
     $weight = '';
     $bmi = '';

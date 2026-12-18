@@ -348,7 +348,6 @@ final class SessionWrapperFactoryTest extends TestCase
 
     /**
      * Test that all non-portal session types route to core session
-     *
      */
     #[DataProvider('nonPortalSessionTypeProvider')]
     public function testAllNonPortalSessionTypesRouteToCore(string $sessionType): void
@@ -875,7 +874,6 @@ final class SessionWrapperFactoryTest extends TestCase
 
     /**
      * Test: Injected session takes priority regardless of any App cookie value
-     *
      */
     #[DataProvider('appCookieProvider')]
     public function testInjectedSessionTakesPriorityOverAnyCookie(string $cookieValue): void

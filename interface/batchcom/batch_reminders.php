@@ -31,7 +31,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Patient Reminder Batch Job", xl("Patient Reminder Batch Job"));
 }
 
-//Remove time limit, since script can take many minutes
+// Remove time limit, since script can take many minutes
 set_time_limit(0);
 
 // If report_id, then just going to show the report log

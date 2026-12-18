@@ -132,7 +132,7 @@ try {
     $len = stripos((string) $htmlin, 'data:application/pdf;base64,');
     if ($len !== false) {
         if ($dispose == "download") {
-            //'<object data=data:application/pdf;base64,'
+            // '<object data=data:application/pdf;base64,'
             $len = strpos((string) $htmlin, ',');
             $content = substr((string) $htmlin, $len + 1);
             $content = str_replace("type='application/pdf' width='100%' height='450'></object>", '', $content);

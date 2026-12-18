@@ -199,7 +199,7 @@ if (isset($_GET['mode'])) {
         $immuniz_completion_status = $result['completion_status'];
         $immuniz_information_source = $result['information_source'];
         $immuniz_refusal_reason     = $result['refusal_reason'];
-        //set id for page
+        // set id for page
         $id = $_GET['id'];
 
         $immunizationEncounter = $result['encounter_id'];
@@ -215,7 +215,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('use_custom_immun_list')) {
     $useCVX = false;
 } else {
     if (!empty($_GET['mode']) && ($_GET['mode'] == "edit")) {
-        //depends on if a cvx code is enterer already
+        // depends on if a cvx code is enterer already
         $useCVX = !empty($cvx_code);
     } else { // $_GET['mode'] == "add"
         $useCVX = true;

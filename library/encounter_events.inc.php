@@ -25,7 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
 
 //===============================================================================
-//This section handles the events of payment screen.
+// This section handles the events of payment screen.
 //===============================================================================
 define('REPEAT_EVERY_DAY', 0);
 define('REPEAT_EVERY_WEEK', 1);
@@ -312,11 +312,11 @@ function check_event_exist($eid)
         return $origEventRow['pc_eid'];
     }
 
-    if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {//;'20110228'
+    if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {// ;'20110228'
         return false;
     }
 
-        //this happens in delete case
+        // this happens in delete case
     return true;
 }
 //===============================================================================
@@ -356,12 +356,12 @@ function InsertEvent($args, $from = 'general')
             $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? FollowupInterval::posted(CurrentRequest::get()->request)]
         );
 
-            //Manage tracker status.
+            // Manage tracker status.
         if (!empty($form_pid)) {
             manage_tracker_status($args['event_date'], $args['starttime'], $pc_eid, $form_pid, $session->get('authUser'), $args['form_apptstatus'], $args['form_room']);
         }
 
-            OEGlobalsBag::getInstance()->set('temporary-eid-for-manage-tracker', $pc_eid); //used by manage tracker module to set correct encounter in tracker when check in
+            OEGlobalsBag::getInstance()->set('temporary-eid-for-manage-tracker', $pc_eid); // used by manage tracker module to set correct encounter in tracker when check in
 
             return $pc_eid;
     } elseif ($from == 'payment') {

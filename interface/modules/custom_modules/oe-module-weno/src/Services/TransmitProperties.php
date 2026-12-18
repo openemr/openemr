@@ -187,14 +187,14 @@ class TransmitProperties
     public function createJsonObject(): false|string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        //default is testing mode
+        // default is testing mode
         $testing = OEGlobalsBag::getInstance()->has('weno_rx_enable_test');
         $mode = $testing ? 'Y' : 'N';
         $gender = $this->patient['sex'];
         $heightDate = explode(" ", $this->vitals['date'] ?? '');
         $phonePrimary = PhoneNumberService::toNationalDigits($this->patient['phone_cell'] ?? '') ?? '';
         $age = self::getAge($this->patient['dob']);
-        //create json array
+        // create json array
         $wenObj = [];
         $wenObj['UserEmail'] = $this->provider_email['email'];
         $wenObj['MD5Password'] = md5((string) $this->provider_pass);
@@ -339,7 +339,7 @@ class TransmitProperties
                 $default_facility = sqlQuery("SELECT name, street, city, state, postal_code, phone, fax, weno_id from facility where weno_id > '' and `id` = ? limit 1", [$locId['id']]);
             }
             if (empty($default_facility['weno_id'] ?? '')) {
-                //if no default for user then get the first facility location id as default
+                // if no default for user then get the first facility location id as default
                 $default_facility = sqlQuery("SELECT name, street, city, state, postal_code, phone, fax, weno_id from facility where weno_id > '' order by id limit 1");
             }
             if (empty($default_facility['weno_id'])) {

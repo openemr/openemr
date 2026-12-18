@@ -63,11 +63,11 @@ if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
 // case we only display encounters that are linked to the specified issue.
 $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
 
- //maximum number of encounter entries to display on this page:
+ // maximum number of encounter entries to display on this page:
  // $N = 12;
 
- //Get the default encounter from Globals
- $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); //'0'=clinical, '1' = billing
+ // Get the default encounter from Globals
+ $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); // '0'=clinical, '1' = billing
 
 // Get relevant ACL info.
 $auth_notes_a = AclMain::aclCheckCore('encounters', 'notes_a');
@@ -98,7 +98,7 @@ $logger = ServiceContainer::getLogger();
 $formLocator = new FormLocator($logger);
 $formReportRenderer = new FormReportRenderer($formLocator, $logger);
 
-//Get Document List by Encounter ID
+// Get Document List by Encounter ID
 function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
 {
     global $auth_med;
@@ -302,7 +302,7 @@ window.onload = function() {
                 echo text($issueTitle);
             }
         } else {
-            //There isn't documents for therapy group yet
+            // There isn't documents for therapy group yet
             echo $attendant_type == 'pid' ? xlt('Visit History') : xlt('Past Therapy Group Encounters');
         }
         ?>
@@ -503,7 +503,7 @@ window.onload = function() {
                     $raw_encounter_date = date("Y-m-d", strtotime((string) $result4["date"]));
                     $encounter_date = date("D F jS", strtotime((string) $result4["date"]));
 
-                    //fetch acl for given pc_catid
+                    // fetch acl for given pc_catid
                     $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($result4['pc_catid']);
                 if ($postCalendarCategoryACO) {
                     $postCalendarCategoryACO = explode('|', (string) $postCalendarCategoryACO);
@@ -593,7 +593,7 @@ window.onload = function() {
                     // show encounter reason/title
                     echo "<td>" . $reason_string;
 
-                    //Display the documents tagged to this encounter
+                    // Display the documents tagged to this encounter
                     getDocListByEncID($result4['encounter'], $raw_encounter_date, $pid);
 
                     echo "<div class='pl-2'>";
@@ -684,7 +684,7 @@ window.onload = function() {
                     }
                 } // end not billing view
 
-                    //this is where we print out the text of the billing that occurred on this encounter
+                    // this is where we print out the text of the billing that occurred on this encounter
                     $thisauth = $auth_coding_a;
                 if (!$thisauth && $auth_coding) {
                     if ($result4['user'] == $session->get('authUser')) {

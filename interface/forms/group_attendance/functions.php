@@ -35,16 +35,16 @@ function participant_insertions($form_id, $therapy_group, $group_encounter_data,
 {
     $patientData = $_POST['patientData'];
     foreach ($patientData as $pid => $patient) {
-        //Insert into therapy_groups_participants_attendance table
+        // Insert into therapy_groups_participants_attendance table
         insert_into_tgpa_table($form_id, $pid, $patient);
 
-        //Check if to create appt and encounter for each patient (if has certain status and 'bottom' submit was pressed, not 'add_patient' submit).
+        // Check if to create appt and encounter for each patient (if has certain status and 'bottom' submit was pressed, not 'add_patient' submit).
         $create_for_patient = if_to_create_for_patient($patient['status']);
         if ($create_for_patient) {
-            //Create encounter for each patient
+            // Create encounter for each patient
             $encounter_id = insert_patient_encounter($pid, $therapy_group, $group_encounter_data['date'], $patient, $appt_data['pc_aid']);
 
-            //Create appt for each patient (if there is appointment connected to encounter)
+            // Create appt for each patient (if there is appointment connected to encounter)
             if (!empty($appt_data)) {
                 $pc_eid = insert_patient_appt($pid, $therapy_group, $appt_data['pc_aid'], $appt_data['pc_eventDate'], $appt_data['pc_startTime'], $patient);
                 manage_tracker_status($appt_data['pc_eventDate'], $appt_data['pc_startTime'], $pc_eid, $pid, $appt_data['pc_aid'], $patient['status'], $appt_data['pc_room'], $encounter_id);
