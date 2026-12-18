@@ -69,7 +69,7 @@ class UserService
     public function getAuthGroupForUser($username)
     {
         $return = false;
-        $result = privQuery("select `name` from `groups` where BINARY `user` = ?", [$username]);
+        $result = QueryUtils::querySingleRow("select `name` from `groups` where BINARY `user` = ?", [$username], log: false);
         if ($result !== false && !empty($result['name'])) {
             $return = $result['name'];
         }

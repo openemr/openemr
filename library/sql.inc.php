@@ -441,62 +441,6 @@ function sqlRollbackTrans(): void
 }
 
 /**
- * @deprecated Use the standard DB connections instead.
- * @return ADODB_mysqli_log
- */
-function getPrivDB()
-{
-    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/secure_sqlconf.php")) {
-        ServiceContainer::getLogger()
-            ->error('secure_sqlconf.php file detected but is no longer supported.');
-    }
-    return get_db();
-}
-/**
- * mechanism to use "super user" for SQL queries related to password operations
- *
- * @deprecated Use the standard DB connections instead.
- *
- * @param string $sql
- * @param array|null $params
- * @return ADORecordSet
- */
-function privStatement($sql, $params = null)
-{
-    $recordset = is_array($params) ? getPrivDB()->ExecuteNoLog($sql, $params) : getPrivDB()->ExecuteNoLog($sql);
-
-    if ($recordset === false) {
-        // These error messages are explicitly NOT run through xl() because we still
-        // need them if there is a database problem.
-        echo "Failure during database access! Check server error log.";
-        $backtrace = debug_backtrace();
-
-        error_log("Executing as user:" . errorLogEscape(getPrivDB()->user) . " Statement failed:" . errorLogEscape($sql) . ":" . errorLogEscape($GLOBALS['last_mysql_error'])
-            . "==>" . errorLogEscape($backtrace[1]["file"]) . " at " . errorLogEscape($backtrace[1]["line"]) . ":" . errorLogEscape($backtrace[1]["function"]));
-        exit(1);
-    }
-
-    return $recordset;
-}
-
-/**
- * Wrapper for privStatement that just returns the first row of a query or FALSE
- * if there were no results.
- *
- * @deprecated Use the standard DB connections instead.
- *
- * @param string $sql
- * @param array|null $params
- * @return array|false
- */
-function privQuery($sql, $params = null)
-{
-    $recordset = privStatement($sql, $params);
-    return QueryUtils::fetchArrayFromResultSet($recordset);
-}
-
-
-/**
 * Function provides generation of sequence numbers with built-in ADOdb function.
 * Increments the number in the edi_sequences table.
 * One example of use is the counter for batches in the 837 claims creation.

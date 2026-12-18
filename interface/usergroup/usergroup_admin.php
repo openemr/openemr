@@ -29,6 +29,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -783,7 +784,10 @@ function resetMfaCounter(username) {
 
                             if ($checkPassExp && !empty($iter["active"])) {
                                 $current_date = date("Y-m-d");
-                                $userSecure = privQuery("SELECT `last_update_password` FROM `users_secure` WHERE `id` = ?", [$iter['id']]);
+                                $userSecure = QueryUtils::querySingleRow("SELECT `last_update_password` FROM `users_secure` WHERE `id` = ?", [$iter['id']], log: false);
+                                if (!is_array($userSecure)) {
+                                    throw new \RuntimeException('No users_secure row for an active user.');
+                                }
                                 $pwd_expires = date("Y-m-d", strtotime($userSecure['last_update_password'] . "+" . OEGlobalsBag::getInstance()->getInt('password_expiration_days') . " days"));
                                 $grace_time = date("Y-m-d", strtotime($pwd_expires . "+" . OEGlobalsBag::getInstance()->getInt('password_grace_time') . " days"));
                             }
@@ -822,7 +826,7 @@ function resetMfaCounter(username) {
                                 echo '</td>';
                             } else {
                                 echo '<td id="login-counter-' . attr($iter["username"]) .  '">';
-                                $queryCounter = privQuery("SELECT `login_fail_counter`, `last_login_fail`, `mfa_fail_counter`, `mfa_last_fail`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail`, TIMESTAMPDIFF(SECOND, `mfa_last_fail`, NOW()) as `seconds_mfa_last_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$iter["username"]]);
+                                $queryCounter = QueryUtils::querySingleRow("SELECT `login_fail_counter`, `last_login_fail`, `mfa_fail_counter`, `mfa_last_fail`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail`, TIMESTAMPDIFF(SECOND, `mfa_last_fail`, NOW()) as `seconds_mfa_last_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$iter["username"]], log: false);
                                 if (!empty($queryCounter['login_fail_counter'])) {
                                     echo text($queryCounter['login_fail_counter']);
                                     if (!empty($queryCounter['last_login_fail'])) {
@@ -851,7 +855,7 @@ function resetMfaCounter(username) {
                                     echo '0';
                                 }
                                 echo '</td>';
-                                // Narrow the mixed row values coming out of privQuery into typed locals
+                                // Narrow the mixed row values coming out of the query into typed locals
                                 // so the new MFA column doesn't grow the phpstan baseline for this
                                 // legacy renderer.
                                 $mfaCounter = is_numeric($queryCounter['mfa_fail_counter'] ?? null)
