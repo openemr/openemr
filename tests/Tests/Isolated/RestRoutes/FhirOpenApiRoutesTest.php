@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestRoutes;
 
 use Composer\Pcre\Preg;
+use OpenEMR\RestControllers\RestControllerHelper;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -24,16 +25,30 @@ final class FhirOpenApiRoutesTest extends TestCase
 
     public function testEveryDocumentedFhirOperationHasARoute(): void
     {
-        $undocumentedRoutes = array_diff($this->documentedOperations(), $this->routedOperations());
+        $unroutedOperations = array_diff($this->documentedOperations(), $this->routedOperations());
 
         $this->assertSame(
             [],
-            array_values($undocumentedRoutes),
+            array_values($unroutedOperations),
             'swagger/openemr-api.yaml documents FHIR operations that no route serves',
         );
     }
 
+    public function testEveryServedFhirOperationIsDocumented(): void
+    {
+        $undocumentedOperations = array_diff($this->routedOperations(), $this->documentedOperations());
+
+        $this->assertSame(
+            [],
+            array_values($undocumentedOperations),
+            'FHIR routes serve operations that swagger/openemr-api.yaml does not document',
+        );
+    }
+
     /**
+     * Leaves out the writes registered through fhirWriteNotImplemented(), which
+     * only answer 405 and are kept out of the CapabilityStatement too.
+     *
      * @return list<string> operations as "get /fhir/Patient/{uuid}"
      */
     private function routedOperations(): array
@@ -45,9 +60,30 @@ final class FhirOpenApiRoutesTest extends TestCase
         foreach (array_keys($routes) as $route) {
             $this->assertIsString($route);
             [$method, $path] = explode(' ', $route, 2);
+            if ($this->isUnimplementedWrite($method, $path)) {
+                continue;
+            }
             $operations[] = strtolower($method) . ' ' . Preg::replace('#/:(\w+)#', '/{$1}', $path);
         }
+        $this->assertNotSame([], $operations, 'the FHIR route table serves no operations');
         return $operations;
+    }
+
+    /**
+     * Matches only the create and update interactions, so an operation such as
+     * POST /fhir/DocumentReference/$docref stays in.
+     */
+    private function isUnimplementedWrite(string $method, string $path): bool
+    {
+        if (!Preg::isMatch('#^/fhir/(\w+)(/:uuid)?$#', $path, $matches)) {
+            return false;
+        }
+        $isInteractionPath = match ($method) {
+            'POST' => $matches[2] === null,
+            'PUT' => $matches[2] !== null,
+            default => false,
+        };
+        return $isInteractionPath && RestControllerHelper::isUnimplementedFhirWrite($matches[1], $method);
     }
 
     /**
