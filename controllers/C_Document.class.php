@@ -34,8 +34,10 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
 use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
+use OpenEMR\Services\DocumentFolderListService;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientService;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -43,6 +45,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class C_Document extends Controller
 {
+    /** User setting that holds the view of the Documents page the user picked last ('classic' or 'folders'). */
+    private const VIEW_SETTING = 'documents_folder_view_pick';
+
     public $documents;
     public $document_categories;
     public $tree;
@@ -100,11 +105,40 @@ class C_Document extends Controller
         $this->terminator = $terminator ?? new RequestTerminator();
     }
 
+    /** @var array<int, true> ids of the folders the classic tree shows open (the upload target and its parents) */
+    private array $openCategoryIds = [];
+
+    /**
+     * Ids of a folder and all of its parents, from the folder up to (not including) the root entry.
+     *
+     * @return array<int, true>
+     */
+    private function categoryPathIds(int $categoryId): array
+    {
+        $ids = [];
+        $tree = $this->tree;
+        $names = $tree instanceof CategoryTree ? $tree->_id_name : null;
+        if (!is_array($names)) {
+            return $ids;
+        }
+        $guard = 0;
+        while ($categoryId > 0 && !isset($ids[$categoryId]) && $guard++ < 32) {
+            $ids[$categoryId] = true;
+            $entry = $names[$categoryId] ?? null;
+            $categoryId = is_array($entry) ? self::listDataInt($entry['parent'] ?? null) : 0;
+        }
+        return $ids;
+    }
+
     public function upload_action($patient_id, $category_id): string
     {
         $category_name = $this->tree->get_node_name($category_id);
         $this->assign("category_id", $category_id);
         $this->assign("category_name", $category_name);
+        // With the Folders view on, the tree opens on the folder the upload goes to, so a new file is visible there.
+        if (self::folderViewEnabled()) {
+            $this->openCategoryIds = $this->categoryPathIds(self::listDataInt($category_id));
+        }
         $this->assign("hide_encryption", OEGlobalsBag::getInstance()->getBoolean('hide_document_encryption'));
         $this->assign("patient_id", $patient_id);
 
@@ -228,7 +262,7 @@ class C_Document extends Controller
 
         if (!$skipUpload && !empty($_FILES['dicom_folder']['name'][0])) {
             // let's zip um up then pass along new zip
-            $study_name = $_POST['destination'] ? (trim((string) $_POST['destination']) . ".zip") : 'DicomStudy.zip';
+            $study_name = ($_POST['destination'] ?? '') ? (trim((string) $_POST['destination']) . ".zip") : 'DicomStudy.zip';
             // Strip directory components to prevent path traversal (e.g. "../../evil" → "evil.zip").
             $study_name = basename($study_name);
             $study_name =  preg_replace('/\s+/', '_', $study_name);
@@ -236,13 +270,18 @@ class C_Document extends Controller
             $zipped = $this->zip_dicom_folder($study_name);
             if ($zipped) {
                 $_FILES['file'] = $zipped;
+            } else {
+                // without file[] there is nothing else to upload: say why, instead of showing no error at all
+                $errors->dicomZipFailed();
             }
             // and off we go! just fall through and let routine
             // do its normal file processing..
         }
 
         $sentUploadStatus = [];
-        if (!$skipUpload && count($_FILES['file']['name']) > 0) {
+        // The Folders view sends dicom_folder[] without file[]: when zipping fails there is nothing else to upload.
+        $uploadedNames = $_FILES['file']['name'] ?? [];
+        if (!$skipUpload && is_array($uploadedNames) && count($uploadedNames) > 0) {
             $upl_inc = 0;
 
             foreach ($_FILES['file']['name'] as $key => $value) {
@@ -277,15 +316,24 @@ class C_Document extends Controller
                     $filetext = fread($tmpfile, $_FILES['file']['size'][$key]);
                     fclose($tmpfile);
                     if ($doDecryption) {
+                        // A file that does not start with a known encryption version is no encrypted file: decrypt() would
+                        // throw a ValueError, so say so here the same way as for a wrong pass phrase.
+                        $versionPrefix = substr((string) $filetext, 0, KeyVersion::PREFIX_LENGTH);
+                        if (strlen($versionPrefix) < KeyVersion::PREFIX_LENGTH || !ctype_digit($versionPrefix) || KeyVersion::tryFrom((int) $versionPrefix) === null) {
+                            $errors->decryptionFailed($nameForError);
+                            continue;
+                        }
                         $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
                         try {
                             $filetext = $passwordCrypto->decrypt((string) $filetext, (string) $passphrase);
                         } catch (\OpenEMR\Common\Crypto\CryptoGenException) {
                             error_log("OpenEMR Error: Unable to decrypt a document since decryption failed.");
-                            $filetext = "";
+                            // an empty document would be stored and reported as uploaded: report the failure and keep the file out
+                            $errors->decryptionFailed($nameForError);
+                            continue;
                         }
                     }
-                    if ($_POST['destination'] != '') {
+                    if (($_POST['destination'] ?? '') != '') {
                         // Strip directory components to prevent path traversal.
                         $fname = basename((string) $_POST['destination']);
                     }
@@ -1076,7 +1124,7 @@ class C_Document extends Controller
         $messages = '';
 
         $new_category_id = $_POST['new_category_id'];
-        $new_patient_id = $_POST['new_patient_id'];
+        $new_patient_id = $_POST['new_patient_id'] ?? null;
 
         //move to new category
         if (is_numeric($new_category_id)) {
@@ -1255,8 +1303,14 @@ class C_Document extends Controller
         $categories_list = $this->tree->_get_categories_array($patient_id);
         //print_r($categories_list);
 
+        $hiddenWhenEmpty = self::hiddenEmptyCategoryNames();
+        $treeData = $this->tree->tree;
+        // With the Folders view off the classic tree is the stock one: nothing is pruned.
+        if (self::folderViewEnabled() && $hiddenWhenEmpty !== []) {
+            $treeData = $this->pruneEmptyHiddenCategories($treeData, is_array($categories_list) ? $categories_list : [], $hiddenWhenEmpty);
+        }
         $menu  = new HTML_TreeMenu();
-        $rnode = $this->array_recurse($this->tree->tree, $patient_id, $categories_list);
+        $rnode = $this->array_recurse($treeData, $patient_id, $categories_list);
         $menu->addItem($rnode);
         $treeMenu = new HTML_TreeMenu_DHTML($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
         $treeMenu_listbox  = new HTML_TreeMenu_Listbox($menu, ['linkTarget' => '_self']);
@@ -1295,6 +1349,19 @@ class C_Document extends Controller
         $this->assign('used_msg', $used_msg);
         $this->assign('is_new_referer', $is_new_referer);
         $this->assign('new_title', xlt("New Documents"));
+        $this->assign('documents_folder_view_on', self::folderViewEnabled());
+        $this->assign('documents_default_view', OEGlobalsBag::getInstance()->getString('documents_folder_view', 'tree') === 'folders' ? 'folders' : 'tree');
+        // The view the user picked last is a user setting, so it follows the user to another workstation. The global
+        // above decides only for a user who has not picked yet.
+        $savedView = UserSettingsService::getUserSetting(self::VIEW_SETTING);
+        $this->assign('documents_saved_view', in_array($savedView, ['classic', 'folders'], true) ? $savedView : '');
+        $this->assign('documents_view_setting', self::VIEW_SETTING);
+        $this->assign('documents_hide_empty', implode(',', $hiddenWhenEmpty));
+        // The same checks the stock view page makes before it offers Move and Delete.
+        $this->assign('documents_can_move', AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly']));
+        $this->assign('documents_can_delete', AclMain::aclCheckCore('patients', 'docs_rm'));
+        $this->assign('documents_view_key', 'oeDocumentsView:' . self::listDataString($session->get('site_id')) . ':' . self::listDataString($session->get('authUserID')));
+        $this->assign('hide_encryption', OEGlobalsBag::getInstance()->getBoolean('hide_document_encryption'));
 
         // Opened from the patient's Documents tab, rather than as New Documents: show the
         // patient tab row in place of a page title, like the other patient file sections.
@@ -1313,6 +1380,158 @@ class C_Document extends Controller
         $this->assign('patient_menu', $patientMenu);
 
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "documents/" . $this->template_mod . "_list.html");
+    }
+
+    /**
+     * JSON data for the "Folders" view of the Documents page.
+     *
+     * Returns the document folders and the documents of one patient that the current user may open. It applies the
+     * same per-folder access check and view filter event as the tree; DocumentFolderListService does the work.
+     *
+     * @param string|null $patient_id pid of the patient, "00" for documents that belong to no patient
+     */
+    public function list_data_action(?string $patient_id = ""): string
+    {
+        if (!AclMain::aclCheckCore('patients', 'docs')) {
+            $this->throwAccessDenied("ACL check failed for patients/docs: Documents list data", xl("Documents"));
+        }
+        $patientId = (string) $patient_id;
+        if (!ctype_digit($patientId)) {
+            // The one id used for the right, the query and the links is a run of decimal digits, as retrieve needs.
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            return json_encode(['error' => 'invalid patient id'], JSON_THROW_ON_ERROR);
+        }
+        // Documents that belong to no patient are the New Documents uploads: same right as list_action asks for.
+        // The service decides what "no patient" is, with the rule its query uses ("0", "00", ...).
+        if (DocumentFolderListService::isNoPatient($patientId) && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+            $this->throwAccessDenied("ACL check failed for patients/docs write|addonly: Documents list data", xl("Documents"));
+        }
+        $tree = $this->tree;
+        if (!$tree instanceof CategoryTree) {
+            throw new \LogicException('The document category tree is not available.');
+        }
+        $globals = OEGlobalsBag::getInstance();
+
+        $service = new DocumentFolderListService(
+            static fn (string $acoSpec): bool => AclMain::aclCheckAcoSpec($acoSpec),
+            static fn (string $name): string => xl_document_category($name),
+        );
+        // Let listeners change the document link, as they can in the tree.
+        $viewLink = static function (int $documentId, string $documentName, int $categoryId, string $viewUrl) use ($tree, $globals, $patientId): string {
+            $htmlNode = new HTML_TreeNode([
+                'text' => $documentName,
+                'link' => $viewUrl,
+                'icon' => 'file3.png',
+                'expandedIcon' => 'folder-expanded.gif',
+            ]);
+            $filterEvent = new PatientDocumentTreeViewFilterEvent();
+            $filterEvent->setCategoryTreeNode($tree);
+            $filterEvent->setDocumentId($documentId);
+            $filterEvent->setDocumentName($documentName);
+            $filterEvent->setCategoryId($categoryId);
+            $categoryInfo = $tree->get_node_info($categoryId);
+            $filterEvent->setCategoryInfo(is_array($categoryInfo) ? $categoryInfo : []);
+            $filterEvent->setPid($patientId);
+            $filterEvent->setHtmlTreeNode($htmlNode);
+            $filteredEvent = $globals->getKernel()->getEventDispatcher()->dispatch($filterEvent, PatientDocumentTreeViewFilterEvent::EVENT_NAME);
+            // A viewer a listener named (the Carecoordination viewer for a CCDA) wins; otherwise the node's link.
+            // A listener that only sets the onClick event of the tree node has nothing to offer the Folders view.
+            return $filteredEvent->getViewerUrl() ?? $filteredEvent->getHtmlTreeNode()->link;
+        };
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        return json_encode(
+            $service->listData($patientId, $globals->getString('webroot'), $viewLink),
+            JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+    }
+
+    /**
+     * Lower-case folder names from the documents_hide_empty_categories setting.
+     *
+     * @return list<string>
+     */
+    private static function hiddenEmptyCategoryNames(): array
+    {
+        $setting = OEGlobalsBag::getInstance()->getString('documents_hide_empty_categories', '');
+        $names = [];
+        foreach (explode(',', $setting) as $name) {
+            $name = mb_strtolower(trim($name));
+            if ($name !== '') {
+                $names[] = $name;
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * True when a folder or any folder below it holds a document.
+     *
+     * @param array<int|string, mixed> $categories documents by category id, as the tree is built from
+     */
+    private static function subtreeHasDocuments(int|string $id, mixed $branch, array $categories): bool
+    {
+        if (isset($categories[$id]) && is_array($categories[$id]) && $categories[$id] !== []) {
+            return true;
+        }
+        if (!is_array($branch)) {
+            return false;
+        }
+        foreach ($branch as $childId => $childBranch) {
+            if (self::subtreeHasDocuments($childId, $childBranch, $categories)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Removes the folders named in the setting from the tree while nothing is filed in them.
+     *
+     * @param array<int|string, mixed> $categories documents by category id
+     * @param list<string> $hiddenNames lower-case folder names
+     */
+    private function pruneEmptyHiddenCategories(mixed $branch, array $categories, array $hiddenNames): mixed
+    {
+        if (!is_array($branch)) {
+            return $branch;
+        }
+        $tree = $this->tree;
+        if (!$tree instanceof CategoryTree) {
+            return $branch;
+        }
+        $kept = [];
+        foreach ($branch as $id => $child) {
+            // Category 1 is the structural root ("Categories"): it is never pruned, or the tree would have no root.
+            if ($id !== 0 && $id !== '' && (int) $id !== 1) {
+                $name = $tree->get_node_name($id);
+                if (is_string($name) && in_array(mb_strtolower($name), $hiddenNames, true) && !self::subtreeHasDocuments($id, $child, $categories)) {
+                    continue;
+                }
+            }
+            $kept[$id] = $this->pruneEmptyHiddenCategories($child, $categories, $hiddenNames);
+        }
+        return $kept;
+    }
+
+    /**
+     * Whether the administrator turned the Folders view of the Documents page on (Globals, Documents).
+     */
+    private static function folderViewEnabled(): bool
+    {
+        return in_array(OEGlobalsBag::getInstance()->getString('documents_folder_view', 'tree'), ['tree', 'folders'], true);
+    }
+
+    private static function listDataString(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function listDataInt(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
     }
 
     public function &array_recurse($array, $patient_id, $categories = [])
@@ -1334,7 +1553,7 @@ class C_Document extends Controller
                     $current_node = &$rnode;
                 } else {
                     //echo "p:" . $this->tree->get_node_name($id) . "<br />";
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => isset($this->openCategoryIds[self::listDataInt($id)])]));
                     $current_node = &$this->_last_node;
                 }
 
@@ -1349,7 +1568,7 @@ class C_Document extends Controller
                     //this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
                       //echo "n:" . $this->tree->get_node_name($id) . "<br />";
-                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => isset($this->openCategoryIds[self::listDataInt($id)])]));
                     }
                 }
             }

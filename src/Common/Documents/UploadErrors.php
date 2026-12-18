@@ -77,6 +77,20 @@ final class UploadErrors
         $this->add($t('Unable to discover mimetype, so did not upload') . ' ' . $fileName . '.');
     }
 
+    /** The pass phrase did not decrypt this file, so nothing was stored (an empty document would look like a success). */
+    public function decryptionFailed(string $fileName): void
+    {
+        $t = $this->translate;
+        $this->add($t('Unable to decrypt the file, so did not upload') . ' ' . $fileName . '. ' . $t('Check the pass phrase.'));
+    }
+
+    /** The folder of DICOM images could not be zipped, so it was not uploaded (other files of the request are not affected). */
+    public function dicomZipFailed(): void
+    {
+        $t = $this->translate;
+        $this->add($t('The folder of DICOM images could not be zipped, so it was not uploaded.'));
+    }
+
     /** A message returned by createDocument() or by the site's documentUploadPostProcess() plugin; anything but text is ignored. */
     public function addIfText(mixed $message): void
     {

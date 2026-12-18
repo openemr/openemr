@@ -1719,6 +1719,24 @@ $GLOBALS_METADATA = [
             xl('Expand All Document Categories by Default')
         ],
 
+        'documents_folder_view' => [
+            xl('Documents Folders View'),
+            [
+                'off' => xl('Off (classic folder tree only)'),
+                'tree' => xl('Available, opens in the classic folder tree'),
+                'folders' => xl('Available, opens in Folders (only folders in use, with a document list)'),
+            ],
+            'tree',                           // default = both views are available and the page opens in the classic tree
+            xl("Adds a Folders view to the Documents page, next to the classic folder tree. The setting decides the view that opens for a user who has not picked one yet; a user's last pick is saved as a user setting and follows the user to another computer.")
+        ],
+
+        'documents_hide_empty_categories' => [
+            xl('Hide Empty Document Folders by Name'),
+            'text',                           // data type
+            '',                               // default = hide none
+            xl('Optional. Folder names, separated by commas, that are hidden in the Documents page while nothing is filed in them (for example: Eye Module).')
+        ],
+
         'patient_id_category_name' => [
             xl('Patient ID Category Name'),
             'text',                           // data type

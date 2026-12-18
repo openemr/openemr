@@ -176,6 +176,8 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
                 $htmlNode->events = [
                     'onClick' => "javascript:newwindow=window.open('" . $url . "','_blank');"
                 ];
+                // the Folders view of the Documents page has no tree node: it opens this URL
+                $event->setViewerUrl($url);
             }
         }
         return $event;
