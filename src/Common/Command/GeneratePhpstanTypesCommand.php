@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Common\Command;
 
+use Composer\Pcre\Preg;
 use iamcal\SQLParser; // dev dependency, guarded in execute()
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -121,6 +122,18 @@ class GeneratePhpstanTypesCommand extends Command
      */
     private function preprocessSql(string $sql): string
     {
+        // iamcal/sql-parser skips -- and /* */ comments, but treats MySQL # comments as SQL.
+        // Skip quoted values, identifiers and other comments before matching a # line comment.
+        $sql = Preg::replace(<<<'REGEX'
+            ~(?:
+                '(?:[^'\\]++|\\.|'')*+'
+              | "(?:[^"\\]++|\\.|"")*+"
+              | `[^`]*`
+              | --(?=\s)[^\r\n]*
+              | /\*.*?\*/
+            )(*SKIP)(*F) | \#[^\r\n]*~sx
+            REGEX, '', $sql);
+
         // Replace SERIAL with BIGINT UNSIGNED NOT NULL AUTO_INCREMENT
         // The parser doesn't support SERIAL, but it's just an alias
         return preg_replace(

@@ -54,7 +54,11 @@ final class GeneratePhpstanTypesCommandTest extends TestCase
                     title VARCHAR(20) NOT NULL DEFAULT '',
                     optional INT DEFAULT 1,
                     note VARCHAR(20) DEFAULT 'NOT NULL',
-                    checked INT CHECK (activity IS NOT NULL)
+                    checked INT CHECK (activity IS NOT NULL),
+                    tag VARCHAR(20) DEFAULT '#' NOT NULL,
+                    label VARCHAR(20) DEFAULT 'it''s #1' NOT NULL,
+                    count_hint INT DEFAULT 0 /* # legacy */ NOT NULL,
+                    history INT DEFAULT NULL # was NOT NULL
                 );
                 MYSQL);
             $exit = $tester->execute(['sql-file' => $file, 'tables' => ['sample']]);
@@ -73,7 +77,11 @@ final class GeneratePhpstanTypesCommandTest extends TestCase
              *   title: string,
              *   optional: ?numeric-string,
              *   note: ?string,
-             *   checked: ?numeric-string
+             *   checked: ?numeric-string,
+             *   tag: string,
+             *   label: string,
+             *   count_hint: numeric-string,
+             *   history: ?numeric-string
              * }
             PHPDOC, $tester->getDisplay());
     }
