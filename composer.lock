@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "31beadb4aac7c6d26e2a654e9d8f69cb",
+    "content-hash": "ff05c3f7fd504db28dd0f9b2f8d882e7",
     "packages": [
         {
             "name": "academe/authorizenet-objects",

@@ -266,7 +266,6 @@ final class CdaVitalSignUnitsTest extends TestCase
     private function fromXml(string $xml): array
     {
         $parsed = (new XmlExtended())->fromString($xml);
-        $this->assertIsArray($parsed);
         /** @var array<string, mixed> $parsed */
         return $parsed;
     }

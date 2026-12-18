@@ -1,90 +1,161 @@
 <?php
 
 /**
- * implements \Laminas\Config\Reader\ReaderInterface
+ * Reads a CDA XML document into nested arrays.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2022-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Cda;
 
-use Laminas\Config\Exception\RuntimeException;
-use Laminas\Config\Reader\ReaderInterface;
-use Laminas\Config\Reader\Xml;
+use RuntimeException;
 use XMLReader;
 
-class XmlExtended extends Xml implements ReaderInterface
+/**
+ * The array shape is the one the CDA import code has always been given:
+ *
+ * - The root element's own name and attributes are dropped; its children are the top-level keys.
+ * - Attributes and child elements of an element share one array. An attribute wins over a child of
+ *   the same name.
+ * - An element that repeats under one parent becomes a list. One that appears once does not.
+ * - An element with only text is that string, or ['_' => text] when it also has attributes.
+ * - Text next to child elements is dropped.
+ */
+class XmlExtended
 {
     /**
-     * fromFile(): defined by Reader interface.
-     *
-     * @param string $filename
-     * @return array
-     * @throws RuntimeException
-     * @see    ReaderInterface::fromFile()
+     * LIBXML_PARSEHUGE is needed because a text node over 10 MB (an embedded document) fails without it.
      */
-    public function fromFile($filename)
+    private const PARSE_FLAGS = LIBXML_COMPACT | LIBXML_PARSEHUGE;
+
+    private const TEXT_NODES = [
+        XMLReader::TEXT,
+        XMLReader::CDATA,
+        XMLReader::WHITESPACE,
+        XMLReader::SIGNIFICANT_WHITESPACE,
+    ];
+
+    /**
+     * Read an XML file.
+     *
+     * @return array<string, mixed>
+     * @throws RuntimeException if the file can't be read or isn't a well-formed document with child elements
+     */
+    public function fromFile(string $filename): array
     {
         if (!is_file($filename) || !is_readable($filename)) {
-            throw new RuntimeException(sprintf(
-                "File '%s' doesn't exist or not readable",
-                $filename
-            ));
+            throw new RuntimeException(sprintf("File '%s' doesn't exist or not readable", $filename));
         }
-        $this->reader = new XMLReader();
-        $this->reader->open($filename, null, LIBXML_COMPACT | LIBXML_PARSEHUGE);
 
-        $this->directory = dirname($filename);
-
-        set_error_handler(
-            function ($error, $message = '') use ($filename): void {
-                throw new RuntimeException(
-                    sprintf('Error reading XML file "%s": %s', $filename, $message),
-                    $error
-                );
-            },
-            E_WARNING
+        return $this->parse(
+            static fn(XMLReader $reader) => $reader->open($filename, null, self::PARSE_FLAGS),
+            sprintf('Error reading XML file "%s"', $filename)
         );
-        $return = $this->process();
-        restore_error_handler();
-        $this->reader->close();
-
-        return $return;
     }
 
     /**
-     * fromString(): defined by Reader interface.
+     * Read an XML string. An empty string gives an empty array.
      *
-     * @param string $string
-     * @return array|bool
-     * @throws RuntimeException
-     * @see    ReaderInterface::fromString()
+     * @return array<string, mixed>
+     * @throws RuntimeException if the string isn't a well-formed document with child elements
      */
-    public function fromString($string)
+    public function fromString(string $string): array
     {
-        if (empty($string)) {
+        if ($string === '') {
             return [];
         }
-        $this->reader = new XMLReader();
-        $this->reader->XML($string, null, LIBXML_COMPACT | LIBXML_PARSEHUGE);
-        $this->directory = null;
+
+        return $this->parse(
+            static fn(XMLReader $reader) => $reader->XML($string, null, self::PARSE_FLAGS),
+            'Error reading XML string'
+        );
+    }
+
+    /**
+     * Load a document and read it, turning XMLReader's warnings into exceptions.
+     *
+     * @param callable(XMLReader): mixed $load
+     * @return array<string, mixed>
+     */
+    private function parse(callable $load, string $errorPrefix): array
+    {
+        $reader = new XMLReader();
         set_error_handler(
-            function ($error, $message = ''): void {
-                throw new RuntimeException(
-                    sprintf('Error reading XML string: %s', $message),
-                    $error
-                );
+            static function (int $severity, string $message) use ($errorPrefix): never {
+                throw new RuntimeException(sprintf('%s: %s', $errorPrefix, $message), $severity);
             },
             E_WARNING
         );
-        $return = $this->process();
-        restore_error_handler();
-        $this->reader->close();
+        try {
+            $load($reader);
+            // Step onto the root element, past any comments or processing instructions before it.
+            do {
+                $found = $reader->read();
+            } while ($found && $reader->nodeType !== XMLReader::ELEMENT);
+            $document = $reader->isEmptyElement ? '' : $this->readContent($reader);
+        } finally {
+            restore_error_handler();
+            $reader->close();
+        }
 
-        return $return;
+        if (is_string($document)) {
+            throw new RuntimeException(sprintf('%s: the root element has no child elements', $errorPrefix));
+        }
+
+        return $document;
+    }
+
+    /**
+     * Read what is inside the current element, up to its end tag.
+     *
+     * @return array<string, mixed>|string the child elements, or the text if there are none
+     */
+    private function readContent(XMLReader $reader): array|string
+    {
+        $elements = [];
+        $text = '';
+
+        while ($reader->read() && $reader->nodeType !== XMLReader::END_ELEMENT) {
+            if ($reader->nodeType === XMLReader::ELEMENT) {
+                $name = $reader->name;
+                $elements[$name][] = $this->readElement($reader);
+            } elseif (in_array($reader->nodeType, self::TEXT_NODES, true)) {
+                $text .= $reader->value;
+            }
+        }
+        if ($elements === []) {
+            return $text;
+        }
+
+        return array_map(static fn(array $found): mixed => count($found) === 1 ? $found[0] : $found, $elements);
+    }
+
+    /**
+     * Read the current element: its attributes, merged with its content.
+     *
+     * @return array<string, mixed>|string
+     */
+    private function readElement(XMLReader $reader): array|string
+    {
+        // Moving to the attributes changes what isEmptyElement reports, so read it first.
+        $isEmpty = $reader->isEmptyElement;
+        $attributes = [];
+        while ($reader->moveToNextAttribute()) {
+            $attributes[$reader->localName] = $reader->value;
+        }
+        $reader->moveToElement();
+
+        $content = $isEmpty ? [] : $this->readContent($reader);
+        if ($attributes === []) {
+            return $content;
+        }
+
+        return array_merge(is_string($content) ? ['_' => $content] : $content, $attributes);
     }
 }
