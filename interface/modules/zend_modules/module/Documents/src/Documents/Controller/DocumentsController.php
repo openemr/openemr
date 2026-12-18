@@ -74,7 +74,6 @@ class DocumentsController extends AbstractActionController
         if ($request->isPost()) {
             $error = false;
             $files = [];
-            $uploaddir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $request->getPost('file_location');
             $pid = $request->getPost('patient_id');
             $encounter = $request->getPost('encounter_id');
             $batch_upload = $request->getPost('batch_upload');

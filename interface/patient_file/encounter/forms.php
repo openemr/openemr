@@ -534,7 +534,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
 </head>
 <body>
 <nav>
-    <?php //DYNAMIC FORM RETRIEVAL
+    <?php // DYNAMIC FORM RETRIEVAL
     // Which questionnaires this encounter may use is an assignment question, answered in
     // one place for every surface. Non-questionnaire forms are returned untouched.
     //
@@ -604,7 +604,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
 
     // Convert the flat list of menu items into a multi-dimensional array based on the category
     // decide what will be displayed (name or nickname)
-    $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent) use ($encounterLocked, $billingForms, $hideMiscBilling, $questionnaireAvailability, $questionnaireContext) {
+    $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent) use ($encounterLocked, $billingForms, $hideMiscBilling, $questionnaireAvailability, $questionnaireContext): EncounterMenuEvent {
         $menuArray = $menuEvent->getMenuData();
         $reg = $questionnaireAvailability->filterEncounterFormRows(
             getFormsByCategory(),
@@ -653,7 +653,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
 
     if (!$encounterLocked) {
         // Zend Module hooks
-        $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent) {
+        $eventDispatcher->addListener(EncounterMenuEvent::MENU_RENDER, function (EncounterMenuEvent $menuEvent): EncounterMenuEvent {
             $module_query = sqlStatement("SELECT msh.*, ms.menu_name, ms.path, m.mod_ui_name, m.type
         FROM modules_hooks_settings AS msh
         LEFT OUTER JOIN modules_settings AS ms ON obj_name=enabled_hooks AND ms.mod_id=msh.mod_id
@@ -734,7 +734,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 <div>
                     <?php
                     $pass_sens_squad = true;
-                    //fetch acl for category of given encounter
+                    // fetch acl for category of given encounter
                     $pc_catid = fetchCategoryIdByEncounter($encounter);
                     $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($pc_catid);
                     if ($postCalendarCategoryACO) {
@@ -909,7 +909,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     $noteData = sqlQuery($queryString, [$doc_iter['id']]);
                     $note = '';
                     if ($noteData) {
-                        $notes = [];
                         $notes = explode("|", (string) $noteData['docNotes']);
                         $dates = explode("|", (string) $noteData['docDates']);
                         for ($i = 0, $iMax = count($notes); $i < $iMax; $i++) {

@@ -64,14 +64,18 @@ use OpenEMR\Patient\Cards\BillingViewCard;
 use OpenEMR\Patient\Cards\CareExperiencePreferenceViewCard;
 use OpenEMR\Patient\Cards\CarePlanViewCard;
 use OpenEMR\Patient\Cards\CareTeamViewCard;
+use OpenEMR\Patient\Cards\DashboardHeaderSync;
 use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
+use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
@@ -117,6 +121,17 @@ if ($request->query->has('set_pid')) {
         SessionUtil::setSession('encounter', $encounter);
     }
 }
+$sessionPid = filter_var($pid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$headerSync = DashboardHeaderSync::forDashboard($request, $sessionPid === false ? 0 : $sessionPid);
+// When another window replaced the patient, select the encounter that window opened, so
+// the header and the session agree.
+$headerEncounter = 0;
+if ($headerSync === DashboardHeaderSync::ShowReplacingPatient && $sessionPid !== false) {
+    $sessionEncounter = filter_var($session->get('encounter'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($sessionEncounter !== false && (new EncounterSensitivityGuard())->mayOpen($sessionPid, $sessionEncounter)) {
+        $headerEncounter = $sessionEncounter;
+    }
+}
 
 // Note: it would eventually be a good idea to move this into
 // it's own module that people can remove / add if they don't
@@ -133,9 +148,9 @@ $ed = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 $active_reminders = false;
 $all_allergy_alerts = false;
 if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
-    //CDR Engine stuff
+    // CDR Engine stuff
     if (OEGlobalsBag::getInstance()->getBoolean('enable_allergy_check') && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
-        //Check for new allergies conflicts and throw popup if any exist(note need alert logging to support this)
+        // Check for new allergies conflicts and throw popup if any exist(note need alert logging to support this)
         $new_allergy_alerts = allergy_conflict($pid, 'new', $session->get('authUser'));
         if (!empty($new_allergy_alerts)) {
             $pod_warnings = '';
@@ -160,7 +175,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
         echo $allergyWarningMessage;
     }
 }
-//Check to see is only one insurance is allowed
+// Check to see is only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
 // The care plan card takes an int pid, and $pid arrives from the request as mixed.
@@ -188,9 +203,9 @@ function print_as_money($money): string
 
     if ($moneymatches[2] != "") {
         return "$ " . strrev($tmp) . "." . $moneymatches[2];
-    } else {
-        return "$ " . strrev($tmp);
     }
+
+    return "$ " . strrev($tmp);
 }
 
 // get an array from Photos category
@@ -203,7 +218,7 @@ function pic_array($pid, $picture_directory): array
         "where categories.name like ? and documents.foreign_id = ? and documents.deleted = 0";
     if ($query = sqlStatement($sql_query, [$picture_directory, $pid])) {
         while ($results = sqlFetchArray($query)) {
-            array_push($pics, $results['id']);
+            $pics[] = $results['id'];
         }
     }
 
@@ -401,10 +416,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Medical Record Dashboard'),
     'include_patient_name' => true,
     'expandable' => true,
-    'expandable_files' => ['demographics_xpd'], //all file names need suffix _xpd
-    'action' => "", //conceal, reveal, search, reset, link or back
+    'expandable_files' => ['demographics_xpd'], // all file names need suffix _xpd
+    'action' => "", // conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "", //only for actions - reset, link or back
+    'action_href' => "", // only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "medical_dashboard_help.php"
 ];
@@ -953,7 +968,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         //
         function setMyPatient() {
             <?php
-            if (isset($_GET['set_pid'])) {
+            if ($headerSync->showsPatient()) {
                 $date_of_death = is_patient_deceased($pid);
                 if (!empty($date_of_death)) {
                     $date_of_death = $date_of_death['date_deceased'];
@@ -972,7 +987,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             var EncounterIdArray = [];
             var Count = 0;
                 <?php
-            //Encounter details are stored to javascript as array.
+            // Encounter details are stored to javascript as array.
                 $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
                 " left join openemr_postcalendar_categories on fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? order by fe.date desc", [$pid]);
                 if (sqlNumRows($result4) > 0) {
@@ -998,10 +1013,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 set_encounter: <?php echo js_escape((string) $encounter); ?>
             });
             encurl = 'encounter/encounter_top.php?' + encParams.toString();
-            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))); ?>, <?php echo js_escape((string) $encounter); ?>, 'enc');
+            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))) . ', ' . js_escape((string) $encounter); ?>, 'enc');
             top.restoreSession();
             parent.left_nav.loadFrame('enc2', 'enc', 'patient_file/' + encurl);
             <?php } // end setting new encounter id (only if new pid is also set)
+            // After a refused flag change, select the encounter the other window opened. If no
+            // patient is open any more, show none and go back to patient selection, without
+            // clearing the session again.
+            if ($headerEncounter > 0) {
+                $headerScript = "parent.left_nav.setEncounter('', " . js_escape((string) $headerEncounter) . ", 'enc');\n";
+            } elseif ($headerSync === DashboardHeaderSync::ClearPatient) {
+                $headerScript = "top.clearPatient(true, false);\n";
+            } else {
+                $headerScript = '';
+            }
+            echo $headerScript;
             ?>
         }
 
@@ -1124,7 +1150,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  * Helper function to return only issues with an outcome not equal to resolved
                  *
                  * @param array $i An array of issues
-                 * @return array
                  */
                 function filterActiveIssues(array $i): array
                 {
@@ -1466,7 +1491,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         if (!in_array('card_patientreminders', $hiddenCards)) {
                             echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
                         }
-                    endif; //end if prw is activated
+                    endif; // end if prw is activated
 
                     if (AclMain::aclCheckCore('patients', 'disclosure')) :
                         $authWriteDisclosure = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
@@ -1640,7 +1665,38 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     }
 
                     $sectionRenderEvents = $ed->dispatch(new SectionEvent('secondary'), SectionEvent::EVENT_HANDLE);
+                    if (!in_array(PatientFlagsViewCard::CARD_ID, $hiddenCards)) {
+                        // Shown below only to users with patients/flags (the card's ACL).
+                        $sectionRenderEvents->addCard(new PatientFlagsViewCard(
+                            is_numeric($pid) ? (int) $pid : 0,
+                            PatientFlagServiceFactory::forCurrentUser(),
+                            AclMain::aclCheckCore('patients', 'flags', '', 'write'),
+                            // The settings icon, for users who may set up flags (the admin page's own check).
+                            AclMain::aclCheckCore('admin', 'practice')
+                                ? OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/super/patient_flags.php'
+                                : null,
+                            CsrfUtils::collectCsrfToken(session: $session),
+                            $request->query,
+                            UserSettingsService::getUserSetting(PatientFlagsViewCard::EXPAND_SETTING) === '0',
+                            $ed,
+                        ));
+                    }
                     $sectionCards = $sectionRenderEvents->getCards();
+                    // The Patient Flags card and the Patient Portal / API Access card trade places:
+                    // flags go where the portal card would be, and the portal card where flags would be.
+                    $flagsCardIndex = null;
+                    $portalCardIndex = null;
+                    foreach ($sectionCards as $index => $card) {
+                        $cardId = $card->getIdentifier();
+                        if ($cardId === PatientFlagsViewCard::CARD_ID) {
+                            $flagsCardIndex = $index;
+                        } elseif ($cardId === PortalCard::CARD_ID) {
+                            $portalCardIndex = $index;
+                        }
+                    }
+                    if ($flagsCardIndex !== null && $portalCardIndex !== null) {
+                        [$sectionCards[$flagsCardIndex], $sectionCards[$portalCardIndex]] = [$sectionCards[$portalCardIndex], $sectionCards[$flagsCardIndex]];
+                    }
 
                     $t = $twig->getTwig();
 
@@ -1715,7 +1771,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     if (OEGlobalsBag::getInstance()->getBoolean('advance_directives_warning')) {
                         // advance directives expand collapse widget
 
-                        $counterFlag = false; //flag to record whether any categories contain ad records
+                        $counterFlag = false; // flag to record whether any categories contain ad records
                         $query = "SELECT id FROM categories WHERE name='Advance Directive'";
                         $myrow2 = sqlQuery($query);
                         $advDirArr = [];
@@ -1952,8 +2008,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $recallArr = [];
                             $count2 = 0;
                             while ($result2 = sqlFetchArray($query)) {
-                                //tabYourIt('recall', 'main/messages/messages.php?go=' + choice);
-                                //parent.left_nav.loadFrame('1', tabNAME, url);
+                                // tabYourIt('recall', 'main/messages/messages.php?go=' + choice);
+                                // parent.left_nav.loadFrame('1', tabNAME, url);
                                 $recallArr[] = [
                                     'date' => $result2['r_eventDate'],
                                     'reason' => $result2['r_reason'],
@@ -1982,19 +2038,17 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $toggleSet = true;
                         $priorDate = "";
 
-                        //Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
+                        // Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
                         $recurrences = fetchRecurrences($pid);
-                        if (!empty($recurrences)) {
-                            foreach ($recurrences as $row) {
-                                if (!recurrence_is_current($row['pc_endDate'])) {
-                                    continue;
-                                }
-
-                                if (ends_in_a_week($row['pc_endDate'])) {
-                                    $row['close_to_end'] = true;
-                                }
-                                $recurr[] = $row;
+                        foreach ($recurrences as $row) {
+                            if (!recurrence_is_current($row['pc_endDate'])) {
+                                continue;
                             }
+
+                            if (ends_in_a_week($row['pc_endDate'])) {
+                                $row['close_to_end'] = true;
+                            }
+                            $recurr[] = $row;
                         }
                     }
                     /* End of recurrence widget */

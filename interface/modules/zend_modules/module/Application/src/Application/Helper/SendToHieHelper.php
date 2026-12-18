@@ -54,7 +54,6 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
    * Set the service locator.
    *
    * @return AbstractHelper
-   *
    */
     public function setServiceLocator(ServiceLocatorInterface $serviceLocator)
     {
@@ -66,7 +65,6 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
    * Get the service locator.
    *
    * @return \Laminas\ServiceManager\ServiceLocatorInterface
-   *
    */
     public function getServiceLocator()
     {

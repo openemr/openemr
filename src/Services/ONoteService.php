@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ONoteService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -12,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -19,9 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class ONoteService
 {
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
     }

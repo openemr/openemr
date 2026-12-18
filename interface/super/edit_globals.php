@@ -98,7 +98,7 @@ function checkCreateCDB(): bool
  */
 function updateBackgroundService($name, $active, $interval)
 {
-    //order important here: next_run change dependent on _old_ value of execute_interval so it comes first
+    // order important here: next_run change dependent on _old_ value of execute_interval so it comes first
     $sql = 'UPDATE background_services SET active=?, '
         . 'next_run = next_run + INTERVAL (? - execute_interval) MINUTE, execute_interval=? WHERE name=?';
     return sqlStatement($sql, [$active, $interval, $interval, $name]);
@@ -120,7 +120,7 @@ function updateBackgroundService($name, $active, $interval)
  */
 function checkBackgroundServices(): void
 {
-    //load up any necessary globals
+    // load up any necessary globals
     $bgservices = sqlStatement(
         "SELECT gl_name, gl_index, gl_value FROM globals WHERE gl_name IN
         (
@@ -134,7 +134,7 @@ function checkBackgroundServices(): void
         OEGlobalsBag::getInstance()->set($globalsrow['gl_name'], $globalsrow['gl_value']);
     }
 
-    //Set up phimail service
+    // Set up phimail service
     $phimail_active = !OEGlobalsBag::getInstance()->getBoolean('phimail_enable') ? '0' : '1';
     $phimail_interval = max(0, OEGlobalsBag::getInstance()->getInt('phimail_interval'));
     updateBackgroundService('phimail', $phimail_active, $phimail_interval);
@@ -325,7 +325,7 @@ function checkBackgroundServices(): void
                             sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
                             sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
                         } else {
-                            //error_log("No need to update $fldid");
+                            // error_log("No need to update $fldid");
                         }
                     }
 
@@ -367,7 +367,7 @@ function checkBackgroundServices(): void
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
     ?>
     <title><?php echo $title; ?></title>
-    <?php Header::setupHeader(['common', 'jscolor']); ?>
+    <?php Header::setupHeader(['common', 'jscolor', 'multi-sorted-list-widget']); ?>
 
     <style>
       #oe-nav-ul.tabNav {
@@ -398,10 +398,10 @@ function checkBackgroundServices(): void
         'heading_title' => $heading_title,
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["edit_globals_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["edit_globals_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -620,8 +620,8 @@ function checkBackgroundServices(): void
 
                                                         echo "   <option value='" . attr($key) . "'";
 
-                                                        //Casting value to string so the comparison will be always the same type and the only thing that will check is the value
-                                                        //Tried to use === but it will fail in already existing variables
+                                                        // Casting value to string so the comparison will be always the same type and the only thing that will check is the value
+                                                        // Tried to use === but it will fail in already existing variables
                                                         if ((string)$key == (string)$fldvalue) {
                                                             echo " selected";
                                                         }
@@ -763,6 +763,7 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_care_experience', 'card_name' => 'Care Experience Preferences'],
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
+                                                        ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {

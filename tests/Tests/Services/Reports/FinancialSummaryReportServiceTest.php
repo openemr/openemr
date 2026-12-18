@@ -21,7 +21,7 @@ use OpenEMR\Services\Reports\FinancialSummaryReportService;
 use OpenEMR\Services\Reports\ServiceCodeSummary;
 use PHPUnit\Framework\TestCase;
 
-class FinancialSummaryReportServiceTest extends TestCase
+final class FinancialSummaryReportServiceTest extends TestCase
 {
     private FinancialSummaryReportService $service;
 

@@ -37,9 +37,6 @@ class SpherePayment
      */
     private $mainUrlRetail;
 
-    /**
-     * Constructor
-     */
     public function __construct(private readonly string $front, private readonly int $patientIdCc)
     {
         // Set if in testing mode (or false for production mode)
@@ -57,7 +54,7 @@ class SpherePayment
                 } else {
                     $url = Sphere::PATIENTFRONT_PRODUCTION_URL;
                 }
-            } else { //$this->front == 'clinic'
+            } else { // $this->front == 'clinic'
                 $frontSpecific = 'clinic-phone';
                 $frontSpecificRetail = 'clinic-retail';
                 $trxcustid = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_trxcustid'));
@@ -87,7 +84,7 @@ class SpherePayment
         if ($this->front == 'patient') {
             // Add specific parameters for patient front to the $mainUrl
             $this->mainUrl .= '&hide_ticket=y&cvc_help=y&avs=y&postal=y&fulladdress=y&show_email=y';
-        } else { //$this->front == 'clinic'
+        } else { // $this->front == 'clinic'
             // Add specific parameters for clinic front (both phone and retail) to the $mainUrl
             $operatorEntry = (new UserService())->getCurrentlyLoggedInUser();
             $operatorName = $operatorEntry['fname'] . " " . $operatorEntry['lname'];
@@ -99,22 +96,19 @@ class SpherePayment
 
     /**
      * Return sphere code in javascript block.
-     *
-     * @return string
      */
     public function renderSphereJs(): string
     {
         if ($this->front == 'patient') {
             return '<script>' . $this->renderSphereJsPatientFront() . $this->renderSphereJsCore() . '</script>';
-        } else { // $this->front == 'clinic'
-            return '<script>' . $this->renderSphereJsClinicFront() . $this->renderSphereJsCore() . '</script>';
         }
+
+        // $this->front == 'clinic'
+        return '<script>' . $this->renderSphereJsClinicFront() . $this->renderSphereJsCore() . '</script>';
     }
 
     /**
      * Return patient front specific sphere code in javascript block.
-     *
-     * @return string
      */
     private function renderSphereJsPatientFront(): string
     {
@@ -153,8 +147,6 @@ class SpherePayment
 
     /**
      * Return clinic front specific sphere code in javascript block.
-     *
-     * @return string
      */
     private function renderSphereJsClinicFront(): string
     {
@@ -170,8 +162,6 @@ class SpherePayment
     /**
      * Return core sphere code in javascript block.
      *   Will employ the front and production status in the rendering.
-     *
-     * @return string
      */
     private function renderSphereJsCore(): string
     {
@@ -242,16 +232,15 @@ class SpherePayment
 
     /**
      * Return sphere code in html block (basically is just a button).
-     *
-     * @return string
      */
     public static function renderSphereHtml(string $front): string
     {
         if ($front == 'patient') {
             return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'patient\')">' . xlt("Credit Card Pay") . '</button>';
-        } else { //$front == 'clinic'
-            return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
-                   '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
         }
+
+        // $front == 'clinic'
+        return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
+               '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
     }
 }

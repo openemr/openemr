@@ -116,7 +116,7 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
 $PDF_OUTPUT = ($formid && $isblankform) ? false : true;
-//$PDF_OUTPUT = false; // debugging
+// $PDF_OUTPUT = false; // debugging
 
 if ($PDF_OUTPUT) {
     $config_mpdf = Config_Mpdf::getConfigMpdf();
@@ -369,7 +369,7 @@ while ($frow = sqlFetchArray($fres)) {
     }
 
     // Skip this field if its do-not-print option is set.
-    if (isOption($edit_options, 'X') !== false) {
+    if (isOption($edit_options, 'X')) {
         continue;
     }
 

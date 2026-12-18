@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirOrganizationRestControllerTest extends TestCase
+final class FhirOrganizationRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;

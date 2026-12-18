@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServiceRestControllerTest extends TestCase
+final class BackgroundServiceRestControllerTest extends TestCase
 {
     public function testRunAllDueReturnsResultsArray(): void
     {

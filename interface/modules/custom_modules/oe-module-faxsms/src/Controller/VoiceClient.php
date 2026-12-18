@@ -117,9 +117,9 @@ class VoiceClient extends AppDispatch
 
         if (empty($credentials)) {
             return $empty;
-        } else {
-            $credentials = $credentials['credentials'];
         }
+
+        $credentials = $credentials['credentials'];
 
         // decryptFromDatabase (not decryptStandard) so rows written while
         // `database_encryption` was off are passed through as plaintext. These
@@ -134,9 +134,6 @@ class VoiceClient extends AppDispatch
         return json_decode($decrypt, true);
     }
 
-    /**
-     * @return array
-     */
     public function getCredentials(): array
     {
         if (!file_exists($this->cacheDir)) {

@@ -82,7 +82,6 @@ class CdaTextParser
     /**
      * Extract all text content from an <item>, including nested lists.
      *
-     * @param DOMElement $item
      * @return string Extracted content.
      */
     private function extractItemContent(DOMElement $item, int $level = 0): string

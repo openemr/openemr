@@ -181,10 +181,6 @@ function getContent()
             $formTitles = PatientReportFormTitles::fromRegistry();
 
             if ($printable) {
-                /*******************************************************************
-                 * $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-                 *******************************************************************/
-                $facility = null;
                 if ($session->get('pc_facility')) {
                     $facility = $facilityService->getById($session->get('pc_facility'));
                 } else {
@@ -307,23 +303,23 @@ function getContent()
                 //
                 if (stristr((string) $key, "include_")) {
                     if ($val == "recurring_days") {
-                        /// label/header for recurring days
+                        // / label/header for recurring days
                         echo "<hr />";
                         echo "<div class='text' id='appointments'>\n";
                         print "<h4>" . xlt('Recurrent Appointments') . ":</h4>";
 
-                        //fetch the data of the recurring days
+                        // fetch the data of the recurring days
                         $recurrences = fetchRecurrences($pid);
 
-                        //print the recurring days to screen
-                        if (empty($recurrences)) { //if there are no recurrent appointments:
+                        // print the recurring days to screen
+                        if (empty($recurrences)) { // if there are no recurrent appointments:
                             echo "<div class='text' >";
                             echo "<span>" . xlt('None{{Appointment}}') . "</span>";
                             echo "</div>";
                             echo "<br />";
                         } else {
                             foreach ($recurrences as $row) {
-                                //checks if there are recurrences and if they are current (git didn't end yet)
+                                // checks if there are recurrences and if they are current (git didn't end yet)
                                 if (!recurrence_is_current($row['pc_endDate'])) {
                                     continue;
                                 }
@@ -421,7 +417,7 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
                             echo "<pre>";
-                            //print_r($billings);
+                            // print_r($billings);
                             echo "</pre>";
                         } else {
                             printPatientBilling($pid);
@@ -703,7 +699,7 @@ function getContent()
                                 echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                             }
 
-                            //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
+                            // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                             echo "</div>";
                         }
 
@@ -718,7 +714,7 @@ function getContent()
                             echo "   </table></div>\n";
                         }
 
-                        echo "</div>\n"; //end the issue DIV
+                        echo "</div>\n"; // end the issue DIV
                     } else {
                         // we have an "encounter form" form field whose name is like
                         // dirname_formid, with a value which is the encounter ID.

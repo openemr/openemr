@@ -75,7 +75,6 @@ class CcrController extends AbstractActionController
         $time_start     = date('Y-m-d H:i:s');
         $docid          = $this->documentsController->uploadAction($request);
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $uploaded_documents     = [];
         $uploaded_documents     = $this->getCcrTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
 
         if (!empty($uploaded_documents[0]['id']) && $uploaded_documents[0]['id'] > 0) {
@@ -193,11 +192,11 @@ class CcrController extends AbstractActionController
         $content    = str_replace($replace, $to_replace, $content);
         $content    = preg_replace('/BirthName/', 'CurrentName', $content, 2);
 
-        //fields to which the corresponding elements are to be inserted
-        //format - level 1 key is the main tag in the XML eg:- //Problems or //Problems/Problem according to the content in the XML.
-        //level 2 key is 'table name:field name' and level 2 value is the sub tag under the main tag given in level 1 key
-        //eg:- 'Type/Text' if the XML format is '//Problems/Problem/Type/Text' or 'id/@extension' if it is an attribute
-        //level 2 key can be 'table name:#some value' for checking whether a particular tag exits in the XML section
+        // fields to which the corresponding elements are to be inserted
+        // format - level 1 key is the main tag in the XML eg:- //Problems or //Problems/Problem according to the content in the XML.
+        // level 2 key is 'table name:field name' and level 2 value is the sub tag under the main tag given in level 1 key
+        // eg:- 'Type/Text' if the XML format is '//Problems/Problem/Type/Text' or 'id/@extension' if it is an attribute
+        // level 2 key can be 'table name:#some value' for checking whether a particular tag exits in the XML section
         $field_mapping = [
           '//Problems/Problem'  => [
             'lists1:diagnosis'  => 'Description/Code/Value',
@@ -331,11 +330,11 @@ class CcrController extends AbstractActionController
             if ($batchContext) {
                 return;
             } else {
-                //echo('Imported');
-                //exit;
+                // echo('Imported');
+                // exit;
             }
         } else {
-            //exit('Could not read the file');
+            // exit('Could not read the file');
         }
     }
 

@@ -28,6 +28,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\E2e;
 
+use Facebook\WebDriver\WebDriverBy;
+use Facebook\WebDriver\WebDriverExpectedCondition;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewQueueFactory;
@@ -250,6 +252,13 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->client->wait(10)->until(
             fn(): bool => $this->client->executeScript('return typeof jsondata !== "undefined";') === true,
             'The payment dialog did not load the stored payment'
+        );
+        $this->client->wait(10)->until(
+            WebDriverExpectedCondition::elementTextContains(
+                WebDriverBy::tagName('body'),
+                'Paying Portalpay (' . $this->payingPid . ')'
+            ),
+            'The payment dialog did not render the paying patient'
         );
     }
 

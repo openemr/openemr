@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\Enum;
 use OpenEMR\Common\Enum\PlaceOfServiceEnum;
 use PHPUnit\Framework\TestCase;
 
-class PlaceOfServiceEnumTest extends TestCase
+final class PlaceOfServiceEnumTest extends TestCase
 {
     public function testFromCodeReturnsEnumForValidCode(): void
     {

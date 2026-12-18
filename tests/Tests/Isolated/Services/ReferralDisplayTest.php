@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
-class ReferralDisplayTest extends TestCase
+final class ReferralDisplayTest extends TestCase
 {
     private const TODAY = '2026-10-19';
 

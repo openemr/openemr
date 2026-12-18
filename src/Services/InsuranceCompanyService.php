@@ -1,8 +1,6 @@
 <?php
 
 /**
- * InsuranceCompanyService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -37,7 +35,7 @@ class InsuranceCompanyService extends BaseService
     private const INSURANCE_TABLE = "insurance_companies";
     private readonly InsuranceCompanyValidator $insuranceCompanyValidator;
     private readonly AddressService $addressService;
-    private $phoneNumberService;
+    private readonly PhoneNumberService $phoneNumberService;
 
     /**
      * @var null | array $cqm_sops cached CQM SOPS
@@ -55,9 +53,6 @@ class InsuranceCompanyService extends BaseService
     private $claim_types;
 
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->addressService = new AddressService();
@@ -278,8 +273,8 @@ class InsuranceCompanyService extends BaseService
             $sql .= ' AND ';
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
-                array_push($whereClauses, $fieldName . ' = ?');
-                array_push($sqlBindArray, $fieldValue);
+                $whereClauses[] = $fieldName . ' = ?';
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= implode(' ' . $sqlCondition . ' ', $whereClauses);

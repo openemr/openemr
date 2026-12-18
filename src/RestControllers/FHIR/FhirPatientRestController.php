@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirPatientRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -32,8 +30,8 @@ class FhirPatientRestController
     use SystemLoggerAwareTrait;
 
     private ?FhirPatientService $fhirPatientService = null;
-    private $fhirService;
-    private $fhirValidate;
+    private FhirResourcesService $fhirService;
+    private FhirValidationService $fhirValidate;
 
     private ?OEGlobalsBag $oeGlobalsBag = null;
 
@@ -78,7 +76,7 @@ class FhirPatientRestController
 
     /**
      * Creates a new FHIR patient resource
-     * @param $fhirJson array The FHIR patient resource
+     * @param array<mixed> $fhirJson The FHIR patient resource
      * @returns 201 if the resource is created, 400 if the resource is invalid
      */
     #[OA\Post(
@@ -739,7 +737,7 @@ class FhirPatientRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Patient', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

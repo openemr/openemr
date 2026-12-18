@@ -22,6 +22,7 @@
 require_once("../globals.php");
 require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\Billing\Invoice\InvoiceLevelClosed;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -402,8 +403,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
 // Maintain which insurances are marked as finished.
 
         $form_done = 0 + $_POST['form_done'];
-        $form_stmt_count = 0 + (int) $_POST['form_stmt_count'];
-        sqlStatement("UPDATE form_encounter SET last_level_closed = ?, stmt_count = ? WHERE pid = ? AND encounter = ?", [$form_done, $form_stmt_count, $patient_id, $encounter_id]);
+        InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
 
         if (!empty($_POST['form_secondary'])) {
             SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
@@ -428,8 +428,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         if ($_POST['isLastClosed']) {
             // save last closed level
             $form_done = 0 + $_POST['form_done'];
-            $form_stmt_count = 0 + $_POST['form_stmt_count'];
-            sqlStatement("UPDATE form_encounter SET last_level_closed = ?, stmt_count = ? WHERE pid = ? AND encounter = ?", [$form_done, $form_stmt_count, $patient_id, $encounter_id]);
+            InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
             // also update billing for aging
             sqlStatement("UPDATE billing SET bill_date = ? WHERE pid = ? AND encounter = ?", [$form_deposit_date, $patient_id, $encounter_id]);
             if (!empty($_POST['form_secondary'])) {
@@ -532,7 +531,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                 <div class="form-row">
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="form_stmt_count"><?php echo xlt('Statements Sent'); ?>:</label>
-                        <input type='text' name='form_stmt_count' id='form_stmt_count' class="form-control" value='<?php echo attr((0 + $ferow['stmt_count'])); ?>' />
+                        <input type='text' id='form_stmt_count' class="form-control" value='<?php echo attr((0 + $ferow['stmt_count'])); ?>' disabled />
                     </div>
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="form_last_bill"><?php echo xlt('Last Bill Date'); ?>:</label>
@@ -773,13 +772,13 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                     </table>
                 </div>
             </fieldset>
-            <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+            <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
             <div class="form-group col-lg clearfix">
                 <div class="col-sm-12 text-left position-override" id="search-btn">
                     <div class="btn-group" role="group">
                         <!-- @todo leave as I may still use sjp 08/2020 -->
                         <!--<button type='submit' class="btn btn-primary btn-save" name='form_save' id="btn-save-stay"
-                            onclick="this.value='1';"><?php /*echo xlt("Save Current"); */?></button>-->
+                            onclick="this.value='1';"><?php /* echo xlt("Save Current"); */?></button>-->
                         <button type='submit' class="btn btn-primary btn-save" name='form_save' id="btn-save"
                             onclick="this.value='2';"><?php echo xlt("Save"); ?></button>
                         <button type='button' class="btn btn-secondary btn-cancel" name='form_cancel'

@@ -19,7 +19,7 @@ use OpenEMR\Cqm\Cql\Ucum\Ucum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UcumExponentRangeTest extends TestCase
+final class UcumExponentRangeTest extends TestCase
 {
     /**
      * @return array<string, array{string}>

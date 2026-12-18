@@ -48,7 +48,7 @@ if (empty($_POST['start']) || empty($_POST['end'])) {
     $enddate = DateToYYYYMMDD($_POST['end']);
 }
 
-//Patient related stuff
+// Patient related stuff
 if (!empty($_POST["form_patient"])) {
     $form_patient = $_POST['form_patient'] ?? '';
 }
@@ -277,7 +277,7 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
                 array_push($sqlBindArray, $startdate, $enddate);
     if ($form_pid) {
         $resQuery .= " and pid=? ";
-        array_push($sqlBindArray, $form_pid);
+        $sqlBindArray[] = $form_pid;
     }
 
         $resQuery .=     " order by date DESC" ;
@@ -326,7 +326,7 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
             echo "<td class='bold' width='10%'>" . xlt('Fee') . "</td></tr>\n";
             $total = 0.00;
             $copays = 0.00;
-            //foreach ($patient as $be) {
+            // foreach ($patient as $be) {
 
             $ta = explode(":", (string) $patient);
             $billing = getPatientBillingEncounter($pids[$iCounter], $ta[1]);
@@ -351,14 +351,14 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
 
             // Calculate the copay for the encounter
             $copays = BillingUtilities::getPatientCopay($pids[$iCounter], $ta[1]);
-            //}
+            // }
             echo "<tr><td>&nbsp;</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Sub-Total') . "</td><td class='text'>" . text(oeFormatMoney($total + abs($copays))) . "</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Copay Paid') . "</td><td class='text'>" . text(oeFormatMoney(abs($copays))) . "</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
             echo "</table>";
             echo "<pre>";
-            //print_r($billings);
+            // print_r($billings);
             echo "</pre>";
         }
 

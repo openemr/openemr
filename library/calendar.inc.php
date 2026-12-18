@@ -71,16 +71,15 @@ function getUserFacWH($uID, $fID): array
  /**
  * Check if day is weekend day
  * @param int $day
- * @return bool
  */
 function is_weekend_day($day): bool
 {
 
     if (in_array($day, OEGlobalsBag::getInstance()->get('weekend_days'))) {
         return true;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 /**

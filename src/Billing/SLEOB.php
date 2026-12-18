@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
@@ -66,31 +67,13 @@ class SLEOB
     }
 
     /**
-     * The line item control numbers (REF*6R) of a claim: from the service lines as
-     * ParseERA::parseERA() has them, or as a caller listed them.
+     * The normalized billing-id candidates from a caller, or from raw ParseERA service lines.
      *
-     * @return list<string>
+     * @return list<int>
      */
     private static function lineControlNumbers(mixed $out): array
     {
-        if (!is_array($out)) {
-            return [];
-        }
-        $numbers = [];
-        $listed = $out['line_control_numbers'] ?? [];
-        foreach (is_array($listed) ? $listed : [] as $number) {
-            if (is_string($number) && $number !== '') {
-                $numbers[] = $number;
-            }
-        }
-        $lines = $out['svc'] ?? [];
-        foreach (is_array($lines) ? $lines : [] as $line) {
-            $number = is_array($line) ? ($line['line_ctrl'] ?? null) : null;
-            if (is_string($number) && $number !== '') {
-                $numbers[] = $number;
-            }
-        }
-        return $numbers;
+        return LineControlNumbers::fromEra($out);
     }
 
     // This gets a posting session ID.  If the payer ID is not 0 and a matching
@@ -119,7 +102,7 @@ class SLEOB
             ") VALUES ( ?, ?, ?, ?, ?, ? )", [$payer_id, $session->get('authUserID'), $reference, $check_date, $deposit_date, $pay_total]);
     }
 
-    //writing the check details to Session Table on ERA proxcessing
+    // writing the check details to Session Table on ERA proxcessing
     public static function arPostSession($payer_id, $check_number, $check_date, $pay_total, $post_to_date, $deposit_date, $debug)
     {
         $query = "INSERT INTO ar_session( " .
@@ -329,7 +312,7 @@ class SLEOB
     public static function arSetupSecondary($patient_id, $encounter_id, $debug, $crossover = 0): bool
     {
         if ($crossover == 1) {
-            //if claim forwarded setting a new status
+            // if claim forwarded setting a new status
             $status = 6;
         } else {
             $status = 1;

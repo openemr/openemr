@@ -126,7 +126,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     // setup the divs for each supported external dataload
     //
     // placemaker for when support DSMIV
-    //$db_list = array("DSMIV", "ICD9", "ICD10", "RXNORM", "SNOMED");
+    // $db_list = array("DSMIV", "ICD9", "ICD10", "RXNORM", "SNOMED");
     $db_list = ["ICD10", "RXNORM", "SNOMED","CQM_VALUESET"];
     foreach ($db_list as $db) {
         ?>

@@ -69,7 +69,7 @@ if (!empty($_POST['show_completed_drug_screens'])) {
 # end check box information
 
 $provider  = $_POST['form_provider'] ?? null;
-$facility  = $_POST['form_facility'] ?? null;  #(CHEMED) facility filter
+$facility  = $_POST['form_facility'] ?? null;  # (CHEMED) facility filter
 $form_orderby = (!empty($_POST['form_orderby']) && getComparisonOrder($_POST['form_orderby'])) ?  $_POST['form_orderby'] : 'date';
 if (!empty($_POST["form_patient"])) {
     $form_patient = $_POST['form_patient'] ?? '';
@@ -153,14 +153,14 @@ if (empty($form_patient)) {
 <!-- Required for the popup date selectors -->
 <div id="overDiv"
     style="position: absolute; visibility: hidden; z-index: 1000;"></div>
-<?php if (OEGlobalsBag::getInstance()->getBoolean('drug_screen')) { #setting the title of the page based o if drug screening is enabled ?>
+<?php if (OEGlobalsBag::getInstance()->getBoolean('drug_screen')) { # setting the title of the page based o if drug screening is enabled ?>
 <span class='title'><?php echo xlt('Patient Flow Board'); ?> - <?php echo xlt('Drug Screen Report'); ?></span>
 <?php } else { ?>
 <span class='title'><?php echo xlt('Patient Flow Board Report'); ?></span>
 <?php } ?>
 
 
-<div id="report_parameters_daterange"><?php echo text(oeFormatShortDate($from_date)) . " &nbsp; " . xlt('to{{Range}}') . " &nbsp; " . text(oeFormatShortDate($to_date)); #sets date range for calendars ?>
+<div id="report_parameters_daterange"><?php echo text(oeFormatShortDate($from_date)) . " &nbsp; " . xlt('to{{Range}}') . " &nbsp; " . text(oeFormatShortDate($to_date)); # sets date range for calendars ?>
 </div>
 
 <form method='post' name='theform' id='theform' action='patient_flow_board_report.php' onsubmit='return top.restoreSession()'>
@@ -185,7 +185,7 @@ if (empty($form_patient)) {
                 #
 
                 $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1  ORDER BY lname, fname"; #(CHEMED) facility filter
+                  "authorized = 1  ORDER BY lname, fname"; # (CHEMED) facility filter
 
                 $ures = sqlStatement($query);
 
@@ -220,7 +220,7 @@ if (empty($form_patient)) {
             <tr>
                 <td class='col-form-label'><?php echo xlt('Status'); # status code drop down creation ?>:</td>
                 <td><?php generate_form_field(['data_type' => 1,'field_id' => 'apptstatus','list_id' => 'apptstat','empty_title' => 'All'], ($_POST['form_apptstatus'] ?? ''));?></td>
-                <td><?php echo xlt('Category') #category drop down creation ?>:</td>
+                <td><?php echo xlt('Category') # category drop down creation ?>:</td>
                 <td>
                                     <select id="form_apptcat" name="form_apptcat" class="form-control">
                                         <?php
@@ -378,15 +378,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <?php echo ($form_orderby == "patient") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;&nbsp;&nbsp;&nbsp;<?php  echo xlt('Patient'); ?></a>
         </th>
 
-        <?php if (!$chk_show_completed_drug_screens) { ?>
         <th><a href="nojs.php" onclick="return dosort('pubpid')"
             <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;<?php  echo xlt('ID'); ?></a>
         </th>
-        <?php } else { ?>
-        <th><a href="nojs.php" onclick="return dosort('pubpid')"
-            <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;<?php  echo xlt('ID'); ?></a>
-        </th>
-        <?php } ?>
 
         <th><?php echo xlt('Drug Screen'); # not sure if Sorting by Drug Screen is useful ?></th>
 
@@ -407,7 +401,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
     <?php
 
     $lastdocname = "";
-    #Appointment Status Checking
+    # Appointment Status Checking
     $form_apptstatus = $_POST['form_apptstatus'];
     $form_apptcat = null;
     if (isset($_POST['form_apptcat'])) {
@@ -416,7 +410,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         }
     }
 
-    #Without provider and facility data checking
+    # Without provider and facility data checking
     $with_out_provider = null;
     $with_out_facility = null;
 
@@ -426,7 +420,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
     $appointments = sortAppointments($appointments, $form_orderby);
     # $j is used to count the number of patients that match the selected criteria.
     $j = 0;
-    //print_r2($appointments);
+    // print_r2($appointments);
     foreach ($appointments as $appointment) {
         $patient_id = $appointment['pid'];
         $tracker_id = $appointment['pt_tracker_id'];
@@ -444,7 +438,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             }
         }
 
-        #if a patient id is entered just get that patient.
+        # if a patient id is entered just get that patient.
         if (strlen((string) $form_pid) != 0) {
             if ($appointment['pid'] != $form_pid) {
                 continue;
@@ -498,7 +492,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
         <td class="detail">
             <?php
-                //Appointment Status
+                // Appointment Status
             if ($chk_show_details) {
                 if ($no_visit != 1) {
                     echo xlt('Complete Visit Time');
@@ -539,7 +533,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                     $alert_time = '0';
                     $alert_color = $colorevents['color'];
                     $alert_time = $colorevents['time_alert'];
-                    if (is_checkin($track_stat) || is_checkout($track_stat)) {  #bold the check in and check out times in this block.
+                    if (is_checkin($track_stat) || is_checkout($track_stat)) {  # bold the check in and check out times in this block.
                         ?>
             <td class="detail font-weight-bold">
                         <?php
@@ -552,7 +546,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                     ?>
             </td>
                     <?php
-                    if (is_checkin($track_stat) || is_checkout($track_stat)) {  #bold the check in and check out times in this block.
+                    if (is_checkin($track_stat) || is_checkout($track_stat)) {  # bold the check in and check out times in this block.
                         ?>
              <td class="detail"><b>&nbsp;<?php echo text(substr((string) $tracker_elements[$i]['start_datetime'], 11)); ?></b></td>
                         <?php
@@ -572,7 +566,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                         $next_tracker_time = $tracker_elements[$i]['start_datetime'];
                     }
 
-                    if (is_checkin($track_stat) || is_checkout($track_stat)) {  #bold the check in and check out times in this block. ?>
+                    if (is_checkin($track_stat) || is_checkout($track_stat)) {  # bold the check in and check out times in this block. ?>
                 <td class="detail font-weight-bold">&nbsp;<?php echo text(substr((string) $next_tracker_time, 11)) ?></td><?php
                     } else { ?>
             <td class="detail">&nbsp;<?php echo text(substr((string) $next_tracker_time, 11)) ?></td>
@@ -583,13 +577,13 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                 # add code to alert if over time interval for status
                     $timecheck = round(abs(strtotime((string) $start_tracker_time) -  strtotime((string) $next_tracker_time)) / 60, 0);
                     if ($timecheck > $alert_time && ($alert_time != '0')) {
-                        if (is_checkin($track_stat) || is_checkout($track_stat)) {  #bold the check in and check out times in this block. ?>
+                        if (is_checkin($track_stat) || is_checkout($track_stat)) {  # bold the check in and check out times in this block. ?>
  <td class="detail font-weight-bold" bgcolor='<?php echo attr($alert_color) ?>'>&nbsp;<?php echo text($tracker_time); ?></td><?php
                         } else { ?>
             <td class="detail" bgcolor='<?php echo attr($alert_color) ?>'>&nbsp;<?php echo text($tracker_time); ?></td><?php
                         }
                     } else {
-                        if (is_checkin($track_stat) || is_checkout($track_stat)) { #bold the check in and check out times in this block. ?>
+                        if (is_checkin($track_stat) || is_checkout($track_stat)) { # bold the check in and check out times in this block. ?>
                     <td class="detail font-weight-bold">&nbsp;<?php echo text($tracker_time); ?></td><?php
                         } else { ?>
                     <td class="detail">&nbsp;<?php echo text($tracker_time); ?></td><?php

@@ -19,7 +19,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderTermMatch;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderSearchModeTest extends TestCase
+final class PatientFinderSearchModeTest extends TestCase
 {
     #[DataProvider('patternProvider')]
     public function testPattern(PatientFinderTermMatch $match, bool $exact, string $expected): void

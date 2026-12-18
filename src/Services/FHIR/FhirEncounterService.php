@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirEncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -73,10 +71,7 @@ class FhirEncounterService extends FhirServiceBase implements
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-encounter';
 
 
-    /**
-     * @var EncounterService
-     */
-    private $encounterService;
+    private EncounterService $encounterService;
 
     public function __construct()
     {
@@ -289,9 +284,9 @@ class FhirEncounterService extends FhirServiceBase implements
 
         if ($encode) {
             return json_encode($encounterResource);
-        } else {
-            return $encounterResource;
         }
+
+        return $encounterResource;
     }
 
     /**

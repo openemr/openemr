@@ -24,7 +24,7 @@ use OpenEMR\RestControllers\SMART\ScopePermissionParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ScopeConsentResolverIsolatedTest extends TestCase
+final class ScopeConsentResolverIsolatedTest extends TestCase
 {
     private const LAB = 'http://terminology.hl7.org/CodeSystem/observation-category|laboratory';
     private const VITALS = 'http://terminology.hl7.org/CodeSystem/observation-category|vital-signs';

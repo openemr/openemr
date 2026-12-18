@@ -32,7 +32,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_CCDA_NOT_SENT = 'no_ccda_sent';
     const ACTION_DETAILS_KEY_CCDA_INVALID = 'ccda_invalid';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct()
     {
@@ -44,12 +44,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         return "AMC_315g_7 Numerator";
     }
 
-    /**
-     * @param AmcPatient $patient
-     * @param $beginDate
-     * @param $endDate
-     * @return bool
-     */
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
 
@@ -63,13 +57,13 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         // transmitting the CCDA then we will check the referral form flag as well for the 'confirmation' of the summary
         // of care.
 
-        //The number of transitions of care and referrals in the denominator where a summary of care record was
+        // The number of transitions of care and referrals in the denominator where a summary of care record was
         // electronically transmitted using CEHRT to a recipient.
         //  (so basically both amc elements of send_sum_amc and send_sum_elec_amc needs to exist)
 
         // The referring clinician must have reasonable certainty of receipt by the receiving clinician to
-        //count the action toward the measure. This may include confirmation of receipt or that a query
-        //of the summary of care record has occurred in order to count the action in the numerator.
+        // count the action toward the measure. This may include confirmation of receipt or that a query
+        // of the summary of care record has occurred in order to count the action in the numerator.
         // this means send_sum_elec_amc_confirmed needs to exist as well
         $amcElementCCDAValid = amcCollect('send_sum_valid_ccda', $patient->id, 'transactions', $patient->object['id']);
         $amcElementElecSent = amcCollect('send_sum_elec_amc', $patient->id, 'transactions', $patient->object['id']);
@@ -123,7 +117,6 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

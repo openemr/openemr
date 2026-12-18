@@ -23,7 +23,7 @@ class HttpRestParsedRoute
      * Whether the route definition is a valid match against the current request
      * @var bool
      */
-    private bool $isValid = false;
+    private bool $isValid;
 
     /**
      * The endpoint resource that the api request is for.  Only populated if the route definition
@@ -141,12 +141,11 @@ class HttpRestParsedRoute
 
     /**
      * Returns the regex for a given path we use to match against a route.
-     * @param $path
      */
-    private function getRouteMatchExpression($path): string
+    private function getRouteMatchExpression(string $path): string
     {
         // Taken from https://stackoverflow.com/questions/11722711/url-routing-regex-php/11723153#11723153
-        return "@^" . preg_replace('/\\\:[a-zA-Z0-9\_\-]+/', '([a-zA-Z0-9\-\_\$\:]+)', preg_quote((string) $path)) . "$@D";
+        return "@^" . preg_replace('/\\\:[a-zA-Z0-9\_\-]+/', '([a-zA-Z0-9\-\_\$\:]+)', preg_quote($path)) . "$@D";
     }
 
     /**
@@ -159,11 +158,10 @@ class HttpRestParsedRoute
 
     /**
      * Sets up the operation and resource definitions for this parsed route
-     * @param $routeParams
-     * @param $routeDefinition
+     * @param array<int|string, string> $routeParams
      * @return mixed|void
      */
-    private function parseRouteParams($routeParams, $routeDefinition)
+    private function parseRouteParams(array $routeParams, $routeDefinition)
     {
         $parts = explode("/", (string) $routeDefinition);
         if (empty($parts)) {
@@ -178,9 +176,10 @@ class HttpRestParsedRoute
             $finalArg = end($parts);
         }
 
-        if (str_starts_with($finalArg, ':') !== false) {
+        if (str_starts_with($finalArg, ':')) {
             // valid match so every part should be accounted for, so the ending part is the instance identifier
-            $this->instanceIdentifier = end($routeParams);
+            $lastParam = end($routeParams);
+            $this->instanceIdentifier = $lastParam === false ? null : $lastParam;
             array_pop($parts);
             $finalArg = end($parts);
         }

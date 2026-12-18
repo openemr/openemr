@@ -240,10 +240,6 @@ class EventAuditLogger implements AuditLoggerInterface
     ];
 
     /**
-     * @param $event
-     * @param $user
-     * @param $groupname
-     * @param $success
      * @param string $comments
      * @param ?int $patient_id
      * @param string $log_from
@@ -344,7 +340,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $user = $params['user'];
         }
 
-        //VicarePlus :: For Generating log with patient id.
+        // VicarePlus :: For Generating log with patient id.
         $patient = "";
         if (isset($params['patient']) && $params['patient'] != "") {
             $patient = $params['patient'];
@@ -386,15 +382,15 @@ class EventAuditLogger implements AuditLoggerInterface
             }
 
             if ($sortby == "groupname") {
-                $sortby = ""; //VicarePlus :: since there is no groupname in extended_log
+                $sortby = ""; // VicarePlus :: since there is no groupname in extended_log
             }
 
             if ($sortby == "success") {
-                $sortby = "";   //VicarePlus :: since there is no success field in extended_log
+                $sortby = "";   // VicarePlus :: since there is no success field in extended_log
             }
 
             if ($sortby == "category") {
-                $sortby = "";  //VicarePlus :: since there is no category field in extended_log
+                $sortby = "";  // VicarePlus :: since there is no category field in extended_log
             }
 
             $sqlBindArray = [];
@@ -404,17 +400,17 @@ class EventAuditLogger implements AuditLoggerInterface
 
             if ($user != "") {
                 $sql .= " AND user LIKE ?";
-                array_push($sqlBindArray, $user);
+                $sqlBindArray[] = $user;
             }
 
             if ($patient != "") {
                 $sql .= " AND patient_id LIKE ?";
-                array_push($sqlBindArray, $patient);
+                $sqlBindArray[] = $patient;
             }
 
             if ($levent != "") {
                 $sql .= " AND event LIKE ?";
-                array_push($sqlBindArray, $levent . "%");
+                $sqlBindArray[] = $levent . "%";
             }
 
             if ($sortby != "") {
@@ -434,22 +430,22 @@ class EventAuditLogger implements AuditLoggerInterface
 
             if ($user != "") {
                 $sql .= " AND l.`user` LIKE ?";
-                array_push($sqlBindArray, $user);
+                $sqlBindArray[] = $user;
             }
 
             if ($patient != "") {
                 $sql .= " AND l.`patient_id` LIKE ?";
-                array_push($sqlBindArray, $patient);
+                $sqlBindArray[] = $patient;
             }
 
             if ($levent != "") {
                 $sql .= " AND l.`event` LIKE ?";
-                array_push($sqlBindArray, $levent . "%");
+                $sqlBindArray[] = $levent . "%";
             }
 
             if ($tevent != "") {
                 $sql .= " AND l.`event` LIKE ?";
-                array_push($sqlBindArray, "%" . $tevent);
+                $sqlBindArray[] = "%" . $tevent;
             }
 
             if ($apiClientId != "") {
@@ -458,7 +454,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 // the api_log LEFT JOIN into a match requirement, restricting
                 // results to API events from this client.
                 $sql .= " AND al.`client_id` = ?";
-                array_push($sqlBindArray, $apiClientId);
+                $sqlBindArray[] = $apiClientId;
             }
 
             if ($sortby != "") {
@@ -479,8 +475,6 @@ class EventAuditLogger implements AuditLoggerInterface
      * successfully completed.  Determine the event type based on
      * the tables present in the SQL query.
      *
-     * @param $statement
-     * @param $outcome
      * @param ?array $binds
      */
     public function auditSQLEvent($statement, $outcome, $binds = null): void
@@ -516,7 +510,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         if (is_array($binds) && $binds !== []) {
             // Include the bound variable elements in the logging
-            $quoted = array_map(fn ($v): string => "'" . (string) $v . "'", $binds);
+            $quoted = array_map(self::quoteBind(...), $binds);
             $comments .= " (" . implode(",", $quoted) . ")";
         }
 
@@ -584,6 +578,17 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
+     * Quote a bound value for the audit comment. A value with no string form shows its type.
+     */
+    private static function quoteBind(mixed $value): string
+    {
+        $text = is_scalar($value) || $value === null || $value instanceof \Stringable
+            ? (string) $value
+            : get_debug_type($value);
+        return "'" . $text . "'";
+    }
+
+    /**
      * The patient set for this request, else the session's open chart, else 0.
      */
     private function patientRecordPatientId(): int
@@ -604,8 +609,6 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * May-29-2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
      * Insert Audit Logging Status into the LOG table.
-     *
-     * @param $enable
      */
     public function auditSQLAuditTamper($setting, $enable)
     {
@@ -813,9 +816,6 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * Function used to determine category of the event
      *
-     * @param  $sql
-     * @param  $event
-     * @param  $table
      * @return string
      */
     protected function eventCategoryFinder($sql, $event, $table)
@@ -823,11 +823,11 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($event == 'delete') {
             if (str_starts_with((string) $sql, "lists:")) {
                 $fieldValues    = explode("'", (string) $sql);
-                if (in_array('medical_problem', $fieldValues) === true) {
+                if (in_array('medical_problem', $fieldValues)) {
                     return 'Problem List';
-                } elseif (in_array('medication', $fieldValues) === true) {
+                } elseif (in_array('medication', $fieldValues)) {
                     return 'Medication';
-                } elseif (in_array('allergy', $fieldValues) === true) {
+                } elseif (in_array('allergy', $fieldValues)) {
                     return 'Allergy';
                 }
             }
@@ -836,11 +836,11 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($table == 'lists' || $table == 'lists_touch') {
             $trimSQL        = stristr((string) $sql, (string) $table);
             $fieldValues    = explode("'", $trimSQL);
-            if (in_array('medical_problem', $fieldValues) === true) {
+            if (in_array('medical_problem', $fieldValues)) {
                 return 'Problem List';
-            } elseif (in_array('medication', $fieldValues) === true) {
+            } elseif (in_array('medication', $fieldValues)) {
                 return 'Medication';
-            } elseif (in_array('allergy', $fieldValues) === true) {
+            } elseif (in_array('allergy', $fieldValues)) {
                 return 'Allergy';
             }
         } elseif ($table == 'immunizations') {
@@ -866,9 +866,9 @@ class EventAuditLogger implements AuditLoggerInterface
             $fieldValues    = explode("'", $trimSQL);
             if (in_array("LBTref", $fieldValues)) {
                 return "Referral";
-            } else {
-                return $event;
             }
+
+            return $event;
         } elseif ($table == 'amendments' || $table == 'amendments_history') {
             return "Amendments";
         } elseif ($table == 'openemr_postcalendar_events') {

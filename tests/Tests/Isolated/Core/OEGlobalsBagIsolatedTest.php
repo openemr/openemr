@@ -25,7 +25,7 @@ use Psr\Log\LogLevel;
 
 #[Group('isolated')]
 #[Group('core')]
-class OEGlobalsBagIsolatedTest extends TestCase
+final class OEGlobalsBagIsolatedTest extends TestCase
 {
     protected function tearDown(): void
     {

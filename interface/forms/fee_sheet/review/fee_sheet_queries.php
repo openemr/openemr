@@ -53,18 +53,18 @@ function update_issues($pid, $encounter, $diags): void
 
     $sqlFindProblem = "SELECT id, title FROM lists WHERE ";
     $sqlFindProblem .= " ( (`begdate` IS NULL) OR (`begdate` IS NOT NULL AND `begdate`<=?) ) AND " ;
-    array_push($lists_params, $target_date);
+    $lists_params[] = $target_date;
     $sqlFindProblem .= " ( (`enddate` IS NULL) OR (`enddate` IS NOT NULL AND `enddate`>=?) ) ";
-    array_push($lists_params, $target_date);
+    $lists_params[] = $target_date;
     $sqlFindProblem .= "  AND pid=? AND diagnosis like ? ";
-    array_push($lists_params, $pid);
-    array_push($lists_params, "");
+    $lists_params[] = $pid;
+    $lists_params[] = "";
 
     $idx_diagnosis = count($lists_params) - 1;
 
     $sqlFindIssueEncounter = "SELECT encounter FROM issue_encounter WHERE pid=? AND encounter=? AND list_id=?";
     array_push($encounter_params, $pid, $encounter);
-    array_push($encounter_params, "");
+    $encounter_params[] = "";
 
     $patientIssuesService = new PatientIssuesService();
 
@@ -92,7 +92,7 @@ function update_issues($pid, $encounter, $diags): void
             }
         }
 
-        if (!($list_id == null)) {
+        if ($list_id != null) {
             // We found a problem corresponding to this diagnosis
             $encounter_params[$idx_list_id] = $list_id;
             // link the issue, Idempotent if its already linked
@@ -160,7 +160,7 @@ function create_diags($req_pid, $req_encounter, $diags): void
         $count = sqlNumRows($search);
         if ($count == 0) {
             $bound_params = [];
-            array_push($bound_params, $req_encounter);
+            $bound_params[] = $req_encounter;
             $diag->addArrayParams($bound_params);
             array_push($bound_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
             $res = sqlInsert($sqlCreateDiag, $bound_params);
@@ -209,7 +209,7 @@ function create_procs($req_pid, $req_encounter, $procs): void
     $authProvider = $session->get('authProvider');
     foreach ($procs as $proc) {
         $insert_params = [];
-        array_push($insert_params, $req_encounter);
+        $insert_params[] = $req_encounter;
         $proc->addArrayParams($insert_params);
         array_push($insert_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
         $proc->addProcParameters($insert_params);
@@ -251,7 +251,7 @@ function issue_diagnoses($pid, $encounter): array
             $code_type = $diagnosis[0];
             $new_info = new CodeInfo($code, $code_type, $title, $res['selected'] != 0);
 
-            //ensure that a diagnostic element is allowed to be created from a problem element
+            // ensure that a diagnostic element is allowed to be created from a problem element
             if ($new_info->allowed_to_create_diagnosis_from_problem != "TRUE") {
                 continue;
             }
@@ -300,7 +300,6 @@ function common_diagnoses($limit = 10): array
  * @param int   $encounter       the encounter ID
  * @param array &$diagnoses      return by reference of all the diagnoses
  * @param array &$procedures     return by reference of all the procedures
- *
  */
 function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
 {

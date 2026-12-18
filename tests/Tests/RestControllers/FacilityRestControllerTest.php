@@ -17,21 +17,15 @@ use Symfony\Component\HttpFoundation\ServerBag;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FacilityRestControllerTest extends TestCase
+final class FacilityRestControllerTest extends TestCase
 {
     const FACILITY_API_URL = "/apis/api/facility";
 
     private $facilityData;
 
-    /**
-     * @var FacilityRestController
-     */
-    private $facilityController;
+    private FacilityRestController $facilityController;
 
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {

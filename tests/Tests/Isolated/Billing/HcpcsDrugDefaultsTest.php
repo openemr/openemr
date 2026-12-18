@@ -18,7 +18,7 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class HcpcsDrugDefaultsTest extends TestCase
+final class HcpcsDrugDefaultsTest extends TestCase
 {
     /**
      * @param array<string, mixed> $row

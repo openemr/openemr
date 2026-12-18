@@ -107,10 +107,10 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Translate FHIR status parameter to database deleted field values
      *
-     * @param mixed $statusField TokenSearchField or other ISearchField with FHIR status values
+     * @param ISearchField $statusField TokenSearchField or other ISearchField with FHIR status values
      * @return mixed TokenSearchField with database deleted values ('0' or '1')
      */
-    private function translateStatusToDeleted($statusField)
+    private function translateStatusToDeleted(ISearchField $statusField)
     {
         // If it's not a TokenSearchField, return as-is (shouldn't happen, but be defensive)
         if (!($statusField instanceof TokenSearchField)) {
@@ -199,8 +199,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Create specimen record from database result
      * Maps database columns to internal array structure
-     *
-     * @param array $row
      */
     private function createSpecimenRecordFromDatabaseResult(array $row): array
     {
@@ -443,7 +441,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
     /**
      * Check if FHIR status matches requested status parameter
      *
-     * @param string $fhirStatus
      * @param mixed $requestedStatus
      */
     private function matchesRequestedStatus(string $fhirStatus, $requestedStatus): bool

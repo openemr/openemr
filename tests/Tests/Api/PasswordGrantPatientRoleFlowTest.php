@@ -36,7 +36,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class PasswordGrantPatientRoleFlowTest extends TestCase
+final class PasswordGrantPatientRoleFlowTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -126,7 +126,7 @@ class PasswordGrantPatientRoleFlowTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Password grant with user_role=patient + valid portal creds must issue a token. Body: ' . (string) $response->getBody()
+            'Password grant with user_role=patient + valid portal creds must issue a token. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -164,12 +164,12 @@ class PasswordGrantPatientRoleFlowTest extends TestCase
         $this->assertGreaterThanOrEqual(
             400,
             $response->getStatusCode(),
-            'Patient-role password grant with a wrong email must be rejected. Body: ' . (string) $response->getBody()
+            'Patient-role password grant with a wrong email must be rejected. Body: ' . $response->getBody()
         );
         $this->assertLessThan(
             500,
             $response->getStatusCode(),
-            'Rejection must be a client-error 4xx, not a server failure. Body: ' . (string) $response->getBody()
+            'Rejection must be a client-error 4xx, not a server failure. Body: ' . $response->getBody()
         );
     }
 
@@ -199,12 +199,12 @@ class PasswordGrantPatientRoleFlowTest extends TestCase
         $this->assertGreaterThanOrEqual(
             400,
             $response->getStatusCode(),
-            'Patient-role password grant with staff creds must be rejected. Body: ' . (string) $response->getBody()
+            'Patient-role password grant with staff creds must be rejected. Body: ' . $response->getBody()
         );
         $this->assertLessThan(
             500,
             $response->getStatusCode(),
-            'Rejection must be a client-error 4xx. Body: ' . (string) $response->getBody()
+            'Rejection must be a client-error 4xx. Body: ' . $response->getBody()
         );
     }
 

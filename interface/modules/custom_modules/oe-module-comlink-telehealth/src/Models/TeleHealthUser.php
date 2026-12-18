@@ -165,7 +165,6 @@ class TeleHealthUser
 
     /**
      * @param mixed $dateRegistered
-     * @return TeleHealthUser
      */
     public function setDateRegistered($dateRegistered): TeleHealthUser
     {
@@ -216,7 +215,6 @@ class TeleHealthUser
 
     /**
      * @param string $registrationCode
-     * @return TeleHealthUser
      */
     public function setRegistrationCode(?string $registrationCode): TeleHealthUser
     {

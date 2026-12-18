@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ChangeOption
- *
  * One choice for a line of the hover box: the value posted, the label in the list, and the
  * text the box's line shows once it is chosen.
  *

@@ -25,6 +25,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -34,6 +36,8 @@ class Document extends ORDataObject
      * @var EventDispatcherInterface $eventDispatcher
      */
     private $eventDispatcher;
+
+    private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
 
     public const TABLE_NAME = "documents";
 
@@ -86,28 +90,7 @@ class Document extends ORDataObject
         int $pathDepth,
         int $randomSubdir,
     ): array {
-        $higherLevelPath = preg_replace("/[^A-Za-z0-9\/]/", "_", $higherLevelPath);
-        $validPatientId = ValidationUtils::validateInt($patientId, min: 1);
-
-        if ($higherLevelPath !== '' && $validPatientId !== false) {
-            $relativePath = $higherLevelPath . '/';
-        } elseif ($higherLevelPath !== '') {
-            $relativePath = $higherLevelPath . '/' . $randomSubdir . '/';
-            ++$pathDepth;
-        } elseif ($validPatientId === false) {
-            $relativePath = $patientId . '/' . $randomSubdir . '/';
-            $pathDepth = 2;
-            $patientId = 0;
-        } else {
-            $relativePath = $patientId . '/';
-            $pathDepth = 1;
-        }
-
-        return [
-            'relativePath' => $relativePath,
-            'depth' => $pathDepth,
-            'patientId' => $patientId,
-        ];
+        return DocumentStoragePath::calculate($higherLevelPath, $patientId, $pathDepth, $randomSubdir);
     }
 
     /**
@@ -270,12 +253,12 @@ class Document extends ORDataObject
      */
     public function __construct(public $id = "")
     {
-        //call the parent constructor so we have a _db to work with
+        // call the parent constructor so we have a _db to work with
         parent::__construct();
         $this->_table = self::TABLE_NAME;
 
-        //load the enum type from the db using the parent helper function,
-        //this uses psuedo-class variables so it is really cheap
+        // load the enum type from the db using the parent helper function,
+        // this uses psuedo-class variables so it is really cheap
         $this->type_array = $this->_load_enum("type");
 
         $this->type = array_key_first($this->type_array) ?? '';
@@ -297,6 +280,10 @@ class Document extends ORDataObject
         }
 
         $this->eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $this->documentCreatedNotifier = new PatientDocumentCreatedEventNotifier(
+            $this->eventDispatcher,
+            ServiceContainer::getLogger(),
+        );
     }
 
     /**
@@ -499,14 +486,13 @@ class Document extends ORDataObject
         $id = \OpenEMR\Common\Database\QueryUtils::fetchSingleValue($sql, 'id', [UuidRegistry::uuidToBytes($uuid)]);
         if (!empty($id)) {
             return new Document($id);
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     /**
      * Returns all of the documents for a specific patient
-     * @param int $patient_id
      * @return array
      */
     public static function getDocumentsForPatient(int $patient_id)
@@ -517,7 +503,6 @@ class Document extends ORDataObject
 
     /**
      * Return an array of documents that are connected to another table record in the system.
-     * @param int $foreign_id
      * @return Document[]
      */
     public static function getDocumentsForForeignReferenceId(string $foreign_table, int $foreign_id)
@@ -593,7 +578,6 @@ class Document extends ORDataObject
 
     /**
      * The unique database reference to another table record (Foreign Key)
-     * @return int|null
      */
     public function get_foreign_reference_id(): ?int
     {
@@ -602,7 +586,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the database table name for the foreign reference id
-     * @return string|null
      */
     public function get_foreign_reference_table(): ?string
     {
@@ -670,17 +653,17 @@ class Document extends ORDataObject
     {
         if (!empty($this->hash) && strlen((string) $this->hash) < 50) {
             return "SHA1";
-        } else {
-            return "SHA3-512";
         }
+
+        return "SHA3-512";
     }
     public function set_url($url): void
     {
         $this->url = $url;
     }
-    public function get_url()
+    public function get_url(): ?string
     {
-        return $this->url;
+        return is_string($this->url) ? $this->url : null;
     }
     public function set_thumb_url($url): void
     {
@@ -707,13 +690,13 @@ class Document extends ORDataObject
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;
         }
-        //change full path to current webroot.  this is for documents that may have
-        //been moved from a different filesystem and the full path in the database
-        //is not current.  this is also for documents that may of been moved to
-        //different patients. Note that the path_depth is used to see how far down
-        //the path to go. For example, originally the path_depth was always 1, which
-        //only allowed things like documents/1/<file>, but now can have more structured
-        //directories. For example a path_depth of 2 can give documents/encounters/1/<file>
+        // change full path to current webroot.  this is for documents that may have
+        // been moved from a different filesystem and the full path in the database
+        // is not current.  this is also for documents that may of been moved to
+        // different patients. Note that the path_depth is used to see how far down
+        // the path to go. For example, originally the path_depth was always 1, which
+        // only allowed things like documents/1/<file>, but now can have more structured
+        // directories. For example a path_depth of 2 can give documents/encounters/1/<file>
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $filepath = $this->get_url_filepath();
@@ -903,9 +886,9 @@ class Document extends ORDataObject
         $this->couch_docid = $str;
     }
 
-    public function get_couch_docid()
+    public function get_couch_docid(): ?string
     {
-        return $this->couch_docid;
+        return is_string($this->couch_docid) ? $this->couch_docid : null;
     }
 
     public function set_couch_revid($str): void
@@ -913,9 +896,9 @@ class Document extends ORDataObject
         $this->couch_revid = $str;
     }
 
-    public function get_couch_revid()
+    public function get_couch_revid(): ?string
     {
-        return $this->couch_revid;
+        return is_string($this->couch_revid) ? $this->couch_revid : null;
     }
 
     public function set_uuid(?string $uuid): void
@@ -998,7 +981,7 @@ class Document extends ORDataObject
             $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
             $thumbnail_class = new Thumbnail($thumb_size);
 
-            $has_thumbnail = !is_null($tmpfile) ? $thumbnail_class->file_support_thumbnail($tmpfile) : false;
+            $has_thumbnail = !is_null($tmpfile) && $thumbnail_class->file_support_thumbnail($tmpfile);
 
             if ($has_thumbnail) {
                 $thumbnail_resource = $thumbnail_class->create_thumbnail(null, $data);
@@ -1047,10 +1030,10 @@ class Document extends ORDataObject
             $resp = $couch->save_doc($couchdata);
             if (!$resp->id || !$resp->rev) {
                 return xl('CouchDB save failed');
-            } else {
-                $docid = $resp->id;
-                $revid = $resp->rev;
             }
+
+            $docid = $resp->id;
+            $revid = $resp->rev;
 
             $this->url = $filename;
             $this->couch_docid = $docid;
@@ -1149,6 +1132,41 @@ class Document extends ORDataObject
             $this->_db->Execute($sql, [$category_id, $this->get_id()]);
         }
 
+        // Notify listeners after the document row exists. Fail-open: a throwing
+        // listener must not undo storage (see PatientDocumentCreatedEventNotifier).
+        // Offsite-only storage returned earlier and never reaches here.
+        $documentId = ValidationUtils::validateInt($this->get_id(), min: 1);
+        if ($documentId === false) {
+            return '';
+        }
+
+        $rawPid = $this->get_foreign_id();
+        if (in_array($rawPid, ['', null, 0, '0'], true)) {
+            $rawPid = $patient_id;
+        }
+        // Patient-document event only: positive numeric pid (rejects folder names
+        // such as system-fhir-export left in memory after CouchDB foreign_id=0).
+        $pid = ValidationUtils::validateInt($rawPid, min: 1);
+        if ($pid === false) {
+            return '';
+        }
+
+        $uuidBytes = $this->get_uuid();
+        $uuidString = strlen($uuidBytes) === 16
+            ? UuidRegistry::uuidToString($uuidBytes)
+            : $uuidBytes;
+
+        $mimetype = $this->mimetype;
+        $hash = $this->hash;
+        $this->documentCreatedNotifier->notify(
+            $documentId,
+            $uuidString,
+            $pid,
+            is_string($mimetype) ? $mimetype : '',
+            is_string($hash) ? $hash : '',
+            static fn(): string => $data,
+        );
+
         return '';
     }
 
@@ -1218,7 +1236,6 @@ class Document extends ORDataObject
 
     /**
      * Returns the content from the filesystem for this document
-     * @return string
      * @throws BadMethodCallException If you attempt to retrieve a document that is not stored on the file system
      * @throws RuntimeException if the filesystem file does not exist or content cannot be accessed.
      */

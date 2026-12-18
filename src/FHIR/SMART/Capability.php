@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\FHIR\SMART;
 
 class Capability
@@ -70,7 +72,7 @@ class Capability
     // support for SMART’s confidential client profile (symmetric client secret authentication)
     const CLIENT_CONFIDENTIAL_SYMMETRIC = "client-confidential-symmetric";
 
-    const CLIENT_CONFIDENTIAL_ASYMETRIC = 'client-confidential-asymmetric'; //support for SMART’s asymmetric confidential client profile (“JWT authentication”).
+    const CLIENT_CONFIDENTIAL_ASYMETRIC = 'client-confidential-asymmetric'; // support for SMART’s asymmetric confidential client profile (“JWT authentication”).
 
     // support for SMART’s OpenID Connect profile
     const SSO_OPENID_CONNECTION = "sso-openid-connect";

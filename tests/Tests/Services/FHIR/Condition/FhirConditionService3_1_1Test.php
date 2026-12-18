@@ -16,9 +16,7 @@
 namespace OpenEMR\Tests\Services\FHIR;
 
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
 use OpenEMR\Services\FHIR\Condition\FhirConditionProblemListItemService;
-use OpenEMR\Services\FHIR\FhirConditionService;
 use OpenEMR\Tests\Fixtures\ConditionFixtureManager;
 use PHPUnit\Framework\TestCase;
 
@@ -30,17 +28,11 @@ use PHPUnit\Framework\TestCase;
  * http://hl7.org/fhir/us/core/STU3.1.1/StructureDefinition-us-core-condition.html
  * This class was generated with the assistance of Claude.AI and Microsoft Copilot
  */
-class FhirConditionService3_1_1Test extends TestCase
+final class FhirConditionService3_1_1Test extends TestCase
 {
-    /**
-     * @var FhirConditionService
-     */
-    private $fhirConditionService;
+    private FhirConditionProblemListItemService $fhirConditionService;
 
-    /**
-     * @var ConditionFixtureManager
-     */
-    private $fixtureManager;
+    private ConditionFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
@@ -69,7 +61,6 @@ class FhirConditionService3_1_1Test extends TestCase
         $fhirCondition = $this->fhirConditionService->parseOpenEMRRecord($conditionData);
 
         // Assert - Verify all Must Support elements are present
-        $this->assertInstanceOf(FHIRCondition::class, $fhirCondition);
 
         // clinicalStatus - Must Support
         $this->assertNotNull($fhirCondition->getClinicalStatus(), 'clinicalStatus must be present');
@@ -108,7 +99,6 @@ class FhirConditionService3_1_1Test extends TestCase
 
             // Assert
             $clinicalStatus = $fhirCondition->getClinicalStatus();
-            $this->assertNotNull($clinicalStatus);
 
             $coding = $clinicalStatus->getCoding()[0];
             $this->assertEquals(
@@ -136,7 +126,6 @@ class FhirConditionService3_1_1Test extends TestCase
 
             // Assert
             $verificationStatus = $fhirCondition->getVerificationStatus();
-            $this->assertNotNull($verificationStatus);
 
             $coding = $verificationStatus->getCoding()[0];
             $this->assertEquals(
@@ -164,7 +153,6 @@ class FhirConditionService3_1_1Test extends TestCase
 
             // Assert
             $categories = $fhirCondition->getCategory();
-            $this->assertNotNull($categories);
             $this->assertGreaterThan(0, count($categories));
 
             $coding = $categories[0]->getCoding()[0];
@@ -190,7 +178,6 @@ class FhirConditionService3_1_1Test extends TestCase
 
         // Assert
         $code = $fhirCondition->getCode();
-        $this->assertNotNull($code);
 
         $coding = $code->getCoding()[0];
         $this->assertEquals('I25.10', $coding->getCode());
@@ -211,7 +198,6 @@ class FhirConditionService3_1_1Test extends TestCase
 
         // Assert
         $subject = $fhirCondition->getSubject();
-        $this->assertNotNull($subject);
 
         $reference = $subject->getReference();
         $this->assertStringStartsWith('Patient/', $reference);
@@ -347,7 +333,6 @@ class FhirConditionService3_1_1Test extends TestCase
         // Act & Assert - Should not throw exception
         $conditionData = $this->createConditionWithCategory('problem-list-item');
         $fhirCondition = $this->fhirConditionService->parseOpenEMRRecord($conditionData);
-        $this->assertNotNull($fhirCondition);
 
         $categories = $fhirCondition->getCategory();
         $categoryCode = $categories[0]->getCoding()[0]->getCode();

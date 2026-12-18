@@ -133,14 +133,14 @@ if ($formid) {
     //----------------------------------------------------
     // get submitted item-Ids
     $mylist = $_POST['liste'] ?? null;
-    #echo $mylist;
+    # echo $mylist;
     $length = count($mylist ?? []);
     $thedate = $_POST['datetime'] ?? null;
-    #echo $thedate;
-    //check if whole input is NULL
+    # echo $thedate;
+    // check if whole input is NULL
     $all_are_null = 0;
     for ($i = 0; $i < $length; $i++) {
-        #echo "beep";
+        # echo "beep";
         $thisid = $mylist[$i];
         $thisvalue = $_POST[$thisid];
         if ($thisvalue != null && $thisvalue != '') {
@@ -190,7 +190,7 @@ if ($formid) {
 //--------------------------------------------------
 
 
-    //get procedure ID
+    // get procedure ID
     if (!$myprocedureid) {
         $spell = "SELECT procedure_type_id FROM form_track_anything WHERE id = ?";
         $myrow = sqlQuery($spell, [$formid]);
@@ -281,7 +281,7 @@ while ($myrow = sqlFetchArray($query)) {
 ?><input type='button' value='<?php echo xla('Stop'); ?>' onclick="top.restoreSession();location='<?php echo FormActionBarSettings::EXIT_URL; ?>'" /><?php
 
     echo "</form>";
-}//end if($formid)
+}// end if($formid)
 echo "</div>";
 formFooter();
 ?>

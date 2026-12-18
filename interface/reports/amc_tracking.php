@@ -242,7 +242,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
                  //
 
                  $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                  "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
 
                  $ures = sqlStatement($query);
 
@@ -373,7 +373,7 @@ if (!empty($_POST['form_refresh'])) {
         echo "<td>" . text(DateFormatterUtils::oeFormatDateTime($result['date'], "global", true)) . "</td>";
         if ($rule == "send_sum_amc" || $rule == "provide_sum_pat_amc") {
             echo "<td>" . text($result['id']) . "</td>";
-        } else { //$rule == "provide_rec_pat_amc"
+        } else { // $rule == "provide_rec_pat_amc"
             echo "<td>&nbsp</td>";
         }
 
@@ -382,7 +382,7 @@ if (!empty($_POST['form_refresh'])) {
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_elec_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum_elec(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
         } elseif ($rule == "provide_rec_pat_amc") {
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_rec_pat_flag_" . attr($result['pid']) . "' onclick='provide_rec_pat(this," . attr_js($result['pid']) . "," . attr_js($result['date']) . ")'>" . xlt('Yes') . "</td>";
-        } else { //$rule == "provide_sum_pat_amc"
+        } else { // $rule == "provide_sum_pat_amc"
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_sum_pat_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='provide_sum_pat(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
         }
 

@@ -176,11 +176,13 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "generate")) {
 
         $pdf->ezStream();
         exit;
-    } else { // $form_format = html
-        $cpstring = text($cpstring); //escape to prevent stored cross script attack
-        $cpstring = str_replace("\n", "<br />", $cpstring);
-        $cpstring = str_replace("\t", "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;", $cpstring);
-        ?>
+    }
+
+    // $form_format = html
+    $cpstring = text($cpstring); // escape to prevent stored cross script attack
+    $cpstring = str_replace("\n", "<br />", $cpstring);
+    $cpstring = str_replace("\t", "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;", $cpstring);
+    ?>
         <html>
         <head>
         <style>
@@ -220,7 +222,6 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "generate")) {
     </div>
         <?php
         exit;
-    }
 } elseif (isset($_GET['template']) && $_GET['template'] != "") {
     // utilized to go back to autosaved template
     $bodytext = "";

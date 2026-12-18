@@ -81,17 +81,17 @@ class ReferenceSearchValue implements \Stringable
         $id = $this->getId();
         if ($this->isUuid && !empty($id)) {
             return UuidRegistry::uuidToString($id);
-        } else {
-            return $id;
         }
+
+        return $id;
     }
 
     public function __toString(): string
     {
         if ($this->getResource()) {
             return $this->getResource() . "/" . $this->getHumanReadableId();
-        } else {
-            return (string) $this->getHumanReadableId();
         }
+
+        return (string) $this->getHumanReadableId();
     }
 }

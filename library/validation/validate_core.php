@@ -41,24 +41,21 @@ function collectValidationPageRules($title, $active = true): array
 }
 
 /**this function creates client side validation rules for each <form> declared in list : Patient Validation - patient_validation
- * @param $fileNamePath
  * @output a generated javascript tag with the validation
  */
 function validateUsingPageRules($fileNamePath): void
 {
 
-    $path = '';
-
     $path = OEGlobalsBag::getInstance()->getWebRoot() != '' ? str_replace(OEGlobalsBag::getInstance()->getWebRoot(), '', $fileNamePath) : $fileNamePath;
 
     print '<!--Page Form Validations-->';
-//if we would like to get all the page forms rules we need to call collectValidationPageRules($title) this way there is a
+// if we would like to get all the page forms rules we need to call collectValidationPageRules($title) this way there is a
     $collectThis = collectValidationPageRules($path);
     if ($collectThis) {
         print '<!---Start of page  form validation-->';
         print '<!--//include new rules of submitme functionallity-->';
         echo("\r\n");
-        //Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation
+        // Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation
         $use_validate_js = 1;
         require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
         echo("\r\n");
@@ -99,7 +96,7 @@ function validateUsingPageRules($fileNamePath): void
             echo('}');
             echo("\r\n");
             echo('});}}');
-            //echo('$("#'.$key.'").prop("onclick", \'return ');
+            // echo('$("#'.$key.'").prop("onclick", \'return ');
 
             echo("\r\n");
             echo('catch(err)');

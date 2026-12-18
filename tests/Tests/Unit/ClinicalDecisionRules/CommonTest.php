@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Tests for the Clinical Decision Rules Common helpers
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Unit\ClinicalDecisionRules;
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;

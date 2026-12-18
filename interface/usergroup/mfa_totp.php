@@ -16,14 +16,21 @@
 
 // Set $sessionAllowWrite to true to prevent session concurrency issues during authorization related code
 $sessionAllowWrite = true;
+// A user held at MFA enrollment (force_mfa) is sent here, so this page must run while one is
+$allowedDuringMfaEnrollment = true;
 require_once('../globals.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
+use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -31,6 +38,23 @@ $userid = $session->get('authUserID');
 $action = $_REQUEST['action'];
 $user_name = getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
+// A held user has the page on its own, with no tab shell to return to (so no
+// top.restoreSession() either): Cancel and a finished registration sign them out.
+$heldAfter = MfaEnrollmentGate::heldAfter($session, OEGlobalsBag::getInstance()->getBoolean('force_mfa'));
+$heldForEnrollment = $heldAfter instanceof FirstFactor;
+// A user held after a Google sign-in may have no local password, so enrollment
+// does not ask for one; the session itself is minutes old.
+$confirmsPassword = $heldAfter !== FirstFactor::GoogleSignIn;
+$logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
+// A held user who has a factor by now (registered from another session) is
+// done: sign them out to sign in with it, and never show a held session,
+// which may have skipped the password step, a key that already exists.
+if ($heldForEnrollment && (new MfaUtils($userid))->isMfaRequired()) {
+    MfaEnrollmentGate::release($session);
+    authCloseSession();
+    header('Location: ' . $logoutUrl);
+    exit();
+}
 
 ?>
 <html>
@@ -46,13 +70,12 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                 f.error.value = error;
             }
             f.action.value = step;
-            top.restoreSession();
+            if (typeof top.restoreSession === 'function') top.restoreSession();
             f.submit();
         }
 
         function docancel() {
-            var redirectUrl = 'mfa_registrations.php';
-            window.location.href = 'mfa_registrations.php';
+            window.location.href = window.top === window ? '../logout.php' : 'mfa_registrations.php';
         }
 
         $(function () {
@@ -73,10 +96,10 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
         'heading_title' => xl('Register Time Based One Time Password Key') . " - " . xl('TOTP'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -97,7 +120,7 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
         <?php
     } ?>    <div class="row">
                 <div class="col-sm-12">
-                    <form method='post' class="form-horizontal" action='mfa_totp.php' onsubmit="doregister('reg2')">
+                    <form method='post' class="form-horizontal" action='mfa_totp.php' onsubmit="doregister(this.totp_code ? 'reg3' : 'reg2')">
                         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 
@@ -110,7 +133,7 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                             ?>
                             <div>
                                 <fieldset>
-                                    <legend><?php echo xlt('Provide Password for') . " " . text($user_full_name); ?></legend>
+                                    <legend><?php echo ($confirmsPassword ? xlt('Provide Password for') : xlt('Set Up Multi-Factor Authentication for')) . " " . text($user_full_name); ?></legend>
                                     <div class="row">
                                         <div class="col-sm-12">
                                             <?php if ($error == "auth") { ?>
@@ -118,9 +141,9 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                                                     <?php echo xlt('Invalid password'); ?>
                                                 </div>
                                             <?php } ?>
-                                            <p><?php echo xlt('In order to register your device, please provide your OpenEMR login password'); ?></p>
+                                            <p><?php echo $confirmsPassword ? xlt('In order to register your device, please provide your OpenEMR login password') : xlt('Your organization requires multi-factor authentication. Select Submit to register an authenticator app.'); ?></p>
                                             <div class="col-sm-4 offset-sm-4">
-                                                <input type="password" class="form-control" id="clearPass" name="clearPass" placeholder="<?php echo xla('Password'); ?>:" >
+                                                <input type="<?php echo $confirmsPassword ? 'password' : 'hidden'; ?>" class="form-control" id="clearPass" name="clearPass" placeholder="<?php echo xla('Password'); ?>:" >
                                             </div>
                                         </div>
                                     </div>
@@ -138,13 +161,16 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
                             // Redirect back to step 1 if user password is incorrect
-                            if (!(new AuthUtils())->confirmPassword($session->get('authUser'), $_POST['clearPass'])) {
+                            if ($confirmsPassword && !(new AuthUtils())->confirmPassword($session->get('authUser'), $_POST['clearPass'])) {
                                 header("Location: mfa_totp.php?action=reg1&error=auth");
                                 exit();
                             }
 
-                            // Determines whether existing TOTP method exists already
-                            $existingSecret = privQuery(
+                            // Determines whether existing TOTP method exists already. A held
+                            // session never loads an existing key, even one registered from
+                            // another session since the check at the top of this page: it gets
+                            // a new one, and reg3 refuses to save it over the existing factor.
+                            $existingSecret = $heldForEnrollment ? [] : privQuery(
                                 "SELECT var1 FROM login_mfa_registrations WHERE " .
                                 "`user_id` = ? AND `method` = 'TOTP'",
                                 [$userid]
@@ -206,7 +232,7 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                             <div class="form-group clearfix">
                                 <div class="col-sm-12 text-left position-override">
                                     <?php if (!$doesExist) { ?>
-                                        <button type="button" class="btn btn-secondary btn-save" value="<?php echo xla('Register'); ?>" onclick="doregister('reg3')"><?php echo xlt('Register'); ?></button>
+                                        <input type="text" name="totp_code" class="form-control d-inline-block w-auto" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="<?php echo xla('Code from your app'); ?>" /> <button type="button" class="btn btn-secondary btn-save" value="<?php echo xla('Register'); ?>" onclick="doregister('reg3')"><?php echo xlt('Register'); ?></button>
                                         <button type="button" class="btn btn-link btn-cancel" value="<?php echo xla('Cancel'); ?>" onclick="docancel()" ><?php echo xlt('Cancel'); ?></button>
                                     <?php } else { // $doesExist ?>
                                         <button type="button" class="btn btn-link btn-back" value="<?php echo xla('Back'); ?>" onclick="docancel()" ><?php echo xlt('Back'); ?></button>
@@ -219,8 +245,6 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                         } elseif ($action == 'reg3') {
                             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-                            echo "<script>\n";
-
                             // Verify that no TOTP method exists already
                             $row = privQuery(
                                 "SELECT COUNT(*) AS count FROM login_mfa_registrations WHERE " .
@@ -228,8 +252,18 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                                 [$userid]
                             );
 
+                            $alertMessage = null;
+                            $nextLocation = "window.location.href = 'mfa_registrations.php';";
                             $totpSecret = $session->get('totpSecret');
-                            if (empty($row['count']) && $totpSecret) {
+                            // Save the key only once the app shows it was set up: a key saved
+                            // unscanned locks the user out at the next login.
+                            $codeMatches = is_string($totpSecret) && $totpSecret !== ''
+                                && (new Totp($totpSecret))->validateCode(CurrentRequest::get()->request->getString('totp_code'));
+                            $canSave = empty($row['count']) && $totpSecret;
+                            if ($canSave && !$codeMatches) {
+                                $alertMessage = xl('That code does not match. Scan the new QR code and enter the code your app shows.');
+                                $nextLocation = "window.location.href = 'mfa_totp.php?action=reg1';";
+                            } elseif ($canSave) {
                                 $cryptoGen = ServiceContainer::getCrypto();
                                 privStatement(
                                     "INSERT INTO login_mfa_registrations " .
@@ -238,17 +272,24 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
                                     [$userid, $cryptoGen->encryptForDatabase(is_string($totpSecret) ? $totpSecret : null)]
                                 );
                                 $session->remove('totpSecret');
+                                if ($heldForEnrollment) {
+                                    // Enrolled: sign in again, this time with the new factor.
+                                    MfaEnrollmentGate::release($session);
+                                    authCloseSession();
+                                    $alertMessage = xl('Multi-factor authentication is set up. Sign in again with your authenticator code.');
+                                    $nextLocation = 'top.location.href = ' . js_escape($logoutUrl) . ';';
+                                }
                             } else {
-                                echo " alert(" . xlj('TOTP Method already exists and is enabled. Try again.') . ");\n";
+                                $alertMessage = xl('TOTP Method already exists and is enabled. Try again.');
                             }
 
-                            echo "window.location.href = 'mfa_registrations.php';\n";
-                            echo "</script>\n";
+                            echo "<script>\n"
+                                . ($alertMessage === null ? '' : ' alert(' . js_escape($alertMessage) . ");\n")
+                                . $nextLocation . "\n</script>\n";
                         }
                         ?>
 
-                        <input type='hidden' name='action' value='' />
-                        <input type='hidden' name='error' value='' />
+                        <input type='hidden' name='action' value='' /><input type='hidden' name='error' value='' />
                     </form>
                 </div>
             </div>

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirMedicationRequestService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -55,7 +53,6 @@ use OpenEMR\Validators\ProcessingResult;
  * NOTE: when making modifications to this class follow all the guidance in the US Core Medication List guidance
  * here: https://www.hl7.org/fhir/us/core/medication-list-guidance.html
  *
- * Class FhirMedicationRequestService
  * @package OpenEMR\Services\FHIR
  */
 class FhirMedicationRequestService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService, IPatientCompartmentResourceService
@@ -185,9 +182,9 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
         if ($encode) {
             return json_encode($medRequestResource);
-        } else {
-            return $medRequestResource;
         }
+
+        return $medRequestResource;
     }
 
     /**
@@ -211,7 +208,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Subject/encounter/requester references are left as uuid strings here; they are
      * resolved to numeric ids inside insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -896,9 +892,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->codeTypesService;
     }
 
-    /**
-     * @param CodeTypesService $codeTypesService
-     */
     public function setCodeTypesService(CodeTypesService $codeTypesService): void
     {
         $this->codeTypesService = $codeTypesService;
@@ -910,9 +903,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->prescriptionService;
     }
 
-    /**
-     * @param PrescriptionService $prescriptionService
-     */
     public function setPrescriptionService(PrescriptionService $prescriptionService): void
     {
         $this->prescriptionService = $prescriptionService;
@@ -924,9 +914,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $fhirOrganizationService
-     */
     public function setFhirOrganizationService(FhirOrganizationService $fhirOrganizationService): void
     {
         $this->fhirOrganizationService = $fhirOrganizationService;

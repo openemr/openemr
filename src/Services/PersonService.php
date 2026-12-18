@@ -23,7 +23,6 @@ class PersonService extends BaseService
     public const TABLE_NAME = 'person';
 
 
-    // Default constructor
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -37,7 +36,7 @@ class PersonService extends BaseService
      */
     public function create(array $data): ProcessingResult
     {
-        //Future:  if $data has telecom or email, create rows in contactService and contact_telecom
+        // Future:  if $data has telecom or email, create rows in contactService and contact_telecom
 
         $processingResult = new ProcessingResult();
 

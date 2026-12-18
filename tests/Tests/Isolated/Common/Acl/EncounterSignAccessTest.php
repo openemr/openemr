@@ -18,7 +18,7 @@ use OpenEMR\Common\Acl\SigningUser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class EncounterSignAccessTest extends TestCase
+final class EncounterSignAccessTest extends TestCase
 {
     /**
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.

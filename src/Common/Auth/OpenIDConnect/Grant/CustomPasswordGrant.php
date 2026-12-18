@@ -43,9 +43,6 @@ class CustomPasswordGrant extends PasswordGrant
     }
 
     /**
-     * @param ServerRequestInterface $request
-     * @param ClientEntityInterface  $client
-     *
      * @throws OAuthServerException
      *
      * @return UserEntityInterface

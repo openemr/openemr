@@ -82,7 +82,7 @@ $MBO = new MiscBillingOptions();
 if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
-//only one misc billing form per encounter so grab if exists
+// only one misc billing form per encounter so grab if exists
 $formid = $request->query->getInt('id');
 if (empty($formid)) {
     $mboquery = sqlquery("SELECT `id` FROM `form_misc_billing_options` WHERE
@@ -116,10 +116,10 @@ $icnBoxHtml = ServiceContainer::getTwig()->render(
         'heading_title' => xl('Miscellaneous Billing Options for HCFA-1500'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [""],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [""],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => true,
         'help_file_name' => "cms_1500_help.php"
     ];

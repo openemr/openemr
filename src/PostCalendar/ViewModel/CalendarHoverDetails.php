@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CalendarHoverDetails
- *
  * Adds to the calendar's events what their hover boxes show and the calendar's own query does
  * not load: the patient's phones and the Flow Board room. Two queries for the whole view, one by
  * appointment and one by patient, rather than one per event. An event the viewer may only see as

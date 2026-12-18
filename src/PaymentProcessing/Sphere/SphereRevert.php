@@ -41,15 +41,9 @@ class SphereRevert
      */
     private $custpass;
 
-    /**
-     * @var AuthGlobal
-     */
-    private $authGlobalPin;
+    private readonly AuthGlobal $authGlobalPin;
 
-    /**
-     * @var Client
-     */
-    private $client;
+    private readonly Client $client;
 
     /**
      * @var string
@@ -134,10 +128,10 @@ class SphereRevert
         if ((strlen($trimmedToken) == 43) && (ctype_alnum($trimmedToken))) {
             // success, so return token
             return $token;
-        } else {
-            // not successful, so return error message
-            throw new Exception($token);
         }
+
+        // not successful, so return error message
+        throw new Exception($token);
     }
 
     /**
@@ -182,8 +176,6 @@ class SphereRevert
 
     /**
      * Return revert sphere code in javascript block.
-     *
-     * @return string
      */
     public static function renderRevertSphereJs(): string
     {

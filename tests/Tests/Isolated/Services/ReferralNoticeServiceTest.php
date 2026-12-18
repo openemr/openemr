@@ -155,7 +155,7 @@ final class ReferralNoticeServiceTest extends TestCase
     public function testADirectListenerThatThrowsIsAFailedNoticeNotAFailedSave(): void
     {
         $this->recipient = ['patient_id' => 42, 'direct' => 'consult@direct.example', 'email' => ''];
-        $this->dispatcher->addListener(ReferralDirectNoticeEvent::EVENT_NAME, static function (): void {
+        $this->dispatcher->addListener(ReferralDirectNoticeEvent::EVENT_NAME, static function (): never {
             throw new \RuntimeException('C-CDA service down');
         });
 
