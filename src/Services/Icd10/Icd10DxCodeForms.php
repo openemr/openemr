@@ -26,13 +26,24 @@ final class Icd10DxCodeForms
      */
     public static function matchValues(string $code): array
     {
-        $code = rtrim($code);
-        if (strlen($code) === 4 && str_ends_with($code, '.')) {
-            $code = substr($code, 0, 3);
-        }
+        $code = self::canonical($code);
         if (strlen($code) === 3) {
             return [$code, $code . '.'];
         }
         return [$code];
+    }
+
+    /**
+     * The form a code is stored in: no trailing space, and no dot after a
+     * three-character category ("I10." becomes "I10"), matching the cleaned
+     * formatted_dx_code.
+     */
+    public static function canonical(string $code): string
+    {
+        $code = rtrim($code);
+        if (strlen($code) === 4 && str_ends_with($code, '.')) {
+            return substr($code, 0, 3);
+        }
+        return $code;
     }
 }

@@ -28,6 +28,7 @@ use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Icd10\Icd10DxCodeForms;
 
 
 // gacl control
@@ -73,6 +74,12 @@ if (isset($mode) && $thisauthwrite) {
     $code_id = empty($_POST['code_id']) ? '' : $_POST['code_id'] + 0;
     $code = $_POST['code'];
     $code_type = $_POST['code_type'];
+    // Store an ICD-10 "I10." as "I10" so it joins to the cleaned formatted_dx_code.
+    $icd10_type = $code_types['ICD10']['id'] ?? null;
+    $is_icd10 = is_numeric($code_type) && is_numeric($icd10_type) && $code_type == $icd10_type;
+    if (is_string($code) && $is_icd10) {
+        $code = Icd10DxCodeForms::canonical($code);
+    }
     $code_text = $_POST['code_text'];
     $modifier = $_POST['modifier'];
     $superbill = $_POST['form_superbill'];
@@ -195,6 +202,9 @@ if (isset($mode) && $thisauthwrite) {
         $action_type = ($action_type == 'add') ? 'update' : $action_type;
         $code = $_POST['code'];
         $code_type = $_POST['code_type'];
+        if (is_string($code) && $is_icd10) {
+            $code = Icd10DxCodeForms::canonical($code);
+        }
         $code_text = $_POST['code_text'];
         $modifier = $_POST['modifier'];
         $superbill = $_POST['form_superbill'];

@@ -29,6 +29,28 @@ final class Icd10DxCodeFormsTest extends TestCase
         $this->assertSame($expected, Icd10DxCodeForms::matchValues($code));
     }
 
+    #[DataProvider('canonicalProvider')]
+    public function testCanonical(string $code, string $expected): void
+    {
+        $this->assertSame($expected, Icd10DxCodeForms::canonical($code));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function canonicalProvider(): array
+    {
+        return [
+            'dotted three-character code' => ['I10.', 'I10'],
+            'padded dotted code' => ['I10.  ', 'I10'],
+            'bare three-character code' => ['I10', 'I10'],
+            'longer formatted code' => ['A00.1', 'A00.1'],
+            'padded longer code' => ['A00.1 ', 'A00.1'],
+        ];
+    }
+
     /**
      * @return array<string, array{string, non-empty-list<string>}>
      *

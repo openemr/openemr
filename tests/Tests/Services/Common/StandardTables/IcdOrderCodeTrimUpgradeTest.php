@@ -83,7 +83,7 @@ final class IcdOrderCodeTrimUpgradeTest extends TestCase
         $this->assertIsNumeric($icd10);
         $icd10 = (int) $icd10;
         // ICD-10-CM codes start with a letter, so these fixture codes cannot collide with real ones.
-        $fixtures = ['0Z2.', '0Z3.', '0Z3', '0Z4.   ', '0Z0.1'];
+        $fixtures = ['0Z2.', '0Z3.', '0Z3', '0Z4.   ', '0Z0.1', '0Z5.', '0Z5.'];
         try {
             foreach ($fixtures as $code) {
                 QueryUtils::sqlInsert(
@@ -104,6 +104,9 @@ final class IcdOrderCodeTrimUpgradeTest extends TestCase
                     ['code_text' => 'fixture 0Z3', 'code' => '0Z3'],
                     ['code_text' => 'fixture 0Z4.   ', 'code' => '0Z4'],
                     ['code_text' => 'fixture 0Z0.1', 'code' => '0Z0.1'],
+                    // Two dotted twins would become identical rows, so both are left alone.
+                    ['code_text' => 'fixture 0Z5.', 'code' => '0Z5.'],
+                    ['code_text' => 'fixture 0Z5.', 'code' => '0Z5.'],
                 ],
                 QueryUtils::fetchRecords(
                     'SELECT `code_text`, `code` FROM `codes` WHERE `code_type` = ? AND `code_text` LIKE ? ORDER BY `id`',
