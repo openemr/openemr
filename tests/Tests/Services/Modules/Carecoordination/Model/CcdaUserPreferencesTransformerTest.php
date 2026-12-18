@@ -17,7 +17,7 @@ use DOMDocument;
 use DOMXPath;
 use PHPUnit\Framework\TestCase;
 
-class CcdaUserPreferencesTransformerTest extends TestCase
+final class CcdaUserPreferencesTransformerTest extends TestCase
 {
     private const NS = 'urn:hl7-org:v3';
     private const DOC_OID = '2.16.840.1.113883.10.20.22.1.2';

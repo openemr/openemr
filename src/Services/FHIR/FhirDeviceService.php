@@ -43,10 +43,7 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var DeviceService
-     */
-    private $deviceService;
+    private DeviceService $deviceService;
 
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-implantable-device';
@@ -165,7 +162,6 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
      * and lists.udi respectively. Manufacturer / lot / serial / expiration / manufactureDate
      * land in udi_data.standard_elements to round-trip through the read side.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -372,9 +368,9 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**

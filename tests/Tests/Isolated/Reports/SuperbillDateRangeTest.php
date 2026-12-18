@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SuperbillDateRangeTest extends TestCase
+final class SuperbillDateRangeTest extends TestCase
 {
     private string $reportSource;
 

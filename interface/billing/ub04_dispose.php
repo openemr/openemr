@@ -136,9 +136,9 @@ function get_payer_defaults($payerid)
     $p = sqlQuery("SELECT insurance_companies.* FROM insurance_companies WHERE insurance_companies.id = ?", [$payerid]);
     if ($p['claim_template']) {
         return $p['claim_template'];
-    } else {
-        return json_encode([]);
     }
+
+    return json_encode([]);
 }
 
 function savePayerTemplate($payerid, $ub04id): void
@@ -260,12 +260,12 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
         if (!empty($row['submitted_claim'])) {
             if ($flag === false) {
                 return $row['submitted_claim'];
-            } else {
-                return true;
             }
-        } else {
-            return false;
+
+            return true;
         }
+
+        return false;
     }
     return false;
 }
@@ -437,8 +437,8 @@ function get_ub04_array($pid, $encounter, &$log = "")
     $ub04id[285] = 'Y'; /* 52a. RELEASE OF INFORMATION CERTIFICATION INDICATOR, PRIMARY PAYER */
     $tmp = $claim->billingFacilityAssignment() ? 'Y' : 'N';
     $ub04id[286] = $tmp; /* 53a. ASSIGNMENT OF BENEFITS CERTIFICATION INDICATOR, PRIMARY PAYER */
-    //$ub04id[287] = ''; /* 54a. PRIMARY PAYER PRIOR PAYMENTS */
-    //$ub04id[288] = ''; /* 55a. PRIMARY PAYER ESTIMATED AMOUNT DUE */
+    // $ub04id[287] = ''; /* 54a. PRIMARY PAYER PRIOR PAYMENTS */
+    // $ub04id[288] = ''; /* 55a. PRIMARY PAYER ESTIMATED AMOUNT DUE */
     if (!empty($claim->payerName($payer_os + 1))) {
         $ub04id[290] = $claim->payerName($payer_os + 1); /* 50b. SECONDARY PAYER NAME */
         $ub04id[291] = $claim->planName($payer_os + 1); /* 51b. SECONDARY PAYER HEALTH PLAN ID */

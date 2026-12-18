@@ -56,7 +56,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class ConsentUxEdgeCasesTest extends TestCase
+final class ConsentUxEdgeCasesTest extends TestCase
 {
     private string $baseUrl;
 
@@ -214,7 +214,7 @@ class ConsentUxEdgeCasesTest extends TestCase
         self::assertSame(
             302,
             $first->getStatusCode(),
-            'First consent POST must 302 to redirect_uri. Body: ' . (string) $first->getBody()
+            'First consent POST must 302 to redirect_uri. Body: ' . $first->getBody()
         );
         self::assertStringStartsWith(
             AuthCodeFlow::REDIRECT_URI,
@@ -375,7 +375,7 @@ class ConsentUxEdgeCasesTest extends TestCase
             ]
         );
 
-        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . $resp->getBody());
         self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected deny must not redirect');
     }
 
@@ -406,7 +406,7 @@ class ConsentUxEdgeCasesTest extends TestCase
             ]
         );
 
-        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . $resp->getBody());
         self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected proceed must not redirect');
     }
 
@@ -433,7 +433,7 @@ class ConsentUxEdgeCasesTest extends TestCase
             ],
             'allow_redirects' => false,
         ]);
-        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . $resp->getBody());
         self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected submission must not redirect');
 
         $retry = $prep['http']->post($actionUrl, [
@@ -477,7 +477,7 @@ class ConsentUxEdgeCasesTest extends TestCase
             ]
         );
 
-        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . $resp->getBody());
         self::assertSame('', $resp->getHeaderLine('Location'), 'A submission without proceed must not redirect');
     }
 
@@ -588,7 +588,7 @@ class ConsentUxEdgeCasesTest extends TestCase
      */
     private function assertAccessDeniedRedirect(ResponseInterface $resp, string $expectedState): void
     {
-        self::assertSame(302, $resp->getStatusCode(), 'Deny must redirect. Body: ' . (string) $resp->getBody());
+        self::assertSame(302, $resp->getStatusCode(), 'Deny must redirect. Body: ' . $resp->getBody());
         $location = $resp->getHeaderLine('Location');
         self::assertStringStartsWith(
             AuthCodeFlow::REDIRECT_URI,
@@ -661,7 +661,7 @@ class ConsentUxEdgeCasesTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

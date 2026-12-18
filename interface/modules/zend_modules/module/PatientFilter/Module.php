@@ -56,8 +56,6 @@ class Module
     }
 
     /**
-     * @param MvcEvent $e
-     *
      * Register our event listeners here
      */
     public function onBootstrap(MvcEvent $e)
@@ -80,8 +78,6 @@ class Module
     }
 
     /**
-     * @param $username
-     *
      * Load the list of patients that this user cannot access from our blacklist file
      */
     public function getBlacklist($username): array
@@ -161,8 +157,6 @@ class Module
     }
 
     /**
-     * @param ViewEvent $event
-     *
      * Handler for the view event in patient demographics. If the patient is in the logged-in user's
      * blacklist, they will not have access.
      */
@@ -177,8 +171,6 @@ class Module
     }
 
     /**
-     * @param UpdateEvent $event
-     *
      * Handler for the update event in patient demographics. If the patient is in the logged-in user's
      * blacklist, they will not have access.
      */

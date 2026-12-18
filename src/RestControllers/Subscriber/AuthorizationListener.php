@@ -121,10 +121,10 @@ class AuthorizationListener implements EventSubscriberInterface
         if (!$event->getKernel() instanceof OEHttpKernel) {
             // We only want to process this if the kernel is an OEHttpKernel.
             return;
-        } else {
-            $this->setLogger($event->getKernel()->getSystemLogger());
-            $this->setGlobals($event->getKernel()->getGlobalsBag());
         }
+
+        $this->setLogger($event->getKernel()->getSystemLogger());
+        $this->setGlobals($event->getKernel()->getGlobalsBag());
 
         $request = $event->getRequest();
         if ($this->shouldProcessRequest($request)) {
@@ -234,7 +234,6 @@ class AuthorizationListener implements EventSubscriberInterface
      *
      * @param HttpRestRequest $request The request to update, will have query parameters modified if there are granular constraints
      * @param ScopeEntity $scope The scope to match against
-     * @return void
      */
     private function updateRequestWithConstraints(HttpRestRequest $request, ScopeEntity $endpointScope): void
     {

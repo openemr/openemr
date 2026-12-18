@@ -290,7 +290,6 @@ function pull_tax($lineid, &$aTaxes)
  * Output HTML for a receipt line item.
  *
  * @param string &$aTotals
- * @return void
  */
 function ippfReceiptDetailLine(
     string $code_type,
@@ -1695,7 +1694,6 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
     // If applicable, set the invoice reference number.
     if (!$current_irnumber) {
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
             $invoice_refno = trimPost('form_irnumber');
         } else {
@@ -2273,10 +2271,10 @@ while ($urow = sqlFetchArray($ures)) {
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];

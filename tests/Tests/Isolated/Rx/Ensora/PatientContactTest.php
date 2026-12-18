@@ -18,7 +18,7 @@ use OpenEMR\Rx\Ensora\PatientContact;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientContactTest extends TestCase
+final class PatientContactTest extends TestCase
 {
     /**
      * @return array<string, array{mixed, ?string, ?string}>

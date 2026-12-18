@@ -147,7 +147,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
         var aitypes = new Array(); // issue type attributes
         var aopts = new Array(); // Option objects
         <?php
-//This builds the little quick pick list in this section.
+// This builds the little quick pick list in this section.
 // If the provider has more 2 items already defined in the last month, they are collated
 // and ranked by frequency, sort alphabetically and <=10 are listed.
 // If not, we use the defaults from list_options/
@@ -171,7 +171,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                 $picks = QueryUtils::fetchRecords($stock->sql, $stock->params);
             }
 
-            foreach ($picks as $res) { //Should we take the top 10 and display alphabetically?
+            foreach ($picks as $res) { // Should we take the top 10 and display alphabetically?
                 echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length] = new Option(" . js_escape(xl_list_label(trim((string) $res['title']))) . ", " . js_escape(trim((string) $res['option_id'])) . ", false, false);\n";
                 if ($res['codes']) {
                     echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length-1].setAttribute('data-code','" . attr(trim((string) $res['codes'])) . "');\n";
@@ -566,6 +566,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
     <?php Header::setupHeader(['datetime-picker', 'purecss', 'shortcut', 'opener', 'dialog'  ]); ?>
 
     <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
 </head>
 
@@ -613,7 +614,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         HTML;
                 }
 
-//put them in the desired display order
+// put them in the desired display order
                 echo $HELLO['POH'] . $HELLO['POS'] . $HELLO['Eye Meds'] . $HELLO['PMH'] . $HELLO['Medication'] . $HELLO['Surgery'] . $HELLO['Allergy'] . $HELLO['FH'] . $HELLO['SOCH'] . $HELLO['ROS'];
                 ?>
             </div>

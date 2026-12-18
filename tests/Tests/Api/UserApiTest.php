@@ -28,7 +28,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class UserApiTest extends TestCase
+final class UserApiTest extends TestCase
 {
     private const USER_API_ENDPOINT = "/apis/default/api/user";
 

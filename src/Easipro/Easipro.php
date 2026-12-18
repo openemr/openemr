@@ -61,7 +61,7 @@ class Easipro
     public static function selectResponse($assessment_oid, $itemresponse_oid, $response)
     {
         $query = ['ItemResponseOID' => $itemresponse_oid, 'Response' => $response];
-        //$query = "ItemResponseOID=" . $itemresponse_oid . "&Response=" . $response;
+        // $query = "ItemResponseOID=" . $itemresponse_oid . "&Response=" . $response;
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
         $data = $response->body();
         return $data;
@@ -125,11 +125,11 @@ class Easipro
         $mail->AltBody = $message;
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+        return false;
     }
 
     // Record assessment result and send notification
@@ -177,10 +177,10 @@ class Easipro
         $mail->AltBody = $message;
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+        return false;
     }
 }

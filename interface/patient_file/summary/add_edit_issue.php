@@ -184,7 +184,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
             [$codeTyX, ] = explode(":", $listCode2);
 
             if (in_array($codeTyX, $allowCodes2)) {
-                array_push($memberCodes[$akey1], $listCode2);
+                $memberCodes[$akey1][] = $listCode2;
             }
         }
     }
@@ -819,7 +819,7 @@ function getCodeText($code)
                                             $str = '<input type="radio" name="form_type" value="%s" onclick="newtype(%s)" %s %s>';
                                             if ($key != 'medical_device') { /* rm/brady millr - medical device does not work correctly */
                                                 echo vsprintf($str, [attr($index), attr_js($index), $checked, $disabled]);
-                                                echo text($value[1] . " "); /*rm - display issue type name */
+                                                echo text($value[1] . " "); /* rm - display issue type name */
                                             }
                                         }
 

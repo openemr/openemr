@@ -54,7 +54,6 @@ class Listener extends AbstractActionController implements ListenerAggregateInte
   /**
    * Language converter
    * @param string $str
-   * @return string
    */
     public static function z_xlt($str): string
     {
@@ -64,7 +63,6 @@ class Listener extends AbstractActionController implements ListenerAggregateInte
   /**
    * Language converter
    * @param string $str
-   * @return string
    */
     public static function z_xla($str): string
     {

@@ -49,7 +49,7 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Rfc4122\UuidV4;
 
 // AI GENERATED CODE - Start
-class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
+final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
 {
     private FhirDocumentReferenceAdvanceCareDirectiveService $fhirAdiDocService;
     private array $compliantLivingWillData;

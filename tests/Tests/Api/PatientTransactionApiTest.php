@@ -32,7 +32,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PatientTransactionApiTest extends TestCase
+final class PatientTransactionApiTest extends TestCase
 {
     private const FIXTURE_BODY_PREFIX = "test-fixture-PatientTransactionApiTest";
     private const DEMO_PATIENT_PID = 1;
@@ -195,7 +195,7 @@ class PatientTransactionApiTest extends TestCase
                 'validThrough' => '',
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->get($this->listEndpoint());
         $followBody = json_decode((string) $follow->getBody(), true);

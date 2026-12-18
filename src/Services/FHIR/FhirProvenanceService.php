@@ -72,9 +72,6 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         parent::__construct($fhirApiURL);
     }
 
-    /**
-     * @param FhirServiceLocator $serviceLocator
-     */
     public function setServiceLocator(FhirServiceLocator $serviceLocator): void
     {
         $this->serviceLocator = $serviceLocator;

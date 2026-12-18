@@ -70,7 +70,7 @@ $row = [
     'date_ordered' => date('Y-m-d'),
 ];
 
-if ($_POST['bn_save_ereq'] ?? null) { //labcorp
+if ($_POST['bn_save_ereq'] ?? null) { // labcorp
     $_POST['bn_xmit'] = "transmit";
 }
 
@@ -1029,7 +1029,7 @@ if (!empty($row['lab_id'])) {
             // Might be nice to have a lab parameter for acceptable code types.
             // Also note the controlling script here runs from interface/patient_file/encounter/.
             let title = '<?php echo xla("Select Diagnosis Codes"); ?>';
-            <?php /*echo attr(collect_codetypes("diagnosis", "csv")); */?>
+            <?php /* echo attr(collect_codetypes("diagnosis", "csv")); */?>
             let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>;
             dlgopen(url, '_blank', 985, 750, '', title);
         }

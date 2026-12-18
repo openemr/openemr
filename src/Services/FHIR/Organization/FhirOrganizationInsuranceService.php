@@ -56,10 +56,7 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
     private const ADDRESS_NEEDS_CITY_AND_STATE = 'An insurance company address needs a city and a state';
 
-    /**
-     * @var InsuranceCompanyService
-     */
-    private $insuranceService;
+    private InsuranceCompanyService $insuranceService;
 
     /**
      * Today, for whether an address or contact point has ended.
@@ -208,9 +205,9 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

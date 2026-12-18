@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LegacyChangeChoices
- *
  * The hover box's choices, as the appointment dialog offers them: start times through the
  * calendar's day at its interval, active calendar providers, active service facilities (the
  * user's own when the calendar is limited to them), and active appointment categories.

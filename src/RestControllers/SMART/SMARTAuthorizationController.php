@@ -71,7 +71,6 @@ class SMARTAuthorizationController
 
 
     /**
-     * SMARTAuthorizationController constructor.
      * TODO: @adunsulag this constructor has a lot of parameters, we should look at refactoring this to use a configuration object or reduce the scope of what this class does.
      * @param SessionInterface $session The session interface to use for storing session data.
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
@@ -143,13 +142,13 @@ class SMARTAuthorizationController
             return $this->ehrLaunchAutoSubmit($request);
         } elseif (false !== stripos($end_point, self::SMART_STYLE_URL)) {
             return $this->smartAppStyles();
-        } else {
-            $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
-            return (new Psr17Factory())->createResponse()
-                ->withStatus(404)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
         }
+
+        $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
+        return (new Psr17Factory())->createResponse()
+            ->withStatus(404)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
     }
 
     public function ehrLaunchAutoSubmit(HttpRestRequest $request): ResponseInterface
@@ -165,7 +164,6 @@ class SMARTAuthorizationController
     /**
      * Does the current request and session data require an oauth2 flow to be interrupted and go through the smart
      * endpoints.
-     * @return bool
      */
     public function needSMARTAuthorization(): bool
     {
@@ -181,7 +179,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the first SMART oauth2 authorization path to start the SMART flow.
-     * @return string
      */
     public function getSmartAuthorizationPath(): string
     {
@@ -242,8 +239,6 @@ class SMARTAuthorizationController
     /**
      * Displays the patient list and let's user's search and choose a patient.  If the user doesn't have access to patient
      * demographics we die on the security piece.
-     * @param HttpRestRequest $request
-     * @return ResponseInterface
      */
     public function patientSelect(HttpRestRequest $request): ResponseInterface
     {
@@ -316,17 +311,12 @@ class SMARTAuthorizationController
         }
     }
 
-    private function getTwig(): Environment
-    {
-        return $this->twig;
-    }
-
     /**
      * @param array<string, mixed> $templateVars
      */
     private function renderTwigPage(string $pageName, string $template, array $templateVars): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -351,7 +341,7 @@ class SMARTAuthorizationController
      */
     private function renderTwigJson(string $pageName, string $template, array $templateVars, ?string $defaultTemplate = null): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -387,7 +377,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the client redirect URI to send error responses back.
-     * @return string
      */
     private function getClientRedirectURI(): string
     {

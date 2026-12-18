@@ -46,15 +46,9 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     const ORGANIZATION_TYPE_PROVIDER = "Prov";
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-organization';
 
-    /**
-     * @var FhirOrganizationFacilityService
-     */
-    private $facilityService;
+    private FhirOrganizationFacilityService $facilityService;
 
-    /**
-     * @var FhirOrganizationInsuranceService
-     */
-    private $insuranceService;
+    private FhirOrganizationInsuranceService $insuranceService;
 
     public function __construct()
     {
@@ -209,10 +203,10 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $referenceUuid = UtilsService::getUuidFromReference($user);
         if ($user->getType() == (new FHIRPractitioner())->get_fhirElementName()) {
             return $this->facilityService->getOrganizationReferenceForUser($referenceUuid);
-        } else {
-            // TODO: if we need to support person, patient, or another mapping put that here
-            return null;
         }
+
+        // TODO: if we need to support person, patient, or another mapping put that here
+        return null;
     }
 
     /**

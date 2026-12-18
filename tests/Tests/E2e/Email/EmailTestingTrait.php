@@ -133,7 +133,6 @@ trait EmailTestingTrait
 
     /**
      * Delete all messages from Mailpit
-     *
      */
     private function deleteAllMailpitMessages(): bool
     {
@@ -183,7 +182,6 @@ trait EmailTestingTrait
 
     /**
      * Assert that an email was received
-     *
      */
     private function assertEmailReceived(string $recipient, ?string $subject = null, string $message = ''): void
     {
@@ -201,7 +199,6 @@ trait EmailTestingTrait
 
     /**
      * Assert email content contains expected text
-     *
      */
     private function assertEmailContent(string $messageId, string $expectedContent, string $message = ''): void
     {
@@ -245,7 +242,6 @@ trait EmailTestingTrait
 
     /**
      * Count messages in Mailpit
-     *
      */
     private function getMailpitMessageCount(): int
     {

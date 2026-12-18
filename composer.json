@@ -144,7 +144,7 @@
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.48",
-        "iamcal/sql-parser": "^0.7.0",
+        "iamcal/sql-parser": "^0.8",
         "justinrainbow/json-schema": "^6.8",
         "league/flysystem-memory": "^3.31",
         "maglnet/composer-require-checker": "^4.0",
@@ -361,6 +361,8 @@
         "rector-check": "php -d memory_limit=4g ./vendor/bin/rector process --dry-run",
         "rector-fix": "php -d memory_limit=4g ./vendor/bin/rector process",
         "require-checker": "php -d memory_limit=4g ./vendor/bin/composer-require-checker check --config-file=.composer-require-checker.json",
+        "strict-types-apply": "php -d memory_limit=4g ./vendor/bin/rector process --config=rector-strict-types.php",
+        "strict-types-candidates": "php -d memory_limit=4g ./vendor/bin/rector process --config=rector-strict-types.php --dry-run",
         "update-layout-field-fixtures": "UPDATE_FIXTURES=1 phpunit --filter FieldRenderingSnapshotTest",
         "update-twig-fixtures": "UPDATE_FIXTURES=1 phpunit -c phpunit-isolated.xml --filter TwigTemplateRenderTest"
     }

@@ -36,7 +36,7 @@ use OpenEMR\Services\FHIR\INonPatientCompartmentResourceService;
 use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use PHPUnit\Framework\TestCase;
 
-class FhirPersonServiceNonPatientCompartmentIsolatedTest extends TestCase
+final class FhirPersonServiceNonPatientCompartmentIsolatedTest extends TestCase
 {
     public function testFhirPersonServiceDoesNotImplementPatientCompartmentInterface(): void
     {

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListEditor
- *
  * The Visit List part of the appointment editor (add_edit_event.php). It works out what the
  * editor shows for a Visit List patient, places a saved Visit List patient on its list, and
  * moves a saved Visit List block's patients with the block.

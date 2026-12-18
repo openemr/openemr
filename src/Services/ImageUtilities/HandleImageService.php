@@ -18,10 +18,6 @@ use ImagickException;
 
 class HandleImageService
 {
-    /**
-     * @param $imageContent
-     * @param $pdfOutPath
-     */
     public function convertImageToPdfUseImagick($imageContent, $pdfOutPath = ''): false|string
     {
         try {
@@ -62,9 +58,6 @@ class HandleImageService
      * $sourceImage = 'C:\xampp\htdocs\openemr\public\images\balloons-154949_960_720.png';
      * $resizedImage = $control->resizeImage($sourceImage, 200, 200);
      *
-     * @param $sourceImage
-     * @param $targetWidth
-     * @param $targetHeight
      * @return string
      * @throws Exception
      */
@@ -80,13 +73,9 @@ class HandleImageService
     }
 
     /**
-     * @param $sourceImage
-     * @param $targetWidth
-     * @param $targetHeight
-     * @param $doSavePath
      * @throws Exception
      */
-    public function resizeImage($sourceImage, $targetWidth, $targetHeight, $doSavePath = false): string
+    public function resizeImage($sourceImage, int|float $targetWidth, int|float $targetHeight, $doSavePath = false): string
     {
         // Get image type and size from the source image
         $imageInfo = getimagesize($sourceImage);
@@ -111,6 +100,9 @@ class HandleImageService
 
         // Create a new empty image with the target dimensions
         $targetImage = imagecreatetruecolor($newWidth, $newHeight);
+        if ($targetImage === false) {
+            throw new Exception('Unable to create the resized image');
+        }
 
         // Preserve transparency for PNG images
         $this->preserveTransparency($targetImage, $imageType);
@@ -133,12 +125,9 @@ class HandleImageService
     }
 
     /**
-     * @param $targetWidth
-     * @param $targetHeight
-     * @param $aspectRatio
-     * @return array|float[]|int[]
+     * @return array{width: float|int, height: float|int}
      */
-    private function calculateNewDimensions($targetWidth, $targetHeight, $aspectRatio): array
+    private function calculateNewDimensions(int|float $targetWidth, int|float $targetHeight, int|float $aspectRatio): array
     {
         if ($targetWidth / $targetHeight > $aspectRatio) {
             $newWidth = $targetHeight * $aspectRatio;
@@ -151,11 +140,9 @@ class HandleImageService
     }
 
     /**
-     * @param $targetImage
-     * @param $imageType
      * @return void
      */
-    private function preserveTransparency($targetImage, $imageType)
+    private function preserveTransparency(\GdImage $targetImage, int $imageType): void
     {
         if ($imageType == IMAGETYPE_PNG) {
             imagealphablending($targetImage, false);
@@ -165,12 +152,7 @@ class HandleImageService
         }
     }
 
-    /**
-     * @param $sourceImage
-     * @param $targetImage
-     * @param $imageType
-     */
-    private function saveImageToFile($sourceImage, $targetImage, $imageType): string
+    private function saveImageToFile($sourceImage, \GdImage $targetImage, int $imageType): string
     {
         $base = pathinfo((string) $sourceImage, PATHINFO_FILENAME);
         $outputImage = $base . '_resized' . ($imageType == IMAGETYPE_PNG ? '.png' : '.jpg');
@@ -183,11 +165,7 @@ class HandleImageService
         return $outputImage;
     }
 
-    /**
-     * @param $targetImage
-     * @param $imageType
-     */
-    private function getImageAsBase64($targetImage, $imageType): string
+    private function getImageAsBase64(\GdImage $targetImage, int $imageType): string
     {
         ob_start();
         switch ($imageType) {
@@ -205,7 +183,6 @@ class HandleImageService
 
 
     /**
-     * @param                    $imageData
      * @param string             $pdfPath
      * @param string             $useExt
      * @throws Exception

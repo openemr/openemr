@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -51,9 +49,6 @@ class AppointmentService extends BaseService
      */
     private $patientService;
 
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -106,14 +101,14 @@ class AppointmentService extends BaseService
         $validator->required('pc_facility')->numeric();
         $validator->required('pc_billing_location')->numeric();
         $validator->optional('pc_aid')->numeric()
-            ->callback(function ($value, $data) {
+            ->callback(function ($value, $data): bool {
                 $id = QueryUtils::fetchSingleValue('Select id FROM users WHERE id = ? ', 'id', [$value]);
                 if (empty($id)) {
                     throw new InvalidValueException('pc_aid must be for a valid user', 'pc_aid');
                 }
                 return true;
             });
-        $validator->optional('pid')->callback(function ($value, $data) {
+        $validator->optional('pid')->callback(function ($value, $data): bool {
             // The plain number the pc_pid lookups match ('05' is patient 5). Text the numeric comparison would
             // also read as 5 ('5abc', '5e0') names no patient: stored as given, no lookup would find it again.
             $pid = is_int($value) || is_string($value) ? self::calendarPid($value) : '';
@@ -333,7 +328,7 @@ class AppointmentService extends BaseService
 
         // pc_pid bound as text lets its index find the patient's events. No pid (null, false, 0, '' or '0', as
         // master's `if ($pid)` read them) lists every appointment; any other value names one patient, or none.
-        if ($pid !== null && $pid !== false && $pid !== 0 && $pid !== '' && $pid !== '0') {
+        if (!in_array($pid, [null, false, 0, '', '0'], true)) {
             $calendarPid = is_int($pid) || is_string($pid) ? self::calendarPid($pid) : '';
             if ($calendarPid === '' || $calendarPid === '0') {
                 // '00' or ' ' names no patient (it would find the events with none, or holidays), and neither does a
@@ -464,9 +459,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $recurr_affect
-     * @param $event_selected_date
      * @return void
      */
     public function deleteAppointment($eid, $recurr_affect, $event_selected_date)
@@ -619,7 +611,6 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check in
-     * @param $option
      */
     public static function isCheckInStatus($option): bool
     {
@@ -634,7 +625,6 @@ class AppointmentService extends BaseService
 
     /**
      * check to see if a status code exist as a check out
-     * @param $option
      */
     public static function isCheckOutStatus($option): bool
     {
@@ -693,10 +683,10 @@ class AppointmentService extends BaseService
         $appt = $this->getAppointment($eid);
         if (empty($appt)) {
             throw new \InvalidArgumentException("Appointment does not exist for eid " . $eid);
-        } else {
-            // TODO: Not sure why getAppointment returns an array of records instead of a single record
-            $appt = $appt[0];
         }
+
+        // TODO: Not sure why getAppointment returns an array of records instead of a single record
+        $appt = $appt[0];
 
         $sql = "UPDATE " . self::TABLE_NAME . " SET pc_apptstatus = ? WHERE pc_eid = ? ";
         $binds = [$status, $eid];
@@ -712,8 +702,6 @@ class AppointmentService extends BaseService
     }
 
     /**
-     * @param $eid
-     * @param $pid
      * @return array The most recent encounter for a given appointment
      */
     public function getEncounterForAppointment($pc_eid, $pid)

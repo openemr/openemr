@@ -386,7 +386,7 @@ function quest_gen_hl7_order(int $orderid): Hl7OrderResult
                 $d0;
         }
     }
-        //recreate OBX here to add to end of hl7
+        // recreate OBX here to add to end of hl7
         $out .= "OBX" .
             $d1 . "1" .
             $d1 . "ST" .

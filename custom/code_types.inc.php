@@ -165,7 +165,7 @@ if (!$isStaticAnalysis) {
     // ICD9 External Definitions
     define_external_table($code_external_tables, 4, 'icd9_dx_code', 'formatted_dx_code', 'long_desc', 'short_desc', ["active='1'"], 'revision DESC');
     define_external_table($code_external_tables, 5, 'icd9_sg_code', 'formatted_sg_code', 'long_desc', 'short_desc', ["active='1'"], 'revision DESC');
-    //**** End ICD9 External Definitions
+    // **** End ICD9 External Definitions
 
     // SNOMED Definitions
     // For generic SNOMED-CT, there is no need to join with the descriptions table to get a specific description Type
@@ -180,12 +180,12 @@ if (!$isStaticAnalysis) {
     // For disorders, use the preferred term (DescriptionType=1)
     define_external_table($code_external_tables, 2, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only disorders. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(disorder)'");
+    $code_external_tables[2][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(disorder)'";
 
     // SNOMED-PR definition
     define_external_table($code_external_tables, 9, 'sct_descriptions', 'ConceptId', 'Term', 'Term', ["DescriptionStatus=0","DescriptionType=1"], "", [$SNOMED_joins]);
     // Add the filter to choose only procedures. This filter happens as part of the join with the sct_concepts table
-    array_push($code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS], "FullySpecifiedName like '%(procedure)'");
+    $code_external_tables[9][EXT_JOINS][0][JOIN_FIELDS][] = "FullySpecifiedName like '%(procedure)'";
 
     // SNOMED RF2 definitions
     define_external_table($code_external_tables, 11, 'sct2_description', 'conceptId', 'term', 'term', ["active=1"], "", [], "", [CODE_COLUMN_TYPE => CODE_COLUMN_TYPE_NUMERIC, SKIP_TOTAL_TABLE_COUNT => true]);
@@ -199,12 +199,12 @@ if (!$isStaticAnalysis) {
 
     define('SNOMED_RF2_EXTERNAL_TABLE_INDEXES', [10,11,12]);
 
-    //**** End SNOMED Definitions
+    // **** End SNOMED Definitions
 
     // ICD 10 Definitions
     define_external_table($code_external_tables, 1, 'icd10_dx_order_code', 'formatted_dx_code', 'long_desc', 'short_desc', ["active='1'","valid_for_coding = '1'"], 'revision DESC');
     define_external_table($code_external_tables, 6, 'icd10_pcs_order_code', 'pcs_code', 'long_desc', 'short_desc', ["active='1'","valid_for_coding = '1'"], 'revision DESC');
-    //**** End ICD 10 Definitions
+    // **** End ICD 10 Definitions
 
     define_external_table($code_external_tables, 13, 'valueset', 'code', 'description', 'description', [], '');
     define_external_table($code_external_tables, 14, 'valueset_oid', 'code', 'description', 'description', [], '');
@@ -247,8 +247,6 @@ if (!$isStaticAnalysis) {
 
 /**
  * Checks to see if using spanish snomed
- *
- * @return bool
  */
 function isSnomedSpanish(): bool
 {
@@ -262,8 +260,6 @@ function isSnomedSpanish(): bool
 
 /**
  * Checks is fee are applicable to any of the code types.
- *
- * @return bool
  */
 function fees_are_used(): bool
 {
@@ -282,7 +278,6 @@ function fees_are_used(): bool
  * (If a code type is not set to show in the fee sheet, then is ignored)
  *
  * @param  bool $fee_sheet Will ignore code types that are not shown in the fee sheet
- * @return bool
  */
 function modifiers_are_used(bool $fee_sheet = false): bool
 {
@@ -302,8 +297,6 @@ function modifiers_are_used(bool $fee_sheet = false): bool
 
 /**
  * Checks if justifiers are applicable to any of the code types.
- *
- * @return bool
  */
 function justifiers_are_used(): bool
 {
@@ -319,8 +312,6 @@ function justifiers_are_used(): bool
 
 /**
  * Checks is related codes are applicable to any of the code types.
- *
- * @return bool
  */
 function related_codes_are_used(): bool
 {
@@ -355,7 +346,6 @@ function convert_type_id_to_key($id)
  * Checks to see if code allows justification (ct_just)
  *
  * @param  string $key
- * @return bool
  */
 function check_is_code_type_justify(bool $key): bool
 {
@@ -368,7 +358,6 @@ function check_is_code_type_justify(bool $key): bool
  *
  * @param   string   $key
  * @param   array    $filter (array of elements that can include 'active','fee','rel','nofs','diag','claim','proc','term','problem')
- * @return bool
  */
 function check_code_set_filters($key, $filters = []): bool
 {
@@ -440,17 +429,17 @@ function collect_codetypes($category, $return_format = "array")
                 $return[] = $ct_key;
             }
         } else {
-            //return nothing since no supported category was chosen
+            // return nothing since no supported category was chosen
         }
     }
 
     if ($return_format == "csv") {
-        //return it as a csv string
+        // return it as a csv string
         return csv_like_join($return);
     }
 
-    //$return_format == "array"
-    //return the array
+    // $return_format == "array"
+    // return the array
     return $return;
 }
 
@@ -799,7 +788,7 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
 
             $table_id = $code_types[$codetype]['external'] ?? '';
             if (!isset($code_external_tables[$table_id])) {
-                //using an external code that is not yet supported, so skip.
+                // using an external code that is not yet supported, so skip.
                 continue;
             }
 
@@ -842,9 +831,26 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
                 $sql .= " code_type = '" . add_escape_custom($code_types[$codetype]['id']) . "' AND ";
             }
 
+            // Before #15254, icd_import() stored 3-character ICD-10 codes such as I10 as "I10.",
+            // and diagnoses saved from that list still carry the dot. Match either form, so the
+            // lookup works before and after the upgrade step removes the dot from the code table.
+            if ($table_name === 'icd10_dx_order_code' && is_string($code)) {
+                $code = rtrim($code);
+                if (strlen($code) === 4 && str_ends_with($code, '.')) {
+                    $code = substr($code, 0, 3);
+                }
+            }
+
+            $code_match = "=? ";
+            $code_values = [$code];
+            if ($table_name === 'icd10_dx_order_code' && is_string($code) && strlen($code) === 3) {
+                $code_match = " IN (?, ?) ";
+                $code_values = [$code, $code . '.'];
+            }
+
             // Specify the code in the query.
-            $sql .= $table_name . "." . $code_col . "=? ";
-            $sqlArray[] = $code;
+            $sql .= $table_name . "." . $code_col . $code_match;
+            array_push($sqlArray, ...$code_values);
 
             // Add the modifier if necessary for CPT and HCPCS which differentiates code
             if ($modifier) {
@@ -916,10 +922,10 @@ function sequential_code_set_search($form_code_type, $search_term, $limit = null
             if ($is_hit_mode) {
                 // just return the mode
                 return $mode;
-            } else {
-                // returns the count number if count is true or returns the data if count is false
-                return $res;
             }
+
+            // returns the count number if count is true or returns the data if count is false
+            return $res;
         }
     }
 
@@ -952,7 +958,7 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     }
 
     if ($count) {
-        //start the counter
+        // start the counter
         $counter = 0;
     } else {
         // Figure out the appropriate limit clause
@@ -967,10 +973,8 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
 
     // Loop through each code type
     $flag_first = true;
-    $flag_hit = false; //ensure there is a hit to avoid trying an empty query
+    $flag_hit = false; // ensure there is a hit to avoid trying an empty query
     foreach ($form_code_types as $form_code_type) {
-        // see if there is a hit
-        $mode_hit = null;
         // only use the count method here, since it's much more efficient than doing the actual query
         $mode_hit = sequential_code_set_search($form_code_type, $search_term, null, $modes, true, $active, null, null, $filter_elements, true);
         if ($mode_hit) {
@@ -1001,16 +1005,16 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
     }
 
     if ($count) {
-        //return the count
+        // return the count
         return $counter;
-    } else {
-        // Finish the query string
-        $query .= ")) as atari $limit_query";
+    }
 
-        // Process and return the query (if there was a hit)
-        if ($flag_hit) {
-            return sqlStatement($query, $sql_bind_array);
-        }
+    // Finish the query string
+    $query .= ")) as atari $limit_query";
+
+    // Process and return the query (if there was a hit)
+    if ($flag_hit) {
+        return sqlStatement($query, $sql_bind_array);
     }
 
     return null;

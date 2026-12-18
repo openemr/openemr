@@ -127,7 +127,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
     $output = getFormData(trim(filter_input(INPUT_POST, 'start') ?: ''), trim(filter_input(INPUT_POST, 'end') ?: ''), trim(filter_input(INPUT_POST, 'lname') ?: ''), trim(filter_input(INPUT_POST, 'fname') ?: ''));
     ksort($output);
 
-    if (filter_input(INPUT_POST, 'submit_html')) { //print as html
+    if (filter_input(INPUT_POST, 'submit_html')) { // print as html
         ?>
         <html>
         <head>
@@ -169,11 +169,11 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
         foreach ($output as $dailynote) {
             foreach ($dailynote as $note_id => $notecontents) {
                 $noteIdStr = (string) $note_id;
-                preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); //the unique note id contains the pid and encounter
+                preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); // the unique note id contains the pid and encounter
                 $pid = (int) ($matches[1] ?? 0);
                 $enc = (int) ($matches[2] ?? 0);
 
-                //new page code here
+                // new page code here
                 print "<DIV class='page'>";
 
                 print xlt("Date") . ": " . text($notecontents['date']) . "<br/>";
@@ -271,11 +271,11 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
                 $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
                 $safeName = convert_safe_file_dir_name($user_id);
                 if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
-                //show the image here
+                // show the image here
                 }
 
                 print "<span class='heading'>" . text($name) . "</span><br/>";
-                    print "</DIV>"; //end of last page
+                    print "</DIV>"; // end of last page
             }
         }
         ?>
@@ -288,127 +288,128 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
         </html>
         <?php
         exit;
-    } else { // print as pdf
-        $pdf = new Cezpdf();
-        $pdf->selectFont('Helvetica');
-        $pdf->ezSetCmMargins(3, 1, 1, 1);
-        $first = 1;
-        foreach ($output as $dailynote) {
-            foreach ($dailynote as $note_id => $notecontents) {
-                $noteIdStr = (string) $note_id;
-                preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); //the unique note id contains the pid and encounter
-                $pid = (int) ($matches[1] ?? 0);
-                $enc = (int) ($matches[2] ?? 0);
-                if (!$first) { //generate a new page each time except first iteration when nothing has been printed yet
-                    $pdf->ezNewPage();
-                } else {
-                    $first = 0;
-                }
+    }
 
-                $pdf->ezText(xl("Date") . ": " . $notecontents['date'], 8);
-                $pdf->ezText(xl("Name") . ": " . $notecontents['name'], 8);
-                        $pdf->ezText(xl("DOB") . ": " . $notecontents['dob'], 8);
-                $pdf->ezText(xl("Claim") . "# " . $notecontents['pubpid'], 8);
+    // print as pdf
+    $pdf = new Cezpdf();
+    $pdf->selectFont('Helvetica');
+    $pdf->ezSetCmMargins(3, 1, 1, 1);
+    $first = 1;
+    foreach ($output as $dailynote) {
+        foreach ($dailynote as $note_id => $notecontents) {
+            $noteIdStr = (string) $note_id;
+            preg_match('/(\d+)_(\d+)/', $noteIdStr, $matches); // the unique note id contains the pid and encounter
+            $pid = (int) ($matches[1] ?? 0);
+            $enc = (int) ($matches[2] ?? 0);
+            if (!$first) { // generate a new page each time except first iteration when nothing has been printed yet
+                $pdf->ezNewPage();
+            } else {
+                $first = 0;
+            }
+
+            $pdf->ezText(xl("Date") . ": " . $notecontents['date'], 8);
+            $pdf->ezText(xl("Name") . ": " . $notecontents['name'], 8);
+                    $pdf->ezText(xl("DOB") . ": " . $notecontents['dob'], 8);
+            $pdf->ezText(xl("Claim") . "# " . $notecontents['pubpid'], 8);
+
+            $pdf->ezText("", 8);
+            $pdf->ezText(xl("Chief Complaint") . ": " . $notecontents['reason'], 8);
+            if ($notecontents['vitals']) {
+                $pdf->ezText("", 8);
+                $pdf->ezText($notecontents['vitals'], 8);
+            }
+
+            if (count($notecontents['exam']) > 0) {
+                $pdf->ezText("", 8);
+                $pdf->ezText(xl("Progress Notes"), 12);
+                $pdf->ezText("", 8);
+                foreach ($notecontents['exam'] as $examnote) {
+                    $pdf->ezText(replace($pid, $enc, $examnote));
+                }
+            }
+
+            if (count($notecontents['prescriptions']) > 0) {
+                $pdf->ezText("", 8);
+                $pdf->ezText(xl("Prescriptions"), 12);
+                $pdf->ezText("", 8);
+                foreach ($notecontents['prescriptions'] as $rx) {
+                    $pdf->ezText(replace($pid, $enc, $rx));
+                }
+            }
+
+            if (count($notecontents['other']) > 0) {
+                $pdf->ezText("", 8);
+                $pdf->ezText(xl("Other"), 12);
+                $pdf->ezText("", 8);
+                foreach ($notecontents['other'] as $other => $othercat) {
+                    $pdf->ezText($other, 8);
+                    foreach ($othercat as $items) {
+                        $pdf->ezText(replace($pid, $enc, $items), 8);
+                    }
+                }
+            }
+
+            if (count($notecontents['billing']) > 0) {
+                $tmp = [];
+                foreach ($notecontents['billing'] as $code) {
+                    $tmp[$code] = ($tmp[$code] ?? 0) + 1;
+                }
 
                 $pdf->ezText("", 8);
-                $pdf->ezText(xl("Chief Complaint") . ": " . $notecontents['reason'], 8);
-                if ($notecontents['vitals']) {
-                    $pdf->ezText("", 8);
-                    $pdf->ezText($notecontents['vitals'], 8);
+                $pdf->ezText(xl("Coding"), 12);
+                $pdf->ezText("", 8);
+                foreach ($tmp as $code => $val) {
+                    $pdf->ezText($code, 8);
+                }
+            }
+
+            if (count($notecontents['calories']) > 0) {
+                $sum = 0;
+                $pdf->ezText("", 8);
+                $pdf->ezText(xl("Calories"), 12);
+                $pdf->ezText("", 8);
+                foreach ($notecontents['calories'] as $value) {
+                    /** @var array{subcategory: string, item: string, content: string, date: string} $value */
+                    $pdf->ezText($value['content'] . ' - ' . $value['item'] . ' - ' . $value['date'], 8);
+                    $sum += (int) $value['content'];
                 }
 
-                if (count($notecontents['exam']) > 0) {
-                    $pdf->ezText("", 8);
-                    $pdf->ezText(xl("Progress Notes"), 12);
-                    $pdf->ezText("", 8);
-                    foreach ($notecontents['exam'] as $examnote) {
-                        $pdf->ezText(replace($pid, $enc, $examnote));
-                    }
-                }
+                $pdf->ezText("--------", 8);
+                $pdf->ezText((string) $sum, 8);
+            }
 
-                if (count($notecontents['prescriptions']) > 0) {
-                    $pdf->ezText("", 8);
-                    $pdf->ezText(xl("Prescriptions"), 12);
-                    $pdf->ezText("", 8);
-                    foreach ($notecontents['prescriptions'] as $rx) {
-                        $pdf->ezText(replace($pid, $enc, $rx));
-                    }
-                }
+            $pdf->ezText("", 12);
+            $pdf->ezText("", 12);
+            $pdf->ezText(xl("Digitally Signed"), 12);
 
-                if (count($notecontents['other']) > 0) {
-                    $pdf->ezText("", 8);
-                    $pdf->ezText(xl("Other"), 12);
-                    $pdf->ezText("", 8);
-                    foreach ($notecontents['other'] as $other => $othercat) {
-                        $pdf->ezText($other, 8);
-                        foreach ($othercat as $items) {
-                            $pdf->ezText(replace($pid, $enc, $items), 8);
-                        }
-                    }
-                }
-
-                if (count($notecontents['billing']) > 0) {
-                    $tmp = [];
-                    foreach ($notecontents['billing'] as $code) {
-                        $tmp[$code] = ($tmp[$code] ?? 0) + 1;
-                    }
-
-                    $pdf->ezText("", 8);
-                    $pdf->ezText(xl("Coding"), 12);
-                    $pdf->ezText("", 8);
-                    foreach ($tmp as $code => $val) {
-                        $pdf->ezText($code, 8);
-                    }
-                }
-
-                if (count($notecontents['calories']) > 0) {
-                    $sum = 0;
-                    $pdf->ezText("", 8);
-                    $pdf->ezText(xl("Calories"), 12);
-                    $pdf->ezText("", 8);
-                    foreach ($notecontents['calories'] as $value) {
-                        /** @var array{subcategory: string, item: string, content: string, date: string} $value */
-                        $pdf->ezText($value['content'] . ' - ' . $value['item'] . ' - ' . $value['date'], 8);
-                        $sum += (int) $value['content'];
-                    }
-
-                    $pdf->ezText("--------", 8);
-                    $pdf->ezText((string) $sum, 8);
-                }
-
-                $pdf->ezText("", 12);
-                $pdf->ezText("", 12);
-                $pdf->ezText(xl("Digitally Signed"), 12);
-
-                $query = QueryUtils::sqlStatementThrowException(
-                    "SELECT t2.id, t2.fname, t2.lname, t2.title
+            $query = QueryUtils::sqlStatementThrowException(
+                "SELECT t2.id, t2.fname, t2.lname, t2.title
                         FROM forms AS t1
                         JOIN users AS t2 ON (t1.user LIKE t2.username)
                         WHERE t1.pid = ?
                             AND t1.encounter = ?",
-                    [$pid, $enc]
-                );
-                $name = '';
-                $user_id = 0;
-                /** @var array{id: int, fname: string, lname: string, title: string}|false $results */
-                $results = QueryUtils::fetchArrayFromResultSet($query);
-                if ($results) {
-                        $name = $results['fname'] . " " . $results['lname'] . ", " . $results['title'];
-                        $user_id = $results['id'];
-                }
-
-                $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
-                $safeName = convert_safe_file_dir_name($user_id);
-                if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
-                        $pdf->ezImage($path . "/sig" . $safeName . ".jpg", 0.0, 72.0, '', 'left', '');
-                }
-
-                $pdf->ezText($name, 12);
+                [$pid, $enc]
+            );
+            $name = '';
+            $user_id = 0;
+            /** @var array{id: int, fname: string, lname: string, title: string}|false $results */
+            $results = QueryUtils::fetchArrayFromResultSet($query);
+            if ($results) {
+                    $name = $results['fname'] . " " . $results['lname'] . ", " . $results['title'];
+                    $user_id = $results['id'];
             }
-        }
 
-        $pdf->ezStream();
+            $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
+            $safeName = convert_safe_file_dir_name($user_id);
+            if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
+                    $pdf->ezImage($path . "/sig" . $safeName . ".jpg", 0.0, 72.0, '', 'left', '');
+            }
+
+            $pdf->ezText($name, 12);
+        }
     }
+
+    $pdf->ezStream();
 }
 
 /**
@@ -416,7 +417,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
  */
 function getFormData(string $start_date, string $end_date, string $lname, string $fname): array
 {
- //dates in sql format
+ // dates in sql format
 
         // All 4 parameters have previously been trimmed
 
@@ -493,10 +494,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
         );
         /** @var array{code: string, code_text: string}|false $results2 */
         while ($results2 = QueryUtils::fetchArrayFromResultSet($query2)) {
-            array_push(
-                $dates[$datekey][$pidEnc]['billing'],
-                $results2['code'] . ' ' . $results2['code_text']
-            );
+            $dates[$datekey][$pidEnc]['billing'][] = $results2['code'] . ' ' . $results2['code_text'];
         }
 
         if (strtolower($results1['form_name'] ?? '') == 'vitals') { // deal with Vitals
@@ -522,24 +520,21 @@ function getFormData(string $start_date, string $end_date, string $lname, string
             /** @var array{category: string, subcategory: string, item: string, content: ?string, date: string}|false $results2 */
             if ($results2 = QueryUtils::fetchArrayFromResultSet($query2)) {
                 if ($results2['category'] == 'exam') {
-                    array_push($dates[$datekey][$pidEnc]['exam'], ($results2['content'] ?? ''));
+                    $dates[$datekey][$pidEnc]['exam'][] = ($results2['content'] ?? '');
                 } elseif ($results2['category'] == 'prescriptions') {
-                    array_push($dates[$datekey][$pidEnc]['prescriptions'], (string) preg_replace("/\n+/", ' ', ($results2['content'] ?? '')));
+                    $dates[$datekey][$pidEnc]['prescriptions'][] = (string) preg_replace("/\n+/", ' ', ($results2['content'] ?? ''));
                 } elseif ($results2['category'] == 'communications') {
-                    //do nothing
+                    // do nothing
                 } elseif ($results2['category'] == 'calorie intake') {
                     $values = ['subcategory' => $results2['subcategory'],
                         'item' => $results2['item'],
                         'content' => ($results2['content'] ?? ''),
                         'date' => $results2['date']];
-                    array_push($dates[$datekey][$pidEnc]['calories'], $values);
+                    $dates[$datekey][$pidEnc]['calories'][] = $values;
                 } else {
                     $dates[$datekey][$pidEnc]['other'][$results2['category']] ??= [];
 
-                    array_push(
-                        $dates[$datekey][$pidEnc]['other'][$results2['category']],
-                        (string) preg_replace(["/\n+/","/patientname/i"], [' ',$results1['fname'] . ' ' . $results1['lname']], ($results2['content'] ?? ''))
-                    );
+                    $dates[$datekey][$pidEnc]['other'][$results2['category']][] = (string) preg_replace(["/\n+/","/patientname/i"], [' ',$results1['fname'] . ' ' . $results1['lname']], ($results2['content'] ?? ''));
                 }
             }
         }
@@ -552,7 +547,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
  */
 function formatVitals(array $raw): string
 {
- //pass raw vitals array, format and return as string
+ // pass raw vitals array, format and return as string
     $height = '';
     $weight = '';
     $bmi = '';

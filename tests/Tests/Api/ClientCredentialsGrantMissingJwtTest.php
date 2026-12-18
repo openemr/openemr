@@ -37,7 +37,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ClientCredentialsGrantMissingJwtTest extends TestCase
+final class ClientCredentialsGrantMissingJwtTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -121,7 +121,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'client_credentials grant with no client_assertion must return 400 or 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -182,7 +182,7 @@ class ClientCredentialsGrantMissingJwtTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'client_credentials grant with client_secret (no client_assertion) '
-                . 'must still be rejected. Body: ' . (string) $response->getBody()
+                . 'must still be rejected. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

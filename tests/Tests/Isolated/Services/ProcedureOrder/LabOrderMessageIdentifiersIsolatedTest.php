@@ -18,7 +18,7 @@ use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class LabOrderMessageIdentifiersIsolatedTest extends TestCase
+final class LabOrderMessageIdentifiersIsolatedTest extends TestCase
 {
     #[Test]
     public function pidAccountWinsWhenPv119ArrivesFirst(): void

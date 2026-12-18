@@ -1,7 +1,17 @@
+{#
+Shows the parts of a parsed access or refresh token.
 
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% extends "interface/smart/admin-client/token-tools.html.twig" %}
 {% block toolContents %}
-<form method="POST" action="{{ actionUrl|attr }}">
+<form method="POST" action="{{ actionUrl|safe_href }}">
     {% include "interface/smart/admin-client/partials/textarea.html.twig" with {key: 'token', 'setting': tokenSettings} %}
     <input type="submit" class="btn btn-sm btn-primary" value="{{ "Parse Token"|xla }}" />
 
@@ -9,7 +19,7 @@
     <hr />
     <h3>{{ "Token details"|xlt }}
         {% if databaseRecord.revoked == 0 %}
-        <a href="{{ parts.revoke_link|attr }}" class="btn btn-sm btn-primary float-right" onclick="top.restoreSession()">
+        <a href="{{ parts.revoke_link|safe_href }}" class="btn btn-sm btn-primary float-right" onclick="top.restoreSession()">
             {{ 'Revoke Token'|xlt }}
         </a>
         {% endif %}

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LocationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -30,9 +28,6 @@ class LocationService extends BaseService
     const TYPE_USER = "user";
     const TYPE_PATIENT = "patient";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables([self::PATIENT_TABLE, self::PRACTITIONER_TABLE, self::FACILITY_TABLE]);

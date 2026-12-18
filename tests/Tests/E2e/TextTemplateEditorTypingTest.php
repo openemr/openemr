@@ -55,6 +55,13 @@ class TextTemplateEditorTypingTest extends PantherTestCase
             // Type with real keystrokes: editor.model.change() writes past a
             // read-only lock, so inserting through the API proves nothing.
             $this->client->findElement(WebDriverBy::cssSelector(self::EDITABLE))->click();
+            $this->client->wait(10)->until(
+                static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(
+                    'return document.activeElement === document.querySelector(arguments[0]);',
+                    [self::EDITABLE]
+                ) === true,
+                'The Text Templates editor did not receive focus'
+            );
             $this->client->getKeyboard()->sendKeys(self::TYPED_TEXT);
             try {
                 $this->client->wait(10)->until(

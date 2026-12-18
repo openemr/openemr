@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  * tests make theirs through the API. All are removed in tearDown, with the
  * two fixture patients.
  */
-class TaskFhirApiTest extends TestCase
+final class TaskFhirApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private ConditionFixtureManager $fixtures;

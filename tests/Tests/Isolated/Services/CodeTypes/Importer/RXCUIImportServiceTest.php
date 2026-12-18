@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 #[Group('isolated')]
-class RXCUIImportServiceTest extends TestCase
+final class RXCUIImportServiceTest extends TestCase
 {
     /** @var list<string> */
     private array $tempFiles = [];

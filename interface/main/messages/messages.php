@@ -46,7 +46,7 @@ $message_legend = '';
 $result = null;
 $sortlink = [];
 
-//Gets validation rules from Page Validation list.
+// Gets validation rules from Page Validation list.
 $collectthis = collectValidationPageRules("/interface/main/messages/messages.php");
 $collectthis = empty($collectthis) ? "{}" : json_sanitize($collectthis[array_keys($collectthis)[0]]["rules"]);
 
@@ -64,7 +64,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
 }
 
 $setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
-//use $uspfx as the first variable for page/script specific user settings instead of '' (which is like a global but you have to request it).
+// use $uspfx as the first variable for page/script specific user settings instead of '' (which is like a global but you have to request it).
 $uspfx = substr(__FILE__, strlen(OEGlobalsBag::getInstance()->getString('webserver_root'))) . '.';
 $rcb_selectors = prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
 $rcb_facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
@@ -84,7 +84,7 @@ if (
 <html>
 <head>
     <?php
-    //validation library
+    // validation library
     $use_validate_js = 1;
     require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
     ?>
@@ -152,7 +152,7 @@ if (!empty($_REQUEST['go'])) { ?>
         echo xlt('Warning: Navigation error. Please refresh this page.');
     }
 } else {
-    //original message.php stuff
+    // original message.php stuff
 
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         $help_icon = '<a class="float-right oe-help-redirect" data-target="#myModal" data-toggle="modal" href="#" id="help-href" name="help-href" style="color: var(--gray)" title="' . xla("Click to view Help") . '"><i class="fa fa-question-circle" aria-hidden="true"></i></a>';
@@ -170,10 +170,10 @@ if (!empty($_REQUEST['go'])) { ?>
         'heading_title' => $heading_caption,
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => [""],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [""],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => true,
         'help_file_name' => "message_center_help.php"
     ];
@@ -233,7 +233,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         $active = 'all';
                         $activity_string_html = '';
                     }
-                    //collect the task setting
+                    // collect the task setting
                     $task = $_REQUEST['task'] ?? "";
                     if (AclMain::aclCheckCore('admin', 'super')) {
                         if ($show_all == 'yes') {
@@ -261,7 +261,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         </h4>
                         <ul class="nav text-right">
                         <?php
-                        //show the activity links
+                        // show the activity links
                         if (empty($task) || $task == "add" || $task == "delete") { ?>
                             <li class="nav-item">
                                 <?php if ($active == "all") : ?>
@@ -658,7 +658,6 @@ if (!empty($_REQUEST['go'])) { ?>
                         $count = 0;
                         $result = getPnotesByUser($active, $show_all, $session->get('authUser'), false, $sortby, $sortorder, $begin, $listnumber);
                         while ($myrow = sqlFetchArray($result)) {
-                            $name = $myrow['user'];
                             $name = $myrow['users_lname'];
                             if ($myrow['users_fname']) {
                                 $name .= ", " . $myrow['users_fname'];
@@ -827,11 +826,11 @@ if (!empty($_REQUEST['go'])) { ?>
     </div><!--end of container div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
     <?php
-    //home of the help modal ;)
-    //$GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
+    // home of the help modal ;)
+    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'message_center_help.php'</script>";
-        //help_modal.php lives in interface, set path accordingly
+        // help_modal.php lives in interface, set path accordingly
         require "../../help_modal.php";
     }
     ?>

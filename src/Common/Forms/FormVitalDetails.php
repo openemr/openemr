@@ -16,9 +16,6 @@ namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
-/**
- * Class FormVitalDetails
- */
 class FormVitalDetails extends ORDataObject
 {
     /**
@@ -105,9 +102,6 @@ class FormVitalDetails extends ORDataObject
         return $this->uuid;
     }
 
-    /**
-     * @param string $uuid
-     */
     public function set_uuid(string $uuid): FormVitalDetails
     {
         $this->uuid = $uuid;
@@ -122,9 +116,6 @@ class FormVitalDetails extends ORDataObject
         return $this->vitals_column;
     }
 
-    /**
-     * @param string $vitals_column
-     */
     public function set_vitals_column(string $vitals_column): FormVitalDetails
     {
         $this->vitals_column = $vitals_column;
@@ -139,9 +130,6 @@ class FormVitalDetails extends ORDataObject
         return $this->interpretation_list_id;
     }
 
-    /**
-     * @param string $interpretation_list_id
-     */
     public function set_interpretation_list_id(string $interpretation_list_id): FormVitalDetails
     {
         $this->interpretation_list_id = $interpretation_list_id;
@@ -156,9 +144,6 @@ class FormVitalDetails extends ORDataObject
         return $this->interpretation_option_id;
     }
 
-    /**
-     * @param string $interpretation_option_id
-     */
     public function set_interpretation_option_id(string $interpretation_option_id): FormVitalDetails
     {
         $this->interpretation_option_id = $interpretation_option_id;
@@ -174,9 +159,6 @@ class FormVitalDetails extends ORDataObject
         return $this->interpretation_title;
     }
 
-    /**
-     * @param string $interpretation_title
-     */
     public function set_interpretation_title(string $interpretation_title): FormVitalDetails
     {
         $this->interpretation_title = $interpretation_title;

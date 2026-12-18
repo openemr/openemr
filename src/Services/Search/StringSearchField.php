@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Search;
 
 use OpenEMR\Services\Search\SearchFieldType;
@@ -33,7 +35,7 @@ class StringSearchField extends BasicSearchField
         private readonly bool $isLiteral = false,
         private readonly bool $usesIndex = false
     ) {
-        if (array_search($modifier, self::VALID_MODIFIERS) === false) {
+        if (!in_array($modifier, self::VALID_MODIFIERS)) {
             $modifier = SearchModifier::PREFIX;
         }
         parent::__construct($field, SearchFieldType::STRING, $field, $values, $modifier);

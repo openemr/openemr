@@ -18,7 +18,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalPrescriptionListTest extends TestCase
+final class PortalPrescriptionListTest extends TestCase
 {
     /** A patient id no fixture uses. */
     private const PID = 9915041;

@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  * Isolated tests for BillingClaimBatch class
  * Uses a stub to avoid file system and database dependencies
  */
-class BillingClaimBatchTest extends TestCase
+final class BillingClaimBatchTest extends TestCase
 {
     public function testConstructorInitializesProperties(): void
     {

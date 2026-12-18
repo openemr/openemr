@@ -55,7 +55,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $card
      * @return bool|string
      * $card = [];
      * $card['card'] = '';
@@ -76,7 +75,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $pay
      * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentCard($pay)
@@ -96,17 +94,16 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
+
+            // Payment failed
+            return $response->getMessage();
         } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
     /**
-     * @param $pay
      * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentToken($pay)
@@ -120,19 +117,15 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
+
+            // Payment failed
+            return $response->getMessage();
         } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
-    /**
-     * @param $which
-     * @return void
-     */
     public function setGateway($which): void
     {
         if (isset($this->gateway)) {

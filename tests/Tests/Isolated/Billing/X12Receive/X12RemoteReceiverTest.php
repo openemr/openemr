@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 
-class X12RemoteReceiverTest extends TestCase
+final class X12RemoteReceiverTest extends TestCase
 {
     private const ISA = 'ISA*00*          *00*          *ZZ*PAYER          *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~';
 

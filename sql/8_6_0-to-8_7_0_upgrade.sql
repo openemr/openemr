@@ -449,3 +449,33 @@ ALTER TABLE `procedure_order` ADD `filler_order_number` varchar(255) DEFAULT NUL
 #IfMissingColumn procedure_order patient_account_number
 ALTER TABLE `procedure_order` ADD `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number on a results-only feed when PID-18 is empty';
 #EndIf
+
+#IfNotTable upgrade_lock
+CREATE TABLE `upgrade_lock` (
+  `id` tinyint(4) NOT NULL DEFAULT 1 COMMENT 'always 1: the table holds one row while an upgrade runs',
+  `connection_id` bigint(20) unsigned NOT NULL COMMENT 'CONNECTION_ID() of the database connection the running upgrade uses',
+  `holder` varchar(64) NOT NULL COMMENT 'the page or command running the upgrade',
+  `acquired_at` datetime NOT NULL COMMENT 'when the upgrade took the lock, in UTC',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='Held by the running upgrade, so a second run for the site does not start';
+#EndIf
+
+-- The CMS ICD-10 order files are fixed width and end each line with CRLF. Before
+-- #15254, icd_import() stored every field with its padding and line ending, which
+-- also formatted 3-character codes such as I10 as "I10." (#15222). Clean the rows
+-- loaded before that fix. Safe to run again: clean rows are left as they are.
+#IfTable icd10_dx_order_code
+UPDATE `icd10_dx_order_code` SET
+  `dx_code` = RTRIM(`dx_code`),
+  `formatted_dx_code` = RTRIM(`formatted_dx_code`),
+  `short_desc` = RTRIM(`short_desc`),
+  `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
+UPDATE `icd10_dx_order_code` SET `formatted_dx_code` = `dx_code` WHERE CHAR_LENGTH(`dx_code`) = 3 AND `formatted_dx_code` = CONCAT(`dx_code`, '.');
+#EndIf
+
+#IfTable icd10_pcs_order_code
+UPDATE `icd10_pcs_order_code` SET
+  `pcs_code` = RTRIM(`pcs_code`),
+  `short_desc` = RTRIM(`short_desc`),
+  `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
+#EndIf

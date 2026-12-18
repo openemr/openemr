@@ -96,7 +96,7 @@ class TokenSearchField extends BasicSearchField
         return parent::setValues($convertedFields);
     }
 
-    private function createTokenSearchValue($value)
+    private function createTokenSearchValue($value): \OpenEMR\Services\Search\TokenSearchValue
     {
         if (!is_string($value)) {
             throw new \InvalidArgumentException("Token value must be a valid string");
@@ -109,7 +109,6 @@ class TokenSearchField extends BasicSearchField
      * Checks if this TokenSearchField contains all of the values of the given TokenSearchField
      * a token value is considered contained if both system and code match OR if only code matches and the system
      * of the containedSearchToken is null
-     * @param TokenSearchField $containedSearchToken
      */
     public function containsSearchToken(TokenSearchField $containedSearchToken): bool
     {

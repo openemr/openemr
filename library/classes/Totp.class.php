@@ -16,9 +16,6 @@ use RobThree\Auth\Algorithm;
 use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 
-/**
- * Class Totp
- */
 class Totp
 {
     /** @var bool|string - totp hashed secret */
@@ -27,7 +24,7 @@ class Totp
     private $_issuer = "OpenEMR";
 
     /**
-     * @param bool $secret - user secret or false to generate
+     * @param string|false $secret - user secret or false to generate
      * @param string $_username - username to store in QR App
      */
     public function __construct($secret = false, private $_username = '')
@@ -67,7 +64,6 @@ class Totp
     /**
      * Validates a TOTP
      * @param $totp : unencrypted
-     * @return bool
      */
     public function validateCode($totp): bool
     {

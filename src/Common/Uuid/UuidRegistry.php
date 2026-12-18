@@ -162,9 +162,9 @@ class UuidRegistry
         // return it
         if (!empty($logEntryComment)) {
             return $logEntryComment;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -287,7 +287,7 @@ class UuidRegistry
 
 
     // Helper function for above populateAllMissingUuids function
-    private static function appendPopulateLog($table, $count, &$logEntry)
+    private static function appendPopulateLog(string $table, $count, &$logEntry): void
     {
         if ($count > 0) {
             $logEntry .= 'added ' . $count . ' uuids to ' . $table . ', ';
@@ -562,7 +562,6 @@ class UuidRegistry
 
     /**
      * Given a batch of UUIDs it inserts them into the uuid registry.
-     * @param $batchUuids
      */
     public function insertUuidsIntoRegistry($batchUuids)
     {

@@ -167,8 +167,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
     }
 
     /**
-     * @param $dataRecord
-     * @param $encode
      * @throws \JsonException
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource|string
@@ -426,9 +424,6 @@ class FhirObservationAdvanceDirectiveService extends FhirServiceBase implements 
      * Override setObservationCode to use pre-defined code_coding array for advance directives
      * This ensures we use the correct LOINC display text from COLUMN_MAPPINGS instead of
      * relying on code table lookups which may return incorrect or generic descriptions
-     *
-     * @param FHIRObservation $observation
-     * @param array $dataRecord
      */
     protected function setObservationCode(FHIRObservation $observation, array $dataRecord): void
     {

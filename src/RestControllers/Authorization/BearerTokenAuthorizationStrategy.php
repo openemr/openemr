@@ -127,7 +127,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     /**
      * @param callable $factory (string) :=> UuidUserAccount
-     * @return void
      */
     public function setUuidUserAccountFactory(callable $factory): void
     {
@@ -164,8 +163,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     }
 
     /**
-     * @param HttpRestRequest $request
-     * @return bool
      * @throws OAuthServerException
      */
     public function authorizeRequest(HttpRestRequest $request): bool
@@ -384,7 +381,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         }
     }
 
-    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, $clientId, $userId): bool
+    private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, string $clientId, $userId): bool
     {
         $ips = $request->getClientIps();
         $ip = [
@@ -486,14 +483,14 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
                     ["message" => $exception->getMessage()]
                 );
                 throw new HttpException(500, "Server Error", $exception);
-            } else {
-                $this->getSystemLogger()->error(
-                    "BearerTokenAuthorizationStrategy::verifyAccessToken() Exception",
-                    ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
-                );
-                // do NOT reveal what happened at the server level if we have a server exception
-                throw new HttpException(500, "Server Error", $exception);
             }
+
+            $this->getSystemLogger()->error(
+                "BearerTokenAuthorizationStrategy::verifyAccessToken() Exception",
+                ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
+            );
+            // do NOT reveal what happened at the server level if we have a server exception
+            throw new HttpException(500, "Server Error", $exception);
         }
 
         return $raw;
@@ -573,8 +570,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     /**
      * Grabs all of the context information for the request's access token and populates any context variables the
      * request needs (such as patient binding information).  Returns the populated request
-     * @param HttpRestRequest $restRequest
-     * @return HttpRestRequest
      */
     public function populateTokenContextForRequest(HttpRestRequest $restRequest): HttpRestRequest
     {

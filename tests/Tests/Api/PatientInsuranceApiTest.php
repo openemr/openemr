@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class PatientInsuranceApiTest extends TestCase
+final class PatientInsuranceApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;
@@ -115,10 +115,10 @@ class PatientInsuranceApiTest extends TestCase
             'date' => $date,
             'date_end' => $dateEnd,
         ]);
-        $this->assertEquals(200, $response->getStatusCode(), 'POST should 200. Body: ' . (string) $response->getBody());
+        $this->assertEquals(200, $response->getStatusCode(), 'POST should 200. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
-        $this->assertSame([], $body['validationErrors'] ?? ['SENTINEL'], 'POST must produce no validation errors. Body: ' . (string) $response->getBody());
+        $this->assertSame([], $body['validationErrors'] ?? ['SENTINEL'], 'POST must produce no validation errors. Body: ' . $response->getBody());
         $data = $body['data'];
         $this->assertIsArray($data);
         $this->assertArrayHasKey('uuid', $data);
@@ -216,7 +216,7 @@ class PatientInsuranceApiTest extends TestCase
                 'date_end' => null,
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->getOne($this->listEndpoint(), $created['uuid']);
         $this->assertEquals(200, $follow->getStatusCode());
@@ -262,7 +262,7 @@ class PatientInsuranceApiTest extends TestCase
         $this->assertEquals(
             200,
             $response->getStatusCode(),
-            'Swap should 200. Body: ' . (string) $response->getBody()
+            'Swap should 200. Body: ' . $response->getBody()
         );
 
         $body = json_decode((string) $response->getBody(), true);
@@ -270,7 +270,7 @@ class PatientInsuranceApiTest extends TestCase
         $this->assertSame(
             [],
             $body['validationErrors'] ?? ['SENTINEL'],
-            'Swap must produce no validation errors. Body: ' . (string) $response->getBody()
+            'Swap must produce no validation errors. Body: ' . $response->getBody()
         );
         $this->assertSame([], $body['internalErrors'] ?? ['SENTINEL']);
 
@@ -307,7 +307,7 @@ class PatientInsuranceApiTest extends TestCase
         $this->assertEquals(
             200,
             $response->getStatusCode(),
-            'Swap should 200. Body: ' . (string) $response->getBody()
+            'Swap should 200. Body: ' . $response->getBody()
         );
 
         $body = json_decode((string) $response->getBody(), true);
@@ -342,7 +342,7 @@ class PatientInsuranceApiTest extends TestCase
         $this->assertEquals(
             400,
             $response->getStatusCode(),
-            'Unknown uuid swap should 400. Body: ' . (string) $response->getBody()
+            'Unknown uuid swap should 400. Body: ' . $response->getBody()
         );
 
         $body = json_decode((string) $response->getBody(), true);
@@ -396,7 +396,7 @@ class PatientInsuranceApiTest extends TestCase
         $this->assertNotEquals(
             200,
             $putResponse->getStatusCode(),
-            'Wrong-patient PUT must not report success. Body: ' . (string) $putResponse->getBody()
+            'Wrong-patient PUT must not report success. Body: ' . $putResponse->getBody()
         );
 
         $owningPath = "/apis/default/api/patient/" . $this->fixturePuuid . "/insurance";
@@ -429,7 +429,7 @@ class PatientInsuranceApiTest extends TestCase
         $this->assertEquals(
             400,
             $response->getStatusCode(),
-            'Invalid puuid swap should 400. Body: ' . (string) $response->getBody()
+            'Invalid puuid swap should 400. Body: ' . $response->getBody()
         );
 
         $body = json_decode((string) $response->getBody(), true);
@@ -517,7 +517,7 @@ class PatientInsuranceApiTest extends TestCase
      */
     private function reopenData(ResponseInterface $response): array
     {
-        $this->assertEquals(200, $response->getStatusCode(), 'Body: ' . (string) $response->getBody());
+        $this->assertEquals(200, $response->getStatusCode(), 'Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertSame([], $body['validationErrors'] ?? ['SENTINEL']);
@@ -587,7 +587,7 @@ class PatientInsuranceApiTest extends TestCase
 
         foreach ([['encounter' => self::REOPEN_ENCOUNTER], ['encounters' => ['abc']]] as $payload) {
             $response = $this->testClient->post($this->reopenEndpoint($policy), $payload);
-            $this->assertEquals(400, $response->getStatusCode(), 'Body: ' . (string) $response->getBody());
+            $this->assertEquals(400, $response->getStatusCode(), 'Body: ' . $response->getBody());
             $body = json_decode((string) $response->getBody(), true);
             $this->assertIsArray($body);
             $this->assertIsArray($body['validationErrors'] ?? null);
@@ -606,7 +606,7 @@ class PatientInsuranceApiTest extends TestCase
         $endpoint = '/apis/default/api/patient/not-a-real-uuid/insurance/00000000-0000-0000-0000-000000000000/$reopen-charges';
 
         foreach ([$this->testClient->get($endpoint), $this->testClient->post($endpoint, ['encounters' => [1]])] as $response) {
-            $this->assertEquals(400, $response->getStatusCode(), 'Body: ' . (string) $response->getBody());
+            $this->assertEquals(400, $response->getStatusCode(), 'Body: ' . $response->getBody());
             $body = json_decode((string) $response->getBody(), true);
             $this->assertIsArray($body);
             $this->assertIsArray($body['validationErrors'] ?? null);

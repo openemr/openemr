@@ -28,7 +28,6 @@ class MenuItems extends \ArrayObject
      * Validate an incoming MenuItem to ensure it complies with the interface
      *
      * @param array|object $entry
-     * @return void
      * @throws InvalidArgumentException if $entry object does not implement MenuItemInterface
      */
     public static function validateEntry(mixed $entry): void

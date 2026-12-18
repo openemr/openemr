@@ -20,7 +20,7 @@ use OpenEMR\Appointment\FlowBoard\FlowBoardFilters;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FlowBoardFiltersTest extends TestCase
+final class FlowBoardFiltersTest extends TestCase
 {
     /**
      * @return array<string, array{string, int}>

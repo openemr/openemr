@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirCoverageRestController
 {
-    private $fhirCoverage;
-    private $fhirService;
+    private readonly FhirCoverageService $fhirCoverage;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -37,6 +37,8 @@ class FhirCoverageRestController
      * Search parameters include:
      * - beneficiary
      * - patient
+     * @param array<string, mixed> $searchParams
+     * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -123,7 +125,7 @@ class FhirCoverageRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Coverage', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

@@ -20,6 +20,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
 $response = OpenEMR\Common\Compatibility\Checker::checkPhpVersion();
@@ -42,7 +44,9 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Services\Utils\UpgradeLock;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -62,16 +66,30 @@ if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
     return;
 }
 
-$signInResponse = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion())->respond(
-    CurrentRequest::get(),
+$upgradePage = UpgradeSignInPage::forSession($session, $versionService->getSoftwareVersion());
+$request = CurrentRequest::get();
+// Run one upgrade at a time for the site. While another run holds the lock,
+// the signed-in administrator sees that instead of the Run button.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+$signInResponse = $upgradePage->respond(
+    $request,
     $session,
     'sql_patch.php',
     $installedVersion['v_major'] . '.' . $installedVersion['v_minor'] . '.' . $installedVersion['v_patch'],
-);
+) ?? ($upgradeLock->heldByAnotherRun() ? $upgradePage->busy() : null)
+    ?? $upgradePage->confirmRun($request, $session, 'sql_patch.php', xl('Database Patch'))
+    ?? ($upgradeLock->acquire('sql_patch.php') ? null : $upgradePage->busy());
 if ($signInResponse instanceof Response) {
+    // The sign-in and the Run button are for browsers, so on the command line
+    // only the lock answers.
+    if (PHP_SAPI === 'cli') {
+        (new ConsoleOutput())->getErrorOutput()->writeln(UpgradeSignInPage::BUSY_ON_COMMAND_LINE);
+        exit(1);
+    }
     $signInResponse->send();
     return;
 }
+register_shutdown_function($upgradeLock->release(...));
 
 $EMRversion = $versionService->getSoftwareVersion()->base;
 
@@ -107,7 +125,7 @@ $sqlUpgradeService = new SQLUpgradeService();
     $sqlUpgradeService->flush_echo();
 
     echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
-    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
+    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
     require_once("library/globals.inc.php");
     foreach ($GLOBALS_METADATA as $grparr) {
         foreach ($grparr as $fldid => $fldarr) {
@@ -140,6 +158,7 @@ $sqlUpgradeService = new SQLUpgradeService();
     }
 
     echo $outcome;
+    $upgradeLock->release();
 
     echo '<p><a style="border-radius: 10px; padding:5px; width:200px; margin:0 auto; background-color:green; color:white; font-weight:bold; display:block; text-align:center;" href="index.php?site=',attr($session->get('site_id')) . '">',xlt('Log in'),'</a></p>';
 

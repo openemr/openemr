@@ -117,7 +117,7 @@ class AclController extends AbstractActionController
                 $saved_ACL[$row['section_id']] = [];
             }
 
-            array_push($saved_ACL[$row['section_id']], $row['group_id']);
+            $saved_ACL[$row['section_id']][] = $row['group_id'];
         }
 
         $acl_view = new ViewModel(
@@ -202,22 +202,22 @@ class AclController extends AbstractActionController
                         $array_users_allowed[$row['group_id']] = [];
                     }
 
-                    array_push($array_users_allowed[$row['group_id']], $row['user_id']);
+                    $array_users_allowed[$row['group_id']][] = $row['user_id'];
                 } else {
                     if (!$array_users_denied[$row['group_id']]) {
                         $array_users_denied[$row['group_id']] = [];
                     }
 
-                    array_push($array_users_denied[$row['group_id']], $row['user_id']);
+                    $array_users_denied[$row['group_id']][] = $row['user_id'];
                 }
             }
 
                         $res_group   = $this->getAclTable()->getAclDataGroups($selected_componet_arr[1]);
             foreach ($res_group as $row) {
                 if ($row['allowed'] == 1) {
-                    array_push($array_groups_allowed, $row['group_id']);
+                    $array_groups_allowed[] = $row['group_id'];
                 } else {
-                    array_push($array_groups_denied, $row['group_id']);
+                    $array_groups_denied[] = $row['group_id'];
                 }
             }
 
@@ -310,9 +310,8 @@ class AclController extends AbstractActionController
      * @param String $currentParent Root Node of Tree
      * @param String $currLevel Current Depth of Tree
      * @param String $prevLevel Prev Depth of Tree
-     *
      **/
-    private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1)
+    private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1): void
     {
       /** Html Escape Function */
         $escapeHtml         = $this->htmlEscaper;
@@ -354,9 +353,8 @@ class AclController extends AbstractActionController
      * @param String $visibility <li> Visibility
      * @param String $dragabble Class to Make <li> Title Draggable
      * @param String $li_class <li> Class Name
-     *
      **/
-    private function createUserGroups($id = "user_group_", $visibility = "", $dragabble = "draggable", $li_class = ""): string
+    private function createUserGroups(string $id = "user_group_", string $visibility = "", string $dragabble = "draggable", string $li_class = ""): string
     {
         /** Html Escape Function */
         $escapeHtml         = $this->htmlEscaper;

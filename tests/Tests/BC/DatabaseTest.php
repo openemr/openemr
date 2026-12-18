@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class DatabaseTest extends TestCase
+final class DatabaseTest extends TestCase
 {
     public function testFetchOneRowSuccess(): void
     {

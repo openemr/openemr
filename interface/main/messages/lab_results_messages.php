@@ -24,7 +24,7 @@ function lab_results_messages($set_pid, $rid, $provider_id = ""): void
     $where = "";
     if ($provider_id != "") {
         $where = "AND id = ?";
-        array_push($sqlBindArray, $provider_id);
+        $sqlBindArray[] = $provider_id;
     }
 
     // Get all active users.

@@ -22,7 +22,7 @@
 
 class LBF_Validation
 {
-    /*If another library is used the key names can be modified here*/
+    /* If another library is used the key names can be modified here */
     const VJS_KEY_REQUIRED = 'presence';
     /*
  * Function to generate the constraints used in validation.js library
@@ -30,7 +30,7 @@ class LBF_Validation
  */
     public static function generate_validate_constraints($form_id)
     {
-        //to prevent an empty form id error do :
+        // to prevent an empty form id error do :
         if (!$form_id || $form_id == '') {
             return json_encode([]);
         }
@@ -50,7 +50,7 @@ class LBF_Validation
             $id = 'form_' . $frow['field_id'];
             $validation_arr = [];
             $required = [];
-            //Keep "required" option from the LBF form
+            // Keep "required" option from the LBF form
             if ($frow['uor'] == 2) {
                 $required = [self::VJS_KEY_REQUIRED => true];
             }

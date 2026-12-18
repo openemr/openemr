@@ -22,10 +22,16 @@ namespace OpenEMR\Tests\Isolated\Common\Twig;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusInquiry;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusLine;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPartner;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
+use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Controllers\Interface\Billing\ClaimStatusController;
 use OpenEMR\Controllers\Interface\Billing\EraWorklistController;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardController;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentWorkspaceController;
@@ -33,6 +39,7 @@ use OpenEMR\Controllers\Interface\Reports\DirectMessageLogController;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Menu\BaseMenuItem;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -61,7 +68,7 @@ use Twig\TwigFunction;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigTemplateRenderTest extends TestCase
+final class TwigTemplateRenderTest extends TestCase
 {
     private static ?Environment $twig = null;
 
@@ -239,6 +246,27 @@ class TwigTemplateRenderTest extends TestCase
                 'localLink' => false,
             ],
             $fixtureDir . '/nav-icon-external-link.html',
+        ];
+
+        // Menu item attribute values are quoted, so a space or quote in one cannot add another attribute.
+        yield 'oemr_ui tab_row_controls primary menu with attributes' => [
+            'oemr_ui/page_heading/partials/tab_row_controls.html.twig',
+            [
+                'primaryMenu' => [
+                    new BaseMenuItem([
+                        'id' => '#summary',
+                        'displayText' => 'Summary',
+                        'attributes' => [
+                            'data-section' => 'a b onmouseover=alert(1)',
+                            'title' => 'Say "hi"',
+                            'href' => 'javascript:alert(1)',
+                        ],
+                    ]),
+                ],
+                'buttonList' => [],
+                'titleNavContent' => '',
+            ],
+            $fixtureDir . '/tab-row-controls-primary-menu.html',
         ];
 
         // Task text is what staff and API clients typed: it is shown as text, markup and all.
@@ -1014,6 +1042,40 @@ class TwigTemplateRenderTest extends TestCase
             'negated' => ['code' => 'negated', 'description' => 'Negated'],
         ];
 
+        yield 'forms/newpatient report with billing facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => 'Follow up',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => '11',
+                    'facility' => 'Main Street Clinic',
+                    'billingFacility' => 'Main Street Group',
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-billing-facility.html',
+        ];
+
+        yield 'forms/newpatient report with no facility' => [
+            '/forms/newpatient/templates/newpatient/report.html.twig',
+            [
+                'encounters' => [[
+                    'category' => 'Office Visit',
+                    'reason' => '',
+                    'provider' => 'Ann Smith, MD',
+                    'referringProvider' => false,
+                    'taxonomy' => false,
+                    'posCode' => false,
+                    'facility' => null,
+                    'billingFacility' => false,
+                ]],
+            ],
+            $fixtureDir . '/newpatient-report-no-facility.html',
+        ];
+
         yield 'forms/care_plan reason row (empty)' => [
             '/forms/care_plan/templates/partials/_reason_row.html.twig',
             [
@@ -1231,6 +1293,71 @@ class TwigTemplateRenderTest extends TestCase
             EraWorklistController::TEMPLATE,
             EraWorklistRows::page('files', EraWorklistRows::receivedFiles(), shown: ['worked' => '1'], files: 6),
             $fixtureDir . '/era-worklist-files.html',
+        ];
+
+        // A paid claim with an informational status, payer values that need escaping.
+        yield 'billing/claim_status paid' => [
+            ClaimStatusController::TEMPLATE,
+            [
+                'encounter' => 42,
+                'csrfToken' => 'test-csrf-token',
+                'target' => new ClaimStatusTarget(
+                    new ClaimStatusPartner('https://api.example.com/token', 'https://api.example.com/claimstatus', 'id', 'secret'),
+                    new ClaimStatusInquiry(
+                        controlNumber: '000000101',
+                        tradingPartnerServiceId: 'BCVTC',
+                        providerOrganizationName: 'Example Clinic',
+                        providerTaxId: '123456789',
+                        providerNpi: '1234567893',
+                        memberId: 'W123456789',
+                        groupNumber: null,
+                        subscriber: new ClaimStatusPerson('Jane', 'Doe', new \DateTimeImmutable('1960-02-29'), 'F'),
+                        dependent: null,
+                        dateOfService: new \DateTimeImmutable('2026-11-03'),
+                        trackingNumber: '000000102',
+                    ),
+                    'Example <Blue> & Co',
+                    1,
+                ),
+                'statuses' => [
+                    new ClaimStatusLine('F1', 'Finalized/Payment', '65', 'Claim/line has been paid.', '20261120', '150.00', '98.50', '20261120', 'EFT<123>'),
+                    new ClaimStatusLine('F1', '', '107', 'Processed according to contract', '20261120', '150.00', '98.50', '20261120', 'EFT<123>'),
+                ],
+                'errors' => [],
+                'httpStatus' => 200,
+                'failure' => '',
+            ],
+            $fixtureDir . '/claim-status-paid.html',
+        ];
+
+        // The payer refused the request.
+        yield 'billing/claim_status payer errors' => [
+            ClaimStatusController::TEMPLATE,
+            [
+                'encounter' => 42,
+                'csrfToken' => 'test-csrf-token',
+                'target' => null,
+                'statuses' => [],
+                'errors' => ['72 - subscriber.memberId - Invalid/Missing Subscriber/Insured ID'],
+                'httpStatus' => 400,
+                'failure' => '',
+            ],
+            $fixtureDir . '/claim-status-errors.html',
+        ];
+
+        // The check could not be made.
+        yield 'billing/claim_status failure' => [
+            ClaimStatusController::TEMPLATE,
+            [
+                'encounter' => 42,
+                'csrfToken' => 'test-csrf-token',
+                'target' => null,
+                'statuses' => [],
+                'errors' => [],
+                'httpStatus' => 0,
+                'failure' => 'The X12 partner Token Endpoint is missing',
+            ],
+            $fixtureDir . '/claim-status-failure.html',
         ];
 
         yield 'forms/care_plan report' => [
@@ -1708,7 +1835,6 @@ class TwigTemplateRenderTest extends TestCase
      * Stubs setupHeader() because the real implementation needs the kernel and
      * event dispatcher, which aren't available in isolated tests. Render tests
      * verify template structure, not header generation.
-     *
      */
     private static function twigEnvironment(): Environment
     {

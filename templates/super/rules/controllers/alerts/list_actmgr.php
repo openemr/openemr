@@ -67,7 +67,7 @@ use OpenEMR\Gacl\GaclApi;
                 <?php } ?>
                  <td>&nbsp;</td>
                  <td>
-                        <?php //Place the ACO selector here
+                        <?php // Place the ACO selector here
                         $gacl_temp = new GaclApi();
                         $list_aco_objects = $gacl_temp->get_objects(null, 0, 'ACO');
                         foreach ($list_aco_objects as $key => $value) {

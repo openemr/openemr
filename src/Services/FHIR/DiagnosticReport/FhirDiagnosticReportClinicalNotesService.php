@@ -50,10 +50,7 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-note';
 
-    /**
-     * @var ClinicalNotesService
-     */
-    private $service;
+    private ClinicalNotesService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -258,9 +255,9 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
 

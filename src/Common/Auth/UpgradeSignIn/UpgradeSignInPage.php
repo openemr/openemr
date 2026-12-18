@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\UpgradeSignIn;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Services\SoftwareVersion;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,10 +25,17 @@ use Twig\Environment;
 
 final readonly class UpgradeSignInPage
 {
+    /**
+     * What a command-line run prints to stderr, in place of the busy page,
+     * before it exits 1.
+     */
+    public const BUSY_ON_COMMAND_LINE = 'An upgrade is already running for this site. Try again when it finishes.';
+
     public function __construct(
         private UpgradeSignIn $signIn,
         private Environment $twig,
         private string $siteId,
+        private bool $onCommandLine = PHP_SAPI === 'cli',
     ) {
     }
 
@@ -69,7 +77,7 @@ final readonly class UpgradeSignInPage
      */
     public function respond(Request $request, SessionInterface $session, string $page, string $fromVersion): ?Response
     {
-        if (PHP_SAPI === 'cli') {
+        if ($this->onCommandLine) {
             return null;
         }
         $result = $this->signIn->attempt($request->request, $session);
@@ -85,6 +93,41 @@ final readonly class UpgradeSignInPage
             'csrfToken' => $showsForm ? $this->signIn->formToken($session) : '',
             'command' => $this->commandLine($fromVersion),
         ]));
+    }
+
+    /**
+     * Shows a signed-in administrator a button that starts the page's work, so
+     * the work runs only from that button's post.
+     *
+     * @param string $page  the upgrade page's file name, which the button posts back to
+     * @param string $title the translated name of the page's work
+     * @return ?Response null when the work may run: on the command line, or
+     *                   from the button's post
+     */
+    public function confirmRun(Request $request, SessionInterface $session, string $page, string $title): ?Response
+    {
+        if ($this->onCommandLine || ($request->isMethod('POST') && $this->signIn->runAccepted($request->request, $session))) {
+            return null;
+        }
+        return new Response($this->twig->render('core/upgrade-run.html.twig', [
+            'page' => $page,
+            'siteId' => $this->siteId,
+            'title' => $title,
+            'expired' => InputString::of($request->request, 'upgrade_run') !== null,
+            'csrfToken' => $this->signIn->runToken($session),
+        ]));
+    }
+
+    /**
+     * What a signed-in administrator sees while another run holds the upgrade
+     * lock, in place of the form or button that would start one.
+     */
+    public function busy(): Response
+    {
+        return new Response(
+            $this->twig->render('core/upgrade-busy.html.twig', ['siteId' => $this->siteId]),
+            Response::HTTP_CONFLICT,
+        );
     }
 
     private function commandLine(string $fromVersion): string

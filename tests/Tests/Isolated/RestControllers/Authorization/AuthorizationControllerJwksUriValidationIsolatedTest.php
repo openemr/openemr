@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AuthorizationControllerJwksUriValidationIsolatedTest
- *
  * Coverage for `jwks_uri` outbound-URL validation. The OAuth2 dynamic client
  * registration endpoint previously copied `jwks_uri` verbatim into client
  * metadata without any scheme / host / DNS check, so a caller could register
@@ -36,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
+final class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
 {
     private string $writePathContent = '';
     private string $readPathContent = '';

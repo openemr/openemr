@@ -18,7 +18,7 @@ use OpenEMR\Common\Layouts\LayoutsUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class LayoutsUtilsTest extends TestCase
+final class LayoutsUtilsTest extends TestCase
 {
     #[DataProvider('isOptionProvider')]
     public function testIsOption(?string $options, string $test, bool $expected): void

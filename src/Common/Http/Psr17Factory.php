@@ -59,7 +59,6 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
 
     /**
      * Create a new Stream from a string
-     * @param string $content
      */
     public function createStream(string $content = ''): StreamInterface
     {
@@ -68,8 +67,6 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
 
     /**
      * Create a new Stream from a file
-     * @param string $filename
-     * @param string $mode
      */
     public function createStreamFromFile(string $filename, string $mode = 'r'): StreamInterface
     {
@@ -86,11 +83,6 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
 
     /**
      * Create an uploaded file for the given stream
-     * @param StreamInterface $stream
-     * @param int|null $size
-     * @param int $error
-     * @param string|null $clientFilename
-     * @param string|null $clientMediaType
      */
     public function createUploadedFile(StreamInterface $stream, ?int $size = null, int $error = \UPLOAD_ERR_OK, ?string $clientFilename = null, ?string $clientMediaType = null): UploadedFileInterface
     {
@@ -99,7 +91,6 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
 
     /**
      * Create an URI from the uri string
-     * @param string $uri
      */
     public function createUri(string $uri = ''): UriInterface
     {
@@ -108,9 +99,7 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
 
     /**
      * Create a Server Request object
-     * @param string $method
      * @param UriInterface|string $uri
-     * @param array $serverParams
      */
     public function createServerRequest(string $method, $uri, array $serverParams = []): ServerRequestInterface
     {

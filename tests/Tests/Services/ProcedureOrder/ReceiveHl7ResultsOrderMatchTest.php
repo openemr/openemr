@@ -30,7 +30,7 @@ use PHPUnit\Framework\TestCase;
  * The test patients are addressed by pubpid and last name rather than by pid, so
  * no database id has to be read back and converted.
  */
-class ReceiveHl7ResultsOrderMatchTest extends TestCase
+final class ReceiveHl7ResultsOrderMatchTest extends TestCase
 {
     /** Marker on the procedure_providers row this test owns. */
     private const string LAB_MARKER = 'test-fixture-receive-hl7-order-match';
@@ -753,7 +753,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $matchRequests = [];
         $response = receive_hl7_results($hl7, $matchRequests, $this->labId, $direction, $dryRun);
         $this->assertFalse($response['needmatch'], 'The patient in PID should match exactly one test patient');
-        $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail: ' . (string) json_encode($response));
+        $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail: ' . json_encode($response));
         $messages = $response['mssgs'];
         $this->assertIsList($messages);
         $this->assertContainsOnlyString($messages);

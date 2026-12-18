@@ -187,14 +187,14 @@ if (!empty($_POST['edit'])) {
     $lang_filter_def .= '%';
 
     $bind_sql_array = [];
-    array_push($bind_sql_array, $lang_filter);
+    $bind_sql_array[] = $lang_filter;
     $sql = "SELECT lc.cons_id, lc.constant_name, ld.def_id, ld.definition, ld.lang_id " .
     "FROM lang_definitions AS ld " .
     "RIGHT JOIN ( lang_constants AS lc, lang_languages AS ll ) ON " .
     "( lc.cons_id = ld.cons_id AND ll.lang_id = ld.lang_id ) " .
     "WHERE lc.constant_name " . $case_insensitive_collation . " LIKE ? AND ( ll.lang_id = 1 ";
     if ($lang_id != 1) {
-                array_push($bind_sql_array, $lang_id);
+                $bind_sql_array[] = $lang_id;
         $sql .= "OR ll.lang_id=? ";
         $what = "SELECT * from lang_languages where lang_id=? LIMIT 1";
         $res = sqlStatement($what, [$lang_id]);
@@ -207,14 +207,14 @@ if (!empty($_POST['edit'])) {
 
     $res = sqlStatement($sql, $bind_sql_array);
 
-        $isResults = false; //flag to record whether there are any results
+        $isResults = false; // flag to record whether there are any results
     echo ('<table><form method="post" action="?m=definition&csrf_token_form='
         . CsrfUtils::collectCsrfToken(session: $session) . '" onsubmit="return top.restoreSession()">');
     echo ('<input type="hidden" name="csrf_token_form" value="' . CsrfUtils::collectCsrfToken(session: $session) . '" />');
     // only english definitions
     if ($lang_id == 1) {
         while ($row = sqlFetchArray($res)) {
-                $isShow = false; //flag if passes the definition filter
+                $isShow = false; // flag if passes the definition filter
                 $stringTemp = '<tr><td>' . text($row['constant_name']) . '</td>';
             // if there is no definition
             if (empty($row['def_id'])) {
@@ -237,7 +237,7 @@ if (!empty($_POST['edit'])) {
                 '" value="' . attr($row['definition']) . '">';
             $stringTemp .= '</td><td></td></tr>';
             if ($isShow) {
-                //definition filter passed, so show
+                // definition filter passed, so show
                 echo $stringTemp;
                 $isResults = true;
             }
@@ -253,7 +253,7 @@ if (!empty($_POST['edit'])) {
                     continue;
             }
 
-                $isShow = false; //flag if passes the definition filter
+                $isShow = false; // flag if passes the definition filter
             $stringTemp = '<tr><td>' . text($row['constant_name']) . '</td>';
             $def = ($row['definition'] == '' or $row['definition'] == 'NULL') ? " " : $row['definition'];
 
@@ -280,7 +280,7 @@ if (!empty($_POST['edit'])) {
                 attr($row['definition']) . '">';
             $stringTemp .= '</td></tr>';
             if ($isShow) {
-        //definition filter passed, so show
+        // definition filter passed, so show
                 echo $stringTemp;
                 $isResults = true;
             }
