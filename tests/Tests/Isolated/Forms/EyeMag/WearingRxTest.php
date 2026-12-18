@@ -79,6 +79,33 @@ final class WearingRxTest extends TestCase
         $this->assertTrue(WearingRx::hasLensValues([$column => $value] + self::blankRow()));
     }
 
+    /**
+     * @return array<string, array{array<string, string|null>, 'OD'|'OS', string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function prismProvider(): array
+    {
+        return [
+            'none' => [[], 'OD', ''],
+            'horizontal' => [['ODHPD' => '2', 'ODHBASE' => 'BI'], 'OD', '2 BI'],
+            'vertical' => [['OSVPD' => '1.5', 'OSVBASE' => 'BU'], 'OS', '1.5 BU'],
+            'both' => [['ODHPD' => '2', 'ODHBASE' => 'BO', 'ODVPD' => '1', 'ODVBASE' => 'BD'], 'OD', '2 BO, 1 BD'],
+            'power with no base' => [['OSHPD' => ' 3 ', 'OSHBASE' => null], 'OS', '3'],
+            'the other eye only' => [['OSHPD' => '2', 'OSHBASE' => 'BI'], 'OD', ''],
+        ];
+    }
+
+    /**
+     * @param array<string, string|null> $row
+     * @param 'OD'|'OS' $eye
+     */
+    #[DataProvider('prismProvider')]
+    public function testPrismIsWrittenAsOnAPrescription(array $row, string $eye, string $expected): void
+    {
+        $this->assertSame($expected, WearingRx::prism($row, $eye));
+    }
+
     public function testMissingColumnsAreBlank(): void
     {
         $this->assertFalse(WearingRx::hasLensValues([]));

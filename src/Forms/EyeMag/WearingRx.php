@@ -36,11 +36,38 @@ final class WearingRx
     public static function hasLensValues(array $row): bool
     {
         foreach (self::LENS_COLUMNS as $column) {
-            $value = $row[$column] ?? null;
-            if (is_string($value) && trim($value) !== '') {
+            if (self::text($row, $column) !== '') {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * One eye's prism as written on a prescription: the horizontal power and
+     * base, then the vertical, for example "2 BI, 1 BU". '' when none is entered.
+     *
+     * @param array<mixed> $row a form_eye_mag_wearing row
+     * @param 'OD'|'OS' $eye
+     */
+    public static function prism(array $row, string $eye): string
+    {
+        $parts = [];
+        foreach (['H', 'V'] as $direction) {
+            $part = trim(self::text($row, $eye . $direction . 'PD') . ' ' . self::text($row, $eye . $direction . 'BASE'));
+            if ($part !== '') {
+                $parts[] = $part;
+            }
+        }
+        return implode(', ', $parts);
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function text(array $row, string $column): string
+    {
+        $value = $row[$column] ?? null;
+        return is_string($value) ? trim($value) : '';
     }
 }
