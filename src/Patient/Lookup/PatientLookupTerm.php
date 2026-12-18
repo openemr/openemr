@@ -27,6 +27,12 @@ final readonly class PatientLookupTerm
     public const MIN_LENGTH = 1;
 
     /**
+     * The most characters a site may ask for before a search starts
+     * (gbl_live_patient_search_min_chars).
+     */
+    public const MAX_MIN_LENGTH = 5;
+
+    /**
      * The fewest digits matched against phone numbers, which are searched anywhere in the
      * number, and against the end of an SSN.
      */
@@ -61,6 +67,24 @@ final readonly class PatientLookupTerm
     {
         $text = trim($text);
         return mb_strlen($text) < self::MIN_LENGTH ? null : new self($text, $ssn);
+    }
+
+    /**
+     * The characters typed before a search starts, from the site's setting
+     * (gbl_live_patient_search_min_chars), kept from MIN_LENGTH to MAX_MIN_LENGTH.
+     */
+    public static function minLength(int $setting): int
+    {
+        return max(self::MIN_LENGTH, min(self::MAX_MIN_LENGTH, $setting));
+    }
+
+    /**
+     * Whether fewer characters were typed than the site asks for before a search starts. An
+     * SSN search has its own minimum, MIN_NUMBER_DIGITS, so the setting does not apply to it.
+     */
+    public function tooShort(int $minLength): bool
+    {
+        return !$this->ssn && mb_strlen($this->text) < $minLength;
     }
 
     /**

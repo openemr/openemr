@@ -7,8 +7,9 @@
  * `patient_lookup`, `term` (what was typed), an optional `by=ssn` to search the end of the SSN
  * instead, and the CSRF token. Answered with {"patients": [...], "more": bool,
  * "incomplete": bool}; a blank term gets no patients, and a term that cannot be searched yet
- * (an SSN search of fewer than four digits) is answered incomplete. Each patient is PatientMatch::toArray(). The caller
- * checks the user's access first.
+ * (shorter than the site's minimum, or an SSN search of fewer than four digits) is answered
+ * incomplete. Each patient is PatientMatch::toArray(). The caller checks the user's access
+ * first.
  *
  * A POST, not a GET, so the name or number typed stays out of the server's access log.
  *
@@ -35,11 +36,14 @@ final readonly class PatientLookupEndpoint
     /**
      * @param Closure(string): bool   $verifyCsrf whether a posted CSRF token is the session's
      * @param Closure(string): string $formatDate a Y-m-d date in the site's date format
+     * @param int                     $minLength  the characters typed before a search starts
+     *                                            (PatientLookupTerm::minLength())
      */
     public function __construct(
         private PatientLookup $lookup,
         private Closure $verifyCsrf,
         private Closure $formatDate,
+        private int $minLength = PatientLookupTerm::MIN_LENGTH,
     ) {
     }
 
@@ -60,7 +64,11 @@ final readonly class PatientLookupEndpoint
         }
 
         $term = PatientLookupTerm::parse($text, ($body['by'] ?? '') === 'ssn');
-        $result = $term === null ? new PatientLookupResult() : $this->lookup->find($term);
+        $result = match (true) {
+            $term === null => new PatientLookupResult(),
+            $term->tooShort($this->minLength) => new PatientLookupResult(incomplete: true),
+            default => $this->lookup->find($term),
+        };
         return new JsonResponse([
             'patients' => array_map(
                 fn(PatientMatch $patient): array => $patient->toArray($this->formatDate),

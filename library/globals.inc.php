@@ -220,6 +220,19 @@ $GLOBALS_METADATA = [
             xl('Search Patient By Any Demographics, Dual additionally lets direct access to Patient Finder, Comprehensive has collapsed input box, Fixed is similar to Dual with fixed size, None is do not show')
         ],
 
+        'gbl_live_patient_search_min_chars' => [
+            xl('Live Patient Search Minimum Characters'),
+            [
+                '1' => '1',
+                '2' => '2',
+                '3' => '3',
+                '4' => '4',
+                '5' => '5',
+            ],
+            '1',                              // default
+            xl('How many characters must be typed in the appointment dialog\'s Patient box or the Patient Finder popup before the live patient search starts. An SSN search always needs the last 4 digits.')
+        ],
+
         'default_encounter_view' => [
             xl('Default Encounter View'),               // descriptive name
             [

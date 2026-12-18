@@ -67,6 +67,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Services\HolidayService;
 
  // Check access control
@@ -1294,6 +1295,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
                 'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
                 'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
                 'csrfToken' => CsrfUtils::collectCsrfToken($session),
+                'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
                 'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
             ]); ?>
 

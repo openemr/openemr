@@ -29,6 +29,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Patient\Lookup\PatientLookup;
 use OpenEMR\Patient\Lookup\PatientLookupEndpoint;
 use OpenEMR\Patient\Lookup\PatientLookupRestriction;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -40,6 +41,7 @@ if (!AclMain::aclCheckCore('patients', 'demo')) {
 $request = CurrentRequest::get();
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globals = OEGlobalsBag::getInstance();
+$minLength = PatientLookupTerm::minLength($globals->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH));
 
 if ($request->request->has(PatientLookupEndpoint::FIELD)) {
     $authUser = $session->get('authUser');
@@ -61,6 +63,7 @@ if ($request->request->has(PatientLookupEndpoint::FIELD)) {
             $shown = oeFormatShortDate($date);
             return is_string($shown) ? $shown : $date;
         },
+        $minLength,
     ))->respond($request)->send();
     exit();
 }
@@ -69,6 +72,7 @@ if ($globals->getBoolean('gbl_live_patient_search', true)) {
     (new Response(ServiceContainer::getTwig()->render('patient/find_patient_popup.html.twig', [
         'webroot' => $globals->getWebRoot(),
         'csrfToken' => CsrfUtils::collectCsrfToken($session),
+        'minLength' => $minLength,
         'assetVersion' => $globals->getString('v_js_includes'),
         // ViSolve: the "add a new patient" link asks the opener to add one (res=noresult).
         'noResult' => $request->query->has('res'),

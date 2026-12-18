@@ -39,6 +39,7 @@ const labels = {
     more: 'More patients match',
     failed: 'The search failed',
     incomplete: 'Type 4 SSN digits',
+    short: 'Type at least %s characters',
     deceasedConfirm: '%s is deceased. Choose anyway?',
 };
 
@@ -152,12 +153,65 @@ describe('fetchMatches', () => {
 
 describe('lookupSettings', () => {
     test('reads the data attributes', () => {
-        document.body.innerHTML = `<div data-lookup-endpoint="/e" data-lookup-csrf="t" data-lookup-labels='{"none":"No one"}'></div>`;
-        expect(lookupSettings(document.body.firstElementChild)).toEqual({ endpoint: '/e', csrf: 't', labels: { none: 'No one' } });
+        document.body.innerHTML = `<div data-lookup-endpoint="/e" data-lookup-csrf="t" data-lookup-min-length="3" data-lookup-labels='{"none":"No one"}'></div>`;
+        expect(lookupSettings(document.body.firstElementChild)).toEqual({ endpoint: '/e', csrf: 't', minLength: 3, labels: { none: 'No one' } });
     });
+
+    test.each([['missing', ''], ['not a number', ' data-lookup-min-length="x"'], ['zero', ' data-lookup-min-length="0"']])(
+        'a %s minimum searches from one character',
+        (_name, attribute) => {
+            document.body.innerHTML = `<div${attribute}></div>`;
+            expect(lookupSettings(document.body.firstElementChild).minLength).toBe(1);
+        }
+    );
 });
 
 describe('attachPatientLookup', () => {
+    test('fewer characters than the minimum asks for more, and does not search', async () => {
+        const input = box();
+        const fetchFn = fakeFetch({ patients: [patient()], more: false });
+        const lookup = attachPatientLookup(input, options({ fetchFn, minLength: 3 }));
+
+        input.value = 'sm';
+        await lookup.search();
+
+        expect(fetchFn).not.toHaveBeenCalled();
+        expect(document.querySelector('.patient-lookup-incomplete').textContent).toBe('Type at least 3 characters');
+        expect(document.querySelector('[role="status"]').textContent).toBe('Type at least 3 characters');
+        expect(rows()).toHaveLength(0);
+
+        input.value = 'smi';
+        await lookup.search();
+
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('.patient-lookup-incomplete')).toBeNull();
+        expect(rows()).toHaveLength(1);
+    });
+
+    test('an empty box with a minimum shows nothing', async () => {
+        const input = box();
+        const fetchFn = fakeFetch();
+        const lookup = attachPatientLookup(input, options({ fetchFn, minLength: 3 }));
+
+        input.value = '  ';
+        await lookup.search();
+
+        expect(fetchFn).not.toHaveBeenCalled();
+        expect(document.querySelector('.patient-lookup-incomplete')).toBeNull();
+    });
+
+    test('the minimum does not apply to an SSN search, which the server checks', async () => {
+        const input = box();
+        const fetchFn = fakeFetch({ patients: [], more: false, incomplete: true });
+        const lookup = attachPatientLookup(input, options({ fetchFn, minLength: 5, by: () => 'ssn' }));
+
+        input.value = '67';
+        await lookup.search();
+
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('.patient-lookup-incomplete').textContent).toBe('Type 4 SSN digits');
+    });
+
     test('makes the box a combobox with a hidden list', () => {
         const input = box();
         attachPatientLookup(input, options({ fetchFn: fakeFetch() }));
