@@ -19,9 +19,6 @@ define("EVENT_SLIP_FALL", 3);
 define("EVENT_OTHER", 4);
 
 
-/**
- * class FormHpTjePrimary
- */
 class FormSOAP extends ORDataObject
 {
     /**

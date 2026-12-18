@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureProviderService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -24,9 +22,6 @@ class ProcedureProviderService extends BaseService
 {
     private const PROVIDER_TABLE = "procedure_providers";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::PROVIDER_TABLE);

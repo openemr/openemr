@@ -41,7 +41,6 @@ abstract class AbstractProcessingTask
 
     /**
      * Mark claim as 'billed' available to all children of
-     * AbstractProcessingTask
      *
      * @return mixed
      */

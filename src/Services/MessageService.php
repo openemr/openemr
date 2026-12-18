@@ -1,8 +1,6 @@
 <?php
 
 /**
- * MessageService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>

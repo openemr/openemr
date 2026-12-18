@@ -46,7 +46,6 @@ return RectorConfig::configure()
     // Keep this list aligned with the paths in phpstan.neon.dist.
     ->withPaths([
         __DIR__ . '/Documentation',
-        __DIR__ . '/_rest_routes.inc.php',
         __DIR__ . '/acl_upgrade.php',
         __DIR__ . '/admin.php',
         __DIR__ . '/apis',
@@ -211,7 +210,7 @@ return RectorConfig::configure()
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
-    ->withDeadCodeLevel(24)
+    ->withDeadCodeLevel(26)
     ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

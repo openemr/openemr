@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ViewRendererListenerTest
- *
  * Covers the status-preservation contract added to ViewRendererListener
  * — RestControllerHelper::handleProcessingResult() sets the HTTP status
  * via http_response_code() but the JsonResponse / Response constructors

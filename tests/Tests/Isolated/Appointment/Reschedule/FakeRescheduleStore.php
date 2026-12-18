@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FakeRescheduleStore
- *
  * A RescheduleStore holding at most one appointment, recording the moves asked of it.
  *
  * @package   OpenEMR

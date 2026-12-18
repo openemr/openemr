@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CareTeamService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -36,9 +34,6 @@ class CareTeamService extends BaseService
     private const CARE_TEAM_MEMBER_TABLE = "care_team_member";
     public const MAPPING_RESOURCE_NAME = "CareTeam";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables(

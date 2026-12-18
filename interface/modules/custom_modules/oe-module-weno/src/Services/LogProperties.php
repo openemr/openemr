@@ -64,9 +64,6 @@ class LogProperties
      */
     private $provider;
 
-    /**
-     * LogProperties constructor.
-     */
     public function __construct()
     {
         $this->cryptoGen = ServiceContainer::getCrypto();

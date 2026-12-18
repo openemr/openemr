@@ -27,7 +27,6 @@ class FHIRSearchFieldFactory
     private $fhirUrlResolver;
 
     /**
-     * FHIRSearchFieldFactory constructor.
      * @param FhirSearchParameterDefinition[] $resourceSearchParameters
      * @throws \InvalidArgumentException if $searchFieldDefinitions are not an instance of FhirSearchParameterDefinition
      */

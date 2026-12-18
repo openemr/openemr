@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ImmunizationSqlInjectionFixTest
- *
  * Simple isolated test to verify SQL injection fix without requiring database.
  * Tests the code logic: input validation and parameterized query construction.
  *

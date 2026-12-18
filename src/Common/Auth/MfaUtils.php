@@ -41,7 +41,6 @@ class MfaUtils
     private $appId;
 
     /**
-     * MfaUtils constructor.
      * Load the settings of user from login_mfa_registrations
      * @param $uid User Id who try connect
      */

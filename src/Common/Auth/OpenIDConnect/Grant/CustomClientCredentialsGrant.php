@@ -49,7 +49,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      */
     const OAUTH_JWT_CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
     /**
-     * CustomClientCredentialsGrant constructor.
      * @param SessionInterface $session
      */
     public function __construct(

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AdminUnblockCounterResetTest
- *
  * Regression coverage for the AuthUtils reset methods that back the admin
  * unblock UI added in the follow-up to #14110 (issue #14187):
  *
