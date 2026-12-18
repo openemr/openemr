@@ -3,8 +3,9 @@
 #
 # Sets a "PR limit" commit status on every open pull request: green for an
 # author's oldest PR_LIMIT open pull requests, red with one comment on each
-# one after those. Members, owners, collaborators, bots and PR_LIMIT_EXEMPT
-# have no limit; pull requests opened before PR_LIMIT_SINCE don't count.
+# one after those. Members, owners, collaborators, bots, PR_LIMIT_EXEMPT and
+# authors with more than PR_LIMIT_MERGES pull requests merged in the last
+# year have no limit; pull requests opened before PR_LIMIT_SINCE don't count.
 # Make "PR limit" a required check in the branch ruleset to hold the extra
 # ones back from merging.
 #
@@ -57,8 +58,11 @@ jobs:
         # The day the limit started; pull requests opened before it don't
         # count. Set to the merge date.
         PR_LIMIT_SINCE: '2026-12-18'
-        # Logins with no limit, separated by spaces: the release bot (a user
-        # account, not a GitHub bot) and regular contributors the admins named.
-        PR_LIMIT_EXEMPT: 'openemr-release-bot psoas tsimonq2 TomasVotruba'
+        # Authors with more than this many pull requests merged in the last
+        # 365 days have no limit.
+        PR_LIMIT_MERGES: 5
+        # Logins with no limit, separated by spaces, for anyone the rules
+        # above miss.
+        PR_LIMIT_EXEMPT: ''
         DRY_RUN: ${{ inputs.dry_run }}
       run: .github/scripts/pr-limit.sh

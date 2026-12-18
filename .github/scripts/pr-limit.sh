@@ -4,8 +4,9 @@
 #
 # Sweeps every open pull request and sets a "PR limit" commit status on its
 # head commit:
-#   - success for members, owners, collaborators, bots and the logins in
-#     PR_LIMIT_EXEMPT (no limit);
+#   - success for members, owners, collaborators, bots, the logins in
+#     PR_LIMIT_EXEMPT and authors with more than PR_LIMIT_MERGES pull
+#     requests merged in the last 365 days (no limit);
 #   - success for pull requests opened before PR_LIMIT_SINCE, which don't
 #     count toward anyone's limit;
 #   - success for an author's PR_LIMIT oldest other open pull requests,
@@ -14,6 +15,9 @@
 # When one of the author's pull requests is merged or closed, the next sweep
 # turns the waiting one green. A status is only written when it changes,
 # and a new push leaves the head commit without one until the next sweep.
+# The merge record is only looked up for authors who are over the limit. The
+# comment is posted before the failure status, so if it can't be posted the
+# status stays as it was and the next sweep tries both again.
 #
 # Inputs (env)
 #   REPO            owner/name of the repository
@@ -24,14 +28,18 @@
 #                   limit started. Pull requests opened before it don't
 #                   count. Default empty: every open pull request counts.
 #   PR_LIMIT_EXEMPT logins with no limit, separated by spaces. Default empty.
+#   PR_LIMIT_MERGES authors with more than this many pull requests merged in
+#                   the last 365 days have no limit. Default 5; 0 turns the
+#                   lookup off.
 #   DRY_RUN         when true, print each change instead of making it
 #   PR_LIMIT_BOT_LOGIN  the account that posts the comment. Default
 #                   github-actions[bot].
 #
 # Exit codes
 #   0  every pull request has the status it should have
-#   1  the pull requests could not be listed, PR_LIMIT or PR_LIMIT_SINCE is
-#      malformed, or at least one status or comment could not be written
+#   1  the pull requests or an author's merge record could not be read (and
+#      nothing was written), a setting is malformed, or at least one status
+#      or comment could not be written
 
 set -euo pipefail
 
@@ -105,16 +113,19 @@ readonly DECIDE='
        .current, .kind, .rank, .count]
     | @tsv'
 
+# shellcheck disable=SC2016 # GraphQL variables, not shell ones
+readonly MERGED_QUERY='query($q: String!) { search(query: $q, type: ISSUE, first: 1) { issueCount } }'
+
 failed=0
-commented=0
+comment_state=''
 
 # Post the over-limit comment on a pull request unless the bot already has.
-# Sets commented to 1 when it posts.
+# Sets comment_state to posted, present (already there) or failed.
 comment_once() {
     local repo=$1 number=$2 login=$3 count=$4 limit=$5
     local bot=${PR_LIMIT_BOT_LOGIN:-github-actions[bot]} comments body rc
 
-    commented=0
+    comment_state=failed
     if ! comments=$(gh api --paginate --slurp "repos/${repo}/issues/${number}/comments"); then
         fail "Could not read the comments on #${number}."
         return
@@ -125,6 +136,7 @@ comment_once() {
     jq -e --arg m "${MARKER}" --arg bot "${bot}" \
         'any(.[][]; .user.login == $bot and (.body | contains($m)))' <<< "${comments}" > /dev/null || rc=$?
     if (( rc == 0 )); then
+        comment_state=present
         return
     fi
     if (( rc != 1 )); then
@@ -139,7 +151,7 @@ The limit keeps the review queue moving for everyone. See CONTRIBUTING.md."
         fail "Could not comment on #${number}."
         return
     fi
-    commented=1
+    comment_state=posted
 }
 
 # Bring one pull request's status to the state it should have.
@@ -168,24 +180,27 @@ apply() {
         printf '#%s: would set %s (%s)\n' "${number}" "${want}" "${note}"
         return
     fi
+    if [[ ${want} = failure ]]; then
+        comment_once "${repo}" "${number}" "${login}" "${count}" "${limit}"
+        if [[ ${comment_state} = failed ]]; then
+            return
+        fi
+        if [[ ${comment_state} = posted ]]; then
+            note+=', commented'
+        fi
+    fi
     if ! gh api "repos/${repo}/statuses/${sha}" -f state="${want}" -f context="${CONTEXT}" \
         -f description="${description}" > /dev/null; then
         fail "Could not set the status on #${number}."
         return
-    fi
-    if [[ ${want} = failure ]]; then
-        comment_once "${repo}" "${number}" "${login}" "${count}" "${limit}"
-        if (( commented )); then
-            note+=', commented'
-        fi
     fi
     printf '#%s: %s (%s)\n' "${number}" "${want}" "${note}"
 }
 
 main() {
     local repo=${REPO:?REPO must be set (owner/name)}
-    local limit=${PR_LIMIT:-3} since=${PR_LIMIT_SINCE:-}
-    local pulls decisions line logins
+    local limit=${PR_LIMIT:-3} since=${PR_LIMIT_SINCE:-} merges=${PR_LIMIT_MERGES:-5}
+    local pulls decisions line logins over login result count cutoff
 
     if [[ ! ${limit} =~ ^[1-9][0-9]*$ ]]; then
         warn "PR_LIMIT must be a positive number, not ${limit}."
@@ -194,6 +209,10 @@ main() {
     # createdAt is always YYYY-MM-DDTHH:MM:SSZ, so these compare as strings.
     if [[ -n ${since} && ! ${since} =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)?$ ]]; then
         warn "PR_LIMIT_SINCE must look like 2026-12-18 or 2026-12-18T15:00:00Z, not ${since}."
+        exit 1
+    fi
+    if [[ ! ${merges} =~ ^[0-9]+$ ]]; then
+        warn "PR_LIMIT_MERGES must be a number, not ${merges}."
         exit 1
     fi
     logins=$(jq -cn --arg list "${PR_LIMIT_EXEMPT:-}" '$list | ascii_downcase | [splits(" +") | select(. != "")]')
@@ -206,6 +225,26 @@ main() {
         --argjson logins "${logins}" --arg since "${since}" "${DECIDE}" <<< "${pulls}"); then
         warn 'Could not read the open pull requests.'
         exit 1
+    fi
+
+    # Authors over the limit with a merge record get no limit after all.
+    over=$(awk -F'\t' '$4 == "failure" {print $3}' <<< "${decisions}" | sort -u)
+    if (( merges > 0 )) && [[ -n ${over} ]]; then
+        cutoff=$(jq -nr 'now - 365 * 86400 | strftime("%Y-%m-%d")')
+        while read -r login; do
+            if ! result=$(gh api graphql -f query="${MERGED_QUERY}" \
+                -f q="repo:${repo} is:pr is:merged author:${login} merged:>=${cutoff}") \
+                || ! count=$(jq -er '.data.search.issueCount' <<< "${result}"); then
+                warn "Could not read the merge record of ${login}."
+                exit 1
+            fi
+            if (( count > merges )); then
+                printf '%s: no limit, %s pull requests merged since %s\n' "${login}" "${count}" "${cutoff}"
+                logins=$(jq -c --arg l "${login}" '. + [$l | ascii_downcase]' <<< "${logins}")
+            fi
+        done <<< "${over}"
+        decisions=$(jq -r --argjson limit "${limit}" --argjson exempt "${EXEMPT_ASSOCIATIONS}" \
+            --argjson logins "${logins}" --arg since "${since}" "${DECIDE}" <<< "${pulls}")
     fi
 
     if [[ -z ${decisions} ]]; then

@@ -7,14 +7,20 @@
 #   - the limit is per author, and pages are read together
 #   - members, owners, collaborators, bots, deleted authors and
 #     PR_LIMIT_EXEMPT logins have no limit
+#   - an author over the limit with more than PR_LIMIT_MERGES merged pull
+#     requests has no limit; the record is looked up only for authors over
+#     the limit, and not at all with PR_LIMIT_MERGES=0
 #   - pull requests opened before PR_LIMIT_SINCE pass and don't count
 #   - a status already right is not written again
 #   - a waiting pull request turns green once the author is under the limit
 #   - the comment is posted once, and only when the bot posted the marker
 #   - DRY_RUN prints instead of writing
-#   - list, status, comment read or comment post failures warn and exit 1;
-#     unreadable comments are not taken as "not commented yet"
-#   - malformed PR_LIMIT / PR_LIMIT_SINCE and missing REPO -> error
+#   - list, merge record, status, comment read or comment post failures
+#     warn and exit 1; a failed merge record lookup writes nothing; the
+#     failure status waits until the comment is there; unreadable comments
+#     are not taken as "not commented yet"
+#   - malformed PR_LIMIT / PR_LIMIT_SINCE / PR_LIMIT_MERGES and missing
+#     REPO -> error
 
 bats_require_minimum_version 1.5.0
 
@@ -158,19 +164,66 @@ teardown() {
     [[ ${output} = *'::warning::Could not set the status on #2.'* ]]
 }
 
-@test "comment read or post fails -> status still set, exit 1" {
+@test "comment read or post fails -> failure status not written, exit 1" {
     local pulls
     pulls=$(pages "$(pr 1 alice NONE 2026-12-20),$(pr 2 alice NONE 2026-12-21)")
     MOCK_PULLS=${pulls} MOCK_COMMENTS_EXIT=1 PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ ${output} = *'Could not read the comments on #2.'* ]]
     [[ ! -e posted ]]
-    grep -qx 'sha2 failure Over the limit of 1 open pull requests per author' statuses.log
-    rm statuses.log
+    ! grep -q '^sha2 ' statuses.log
+    grep -q '^sha1 success' statuses.log
     MOCK_PULLS=${pulls} MOCK_POST_EXIT=1 PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ ${output} = *'Could not comment on #2.'* ]]
-    [[ ${output} = *'#2: failure (2 of 2 open by alice, limit 1)'* ]]
+    [[ ${output} != *'#2: failure'* ]]
+    ! grep -q '^sha2 ' statuses.log
+}
+
+@test "comment already there -> failure status written, no new comment" {
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20 SUCCESS),$(pr 2 alice NONE 2026-12-21 SUCCESS)") \
+        MOCK_COMMENTS="[[$(comment 'github-actions[bot]' '<!-- pr-limit -->')]]" \
+        PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = '#2: failure (2 of 2 open by alice, limit 1)' ]]
+    [[ ! -e posted ]]
+}
+
+@test "over the limit with more than PR_LIMIT_MERGES merged -> no limit" {
+    MOCK_PULLS=$(pages "$(pr 1 regular CONTRIBUTOR 2026-12-20),$(pr 2 regular CONTRIBUTOR 2026-12-21),$(pr 3 newbie NONE 2026-12-20),$(pr 4 newbie NONE 2026-12-21),$(pr 5 single NONE 2026-12-20)") \
+        MOCK_MERGED='{"regular": 6, "newbie": 5, "single": 40}' PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${lines[0]} = 'regular: no limit, 6 pull requests merged since '* ]]
+    [[ ${output} = *'#1: success (exempt, regular)'* ]]
+    [[ ${output} = *'#2: success (exempt, regular)'* ]]
+    [[ ${output} = *'#4: failure (2 of 2 open by newbie, limit 1, commented)'* ]]
+    [[ ${output} = *'#5: success (1 of 1 open by single)'* ]]
+    # Only authors over the limit are looked up, over the last 365 days.
+    [[ $(wc -l < search.log) -eq 2 ]]
+    grep -q '^repo:openemr/openemr is:pr is:merged author:newbie merged:>=20[0-9-]*$' search.log
+    ! grep -q 'author:single' search.log
+}
+
+@test "PR_LIMIT_MERGES sets the threshold, 0 turns the lookup off" {
+    local pulls
+    pulls=$(pages "$(pr 1 alice NONE 2026-12-20),$(pr 2 alice NONE 2026-12-21)")
+    MOCK_PULLS=${pulls} MOCK_MERGED='{"alice": 2}' PR_LIMIT=1 PR_LIMIT_MERGES=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = *'#2: success (exempt, alice)'* ]]
+    rm -f statuses.log search.log
+    MOCK_PULLS=${pulls} MOCK_MERGED='{"alice": 99}' PR_LIMIT=1 PR_LIMIT_MERGES=0 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = *'#2: failure (2 of 2 open by alice, limit 1, commented)'* ]]
+    [[ ! -e search.log ]]
+}
+
+@test "merge record lookup fails -> nothing written, exit 1" {
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20),$(pr 2 alice NONE 2026-12-21)") \
+        MOCK_SEARCH_EXIT=1 PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ ${output} = *'Could not read the merge record of alice.'* ]]
+    [[ ! -e statuses.log ]]
+    [[ ! -e posted ]]
 }
 
 @test "comments that aren't JSON -> no comment, exit 1" {
@@ -181,13 +234,16 @@ teardown() {
     [[ ! -e posted ]]
 }
 
-@test "malformed PR_LIMIT or PR_LIMIT_SINCE -> error before any call" {
+@test "malformed PR_LIMIT, PR_LIMIT_SINCE or PR_LIMIT_MERGES -> error before any call" {
     PR_LIMIT=0 run bash "${PR_LIMIT_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ ${output} = *'PR_LIMIT must be a positive number, not 0.'* ]]
     PR_LIMIT_SINCE=12/18/2026 run bash "${PR_LIMIT_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ ${output} = *'PR_LIMIT_SINCE must look like 2026-12-18'* ]]
+    PR_LIMIT_MERGES=five run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ ${output} = *'PR_LIMIT_MERGES must be a number, not five.'* ]]
     [[ ! -e graphql.log ]]
 }
 

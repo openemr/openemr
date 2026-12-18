@@ -12,7 +12,7 @@ For larger changes — new features, architectural changes, or anything that wou
 - **Issues** — Create a well-scoped issue describing the problem and proposed approach.
 - **Conference call** — Join the [weekly conference call](https://www.open-emr.org/wiki/index.php/OpenEMR_Once_Weekly_Conference_Call_Details) (Tuesdays at 11 AM PT) to discuss with maintainers. Look for the current admin meeting notes thread on the forum to post agenda items ahead of time.
 
-Each author can have three open pull requests at a time, drafts included. A fourth gets a red **PR limit** check and a comment, and can't merge until one of your others is merged or closed; the check then turns green on its own within about half an hour. Members, collaborators, bots and the regular contributors listed in the workflow have no limit, and pull requests opened before 2026-12-18 don't count. Finishing one pull request before opening the next keeps the review queue moving for everyone. The rule is in `.github/workflows/pr-limit.yml`.
+Each author can have three open pull requests at a time, drafts included. A fourth gets a red **PR limit** check and a comment, and can't merge until one of your others is merged or closed; the check then turns green on its own within about half an hour. Members, collaborators, bots and authors with more than five pull requests merged in the past year have no limit, and pull requests opened before 2026-12-18 don't count. Finishing one pull request before opening the next keeps the review queue moving for everyone. The rule is in `.github/workflows/pr-limit.yml`.
 
 ## Which Repository?
 

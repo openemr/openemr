@@ -2,8 +2,9 @@
 #
 # Mock `gh` for BATS tests of pr-limit.sh.
 #
-# The script makes four kinds of call:
+# The script makes five kinds of call:
 #   gh api graphql --paginate --slurp -f query=<query> -F owner=<o> -F name=<n>
+#   gh api graphql -f query=<query> -f q=<search>
 #   gh api repos/<repo>/statuses/<sha> -f state=<s> -f context=<c> -f description=<d>
 #   gh api --paginate --slurp repos/<repo>/issues/<n>/comments
 #   gh api repos/<repo>/issues/<n>/comments -f body=<body>
@@ -17,6 +18,10 @@
 #   MOCK_PULLS         JSON printed for the GraphQL call, already in --slurp
 #                      shape (an array of pages). Default: one empty page.
 #   MOCK_GRAPHQL_EXIT  exit code for the GraphQL call. Default 0.
+#   MOCK_MERGED        JSON object of login -> merged pull request count
+#                      printed for the search; the mock appends each search
+#                      to search.log. Missing logins count 0. Default {}.
+#   MOCK_SEARCH_EXIT   exit code for the search. Default 0.
 #   MOCK_STATUS_EXIT   exit code for writing a status. Default 0.
 #   MOCK_COMMENTS      JSON printed for the comments read, already in
 #                      --slurp shape (an array of pages). Default [[]].
@@ -34,13 +39,14 @@ fi
 shift
 
 mock_dir=${MOCK_DIR:?MOCK_DIR must be set}
-path='' body='' state='' description='' owner='' name='' is_post=false
+path='' body='' state='' description='' owner='' name='' search='' is_post=false
 while (( $# > 0 )); do
     case $1 in
         -f | -F)
             shift
             case $1 in
                 query=*) ;;
+                q=*) search=${1#q=} ;;
                 owner=*) owner=${1#owner=} ;;
                 name=*) name=${1#name=} ;;
                 body=*) body=${1#body=}; is_post=true ;;
@@ -58,6 +64,18 @@ done
 
 case ${path} in
     graphql)
+        if [[ -n ${search} ]]; then
+            printf '%s\n' "${search}" >> "${mock_dir}/search.log"
+            if (( ${MOCK_SEARCH_EXIT:-0} != 0 )); then
+                echo 'gh: Something went wrong (HTTP 502)' >&2
+                exit "${MOCK_SEARCH_EXIT}"
+            fi
+            login=${search#*author:}
+            login=${login%% *}
+            jq -nc --argjson merged "${MOCK_MERGED:-"{}"}" --arg l "${login}" \
+                '{data: {search: {issueCount: ($merged[$l] // 0)}}}'
+            exit 0
+        fi
         printf '%s %s\n' "${owner}" "${name}" >> "${mock_dir}/graphql.log"
         if (( ${MOCK_GRAPHQL_EXIT:-0} != 0 )); then
             echo 'gh: Something went wrong (HTTP 502)' >&2
