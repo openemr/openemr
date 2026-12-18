@@ -591,9 +591,9 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                         ${"COMMENTS_$count_rx"} = $wearing['COMMENTS'];
                         ${"W_$count_rx"} = '1';
                         ${"RX_TYPE_$count_rx"} = $wearing['RX_TYPE'];
-                        // Every save stores glasses Rx #1, mostly blank: the report shows the ones with lens values.
-                        ${"has_lens_$count_rx"} = is_array($wearing) && WearingRx::hasLensValues($wearing);
-                        if (${"has_lens_$count_rx"}) {
+                        // Every save stores glasses Rx #1, mostly blank: the report shows the ones with values.
+                        ${"rx_shown_$count_rx"} = is_array($wearing) && WearingRx::isShownOnReport($wearing);
+                        if (${"rx_shown_$count_rx"}) {
                             $glasses_rx_shown = true;
                         }
                     }
@@ -1174,7 +1174,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 </tr>
                 <?php
                 for ($i = 1; $i <= $count_rx; $i++) {
-                    if (!${"has_lens_$i"}) {
+                    if (!${"rx_shown_$i"}) {
                         continue;
                     }
                     if (${"RX_TYPE_$i"} == "0") {

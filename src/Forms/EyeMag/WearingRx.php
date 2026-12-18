@@ -18,14 +18,17 @@ final class WearingRx
 {
     /**
      * The lens columns of a form_eye_mag_wearing row, prism as its horizontal
-     * and vertical power and base. The acuities with the glasses (ODVA, OSVA)
-     * are left out: the report shows them with the other acuities, and they
-     * can be entered with no prescription.
+     * and vertical power and base.
      */
     public const LENS_COLUMNS = [
         'ODSPH', 'ODCYL', 'ODAXIS', 'ODADD', 'ODMIDADD', 'ODHPD', 'ODHBASE', 'ODVPD', 'ODVBASE',
         'OSSPH', 'OSCYL', 'OSAXIS', 'OSADD', 'OSMIDADD', 'OSHPD', 'OSHBASE', 'OSVPD', 'OSVBASE',
     ];
+
+    /**
+     * The acuities with the glasses, distance and near.
+     */
+    public const ACUITY_COLUMNS = ['ODVA', 'OSVA', 'ODNEARVA', 'OSNEARVA'];
 
     /**
      * Whether a stored row holds a prescription. Every save of the form
@@ -35,12 +38,24 @@ final class WearingRx
      */
     public static function hasLensValues(array $row): bool
     {
-        foreach (self::LENS_COLUMNS as $column) {
-            if (self::text($row, $column) !== '') {
-                return true;
-            }
+        return self::hasAny($row, self::LENS_COLUMNS);
+    }
+
+    /**
+     * Whether the report lists the row: it has lens values or a comment, or it
+     * is Rx #2 or later with acuities. Rx #1's acuities are shown with the
+     * other acuities, so they alone don't list it.
+     *
+     * @param array<mixed> $row a form_eye_mag_wearing row
+     */
+    public static function isShownOnReport(array $row): bool
+    {
+        if (self::hasLensValues($row) || self::text($row, 'COMMENTS') !== '') {
+            return true;
         }
-        return false;
+        $rxNumber = $row['RX_NUMBER'] ?? null;
+        $isFirst = $rxNumber === 1 || $rxNumber === '1';
+        return !$isFirst && self::hasAny($row, self::ACUITY_COLUMNS);
     }
 
     /**
@@ -63,6 +78,22 @@ final class WearingRx
     }
 
     /**
+     * @param array<mixed> $row
+     * @param list<string> $columns
+     */
+    private static function hasAny(array $row, array $columns): bool
+    {
+        foreach ($columns as $column) {
+            if (self::text($row, $column) !== '') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A text column's value, trimmed; '' when it is missing, NULL or blank.
+     *
      * @param array<mixed> $row
      */
     private static function text(array $row, string $column): string

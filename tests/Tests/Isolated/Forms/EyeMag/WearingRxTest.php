@@ -106,6 +106,35 @@ final class WearingRxTest extends TestCase
         $this->assertSame($expected, WearingRx::prism($row, $eye));
     }
 
+    /**
+     * @return array<string, array{array<string, int|string|null>, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function shownOnReportProvider(): array
+    {
+        $blank = self::blankRow();
+        return [
+            'blank Rx 1' => [$blank, false],
+            'Rx 1 with a lens value' => [['ODSPH' => '-1.00'] + $blank, true],
+            'Rx 1 with only a comment' => [['COMMENTS' => 'OTC readers, power unknown'] + $blank, true],
+            'Rx 1 with only acuities, shown with the other acuities' => [['ODVA' => '20/20', 'OSVA' => '20/25'] + $blank, false],
+            'Rx 1 numbered as an int' => [['RX_NUMBER' => 1, 'ODNEARVA' => 'J1'] + $blank, false],
+            'Rx 2 with only acuities' => [['RX_NUMBER' => '2', 'OSVA' => '20/30'] + $blank, true],
+            'Rx 3 with only a near acuity, numbered as an int' => [['RX_NUMBER' => 3, 'OSNEARVA' => 'J2'] + $blank, true],
+            'blank Rx 2' => [['RX_NUMBER' => '2'] + $blank, false],
+        ];
+    }
+
+    /**
+     * @param array<string, int|string|null> $row
+     */
+    #[DataProvider('shownOnReportProvider')]
+    public function testRowsTheReportLists(array $row, bool $expected): void
+    {
+        $this->assertSame($expected, WearingRx::isShownOnReport($row));
+    }
+
     public function testMissingColumnsAreBlank(): void
     {
         $this->assertFalse(WearingRx::hasLensValues([]));
