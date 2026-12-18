@@ -217,11 +217,11 @@ function deliver_document($task): bool
     if ($mail->Send()) {
         error_log("NO ERROR: email sent to " . $to_email, '0');
         return true;
-    } else {
-        $email_status = $mail->ErrorInfo;
-        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-        return false;
     }
+
+    $email_status = $mail->ErrorInfo;
+    error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+    return false;
 }
 
 

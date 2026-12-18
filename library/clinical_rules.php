@@ -370,16 +370,17 @@ function allergy_conflict($patient_id, $mode, $user, $test = false)
     if ($mode == 'all') {
         if (!empty($conflicts_unique)) {
             return $conflicts_unique;
-        } else {
-            return false;
         }
-    } else { // $mode = 'new'
-        if (!empty($new_conflicts)) {
-            return $new_conflicts;
-        } else {
-            return false;
-        }
+
+        return false;
     }
+
+    // $mode = 'new'
+    if (!empty($new_conflicts)) {
+        return $new_conflicts;
+    }
+
+    return false;
 }
 
 /**
@@ -614,11 +615,11 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
     if (!empty($dataSheet)) {
         finishReportDatabase($report_id, json_encode($dataSheet));
         return $dataSheet;
-    } else {
-        // make sure the report at least completes even if we have nothing here.
-        finishReportDatabase($report_id, json_encode([]));
-        return [];
     }
+
+    // make sure the report at least completes even if we have nothing here.
+    finishReportDatabase($report_id, json_encode([]));
+    return [];
 }
 
 function rules_clinic_get_providers($billing_facility, $pat_prov_rel): array
@@ -1158,19 +1159,19 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                             }
 
                             break;
-                        } else {
-                            if (($mode != "report") && ($dateCounter == 3)) {
-                                // Did not pass any of the target dates, so place the past_due actions into the reminder
-                                //  return array when running in one of the reminders mode (either reminders-due mode
-                                //  or reminders-all mode).
-                                $actionArray = resolve_action_sql($rowRule['id'], '1');
-                                foreach ($actionArray as $action) {
-                                    $action_plus = $action;
-                                    $action_plus['due_status'] = 'past_due';
-                                    $action_plus['pid'] = $rowPatient['pid'];
-                                    $action_plus['rule_id'] = $rowRule['id'];
-                                    $results = reminder_results_integrate($results, $action_plus, $mode);
-                                }
+                        }
+
+                        if (($mode != "report") && ($dateCounter == 3)) {
+                            // Did not pass any of the target dates, so place the past_due actions into the reminder
+                            //  return array when running in one of the reminders mode (either reminders-due mode
+                            //  or reminders-all mode).
+                            $actionArray = resolve_action_sql($rowRule['id'], '1');
+                            foreach ($actionArray as $action) {
+                                $action_plus = $action;
+                                $action_plus['due_status'] = 'past_due';
+                                $action_plus['pid'] = $rowPatient['pid'];
+                                $action_plus['rule_id'] = $rowRule['id'];
+                                $results = reminder_results_integrate($results, $action_plus, $mode);
                             }
                         }
 
@@ -1291,19 +1292,19 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                                 }
 
                                 break;
-                            } else {
-                                if (($mode != "report") && ($dateCounter == 3)) {
-                                    // Did not pass any of the target dates, so place the past_due actions into the reminder
-                                    //  return array when running in one of the reminders mode (either reminders-due mode
-                                    //  or reminders-all mode).
-                                    $actionArray = resolve_action_sql($rowRule['id'], $i);
-                                    foreach ($actionArray as $action) {
-                                        $action_plus = $action;
-                                        $action_plus['due_status'] = 'past_due';
-                                        $action_plus['pid'] = $rowPatient['pid'];
-                                        $action_plus['rule_id'] = $rowRule['id'];
-                                        $results = reminder_results_integrate($results, $action_plus, $mode);
-                                    }
+                            }
+
+                            if (($mode != "report") && ($dateCounter == 3)) {
+                                // Did not pass any of the target dates, so place the past_due actions into the reminder
+                                //  return array when running in one of the reminders mode (either reminders-due mode
+                                //  or reminders-all mode).
+                                $actionArray = resolve_action_sql($rowRule['id'], $i);
+                                foreach ($actionArray as $action) {
+                                    $action_plus = $action;
+                                    $action_plus['due_status'] = 'past_due';
+                                    $action_plus['pid'] = $rowPatient['pid'];
+                                    $action_plus['rule_id'] = $rowRule['id'];
+                                    $results = reminder_results_integrate($results, $action_plus, $mode);
                                 }
                             }
 
@@ -1443,10 +1444,10 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
     if ($onlyCount) {
         // return the number of applicable patients
         return $patientNumber;
-    } else {
-        // return array of patient pids
-        return $patientData;
     }
+
+    // return array of patient pids
+    return $patientData;
 }
 
 /**
@@ -1786,10 +1787,10 @@ function test_filter($patient_id, $rule, $dateTarget)
     if ($anySuccess === false) {
         // inclusion filters were found. All were optional and none succeeded. Return false
         return false;
-    } else {
-        // $anySuccess is empty string (no inclusions found) or true (inclusions found and succeeded)
-        ;
     }
+
+    // $anySuccess is empty string (no inclusions found) or true (inclusions found and succeeded)
+    ;
 
     //
     // ----------------- EXCLUSIONS -----------------
@@ -3410,9 +3411,9 @@ function dueStatusCompare(string $old, string $new): bool
     // return true if $new is higher priority or same priority as $old
     if ($comparisonArray[$new] >= $comparisonArray[$old]) {
         return true;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 /**
@@ -3438,9 +3439,9 @@ function itemsNumberCompare($comp, $thres, $num_items): bool
         return true;
     } elseif (($comp == "le") && ($num_items <= $thres) && ($num_items > 0)) {
         return true;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 /**
@@ -3462,9 +3463,10 @@ function convertCompSql($comp): string
         return ">=";
     } elseif ($comp == "lt") {
         return "<";
-    } else { // ($comp == "le")
-        return "<=";
     }
+
+    // ($comp == "le")
+    return "<=";
 }
 
 

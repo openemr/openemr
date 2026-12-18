@@ -30,8 +30,6 @@ abstract class AbstractQdmService
     /**
      * We want to try to prevent implementations of this base service
      * because we want to pass in a standard set of dependencies.
-     *
-     * AbstractQdmService constructor.
      */
     final public function __construct(QdmRequestInterface $request, CodeTypesService $codeTypesService)
     {

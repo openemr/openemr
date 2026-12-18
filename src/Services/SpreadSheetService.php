@@ -28,9 +28,6 @@ class SpreadSheetService extends Spreadsheet
     private array $header;
     private array $row;
 
-    /**
-     * SpreadSheetService constructor.
-     */
     public function __construct(private array $arrayData, private array $fields, private readonly string $fileName = 'report')
     {
         if ($this->isCli()) {

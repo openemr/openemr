@@ -203,9 +203,9 @@ function print_as_money($money): string
 
     if ($moneymatches[2] != "") {
         return "$ " . strrev($tmp) . "." . $moneymatches[2];
-    } else {
-        return "$ " . strrev($tmp);
     }
+
+    return "$ " . strrev($tmp);
 }
 
 // get an array from Photos category

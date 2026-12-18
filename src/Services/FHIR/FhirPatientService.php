@@ -252,9 +252,9 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
         if ($encode) {
             return json_encode($patientResource);
-        } else {
-            return $patientResource;
         }
+
+        return $patientResource;
     }
 
     private function parseOpenEMRPatientSummaryText(FHIRPatient $patientResource, $dataRecord): void

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserAddTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Bartosz Spyrko-Smietanko

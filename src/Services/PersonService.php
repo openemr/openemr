@@ -23,7 +23,6 @@ class PersonService extends BaseService
     public const TABLE_NAME = 'person';
 
 
-    // Default constructor
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);

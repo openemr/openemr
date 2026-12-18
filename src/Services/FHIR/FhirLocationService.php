@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirLocationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -209,9 +207,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
         if ($encode) {
             return json_encode($locationResource);
-        } else {
-            return $locationResource;
         }
+
+        return $locationResource;
     }
 
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
@@ -286,9 +284,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         if ($fhirSearchField === 'patient-facility-type' && $searchValue instanceof ISearchField) {
             // we handle this one specially as it is a composite field that needs to be built based on context
             return $searchValue;
-        } else {
-            return parent::createSearchParameterForField($fhirSearchField, $searchValue);
         }
+
+        return parent::createSearchParameterForField($fhirSearchField, $searchValue);
     }
 
     /**
@@ -361,10 +359,10 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         } elseif ($type == 'user') {
             // only those with access to the user information can get address information about a user.
             return $this->hasAccessToUserLocationData();
-        } else {
-            // facilities we just let all contact information be displayed for the location.
-            return true;
         }
+
+        // facilities we just let all contact information be displayed for the location.
+        return true;
     }
 
     /**

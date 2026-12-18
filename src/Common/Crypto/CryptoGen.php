@@ -250,12 +250,12 @@ class CryptoGen implements CryptoInterface
                 $sSecretKey,
                 $iv
             );
-        } else {
-            $this->logger->error('Decryption failed HMAC authentication', [
-                'exception' => new \RuntimeException('Possibly Config Password or Token'),
-            ]);
-            return false;
         }
+
+        $this->logger->error('Decryption failed HMAC authentication', [
+            'exception' => new \RuntimeException('Possibly Config Password or Token'),
+        ]);
+        return false;
     }
 
     /**
@@ -301,12 +301,12 @@ class CryptoGen implements CryptoInterface
                 $sSecretKey,
                 $iv
             );
-        } else {
-            $this->logger->error('Decryption failed HMAC authentication', [
-                'exception' => new \RuntimeException('Possibly Config Password or Token'),
-            ]);
-            return false;
         }
+
+        $this->logger->error('Decryption failed HMAC authentication', [
+            'exception' => new \RuntimeException('Possibly Config Password or Token'),
+        ]);
+        return false;
     }
 
     /**

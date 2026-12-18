@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterMenuEvent
- *
  * This event is used to hook into the encounter menu (in forms.php).
  *
  * @package    OpenEMR

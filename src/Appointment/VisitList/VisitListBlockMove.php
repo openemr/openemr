@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListBlockMove
- *
  * Works out where a saved Visit List block's patients go. Each date before the save maps to a
  * date after it (dateMap()), and each provider to a provider (providerMap()); a list's
  * patients go to the block occurrence of the mapped provider on the mapped date.

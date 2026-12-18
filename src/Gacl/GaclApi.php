@@ -977,9 +977,9 @@ class GaclApi extends Gacl {
                     if ( empty($section_value) ) {
                         $this->debug_text("add_acl(): No valid acl section found.");
                         return false;
-                    } else {
-                        $this->debug_text("add_acl(): Using default section value: $section_value.");
                     }
+
+                    $this->debug_text("add_acl(): Using default section value: $section_value.");
                 }
             }
 
@@ -1170,10 +1170,10 @@ class GaclApi extends Gacl {
         // if ($this->add_acl($aco_array, $aro_array, $group_ids, $allow, $enabled, $acl_id)) {
         if ($this->add_acl($aco_array, $aro_array, $aro_group_ids, $axo_array, $axo_group_ids, $allow, $enabled, $return_value, $note, $section_value, $acl_id)) {
             return true;
-        } else {
-            $this->debug_text("edit_acl(): error in add_acl()");
-            return false;
         }
+
+        $this->debug_text("edit_acl(): error in add_acl()");
+        return false;
     }
 
     /**
@@ -3311,21 +3311,21 @@ class GaclApi extends Gacl {
             $this->debug_text("del_object(): Can't delete the object as it is being referenced by GROUPs (" . implode('', (array)$groups_ids) . ") or ACLs (" . implode(",", (array)$acl_ids) . ")");
             $this->db->RollbackTrans();
             return false;
-        } else {
-            // The Object is NOT referenced anywhere, delete it
-
-            $query = "DELETE FROM $table WHERE id=" . $this->db->Quote($object_id);
-            $rs = $this->db->Execute($query);
-
-            if ( !is_object($rs) ) {
-                $this->debug_db('edit_object');
-                $this->db->RollbackTrans();
-                return false;
-            }
-
-            $this->db->CommitTrans();
-            return true;
         }
+
+        // The Object is NOT referenced anywhere, delete it
+
+        $query = "DELETE FROM $table WHERE id=" . $this->db->Quote($object_id);
+        $rs = $this->db->Execute($query);
+
+        if ( !is_object($rs) ) {
+            $this->debug_db('edit_object');
+            $this->db->RollbackTrans();
+            return false;
+        }
+
+        $this->db->CommitTrans();
+        return true;
 
         $this->db->RollbackTrans();
         return false;
@@ -3480,10 +3480,10 @@ class GaclApi extends Gacl {
         if (!is_object($rs)) {
             $this->debug_db('add_object_section');
             return false;
-        } else {
-            $this->debug_text("add_object_section(): Added object_section as ID: $insert_id");
-            return $insert_id;
         }
+
+        $this->debug_text("add_object_section(): Added object_section as ID: $insert_id");
+        return $insert_id;
     }
 
     /**
@@ -3573,55 +3573,55 @@ class GaclApi extends Gacl {
             $this->db->RollbackTrans();
 
             return false;
-        } else {
-            $this->debug_text("edit_object_section(): Modified aco_section ID: $object_section_id");
+        }
 
-            if ($old_value != $value) {
-                $this->debug_text("edit_object_section(): Value Changed, update other tables.");
+        $this->debug_text("edit_object_section(): Modified aco_section ID: $object_section_id");
 
-                $query = "update $table set
+        if ($old_value != $value) {
+            $this->debug_text("edit_object_section(): Value Changed, update other tables.");
+
+            $query = "update $table set
 																section_value=" . $this->db->Quote($value) . "
 													where section_value = " . $this->db->Quote($old_value);
+            $rs = $this->db->Execute($query);
+
+            if (!is_object($rs)) {
+                $this->debug_db('edit_object_section');
+
+                $this->db->RollbackTrans();
+
+                return false;
+            }
+
+            if (!empty($object_map_table)) {
+                $query = "update $object_map_table set
+																		section_value=" . $this->db->Quote($value) . "
+															where section_value = " . $this->db->Quote($old_value);
                 $rs = $this->db->Execute($query);
 
-                if (!is_object($rs)) {
+                if ( !is_object($rs) ) {
                     $this->debug_db('edit_object_section');
 
                     $this->db->RollbackTrans();
 
                     return false;
-                } else {
-                    if (!empty($object_map_table)) {
-                        $query = "update $object_map_table set
-																		section_value=" . $this->db->Quote($value) . "
-															where section_value = " . $this->db->Quote($old_value);
-                        $rs = $this->db->Execute($query);
-
-                        if ( !is_object($rs) ) {
-                            $this->debug_db('edit_object_section');
-
-                            $this->db->RollbackTrans();
-
-                            return false;
-                        } else {
-                            $this->debug_text("edit_object_section(): Modified ojbect_map value: $value");
-
-                            $this->db->CommitTrans();
-                            return true;
-                        }
-                    } else {
-                        // ACL sections, have no mapping table. Return true.
-
-                        $this->db->CommitTrans();
-
-                        return true;
-                    }
                 }
+
+                $this->debug_text("edit_object_section(): Modified ojbect_map value: $value");
+
+                $this->db->CommitTrans();
+                return true;
             }
 
+            // ACL sections, have no mapping table. Return true.
+
             $this->db->CommitTrans();
+
             return true;
         }
+
+        $this->db->CommitTrans();
+        return true;
     }
 
     /**
@@ -3700,21 +3700,21 @@ class GaclApi extends Gacl {
 
             return false;
 
-        } else {
-            // The section is empty (or emptied by this method)
-
-            $query = "DELETE FROM $object_sections_table where id=" . $this->db->Quote($object_section_id);
-            $rs = $this->db->Execute($query);
-
-            if (!is_object($rs)) {
-                $this->debug_db('del_object_section');
-                return false;
-            } else {
-                $this->debug_text("del_object_section(): deleted section ID: $object_section_id Value: $section_value");
-                return true;
-            }
-
         }
+
+        // The section is empty (or emptied by this method)
+
+        $query = "DELETE FROM $object_sections_table where id=" . $this->db->Quote($object_section_id);
+        $rs = $this->db->Execute($query);
+
+        if (!is_object($rs)) {
+            $this->debug_db('del_object_section');
+            return false;
+        }
+
+        $this->debug_text("del_object_section(): deleted section ID: $object_section_id Value: $section_value");
+        return true;
+
 
         return false;
     }

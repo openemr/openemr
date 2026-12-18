@@ -20,7 +20,6 @@ use OpenEMR\Services\FHIR\IFhirExportableResourceService;
 class FhirServiceLocator
 {
     /**
-     * FhirExportServiceLocator constructor.
      * @param array<string, mixed> $routes The route map, keyed by "<METHOD> /path".
      * $type is the FQDN of a class or interface... IE type should resolve to the ::class property of a class or interface
      */

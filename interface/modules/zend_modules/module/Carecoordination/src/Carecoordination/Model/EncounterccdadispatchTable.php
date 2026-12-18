@@ -1126,9 +1126,9 @@ class EncounterccdadispatchTable
         $details = $this->getDetails(intval($providerId));
         if (empty($details)) {
             return $participant;
-        } else {
-            $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
         }
+
+        $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
 
         // referral date does not follow the global date settings.  It saves off as Y-m-d so we need to format from there
         $referralDate = \DateTime::createFromFormat("Y-m-d", $refer_date);
@@ -1164,18 +1164,18 @@ class EncounterccdadispatchTable
         $details = $this->getDetails('hie_office_contact');
         if (empty($details)) {
             return '';
+        }
+
+        if (!empty($details['facility_uuid'])) {
+            $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
         } else {
-            if (!empty($details['facility_uuid'])) {
-                $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
-            } else {
-                $organization_uuid = ''; // leave it an empty string as we don't even know if we have a connected organization.
-                ServiceContainer::getLogger()->error(
-                    "EncounterccdadispatchTable: Failed to find facility uuid for hie_office_contact {fname} {lname}, uuid is either missing or office contact has no connected organization",
-                    ['fname' => $details['fname'], 'lname' => $details['lname'], 'organization' => $details['organization']
-                        ,
-                        'npi' => $details['facility_npi']]
-                );
-            }
+            $organization_uuid = ''; // leave it an empty string as we don't even know if we have a connected organization.
+            ServiceContainer::getLogger()->error(
+                "EncounterccdadispatchTable: Failed to find facility uuid for hie_office_contact {fname} {lname}, uuid is either missing or office contact has no connected organization",
+                ['fname' => $details['fname'], 'lname' => $details['lname'], 'organization' => $details['organization']
+                    ,
+                    'npi' => $details['facility_npi']]
+            );
         }
 
         $time = $this->getAuthorDate($pid, $encounter);
@@ -4437,9 +4437,9 @@ class EncounterccdadispatchTable
         if ($this->searchFiltered) {
             if (empty($this->encounterFilterList)) {
                 return "<clinical_notes></clinical_notes>";
-            } else {
-                $wherCon .= " f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") AND ";
             }
+
+            $wherCon .= " f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") AND ";
         } elseif ($encounter) {
             $wherCon = " f.encounter = ? AND ";
             $sqlBindArray[] = $encounter;

@@ -417,35 +417,37 @@ if (filter_input(INPUT_POST, 'print_pdf') || filter_input(INPUT_POST, 'print_htm
         </html>
             <?php
             exit;
-        } else { // print letterhead to pdf
-            $pdf = new Cezpdf();
-            $pdf->selectFont('Times-Bold');
-            $pdf->ezSetCmMargins(3, 1, 1, 1);
-            $pdf->ezText($physician_name, 12);
-            $pdf->ezText($practice_address, 12);
-            $pdf->ezText($practice_city . ', ' . $practice_state . ' ' . $practice_zip, 12);
-            $pdf->ezText($practice_phone . ' (' . xl('Voice') . ')', 12);
-            $pdf->ezText($practice_phone . ' (' . xl('Fax') . ')', 12);
-            $pdf->ezText('', 12);
-            $pdf->ezText(date("l, F jS, Y"), 12);
-            $pdf->ezText('', 12);
-            $pdf->selectFont('Helvetica');
-            $pdf->ezText($content, 10);
-            $pdf->selectFont('Times-Bold');
-            $pdf->ezText('', 12);
-            $pdf->ezText('', 12);
-            if (filter_input(INPUT_GET, 'signer') == 'patient') {
-                $pdf->ezText("__________________________________________________________________________________", 12);
-                $pdf->ezText(xl("Print name, sign and date."), 12);
-            } elseif (filter_input(INPUT_GET, 'signer') == 'doctor') {
-                $pdf->ezText(xl('Sincerely,'), 12);
-                $pdf->ezText('', 12);
-                $pdf->ezText('', 12);
-                $pdf->ezText($physician_name, 12);
-            }
+        }
 
-            $pdf->ezStream();
-        } // end of html vs pdf print
+        // print letterhead to pdf
+        $pdf = new Cezpdf();
+        $pdf->selectFont('Times-Bold');
+        $pdf->ezSetCmMargins(3, 1, 1, 1);
+        $pdf->ezText($physician_name, 12);
+        $pdf->ezText($practice_address, 12);
+        $pdf->ezText($practice_city . ', ' . $practice_state . ' ' . $practice_zip, 12);
+        $pdf->ezText($practice_phone . ' (' . xl('Voice') . ')', 12);
+        $pdf->ezText($practice_phone . ' (' . xl('Fax') . ')', 12);
+        $pdf->ezText('', 12);
+        $pdf->ezText(date("l, F jS, Y"), 12);
+        $pdf->ezText('', 12);
+        $pdf->selectFont('Helvetica');
+        $pdf->ezText($content, 10);
+        $pdf->selectFont('Times-Bold');
+        $pdf->ezText('', 12);
+        $pdf->ezText('', 12);
+        if (filter_input(INPUT_GET, 'signer') == 'patient') {
+            $pdf->ezText("__________________________________________________________________________________", 12);
+            $pdf->ezText(xl("Print name, sign and date."), 12);
+        } elseif (filter_input(INPUT_GET, 'signer') == 'doctor') {
+            $pdf->ezText(xl('Sincerely,'), 12);
+            $pdf->ezText('', 12);
+            $pdf->ezText('', 12);
+            $pdf->ezText($physician_name, 12);
+        }
+
+        $pdf->ezStream();
+        // end of html vs pdf print
     }
 } else { // end of if print. OPTION selection of what to print
     ?>

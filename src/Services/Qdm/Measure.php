@@ -93,8 +93,6 @@ class Measure extends AbstractType
     public ?array $value_set_ids = null;
 
     /**
-     * Measure constructor.
-     *
      * wrap a CQM measure with some extra functionality for reports
      */
     public function __construct($measure)

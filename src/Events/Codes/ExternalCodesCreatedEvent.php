@@ -23,9 +23,6 @@ class ExternalCodesCreatedEvent extends Event
      */
     const EVENT_HANDLE = 'external_codes.register';
 
-    /**
-     * ExternalCodesEvent constructor.
-     */
     public function __construct(private $externalCodeData)
     {
     }

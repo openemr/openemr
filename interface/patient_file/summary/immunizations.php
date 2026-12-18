@@ -260,7 +260,10 @@ if (!empty($_POST['type']) && ($_POST['type'] == 'duplicate_row_2')) {
     exit;
 }
 
-function getImmunizationObservationLists($k)
+/**
+ * @return mixed[]
+ */
+function getImmunizationObservationLists($k): array
 {
     if ($k == 1) {
         $observation_criteria = [];
@@ -272,17 +275,17 @@ function getImmunizationObservationLists($k)
         }
 
         return $observation_criteria;
-    } else {
-        $observation_criteria_value = [];
-        $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
-        for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
-            $observation_criteria_value[0]['option_id'] = '';
-            $observation_criteria_value[0]['title']     = 'Unassigned';
-            $observation_criteria_value[++$iter] = $row;
-        }
-
-        return $observation_criteria_value;
     }
+
+    $observation_criteria_value = [];
+    $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
+    for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
+        $observation_criteria_value[0]['option_id'] = '';
+        $observation_criteria_value[0]['title']     = 'Unassigned';
+        $observation_criteria_value[++$iter] = $row;
+    }
+
+    return $observation_criteria_value;
 }
 
 function getImmunizationObservationResults(): array

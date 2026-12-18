@@ -16,11 +16,6 @@
 
 namespace OpenEMR\Common\Forms;
 
-/**
- * class FormVitals
- *
- */
-
 use OpenEMR\Common\Forms\BmiCategory;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Utils\MeasurementUtils;
@@ -442,9 +437,9 @@ class FormVitals extends ORDataObject
     {
         if (empty($this->uuid)) {
             return "";
-        } else {
-            return UuidRegistry::uuidToString($this->uuid);
         }
+
+        return UuidRegistry::uuidToString($this->uuid);
     }
 
     public function get_details_for_column($column)

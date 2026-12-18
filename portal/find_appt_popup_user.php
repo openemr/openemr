@@ -111,9 +111,10 @@ function portal_doOneDay($catid, $udate, $starttime, $duration, $prefcatid): voi
         } elseif ($catid == 3) { // out of office
             $slots[$i] |= 2;
             break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
         }
+
+        // all other events reserve time
+        $slots[$i] |= 4;
     }
 }
 

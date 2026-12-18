@@ -255,9 +255,9 @@ class FhirDiagnosticReportClinicalNotesService extends FhirServiceBase implement
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
 

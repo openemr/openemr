@@ -31,9 +31,6 @@ class PatientMenuRole extends MenuRole
      */
     protected $dispatcher;
 
-    /**
-     * Constructor
-     */
     public function __construct()
     {
         // This is where the magic happens to support special menu items.

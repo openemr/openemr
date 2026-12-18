@@ -27,9 +27,6 @@ class BaseDocumentDownloader implements IDocumentDownloader
 
     private readonly LoggerInterface $logger;
 
-    /**
-     * BaseDocumentDownloader constructor.
-     */
     public function __construct(?LoggerInterface $logger = null)
     {
         $this->logger = $logger ?? ServiceContainer::getLogger();

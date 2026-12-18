@@ -55,9 +55,6 @@ class TransmitProperties
         return $this->wenoLocation;
     }
 
-    /**
-     * AdminProperties constructor.
-     */
     public function __construct($returnFlag = false)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -317,9 +314,9 @@ class TransmitProperties
         $provider_info = ['email' => (OEGlobalsBag::getInstance()->get('weno_provider_email') ?? '')];
         if (empty($provider_info['email'])) {
             return "REQED:{user_settings}" . (xl('Weno Prescriber Email is missing. Go to User Settings Weno Tab and enter your Weno User Email'));
-        } else {
-            return $provider_info;
         }
+
+        return $provider_info;
     }
 
     public function getFacilityInfo(): array|null|false

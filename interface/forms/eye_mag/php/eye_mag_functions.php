@@ -1799,9 +1799,9 @@ function build_PMSFH($pid): array
         $currvalue  = '';
         if ((preg_match("/^\|?0\|?\|?/", ($result1[$field_id] ?? ''))) || ($result1[$field_id] == '')) {
             continue;
-        } else {
-            $currvalue = $result1[$field_id];
         }
+
+        $currvalue = $result1[$field_id];
         $PMSFH['SOCH'][$field_id] = [];
         if ($data_type == 28 || $data_type == 32) {
             $tmp = explode('|', (string) $currvalue);

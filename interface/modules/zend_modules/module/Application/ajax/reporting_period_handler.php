@@ -45,8 +45,10 @@ exit;
 
 /**
  * Handle updating the reporting period
+ *
+ * @return array<string, mixed>
  */
-function handleUpdateReportingPeriod()
+function handleUpdateReportingPeriod(): array
 {
     $period = $_POST['period'] ?? '';
 
@@ -94,12 +96,12 @@ function handleUpdateReportingPeriod()
             'message' => xl('Reporting period updated successfully'),
             'period' => $period
         ];
-    } else {
-        return [
-            'success' => false,
-            'message' => xl('Invalid reporting period selected')
-        ];
     }
+
+    return [
+        'success' => false,
+        'message' => xl('Invalid reporting period selected')
+    ];
 }
 
 /**

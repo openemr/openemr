@@ -77,18 +77,18 @@ function stringToNumeric($str)
 {
     if (is_numeric($str)) {
         return [$str,""];
-    } else {
-        for ($i = 0; $i < strlen((string) $str); $i++) {
-            $x = substr((string) $str, $i, 1);
-            if (is_numeric($x) && !$txt) {
-                $num .= $x;
-            } else {
-                $txt .= $x;
-            }
-        }
-
-        return [$num,$txt];
     }
+
+    for ($i = 0; $i < strlen((string) $str); $i++) {
+        $x = substr((string) $str, $i, 1);
+        if (is_numeric($x) && !$txt) {
+            $num .= $x;
+        } else {
+            $txt .= $x;
+        }
+    }
+
+    return [$num,$txt];
 
     $str = substr((string) $str, 0, ($length - 1));
     return $str;
@@ -987,9 +987,9 @@ function checkError($xml): string
     curl_close($ch);
     if (strpos($result, 'RxEntry.aspx')) {
         return '1';
-    } else {
-        return '0';
     }
+
+    return '0';
 }
 
 function erx_error_log($message): void

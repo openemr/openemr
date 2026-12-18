@@ -167,9 +167,9 @@ class ExportState
                                     // we are skipping any tables that don't exist due to the fact that they may not be installed
                                     // such as an optional form.
                                     continue;
-                                } else {
-                                    $foreignTableDefinition = $this->createTableDefinition($foreignTableName);
                                 }
+
+                                $foreignTableDefinition = $this->createTableDefinition($foreignTableName);
                             } else {
                                 $foreignTableDefinition = $this->tableDefinitionsMap[$foreignTableName];
                             }

@@ -118,17 +118,19 @@ function DateFormatRead($mode = 'legacy'): string
             return "%Y-%m-%d";
         } elseif ($mode == 'validateJS') {
             return "YYYY-MM-DD";
-        } else { // $mode=='jquery-datetimepicker'
-            return "Y-m-d";
         }
+
+        // $mode=='jquery-datetimepicker'
+        return "Y-m-d";
     } elseif (OEGlobalsBag::getInstance()->get('date_display_format') == 1) {
         if ($mode == 'legacy') {
             return "%m/%d/%Y";
         } elseif ($mode == 'validateJS') {
             return "MM/DD/YYYY";
-        } else { // $mode=='jquery-datetimepicker'
-            return "m/d/Y";
         }
+
+        // $mode=='jquery-datetimepicker'
+        return "m/d/Y";
     }
 
     // date_display_format is a 3-value enum (0, 1, 2); fall through to 2 as the default.
@@ -172,9 +174,9 @@ function DateTimeToYYYYMMDDHHMMSS($DateTimeValue): string
 
     if (empty($fixed_date) && empty($fixed_time)) {
         return "";
-    } else {
-        return $fixed_date . " " . $fixed_time;
     }
+
+    return $fixed_date . " " . $fixed_time;
 }
 
 // Returns age in a desired format:

@@ -226,9 +226,9 @@ function getFacilities($first = '')
 
     if ($first == 'first') {
         return $fres[0]['id'];
-    } else {
-        return $fres;
     }
+
+    return $fres;
 }
 
 // (CHEMED) facility filter
@@ -1127,9 +1127,9 @@ function pdValueOrNull($key, $value): string
         Utilities::isDateEmpty($value)
     ) {
         return "NULL";
-    } else {
-        return "'" . add_escape_custom($value) . "'";
     }
+
+    return "'" . add_escape_custom($value) . "'";
 }
 
 /**
@@ -1637,15 +1637,15 @@ function is_patient_deceased($pid, $date = '')
     if (empty($results)) {
         // Patient is alive, so return false
         return false;
-    } else {
-        // Patient is dead, so return the number of days patient has been deceased.
-        //  Don't let it be zero days or else will confuse calls to this function.
-        if ($results['days_deceased'] === 0) {
-            $results['days_deceased'] = 1;
-        }
-
-        return $results;
     }
+
+    // Patient is dead, so return the number of days patient has been deceased.
+    //  Don't let it be zero days or else will confuse calls to this function.
+    if ($results['days_deceased'] === 0) {
+        $results['days_deceased'] = 1;
+    }
+
+    return $results;
 }
 
 /**
@@ -1670,7 +1670,7 @@ function get_unallocated_payment_id($pid)
     $res = sqlQuery($query, [$pid]);
     if ($res['session_id']) {
         return $res['session_id'];
-    } else {
-        return '';
     }
+
+    return '';
 }

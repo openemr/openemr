@@ -142,9 +142,9 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
 
         if ($encode) {
             return json_encode($practitionerRoleResource);
-        } else {
-            return $practitionerRoleResource;
         }
+
+        return $practitionerRoleResource;
     }
 
     /**

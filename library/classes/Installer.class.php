@@ -301,10 +301,10 @@ class Installer implements InstallerInterface
             }
 
             return true;
-        } else {
-            $this->error_message = 'unable to connect to database as root';
-            return false;
         }
+
+        $this->error_message = 'unable to connect to database as root';
+        return false;
     }
 
     /**
@@ -406,18 +406,18 @@ class Installer implements InstallerInterface
                 $returnSql = $this->execute_sql("SET PASSWORD FOR '{$escapedLogin}'@'{$escapedHost}' = PASSWORD('{$escapedPass}')");
             }
             return $returnSql;
-        } else {
-            // the mysql user does not yet exist, so create the user
-            if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
-            } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
-            } else {
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
-            }
         }
+
+        // the mysql user does not yet exist, so create the user
+        if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
+        } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
+        }
+
+        return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
     }
 
     /**
@@ -1692,14 +1692,14 @@ $config = ' . $configMarker . '; /////////////
             $results = $this->mysqliQuery($this->dbh, $sql);
             if ($results) {
                 return $results;
-            } else {
-                if ($showError) {
-                    $error_mes = $this->mysqliError($this->dbh);
-                    $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
-                    $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
-                }
-                return false;
             }
+
+            if ($showError) {
+                $error_mes = $this->mysqliError($this->dbh);
+                $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
+                $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
+            }
+            return false;
         // this exception only occurs if MYSQLI_REPORT_STRICT is enabled (see https://www.php.net/manual/en/mysqli.query.php)
         } catch (\mysqli_sql_exception $exception) {
             if ($showError) {

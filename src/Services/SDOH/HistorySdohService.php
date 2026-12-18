@@ -11,7 +11,6 @@
  */
 
 /**
- * HistorySdohService
  * Centralized helpers used by history_sdoh form, widget, list, and save.
  *
  * This file has been enhanced with assistance from ChatGPT to ensure code quality and maintainability.

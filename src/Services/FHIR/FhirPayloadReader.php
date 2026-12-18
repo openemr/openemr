@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirPayloadReader
- *
  * Guarded readers for the nested fragments of an inbound FHIR resource.
  *
  * `FHIRDomainResource::jsonSerialize()` returns the request payload largely as it

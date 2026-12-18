@@ -86,9 +86,6 @@ class PatientService extends BaseService
      */
     private $patientSuffixKeys;
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null, ?PatientActiveStatus $activeStatus = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -201,9 +198,9 @@ class PatientService extends BaseService
         // otherwise return false
         if ($results) {
             return $data;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -505,9 +502,9 @@ class PatientService extends BaseService
             $processingResult = $this->hydrateSearchResultsFromQueryResource($statementResults, $pagination);
             $processingResult->getPagination()->setTotalCount($uuidCount);
             return $processingResult;
-        } else {
-            return new ProcessingResult();
         }
+
+        return new ProcessingResult();
     }
 
     private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null): ProcessingResult
@@ -785,12 +782,12 @@ class PatientService extends BaseService
             $ageYMD = $this->getPatientAgeYMD($dobYMD, $asOfYMD);
             if (OEGlobalsBag::getInstance()->has('age_display_limit') && $ageYMD['age'] <= OEGlobalsBag::getInstance()->getInt('age_display_limit')) {
                 return $ageYMD['ageinYMD'];
-            } else {
-                return $this->getPatientAge($dobYMD, $asOfYMD);
             }
-        } else {
+
             return $this->getPatientAge($dobYMD, $asOfYMD);
         }
+
+        return $this->getPatientAge($dobYMD, $asOfYMD);
     }
 
     // Returns Age

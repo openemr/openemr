@@ -85,9 +85,10 @@ function doOneDay($catid, $udate, $starttime, $duration, $prefcatid): void
         } elseif ($catid == 3) { // out of office
             $slots[$i] |= 2;
             break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
         }
+
+        // all other events reserve time
+        $slots[$i] |= 4;
     }
 }
 

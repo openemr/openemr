@@ -197,10 +197,10 @@ function gnrtCCR($ccr, $raw = "no", $requested_by = ""): void
             unlink($zipName);
             unlink($xmlName);
                 exit(0);
-        } else {
-                    displayError(xl("ERROR: Unable to Create Zip Archive."));
-                    return;
         }
+
+        displayError(xl("ERROR: Unable to Create Zip Archive."));
+        return;
     } elseif (str_starts_with((string) $raw, "send")) {
         $recipient = trim(stripslashes(substr((string) $raw, 5)));
         $ccd_out = $ccr->saveXml();
@@ -296,10 +296,10 @@ function viewCCD($ccr, $raw = "no", $requested_by = ""): void
             unlink($zipName);
             unlink($xmlName);
             exit(0);
-        } else {
-            displayError(xl("ERROR: Unable to Create Zip Archive."));
-            return;
         }
+
+        displayError(xl("ERROR: Unable to Create Zip Archive."));
+        return;
     }
 
     if (str_starts_with((string) $raw, "send")) {

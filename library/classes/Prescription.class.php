@@ -551,9 +551,9 @@ class Prescription extends ORDataObject
     {
         if ($this->form === '' && $this->interval === '') {
             return( $this->dosage );
-        } else {
-            return ($this->dosage . " " . xl('in') . " " . ($this->form_array[$this->form] ?? '') . " " . ($this->interval_array[$this->interval] ?? ''));
         }
+
+        return ($this->dosage . " " . xl('in') . " " . ($this->form_array[$this->form] ?? '') . " " . ($this->interval_array[$this->interval] ?? ''));
     }
 
     public function set_dosage($dosage): void

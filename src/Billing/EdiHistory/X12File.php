@@ -614,9 +614,9 @@ class X12File
         if (reset($segment_ar) === false) {
             $this->message[] = 'edi_x12_envelopes: reset() error in segment array';
             return $env_ar;
-        } else {
-            $seg_ct = $seg_last + 1;
         }
+
+        $seg_ct = $seg_last + 1;
 
         // variables
         $seg_txt = '';
@@ -1414,9 +1414,9 @@ class X12File
                     // $gsn not found
                     $this->message[] = 'edih_x12_slice() did not find GS06 ' . \text($gsn);
                     return $ret_ar;
-                } else {
-                    $gspos = strrpos(substr((string) $srchstr, 0, $gspos), (string) $dt) + 1;
                 }
+
+                $gspos = strrpos(substr((string) $srchstr, 0, $gspos), (string) $dt) + 1;
 
                 $gepos = strpos((string) $srchstr, $dt . 'GE' . $dt, $gspos);
                 $gepos = strpos((string) $srchstr, (string) $dt, $gepos + 1) + 1;
@@ -1435,9 +1435,9 @@ class X12File
                     // $stn not found
                     $this->message[] = 'edih_x12_slice() did not find ST02 ' . \text($stn);
                     return $ret_ar;
-                } else {
-                    $stpos += 1;
                 }
+
+                $stpos += 1;
 
                 $sepos = strpos((string) $srchstr, $seg_se, $stpos);
                 $sepos = strpos((string) $srchstr, (string) $dt, $sepos + 1);
@@ -1473,10 +1473,10 @@ class X12File
                     }
 
                     return $ret_ar;
-                } else {
-                    $this->message[] = 'edih_x12_slice() error creating substring';
-                    return $ret_ar;
                 }
+
+                $this->message[] = 'edih_x12_slice() error creating substring';
+                return $ret_ar;
             }
 
         // file_text not supplied, check for object values

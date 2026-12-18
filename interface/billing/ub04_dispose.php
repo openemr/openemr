@@ -136,9 +136,9 @@ function get_payer_defaults($payerid)
     $p = sqlQuery("SELECT insurance_companies.* FROM insurance_companies WHERE insurance_companies.id = ?", [$payerid]);
     if ($p['claim_template']) {
         return $p['claim_template'];
-    } else {
-        return json_encode([]);
     }
+
+    return json_encode([]);
 }
 
 function savePayerTemplate($payerid, $ub04id): void
@@ -260,12 +260,12 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
         if (!empty($row['submitted_claim'])) {
             if ($flag === false) {
                 return $row['submitted_claim'];
-            } else {
-                return true;
             }
-        } else {
-            return false;
+
+            return true;
         }
+
+        return false;
     }
     return false;
 }

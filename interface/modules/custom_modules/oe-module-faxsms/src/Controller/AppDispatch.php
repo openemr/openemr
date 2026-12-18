@@ -44,8 +44,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
 
 /**
- * Class AppDispatch
- *
  * @package OpenEMR\Modules\FaxSMS\Controller
  */
 abstract class AppDispatch

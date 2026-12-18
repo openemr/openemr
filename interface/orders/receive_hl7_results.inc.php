@@ -815,16 +815,16 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     if (empty($catrow['id'])) {
         return rhl7LogMsg(xl('Document category for lab results does not exist') .
             ': ' . OEGlobalsBag::getInstance()->getString('lab_results_category_name'), true);
-    } else {
-        $results_category_id = $catrow['id'];
-        $mdm_category_id = $results_category_id;
-        $catrow = sqlQuery(
-            "SELECT id FROM categories WHERE name = ?",
-            [OEGlobalsBag::getInstance()->getString('gbl_mdm_category_name')]
-        );
-        if (!empty($catrow['id'])) {
-            $mdm_category_id = $catrow['id'];
-        }
+    }
+
+    $results_category_id = $catrow['id'];
+    $mdm_category_id = $results_category_id;
+    $catrow = sqlQuery(
+        "SELECT id FROM categories WHERE name = ?",
+        [OEGlobalsBag::getInstance()->getString('gbl_mdm_category_name')]
+    );
+    if (!empty($catrow['id'])) {
+        $mdm_category_id = $catrow['id'];
     }
 
     $segs = explode($d0, $hl7);

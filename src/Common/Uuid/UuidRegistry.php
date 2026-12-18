@@ -162,9 +162,9 @@ class UuidRegistry
         // return it
         if (!empty($logEntryComment)) {
             return $logEntryComment;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**

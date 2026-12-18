@@ -14,7 +14,6 @@ define("ROOT_TYPE_ID", 1);
 define("ROOT_TYPE_NAME", 2);
 
 /**
- * class Tree
  * This class is a clean implementation of a modified preorder tree traversal hierarchy to relational model
  * Don't use this class directly as it won't work, extend it and set the $this->_table variable, currently
  * this class needs its own sequence per table. MPTT uses a lot of self referential parent child relationships
@@ -376,18 +375,18 @@ class Tree
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id];
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     public function get_node_name($id)
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id]['name'];
-        } else {
-            return false;
         }
+
+        return false;
     }
 }
 

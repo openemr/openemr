@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListFlowBoard
- *
  * Puts the Flow Board's Visit List patients in list order. Each patient on a Visit List sits
  * at its block's start time; the timed appointments at that time come first, then the block's
  * patients by Order #. Each such row gets a `visit_list` key with the Order # label and the

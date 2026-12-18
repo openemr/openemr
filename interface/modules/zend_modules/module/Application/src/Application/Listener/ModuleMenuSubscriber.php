@@ -21,7 +21,6 @@ use OpenEMR\Menu\MenuEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Class ModuleMenuSubscriber
  * @package Application\Listener
  *
  * Listens to OpenEMR menu events and adds menu items to the menu structure based upon which modules

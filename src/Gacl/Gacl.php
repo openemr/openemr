@@ -72,7 +72,6 @@ class Gacl {
     private string $_group_switch = '_group_';
 
     /**
-     * Constructor
      * @param array<string, mixed>|null $options An array of options to override the class defaults
      */
     public function __construct($options = NULL) {

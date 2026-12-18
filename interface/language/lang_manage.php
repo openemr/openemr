@@ -146,24 +146,24 @@ if (!empty($_POST['check']) || !empty($_POST['synchronize'])) {
             if (sqlFetchArray($res_test)) {
             // definition not different
                 continue;
-            } else {
-                // definition is different
-                echo xlt('Following is a new definition (Language, Constant, Definition):') .
+            }
+
+            // definition is different
+            echo xlt('Following is a new definition (Language, Constant, Definition):') .
+            " " . text($row['lang_description']) .
+            " " . text($row['constant_name']) .
+            " " . text($row['definition']) . "<br>";
+            if (!$checkOnly) {
+                // add new definition
+                $sql = "UPDATE `lang_definitions` SET `definition`=? WHERE `def_id`=? LIMIT 1";
+                sqlStatement($sql, [$row['definition'], $def_id]);
+                echo xlt('Synchronized new definition (Language, Constant, Definition):') .
                 " " . text($row['lang_description']) .
                 " " . text($row['constant_name']) .
-                " " . text($row['definition']) . "<br>";
-                if (!$checkOnly) {
-                    // add new definition
-                    $sql = "UPDATE `lang_definitions` SET `definition`=? WHERE `def_id`=? LIMIT 1";
-                    sqlStatement($sql, [$row['definition'], $def_id]);
-                    echo xlt('Synchronized new definition (Language, Constant, Definition):') .
-                    " " . text($row['lang_description']) .
-                    " " . text($row['constant_name']) .
-                    " " . text($row['definition']) . "<br><br>";
-                }
-
-                $difference = 1;
+                " " . text($row['definition']) . "<br><br>";
             }
+
+            $difference = 1;
         } else {
             echo xlt('Following is a new definition (Language, Constant, Definition):') .
             " " . text($row['lang_description']) .

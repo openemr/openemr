@@ -824,11 +824,11 @@ class AuthorizationController implements LoggerAwareInterface
                 $logger->debug("AuthorizationController->oauthAuthorizationFlow() redirecting to provider form");
                 $psrFactory = new Psr17Factory();
                 return $psrFactory->createResponse(Response::HTTP_TEMPORARY_REDIRECT)->withHeader("Location", $this->authBaseUrl . "/provider/login");
-            } else {
-                throw OAuthServerException::serverError(
-                    "OpenEMR error - unable to process authorization request, provider form is not enabled"
-                );
             }
+
+            throw OAuthServerException::serverError(
+                "OpenEMR error - unable to process authorization request, provider form is not enabled"
+            );
         } catch (OAuthServerException $exception) {
             $exception = $this->remapAuthorizeEndpointErrorCode($exception);
             $logger->error(
@@ -1096,16 +1096,16 @@ class AuthorizationController implements LoggerAwareInterface
                 $invalid = "Sorry. Invalid CSRF!"; // todo: display error
                 $loginTwigVars['invalid'] = $invalid;
                 return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
-            } else {
-                $this->logger->debug("AuthorizationController->userLogin() verifying login information");
-                $continueLogin = $this->verifyLogin(
-                    $request->request->get('username'),
-                    $request->request->get('password'),
-                    $request->request->get('email', ''),
-                    $request->request->get('user_role')
-                );
-                $this->logger->debug("AuthorizationController->userLogin() verifyLogin result", ["continueLogin" => $continueLogin]);
             }
+
+            $this->logger->debug("AuthorizationController->userLogin() verifying login information");
+            $continueLogin = $this->verifyLogin(
+                $request->request->get('username'),
+                $request->request->get('password'),
+                $request->request->get('email', ''),
+                $request->request->get('user_role')
+            );
+            $this->logger->debug("AuthorizationController->userLogin() verifyLogin result", ["continueLogin" => $continueLogin]);
         }
 
         if (!$continueLogin) {
@@ -1113,9 +1113,9 @@ class AuthorizationController implements LoggerAwareInterface
             $invalid = xl("Sorry, verify the information you have entered is correct"); // todo: display error
             $loginTwigVars['invalid'] = $invalid;
             return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
-        } else {
-            $this->logger->debug("AuthorizationController->userLogin() login valid, continuing oauth process");
         }
+
+        $this->logger->debug("AuthorizationController->userLogin() login valid, continuing oauth process");
 
         // Require MFA if turned on
         try {
@@ -1278,12 +1278,12 @@ class AuthorizationController implements LoggerAwareInterface
     {
         if (isset($this->scopeRepository)) {
             return $this->scopeRepository;
-        } else {
-            $scopeRepository = new ScopeRepository($session);
-            $scopeRepository->setServerConfig($this->getServerConfig());
-            $scopeRepository->setLogger($this->logger);
-            return $scopeRepository;
         }
+
+        $scopeRepository = new ScopeRepository($session);
+        $scopeRepository->setServerConfig($this->getServerConfig());
+        $scopeRepository->setLogger($this->logger);
+        return $scopeRepository;
     }
 
     public function getServerConfig(): ServerConfig
@@ -1474,9 +1474,9 @@ class AuthorizationController implements LoggerAwareInterface
         if (!$is_true) {
             $this->logger->debug("AuthorizationController->verifyLogin() login attempt failed", ['username' => $username, 'email' => $email, 'type' => $type]);
             return false;
-        } else {
-            $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         }
+
+        $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         $userId = $auth->getUserId();
         $this->logger->debug("AuthorizationController->verifyLogin() getUserId", ['username' => $username, 'userId' => $userId, 'email' => $email, 'type' => $type]);
         if (isset($userId) && $this->userId = $userId) {

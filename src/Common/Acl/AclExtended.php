@@ -354,9 +354,9 @@ class AclExtended
         }
         if (!empty($acl)) {
             return true;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     //

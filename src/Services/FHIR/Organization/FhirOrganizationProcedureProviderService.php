@@ -137,8 +137,8 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 }
