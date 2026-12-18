@@ -2665,7 +2665,6 @@ function lists_check($patient_id, $filter, $dateTarget)
  *
  * (1) If data ends with **, operators ne/eq are replaced by (NOT)LIKE operators
  * (2) If $data contains '#CURDATE#', then it will be converted to the current date.
- *
  */
 function exist_database_item($patient_id, $table, ?string $column = null, $data_comp = '', ?string $data = null, $num_items_comp = null, $num_items_thres = null, $intervalType = '', $intervalValue = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2776,7 +2775,6 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
  * @return bool true if check passed, otherwise false
  *
  * (1) If result_data ends with **, operators ne/eq are replaced by (NOT)LIKE operators
- *
  */
 function exist_procedure_item($patient_id, $proc_title, $proc_code, $result_comp, ?string $result_data = null, $num_items_comp = null, $num_items_thres = null, $intervalType = '', $intervalValue = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2948,7 +2946,6 @@ function exist_lifestyle_item($patient_id, $lifestyle, $status, $dateTarget): bo
  * @return bool true if check passed, otherwise false
  *
  * (1) If value ends with **, operators ne/eq are replaced by (NOT)LIKE operators
- *
  */
 function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
 {

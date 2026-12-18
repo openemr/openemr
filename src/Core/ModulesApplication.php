@@ -35,7 +35,6 @@ class ModulesApplication
      * The application reference pointer for the zend mvc modules application
      *
      * @var Application
-     *
      */
     private $application;
 

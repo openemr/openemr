@@ -26,7 +26,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 class ReminderIntervalDetail
 {
     /**
-     *
      * @param ReminderIntervalType $intervalType
      * @param ReminderIntervalRange $intervalRange
      * @param int $amount

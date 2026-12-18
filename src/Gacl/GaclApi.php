@@ -35,7 +35,6 @@ class GaclApi extends Gacl {
      * Dump all contents of an array in HTML (kinda)
      *
      * @param mixed $array
-     *
      */
     public function showarray($array) {
         echo "<br /><pre>\n";
@@ -775,7 +774,6 @@ class GaclApi extends Gacl {
      * @param array $axo_array Associative array, item={Section Value}, key={Array of Object Values} i.e. ["<Section Value>" => ["<Value 1>", "<Value 2>", "<Value 3>"], ...]
      * @param array $axo_group_ids Array of Group IDs
      * @param array $ignore_acl_ids Array of ACL IDs to ignore from the result set.
-     *
      */
     public function is_conflicting_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $ignore_acl_ids=NULL): bool {
         //Check for potential conflicts. Ignore groups, as groups will almost always have "conflicting" ACLs.
@@ -3349,7 +3347,6 @@ class GaclApi extends Gacl {
      * @param string $name Object Name
      * @param string $value Object Value
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
-     *
      */
     public function get_object_section_section_id($name = NULL, $value = NULL, $object_type = NULL) {
         $this->debug_text("get_object_section_section_id(): Value: $value Name: $name Object Type: $object_type");
@@ -3782,7 +3779,6 @@ class GaclApi extends Gacl {
      * Deletes all data from the phpGACL tables. USE WITH CAUTION.
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
-     *
      */
     public function clear_database(): bool{
 

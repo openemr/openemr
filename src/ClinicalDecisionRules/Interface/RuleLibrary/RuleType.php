@@ -32,7 +32,6 @@ class RuleType
     }
 
     /**
-     *
      * @param string $value
      * @return RuleType
      */
