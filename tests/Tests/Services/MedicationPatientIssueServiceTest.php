@@ -28,7 +28,7 @@ final class MedicationPatientIssueServiceTest extends TestCase
 
             $service = new MedicationPatientIssueService();
             $record = $service->getRecordByIssueListId('42');
-            self::assertNotNull($record);
+            self::assertIsArray($record);
             self::assertSame('Example instructions', $record['drug_dosage_instructions']);
             self::assertSame($record, $service->getRecordByIssueListId(42));
             self::assertNull($service->getRecordByIssueListId(43));
