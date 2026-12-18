@@ -1052,47 +1052,45 @@ class CarecoordinationController extends AbstractActionController
         $maxDocuments = 500;
         $maxFileComponents = 5;
 
-        for ($i = 0; $i < $z->numFiles; $i++) {
+        // Deleting from the end keeps ZipArchive index shifts from skipping entries.
+        for ($i = $z->numFiles - 1; $i >= 0; $i--) {
             $stat = $z->statIndex($i);
             // explode and make sure we have our three parts
             // our max directory structure is 4... anything more than that and we will bail
-            $fileComponents = explode("/", str_replace('\\', '/', $stat['name']), 5);
+            $fileComponents = explode("/", str_replace('\\', '/', $stat['name']), $maxFileComponents);
             $componentCount = count($fileComponents);
             $shouldDeleteIndex = false;
 
             // now we need to do our document import for our ccda for this patient
             if ($componentCount <= $patientNameIndex) {
-                $shouldDeleteIndex = false; // we don't want to delete if we are in folders before our patient name index
+                // We don't want to delete folders before the patient name index.
             } elseif ($componentCount == ($patientNameIndex + 1)) {
-                // if they have more than maxDocuments in ccd files we need to break out of someone trying to directory
-                // bomb the file system
-                $patientCountHash[$patientNameIndex] ??= 0;
-
-                // let's check for ccda
-                if ($patientCount > $maxPatients) {
-                    $shouldDeleteIndex = true; // no more processing of patient ccdas as we've reached our max import size
-                } elseif ($patientCountHash[$patientNameIndex] > $maxDocuments) {
+                // In a flat archive, each XML file is one patient record.
+                $patientName = $fileComponents[$patientNameIndex];
+                if (strrpos($patientName, '.xml') === false) {
                     $shouldDeleteIndex = true;
-                // can fire off events for modifying what files we keep / process...
-                // we don't process anything but xml ccds
-                } elseif (strrpos($fileComponents[$patientNameIndex], '.xml') === false) {
+                } elseif (!isset($patientCountHash[$patientName]) && $patientCount >= $maxPatients) {
                     $shouldDeleteIndex = true;
-                    // if we have a ccd we need to set our document count and increment our patient count
-                    // note this logic allows multiple patient ccds to be here as long as they are in the same folder
-                } elseif (!isset($patientCountHash[$fileComponents[$patientNameIndex]])) {
-                    $patientCountHash[$patientNameIndex] = 0;
+                } elseif (!isset($patientCountHash[$patientName])) {
+                    $patientCountHash[$patientName] = 0;
                     $patientCount++;
-                } else {
-                    $patientCountHash[$patientNameIndex];
                 }
             } elseif ($componentCount == ($patientDocumentsIndex + 1)) {
-                if (($patientCountHash[$patientNameIndex] ?? '') > $maxDocuments) {
+                $patientName = $fileComponents[$patientNameIndex];
+                if (!isset($patientCountHash[$patientName]) && $patientCount >= $maxPatients) {
                     $shouldDeleteIndex = true;
                 } else {
-                    if (!empty($patientCountHash[$patientNameIndex])) {
-                        $patientCountHash[$patientNameIndex] += 1;
-                    } else {
-                        $patientCountHash[$patientNameIndex] = 0;
+                    if (!isset($patientCountHash[$patientName])) {
+                        $patientCountHash[$patientName] = 0;
+                        $patientCount++;
+                    }
+
+                    if ($fileComponents[$patientDocumentsIndex] !== '') {
+                        if ($patientCountHash[$patientName] >= $maxDocuments) {
+                            $shouldDeleteIndex = true;
+                        } else {
+                            $patientCountHash[$patientName]++;
+                        }
                     }
                 }
             } else {
