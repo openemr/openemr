@@ -94,3 +94,6 @@ $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\EhiExporter\\", __
  * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $eventDispatcher Injected by the OpenEMR module loader;
  */
 $bootstrap = Bootstrap::instantiate($eventDispatcher, OEGlobalsBag::getInstance()->getKernel());
+
+// EHI import: its own commands, beside the exporter and independent of it
+(new Import\ImportBootstrap($eventDispatcher))->subscribeToEvents();
