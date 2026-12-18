@@ -646,19 +646,7 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function recordDisclosure($dates, $event, $pid, $recipient, $description, $user)
     {
-        $sql = <<<'SQL'
-        INSERT INTO extended_log (date, event, user, recipient, patient_id, description)
-        VALUES (?, ?, ?, ?, ?, ?)
-        SQL;
-        $values = [
-            $dates,
-            $event,
-            $user,
-            $recipient,
-            $pid,
-            $description,
-        ];
-        sqlInsertClean_audit($sql, $values);
+        (new PhiAccessDisclosureService())->record($dates, $event, $pid, $recipient, $description, $user);
     }
 
     /**
@@ -673,25 +661,9 @@ class EventAuditLogger implements AuditLoggerInterface
      *               The id of the record which is
      *               to be edited.
      */
-    public function updateRecordedDisclosure($dates, $event, $recipient, $description, $disclosure_id)
+    public function updateRecordedDisclosure($dates, $event, $recipient, $description, $disclosure_id, mixed $patientId): bool
     {
-        $sql = <<<'SQL'
-        UPDATE extended_log
-        SET
-            event = ?,
-            date = ?,
-            recipient = ?,
-            description = ?
-        WHERE id = ?
-        SQL;
-        $values = [
-            $event,
-            $dates,
-            $recipient,
-            $description,
-            $disclosure_id,
-        ];
-        sqlInsertClean_audit($sql, $values);
+        return (new PhiAccessDisclosureService())->update($dates, $event, $recipient, $description, $disclosure_id, $patientId);
     }
 
     /**
@@ -699,10 +671,9 @@ class EventAuditLogger implements AuditLoggerInterface
      *
      * @param $deletelid - The id of the record which is to be deleted.
      */
-    public function deleteDisclosure($deletelid)
+    public function deleteDisclosure($deletelid, mixed $patientId): bool
     {
-        $sql = "delete from extended_log where id='" . add_escape_custom($deletelid) . "'";
-        sqlInsertClean_audit($sql);
+        return (new PhiAccessDisclosureService())->delete($deletelid, $patientId);
     }
 
     /**

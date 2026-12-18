@@ -31,6 +31,7 @@ if (!AclMain::aclCheckCore('patients', 'disclosure')) {
 }
 $authWrite = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
 $authAddonly = AclMain::aclCheckCore('patients', 'disclosure', '', 'addonly');
+$disclosureNotice = '';
 
 //retrieve the user name
 $res = sqlQuery("select username from users where username=?", [$session->get("authUser")]);
@@ -50,7 +51,10 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
             exit;
         }
         //update the recorded disclosure in the extended_log table.
-        EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id);
+        $updated = EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id, $pid);
+        if ($updated !== true) {
+            $disclosureNotice = xl('That disclosure is not on the open chart.');
+        }
     } else {
         if (!$authWrite && !$authAddonly) {
             echo xlt('Not Authorized');
@@ -60,7 +64,7 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
         EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
     }
     // added ajax submit to record_disclosure thus an exit() 12/19/17
-    exit();
+    exit($disclosureNotice === '' ? '' : text($disclosureNotice));
 }
 
 if (isset($_GET['deletelid'])) {
@@ -73,7 +77,12 @@ if (isset($_GET['deletelid'])) {
 
     $deletelid = $_GET['deletelid'];
     //function to delete the recorded disclosures
-    EventAuditLogger::getInstance()->deleteDisclosure($deletelid);
+    $deleted = EventAuditLogger::getInstance()->deleteDisclosure($deletelid, $pid);
+    if ($deleted === true) {
+        header("Location: disclosure_full.php");
+        exit;
+    }
+    $disclosureNotice = xl('That disclosure is not on the open chart.');
 }
 
 $active = $_GET['active'] ?? '';
@@ -90,7 +99,7 @@ $active = $_GET['active'] ?? '';
     <div class="row">
         <div class="col-12">
             <h2 class="title">
-                <?php echo xlt('Disclosures'); ?>
+                <?php echo $disclosureNotice !== '' ? text($disclosureNotice) : xlt('Disclosures'); ?>
                 <?php echo xlt('for'); ?>&nbsp;
                 <a href="../summary/demographics.php" onclick="top.restoreSession()">
                     <?php $pname = getPatientName($pid);
