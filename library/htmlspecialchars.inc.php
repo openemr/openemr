@@ -161,13 +161,21 @@ function errorLogEscape($text): string
  *  4. Surround with double quotes (no reference link, but seems very reasonable, which will prevent commas from breaking things).
  * If needed in future, will add a second parameter called 'options' which will be an array of option tokens that will allow
  * less stringent (or more stringent) mechanisms to escape for csv.
- * @param string $text
+ * @param string|null $text
  */
 #[NoDiscard]
 function csvEscape($text): string
 {
+    $text ??= '';
+    // A plain negative number keeps its minus sign: a minus followed only by digits, commas and
+    // periods (or digit groups split by single spaces) cannot start a spreadsheet formula, so it
+    // passes through unchanged. Anything else starting with '-' still goes through the steps below.
+    if (\Composer\Pcre\Preg::isMatch('/^-(?:\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d[\d.,]*)$/D', $text)) {
+        return '"' . $text . '"';
+    }
+
     // 1. Remove all the following characters:  = + " |
-    $text = preg_replace('/[=+"|]/', '', $text ?? '');
+    $text = preg_replace('/[=+"|]/', '', $text);
 
     // 2. Only remove leading - characters (since need in dates)
     // 3. Only remove leading @ characters (since need in email addresses)
