@@ -62,24 +62,6 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../interface/forms/LBF/new.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function isOption\\(\\)\\:
-use LayoutsUtils\\:\\:isOption$#',
-    'count' => 13,
-    'path' => __DIR__ . '/../../interface/forms/LBF/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function isOption\\(\\)\\:
-use LayoutsUtils\\:\\:isOption$#',
-    'count' => 8,
-    'path' => __DIR__ . '/../../interface/forms/LBF/printable.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function isOption\\(\\)\\:
-use LayoutsUtils\\:\\:isOption$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/LBF/report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 1,
@@ -497,12 +479,6 @@ $ignoreErrors[] = [
     'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../library/options.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function isOption\\(\\)\\:
-use LayoutsUtils\\:\\:isOption$#',
-    'count' => 33,
     'path' => __DIR__ . '/../../library/options.inc.php',
 ];
 $ignoreErrors[] = [
