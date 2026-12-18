@@ -25,6 +25,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\CouchDbDocumentPayload;
 use OpenEMR\Documents\DocumentStoragePath;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
@@ -1201,7 +1202,7 @@ class Document extends ORDataObject
             $couch_revid = $this->get_couch_revid();
             $couch = new CouchDB();
             $resp = $couch->retrieve_doc($couch_docid);
-            $data = $resp->data;
+            $data = CouchDbDocumentPayload::requireStringPayload($resp->data ?? null);
         } else {
             $data = $this->get_content_from_filesystem();
         }
