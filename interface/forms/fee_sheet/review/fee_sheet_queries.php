@@ -37,7 +37,7 @@ use OpenEMR\Services\PatientIssuesService;
  *
  * @param int   $pid        the ID of the patient
  * @param int   $encounter  the encounter ID
- * @param array $diags      a list of diagnoses
+ * @param array<CodeInfo> $diags a list of diagnoses
  * @param bool  $create     if set issue not already in the patient problem list will be created
  */
 function update_issues($pid, $encounter, $diags): void
@@ -97,8 +97,10 @@ function update_issues($pid, $encounter, $diags): void
             // link the issue, Idempotent if its already linked
             $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $authUserID);
 
-            // Check the description in the problem
-            sqlStatement($sqlUpdateIssueDescription, [$diags->description,$list_id,$diags->description]);
+            // Check the description in the problem; a diagnosis copied without one keeps the title
+            if ($diags->description !== '') {
+                sqlStatement($sqlUpdateIssueDescription, [$diags->description,$list_id,$diags->description]);
+            }
             $list_touched = true;  // Since there is already medical_problem listed, then the list has been touched in the past, so make sure it's flagged correctly
         } else {
             // No Problem found for this diagnosis
@@ -133,7 +135,7 @@ function update_issues($pid, $encounter, $diags): void
  *
  * @param int   $req_pid             the ID of the patient
  * @param int   $req_encounter       the encounter ID
- * @param array $diags               a list of diagnoses
+ * @param array<CodeInfo> $diags       a list of diagnoses
  */
 function create_diags($req_pid, $req_encounter, $diags): void
 {
@@ -164,10 +166,10 @@ function create_diags($req_pid, $req_encounter, $diags): void
             array_push($bound_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
             $res = sqlInsert($sqlCreateDiag, $bound_params);
         } else {
-            // update the code_text;
+            // update the code_text; a diagnosis copied without one keeps the line's
             $billing_entry = sqlFetchArray($search);
             $code_text = $billing_entry['code_text'];
-            if ($code_text != $diag->description) {
+            if ($diag->description !== '' && $code_text != $diag->description) {
                 sqlStatement($sqlUpdateDescription, [$diag->description,$billing_entry['id']]);
             }
         }
