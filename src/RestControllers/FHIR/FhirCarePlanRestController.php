@@ -2,6 +2,7 @@
 
 /**
  * FhirCarePlanRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -34,6 +35,7 @@ class FhirCarePlanRestController
 
     /**
      * Queries for a single FHIR location resource by FHIR id
+     *
      * @param $fhirId The FHIR location resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -111,6 +113,7 @@ class FhirCarePlanRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */

@@ -3,6 +3,7 @@
 /**
  * AppointmentFilterEvent allows you to filter the patient appointment records and add any additional data elements or
  * properties to appointments that will be sent to the patient appointment templates
+ *
  * @see templates/portal/appointment-item.html.twig for reference
  *
  * @package openemr

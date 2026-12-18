@@ -397,7 +397,7 @@ class FeeSheet
 
         return $form_id;
     }
-    ******************************************************************/
+     ******************************************************************/
 
     // Insert a row into the shared_attributes table.
     // This is only needed for auto-creating Contraception forms.

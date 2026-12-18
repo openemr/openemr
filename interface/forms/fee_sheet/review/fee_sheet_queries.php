@@ -295,7 +295,6 @@ function common_diagnoses($limit = 10): array
 /**
  * retrieve the entries for the specified encounter's fee sheet
  *
- *
  * @param int   $pid             the ID of the patient
  * @param int   $encounter       the encounter ID
  * @param array &$diagnoses      return by reference of all the diagnoses
@@ -376,8 +375,6 @@ function select_encounters($pid, $encounter): array
 
 /**
  * Update the justify field for the given billing entry
- *
- *
  *
  * @param int   $pid                the ID of the patient
  * @param int   $enc                the encounter ID

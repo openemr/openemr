@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * CQM NQF 0038(2014) Numerator
  *
  * Copyright (C) 2015 Ensoftek, Inc

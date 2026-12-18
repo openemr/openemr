@@ -29,6 +29,7 @@ class Thumbnail
     public $thumbnail_type = 'jpg';
     /**
      * Enable to set max size of thumbnail
+     *
      * @param int $max_size
      */
     public function __construct($max_size = null)
@@ -44,6 +45,7 @@ class Thumbnail
 
     /**
      * Check if system could make thumbnail for current file.
+     *
      * @param string $file path to file
      * @return (boolean)
      */
@@ -59,6 +61,7 @@ class Thumbnail
 
     /**
      * Create thumbnail (calculate by the size at $this->max_size)
+     *
      * @param string|null $file path to file
      * @param string|null $content_file content of file (prevent to get content again)
      * @return resource|false resource of new file or false if failed.
@@ -113,6 +116,7 @@ class Thumbnail
 
     /**
      * Save the image to a file. Type is determined from the extension.
+     *
      * @param resource $resource_file file resource from create_thumbnail()
      * @param string $fileName file name (pull path with wanted name)
      * @param int $quality quality for 'jpeg' type
@@ -129,6 +133,7 @@ class Thumbnail
 
     /**
      * Return content file. Type is determined from the extension.
+     *
      * @param resource $resource_file file resource from create_thumbnail()
      * @return string content file
      */

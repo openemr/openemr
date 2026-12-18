@@ -35,6 +35,7 @@ class FhirImmunizationRestController
 
     /**
      * Queries for a single FHIR immunization resource by FHIR id
+     *
      * @param $fhirId The FHIR immunization resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -108,6 +109,7 @@ class FhirImmunizationRestController
     /**
      * Queries for FHIR immunization resources using various search parameters.
      * Search parameters include:
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */

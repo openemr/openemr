@@ -2,6 +2,7 @@
 
 /**
  * FhirPersonRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -41,6 +42,7 @@ class FhirPersonRestController
 
     /**
      * Queries for a single FHIR person resource by FHIR id
+     *
      * @param string $fhirId The FHIR person resource id (uuid)
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -159,6 +161,7 @@ class FhirPersonRestController
      * - name (title, first name, middle name, last name)
      * - phone (phone, work, cell)
      * - telecom (email, phone)
+     *
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(

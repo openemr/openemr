@@ -62,6 +62,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 
     /**
      * Executes assertions against a 'GetAll' AllergyIntolerance Search processing result
+     *
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */

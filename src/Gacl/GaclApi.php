@@ -911,7 +911,6 @@ class GaclApi extends Gacl {
      * @param string $note Note
      * @param string $section_value ACL Section Value
      * @param int $acl_id ACL ID # Specific Request
-
      */
     public function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $return_value=NULL, $note=NULL, $section_value=NULL, $acl_id=FALSE ) {
 
@@ -1783,7 +1782,6 @@ class GaclApi extends Gacl {
      * defaults to omit child groups.
      *
      * @return array Associative array, item={Section Value}, key={Array of Object Values} i.e. ["<Section Value>" => ["<Value 1>", "<Value 2>", "<Value 3>"], ...]
-
      *
      * @param int $group_id Group ID #
      * @param string $group_type Group Type, either 'ARO' or 'AXO'

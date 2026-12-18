@@ -676,6 +676,7 @@ class CareTeamService extends BaseService
 
     /**
      * Get existing care team members keyed by user_id
+     *
      * @return mixed[]
      */
     private function getExistingCareTeamMembers(int $careTeamId): array

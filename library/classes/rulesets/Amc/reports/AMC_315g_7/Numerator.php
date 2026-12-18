@@ -13,14 +13,12 @@
  *
  * Copyright (C) 2015 Ensoftek, Inc
  * Copyright (C) 2022 Discover and Change, Inc.
-
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @copyright 2022 Discover and Change, Inc.
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
@@ -105,6 +103,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the itemized data results as a hashmap of action_id => 0|1 where 0 is failed and 1 is passed
+     *
      * @return array
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData

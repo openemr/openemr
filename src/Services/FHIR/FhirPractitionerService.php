@@ -75,6 +75,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
     /**
      * Returns an array mapping FHIR Practitioner Resource search parameters to OpenEMR Practitioner search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -380,6 +381,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

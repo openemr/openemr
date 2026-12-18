@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * CQM NQF 0013 Initial Patient Population
  *
  * Copyright (C) 2015 Ensoftek, Inc

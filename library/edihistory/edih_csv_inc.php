@@ -1679,7 +1679,6 @@ function csv_file_by_controlnum($type, $control_num)
  *
  * Note: the 997/999 trace is the ISA13 of a batch file
  *
- *
  * @param string $trace trace value (TRN02, TA101, or BHT03)
  * @param string $from_type from type (default is f835)
  * @param string $to_type to type (default is f835)
@@ -1834,13 +1833,13 @@ function csv_denied_by_file($filetype, $filename, $trace = ''): array
 
 
 /**
-* A function to try and assure the pid-encounter is correctly parsed
-*
-* assume a format of pid-encounter, since that is sent in the OpenEMR x12 837
-*
-* @param string $pid_enctr   the value from element CLM01
-* return array               array('pid' => $pid, 'enctr' => $enc)
-*/
+ * A function to try and assure the pid-encounter is correctly parsed
+ *
+ * assume a format of pid-encounter, since that is sent in the OpenEMR x12 837
+ *
+ * @param string $pid_enctr   the value from element CLM01
+ * return array               array('pid' => $pid, 'enctr' => $enc)
+ */
 function csv_pid_enctr_parse($pid_enctr)
 {
     // evaluate the patient account field

@@ -442,6 +442,7 @@ class InstModuleTable
 
     /**
      * Function to get Oemr User Group
+     *
      * @return InstModule[]
      */
     public function getOemrUserGroup(): array
@@ -465,6 +466,7 @@ class InstModuleTable
 
     /**
      * Function to get Oemr User Group and Aro Map
+     *
      * @return non-empty-array<mixed>[]
      */
     public function getOemrUserGroupAroMap(): array
@@ -524,7 +526,7 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Active ACL for this Module
+     * Function To Get Active ACL for this Module
      */
     public function getActiveACL($mod_id): array
     {
@@ -557,7 +559,8 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Saved Hooks For this Module
+     * Function To Get Saved Hooks For this Module
+     *
      * @return InstModule[]
      */
     public function getActiveHooks($mod_id): array

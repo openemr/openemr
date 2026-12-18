@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC 304d STAGE2 Denominator
  *
  * Copyright (C) 2015 Ensoftek, Inc

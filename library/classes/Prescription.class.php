@@ -195,8 +195,8 @@ class Prescription extends ORDataObject
     }
 
     /**
-    * Constructor sets all Prescription attributes to their default value
-    */
+     * Constructor sets all Prescription attributes to their default value
+     */
 
     public function __construct($id = "", $_prefix = "")
     {

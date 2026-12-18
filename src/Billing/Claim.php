@@ -2269,6 +2269,7 @@ class Claim
     /**
      * Returns an array of unique diagnoses.  Periods are stripped by default
      * Option to keep periods is to support HCFA 1500 02/12 version
+     *
      * @return string[]
      */
     public function diagArray($strip_periods = true): array
@@ -2328,6 +2329,7 @@ class Claim
 
     /**
      * Compute array of 1-relative diagArray indices for the given procedure.
+     *
      * @return int[]
      */
     public function diagIndexArray($prockey): array

@@ -236,6 +236,7 @@ XML;
 
     /**
      * Generate the measure section containing all measures
+     *
      * @param list<Measure> $measureObjs
      * @param array<mixed> $results
      */

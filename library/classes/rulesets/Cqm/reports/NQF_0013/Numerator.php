@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * CQM NQF 0013 Numerator
  *
  * Copyright (C) 2015 Ensoftek, Inc

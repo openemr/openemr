@@ -113,6 +113,7 @@ function basename_international($path): string
 
 /**
  * This function detects a MIME type for a file and check if it in the white list of the allowed mime types.
+ *
  * @param string $file - file location.
  * @param array|null $whiteList - array of mime types that allowed to upload.
  */
@@ -202,6 +203,7 @@ function dateEmptySql($sqlColumn, $time = false, $rev = false): string
  * Compares a multibyte unicode string identifier in a case insensitive way to see if the two strings
  * are semantically identical.  Note that NFKC will treat several 'similar' semantically meaning texts as the same and so
  * should be used for identifiers (things such as proper nouns, etc).
+ *
  * @see https://learn.microsoft.com/en-us/windows/win32/intl/using-unicode-normalization-to-represent-strings - * Note if trying to understand string normalization, Microsoft has a good explanation here
  * @see https://www.unicode.org/faq/normalization.html#2 for explanation on why we use NFKC
  * @see https://stackoverflow.com/a/38855868

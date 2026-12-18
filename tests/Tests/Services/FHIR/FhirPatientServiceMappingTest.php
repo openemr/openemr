@@ -46,6 +46,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 
     /**
      * Asserts that a FHIR Patient Resource aligns with it's source OpenEMR Patient record
+     *
      * @param $fhirPatientResource A FHIR Patient Resource
      * @param $sourcePatientRecord The OpenEMR Patient Record
      */
@@ -99,6 +100,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 
     /**
      * Asserts an expected telecom/contact point entry against an array of telecoms/contact points
+     *
      * @param $expectedSystem The telecom/contact point system to match
      * @param $expectedUse The telecom/contact point use to match
      * @param $expectedValue The expected telecom/contact point value
@@ -123,12 +125,12 @@ final class FhirPatientServiceMappingTest extends TestCase
     }
 
         /**
-     * Asserts an expected identifier value against an array of patient identifiers
-     *
-     * @param $expectedCode The identifier code type code
-     * @param $expectedValue The expected identifier value (value set)
-     * @param $actualIdentifiers FHIRIdentifier[] FHIR Patient identifier entries
-     */
+         * Asserts an expected identifier value against an array of patient identifiers
+         *
+         * @param $expectedCode The identifier code type code
+         * @param $expectedValue The expected identifier value (value set)
+         * @param $actualIdentifiers FHIRIdentifier[] FHIR Patient identifier entries
+         */
     private function assertFhirPatientIdentifier(string $expectedCode, $expectedValue, $actualIdentifiers): void
     {
         $matchFound = false;
@@ -165,6 +167,7 @@ final class FhirPatientServiceMappingTest extends TestCase
     }
     /**
      * Finds matching FHIR Patient telecom entries by system and use.
+     *
      * @param $fhirPatientResource - The FHIR Patient Resource to search
      * @param $telecomSystem - The telecom system to match
      * @param $telecomUse - The telecom use to match
@@ -188,6 +191,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 
     /**
      * Searches a FHIR R4 Patient resource for an identifier code value.
+     *
      * @param $fhirPatientResource The FHIR Patient resource to search
      * @param $fhirCodeType The code to lookup
      * @return the code value if found, otherwise null

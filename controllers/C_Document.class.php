@@ -592,6 +592,7 @@ class C_Document extends Controller
     /**
      * Retrieve file from hard disk / CouchDB.
      * In case that file isn't download this public function will return thumbnail image (if exist).
+     *
      * @param bool $show_original - enable to show the original image (not thumbnail) in inline status.
      * @param string $context - given a special document scenario (e.g.: patient avatar, custom image viewer document, etc), the context can be set so that a switch statement can execute a custom strategy.
      * */

@@ -45,6 +45,7 @@ class GaclAdminApi extends GaclApi {
      * return_page()
      *
      * Sends the user back to a passed URL
+     *
      * @param string $url URL to return to.
      */
     public function return_page($url=""): never {

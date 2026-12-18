@@ -72,6 +72,7 @@ trait FhirConditionTrait
     }
     /**
      * Populate the category field of the Condition resource.
+     *
      * @param FhirConditionCategory $conditionCategory
      * @return void
      */

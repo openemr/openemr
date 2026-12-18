@@ -38,9 +38,9 @@ class IndexController extends AbstractActionController
     }
 
      /**
-     * Function ajaxZXL
-     * All JS Messages to xl Translation
-     */
+      * Function ajaxZXL
+      * All JS Messages to xl Translation
+      */
     public function ajaxZxlAction(): JsonModel
     {
         $request  = $this->getRequest();

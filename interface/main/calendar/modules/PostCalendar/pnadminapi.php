@@ -10,7 +10,7 @@
  * @author    The PostCalendar Team
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 //=========================================================================
 //  Require utility classes

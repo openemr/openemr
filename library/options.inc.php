@@ -4822,6 +4822,7 @@ EOD;
 
 /**
  *  Test if modifier($test) is in array of options for data type.
+ *
  * @deprecated use LayoutsUtils::isOption
  * @param mixed $options legacy callers pass raw layout values; only a string holds options
  */

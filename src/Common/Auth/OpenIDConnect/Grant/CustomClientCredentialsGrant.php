@@ -2,6 +2,7 @@
 
 /**
  * CustomClientCredentialsGrant implements the requirements for ONC SMART Bulk FHIR Client Credentials grant.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -82,6 +83,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
     /**
      * We issue an access token, but we force the user account to be our OpenEMR API system user.  We also save off the
      * grant as a TrustedUser which we can use later for revocation if necessary.
+     *
      * @param DateInterval $accessTokenTTL
      * @param ClientEntityInterface $client
      * @param string|null $userIdentifier
@@ -168,6 +170,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
 
     /**
      * Validate the client against the client's jwks
+     *
      * @see https://tools.ietf.org/html/rfc7523#section-3
      *
      * @param ServerRequestInterface $request

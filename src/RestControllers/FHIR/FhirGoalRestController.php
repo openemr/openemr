@@ -2,6 +2,7 @@
 
 /**
  * FhirGoalRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -35,6 +36,7 @@ class FhirGoalRestController
 
     /**
      * Queries for a single FHIR Goal resource by FHIR id
+     *
      * @param string $fhirId The FHIR Goal resource id (uuid)
      * @param string $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns Response 200 if the operation completes successfully
@@ -113,6 +115,7 @@ class FhirGoalRestController
 
     /**
      * Queries for FHIR Goal resources using various search parameters.
+     *
      * @param array $searchParams
      * @param string $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return JsonResponse|Response FHIR bundle with query results, if found

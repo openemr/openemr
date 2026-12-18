@@ -32,6 +32,7 @@ class FhirMedicationRequestRestController
 
     /**
      * Queries for a single FHIR medication resource by FHIR id
+     *
      * @param $fhirId The FHIR medication resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -122,6 +123,7 @@ class FhirMedicationRequestRestController
      * Queries for FHIR medication resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
+     *
      * @param array<string, mixed> $searchParams
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found

@@ -1638,6 +1638,7 @@ margin: 2px 0 2px 2px;">
  * Function to prepare for sending the PMSFH_panel and PMSFH_right_panel
  * via display_PMSFH('2') and show_PMSFH_panel($PMSFH) respectively,
  * to javascript to display changes to the user.
+ *
  * @param array $PMSFH associative if it exists
  */
 function send_json_values($PMSFH = ""): void
@@ -2022,10 +2023,11 @@ function build_PMSFH($pid): array
 /**
  *  This function uses the complete PMSFH array for a given patient, including the ROS for this encounter
  *  and returns the PMSFH display square.
- *  @param int $rows the number of rows you want to display
- *  @param string $view defaults to white on beige, versus right sliding panel (text on beige only).
- *  @param string $min_height to set min height for the row
- *  @return mixed HTML pane when PMSFH is expanded to two panes.
+ *
+ * @param int $rows the number of rows you want to display
+ * @param string $view defaults to white on beige, versus right sliding panel (text on beige only).
+ * @param string $min_height to set min height for the row
+ * @return mixed HTML pane when PMSFH is expanded to two panes.
  */
 function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px;")
 {
@@ -2361,8 +2363,8 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
  *  This function uses the complete PMSFH array for a given patient, including the ROS for this encounter
  *  and returns the PMSFH/ROS sliding Right Panel
  *
- *  @param array $PMSFH
- *  @return mixed html
+ * @param array $PMSFH
+ * @return mixed html
  */
 function show_PMSFH_panel($PMSFH, $columns = '1')
 {
@@ -2611,7 +2613,7 @@ function show_PMSFH_panel($PMSFH, $columns = '1')
 /**
  *  This function displays via echo the PMSFH/ROS in the report
  *
- *  @param array $PMSFH
+ * @param array $PMSFH
  */
 function show_PMSFH_report($PMSFH): void
 {
@@ -2892,9 +2894,9 @@ function show_PMSFH_report($PMSFH): void
  *  A link to the list "the pencil icon" is provided to allow customization - displayed in RTop frame.
  *  If frames are ever removed, this will need to be reworked.
  *
- *  @param string $zone options EXT,ANTSEG,RETINA,NEURO
- *  @param string $provider_id
- *  @return string|false|null the ZONE QP lists for this provider
+ * @param string $zone options EXT,ANTSEG,RETINA,NEURO
+ * @param string $provider_id
+ * @return string|false|null the ZONE QP lists for this provider
  */
 function display_QP($zone, $provider_id)
 {
@@ -3119,11 +3121,11 @@ function canvas_select($zone, $encounter, $pid): string
  *
  *  Otherwise a "BASE" image is pulled from the images directory of the form...  Customizable.
  *
- *  @param string $zone options ALL,EXT,ANTSEG,RETINA,NEURO
- *  @param string $visit_date Future functionality to limit result set. UTC DATE Formatted
- *  @param string $pid value = patient id
- *  @param string $side OU by default.  Future functionality will allow OD and OS values- not implemented yet.
- *  @return void : outputs the ZONE specific HTML5 CANVAS widget
+ * @param string $zone options ALL,EXT,ANTSEG,RETINA,NEURO
+ * @param string $visit_date Future functionality to limit result set. UTC DATE Formatted
+ * @param string $pid value = patient id
+ * @param string $side OU by default.  Future functionality will allow OD and OS values- not implemented yet.
+ * @return void : outputs the ZONE specific HTML5 CANVAS widget
  */
 function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = ''): void
 {
@@ -3266,9 +3268,10 @@ function copy_forward(Zone|CopyMode $mode, string $copy_from, string $pid): void
 
 /**
  *  This builds the IMPPLAN_items variable for a given pid and form_id.
- *  @param string $pid patient_id
- *  @param string $form_id field id in table form_eye_mag
- *  @return object IMPPLAN_items
+ *
+ * @param string $pid patient_id
+ * @param string $form_id field id in table form_eye_mag
+ * @return object IMPPLAN_items
  */
 function build_IMPPLAN_items($pid, $form_id)
 {
@@ -3297,9 +3300,10 @@ function build_IMPPLAN_items($pid, $form_id)
 
 /**
  *  This builds the CODING_items variable for a given pid and encounter.
- *  @param string $pid patient_id
- *  @param string $encounter field id in table form_encounters
- *  @return object CODING_items
+ *
+ * @param string $pid patient_id
+ * @param string $encounter field id in table form_encounters
+ * @return object CODING_items
  */
 function build_CODING_items($pid, $encounter)
 {
@@ -3327,7 +3331,7 @@ function build_CODING_items($pid, $encounter)
  *  for this patient ($pid)
  *  Each document info from documents table is added to these as arrays
  *
- *  @param string $pid patient_id
+ * @param string $pid patient_id
  */
 function document_engine($pid): array
 {
@@ -3402,9 +3406,9 @@ function document_engine($pid): array
 /**
  *  This function returns ICONS with links for a specific clinical subsection of the Document Library.
  *
- *  @param string $pid value = patient id
- *  @param string $encounter is the encounter_id
- *  @param string $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
+ * @param string $pid value = patient id
+ * @param string $encounter is the encounter_id
+ * @param string $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
  *                These values are taken from the "value" field in the Documents' table "categories".
  *                They allow us to regroup the categories how we like them.
  */
@@ -3485,9 +3489,9 @@ function display($pid, $encounter, $category_value): array
 /**
  *  This is an application style menu (bootstrap) to start shifting clinical functions into a single page.
  *
- *  @param string $pid is the patient id
- *  @param string $encounter is the encounter_id
- *  @param string $title is the form title
+ * @param string $pid is the patient id
+ * @param string $encounter is the encounter_id
+ * @param string $title is the form title
  */
 function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
 {
@@ -3632,8 +3636,8 @@ function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
  *  This is currently a floating div top with patient demographics and such.
  *  Used in fullscreen mode at the top.
  *
- *  @param string $pid patient_id
- *  @param string $encounter is the current encounter number
+ * @param string $pid patient_id
+ * @param string $encounter is the current encounter number
  */
 function menu_overhaul_left($pid, $encounter): void
 {
@@ -3767,8 +3771,8 @@ function menu_overhaul_left($pid, $encounter): void
  *  It could have balance info, notes, or an upside down menu mirroring the header menu, maybe allowing
  *  the user to decide which is fixed and which is not?  Messaging? Oh the possibilities.
  *
- *  @param string $pid patient_id
- *  @param string $encounter is the current encounter number
+ * @param string $pid patient_id
+ * @param string $encounter is the current encounter number
  */
 
 function menu_overhaul_bottom($pid, $encounter): void
@@ -3795,9 +3799,10 @@ function Menu_myGetRegistered($state = "1", $limit = "unlimited", $offset = "0")
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
- *  @param string $pid patient_id
- *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @return string|false the header HTML
+ *
+ * @param string $pid patient_id
+ * @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
+ * @return string|false the header HTML
  */
 function report_header($pid, $direction = 'shell')
 {
@@ -3891,8 +3896,9 @@ function report_header($pid, $direction = 'shell')
  *      The codebases are determined in Admin->Forms->Lists->Code Types and include those Codesets flagged
  *      as active and as Diagnostic codes.  The terms "ptosis right eyelid" are sent to the
  *      standard openEMR code search engine.
- *  @param string $FIELDS - all the clinical fields we are going to scour for clinical terms to code.
- *  @return mixed the codes found
+ *
+ * @param string $FIELDS - all the clinical fields we are going to scour for clinical terms to code.
+ * @return mixed the codes found
  */
 function start_your_engines($FIELDS)
 {
@@ -4277,9 +4283,9 @@ function start_your_engines($FIELDS)
  *  This function checks a single field for a term and, if found, codes it.
  *  It is not called directly but via the wrapper function start_your_engines().
  *
- *  @param string $term, text to search for in the coding tables.
- *  @param string $field, location where to search. In fact any text that refines the search can be contained here.
- *  @return array<array<string, mixed>> array of $codes matching the $term & $field
+ * @param string $term, text to search for in the coding tables.
+ * @param string $field, location where to search. In fact any text that refines the search can be contained here.
+ * @return array<array<string, mixed>> array of $codes matching the $term & $field
  */
 function coding_carburetor($term, $field)
 {
@@ -4305,11 +4311,12 @@ function coding_carburetor($term, $field)
 }
 /**
  *  This function prepares a code found in a clinical field and returns it in $codes_found format.
- *  @param $code is in the format code_type:code eg. ICD10:H34.811
- *  @param $location is the descriptive name of the clinical field in question
- *  @param $side is optional.  Used as the descriptive text for finding in the Builder
+ *
+ * @param $code is in the format code_type:code eg. ICD10:H34.811
+ * @param $location is the descriptive name of the clinical field in question
+ * @param $side is optional.  Used as the descriptive text for finding in the Builder
  *      and IMP/Plan if selected from the Builder
- *  @return array{0: string, 1: array} First element (subterm) links IMP/PLAN items to origin;
+ * @return array{0: string, 1: array} First element (subterm) links IMP/PLAN items to origin;
  *          second element (newdata) is array of found items to include in Builder.
  *
  *  This function is not called directly but via the wrapper function start_your_engines().
@@ -5718,7 +5725,8 @@ function generate_lens_treatments($W, $LTs_present)
 
 /**
  *  Function to display the fields for a currently worn glasses/spectacle Rx.
- *  @param $W - the Rx number, in order of documentation
+ *
+ * @param $W - the Rx number, in order of documentation
  */
 function generate_specRx($W)
 {
@@ -5892,6 +5900,7 @@ function generate_specRx($W)
 
 /**
  * Function to display Refractive Data for an encounter
+ *
  * @param array $encounter_data, visit data for a given encounter
  */
 function display_refractive_data($encounter_data): void
@@ -6263,6 +6272,7 @@ function display_refractive_data($encounter_data): void
  * Function to search recursively through a multi-dimensional array for an item
  * Would be nice if it returned the location in the array too but it it doesn't.
  * Only returns true or false.
+ *
  * @param bool $strict
  */
 function in_array_r($needle, $haystack, $strict = false): bool

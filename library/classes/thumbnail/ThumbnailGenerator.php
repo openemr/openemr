@@ -59,6 +59,7 @@ class ThumbnailGenerator
 
     /**
      * Generating all files with match format that still isn't generated
+     *
      * @return array $result (count failed/success)
      */
     public function generate_all(): array
@@ -103,6 +104,7 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in hard disk
+     *
      * @return bool|string
      */
     private function generate_HD_file($url, $path_depth)
@@ -154,6 +156,7 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in CouchDB
+     *
      * @return bool|string
      */
     private function generate_couch_file($doc_id, $file_name)

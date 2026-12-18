@@ -151,6 +151,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
 
     /**
      * Take our uuid surrogate key and populate the underlying data elements and grabs the mapped key for it.
+     *
      * @param $fhirResourceId The uuid search field with the 1..* values to search on
      * @param $search Hashmap of search operators
      */

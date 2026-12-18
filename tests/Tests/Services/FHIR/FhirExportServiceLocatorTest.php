@@ -2,6 +2,7 @@
 
 /**
  * FhirExportServiceLocatorTest tests that the export services locator actually finds the correct classes.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

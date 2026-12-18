@@ -2064,6 +2064,7 @@ class AuthUtils
 
     /**
      * Given an associative array representing the user, set the session variables
+     *
      * @param array $userInfo
      */
     public static function setUserSessionVariables($username, $hash, $userInfo, $authGroup)

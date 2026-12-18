@@ -37,6 +37,7 @@ class FhirCoverageRestController
      * Search parameters include:
      * - beneficiary
      * - patient
+     *
      * @param array<string, mixed> $searchParams
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
@@ -134,6 +135,7 @@ class FhirCoverageRestController
 
     /**
      * Queries for a single FHIR Coverage resource by FHIR id
+     *
      * @param $fhirId The FHIR Coverage resource id (uuid)
      * @returns 200 if the operation completes successfully
      */

@@ -2,6 +2,7 @@
 
 /**
  * VitalsService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -75,6 +76,7 @@ class VitalsService extends BaseService
      * Sets whether the vital measurement records returned should be converted to metric / usa format based on the
      * current unit of measurements setting in the service (either the global flag or what the service was initially created
      * with).
+     *
      * @param bool $shouldConvert True if the measurements should be converted, false if they should be disabled.
      */
     public function setShouldConvertVitalMeasurementsFlag(bool $shouldConvert)
@@ -416,6 +418,7 @@ class VitalsService extends BaseService
 
     /**
      * Given a vitals form object save/create the data and any corresponding vital details into the database.
+     *
      * @return FormVitals
      */
     public function saveVitalsForm(FormVitals $vitals)
@@ -476,6 +479,7 @@ class VitalsService extends BaseService
 
     /**
      * Retrieves a list of vital records with the passed in vital form excluded.
+     *
      * @return array
      */
     public function getVitalsHistoryForPatient($pid, $excludeVitalFormId)
@@ -499,6 +503,7 @@ class VitalsService extends BaseService
 
     /**
      * Retrieves all the vital observation records for the passed in form id.
+     *
      * @return array|null
      */
     public function getVitalsForForm($form_id)

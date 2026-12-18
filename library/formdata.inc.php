@@ -147,6 +147,7 @@ function escape_sql_column_name($s, $tables, $long = false, $throwException = fa
  * contain upper case letter(s) (these tables can be huge issues when transferring databases
  * from Windows to Linux and vice versa); this function can avoid these issues if the
  * table name is run through this function.
+ *
  * @param   string $s  sql table name variable to be escaped/sanitized.
  * @return  string     Escaped table name variable.
  */

@@ -34,6 +34,7 @@ class BaseController extends AbstractActionController
 {
     /**
      * path to file after base pass from ModuleconfigController
+     *
      * @var array
      */
     protected $jsFiles = [
@@ -48,6 +49,7 @@ class BaseController extends AbstractActionController
 
     /**
      * path to file after base pass from ModuleconfigController
+     *
      * @var array
      */
     protected $cssFiles = [
@@ -63,6 +65,7 @@ class BaseController extends AbstractActionController
 
     /**
      * Add js files per method.
+     *
      * @param $method __METHOD__ magic constant
      * @return array
      */
@@ -77,6 +80,7 @@ class BaseController extends AbstractActionController
 
     /**
      * Add css files per method.
+     *
      * @param $method __METHOD__ magic constant
      * @return array
      */
@@ -123,6 +127,7 @@ class BaseController extends AbstractActionController
     }
     /**
      * return current user id
+     *
      * @return int
      */
     protected function getUserId()

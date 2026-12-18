@@ -102,6 +102,7 @@ class InsuranceRestController
 
     /**
      * Retrieves all insurances for a patient.
+     *
      * @param array<string, mixed> $searchParams
      */
     #[OA\Get(

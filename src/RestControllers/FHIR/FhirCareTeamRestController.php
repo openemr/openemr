@@ -65,6 +65,7 @@ class FhirCareTeamRestController
 
     /**
      * Queries for a single FHIR CareTeam resource by FHIR id
+     *
      * @param $fhirId The FHIR CareTeam resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -173,6 +174,7 @@ class FhirCareTeamRestController
 
     /**
      * Queries for FHIR CareTeam resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */

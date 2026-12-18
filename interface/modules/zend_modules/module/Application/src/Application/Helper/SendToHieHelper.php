@@ -29,6 +29,7 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
 
   /**
    * Get variables from actions view model object
+   *
    * @param String $controllerName Controller
    * @param String $actionName Action
    * @param Array $params Parameters to action

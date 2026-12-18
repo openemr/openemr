@@ -158,19 +158,19 @@ class SetupController extends AbstractActionController
     }
 
     /**
-    * Table Gateway
-    *
-    * @return \Carecoordination\Model\SetupTable
-    */
+     * Table Gateway
+     *
+     * @return \Carecoordination\Model\SetupTable
+     */
     public function getSetupTable()
     {
         return $this->setupTable;
     }
 
     /**
-    * Function getTitle
-    * Setup Title settings at Configuration View
-    */
+     * Function getTitle
+     * Setup Title settings at Configuration View
+     */
     public function getTitle(): string
     {
         return "Mapper";

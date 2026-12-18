@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC 304i STAGE2 Numerator
  *
  * Copyright (C) 2015 Ensoftek, Inc

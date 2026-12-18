@@ -204,8 +204,8 @@ class ContactTelecomService extends BaseService
 
 
      /**
-     * Get all telecoms for a contact
-     */
+      * Get all telecoms for a contact
+      */
     public function getTelecomsForContact(int $contactId, bool $includeInactive = false): array
     {
         $sql = "SELECT * FROM contact_telecom WHERE contact_id = ?";
@@ -339,8 +339,8 @@ class ContactTelecomService extends BaseService
 
 
      /**
-     * Validate telecom data
-     */
+      * Validate telecom data
+      */
     public function validateTelecom(array $telecomData): ProcessingResult
     {
         $processingResult = new ProcessingResult();

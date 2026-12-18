@@ -77,6 +77,7 @@ function getUserIDInfo($id)
 
 /**
  * Function to retain current user's choices from prior sessions
+ *
  * @param string $uspfx - Caller specified prefix to be used in settings key, typically script name
  * @param string $postvar - $_POST variable name containing current value
  * @param string $label - Caller specified constant added to $uspfx to create settings key
@@ -91,6 +92,7 @@ function prevSetting($uspfx, $postvar, $label, $initval)
 
 /**
  * Function to set the state of expandable forms as per user choice, user default or global default
+ *
  * @deprecated 7.0.3 see UserSettingsService::collectAndOrganizeExpandSetting
  * @return string the current state of the file after updating table user_settings
  */
