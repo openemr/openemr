@@ -21,6 +21,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\TreatmentInterventionPreferenceService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -81,7 +82,7 @@ class TreatmentPreferenceViewCard extends CardModel
 
     private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     public function getTemplateFile(): string
@@ -186,7 +187,7 @@ class TreatmentPreferenceViewCard extends CardModel
         return 'card_treatment_preferences'; }
     public function isInitiallyCollapsed(): bool
     {
-        return (getUserSetting('card_treatment_preferences') == 0); }
+        return (UserSettingsService::getUserSetting('card_treatment_preferences') == 0); }
     public function getBackgroundColorClass(): string
     {
         return ''; }

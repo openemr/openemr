@@ -22282,32 +22282,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/usergroup/facility_user_admin.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'fname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'fname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_registrations.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'lname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'lname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_registrations.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'fname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'fname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_totp.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'lname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'lname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_totp.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'fname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'fname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_u2f.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'lname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'lname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_u2f.php',
 ];
@@ -22337,22 +22337,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/usergroup/user_admin.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Cannot access offset \'fname\' on array\\<mixed\\>\\|false\\|null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/usergroup/user_info.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Cannot access offset \'fname\' on array\\|false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/user_info.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'fname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'lname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/user_info.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'lname\' on array\\|false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/usergroup/user_info.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'lname\' on array\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/user_info.php',
 ];
@@ -29392,12 +29392,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/lib/track_portal_events.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'fname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'fname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/messaging/messages.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot access offset \'lname\' on array\\|false\\|null\\.$#',
+    'message' => '#^Cannot access offset \'lname\' on array\\<mixed\\>\\|false\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/messaging/messages.php',
 ];

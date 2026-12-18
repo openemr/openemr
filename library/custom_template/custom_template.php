@@ -27,6 +27,19 @@
 //
 // +------------------------------------------------------------------------------+
 
+/**
+ * Choose custom templates and insert their text into a form field.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Jacob T Paul <jacob@zhservices.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2019-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -34,6 +47,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
@@ -50,7 +64,7 @@ function listitemCode($strDisp, $strInsert, $ref = ''): void
     }
 }
 
-$allowTemplateWarning = checkUserSetting('disable_template_warning', '1') === true ? 0 : 1;
+$allowTemplateWarning = UserSettingsService::checkUserSetting('disable_template_warning', '1') ? 0 : 1;
 $contextName = !empty($_GET['contextName']) ? $_GET['contextName'] : '';
 $type = $_GET['type'] ?? '';
 $cc_flag = $_GET['ccFlag'] ?? '';

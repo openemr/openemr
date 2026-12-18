@@ -29,6 +29,7 @@ use OpenEMR\Events\PatientDemographics\RenderEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\AppointmentService;
 use OpenEMR\Services\EncounterService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
@@ -94,7 +95,7 @@ class SmartLaunchController
                         'card_container_class_list' => ['flex-fill', 'mx-1', 'card'],
                         'id' => 'smart',
                         'forceAlwaysOpen' => false,
-                        'initiallyCollapsed' => getUserSetting('smart') == 0,
+                        'initiallyCollapsed' => UserSettingsService::getUserSetting('smart') == 0,
                         'linkMethod' => "javascript",
                         'auth' => false,
                         'issuer' => $issuer,

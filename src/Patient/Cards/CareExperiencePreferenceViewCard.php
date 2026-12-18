@@ -22,6 +22,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\CareExperiencePreferenceService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\HttpFoundation\Request;
 
 class CareExperiencePreferenceViewCard extends CardModel
@@ -81,7 +82,7 @@ class CareExperiencePreferenceViewCard extends CardModel
 
     private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     public function getTemplateFile(): string
@@ -186,7 +187,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         return 'card_care_experience'; }
     public function isInitiallyCollapsed(): bool
     {
-        return (getUserSetting('card_care_experience') == 0); }
+        return (UserSettingsService::getUserSetting('card_care_experience') == 0); }
     public function getBackgroundColorClass(): string
     {
         return ''; }
