@@ -73,6 +73,24 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertNull($this->storedInterval($split));
     }
 
+    public function testADuplicateWithoutTheFieldKeepsItsSourceInterval(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $source = self::insert([]);
+
+        // The dialog has no field when Show Appointment Follow-up is off; the copy keeps the source's.
+        $noField = new HttpRestRequest([], ['form_action' => 'duplicate']);
+        CurrentRequest::set($noField);
+        $copy = self::insert(['followup_interval' => FollowupInterval::kept($noField->request, $source)]);
+        $this->assertSame('4 wks', $this->storedInterval($copy));
+
+        // A blank field still clears it on the copy.
+        $cleared = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_followup_interval' => '']);
+        CurrentRequest::set($cleared);
+        $copy = self::insert(['followup_interval' => FollowupInterval::kept($cleared->request, $source)]);
+        $this->assertNull($this->storedInterval($copy));
+    }
+
     public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
