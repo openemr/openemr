@@ -1,12 +1,17 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-
+/**
+ * Clinical decision rules administration: routes each request to its rules
+ * controller and sends the response.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Aron Racho <aron@mi-squred.com>
+ * @author    Jerry Padgett
+ * @copyright Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../globals.php");
 
@@ -16,12 +21,16 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 try {
     $request = CurrentRequest::get();
-    $controllerRouter = new ControllerRouter();
+    $controllerRouter = new ControllerRouter(
+        ConfigurationChangeNotifier::forLegacyRequest(SessionWrapperFactory::getInstance()->getActiveSession())
+    );
     $response = $controllerRouter->route($request);
 } catch (AccessDeniedException | CsrfInvalidException $e) {
     $response = AccessDeniedHelper::createDeniedResponse(
