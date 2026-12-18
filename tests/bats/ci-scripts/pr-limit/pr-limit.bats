@@ -11,6 +11,8 @@
 #     requests has no limit; the record is looked up only for authors over
 #     the limit, and not at all with PR_LIMIT_MERGES=0
 #   - pull requests opened before PR_LIMIT_SINCE pass and don't count
+#   - pull requests sharing a head commit count once and all take the
+#     oldest one's verdict
 #   - a status already right is not written again
 #   - a waiting pull request turns green once the author is under the limit
 #   - the comment is posted once, and only when the bot posted the marker
@@ -97,6 +99,39 @@ teardown() {
     [[ ${status} -eq 0 ]]
     [[ ${lines[0]} = '#1: success (opened before the limit, alice)' ]]
     [[ ${lines[1]} = '#2: success (1 of 1 open by alice)' ]]
+}
+
+@test "same head on two pull requests -> counts once, same verdict" {
+    local twin
+    twin=$(pr 5 alice NONE 2026-12-25 | jq -c '.headRefOid = "sha4"')
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20),$(pr 2 alice NONE 2026-12-21),$(pr 4 alice NONE 2026-12-24),${twin}") \
+        PR_LIMIT=2 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = *'#4: failure (3 of 3 open by alice, limit 2, commented)'* ]]
+    [[ ${output} = *'#5: failure (3 of 3 open by alice, limit 2, commented)'* ]]
+    [[ $(grep -c '^sha4 failure' statuses.log) -ge 1 ]]
+    ! grep -q '^sha4 success' statuses.log
+}
+
+@test "same head within the limit -> both pass" {
+    local twin
+    twin=$(pr 2 alice NONE 2026-12-21 | jq -c '.headRefOid = "sha1"')
+    MOCK_PULLS=$(pages "$(pr 1 alice NONE 2026-12-20),${twin}") PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = *'#1: success (1 of 1 open by alice)'* ]]
+    [[ ${output} = *'#2: success (1 of 1 open by alice)'* ]]
+    ! grep -q failure statuses.log
+}
+
+@test "shared head across authors -> the oldest pull request's verdict" {
+    local later
+    later=$(pr 3 alice NONE 2026-12-22 | jq -c '.headRefOid = "sha9"')
+    MOCK_PULLS=$(pages "$(pr 9 m MEMBER 2026-12-19),$(pr 1 alice NONE 2026-12-20),${later}") \
+        PR_LIMIT=1 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 0 ]]
+    [[ ${output} = *'#3: success (exempt, alice)'* ]]
+    [[ ${output} = *'#9: success (exempt, m)'* ]]
+    ! grep -q failure statuses.log
 }
 
 @test "status already right -> nothing written" {

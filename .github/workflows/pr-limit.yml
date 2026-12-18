@@ -13,7 +13,8 @@
 # `pull_request_target` on public repositories by default, and a
 # `pull_request` run from a fork gets a read-only GITHUB_TOKEN. So a new
 # pull request, or a new push to one, gets its status within about half an
-# hour. It runs this repository's own code, never the pull request's.
+# hour. It runs this repository's own code from master, never the pull
+# request's: a manual run from any other branch is skipped.
 #
 # Who is held to what is decided by .github/scripts/pr-limit.sh.
 name: PR Limit
@@ -36,8 +37,9 @@ concurrency:
 
 jobs:
   pr-limit:
-    name: PR limit
-    if: github.repository == 'openemr/openemr'
+    # Not "PR limit": that is the status this job writes on pull requests.
+    name: Set PR limit statuses
+    if: github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

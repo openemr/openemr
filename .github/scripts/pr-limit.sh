@@ -84,6 +84,10 @@ fail() {
 # commit has no status yet), kind (exempt, before or counted), rank, open
 # count. Rank and open count are 0 unless the kind is counted. No field is
 # empty, so read -a keeps them in place.
+# A commit status belongs to the head commit, not the pull request, so open
+# pull requests that share a head (one branch against two base branches) are
+# one piece of work: an author's shared head counts once, and every pull
+# request on it takes the verdict of the oldest one.
 # shellcheck disable=SC2016 # jq variables, not shell ones
 readonly DECIDE='
     [.[].data.repository.pullRequests.nodes[]
@@ -103,10 +107,17 @@ readonly DECIDE='
     | (map(select(.kind != "counted")) | map(. + {rank: 0, count: 0}))
       + (map(select(.kind == "counted"))
          | group_by(.login)
-         | map(sort_by(.createdAt, .number) as $prs
-               | $prs | to_entries
-               | map(.value + {rank: (.key + 1), count: ($prs | length)}))
+         | map(. as $prs
+               | ($prs | group_by(.sha)
+                  | map({sha: .[0].sha, first: (map(.createdAt) | min), number: (map(.number) | min)})
+                  | sort_by(.first, .number)
+                  | map(.sha)) as $heads
+               | $prs | map(. as $pr | . + {rank: (($heads | index($pr.sha)) + 1), count: ($heads | length)}))
          | add // [])
+    | group_by(.sha)
+    | map(sort_by(.createdAt, .number) | .[0] as $oldest
+          | map(. + {kind: $oldest.kind, rank: $oldest.rank, count: $oldest.count}))
+    | add // []
     | sort_by(.number)[]
     | [.number, .sha, .login,
        (if .rank <= $limit then "success" else "failure" end),
