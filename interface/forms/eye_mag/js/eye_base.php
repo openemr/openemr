@@ -1985,8 +1985,7 @@ function update_DOCS() {
 function build_DOCS(DOCS) {
     if (DOCS['pcp']) {
         $("#pcp_name").text(DOCS['pcp']['name']);
-        // Address is server-assembled with `<br />` separators; render them as
-        // line breaks without HTML-parsing the value (which would re-enable XSS).
+        // Render provider addresses as text, preserving the server's line breaks.
         var pcpAddress = (DOCS['pcp']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
         $("#pcp_address").text(pcpAddress).css('white-space', 'pre-line');
         $("#pcp_phone").text(DOCS['pcp']['phone']);
@@ -2005,7 +2004,8 @@ function build_DOCS(DOCS) {
     }
     if (DOCS['ref']) {
         $("#ref_name").html(DOCS['ref']['name']);
-        $("#ref_address").html(DOCS['ref']['address']);
+        var refAddress = (DOCS['ref']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
+        $("#ref_address").text(refAddress).css('white-space', 'pre-line');
         $("#ref_phone").html(DOCS['ref']['phone']);
         $("#ref_phonew2").html(DOCS['ref']['phonew2']);
         $("#ref_fax").html(DOCS['ref']['fax']);
