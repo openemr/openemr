@@ -116,8 +116,12 @@ if (isset($mode) && $thisauthwrite) {
         $code_id = 0;
     } elseif ($mode == "add" || $mode == "modify_complete") { // this covers both adding and modifying
         // A stored "I10." and a submitted "I10" are the same ICD-10 code. A dotted
-        // entry kept beside its "I10" twin only collides with another "I10.".
-        $dup_codes = ($is_icd10 && is_string($code)) ? Icd10DxCodeForms::duplicateValues($code) : [$code];
+        // entry kept beside its "I10" twin only collides with another "I10.". An edit
+        // that keeps its code and modifier is checked only for exact duplicates, so
+        // either entry of a pair the upgrade kept stays editable.
+        $stored = $code_id === '' ? null : QueryUtils::querySingleRow('SELECT `code`, `modifier` FROM `codes` WHERE `id` = ?', [$code_id]);
+        $unchanged = is_array($stored) && $stored['code'] === $code && $stored['modifier'] === $modifier;
+        $dup_codes = ($is_icd10 && is_string($code) && !$unchanged) ? Icd10DxCodeForms::duplicateValues($code) : [$code];
         $dup_code_sql = implode(', ', array_map(fn($value): string => sprintf("'%s'", ffescape($value)), $dup_codes));
         $crow = sqlQuery("SELECT COUNT(*) AS count FROM codes WHERE " .
             "code_type = '" . ffescape($code_type) . "' AND " .
