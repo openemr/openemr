@@ -21,6 +21,7 @@ use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Cda\XmlExtended;
 
 /**
  * @method \Laminas\Http\Request getRequest()
@@ -100,7 +101,7 @@ class CcdController extends AbstractActionController
         $document_id                      =    $_REQUEST["document_id"];
         $xml_content                      =    $this->getCarecoordinationTable()->getDocument($document_id);
 
-        $xmltoarray                       =    new \Laminas\Config\Reader\Xml();
+        $xmltoarray                       =    new XmlExtended();
         $array                            =    $xmltoarray->fromString($xml_content);
 
         $this->getCcdTable()->import($array, $document_id);
