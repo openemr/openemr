@@ -28,38 +28,6 @@
         "menu_id": "vieimg",
         "children": [
             {
-                "label": "Calendar",
-                "menu_id": "cal0",
-                "target": "cal",
-                "url": "/interface/main/main_info.php",
-                "children": [],
-                "requirement": 0,
-                "acl_req": [
-                    "patients",
-                    "appt"
-                ],
-                "global_req_strict": [
-                    "!disable_calendar",
-                    "!ippf_specific"
-                ]
-            },
-            {
-                "label": "Flow Board",
-                "menu_id": "pfb0",
-                "target": "flb",
-                "url": "/interface/patient_tracker/patient_tracker.php?skip_timeout_reset=1",
-                "children": [],
-                "requirement": 0,
-                "acl_req": [
-                    "patients",
-                    "appt"
-                ],
-                "global_req_strict": [
-                    "!disable_pat_trkr",
-                    "!disable_calendar"
-                ]
-            },
-            {
                 "label": "Address Book",
                 "menu_id": "adb0",
                 "target": "msc",
@@ -86,19 +54,6 @@
         "label": "Patient",
         "menu_id": "patimg",
         "children": [
-            {
-                "label": "Find Patient",
-                "icon": "fa-search",
-                "menu_id": "fin0",
-                "target": "fin",
-                "url": "/interface/main/finder/dynamic_finder.php",
-                "children": [],
-                "requirement": 0,
-                "acl_req": [
-                    "patients",
-                    "demo"
-                ]
-            },
             {
                 "label": "Add Patient",
                 "icon": "fa-group",

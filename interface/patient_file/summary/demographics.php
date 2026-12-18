@@ -47,6 +47,7 @@ use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormRegistry;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -117,8 +118,10 @@ if ($request->query->has('set_pid')) {
     // encounter when the user lacks its sensitivity.
     if ($setEncounterId > 0 && (new EncounterSensitivityGuard())->mayOpen($setPid, $setEncounterId)) {
         $linkEncounter = $setEncounterId;
+        // Through setEncounter(), so the patient tab keeps it and another patient's
+        // encounter is refused.
+        EncounterSessionUtil::setEncounter((string) $setEncounterId);
         $encounter = $setEncounterId;
-        SessionUtil::setSession('encounter', $encounter);
     }
 }
 $sessionPid = filter_var($pid, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);

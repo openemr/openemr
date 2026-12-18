@@ -30,8 +30,6 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\MainScreenToken;
-use OpenEMR\Common\Session\MainScreenTokenDecision;
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEEnvBag;
@@ -43,6 +41,8 @@ use OpenEMR\Services\LogoService;
 use OpenEMR\Services\ProductRegistrationService;
 use OpenEMR\Services\VersionService;
 use OpenEMR\Tabs\DefaultTabsFilter;
+use OpenEMR\Tabs\HomeView;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use OpenEMR\Telemetry\TelemetryService;
 
 const ENV_DISABLE_TELEMETRY = 'OPENEMR_DISABLE_TELEMETRY';
@@ -91,27 +91,10 @@ try {
     $presentedToken = '';
 }
 $expectedToken = is_string($token_main_php) ? $token_main_php : null;
-$acceptedAt = $session->get('token_main_php_at');
-if (is_string($acceptedAt) && ctype_digit($acceptedAt)) {
-    $acceptedAt = (int) $acceptedAt;
-}
-if (!is_int($acceptedAt)) {
-    $acceptedAt = null;
-}
-$decision = MainScreenToken::decide(
-    $expectedToken,
-    $presentedToken,
-    $acceptedAt,
-    time(),
-    OEGlobalsBag::getInstance()->get('prevent_browser_refresh') > 1
-);
-if ($decision === MainScreenTokenDecision::Reject) {
+if (!MainScreenToken::matches($expectedToken, $presentedToken)) {
 // Below functions are from auth.inc, which is included in globals.php
     authCloseSession();
     authLoginScreen(false);
-}
-if ($decision === MainScreenTokenDecision::AcceptAndStamp) {
-    SessionUtil::setSession('token_main_php_at', time());
 }
 
 $esignApi = new Api();
@@ -125,16 +108,15 @@ $twig = ServiceContainer::getTwig();
     <title><?php echo text(OEGlobalsBag::getInstance()->getString('openemr_name')); ?></title>
 
     <script>
-        // This is to prevent users from losing data by refreshing or backing out of OpenEMR.
-        //  (default behavior, however, this behavior can be turned off in the prevent_browser_refresh global)
-        <?php if (OEGlobalsBag::getInstance()->get('prevent_browser_refresh') > 0) { ?>
+        // Reloading or leaving this window closes every open patient's pages, so
+        // always ask first. Browsers show their own generic text for this prompt.
+        // The reload shortcuts are swallowed in every frame (reload-guard.js).
         window.addEventListener('beforeunload', (event) => {
             if (!timed_out) {
-                restoreSession();
-                event.returnValue = <?php echo xlj('Recommend not leaving or refreshing or you may lose data.'); ?>;
+                event.preventDefault();
+                event.returnValue = '';
             }
         });
-        <?php } ?>
 
         <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
@@ -653,7 +635,7 @@ $twig = ServiceContainer::getTwig();
     <?php
     // we use twig templates here so modules can customize some of these files
     // at some point we will twigify all of main.php so we can extend it.
-    echo $twig->render("interface/main/tabs/tabs_template.html.twig", []);
+    echo $twig->render("interface/main/tabs/tabs_template.html.twig", ['assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'), 'patientTabsMax' => PatientTabService::forCurrentSite()->maxOpen(), 'homeViews' => HomeView::availableToCurrentUser()]);
     echo $twig->render("interface/main/tabs/menu_template.html.twig", []);
     // TODO: patient_data_template.php is a more extensive refactor that could be done in a future feature request but to not jeopardize 7.0.3 release we will hold off.
     ?>
@@ -755,6 +737,7 @@ $twig = ServiceContainer::getTwig();
     }
     ?>
     <div id="mainBox" <?php echo $disp_mainBox ?>>
+        <div id="patientBadges_div" data-bind="template: {name: 'patient-badges', data: application_data}"></div>
         <nav class="navbar navbar-expand-xl navbar-light bg-light py-0">
             <?php if (OEGlobalsBag::getInstance()->getBoolean('display_main_menu_logo')) {
                 $bag = OEGlobalsBag::getInstance();
@@ -796,12 +779,7 @@ $twig = ServiceContainer::getTwig();
             $dispatcher?->dispatch(new RenderEvent(), RenderEvent::EVENT_BODY_RENDER_NAV);
             ?>
         </nav>
-        <div id="attendantData" class="body_title acck" data-bind="template: {name: app_view_model.attendant_template_type, data: application_data}"></div>
-        <div class="body_title pt-1" id="tabs_div" data-bind="template: {name: 'tabs-controls', data: application_data}"></div>
-        <div class="mainFrames d-flex flex-row" id="mainFrames_div">
-            <div id="framesDisplay" data-bind="template: {name: 'tabs-frames', data: application_data}"></div>
-        </div>
-        <?php echo $twig->render("product_registration/product_registration_modal.html.twig", [
+        <?php echo $twig->render("interface/main/tabs/main_frames.html.twig", [
             'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
             'allowEmail' => $allowEmail ?? false,
             'allowTelemetry' => $allowTelemetry ?? false]); ?>

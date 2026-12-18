@@ -15,6 +15,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\Services\LogoService;
+use OpenEMR\Tabs\PatientTabs\PatientPageStamp;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -91,6 +92,8 @@ class Header
         $output .= "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\" />\n";
         // BS4 required tag
         $output .= "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, shrink-to-fit=no\" />\n";
+        // The patient the page is built for (multi-patient tabs), sent back on its requests.
+        $output .= PatientPageStamp::metaTagForThisPage();
         // Favicon
         $output .= "<link rel=\"shortcut icon\" href=\"$favicon\" />\n";
         $output .= self::setupAssets(is_array($assets) ? $assets : [$assets], true);

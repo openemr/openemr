@@ -1,0 +1,172 @@
+/**
+ * Patient tabs: one colour and shape per open patient, carried by the
+ * patient's badge in the row above the menu, the name in the patient bar, and
+ * the edge of the patient bar and content area
+ * (public/js/patient-tabs/patient-tabs.js). Also the window lock.
+ * See docs/multi-patient-tabs.md.
+ *
+ * Dark themes set $patient-tab-dark-theme: true before importing core, and
+ * get a lighter palette, so the colours read on a dark page; the shown
+ * patient's badge then takes dark text.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+@use 'sass:map';
+@use 'sass:meta';
+
+$patient-tab-dark: if(meta.variable-exists(patient-tab-dark-theme), $patient-tab-dark-theme, false);
+
+// No reds or greens: the chart uses those for alerts and OK states.
+// Blue, dark amber, purple, teal, slate, indigo; index = the marker number.
+$patient-tab-colors: if(
+  $patient-tab-dark,
+  (0: #6ab0ff, 1: #e0b450, 2: #c48ae6, 3: #4dd0e1, 4: #a7b8c2, 5: #9fa8ff),
+  (0: #0b6bcb, 1: #8a6100, 2: #6a1b9a, 3: #00838f, 4: #455a64, 5: #283593)
+);
+$patient-tab-active-text: if($patient-tab-dark, #000, #fff);
+$patient-tab-similar-color: if($patient-tab-dark, #ffd54f, #b38600);
+$patient-tab-not-saved-color: if($patient-tab-dark, #ff6b6b, #b00020);
+
+@each $marker, $color in $patient-tab-colors {
+  .patient-tab-marker-#{$marker} {
+    --patient-tab-color: #{$color};
+  }
+}
+
+// The badge row (tabs_template.html.twig) sits at the very top of the page,
+// above the menu: the home badges (Calendar, Finder, Flow Board), a divider
+// when patients are open, then one badge per open patient. A badge
+// not shown is outlined in its patient's colour with grey text; the shown one
+// is filled with it.
+.patient-badges {
+  border-bottom: 1px solid var(--primary);
+  gap: 0.375rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.75rem;
+}
+
+.patient-badge {
+  align-items: center;
+  background-color: transparent;
+  border: 2px solid var(--patient-tab-color);
+  color: var(--gray);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  padding: 0.25rem 0.625rem;
+  white-space: nowrap;
+}
+
+.patient-badge-home {
+  --patient-tab-color: var(--primary);
+}
+
+.patient-badge .patient-tab-marker,
+.patient-badge-home .fa {
+  color: var(--patient-tab-color);
+}
+
+// Between the home badges and the open patients.
+.patient-badges-divider {
+  align-self: stretch;
+  border-left: 1px solid var(--gray);
+  margin: 0.125rem 0.25rem;
+}
+
+.patient-badge.patient-badge-active {
+  background-color: var(--patient-tab-color);
+  color: $patient-tab-active-text;
+  font-weight: 600;
+}
+
+// Keyboard focus on a badge.
+.patient-badge:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+// The close control is a button that looks like the badge's other icons.
+.patient-tab-close {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+}
+
+.patient-badge .patient-tab-similar {
+  color: $patient-tab-similar-color;
+}
+
+.patient-badge .patient-tab-not-saved {
+  color: $patient-tab-not-saved-color;
+}
+
+.patient-badge.patient-badge-active .patient-tab-marker,
+.patient-badge-home.patient-badge-active .fa,
+.patient-badge.patient-badge-active .patient-tab-similar {
+  color: $patient-tab-active-text;
+}
+
+// The limit dialog's list of open patients (patient_tabs.js).
+#patient-tab-limit .patient-tab-marker {
+  color: var(--patient-tab-color);
+}
+
+.patient-tabs-divider {
+  border-left: 2px solid currentcolor;
+  margin: 0.25rem 0.5rem;
+  opacity: 0.4;
+}
+
+.patient-bar-marker {
+  margin-right: 0.25rem;
+}
+
+// The patient shown: its shape and colour on the name in the patient bar.
+#attendantData.patient-tab-edge .ptName,
+#attendantData.patient-tab-edge .patient-bar-marker {
+  color: var(--patient-tab-color);
+}
+
+// The patient shown: an edge in its colour on the patient bar and the content area.
+#attendantData.patient-tab-edge,
+#mainFrames_div.patient-tab-edge {
+  border-left: 6px solid var(--patient-tab-color);
+}
+
+#attendantData.patient-tab-switched {
+  animation: patient-tab-switched 1.2s ease-out;
+}
+
+@keyframes patient-tab-switched {
+  from {
+    box-shadow: inset 0 0 0 3px var(--patient-tab-color, #{map.get($patient-tab-colors, 0)});
+  }
+
+  to {
+    box-shadow: inset 0 0 0 3px transparent;
+  }
+}
+
+// Another window of this login took over: this one is locked (window_lock.js).
+#oe-window-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+}

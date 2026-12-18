@@ -168,6 +168,22 @@ class HttpRestRequest extends Request implements Stringable
      * Returns the raw request body if this is a POST or PUT request
      * @return false|null|string|resource
      */
+    /**
+     * Take fields out of this request and out of the superglobals that legacy pages read, for
+     * fields meant only for code that ran before the page (PatientTabGuard's routing fields,
+     * which pages that save their whole post would otherwise try to save).
+     *
+     * @param list<string> $names
+     */
+    public function removeFields(array $names): void
+    {
+        foreach ($names as $name) {
+            $this->query->remove($name);
+            $this->request->remove($name);
+            unset($_GET[$name], $_POST[$name], $_REQUEST[$name]);
+        }
+    }
+
     public function getRequestBody(): mixed
     {
         return $this->content;

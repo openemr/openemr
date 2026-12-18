@@ -1,0 +1,30 @@
+{#
+ # Shown in a frame whose page tried to open one more patient than the max.
+ # The main window shows the limit dialog; this page says the same in place.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Brady Miller <brady.g.miller@gmail.com>
+ # @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'Too many patients open'|xlt }}</title>
+    {{ setupHeader() }}
+</head>
+<body class="body_top" data-patient-tab-refusal="limit">
+    <div class="container mt-4">
+        <p class="h5">{{ 'You already have the most patients open that you can'|xlt }} ({{ max|text }}).</p>
+        <p>{{ 'Close a patient to open another.'|xlt }}</p>
+        <button type="button" class="btn btn-secondary" data-patient-tab-back>{{ 'Go Back'|xlt }}</button>
+    </div>
+    {#
+     # Shows the limit dialog in the main window, and steps back on its own when a page in this same frame
+     # linked here, so the frame (and its tab) is as it was. Go Back steps back.
+     #}
+    <script type="module" src="{{ webroot|attr }}/public/js/patient-tabs/refusal-page.js?v={{ assetVersion|attr_url }}"></script>
+</body>
+</html>

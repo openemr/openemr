@@ -70,8 +70,6 @@ $detailEnabled = (new PatientFinderDetailService($eventDispatcher))->isEnabled()
 
 // Top-controls state for the finder form (rendered by the Twig template).
 // With opening in a new window turned off, the checkbox is left out, so it can't start ticked.
-$newWindowAllowed = OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window');
-$newWindowChecked = $newWindowAllowed && OEGlobalsBag::getInstance()->getBoolean('gbl_pt_list_new_window');
 $exactChecked = trim(PatientFinderValue::string($patient_finder_exact_search)) === 'checked';
 $showInactiveChecked = UserSettingsService::getUserSetting(PatientFinderRequest::SHOW_INACTIVE_SETTING) === '1';
 // The text size the user last picked for the lists.
@@ -169,8 +167,6 @@ $templateVars = [
     'detailEnabled' => $detailEnabled,
     // Customize opens Administration > Lists, which needs admin/super.
     'canCustomize' => AclMain::aclCheckCore('admin', 'super'),
-    'newWindowAllowed' => $newWindowAllowed,
-    'newWindowChecked' => $newWindowChecked,
     'exactSearch' => $patient_finder_exact_search,
     'exactChecked' => $exactChecked,
     'showInactiveChecked' => $showInactiveChecked,

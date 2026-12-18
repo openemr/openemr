@@ -186,6 +186,36 @@ INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_r
 ('JWT_Grant_History_Purge', 'Purge Expired JWT Grant History', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
 #EndIf
 
+-- Retired with patient tabs: a patient always opens in a patient tab in the one
+-- OpenEMR window, and reloading that window always asks first.
+#IfRow globals gl_name gbl_pt_open_new_window
+DELETE FROM `globals` WHERE `gl_name` = 'gbl_pt_open_new_window';
+#EndIf
+
+#IfRow globals gl_name gbl_pt_list_new_window
+DELETE FROM `globals` WHERE `gl_name` = 'gbl_pt_list_new_window';
+#EndIf
+
+#IfRow globals gl_name prevent_browser_refresh
+DELETE FROM `globals` WHERE `gl_name` = 'prevent_browser_refresh';
+#EndIf
+
+#IfRow user_settings setting_label global:gbl_pt_open_new_window
+DELETE FROM `user_settings` WHERE `setting_label` = 'global:gbl_pt_open_new_window';
+#EndIf
+
+#IfRow user_settings setting_label global:gbl_pt_list_new_window
+DELETE FROM `user_settings` WHERE `setting_label` = 'global:gbl_pt_list_new_window';
+#EndIf
+
+#IfRow user_settings setting_label /interface/patient_tracker/patient_tracker.php.setting_new_tab
+DELETE FROM `user_settings` WHERE `setting_label` = '/interface/patient_tracker/patient_tracker.php.setting_new_tab';
+#EndIf
+
+#IfRow user_settings setting_label /interface/patient_tracker/patient_tracker.php.setting_new_window
+DELETE FROM `user_settings` WHERE `setting_label` = '/interface/patient_tracker/patient_tracker.php.setting_new_window';
+#EndIf
+
 -- v_database 596: patient flags. Practices define flags (patient_flag_definition) and their
 -- answers (patient_flag_option); each patient's current answer is in patient_flag, and every
 -- change in patient_flag_history.

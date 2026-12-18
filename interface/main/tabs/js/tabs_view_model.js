@@ -31,6 +31,12 @@ function tabStatus(title,url,name,loading_label,closable,visible,locked)
         self.spinner("");
     });
     self.window=null;
+    // The name the tab opened with; a parked tab's name() differs (see patient-tabs.js).
+    self.homeName=name;
+    // The patient tab whose chart this tab is part of, or null for a tab shared by all patients.
+    self.owner=ko.observable(null);
+    // Hidden because its patient is not the one shown.
+    self.parked=ko.observable(false);
     return this;
 }
 
@@ -62,6 +68,11 @@ function activateTab(data)
         {
             curTab.visible(true);
         }
+    }
+    // A page covered because it was built for another patient (patient-tabs.js) takes the
+    // focus to its Reload button as it comes into view.
+    if (typeof focusPatientPageCover === 'function' && data.window) {
+        focusPatientPageCover(data.window);
     }
 }
 
@@ -155,9 +166,12 @@ function tabClose(data,evt)
     }
     //remove the tab
     app_view_model.application_data.tabs.tabsList.remove(data);
-    //activate the next tab
+    //activate the next tab, never one parked with another patient's chart
     if(data.visible()) {
-        activateTab(app_view_model.application_data.tabs.tabsList()[app_view_model.application_data.tabs.tabsList().length-1]);
+        const shown = app_view_model.application_data.tabs.tabsList().filter((tab) => !tab.parked());
+        if (shown.length > 0) {
+            activateTab(shown[shown.length-1]);
+        }
     }
 }
 
@@ -175,6 +189,10 @@ function tabCloseByName(name)
 
 function navigateTab(url,name,afterLoadFunction,loading_label='')
 {
+    // The New Patient form at the most patients that may be open (patient-tabs.js).
+    if (typeof patientTabsStopNewPatientForm === 'function' && patientTabsStopNewPatientForm(url)) {
+        return;
+    }
     top.restoreSession();
     if($("iframe[name='"+name+"']").length>0)
     {
@@ -191,6 +209,9 @@ function navigateTab(url,name,afterLoadFunction,loading_label='')
     else
     {
         let curTab=new tabStatus(xl("Loading") + "...",url,name,loading_label,true,false,false);
+        if (isPatientChartTabName(name)) {
+            curTab.owner(app_view_model.application_data.activePatientTabId());
+        }
         app_view_model.application_data.tabs.tabsList.push(curTab);
         if(typeof afterLoadFunction === 'function'){
             afterLoadFunction();
@@ -575,42 +596,15 @@ function patientChartCanClose()
 // clearPatient() directly and is not asked.
 function closePatientChart()
 {
+    const patientTab = activePatientTab();
+    if (patientTab) {
+        // Closing the chart closes the patient's tab; it asks about unsaved changes itself.
+        closePatientTab(patientTab);
+        return;
+    }
     if (patientChartCanClose()) {
         clearPatient();
     }
-}
-
-// Opens the current patient, and its open encounter, in another copy of OpenEMR, as the
-// Patient Finder's "new window" option does: main_screen.php gives it its own session.
-function openPatientElsewhere(target)
-{
-    const patient = app_view_model.application_data.patient();
-    if (!patient) {
-        return;
-    }
-    const form = $('<form method="post"></form>').attr({
-        target: target,
-        action: webroot_url + '/interface/main/main_screen.php?auth=login&site=' + encodeURIComponent(site_id_js),
-    });
-    const fields = {csrf_token_form: csrf_token_js, patientID: patient.pid(), encounterID: patient.selectedEncounterID() || ''};
-    for (const [name, value] of Object.entries(fields)) {
-        $('<input type="hidden">').attr('name', name).val(value).appendTo(form);
-    }
-    top.restoreSession();
-    form.appendTo('body').trigger('submit').remove();
-}
-
-function openPatientInNewWindow()
-{
-    // A size makes the browser open a window rather than a tab.
-    const name = 'openemr_patient_' + Date.now();
-    const opened = window.open('', name, 'popup,width=' + window.outerWidth + ',height=' + window.outerHeight);
-    openPatientElsewhere(opened ? name : '_blank');
-}
-
-function openPatientInNewTab()
-{
-    openPatientElsewhere('_blank');
 }
 
 // clearSession false: the session already has no patient (another window closed it), so
@@ -618,6 +612,13 @@ function openPatientInNewTab()
 function clearPatient(openFinder = true, clearSession = true)
 {
     top.restoreSession();
+    const patientTab = activePatientTab();
+    if (patientTab) {
+        // The server closes the patient's tab and clears the session's patient (patient-tabs.js).
+        closePatientTabOnServer(patientTab);
+        closeChartTabsOf(patientTab.id);
+        app_view_model.application_data.activePatientTabId(null);
+    }
     app_view_model.application_data.patient(null);
     tabCloseByName('enc');
     tabCloseByName(visitHistoryTab);
@@ -635,19 +636,25 @@ function clearPatient(openFinder = true, clearSession = true)
         top.document.title = WindowTitleBase;
     }
 
-    if (!clearSession) {
+    if (patientTab || !clearSession) {
+        // Closing the patient tab already cleared the session's patient, or it had none.
         return;
     }
-    //Ajax call to clear active patient in session
-    $.ajax({
-        type: "POST",
-        url: webroot_url+"/library/ajax/unset_session_ajax.php",
-        data: {
-            func: "unset_pid",
-            csrf_token_form: csrf_token_js
-        },
-        success:function( msg ) { }
-	});
+    // Clear the session's patient in turn with the patient tab changes (oneAtATime() in
+    // patient-tabs.js, which also waits until this window is the one in use), so a patient
+    // opened just after is not cleared by this request arriving late.
+    oneAtATime(function () {
+        return new Promise(function (resolve) {
+            $.ajax({
+                type: "POST",
+                url: webroot_url+"/library/ajax/unset_session_ajax.php",
+                data: {
+                    func: "unset_pid",
+                    csrf_token_form: csrf_token_js
+                }
+            }).always(resolve);
+        });
+    });
 }
 
 function clearTherapyGroup()

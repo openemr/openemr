@@ -22,11 +22,14 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\PatientBarInfoEndpoint;
 use OpenEMR\Tabs\PatientBarInfoService;
 use OpenEMR\Tabs\PatientFlagBadgesEndpoint;
+use OpenEMR\Tabs\PatientTabs\PatientTabsEndpoint;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -71,6 +74,20 @@ if ($mode === 'patient_bar_info') {
     (new PatientBarInfoEndpoint(new PatientBarInfoService(new PatientService(), ServiceContainer::getClock())))
         ->respond($request->request->getString('pid'))
         ->send();
+}
+
+// The tab bar's patient tabs (public/js/patient-tabs/): open, switch to, close and list the
+// patients open in this window, and claim the window (POST field action), as JSON.
+// The patient actions take the same gate as the Patient Finder, which lists these fields for
+// any patient; claiming the window takes none, as every login's main screen does it.
+if ($mode === 'patient_tabs') {
+    if (PatientTabsEndpoint::needsPatientAccess($request) && !AclMain::aclCheckCore('patients', 'demo')) {
+        AccessDeniedHelper::deny('set_pt.php patient_tabs: patients/demo required');
+    }
+    PatientTabsEndpoint::forCurrentSite(
+        PatientTabService::forCurrentSite(),
+        OEGlobalsBag::getInstance()->getInt('gbl_pt_max_open', PatientTabService::DEFAULT_MAX_OPEN),
+    )->respond($request, $session)->send();
 }
 
 // The patient flag badges beside the name in the patient bar, as JSON. The bar asks for every
