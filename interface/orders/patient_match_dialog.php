@@ -39,7 +39,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 try {
     $form_key = CurrentRequest::get()->query->getString('key');
 } catch (BadRequestException) {
-    // The key was sent as an array, such as ?key[]=x.
+    // A client sent the key as an array, such as ?key[]=x.
     (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match key'));
 }
 $args = [];

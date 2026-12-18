@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Isolated tests for ResultsFileArchive: where lab results files are kept, and how.
+ * Isolated tests for ResultsFileArchive: where the archive keeps lab results files, and how.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -157,12 +157,14 @@ class ResultsFileArchiveTest extends TestCase
     #[DataProvider('namesThatAreNotOneSegment')]
     public function testSaveRefusesANameThatIsNotOneSegment(string $directory, string $name): void
     {
+        $thrown = null;
         try {
             $this->archive()->save($directory, $name, 'MSH|^~&|');
-            $this->fail('save() wrote a name that is not one path segment');
-        } catch (FilesystemException) {
-            $this->assertSame([], $this->documents->listContents('', true)->toArray());
+        } catch (FilesystemException $e) {
+            $thrown = $e;
         }
+        $this->assertInstanceOf(FilesystemException::class, $thrown, 'save() wrote a name that is not one path segment');
+        $this->assertSame([], $this->documents->listContents('', true)->toArray());
     }
 
     public function testSaveThrowsWhenTheWriteFails(): void

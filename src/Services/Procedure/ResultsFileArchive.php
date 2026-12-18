@@ -51,7 +51,7 @@ final readonly class ResultsFileArchive
     }
 
     /**
-     * Where a results file is kept, relative to the documents storage.
+     * Where the archive keeps a results file, relative to the documents storage.
      */
     public function path(string $directory, string $name): string
     {
@@ -65,7 +65,7 @@ final readonly class ResultsFileArchive
      * drop, so the directory and name must each be one path segment: otherwise a name could
      * reach another provider's directory or leave procedure_results/.
      *
-     * @throws FilesystemException when either is not one path segment, or the copy cannot be written
+     * @throws FilesystemException when either is not one path segment, or the write fails
      */
     public function save(string $directory, string $name, string $hl7): void
     {
