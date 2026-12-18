@@ -24,6 +24,6 @@ class DiabetesInitialPatientPopulation implements CqmFilterIF
     {
         $age = $patient->calculateAgeOnDate($beginDate);
         return $age >= 17 &&
-        $age <= 74;
+            $age <= 74;
     }
 }
