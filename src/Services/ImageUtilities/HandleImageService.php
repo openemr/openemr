@@ -15,9 +15,138 @@ namespace OpenEMR\Services\ImageUtilities;
 use Exception;
 use Imagick;
 use ImagickException;
+use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
+use Symfony\Component\Process\Process;
 
 class HandleImageService
 {
+    /**
+     * Density, resize and append arguments used when rasterising an uploaded
+     * document into a preview thumbnail.
+     */
+    private const THUMBNAIL_DENSITY = '200';
+    private const THUMBNAIL_RESIZE = '850';
+
+    /**
+     * Wall-clock budget for a single thumbnail conversion, in seconds. Kept a
+     * little above the time limit set in the bundled ImageMagick configuration
+     * so that ImageMagick's own limit trips first and this acts as a backstop
+     * rather than cutting conversions the configuration would otherwise allow.
+     */
+    private const THUMBNAIL_TIMEOUT_SECONDS = 150;
+
+    /**
+     * Directory holding the ImageMagick configuration (policy.xml) that scopes
+     * the coders, delegates and file access available during thumbnailing.
+     */
+    public function getImageMagickConfigPath(): string
+    {
+        return __DIR__ . '/Resources';
+    }
+
+    /**
+     * Build the `convert` invocation that rasterises $sourcePath into a JPEG
+     * thumbnail at $destinationPath. The process runs with MAGICK_CONFIGURE_PATH
+     * pointed at the bundled configuration so ImageMagick loads the restrictive
+     * policy rather than relying on whatever the host happens to ship.
+     *
+     * Arguments are passed as a list (no shell), so the paths need no manual
+     * quoting.
+     */
+    public function buildThumbnailProcess(string $sourcePath, string $destinationPath): Process
+    {
+        return new Process(
+            [
+                'convert',
+                '-density',
+                self::THUMBNAIL_DENSITY,
+                $sourcePath,
+                '-append',
+                '-resize',
+                self::THUMBNAIL_RESIZE,
+                $destinationPath,
+            ],
+            null,
+            ['MAGICK_CONFIGURE_PATH' => $this->getImageMagickConfigPath()],
+            null,
+            self::THUMBNAIL_TIMEOUT_SECONDS,
+        );
+    }
+
+    /**
+     * Rasterise an uploaded document into a JPEG preview thumbnail at
+     * $destinationPath. Returns whether the destination file was produced.
+     *
+     * Runtime process failures (the binary cannot start, the deadline is
+     * exceeded, or the process is signalled) are swallowed and reported as a
+     * failed conversion, so callers fall back to their existing "no thumbnail
+     * produced" handling — including their own temporary-file cleanup — exactly
+     * as they did when this was a plain shell call. A conversion that is stopped
+     * part way through, or that exits unsuccessfully, can leave a truncated
+     * destination behind; it is removed before returning so callers never pick
+     * up and cache a half-written preview. Success is taken from the process
+     * exit status, not merely from the presence of an output file.
+     */
+    public function generateDocumentThumbnail(string $sourcePath, string $destinationPath): bool
+    {
+        $process = $this->buildThumbnailProcess($sourcePath, $destinationPath);
+        try {
+            $process->run();
+        } catch (ProcessRuntimeException) {
+            if (is_file($destinationPath)) {
+                unlink($destinationPath);
+            }
+            return false;
+        }
+
+        if (!$process->isSuccessful()) {
+            if (is_file($destinationPath)) {
+                unlink($destinationPath);
+            }
+            return false;
+        }
+
+        return is_file($destinationPath);
+    }
+
+    /**
+     * Rasterise an uploaded document into a JPEG preview published at
+     * $destinationPath. Returns whether $destinationPath now holds a freshly
+     * produced preview.
+     *
+     * The conversion runs against a private working file in the destination's
+     * own directory and is moved into place only once it has been produced in
+     * full. Because the working file is a sibling of the destination it lands
+     * on the same filesystem, so the publish is an atomic rename. The
+     * destination itself is never removed here: a conversion that fails cleans
+     * up only its own working file, so a preview already published at the same
+     * path by another request is left intact rather than being taken for a
+     * leftover of this attempt.
+     */
+    public function publishDocumentThumbnail(string $sourcePath, string $destinationPath): bool
+    {
+        $workingBase = tempnam(dirname($destinationPath), 'oer');
+        if ($workingBase === false) {
+            return false;
+        }
+        $workingPath = $workingBase . '.jpg';
+
+        try {
+            if (!$this->generateDocumentThumbnail($sourcePath, $workingPath)) {
+                return false;
+            }
+
+            return rename($workingPath, $destinationPath);
+        } finally {
+            if (is_file($workingBase)) {
+                unlink($workingBase);
+            }
+            if (is_file($workingPath)) {
+                unlink($workingPath);
+            }
+        }
+    }
+
     public function convertImageToPdfUseImagick($imageContent, $pdfOutPath = ''): false|string
     {
         try {

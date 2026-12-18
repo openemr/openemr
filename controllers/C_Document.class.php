@@ -36,6 +36,7 @@ use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\ImageUtilities\HandleImageService;
 use OpenEMR\Services\PatientService;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -57,6 +58,7 @@ class C_Document extends Controller
     private bool $returnRetrieveKey = false;
     private readonly ClockInterface $clock;
     private readonly RequestTerminator $terminator;
+    private readonly HandleImageService $imageService;
 
     /**
      * @param bool $withCsrfToken false when nothing will be rendered, e.g. the REST API reading a file;
@@ -67,6 +69,7 @@ class C_Document extends Controller
         bool $withCsrfToken = true,
         ?ClockInterface $clock = null,
         ?RequestTerminator $terminator = null,
+        ?HandleImageService $imageService = null,
     ) {
         parent::__construct();
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -98,6 +101,7 @@ class C_Document extends Controller
         $this->templateService = new DocumentTemplateService();
         $this->clock = $clock ?? ServiceContainer::getClock();
         $this->terminator = $terminator ?? new RequestTerminator();
+        $this->imageService = $imageService ?? new HandleImageService();
     }
 
     public function upload_action($patient_id, $category_id): string
@@ -752,7 +756,7 @@ class C_Document extends Controller
                 $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
                 $to_file_tmp_name = $to_file_tmp . ".jpg";
                 // convert file to jpg
-                exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
+                $this->imageService->generateDocumentThumbnail($from_file_tmp_name, $to_file_tmp_name);
                 // remove from tmp file
                 unlink($from_file_tmp_name);
                 // save the to-file if a to-file was created in above convert call
@@ -918,20 +922,29 @@ class C_Document extends Controller
                 $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
                 $to_file_tmp_name = $to_file_tmp . ".jpg";
                 // convert file to jpg
-                exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
+                $this->imageService->generateDocumentThumbnail($from_file_tmp_name, $to_file_tmp_name);
                 // remove unencrypted tmp file
                 unlink($from_file_tmp_name);
                 // make the encrypted to-file if a to-file was created in above convert call
                 if (is_file($to_file_tmp_name)) {
                     $to_file_encrypted = $this->cryptoGen->encryptForFilesystem(file_get_contents($to_file_tmp_name));
-                    file_put_contents($url, $to_file_encrypted);
+                    // publish into the shared cache path atomically: write a
+                    // sibling temp file (same directory, so the same
+                    // filesystem) and rename it into place, so a concurrent
+                    // reader never picks up a half-written preview
+                    $publish_tmp = tempnam(dirname($url), "oer");
+                    file_put_contents($publish_tmp, $to_file_encrypted);
+                    if (!rename($publish_tmp, $url)) {
+                        unlink($publish_tmp);
+                    }
                     // remove unencrypted tmp files
                     unlink($to_file_tmp);
                     unlink($to_file_tmp_name);
                 }
             } else {
-                // convert file to jpg
-                exec("convert -density 200 " . escapeshellarg((string) $originalUrl) . " -append -resize 850 " . escapeshellarg($url));
+                // convert file to jpg, publishing into the shared cache
+                // path only once the preview has been produced in full
+                $this->imageService->publishDocumentThumbnail((string) $originalUrl, $url);
             }
         }
         if (is_file($url)) {
