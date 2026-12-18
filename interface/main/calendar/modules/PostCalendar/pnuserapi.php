@@ -964,12 +964,16 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         $events[$i]['recurrfreq']  = $tmp['recurrfreq'];
         $events[$i]['recurrspec']  = $tmp['recurrspec'];
 
-        $rspecs = unserialize($tmp['recurrspec'], ['allowed_classes' => false]);
-        $events[$i]['event_repeat_freq'] = $rspecs['event_repeat_freq'];
-        $events[$i]['event_repeat_freq_type'] = $rspecs['event_repeat_freq_type'];
-        $events[$i]['event_repeat_on_num'] = $rspecs['event_repeat_on_num'];
-        $events[$i]['event_repeat_on_day'] = $rspecs['event_repeat_on_day'];
-        $events[$i]['event_repeat_on_freq'] = $rspecs['event_repeat_on_freq'];
+        $recurrspecRaw = is_string($tmp['recurrspec'] ?? null) ? $tmp['recurrspec'] : '';
+        $rspecs = $recurrspecRaw !== '' ? unserialize($recurrspecRaw, ['allowed_classes' => false]) : [];
+        if (!is_array($rspecs)) {
+            $rspecs = [];
+        }
+        $events[$i]['event_repeat_freq'] = $rspecs['event_repeat_freq'] ?? '';
+        $events[$i]['event_repeat_freq_type'] = $rspecs['event_repeat_freq_type'] ?? '';
+        $events[$i]['event_repeat_on_num'] = $rspecs['event_repeat_on_num'] ?? '';
+        $events[$i]['event_repeat_on_day'] = $rspecs['event_repeat_on_day'] ?? '';
+        $events[$i]['event_repeat_on_freq'] = $rspecs['event_repeat_on_freq'] ?? '';
 
         $events[$i]['topic']       = $tmp['topic'];
         $events[$i]['alldayevent'] = $tmp['alldayevent'];
