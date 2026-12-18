@@ -1675,8 +1675,10 @@ class BillingUtilities
              * "x12_partner_id = '$partner_id'";
              ****/
             QueryUtils::inTransaction(function () use ($patient_id, $encounter_id, $crossover, $claimset, $sqlBindClaimset, $status): void {
+                // Serialize even the first revision, when no claim row exists to lock.
+                sqlQuery('SELECT id FROM form_encounter WHERE pid = ? AND encounter = ? FOR UPDATE', [$patient_id, $encounter_id]);
                 $version = sqlQuery(
-                    'SELECT IFNULL(MAX(version), 0) + 1 AS increment FROM claims WHERE patient_id = ? AND encounter_id = ?',
+                    'SELECT version FROM claims WHERE patient_id = ? AND encounter_id = ? ORDER BY version DESC LIMIT 1 FOR UPDATE',
                     [$patient_id, $encounter_id]
                 );
 
@@ -1692,7 +1694,7 @@ class BillingUtilities
                         version = ?
                     SQL;
                     $sqlBindArray = array_merge($sqlBindArray, $sqlBindClaimset);
-                    $sqlBindArray[] = $version['increment'];
+                    $sqlBindArray[] = ((int) ($version['version'] ?? 0)) + 1;
                 } else {//Claim automatic forward case.startTra
                     $sql = <<<'SQL'
                     INSERT INTO claims SET
@@ -1701,7 +1703,7 @@ class BillingUtilities
                         bill_time = NOW(), status = ?,
                         version = ?
                     SQL;
-                    array_push($sqlBindArray, $status, $version['increment']);
+                    array_push($sqlBindArray, $status, ((int) ($version['version'] ?? 0)) + 1);
                 }
 
                 sqlStatement($sql, $sqlBindArray);
