@@ -66,6 +66,34 @@ class DateFormatterUtils
         return $date->format('Y-m-d');
     }
 
+    /**
+     * Parse a complete date in the configured display format into 'Y-m-d'.
+     */
+    public static function parseDisplayDate(string $value, ?ParameterBag $globals = null): ?string
+    {
+        if (str_contains($value, "\0")) {
+            return null;
+        }
+
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+
+        $format = self::getShortDateFormat(true, $globals);
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
+        $errors = DateTimeImmutable::getLastErrors();
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format($format) !== $value
+        ) {
+            return null;
+        }
+
+        return $date->format('Y-m-d');
+    }
+
     public static function isNotEmptyDateTimeString(?string $dateString): bool
     {
         return !in_array($dateString, [null, '', '0000-00-00 00:00:00', '1970-01-01 00:00:00'], true);
