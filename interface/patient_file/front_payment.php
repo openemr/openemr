@@ -32,6 +32,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -143,7 +144,17 @@ if (!empty($_POST['form_save'])) {
     }
 
     if ($alertmsg === '' && $_REQUEST['radio_type_of_payment'] == 'pre_payment') {
-            $payment_id = sqlInsert(
+        $prepaymentAmount = $_REQUEST['form_prepayment'];
+        $payment_id = QueryUtils::inOuterTransaction(static function () use (
+            $form_pid,
+            $form_source,
+            $session,
+            $prepaymentAmount,
+            $NameNew,
+            $form_method,
+            $timestamp
+        ): int {
+            $paymentId = QueryUtils::sqlInsert(
                 "insert into ar_session set " .
                 "payer_id = ?" .
                 ", patient_id = ?" .
@@ -157,10 +168,13 @@ if (!empty($_POST['form_save'])) {
                 ", adjustment_code = 'pre_payment'" .
                 ", post_to_date = now() " .
                 ", payment_method = ?",
-                [0, $form_pid, $session->get('authUserID'), 0, $form_source, $_REQUEST['form_prepayment'], $NameNew, $form_method]
+                [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepaymentAmount, $NameNew, $form_method]
             );
 
-         frontPayment($form_pid, 0, $form_method, $form_source, $_REQUEST['form_prepayment'], 0, $timestamp);//insertion to 'payments' table.
+            frontPayment($form_pid, 0, $form_method, $form_source, $prepaymentAmount, 0, $timestamp);
+
+            return $paymentId;
+        });
     }
 
     if ($alertmsg === '' && $_POST['form_upay'] && $_REQUEST['radio_type_of_payment'] != 'pre_payment') {
@@ -191,132 +205,26 @@ if (!empty($_POST['form_save'])) {
 
                 //----------------------------------------------------------------------------------------------------
                 if ($_REQUEST['radio_type_of_payment'] == 'copay') {//copay saving to ar_session and ar_activity tables
-                    $session_id = sqlInsert(
-                        "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
-                        " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
-                        " VALUES ('0',?,?,now(),now(),?,'','patient','COPAY',?,?,'patient_payment',now())",
-                        [$session->get('authUserID'), $form_source, $amount, $form_pid, $form_method]
-                    );
-
-                    $recorder->recordActivity([
-                        'patientId' => $form_pid,
-                        'encounterId' => $enc,
-                        'codeType' => $Codetype,
-                        'code' => $Code,
-                        'modifier' => $Modifier,
-                        'payerType' => '0',
-                        'postUser' => $session->get('authUserID'),
-                        'sessionId' => $session_id,
-                        'payAmount' => $amount,
-                        'adjustmentAmount' => '0.0',
-                        'accountCode' => 'PCP',
-                    ]);
-
-                    frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);//insertion to 'payments' table.
-                }
-
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                //Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
-                    if ($_REQUEST['radio_type_of_payment'] == 'cash') {
-                        sqlStatement(
-                            "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
-                            [4, $enc, $form_pid]
+                    $session_id = QueryUtils::inOuterTransaction(static function () use (
+                        $session,
+                        $form_source,
+                        $amount,
+                        $form_pid,
+                        $form_method,
+                        $enc,
+                        $Codetype,
+                        $Code,
+                        $Modifier,
+                        $recorder,
+                        $timestamp
+                    ): int {
+                        $sessionId = QueryUtils::sqlInsert(
+                            "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
+                            " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
+                            " VALUES ('0',?,?,now(),now(),?,'','patient','COPAY',?,?,'patient_payment',now())",
+                            [$session->get('authUserID'), $form_source, $amount, $form_pid, $form_method]
                         );
-                        sqlStatement(
-                            "update billing set billed=? where encounter=? and pid=?",
-                            [1, $enc, $form_pid]
-                        );
-                    }
 
-                          $adjustment_code = 'patient_payment';
-                          $payment_id = sqlInsert(
-                              "insert into ar_session set " .
-                              "payer_id = ?" .
-                              ", patient_id = ?" .
-                              ", user_id = ?" .
-                              ", closed = ?" .
-                              ", reference = ?"   .
-                              ", check_date =  now() , deposit_date = now() " .
-                              ",  pay_total = ?" .
-                              ", payment_type = 'patient'" .
-                              ", description = ?" .
-                              ", adjustment_code = ?" .
-                              ", post_to_date = now() " .
-                              ", payment_method = ?",
-                              [0, $form_pid, $session->get('authUserID'), 0, $form_source, $amount, $NameNew, $adjustment_code, $form_method]
-                          );
-
-                    //--------------------------------------------------------------------------------------------------------------------
-
-                            frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);//insertion to 'payments' table.
-
-                    //--------------------------------------------------------------------------------------------------------------------
-
-                            $resMoneyGot = sqlStatement(
-                                "SELECT sum(pay_amount) as PatientPay FROM ar_activity where pid =? and " .
-                                "encounter = ? and payer_type = 0 and account_code = 'PCP' AND deleted IS NULL",
-                                [$form_pid, $enc]
-                            );//new fees screen copay gives account_code='PCP'
-                            $rowMoneyGot = sqlFetchArray($resMoneyGot);
-                            $Copay = $rowMoneyGot['PatientPay'];
-
-                    //--------------------------------------------------------------------------------------------------------------------
-
-                            //Looping the existing code and modifier
-                            $ResultSearchNew = sqlStatement(
-                                "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key WHERE code_types.ct_fee=1 " .
-                                "AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
-                                [$form_pid, $enc]
-                            );
-                    while ($RowSearch = sqlFetchArray($ResultSearchNew)) {
-                        $Codetype = $RowSearch['code_type'];
-                        $Code = $RowSearch['code'];
-                        $Modifier = $RowSearch['modifier'] ?? '';
-                        $Fee = $RowSearch['fee'];
-
-                        $resMoneyGot = sqlStatement(
-                            "SELECT sum(pay_amount) as MoneyGot FROM ar_activity where pid = ? AND deleted IS NULL " .
-                            "and code_type=? and code=? and modifier=? and encounter =? and !(payer_type=0 and account_code='PCP')",
-                            [$form_pid, $Codetype, $Code, $Modifier, $enc]
-                        );
-                        //new fees screen copay gives account_code='PCP'
-                        $rowMoneyGot = sqlFetchArray($resMoneyGot);
-                        $MoneyGot = $rowMoneyGot['MoneyGot'];
-
-                        $resMoneyAdjusted = sqlStatement(
-                            "SELECT sum(adj_amount) as MoneyAdjusted FROM ar_activity where " .
-                            "pid = ? and code_type = ? and code = ? and modifier = ? and encounter = ? AND deleted IS NULL",
-                            [$form_pid, $Codetype, $Code, $Modifier, $enc]
-                        );
-                        $rowMoneyAdjusted = sqlFetchArray($resMoneyAdjusted);
-                        $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
-
-                        $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
-                        $Copay = 0;
-                        if (round($Remainder, 2) != 0 && $amount != 0) {
-                            if ($amount - $Remainder >= 0) {
-                                $insert_value = $Remainder;
-                                $amount -= $Remainder;
-                            } else {
-                                $insert_value = $amount;
-                                $amount = 0;
-                            }
-
-                            $recorder->recordActivity([
-                                'patientId' => $form_pid,
-                                'encounterId' => $enc,
-                                'codeType' => $Codetype,
-                                'code' => $Code,
-                                'modifier' => $Modifier,
-                                'payerType' => '0',
-                                'postUser' => $session->get('authUserID'),
-                                'sessionId' => $payment_id,
-                                'payAmount' => $insert_value,
-                                'adjustmentAmount' => '0.0',
-                                'accountCode' => 'PP',
-                            ]);
-                        }//if
-                    }//while
-                    if ($amount != 0) {//if any excess is there.
                         $recorder->recordActivity([
                             'patientId' => $form_pid,
                             'encounterId' => $enc,
@@ -325,14 +233,153 @@ if (!empty($_POST['form_save'])) {
                             'modifier' => $Modifier,
                             'payerType' => '0',
                             'postUser' => $session->get('authUserID'),
-                            'sessionId' => $payment_id,
+                            'sessionId' => $sessionId,
                             'payAmount' => $amount,
                             'adjustmentAmount' => '0.0',
-                            'accountCode' => 'PP',
+                            'accountCode' => 'PCP',
                         ]);
-                    }
 
-                    //--------------------------------------------------------------------------------------------------------------------
+                        frontPayment($form_pid, $enc, $form_method, $form_source, $amount, 0, $timestamp);
+
+                        return $sessionId;
+                    });
+                }
+
+                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance' || $_REQUEST['radio_type_of_payment'] == 'cash') {                //Payment by patient after insurance paid, cash patients similar to do not bill insurance in feesheet.
+                    $payment_id = QueryUtils::inOuterTransaction(static function () use (
+                        $form_pid,
+                        $enc,
+                        $form_source,
+                        $amount,
+                        $session,
+                        $NameNew,
+                        $form_method,
+                        $timestamp,
+                        $Codetype,
+                        $Code,
+                        $Modifier,
+                        $recorder
+                    ): int {
+                        if ($_REQUEST['radio_type_of_payment'] == 'cash') {
+                            QueryUtils::sqlStatementThrowException(
+                                "update form_encounter set last_level_closed=? where encounter=? and pid=? ",
+                                [4, $enc, $form_pid]
+                            );
+                            QueryUtils::sqlStatementThrowException(
+                                "update billing set billed=? where encounter=? and pid=?",
+                                [1, $enc, $form_pid]
+                            );
+                        }
+
+                        $adjustment_code = 'patient_payment';
+                        $paymentId = QueryUtils::sqlInsert(
+                            "insert into ar_session set " .
+                            "payer_id = ?" .
+                            ", patient_id = ?" .
+                            ", user_id = ?" .
+                            ", closed = ?" .
+                            ", reference = ?"   .
+                            ", check_date =  now() , deposit_date = now() " .
+                            ",  pay_total = ?" .
+                            ", payment_type = 'patient'" .
+                            ", description = ?" .
+                            ", adjustment_code = ?" .
+                            ", post_to_date = now() " .
+                            ", payment_method = ?",
+                            [0, $form_pid, $session->get('authUserID'), 0, $form_source, $amount, $NameNew, $adjustment_code, $form_method]
+                        );
+
+                        //--------------------------------------------------------------------------------------------------------------------
+
+                        frontPayment($form_pid, $enc, $form_method, $form_source, 0, $amount, $timestamp);
+
+                        //--------------------------------------------------------------------------------------------------------------------
+
+                        $resMoneyGot = QueryUtils::sqlStatementThrowException(
+                            "SELECT sum(pay_amount) as PatientPay FROM ar_activity where pid =? and " .
+                            "encounter = ? and payer_type = 0 and account_code = 'PCP' AND deleted IS NULL",
+                            [$form_pid, $enc]
+                        );
+                        $rowMoneyGot = sqlFetchArray($resMoneyGot);
+                        $Copay = $rowMoneyGot['PatientPay'];
+
+                        //--------------------------------------------------------------------------------------------------------------------
+
+                        //Looping the existing code and modifier
+                        $ResultSearchNew = QueryUtils::sqlStatementThrowException(
+                            "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key WHERE code_types.ct_fee=1 " .
+                            "AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
+                            [$form_pid, $enc]
+                        );
+                        while ($RowSearch = sqlFetchArray($ResultSearchNew)) {
+                            $Codetype = $RowSearch['code_type'];
+                            $Code = $RowSearch['code'];
+                            $Modifier = $RowSearch['modifier'] ?? '';
+                            $Fee = $RowSearch['fee'];
+
+                            $resMoneyGot = QueryUtils::sqlStatementThrowException(
+                                "SELECT sum(pay_amount) as MoneyGot FROM ar_activity where pid = ? AND deleted IS NULL " .
+                                "and code_type=? and code=? and modifier=? and encounter =? and !(payer_type=0 and account_code='PCP')",
+                                [$form_pid, $Codetype, $Code, $Modifier, $enc]
+                            );
+                            //new fees screen copay gives account_code='PCP'
+                            $rowMoneyGot = sqlFetchArray($resMoneyGot);
+                            $MoneyGot = $rowMoneyGot['MoneyGot'];
+
+                            $resMoneyAdjusted = QueryUtils::sqlStatementThrowException(
+                                "SELECT sum(adj_amount) as MoneyAdjusted FROM ar_activity where " .
+                                "pid = ? and code_type = ? and code = ? and modifier = ? and encounter = ? AND deleted IS NULL",
+                                [$form_pid, $Codetype, $Code, $Modifier, $enc]
+                            );
+                            $rowMoneyAdjusted = sqlFetchArray($resMoneyAdjusted);
+                            $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
+
+                            $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
+                            $Copay = 0;
+                            if (round($Remainder, 2) != 0 && $amount != 0) {
+                                if ($amount - $Remainder >= 0) {
+                                    $insert_value = $Remainder;
+                                    $amount -= $Remainder;
+                                } else {
+                                    $insert_value = $amount;
+                                    $amount = 0;
+                                }
+
+                                $recorder->recordActivity([
+                                    'patientId' => $form_pid,
+                                    'encounterId' => $enc,
+                                    'codeType' => $Codetype,
+                                    'code' => $Code,
+                                    'modifier' => $Modifier,
+                                    'payerType' => '0',
+                                    'postUser' => $session->get('authUserID'),
+                                    'sessionId' => $paymentId,
+                                    'payAmount' => $insert_value,
+                                    'adjustmentAmount' => '0.0',
+                                    'accountCode' => 'PP',
+                                ]);
+                            }
+                        }
+                        if ($amount != 0) {//if any excess is there.
+                            $recorder->recordActivity([
+                                'patientId' => $form_pid,
+                                'encounterId' => $enc,
+                                'codeType' => $Codetype,
+                                'code' => $Code,
+                                'modifier' => $Modifier,
+                                'payerType' => '0',
+                                'postUser' => $session->get('authUserID'),
+                                'sessionId' => $paymentId,
+                                'payAmount' => $amount,
+                                'adjustmentAmount' => '0.0',
+                                'accountCode' => 'PP',
+                            ]);
+                        }
+
+                        //--------------------------------------------------------------------------------------------------------------------
+
+                        return $paymentId;
+                    });
                 }//invoice_balance
             }//if ($amount = 0 + $payment)
         }//foreach

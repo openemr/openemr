@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\PaymentProcessing;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\PaymentProcessing\Recorder;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +41,7 @@ final class RecorderTest extends TestCase
     private const ENC = '99990101';
     private const ENC_2 = '99990102';
     private const SESSION_ID = '99990201';
+    private const PAYMENT_REFERENCE = 'atomic-payment-transaction-test';
 
     private Recorder $recorder;
 
@@ -48,11 +50,13 @@ final class RecorderTest extends TestCase
         $this->recorder = new Recorder();
         // In case a previous run failed partway through.
         $this->removeActivityFixtures();
+        $this->removePaymentFixtures();
     }
 
     protected function tearDown(): void
     {
         $this->removeActivityFixtures();
+        $this->removePaymentFixtures();
     }
 
     /**
@@ -152,6 +156,54 @@ final class RecorderTest extends TestCase
         ));
     }
 
+    #[Test]
+    public function testFailedActivityInsertRollsBackPatientPaymentRows(): void
+    {
+        $this->recorder->recordActivity($this->activity());
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE ar_activity SET sequence_no = ? WHERE pid = ? AND encounter = ?',
+            [4294967295, self::PID, self::ENC],
+        );
+
+        $exception = null;
+        try {
+            QueryUtils::inOuterTransaction(function (): void {
+                QueryUtils::sqlInsert(
+                    'INSERT INTO ar_session (
+                        payer_id, user_id, closed, reference, check_date, deposit_date,
+                        pay_total, modified_time, global_amount, payment_type, description,
+                        adjustment_code, post_to_date, patient_id, payment_method
+                    ) VALUES (0, 1, 0, ?, CURDATE(), CURDATE(), 25.00, NOW(), 0.00, \'patient\',
+                        \'payment posting test\', \'patient_payment\', CURDATE(), ?, \'cash\')',
+                    [self::PAYMENT_REFERENCE, self::PID],
+                );
+                QueryUtils::sqlStatementThrowException(
+                    'INSERT INTO payments (pid, dtime, encounter, user, method, source, amount1, amount2)
+                    VALUES (?, NOW(), ?, ?, ?, ?, ?, ?)',
+                    [self::PID, self::ENC, '1', 'cash', self::PAYMENT_REFERENCE, '25.00', '0.00'],
+                );
+                $this->recorder->recordActivity($this->activity());
+            });
+        } catch (SqlQueryException $e) {
+            $exception = $e;
+        }
+
+        $this->assertInstanceOf(SqlQueryException::class, $exception);
+        $statement = $exception->getSqlStatement();
+        $this->assertStringStartsWith('INSERT INTO `ar_activity`', $statement);
+        $this->assertContains(QueryUtils::fetchSingleValue(
+            'SELECT COUNT(*) FROM ar_session WHERE patient_id = ? AND reference = ?',
+            'COUNT(*)',
+            [self::PID, self::PAYMENT_REFERENCE],
+        ), [0, '0']);
+        $this->assertContains(QueryUtils::fetchSingleValue(
+            'SELECT COUNT(*) FROM payments WHERE pid = ? AND source = ?',
+            'COUNT(*)',
+            [self::PID, self::PAYMENT_REFERENCE],
+        ), [0, '0']);
+        $this->assertSame([4294967295], $this->sequenceNumbersFor(self::ENC));
+    }
+
     /**
      * Base payload for recordActivity(). Every value is a string, matching the
      * array shape documented on the method.
@@ -215,6 +267,18 @@ final class RecorderTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             'DELETE FROM ar_activity WHERE pid = ?',
             [self::PID],
+        );
+    }
+
+    private function removePaymentFixtures(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM payments WHERE pid = ? AND source = ?',
+            [self::PID, self::PAYMENT_REFERENCE],
+        );
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM ar_session WHERE patient_id = ? AND reference = ?',
+            [self::PID, self::PAYMENT_REFERENCE],
         );
     }
 }
