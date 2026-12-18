@@ -155,9 +155,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -178,9 +178,9 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     private function createProfile(string $profileUri): FHIRCanonical

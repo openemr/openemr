@@ -284,9 +284,9 @@ class FhirEncounterService extends FhirServiceBase implements
 
         if ($encode) {
             return json_encode($encounterResource);
-        } else {
-            return $encounterResource;
         }
+
+        return $encounterResource;
     }
 
     /**

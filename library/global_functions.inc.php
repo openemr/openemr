@@ -754,9 +754,9 @@ function strterm(string $string, int $length): string
 {
     if (strlen($string) >= ($length - 3)) {
         return substr($string, 0, $length - 3) . "...";
-    } else {
-        return $string;
     }
+
+    return $string;
 }
 
 /**
@@ -794,9 +794,9 @@ function UrlIfImageExists(string $filename, bool $append = true): string
     if ($stat = @stat("$webserver_root/$path")) {
         if ($append) {
             return "$web_root/$path?v=" . $stat['mtime'];
-        } else {
-            return "$web_root/$path";
         }
+
+        return "$web_root/$path";
     }
     return '';
 }

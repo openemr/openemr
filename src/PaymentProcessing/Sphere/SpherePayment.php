@@ -101,9 +101,10 @@ class SpherePayment
     {
         if ($this->front == 'patient') {
             return '<script>' . $this->renderSphereJsPatientFront() . $this->renderSphereJsCore() . '</script>';
-        } else { // $this->front == 'clinic'
-            return '<script>' . $this->renderSphereJsClinicFront() . $this->renderSphereJsCore() . '</script>';
         }
+
+        // $this->front == 'clinic'
+        return '<script>' . $this->renderSphereJsClinicFront() . $this->renderSphereJsCore() . '</script>';
     }
 
     /**
@@ -236,9 +237,10 @@ class SpherePayment
     {
         if ($front == 'patient') {
             return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'patient\')">' . xlt("Credit Card Pay") . '</button>';
-        } else { //$front == 'clinic'
-            return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
-                   '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
         }
+
+        //$front == 'clinic'
+        return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
+               '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
     }
 }

@@ -148,9 +148,9 @@ trait FhirObservationTrait
         // AI-generated implementation ends
         if ($encode) {
             return $this->encodeObservation($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
     /**
@@ -597,9 +597,9 @@ trait FhirObservationTrait
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

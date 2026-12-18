@@ -230,9 +230,9 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

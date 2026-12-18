@@ -1151,12 +1151,12 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
             $str_html = "<p>error: transaction " . text($claimid) . " not found in " . text($fn) . "</p>" . PHP_EOL;
             $str_html .= $x12obj->edih_message() . PHP_EOL;
             return $str_html;
-        } else {
-            // unknown error
-            $str_html = "<p>unknown error retrieving segments for " . text($fn) . "</p>" . PHP_EOL;
-            $str_html .= $x12obj->edih_message() . PHP_EOL;
-            return $str_html;
         }
+
+        // unknown error
+        $str_html = "<p>unknown error retrieving segments for " . text($fn) . "</p>" . PHP_EOL;
+        $str_html .= $x12obj->edih_message() . PHP_EOL;
+        return $str_html;
     }
 
     // if the segments are from a slice or transaction

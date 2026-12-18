@@ -40,9 +40,9 @@ function temp_copy($filename, $type): bool
 
     if (copy($filename, OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename))) {
         return true;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 // Function to unarchive a package
@@ -66,19 +66,19 @@ function temp_unarchive($filename, $type)
             }
             $zip->close();
             return true;
-        } else {
+        }
+
+        return false;
+    }
+
+    // unzip the file
+    $zip = new ZipArchive();
+    if ($zip->open($filename) === true) {
+        if (!($zip->extractTo(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type))) {
             return false;
         }
-    } else {
-        // unzip the file
-        $zip = new ZipArchive();
-        if ($zip->open($filename) === true) {
-            if (!($zip->extractTo(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type))) {
-                return false;
-            }
-            $zip->close();
-            return true;
-        }
+        $zip->close();
+        return true;
     }
 }
 
@@ -604,10 +604,10 @@ function icd_import($type)
                         $sql_values[] = $incoming[$this_key]['REV'];
                         sqlStatementNoLog($run_sql . $sql_place, $sql_values);
                         break;
-                    } else {
-                        $run_sql .= " ";
-                        $sql_place .= " ";
                     }
+
+                    $run_sql .= " ";
+                    $sql_place .= " ";
                 }
             }
         }
@@ -758,10 +758,11 @@ function update_tracker_table($type, $revision, $version, $file_checksum): bool
     } elseif ($type == 'CQM_VALUESET') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'CQM_VALUESET',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
-    } else { // $type == 'ICD10')
-        sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
-        return true;
     }
+
+    // $type == 'ICD10')
+    sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
+    return true;
 
     return false;
 }

@@ -205,9 +205,9 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

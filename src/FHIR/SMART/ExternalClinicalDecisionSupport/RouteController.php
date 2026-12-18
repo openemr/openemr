@@ -92,9 +92,9 @@ class RouteController
             return $this->saveAction($request);
         } elseif ($mainActionChild == 'cdr-info') {
             return $this->cdrInfoAction($request);
-        } else {
-            return $this->notFoundAction($request);
         }
+
+        return $this->notFoundAction($request);
     }
 
     public function notFoundAction(Request $request): Response

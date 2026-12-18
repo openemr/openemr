@@ -502,12 +502,12 @@ class BaseService implements BaseServiceInterface
         $uuidFields = $this->getUuidFields();
         if (empty($uuidFields)) {
             return $row;
-        } else {
-            // convert all of our byte columns to strings
-            foreach ($uuidFields as $fieldName) {
-                if (isset($row[$fieldName])) {
-                    $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
-                }
+        }
+
+        // convert all of our byte columns to strings
+        foreach ($uuidFields as $fieldName) {
+            if (isset($row[$fieldName])) {
+                $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
             }
         }
         return $row;

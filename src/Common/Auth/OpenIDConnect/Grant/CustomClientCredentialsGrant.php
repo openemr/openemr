@@ -161,9 +161,9 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            throw OAuthServerException::invalidRequest("client_assertion_type", "assertion type is not supported");
         }
+
+        throw OAuthServerException::invalidRequest("client_assertion_type", "assertion type is not supported");
     }
 
     /**

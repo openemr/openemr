@@ -3577,9 +3577,9 @@ class MedEx
             $this->lastError = $info['error'];
             sqlQuery("UPDATE `background_services` SET `active`='0' WHERE `name`='MedEx'");
             return $info['status'];
-        } else {
-            return $info['status'];
         }
+
+        return $info['status'];
     }
 
     public function getPreferences()
@@ -3602,32 +3602,32 @@ class MedEx
         if ($event['M_type'] == "SMS") {
             if (($appt['phone_cell'] ?? '') === '' || ($appt["hipaa_allowsms"] == "NO")) {
                 return [$icon['SMS']['NotAllowed'],false];
-            } else {
-                $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
-                return [$icon['SMS']['ALLOWED'],$phone];     // It is allowed and they have a cell phone
             }
+
+            $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
+            return [$icon['SMS']['ALLOWED'],$phone];     // It is allowed and they have a cell phone
         } elseif ($event['M_type'] == "AVM") {
             if ((($appt["phone_home"] ?? '') === '' && (($appt["phone_cell"] ?? '') === '') || ($appt["hipaa_voice"] == "NO"))) {
                 return [$icon['AVM']['NotAllowed'],false];
-            } else {
-                if (($appt["phone_cell"] ?? '') !== '') {
-                    $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
-                } else {
-                    $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_home"]) ? $appt["phone_home"] : '');
-                }
-                return [$icon['AVM']['ALLOWED'],$phone]; //We have a phone to call and permission!
             }
+
+            if (($appt["phone_cell"] ?? '') !== '') {
+                $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_cell"]) ? $appt["phone_cell"] : '');
+            } else {
+                $phone = preg_replace("/[^0-9]/", "", is_string($appt["phone_home"]) ? $appt["phone_home"] : '');
+            }
+            return [$icon['AVM']['ALLOWED'],$phone]; //We have a phone to call and permission!
         } elseif ($event['M_type'] == "EMAIL") {
             if (($appt["email"] == "") || ($appt["hipaa_allowemail"] == "NO")) {
                 return [$icon['EMAIL']['NotAllowed'],false];
-            } else {
-                //need to make sure this is a valid email too eh?
-                return [$icon['EMAIL']['ALLOWED'],$appt["email"]];
             }
+
+            //need to make sure this is a valid email too eh?
+            return [$icon['EMAIL']['ALLOWED'],$appt["email"]];
             //need to add in check for address to send postcards? - when we add in postcards...
-        } else {
-            return [false,false];
         }
+
+        return [false,false];
     }
 }
 

@@ -1345,10 +1345,11 @@ class ContactRelationService extends BaseService
                                 'index' => $index
                             ]);
                             continue;
-                        } else {  // UPDATE
-                            $personService = new PersonService();
-                            $personService->update($targetId, $person_metadata);
                         }
+
+                        // UPDATE
+                        $personService = new PersonService();
+                        $personService->update($targetId, $person_metadata);
                     }
 
                     $contact_relation_metadata = [

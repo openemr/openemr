@@ -112,9 +112,9 @@ class TokenSearchValue implements \Stringable
         $code = $this->getCode();
         if ($this->isUuid && is_string($code) && $code !== '') {
             return UuidRegistry::uuidToString($code);
-        } else {
-            return $code;
         }
+
+        return $code;
     }
 
     public function __toString(): string

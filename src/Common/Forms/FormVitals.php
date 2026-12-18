@@ -437,9 +437,9 @@ class FormVitals extends ORDataObject
     {
         if (empty($this->uuid)) {
             return "";
-        } else {
-            return UuidRegistry::uuidToString($this->uuid);
         }
+
+        return UuidRegistry::uuidToString($this->uuid);
     }
 
     public function get_details_for_column($column)

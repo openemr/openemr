@@ -144,9 +144,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
         if ($encode) {
             return json_encode($medicationResource);
-        } else {
-            return $medicationResource;
         }
+
+        return $medicationResource;
     }
 
     /**

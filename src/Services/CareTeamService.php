@@ -471,16 +471,16 @@ class CareTeamService extends BaseService
                 [$teamName, $status, $createdBy, $existingTeamId]
             );
             return $existingTeamId;
-        } else {
-            // Create new team
-            $uuid = UuidRegistry::getRegistryForTable(self::CARE_TEAM_TABLE)->createUuid();
-            return QueryUtils::sqlInsert(
-                "INSERT INTO " . self::CARE_TEAM_TABLE . "
+        }
+
+        // Create new team
+        $uuid = UuidRegistry::getRegistryForTable(self::CARE_TEAM_TABLE)->createUuid();
+        return QueryUtils::sqlInsert(
+            "INSERT INTO " . self::CARE_TEAM_TABLE . "
                  (uuid, pid, team_name, status, created_by, date_created)
                  VALUES (?, ?, ?, ?, ?, NOW())",
-                [$uuid, $pid, $teamName, $status, $createdBy]
-            );
-        }
+            [$uuid, $pid, $teamName, $status, $createdBy]
+        );
     }
 
     /**

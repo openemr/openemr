@@ -182,9 +182,9 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
         if ($encode) {
             return json_encode($medRequestResource);
-        } else {
-            return $medRequestResource;
         }
+
+        return $medRequestResource;
     }
 
     /**

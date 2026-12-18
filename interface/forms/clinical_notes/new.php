@@ -64,9 +64,9 @@ $getDefaultValue = function ($items) {
     $selectedItem = array_filter($items, fn($val): mixed => $val['selected']);
     if (empty($selectedItem)) {
         return ''; // default to an empty value if there is no default option
-    } else {
-        return array_pop($selectedItem)['value'] ?? '';
     }
+
+    return array_pop($selectedItem)['value'] ?? '';
 };
 $defaultType = $getDefaultValue($clinical_notes_type);
 $defaultCategory = $getDefaultValue($clinical_notes_category);

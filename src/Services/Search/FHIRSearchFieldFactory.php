@@ -174,10 +174,10 @@ class FHIRSearchFieldFactory
             throw new \BadMethodCallException("Number search parameter not implemented yet");
         } elseif ($type == SearchFieldType::REFERENCE) {
             return $this->createReferenceFieldType($fieldName, $fhirSearchValues, $modifier, $isUUID);
-        } else {
-            // default is a string token
-            return new StringSearchField($fieldName, $fhirSearchValues, $modifier, isLiteral: true);
         }
+
+        // default is a string token
+        return new StringSearchField($fieldName, $fhirSearchValues, $modifier, isLiteral: true);
     }
 
     /**

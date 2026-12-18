@@ -250,9 +250,9 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
 
         if ($encode) {
             return json_encode($immunizationResource);
-        } else {
-            return $immunizationResource;
         }
+
+        return $immunizationResource;
     }
 
     /**
@@ -592,9 +592,9 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**

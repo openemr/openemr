@@ -61,9 +61,9 @@ function getIdealYSteps($a): int
         return 20;
     } elseif ($a > 50) {
         return 10;
-    } else {
-        return 5;
     }
+
+    return 5;
 }
 
 function graphsGetValues($name)

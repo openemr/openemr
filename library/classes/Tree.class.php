@@ -375,18 +375,18 @@ class Tree
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id];
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     public function get_node_name($id)
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id]['name'];
-        } else {
-            return false;
         }
+
+        return false;
     }
 }
 
