@@ -388,7 +388,7 @@ class VitalsService extends BaseService
                 $vitalsData['authorized'] = $authorized;
                 $vitalsData['id'] = $id;
                 // add new forms entry with new form_vital reference.
-                \addForm($vitalsData['eid'], "Vitals", $id, "vitals", $vitalsData['pid'], $vitalsData['authorized']);
+                (new FormService())->addForm($vitalsData['eid'], "Vitals", $id, "vitals", $vitalsData['pid'], $vitalsData['authorized']);
             } else { // unsure if will ever get here.
                 throw new \InvalidArgumentException("Insert new record failed.");
             }

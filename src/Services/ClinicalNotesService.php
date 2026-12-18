@@ -236,7 +236,7 @@ class ClinicalNotesService extends BaseService
 
         $form_id = $largestId > 0 ? $largestId + 1 : 1;
 
-        addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;
     }
 
@@ -294,7 +294,7 @@ class ClinicalNotesService extends BaseService
 
             $record['form_id'] = $largestId > 0 ? $largestId + 1 : 1;
 
-            addForm($encounter, "Clinical Notes Form", $record['form_id'], "clinical_notes", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, "Clinical Notes Form", $record['form_id'], "clinical_notes", $pid, $userauthorized);
         }
         if (empty($existingRecord['uuid'])) {
             $record['uuid'] = (new UuidRegistry(['table_name' => 'form_clinical_notes']))->createUuid();
