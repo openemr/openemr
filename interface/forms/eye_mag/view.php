@@ -22,6 +22,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/FeeSheetHtml.class.php");
@@ -4514,7 +4515,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
             // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
             const searchParams = new URLSearchParams({
                 search_term: term,
-                codetype: <?php echo js_escape(collect_codetypes("medical_problem", "csv")); ?>
+                codetype: <?php echo js_escape((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")); ?>
             });
             dlgopen('<?php echo OEGlobalsBag::getInstance()->get('rootdir') ?>/patient_file/encounter/find_code_popup.php?' + searchParams.toString(), '_blank', 600, 400,'', <?php echo xlj('Code Search'); ?>);
                             <?php
@@ -4523,7 +4524,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
                         const searchParams = new URLSearchParams({
                             search_term: term,
-                            codetype: <?php echo js_escape(collect_codetypes("diagnosis", "csv")); ?>
+                            codetype: <?php echo js_escape((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>
                         });
                         dlgopen('<?php echo OEGlobalsBag::getInstance()->get('rootdir') ?>/patient_file/encounter/find_code_popup.php?' + searchParams.toString(), '_blank', 600, 400, '', <?php echo xlj('Code Search'); ?>);
                             <?php

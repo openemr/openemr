@@ -24,6 +24,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EmployerService;
 
 // block of code to securely support use by the patient portal
@@ -1691,7 +1692,7 @@ if (
                     }
 
                     // A row for Search.
-                    $ctype = collect_codetypes('diagnosis', 'csv');
+                    $ctype = (new CodeTypesService())->collectCodeTypes('diagnosis', 'csv');
                     echo "<p class='font-weight-bold'>";
                     echo "<input type='button' class='btn btn-primary' value='" . xla('Search Diagnoses') . "' onclick='sel_related(null," . attr_js($ctype) . ")' />";
                     echo "</p>\n";

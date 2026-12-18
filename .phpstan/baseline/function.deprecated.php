@@ -8,12 +8,6 @@ Use FormService\\:\\:addForm\\(\\) instead$#',
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../custom/code_types.inc.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function collectAndOrganizeExpandSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:collectAndOrganizeExpandSetting$#',
     'count' => 1,
@@ -32,12 +26,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/billing/sl_eob_search.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/billing/sl_receipts_report.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 1,
@@ -52,12 +40,6 @@ Use DrugSalesService\\:\\:sellDrug instead\\.$#',
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/LBF/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/LBF/new.php',
 ];
@@ -122,12 +104,6 @@ Use FormService\\:\\:addForm\\(\\) instead$#',
     'path' => __DIR__ . '/../../interface/forms/dictation/save.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/a_issue.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 1,
@@ -138,12 +114,6 @@ $ignoreErrors[] = [
 7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
     'count' => 9,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
@@ -209,12 +179,6 @@ $ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/procedure_order/common.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/procedure_order/common.php',
 ];
 $ignoreErrors[] = [
@@ -290,12 +254,6 @@ Use FormService\\:\\:addForm\\(\\) instead$#',
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/orders/types_edit.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 1,
@@ -324,12 +282,6 @@ $ignoreErrors[] = [
 use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/patient_file/printed_fee_sheet.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/add_edit_issue.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
@@ -362,12 +314,6 @@ use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
     'path' => __DIR__ . '/../../interface/reports/appointments_report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/reports/clinical_reports.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function getFormByEncounter\\(\\)\\:
 Use FormService\\:\\:getFormByEncounter\\(\\) instead$#',
     'count' => 1,
@@ -378,12 +324,6 @@ $ignoreErrors[] = [
 use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/reports/patient_flow_board_report.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
-use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/reports/receipts_by_method_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function removeUserSetting\\(\\)\\:
