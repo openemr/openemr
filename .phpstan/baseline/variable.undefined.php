@@ -1492,11 +1492,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/validation/validation_script.js.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$portalRegistrationAuthorization might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/account/register.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$hiddenLanguageField might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/account/verify.php',
