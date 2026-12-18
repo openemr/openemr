@@ -41,15 +41,9 @@ class SphereRevert
      */
     private $custpass;
 
-    /**
-     * @var AuthGlobal
-     */
-    private $authGlobalPin;
+    private readonly AuthGlobal $authGlobalPin;
 
-    /**
-     * @var Client
-     */
-    private $client;
+    private readonly Client $client;
 
     /**
      * @var string
@@ -182,8 +176,6 @@ class SphereRevert
 
     /**
      * Return revert sphere code in javascript block.
-     *
-     * @return string
      */
     public static function renderRevertSphereJs(): string
     {

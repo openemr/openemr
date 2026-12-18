@@ -27,7 +27,7 @@ use OpenEMR\PaymentProcessing\Recorder;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class RecorderTest extends TestCase
+final class RecorderTest extends TestCase
 {
     /**
      * Synthetic ids, well clear of the demo data and the fixture managers.

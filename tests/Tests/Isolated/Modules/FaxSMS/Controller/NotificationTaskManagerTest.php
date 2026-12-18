@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../../../interface/modules/custom_modules/oe-module-faxsms/src/Controller/NotificationTaskManager.php';
 
-class NotificationTaskManagerTest extends TestCase
+final class NotificationTaskManagerTest extends TestCase
 {
     /**
      * Upper bound: a reminder more than $cronIntervalHours hours before

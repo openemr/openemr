@@ -311,7 +311,6 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Controller {
          * stubbed, and baseDir/crypto injected.
          *
          * @param class-string $class
-         * @return MockObject
          */
         private function makeClient(string $class, bool $authorized): MockObject
         {

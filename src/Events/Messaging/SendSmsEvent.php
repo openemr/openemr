@@ -41,34 +41,22 @@ class SendSmsEvent extends Event
         $this->recipientMessagePhone = (string)$this->fetchPatientPhone($pid);
     }
 
-    /**
-     * @return string
-     */
     public function getPid(): string
     {
         return $this->pid;
     }
 
-    /**
-     * @return bool|array|string
-     */
     public function fetchPatientPhone($id): bool|array|string
     {
         $query = "SELECT phone_cell FROM patient_data WHERE pid = ?";
         return sqlQuery($query, [$id])['phone_cell'] ?? '';
     }
 
-    /**
-     * @return string
-     */
     public function getRecipientPhone(): string
     {
         return $this->recipientMessagePhone;
     }
 
-    /**
-     * @return bool
-     */
     public function verifyAcl($sect = 'patients', $v = 'docs', $u = ''): bool
     {
         return AclMain::aclCheckCore($sect, $v, $u);

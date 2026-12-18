@@ -104,7 +104,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
   "l.id not in (select lists_id from syndromic_surveillance) and ";
 if (!empty($from_date)) {
     $query .= "l.date >= ? " ;
-    array_push($sqlBindArray, $from_date);
+    $sqlBindArray[] = $from_date;
 }
 
 if (!empty($from_date) && !empty($to_date)) {
@@ -113,7 +113,7 @@ if (!empty($from_date) && !empty($to_date)) {
 
 if (!empty($to_date)) {
     $query .= "l.date <= ? ";
-    array_push($sqlBindArray, $to_date);
+    $sqlBindArray[] = $to_date;
 }
 
 if (!empty($from_date) || !empty($to_date)) {
@@ -127,7 +127,7 @@ if (empty($form_code)) {
     $query_codes = 'c.id in (';
     foreach ($form_code as $code) {
         $query_codes .= '?,';
-        array_push($sqlBindArray, $code);
+        $sqlBindArray[] = $code;
     }
     $query_codes = substr($query_codes, 0, -1);
     $query_codes .= ') and ';

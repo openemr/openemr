@@ -32,6 +32,9 @@ Header("X-Frame-Options: DENY");
 Header("Content-Security-Policy: frame-ancestors 'none'");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\LoginAppChoice;
+use OpenEMR\Common\Auth\LoginFacilityCookie;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -54,6 +57,7 @@ $sessionAllowWrite = true;
 require_once("../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
 
 $t = ServiceContainer::getTwig();
 
@@ -99,8 +103,9 @@ if (count($emr_app)) {
         $emr_app['*OpenEMR'] = $std_app;
     }
 
-    if (isset($_REQUEST['app']) && $emr_app[$_REQUEST['app']]) {
-        $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($_REQUEST['app']));
+    $requestedApp = LoginAppChoice::fromRequest($request, $emr_app);
+    if ($requestedApp !== null) {
+        $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($requestedApp));
     } else {
         $opt_htm = '';
         foreach ($emr_app as $opt_disp => $opt_value) {
@@ -185,7 +190,7 @@ $facilitySelected = false;
 if ($globalsBag->getBoolean('login_into_facility')) {
     $facilityService = new FacilityService();
     $facilities = $facilityService->getAllFacility();
-    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && isset($_COOKIE['pc_facility'])) ? $_COOKIE['pc_facility'] : null;
+    $facilitySelected = LoginFacilityCookie::fromRequest($request, $globalsBag->getBoolean('set_facility_cookie'));
 }
 
 $defaultLanguage = getDefaultLanguage();
@@ -224,7 +229,7 @@ if ($sameSite) {
 
 $cookie = json_encode($cookie);
 
-if ($_GET['testing_mode'] ?? 0 == 1) {
+if (($request->query->all()['testing_mode'] ?? null) === '1') {
     $session->set('testing_mode', 1);
 }
 

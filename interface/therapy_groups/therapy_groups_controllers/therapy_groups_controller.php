@@ -200,9 +200,10 @@ class TherapyGroupsController extends BaseController
     /**
      * check if exist group with the same name and same start date
      * @param $isEdit type of testing
+     * @param array<mixed> $groupData
      * @return bool
      */
-    private function alreadyExist($groupData, $isEdit = false)
+    private function alreadyExist(array $groupData, bool $isEdit = false)
     {
 
         if ($isEdit) {
@@ -277,7 +278,7 @@ class TherapyGroupsController extends BaseController
             $counselor_id = $counselor['user_id'];
             $counselor_name = $users_model->getUserNameById($counselor_id);
             if (is_array($new_array[$group_id_of_counselor])) {
-                array_push($new_array[$group_id_of_counselor]['counselors'], $counselor_name);
+                $new_array[$group_id_of_counselor]['counselors'][] = $counselor_name;
             }
         }
 
@@ -338,7 +339,6 @@ class TherapyGroupsController extends BaseController
 
     /**
      * Checks if group has upcoming  appointments or encounters
-     * @return bool
      */
     private function checkIfHasApptOrEncounter($group_id): bool
     {
@@ -357,9 +357,10 @@ class TherapyGroupsController extends BaseController
 
     /**
      * insert a new group to therapy_group table and connect between user-counselor to group at therapy_Groups_Counselors table
+     * @param array<mixed> $groupData
      * @return int $groupId
      */
-    private function saveNewGroup($groupData)
+    private function saveNewGroup(array $groupData)
     {
 
         $counselors = !empty($groupData['counselors']) ? $groupData['counselors'] : [];
@@ -376,9 +377,10 @@ class TherapyGroupsController extends BaseController
 
     /**
      * update group in therapy_group table and the connection between user-counselor to group at therapy_Groups_Counselors table
+     * @param array<mixed> $groupData
      * @return int $groupId
      */
-    private function updateGroup($groupData)
+    private function updateGroup(array $groupData)
     {
 
         $counselors = !empty($groupData['counselors']) ? $groupData['counselors'] : [];

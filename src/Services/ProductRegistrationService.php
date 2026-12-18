@@ -173,7 +173,7 @@ class ProductRegistrationService
     }
 
     // void... don't bother checking for success/failure.
-    private function optOutStrategy()
+    private function optOutStrategy(): void
     {
         $currentVersion = $this->currentVersion();
         $entry = $this->entryExist();

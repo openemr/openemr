@@ -41,7 +41,7 @@ class InsuranceViewCard extends CardModel
         parent::__construct($opts);
     }
 
-    private function setupOpts(array $opts)
+    private function setupOpts(array $opts): array
     {
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
@@ -196,7 +196,7 @@ class InsuranceViewCard extends CardModel
         return $output;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }

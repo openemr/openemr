@@ -37,17 +37,11 @@ class FhirQuestionnaireResponseRestController
      */
     private readonly FhirResourcesService $fhirService;
 
-    /**
-     * @param ?FhirQuestionnaireResponseService $resourceService
-     */
     public function __construct(private readonly ?FhirQuestionnaireResponseService $resourceService = null)
     {
         $this->fhirService = new FhirResourcesService();
     }
 
-    /**
-     * @return FhirQuestionnaireResponseService
-     */
     public function getFhirQuestionnaireResponseService(): FhirQuestionnaireResponseService
     {
         return $this->resourceService;
@@ -205,9 +199,10 @@ class FhirQuestionnaireResponseRestController
      *
      * @param  $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @param  list<array<array-key, mixed>> $held held patient app writes to list after the chart's records
+     * @param array<mixed> $searchParams
      * @return false|FHIRBundle|ResponseInterface FHIR bundle with query results, or a 400 OperationOutcome for a search value that didn't parse
      */
-    private function getAll($searchParams, $puuidBind = null, array $held = []): FHIRBundle|ResponseInterface|false
+    private function getAll(array $searchParams, ?string $puuidBind = null, array $held = []): FHIRBundle|ResponseInterface|false
     {
         $processingResult = $this->resourceService->getAll($searchParams, $puuidBind);
         $searchError = RestControllerHelper::getFhirSearchErrorPsrResponse($processingResult);
@@ -226,7 +221,7 @@ class FhirQuestionnaireResponseRestController
         $fhirUrl = (new ServerConfig())->getFhirUrl();
         // Held writes go after the chart's records and only while the bundle has room under
         // _count: a server must not return more than the client asked for.
-        $count = is_array($searchParams) ? ($searchParams['_count'] ?? null) : null;
+        $count = $searchParams['_count'] ?? null;
         if (is_string($count) && ctype_digit($count)) {
             $held = array_slice($held, 0, max(0, intval($count) - count($bundleEntries)));
         }

@@ -59,8 +59,12 @@ class HhMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{0: string, 1: string, 2?: string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Calendar menu link' => ['Calendar', 'Calendar'],
@@ -68,6 +72,7 @@ class HhMainMenuLinksTest extends PantherTestCase
             'Flow menu link' => ['Flow', 'Flow Board', 'undefined...||Loading'],
             'Recalls menu link' => ['Recalls', 'Recall Board', 'undefined...||Loading'],
             'Messages menu link' => ['Messages', 'Message Center'],
+            'Tasks menu link' => ['Tasks', 'Tasks'],
             'Patient -> New/Search menu link' => ['Patient||New/Search', 'Search or Add Patient'],
             'Fees -> Billing Manager menu link' => ['Fees||Billing Manager', 'Billing Manager'],
             'Fees -> Batch Payments menu link' => ['Fees||Batch Payments', 'New Payment'],

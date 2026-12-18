@@ -168,14 +168,8 @@ if (!empty($_POST['form_save'])) {
             $payment = floatval($payment);
             if ($amount = $payment) {
                  $zero_enc = $enc;
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance') {
-                    if (!$enc) {
-                        $enc = calendar_arrived($form_pid);
-                    }
-                } else {
-                    if (!$enc) {
-                           $enc = calendar_arrived($form_pid);
-                    }
+                if (!$enc) {
+                    $enc = calendar_arrived($form_pid);
                 }
 
                 //----------------------------------------------------------------------------------------------------
@@ -732,7 +726,7 @@ function toencounter(enc, datestr, topframe) {
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
-    var publicKey = <?php echo json_encode($cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key'))); ?>;
+    var [publicKey, stripeAppVersion] = <?php echo json_encode([$cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_public_key')), \OpenEMR\Billing\StripeAppInfoClient::openemrVersion()]); ?>;
 $(function() {
     $('#openPayModal').on('show.bs.modal', function () {
         // The amount charged is the amount the save records: the prepayment when Pre Pay is
@@ -1342,7 +1336,7 @@ function make_insurance() {
                                         array_push($sql_array, ($code_types[$brow['code_type']]['id'] ?? null), $brow['code']);
                                         if ($brow['modifier']) {
                                             $query .= "modifier = ?";
-                                            array_push($sql_array, $brow['modifier']);
+                                            $sql_array[] = $brow['modifier'];
                                         } else {
                                             $query .= "(modifier IS NULL OR modifier = '')";
                                         }
@@ -1842,7 +1836,7 @@ function make_insurance() {
                 const waitValidate = async (state = false) => {
                     return await validate(state);
                 }
-                const stripe = Stripe(publicKey);
+                const stripe = Stripe(publicKey); stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
                 const elements = stripe.elements();
                 const style = {
                     base: {

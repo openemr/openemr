@@ -51,6 +51,7 @@
         "bacon/bacon-qr-code": "^3.0.3",
         "claimrevolution/oe-module-claimrev-connect": "^2.1",
         "claimrevolution/oe-module-dorn": "^2.0.1",
+        "composer/pcre": "^3.4",
         "digitickets/lalit": "^3.4.0",
         "doctrine/dbal": "^4.4",
         "doctrine/migrations": "^3.9",
@@ -93,6 +94,7 @@
         "nikic/php-parser": "^5.7",
         "nyholm/psr7": "^1.8.2",
         "nyholm/psr7-server": "^1.1.0",
+        "omnipay/common": "^3.5",
         "omnipay/stripe": "^3.2.0",
         "openemr/mustache": "^2.15.2",
         "openemr/oe-cqm-parsers": "^7.0.4",
@@ -142,7 +144,7 @@
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.48",
-        "iamcal/sql-parser": "^0.7.0",
+        "iamcal/sql-parser": "^0.8",
         "justinrainbow/json-schema": "^6.8",
         "league/flysystem-memory": "^3.31",
         "maglnet/composer-require-checker": "^4.0",
@@ -244,6 +246,7 @@
     "autoload-dev": {
         "psr-4": {
             "OpenEMR\\": "tests",
+            "OpenEMR\\EventCatalog\\": "tools/event-catalog/src",
             "OpenEMR\\Release\\": "tools/release/src",
             "OpenEMR\\Tests\\Acceptance\\": "tests/Acceptance"
         }
@@ -358,6 +361,8 @@
         "rector-check": "php -d memory_limit=4g ./vendor/bin/rector process --dry-run",
         "rector-fix": "php -d memory_limit=4g ./vendor/bin/rector process",
         "require-checker": "php -d memory_limit=4g ./vendor/bin/composer-require-checker check --config-file=.composer-require-checker.json",
+        "strict-types-apply": "php -d memory_limit=4g ./vendor/bin/rector process --config=rector-strict-types.php",
+        "strict-types-candidates": "php -d memory_limit=4g ./vendor/bin/rector process --config=rector-strict-types.php --dry-run",
         "update-layout-field-fixtures": "UPDATE_FIXTURES=1 phpunit --filter FieldRenderingSnapshotTest",
         "update-twig-fixtures": "UPDATE_FIXTURES=1 phpunit -c phpunit-isolated.xml --filter TwigTemplateRenderTest"
     }

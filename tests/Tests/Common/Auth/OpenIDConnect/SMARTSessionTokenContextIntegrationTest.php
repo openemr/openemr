@@ -54,7 +54,7 @@ use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class SMARTSessionTokenContextIntegrationTest extends TestCase
+final class SMARTSessionTokenContextIntegrationTest extends TestCase
 {
     private Session $session;
     private SMARTSessionTokenContextBuilder $contextBuilder;

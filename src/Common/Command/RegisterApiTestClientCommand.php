@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -43,8 +45,6 @@ class RegisterApiTestClientCommand extends Command
     }
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
-     * @param InputInterface $input
-     * @param OutputInterface $output
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {

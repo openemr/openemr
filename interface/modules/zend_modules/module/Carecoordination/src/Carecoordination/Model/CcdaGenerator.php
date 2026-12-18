@@ -48,7 +48,6 @@ class CcdaGenerator
      * Generates the CCDA document
      * @param $date_options has the format of ['date_start' => 'YYYY-MM-DD HH:mm:ss', 'date_end' => 'YYYY-MM-DD HH:mm:ss', 'filter_content' => boolean]
      * @param ?int $referralId the referral staff chose this C-CDA for, or null for the patient's most recent
-     * @return GeneratedCcdaResult
      * @throws \Exception
      */
     public function generate(
@@ -162,7 +161,7 @@ class CcdaGenerator
             $emr_transfer,
             $referralId
         );
-        if ($this->debug_ccda === true) {
+        if ($this->debug_ccda) {
             $tmp_file_location = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . DIRECTORY_SEPARATOR;
             file_put_contents($tmp_file_location . 'ccda_document.xml', $generatedResult->getContent());
             file_put_contents($tmp_file_location . 'ccda_data.xml', $data);

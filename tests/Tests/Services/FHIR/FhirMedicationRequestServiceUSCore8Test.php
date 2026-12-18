@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Rfc4122\UuidV4;
 
-class FhirMedicationRequestServiceUSCore8Test extends TestCase
+final class FhirMedicationRequestServiceUSCore8Test extends TestCase
 {
     private FhirMedicationRequestService $fhirMedicationRequestService;
     private array $compliantMedicationRequestData;

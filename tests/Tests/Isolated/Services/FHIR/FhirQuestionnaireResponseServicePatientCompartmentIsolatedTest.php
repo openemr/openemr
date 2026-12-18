@@ -28,7 +28,7 @@ use OpenEMR\Services\FHIR\QuestionnaireResponse\FhirQuestionnaireResponseFormSer
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use PHPUnit\Framework\TestCase;
 
-class FhirQuestionnaireResponseServicePatientCompartmentIsolatedTest extends TestCase
+final class FhirQuestionnaireResponseServicePatientCompartmentIsolatedTest extends TestCase
 {
     public function testFhirQuestionnaireResponseServiceImplementsPatientCompartmentInterface(): void
     {

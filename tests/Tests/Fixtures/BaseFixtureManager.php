@@ -125,10 +125,10 @@ abstract class BaseFixtureManager
                 } elseif ($this->isFunctionCall($fieldValue)) {
                     $sqlColumnValues .= $field . " = ?, ";
                     $fieldValue = $this->getValueFromFunction($fieldValue);
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 }
             }
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
@@ -204,7 +204,7 @@ abstract class BaseFixtureManager
         return isset($reference['table']) && isset($reference['columnSearch']) && isset($reference['columnSearchValue']) && isset($reference['columnReference']);
     }
 
-    private function getQueryForForeignReference(array $reference, $limit = 3): SearchQueryFragment
+    private function getQueryForForeignReference(array $reference, int|float $limit = 3): SearchQueryFragment
     {
         // make sure we break our recursion
         if ($limit <= 0) {

@@ -18,7 +18,7 @@ use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class PayerClaimNumberTest extends TestCase
+final class PayerClaimNumberTest extends TestCase
 {
     private const PID = 99990091;
     private const ENC = 99990191;

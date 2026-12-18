@@ -42,7 +42,6 @@ class ServiceFactory
     /**
      * @param string $moduleType     One of 'sms', 'fax', 'email', 'voice'.
      * @param mixed  $serviceTypeKey The enabled vendor key (ServiceType value).
-     * @return AppDispatch
      */
     public static function create(string $moduleType, $serviceTypeKey, Request $request): AppDispatch
     {

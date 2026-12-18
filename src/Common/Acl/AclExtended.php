@@ -78,13 +78,14 @@ class AclExtended
      * Get the ACO name/value pairs for a designated section.  Each value
      * is an array (section_value, value, order_value, name, hidden).
      */
-    private static function aclGetSectionAcos($section): array
+    private static function aclGetSectionAcos(string $section): array
     {
         $gacl = self::collectGaclApiObject();
         $arr1 = $gacl->get_objects($section, 1, 'ACO');
         $arr = [];
-        if (!empty($arr1[$section])) {
-            foreach ($arr1[$section] as $value) {
+        $sectionObjects = is_array($arr1) ? ($arr1[$section] ?? null) : null;
+        if (is_array($sectionObjects) && $sectionObjects !== []) {
+            foreach ($sectionObjects as $value) {
                 $odata = $gacl->get_object_data($gacl->get_object_id($section, $value, 'ACO'), 'ACO');
                 $arr[$value] = $odata[0];
             }
@@ -164,12 +165,12 @@ class AclExtended
         if (is_array($group)) {
             foreach ($group as $value) {
                 if (!in_array($value, $current_user_groups)) {
-                    array_push($current_user_groups, $value);
+                    $current_user_groups[] = $value;
                 }
             }
         } else {
             if (!in_array($group, $current_user_groups)) {
-                array_push($current_user_groups, $group);
+                $current_user_groups[] = $group;
             }
         }
         $user_data = sqlFetchArray(sqlStatement("SELECT * FROM users WHERE username = ?", [$username]));
@@ -196,13 +197,13 @@ class AclExtended
         if (is_array($group)) {
             foreach ($current_user_groups as $value) {
                 if (!in_array($value, $group)) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         } else {
             foreach ($current_user_groups as $value) {
                 if ($value != $group) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         }
@@ -510,7 +511,7 @@ class AclExtended
         $arr2 = [];
         foreach ($arr as $value) {
             if ($value != $val) {
-                array_push($arr2, $value);
+                $arr2[] = $value;
             }
         }
         return $arr2;
@@ -746,7 +747,7 @@ class AclExtended
                     $message .= "\t\t<returntitle>" . xlx($retLabel)  . "</returntitle>\n";
                     $message .= "\t</return>\n";
 
-                    array_push($returns, $ret);
+                    $returns[] = $ret;
                 }
             }
         }

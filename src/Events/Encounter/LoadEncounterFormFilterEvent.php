@@ -41,17 +41,11 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->formName;
     }
 
-    /**
-     * @return string
-     */
     public function getPageName(): string
     {
         return $this->pageName;
     }
 
-    /**
-     * @return int|null
-     */
     public function getPid(): ?int
     {
         return $this->pid;
@@ -67,9 +61,6 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir;
     }
 
-    /**
-     * @return int|null
-     */
     public function getEncounter(): ?int
     {
         return $this->encounter;
@@ -113,7 +104,7 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir . $this->pageName;
     }
 
-    private function validatePath($path)
+    private function validatePath(string $path): void
     {
         $path = realpath($path);
         if ($path === false) {

@@ -41,13 +41,10 @@ function collectValidationPageRules($title, $active = true): array
 }
 
 /**this function creates client side validation rules for each <form> declared in list : Patient Validation - patient_validation
- * @param $fileNamePath
  * @output a generated javascript tag with the validation
  */
 function validateUsingPageRules($fileNamePath): void
 {
-
-    $path = '';
 
     $path = OEGlobalsBag::getInstance()->getWebRoot() != '' ? str_replace(OEGlobalsBag::getInstance()->getWebRoot(), '', $fileNamePath) : $fileNamePath;
 

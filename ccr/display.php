@@ -37,7 +37,7 @@ if ($ccrDisplayDocPid > 0) {
     if ($ccrDisplaySessionPid > 0) {
         $ccrDisplayPatientAuthorized = $ccrDisplaySessionPid === $ccrDisplayDocPid;
     } else {
-        $ccrDisplayPatientAuthorized = AclMain::aclCheckCore('patients', 'docs') !== false;
+        $ccrDisplayPatientAuthorized = AclMain::aclCheckCore('patients', 'docs');
     }
 }
 

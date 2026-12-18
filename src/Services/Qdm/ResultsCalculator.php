@@ -78,8 +78,6 @@ class ResultsCalculator
     }
 
     /**
-     * @param  array $measures
-     * @param  array $individual_results
      * @return mixed
      *
      * Ported from Ryby
@@ -375,7 +373,7 @@ class ResultsCalculator
          */
     }
 
-    private function filter_null_values(array $arr)
+    private function filter_null_values(array $arr): array
     {
         return array_filter('isset', $arr);
     }

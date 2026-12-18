@@ -18,7 +18,7 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class HcpcsDrugDefaultsServiceTest extends TestCase
+final class HcpcsDrugDefaultsServiceTest extends TestCase
 {
     // Not a real HCPCS code, so no existing drug can be related to it.
     private const CODE = 'ZZ901';

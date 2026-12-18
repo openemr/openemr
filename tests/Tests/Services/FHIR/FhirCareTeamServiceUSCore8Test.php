@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirCareTeamServiceUSCore8Test extends TestCase
+final class FhirCareTeamServiceUSCore8Test extends TestCase
 {
     // AI GENERATED CODE - Start
     private FhirCareTeamService $fhirCareTeamService;

@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\ClinicalDecisionRules\AMC;
 
 class CertificationReportTypes
@@ -33,7 +35,7 @@ class CertificationReportTypes
      */
     public static function isAMCReportType(string $method): bool
     {
-        return array_search(strtolower($method), self::AMC_METHODS) !== false;
+        return in_array(strtolower($method), self::AMC_METHODS);
     }
 
     /**

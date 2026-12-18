@@ -71,7 +71,7 @@ class CoverageValidator extends BaseValidator
                 }
                 $context->required('pid')->numeric();
                 $context->required('type')->inArray(['primary', 'secondary', 'tertiary'])
-                    ->callback(function ($value) {
+                    ->callback(function ($value): bool {
                         if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
                             if ($value !== 'primary') {
                                 throw new InvalidValueException("only primary insurance allowed with insurance_only_one global setting enabled", "INSURANCE_ONLY_ONE::INVALID_INSURANCE_TYPE");
@@ -87,7 +87,7 @@ class CoverageValidator extends BaseValidator
                 $context->optional('subscriber_mname')->lengthBetween(1, 255);
                 $context->required('subscriber_fname')->lengthBetween(1, 255);
                 $context->required('subscriber_relationship')->listOption('sub_relation')
-                    ->callback(function ($value, $values) {
+                    ->callback(function ($value, $values): bool {
                         if (
                             !empty($values['pid'])
                             && !empty($values['subscriber_lname']) && !empty($values['subscriber_fname'])
@@ -183,7 +183,7 @@ class CoverageValidator extends BaseValidator
                 $context->optional('subscriber_employer_city')->lengthBetween(2, 255);
                 $context->optional('copay')->lengthBetween(2, 255);
                 $context->required('date')->datetime('Y-m-d')
-                    ->callback(function ($value, $values) {
+                    ->callback(function ($value, $values): bool {
                     // need to check
                         // TODO: @adunsulag need to move all these queries into the InsuranceService...
                         if (!empty($values['pid']) && !empty($values['type']) && !empty($value)) {
@@ -223,7 +223,7 @@ class CoverageValidator extends BaseValidator
                         return true;
                     });
                 $context->optional('date_end')
-                    ->required(function ($values) {
+                    ->required(function ($values): bool {
                         if (!empty($values['date'])) {
                             if (!empty($values['pid']) && !empty($values['type'])) {
                                 return true;
@@ -278,7 +278,7 @@ class CoverageValidator extends BaseValidator
                 $context->required("uuid", "Coverage UUID")->callback(fn($value) => $this->validateId("uuid", "insurance_data", $value, true))->uuid();
                 $context->required("pid", "Patient ID")->numeric();
                 $context->required("type", "Coverage Type")->inArray(['primary', 'secondary', 'tertiary'])
-                    ->callback(function ($value, $values) {
+                    ->callback(function ($value, $values): bool {
                         if (empty($values['uuid']) && empty($values['pid'])) {
                             return true; // nothing to do here if we don't have a uuid or pid, so don't run the check and let other failures happen
                         }

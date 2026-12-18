@@ -35,7 +35,6 @@ if ($logged_in != 1) {
 }
 $isSMS = $clientApp->getRequest('isSMS') === '1' ? 1 : 0;
 $isEmail = $clientApp->getRequest('isEmail') === '1' ? 1 : 0;
-$isForward = $isFax = 0;
 $isForward = ($clientApp->getRequest('mode') === 'forward') ? 1 : 0;
 $isFax = ($serviceType == 'fax') ? 1 : 0;
 $isUniversal = $clientApp->getRequest('isUniversal') === '1' ? 1 : 0;

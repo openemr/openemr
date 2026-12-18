@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
 #[Group('isolated')]
-class CarePlanControllerIsolatedTest extends TestCase
+final class CarePlanControllerIsolatedTest extends TestCase
 {
     private CarePlanFormService&MockObject $carePlanFormService;
 

@@ -31,7 +31,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerSendLockTest extends TestCase
+final class X12RemoteTrackerSendLockTest extends TestCase
 {
     private const PARTNER = 99990772;
     private const FILE_PREFIX = 'tracker-send-lock-test-';

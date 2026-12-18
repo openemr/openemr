@@ -170,8 +170,6 @@ class TeleconferenceRoomController
             if (empty($session)) {
                 throw new InvalidArgumentException("session was not found for pc_eid of " + $pc_eid);
             }
-
-            $verifiedUser = null;
             // need to check for access denied exception on user and patient
             if (!$this->isPatient && !empty($queryVars['authUser'])) {
                 // throws exception if the user is not found
@@ -199,9 +197,10 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @throws AccessDeniedException
      */
-    private function verifyUsernameCanAccessSession($userName, $session)
+    private function verifyUsernameCanAccessSession($userName, array $session)
     {
         // grab user id and make sure we can access this
         $userService = new UserService();
@@ -213,10 +212,11 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return void
      * @throws AccessDeniedException
      */
-    private function verifyPidCanAccessSession($pid, $session)
+    private function verifyPidCanAccessSession($pid, array $session): void
     {
         $primaryPid = intval($session['pid'] ?? 0);
         $pidRelated = intval($session['pid_related'] ?? 0);
@@ -628,9 +628,10 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return void
      */
-    private function sendSessionInvitationToRelatedParty($session, $pid, $isNewPatient = false)
+    private function sendSessionInvitationToRelatedParty(array $session, $pid, bool $isNewPatient = false): void
     {
         // need to send out the invitation to the patient
         // for new patients we need to send out a different invitation versus an existing patient
@@ -947,9 +948,6 @@ class TeleconferenceRoomController
         }
     }
 
-    /**
-     * @return bool
-     */
     public function shouldChangeProvider($appt, $userId): bool
     {
         if ($appt['pc_aid'] != $userId) {
@@ -1191,12 +1189,10 @@ class TeleconferenceRoomController
         $noStatus = '-';
         $statusSetting = ""; // if we can't fid the no status option because an installation removed it, we set status to nothing
 
-        if (!empty($options)) {
-            foreach ($options as $option) {
-                if ($option['option_id'] == $noStatus) {
-                    $statusSetting = $noStatus;
-                    break;
-                }
+        foreach ($options as $option) {
+            if ($option['option_id'] == $noStatus) {
+                $statusSetting = $noStatus;
+                break;
             }
         }
 
@@ -1452,9 +1448,9 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @return bool
+     * @param array<mixed> $session
      */
-    private function isPatientPidAuthorizedForSession($pid, $session): bool
+    private function isPatientPidAuthorizedForSession($pid, array $session): bool
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
@@ -1467,9 +1463,10 @@ class TeleconferenceRoomController
     }
 
     /**
+     * @param array<mixed> $session
      * @return array[]
      */
-    private function getParticipantListForAppointment($user, $session)
+    private function getParticipantListForAppointment($user, array $session)
     {
         return $this->participantListService->getParticipantListForAppointment($user, $session);
     }
@@ -1493,9 +1490,6 @@ class TeleconferenceRoomController
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }
 
-    /**
-     * @return string
-     */
     private function getApiKeyForPassword($password): string
     {
         $decrypted = $this->telehealthUserRepo->decryptPassword($password);

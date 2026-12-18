@@ -71,8 +71,6 @@ class TelemetryRepository
     /**
      * Fetches site population data including total patients, portal patients, and active users.
      * Create by Claude.ai integrated by sjpadgett
-     *
-     * @return array
      */
     public function fetchSitePopulationData(): array
     {
@@ -114,8 +112,6 @@ class TelemetryRepository
     /**
      * Fetches data about enabled modules.
      *  Create by Claude.ai integrated by sjpadgett
-     *
-     * @return array
      */
     public function fetchActiveModuleCounts(): array
     {

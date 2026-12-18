@@ -393,8 +393,6 @@ function HelpfulDie($statement, $sqlerr = ''): never
 * Function provides generation of sequence numbers with built-in ADOdb function.
 * Increments the number in the sequences table.
 * One example of use is the counter for form_id in the forms table.
-*
-* @return int
 */
 function generate_id(): int
 {

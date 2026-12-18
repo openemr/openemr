@@ -55,11 +55,11 @@ class ActionRouter
 
         $_redirect = $result->_redirect ?? null;
         if ($_redirect) {
-            return new Response('', 302, ['Location' => $_redirect]);
+            return new Response('', Response::HTTP_FOUND, ['Location' => $_redirect]);
         }
 
         if (isset($this->controller->viewBean->_json)) {
-            return new Response(json_encode($this->controller->viewBean->_json), 200, ['Content-Type' => 'application/json']);
+            return new Response(json_encode($this->controller->viewBean->_json), Response::HTTP_OK, ['Content-Type' => 'application/json']);
         } else {
             $responseContent = $this->renderView($result);
         }

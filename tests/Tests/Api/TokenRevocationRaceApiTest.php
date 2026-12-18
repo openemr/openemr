@@ -43,7 +43,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class TokenRevocationRaceApiTest extends TestCase
+final class TokenRevocationRaceApiTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */
@@ -161,7 +161,7 @@ class TokenRevocationRaceApiTest extends TestCase
             200,
             $before->getStatusCode(),
             'Freshly minted token must succeed before revocation. '
-                . 'Body: ' . (string) $before->getBody()
+                . 'Body: ' . $before->getBody()
         );
 
         // Admin revocation. Three code paths funnel into this UPDATE:
@@ -180,7 +180,7 @@ class TokenRevocationRaceApiTest extends TestCase
             'A revoked token must be rejected on the very next request. '
                 . 'If this returns 200 the resource server has started '
                 . 'caching the pre-revocation validation result. '
-                . 'Body: ' . (string) $after->getBody()
+                . 'Body: ' . $after->getBody()
         );
     }
 
@@ -235,7 +235,7 @@ class TokenRevocationRaceApiTest extends TestCase
             200,
             $warmup->getStatusCode(),
             'Warm-up request should succeed before revoke. '
-                . 'Body: ' . (string) $warmup->getBody()
+                . 'Body: ' . $warmup->getBody()
         );
 
         $promises = [];
@@ -281,7 +281,7 @@ class TokenRevocationRaceApiTest extends TestCase
                 'scope' => 'openid api:fhir user/Patient.read',
             ],
         ]);
-        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed. Body: ' . (string) $reg->getBody());
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed. Body: ' . $reg->getBody());
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
@@ -317,7 +317,7 @@ class TokenRevocationRaceApiTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Password grant should succeed — body: ' . (string) $response->getBody()
+            'Password grant should succeed — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

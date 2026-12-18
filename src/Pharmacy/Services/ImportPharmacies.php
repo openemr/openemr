@@ -10,6 +10,8 @@
  *
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Pharmacy\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -27,8 +29,6 @@ use Pharmacy;
 class ImportPharmacies
 {
     /**
-     * @param $city
-     * @param $state
      * @return int Number of pharmacies imported
      */
     public function importPharmacies(string $city, string $state): int
@@ -83,7 +83,7 @@ class ImportPharmacies
                     continue;
                 }
                 /*********************Skip duplicates*******************/
-                if (self::entryCheck($record->npi) === true) {
+                if (self::entryCheck($record->npi)) {
                     continue;
                 }
 

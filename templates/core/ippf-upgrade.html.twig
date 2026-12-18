@@ -1,0 +1,29 @@
+{#
+ # The IPPF upgrade page's form. Posting it runs the conversion.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ "OpenEMR IPPF Upgrade"|xlt }}{% endblock %}
+
+{% block content %}
+    <div class="container mt-3">
+        <div class="row">
+            <div class="col-12">
+                <h2>{{ "OpenEMR IPPF Upgrade"|xlt }}</h2>
+            </div>
+        </div>
+        <div class="jumbotron p-4">
+            <p>{{ "This converts your OpenEMR database to UTF-8 encoding if it is not already, and also converts GCAC issues to the corresponding visit forms. Both of these steps are needed for IPPF sites upgrading from releases prior to 2009-08-27."|xlt }}</p>
+            <form method="post" action="ippf_upgrade.php">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}">
+                <button class="btn btn-primary btn-transmit" type="submit" name="form_submit" value="Convert Database">{{ "Convert Database"|xlt }}</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

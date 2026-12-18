@@ -98,7 +98,7 @@ echo $twig->render(
         'puuid' => UuidRegistry::uuidToString($result['uuid'])
         ,'insuranceProviderList' => $insurancei
         ,'enableSwapSecondaryInsurance' => OEGlobalsBag::getInstance()->getBoolean('enable_swap_secondary_insurance')
-        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers') === true
+        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers')
         ,'useStateTerminology' => OEGlobalsBag::getInstance()->getInt('phone_country_code') === 1
         ,'state_list' => OEGlobalsBag::getInstance()->getString('state_list')
         ,'state_data_type' => $state_data_type

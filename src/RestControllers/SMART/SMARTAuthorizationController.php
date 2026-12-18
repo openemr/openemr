@@ -165,7 +165,6 @@ class SMARTAuthorizationController
     /**
      * Does the current request and session data require an oauth2 flow to be interrupted and go through the smart
      * endpoints.
-     * @return bool
      */
     public function needSMARTAuthorization(): bool
     {
@@ -181,7 +180,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the first SMART oauth2 authorization path to start the SMART flow.
-     * @return string
      */
     public function getSmartAuthorizationPath(): string
     {
@@ -242,8 +240,6 @@ class SMARTAuthorizationController
     /**
      * Displays the patient list and let's user's search and choose a patient.  If the user doesn't have access to patient
      * demographics we die on the security piece.
-     * @param HttpRestRequest $request
-     * @return ResponseInterface
      */
     public function patientSelect(HttpRestRequest $request): ResponseInterface
     {
@@ -316,17 +312,12 @@ class SMARTAuthorizationController
         }
     }
 
-    private function getTwig(): Environment
-    {
-        return $this->twig;
-    }
-
     /**
      * @param array<string, mixed> $templateVars
      */
     private function renderTwigPage(string $pageName, string $template, array $templateVars): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -351,7 +342,7 @@ class SMARTAuthorizationController
      */
     private function renderTwigJson(string $pageName, string $template, array $templateVars, ?string $defaultTemplate = null): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -387,7 +378,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the client redirect URI to send error responses back.
-     * @return string
      */
     private function getClientRedirectURI(): string
     {

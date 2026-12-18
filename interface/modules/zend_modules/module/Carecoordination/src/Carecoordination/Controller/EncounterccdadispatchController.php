@@ -475,9 +475,6 @@ class EncounterccdadispatchController extends AbstractActionController
         }
     }
 
-    /**
-     * @return string
-     */
     public function get_file_name($dir_source): string
     {
         $tmpfile = '';

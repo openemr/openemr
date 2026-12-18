@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class BaseCodeTypeImporterTest extends TestCase
+final class BaseCodeTypeImporterTest extends TestCase
 {
     /** @var list<string> */
     private array $tempFiles = [];

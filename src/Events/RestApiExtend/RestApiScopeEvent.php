@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\RestApiExtend;
 
 use InvalidArgumentException;
@@ -40,9 +42,6 @@ class RestApiScopeEvent extends Event
         return $this->scopes;
     }
 
-    /**
-     * @return RestApiScopeEvent
-     */
     public function setScopes(array $scopes): RestApiScopeEvent
     {
         $this->scopes = $scopes;
@@ -54,17 +53,11 @@ class RestApiScopeEvent extends Event
         $this->scopes[] = $context . '/' . $resource . '.' . $permission;
     }
 
-    /**
-     * @return string
-     */
     public function getApiType(): string
     {
         return $this->apiType;
     }
 
-    /**
-     * @return RestApiScopeEvent
-     */
     public function setApiType(string $apiType): RestApiScopeEvent
     {
         if (!in_array($apiType, [self::API_TYPE_STANDARD, self::API_TYPE_FHIR])) {
