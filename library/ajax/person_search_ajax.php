@@ -1,8 +1,7 @@
 <?php
 
 /**
- * Person Search AJAX Handler - FULL DEBUG VERSION
- * Use this to diagnose CSRF token issues
+ * Person Search AJAX Handler
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -108,8 +107,7 @@ try {
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'message' => 'An error occurred: ' . $e->getMessage(),
-        'trace' => $e->getTraceAsString()
+        'message' => xl('An error occurred while processing the request.')
     ], JSON_PRETTY_PRINT);
 }
 
@@ -442,11 +440,7 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
         ]);
         echo json_encode([
             'success' => false,
-            'message' => xl('Failed to create person: no data returned from service'),
-            'debug' => [
-                'hasData' => $result->hasData(),
-                'dataCount' => count($allData)
-            ]
+            'message' => xl('Failed to create person: no data returned from service')
         ]);
         return;
     }
