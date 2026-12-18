@@ -45,7 +45,7 @@ final class FhirLocationServiceIntegrationTest extends TestCase
         parent::setUp();
 
         $this->fhirLocationService = new FhirLocationService();
-        $this->fhirLocationService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirLocationService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void

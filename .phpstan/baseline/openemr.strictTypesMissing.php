@@ -8199,11 +8199,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Logging/SystemLoggerAwareTrait.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../src/Common/ORDataObject/Address.php',
 ];
 $ignoreErrors[] = [

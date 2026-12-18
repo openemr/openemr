@@ -53,7 +53,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->fixtureManager->installAllergyIntoleranceFixtures();
         $this->fhirService = new FhirAllergyIntoleranceService(self::$apiBaseURL);
-        $this->fhirService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void

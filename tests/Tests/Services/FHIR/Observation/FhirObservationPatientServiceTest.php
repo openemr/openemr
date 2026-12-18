@@ -42,7 +42,7 @@ final class FhirObservationPatientServiceTest extends TestCase
         $mockLogger = $this->createMock(LoggerInterface::class);
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationPatientService();
-        $this->fhirService->setSystemLogger($mockLogger);
+        $this->fhirService->setLogger($mockLogger);
         $this->patientService = new PatientService();
         $this->patientService->setLogger($mockLogger);
         // AI GENERATED CODE - END

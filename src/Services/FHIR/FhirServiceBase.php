@@ -3,7 +3,6 @@
 namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
@@ -15,6 +14,8 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Services\SessionAwareInterface;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
@@ -43,7 +44,7 @@ abstract class FhirServiceBase implements
     IGlobalsAware
 {
     use ResourceServiceSearchTrait;
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * Maps FHIR Resource search parameters to OpenEMR parameters
@@ -313,7 +314,7 @@ abstract class FhirServiceBase implements
         try {
             $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);
 
-            $this->getSystemLogger()->debug("FhirServiceBase->getAll() Created search parameters ", ['searchParameters' => array_keys($oeSearchParameters)]);
+            $this->getLogger()->debug("FhirServiceBase->getAll() Created search parameters ", ['searchParameters' => array_keys($oeSearchParameters)]);
             // gives a ton of information but this can be helpful in debugging this stuff.
 //            array_walk($oeSearchParameters, function ($v) {
 //                echo $v;
@@ -340,13 +341,13 @@ abstract class FhirServiceBase implements
                         if ($provenanceResource) {
                             $fhirSearchResult->addData($provenanceResource);
                         } else {
-                            $this->getSystemLogger()->debug(static::class . ":getAll() did not return a provenance record when requested");
+                            $this->getLogger()->debug(static::class . ":getAll() did not return a provenance record when requested");
                         }
                     }
                 }
             }
         } catch (SearchFieldException $exception) {
-            $systemLogger = $this->getSystemLogger();
+            $systemLogger = $this->getLogger();
             $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField(), 'trace' => $exception->getTraceAsString()]);
             // put our exception information here
@@ -393,5 +394,10 @@ abstract class FhirServiceBase implements
     public function getSearchParams()
     {
         return $this->loadSearchParameters();
+    }
+
+    protected function getLogger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

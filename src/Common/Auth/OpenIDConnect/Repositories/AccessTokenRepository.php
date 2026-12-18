@@ -16,16 +16,18 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\FHIR\Config\ServerConfig;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class AccessTokenRepository implements AccessTokenRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * @var SMARTSessionTokenContextBuilder
@@ -84,7 +86,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     public function revokeAccessToken($tokenId)
     {
-        $this->getSystemLogger()->debug(self::class . "->revokeAccessToken() attempting to revoke access token ", ['tokenId' => $tokenId]);
+        $this->logger()->debug(self::class . "->revokeAccessToken() attempting to revoke access token ", ['tokenId' => $tokenId]);
         // Some logic to revoke the refresh token in a database
         $sql = "UPDATE api_token SET revoked = 1 WHERE token = ?";
         QueryUtils::sqlStatementThrowException($sql, [$tokenId], true);
@@ -122,7 +124,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         }
         $accessToken->setUserIdentifier($userIdentifier);
 
-        $this->getSystemLogger()->debug("AccessTokenRepository->getNewToken() creating new access token", [
+        $this->logger()->debug("AccessTokenRepository->getNewToken() creating new access token", [
             'clientId' => $clientEntity->getIdentifier(),
             'userIdentifier' => $userIdentifier,
             'issuer' => $accessToken->getIssuer()
@@ -187,5 +189,10 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
             $context = $this->getBuilderForAccessToken()->getContextForScopes($scopes) ?? [];
         }
         return $context;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

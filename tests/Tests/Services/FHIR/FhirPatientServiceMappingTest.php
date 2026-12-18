@@ -41,7 +41,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 //        var_dump($this->fhirPatientFixture);
 //        die();
         $this->fhirPatientService = new FhirPatientService();
-        $this->fhirPatientService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPatientService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     /**

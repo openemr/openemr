@@ -807,7 +807,7 @@ class FhirOperationExportRestController
         }
         // would be better if this was an interface... but we'll run with it for now
         if ($service instanceof FhirServiceBase) {
-            $service->setSystemLogger($this->logger);
+            $service->setLogger($this->logger);
         }
     }
 }

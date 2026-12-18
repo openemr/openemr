@@ -12,7 +12,6 @@
 namespace OpenEMR\RestControllers\FHIR;
 
 use OpenApi\Attributes as OA;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
@@ -21,6 +20,7 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirValidationService;
 use OpenEMR\Services\FHIR\Serialization\FhirPractitionerSerializer;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FhirPractitionerRestController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private FhirPractitionerService $fhirPractitionerService;
     private FhirResourcesService $fhirService;
@@ -42,10 +42,10 @@ class FhirPractitionerRestController
         $this->fhirValidate = new FhirValidationService();
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->fhirPractitionerService->setSystemLogger($systemLogger);
-        $this->logger = $systemLogger;
+        $this->fhirPractitionerService->setLogger($logger);
+        $this->logger = $logger;
     }
 
     /**

@@ -61,7 +61,7 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
         $this->session->set('authUserID', QueryUtils::fetchSingleValue('select id FROM users ORDER BY id LIMIT 1', 'id'));
 
         $this->service = new FhirQuestionnaireResponseFormService();
-        $this->service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->service->setLogger($this->createMock(LoggerInterface::class));
 
         // Create test patient - AI Generated test data creation
         $this->createTestPatient();
