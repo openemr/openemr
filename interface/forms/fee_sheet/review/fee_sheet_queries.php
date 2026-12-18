@@ -22,7 +22,6 @@ require_once("code_check.php");
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use OpenEMR\Forms\FeeSheet\Review\EncounterInfo;
-use OpenEMR\Forms\FeeSheet\Review\Procedure;
 use OpenEMR\Services\PatientIssuesService;
 
 /**
@@ -263,98 +262,6 @@ function issue_diagnoses($pid, $encounter): array
 
     return $retval;
 }
-
-/**
- * retrieve the most common diagnoses
- *
- * queries the billing table for the most frequently used diagnosis codes.
- *
- * @param int   $limit               the max number of rows to return
- * @return array - returns an array of the diagnoses
- */
-
-
-function common_diagnoses($limit = 10): array
-{
-    $retval = [];
-    $parameters = [$limit];
-    $sql = "SELECT code_type, code, code_text,count(code) as num " .
-         " FROM billing WHERE code_type in (" . diag_code_types('keylist', true) . ")" .  // include all code types
-         " GROUP BY code_type,code,code_text ORDER BY num desc LIMIT ?";
-    $results = sqlStatement($sql, $parameters);
-    while ($res = sqlFetchArray($results)) {
-        $title = $res['code_text'];
-        $code = $res['code'];
-        $code_type = $res['code_type'];
-        $retval[] = new CodeInfo($code, $code_type, $title, 0);
-    }
-
-    return $retval;
-}
-
-/**
- * retrieve the entries for the specified encounter's fee sheet
- *
- *
- * @param int   $pid             the ID of the patient
- * @param int   $encounter       the encounter ID
- * @param array &$diagnoses      return by reference of all the diagnoses
- * @param array &$procedures     return by reference of all the procedures
- *
- */
-function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
-{
-    $param = [$encounter];
-    // These billing columns allow NULL, and lines written outside the fee
-    // sheet (imports, modules) can leave them NULL. CodeInfo and Procedure
-    // take strings, so read a blank as '' and an empty units as 1, as the
-    // fee sheet itself does. Fee and units stay numbers because the review
-    // writes a copied line back into those columns.
-    $sql = <<<'SQL'
-    SELECT
-        code,
-        code_type,
-        COALESCE(code_text, '') AS code_text,
-        COALESCE(fee, 0) AS fee,
-        COALESCE(modifier, '') AS modifier,
-        COALESCE(justify, '') AS justify,
-        COALESCE(units, 1) AS units,
-        COALESCE(ndc_info, '') AS ndc_info, -- added by google-labs-jules
-        ct_diag,
-        ct_fee,
-        ct_mod
-    FROM billing,
-        code_types AS ct
-    WHERE
-        encounter = ?
-        AND billing.activity > 0
-        AND ct.ct_key = billing.code_type
-    ORDER BY id
-    SQL;
-    $results = sqlStatement($sql, $param);
-    while ($res = sqlFetchArray($results)) {
-        $code = $res['code'];
-        $code_type = $res['code_type'];
-        $code_text = $res['code_text'];
-        if ($res['ct_diag'] == '1') {
-            $diagnoses[] = new CodeInfo($code, $code_type, $code_text);
-        } elseif ($res['ct_fee'] == 1) {
-            $fee = $res['fee'];
-            $justify = $res['justify'];
-            $modifiers = $res['modifier'];
-            $units = $res['units'];
-            /** ai generated code by google-labs-jules starts */
-            $ndc_info = $res['ndc_info'];
-            /** ai generated code by google-labs-jules end */
-            $selected = true;
-            $mod_size = $res['ct_mod'];
-            /** ai generated code by google-labs-jules starts */
-            $procedures[] = new Procedure($code, $code_type, $code_text, $fee, $justify, $modifiers, $units, $mod_size, $ndc_info, $selected);
-            /** ai generated code by google-labs-jules end */
-        }
-    }
-}
-
 
 /**
  * retrieve the details of the specified patient's encounters, except for the

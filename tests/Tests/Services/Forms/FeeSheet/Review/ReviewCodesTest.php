@@ -13,16 +13,14 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Services\Billing;
+namespace OpenEMR\Tests\Services\Forms\FeeSheet\Review;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
-use OpenEMR\Forms\FeeSheet\Review\Procedure;
+use OpenEMR\Forms\FeeSheet\Review\ReviewCodes;
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../../../interface/forms/fee_sheet/review/fee_sheet_queries.php';
-
-final class FeeSheetReviewItemsTest extends TestCase
+final class ReviewCodesTest extends TestCase
 {
     // An encounter number no real visit uses.
     private const ENCOUNTER = 990099017;
@@ -44,19 +42,20 @@ final class FeeSheetReviewItemsTest extends TestCase
             "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'CPT4', '99213', 0, ?, 1)",
             [self::ENCOUNTER]
         );
+        // Neither a diagnosis nor a code type with fees: the review leaves it out.
+        QueryUtils::sqlInsert(
+            "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'LOINC', '2345-7', 0, ?, 1)",
+            [self::ENCOUNTER]
+        );
 
-        $diagnoses = [];
-        $procedures = [];
-        fee_sheet_items(0, self::ENCOUNTER, $diagnoses, $procedures);
+        ['diagnoses' => $diagnoses, 'procedures' => $procedures] = (new ReviewCodes())->forEncounter(self::ENCOUNTER);
 
         $this->assertCount(1, $diagnoses);
-        $this->assertInstanceOf(CodeInfo::class, $diagnoses[0]);
         $this->assertSame('C50.911', $diagnoses[0]->code);
         $this->assertSame('', $diagnoses[0]->description);
 
         $this->assertCount(1, $procedures);
         $procedure = $procedures[0];
-        $this->assertInstanceOf(Procedure::class, $procedure);
         $this->assertSame('99213', $procedure->code);
         $this->assertSame('', $procedure->description);
         $this->assertSame('', $procedure->modifiers);
@@ -74,18 +73,36 @@ final class FeeSheetReviewItemsTest extends TestCase
             [self::ENCOUNTER]
         );
 
-        $diagnoses = [];
-        $procedures = [];
-        fee_sheet_items(0, self::ENCOUNTER, $diagnoses, $procedures);
+        ['diagnoses' => $diagnoses, 'procedures' => $procedures] = (new ReviewCodes())->forEncounter(self::ENCOUNTER);
 
         $this->assertCount(1, $procedures);
         $procedure = $procedures[0];
-        $this->assertInstanceOf(Procedure::class, $procedure);
         $this->assertSame('Chemo IV infusion', $procedure->description);
         $this->assertSame('25', $procedure->modifiers);
         $this->assertSame('ICD10|C50.911:', $procedure->justify);
         $this->assertSame('N4', $procedure->ndc_info);
         $this->assertSame('2', $procedure->units);
         $this->assertEquals(250, $procedure->fee);
+    }
+
+    public function testMostCommonDiagnosesReadsANullDescriptionAsBlank(): void
+    {
+        // Not a real ICD-10 code. Billed three times with no description, as an import may leave it.
+        for ($i = 0; $i < 3; $i++) {
+            QueryUtils::sqlInsert(
+                "INSERT INTO billing (date, code_type, code, pid, encounter, activity) VALUES (NOW(), 'ICD10', 'Z99.ZZ9', 0, ?, 1)",
+                [self::ENCOUNTER]
+            );
+        }
+
+        $found = array_values(array_filter(
+            (new ReviewCodes())->mostCommonDiagnoses(1000),
+            static fn(CodeInfo $diagnosis): bool => $diagnosis->code === 'Z99.ZZ9'
+        ));
+
+        $this->assertCount(1, $found);
+        $this->assertSame('ICD10', $found[0]->code_type);
+        $this->assertSame('', $found[0]->description);
+        $this->assertFalse($found[0]->selected);
     }
 }
