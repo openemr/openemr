@@ -10,6 +10,8 @@
  *
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Pharmacy\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -81,7 +83,7 @@ class ImportPharmacies
                     continue;
                 }
                 /*********************Skip duplicates*******************/
-                if (self::entryCheck($record->npi) === true) {
+                if (self::entryCheck($record->npi)) {
                     continue;
                 }
 

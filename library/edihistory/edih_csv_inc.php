@@ -161,7 +161,7 @@ function csv_log_manage($list = true)
             $list_ar[] = $log;
         }
 
-        $s = (count($list_ar)) ? rsort($list_ar) : false;
+        rsort($list_ar);
         //
         return json_encode($list_ar);
         //
@@ -1256,7 +1256,7 @@ function csv_singlerecord_test($array)
 {
     // the two versions of count() are compared
     // if the array has a sub-array, count recursive is greater
-    $is_sngl = is_array($array) ? count($array, COUNT_RECURSIVE) == count($array, COUNT_NORMAL) : false;
+    $is_sngl = is_array($array) && count($array, COUNT_RECURSIVE) == count($array, COUNT_NORMAL);
 
     //
     return $is_sngl;

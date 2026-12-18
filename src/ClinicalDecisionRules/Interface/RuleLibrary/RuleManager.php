@@ -187,7 +187,7 @@ class RuleManager
      * passed to it, evaluating the *_flag columns.
      * @param Rule $rule
      */
-    private function fillRuleTypes($rule, $ruleResult): void
+    private function fillRuleTypes(Rule $rule, $ruleResult): void
     {
         if ($ruleResult['active_alert_flag'] == 1) {
             $rule->addRuleType(RuleType::from(RuleType::ActiveAlert));
@@ -217,7 +217,7 @@ class RuleManager
      * rows in this table into concrete subtypes of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria.
      * @param Rule $rule
      */
-    private function fillRuleFilterCriteria($rule): void
+    private function fillRuleFilterCriteria(Rule $rule): void
     {
         $stmt = sqlStatement(self::SQL_RULE_FILTER, [$rule->id]);
         $criterion = $this->gatherCriteria($rule, $stmt, $this->filterCriteriaFactory);
@@ -228,7 +228,7 @@ class RuleManager
         }
     }
 
-    private function fillRuleTargetActionGroups($rule): void
+    private function fillRuleTargetActionGroups(Rule $rule): void
     {
         $ruleTargetGroups = $this->fetchRuleTargetCriteria($rule);
         $ruleActionGroups = $this->fetchRuleActions($rule);
@@ -259,7 +259,7 @@ class RuleManager
      * @param Rule $rule
      * @return RuleTargets[]
      */
-    private function fetchRuleTargetCriteria($rule): array
+    private function fetchRuleTargetCriteria(Rule $rule): array
     {
         $stmt = sqlStatement(self::SQL_RULE_TARGET, [$rule->id]);
         $criterion = $this->gatherCriteria(
@@ -282,7 +282,7 @@ class RuleManager
      * @param Rule $rule
      * @return RuleActions[]
      */
-    private function fetchRuleActions($rule): array
+    private function fetchRuleActions(Rule $rule): array
     {
         $stmt = sqlStatement(self::SQL_RULE_ACTIONS, [$rule->id]);
         $ruleActionGroups = [];
@@ -449,7 +449,7 @@ class RuleManager
      * and sets it in the supplied OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule.
      * @param Rule $rule
      */
-    private function fillRuleReminderIntervals($rule): void
+    private function fillRuleReminderIntervals(Rule $rule): void
     {
         $stmt = sqlStatement(self::SQL_RULE_REMINDER_INTERVAL, [$rule->id]);
         $reminderInterval = new ReminderIntervals();
@@ -790,7 +790,7 @@ class RuleManager
         }
     }
 
-    private function doRuleLabel($exists, $listId, $optionId, $title): void
+    private function doRuleLabel(bool $exists, string $listId, $optionId, $title): void
     {
         if ($exists) {
             // edit
@@ -810,7 +810,7 @@ class RuleManager
         }
     }
 
-    private function labelExists($listId, $optionId, $title): bool
+    private function labelExists(string $listId, $optionId, $title): bool
     {
         $result = sqlQuery("SELECT COUNT(*) AS CT FROM list_options WHERE list_id = ? AND option_id = ? AND title = ? AND activity = 1", [$listId, $optionId, $title]);
         if ($result && $result['CT'] > 0) {

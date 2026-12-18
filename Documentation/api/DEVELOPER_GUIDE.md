@@ -464,7 +464,7 @@ HTTP Response
 
 **Components:**
 
-1. **Routes** (`_rest_routes.inc.php`)
+1. **Routes** (`apis/routes/_rest_routes_*.inc.php`)
     - Define API endpoints
     - Map URLs to controllers
     - Specify HTTP methods
@@ -765,30 +765,31 @@ Portal Routes are added to _rest_routes_portal.inc.php
 ```php
 <?php
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\MyResourceRestController;
 
 // Add to existing routes array
 "GET /api/myresource" => function (HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "admin", "users");
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $return = (new MyResourceRestController())->getAll($request->query->all());
     return $return;
 },
 
 "GET /api/myresource/:uuid" => function ($uuid, HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "admin", "users");
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $return = (new MyResourceRestController())->getOne($uuid);
     return $return;
 },
 
 "POST /api/myresource" => function (HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "admin", "users");
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $data = (array)(json_decode(file_get_contents("php://input")));
     $return = (new MyResourceRestController())->post($data);
     return $return;
 },
 
 "PUT /api/myresource/:uuid" => function ($uuid, HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "admin", "users");
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $data = (array)(json_decode(file_get_contents("php://input")));
     $return = (new MyResourceRestController())->put($uuid, $data);
     return $return;
@@ -1013,17 +1014,18 @@ FHIR Routes are added to the appropriate FHIR version _rest_routes_fhir_r4_us_co
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php`:
 ```php
 <?php
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\FHIR\FhirMyResourceRestController;
 
 // Add to FHIR routes
 "GET /fhir/MyResource" => function (HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "patients", "demo");
+    RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
     $return = (new FhirMyResourceRestController())->getAll($request->getQueryParams());
     return $return;
 },
 
 "GET /fhir/MyResource/:id" => function ($id, HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "patients", "demo");
+    RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
     $return = (new FhirMyResourceRestController())->getOne($id);
     return $return;
 }
@@ -1312,7 +1314,7 @@ public function updateWithRelated($id, $data, $related)
 
 ### Route Definitions
 
-**Location:** `_rest_routes.inc.php`
+**Location:** `apis/routes/_rest_routes_standard.inc.php` (standard API), `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` (FHIR), and `apis/routes/_rest_routes_portal.inc.php` (portal)
 
 **Structure:**
 ```php
@@ -1321,7 +1323,7 @@ return [
     "METHOD /path/:param" => function ($param, HttpRestRequest $request) {
         // Authorization — ACL section and value, checked against the
         // authenticated user on the request
-        RestConfig::request_authorization_check($request, "patients", "demo");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
 
         // Controller call
         $return = (new Controller())->method($param, $request);
@@ -1360,12 +1362,12 @@ use OpenEMR\Common\Http\HttpRestRequest;
 
 Authorization is an ACL check, not a username comparison. Every route closure
 receives an `HttpRestRequest` — pass it to
-`RestConfig::request_authorization_check()`, which resolves the authenticated
+`RestApiAclPermissionChecker::getInstance()->check()`, which resolves the authenticated
 user from the request's session and runs the ACL check for you:
 
 ```php
 "GET /api/patient" => function (HttpRestRequest $request) {
-    RestConfig::request_authorization_check($request, "patients", "demo");
+    RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
     // ...
 }
 ```

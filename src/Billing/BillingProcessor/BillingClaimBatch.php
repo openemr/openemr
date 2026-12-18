@@ -144,7 +144,7 @@ class BillingClaimBatch
         // If we are automatically uploading claims to X12 partners, do that here right after we
         // write the 'official' batch file
         if (
-            true === $success &&
+            $success &&
             OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')
         ) {
             $unique_x12_partners = $this->extractUniqueX12PartnersFromClaims($this->claims);

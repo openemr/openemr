@@ -380,7 +380,7 @@ function edih_archive_create_zip($parameters, $filename_ar, $archive_date, $arch
     // close zip archive
     csv_edihist_log("edih_archive_create_zip: now closing archive");
     $isOK = $zip_obj->close();
-    if ($isOK !== true) {
+    if (!$isOK) {
         $msg = $zip_obj->getStatusString();
         csv_edihist_log("edih_archive_create_zip: $ft ZipArchive error $msg");
         return $isOK;
@@ -417,7 +417,7 @@ function edih_archive_create_zip($parameters, $filename_ar, $archive_date, $arch
             csv_edihist_log("edih_archive_create_zip: now closing archive");
             $isOK = $zip_obj->close();
             // errors on close would be non-existing file added or something else
-            if ($isOK !== true) {
+            if (!$isOK) {
                 $msg = $zip_obj->getStatusString();
                 csv_edihist_log("edih_archive_create_zip: $ft ZipArchive error $msg");
                 //

@@ -203,11 +203,11 @@ if (preg_match("/^[^\/]/", $web_root)) {
 //   $webserver_root = "/var/www/openemr";
 //   $web_root =  "/openemr";
 
-$ResolveServerHost = static function () {
+$ResolveServerHost = static function (): string {
     $scheme = ($_SERVER['REQUEST_SCHEME'] ?? 'https') . "://";
     $possibleHostSources = ['HTTP_X_FORWARDED_HOST', 'HTTP_HOST', 'SERVER_NAME', 'SERVER_ADDR'];
     $sourceTransformations = [
-        "HTTP_X_FORWARDED_HOST" => function ($value) {
+        "HTTP_X_FORWARDED_HOST" => function ($value): string {
             $elements = explode(',', $value);
             return trim(end($elements));
         }

@@ -159,7 +159,7 @@ final class ObservationControllerTest extends TestCase
             ->willReturn(true);
 
         // Mock CSRF verification (this would typically be done differently in real tests)
-        if (!function_exists('OpenEMR\\Common\\Csrf\\CsrfUtils::verifyCsrfToken')) {
+        if (!function_exists(\OpenEMR\Common\Csrf\CsrfUtils::class . '::verifyCsrfToken')) {
             $this->markTestSkipped('CSRF utility functions not available in test environment');
         }
 

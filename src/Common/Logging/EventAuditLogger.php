@@ -510,7 +510,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         if (is_array($binds) && $binds !== []) {
             // Include the bound variable elements in the logging
-            $quoted = array_map(fn ($v): string => "'" . (string) $v . "'", $binds);
+            $quoted = array_map(self::quoteBind(...), $binds);
             $comments .= " (" . implode(",", $quoted) . ")";
         }
 
@@ -575,6 +575,17 @@ class EventAuditLogger implements AuditLoggerInterface
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
         $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+    }
+
+    /**
+     * Quote a bound value for the audit comment. A value with no string form shows its type.
+     */
+    private static function quoteBind(mixed $value): string
+    {
+        $text = is_scalar($value) || $value === null || $value instanceof \Stringable
+            ? (string) $value
+            : get_debug_type($value);
+        return "'" . $text . "'";
     }
 
     /**
@@ -812,11 +823,11 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($event == 'delete') {
             if (str_starts_with((string) $sql, "lists:")) {
                 $fieldValues    = explode("'", (string) $sql);
-                if (in_array('medical_problem', $fieldValues) === true) {
+                if (in_array('medical_problem', $fieldValues)) {
                     return 'Problem List';
-                } elseif (in_array('medication', $fieldValues) === true) {
+                } elseif (in_array('medication', $fieldValues)) {
                     return 'Medication';
-                } elseif (in_array('allergy', $fieldValues) === true) {
+                } elseif (in_array('allergy', $fieldValues)) {
                     return 'Allergy';
                 }
             }
@@ -825,11 +836,11 @@ class EventAuditLogger implements AuditLoggerInterface
         if ($table == 'lists' || $table == 'lists_touch') {
             $trimSQL        = stristr((string) $sql, (string) $table);
             $fieldValues    = explode("'", $trimSQL);
-            if (in_array('medical_problem', $fieldValues) === true) {
+            if (in_array('medical_problem', $fieldValues)) {
                 return 'Problem List';
-            } elseif (in_array('medication', $fieldValues) === true) {
+            } elseif (in_array('medication', $fieldValues)) {
                 return 'Medication';
-            } elseif (in_array('allergy', $fieldValues) === true) {
+            } elseif (in_array('allergy', $fieldValues)) {
                 return 'Allergy';
             }
         } elseif ($table == 'immunizations') {

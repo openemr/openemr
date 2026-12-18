@@ -661,9 +661,9 @@ class Document extends ORDataObject
     {
         $this->url = $url;
     }
-    public function get_url()
+    public function get_url(): ?string
     {
-        return $this->url;
+        return is_string($this->url) ? $this->url : null;
     }
     public function set_thumb_url($url): void
     {
@@ -886,9 +886,9 @@ class Document extends ORDataObject
         $this->couch_docid = $str;
     }
 
-    public function get_couch_docid()
+    public function get_couch_docid(): ?string
     {
-        return $this->couch_docid;
+        return is_string($this->couch_docid) ? $this->couch_docid : null;
     }
 
     public function set_couch_revid($str): void
@@ -896,9 +896,9 @@ class Document extends ORDataObject
         $this->couch_revid = $str;
     }
 
-    public function get_couch_revid()
+    public function get_couch_revid(): ?string
     {
-        return $this->couch_revid;
+        return is_string($this->couch_revid) ? $this->couch_revid : null;
     }
 
     public function set_uuid(?string $uuid): void
@@ -981,7 +981,7 @@ class Document extends ORDataObject
             $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;
             $thumbnail_class = new Thumbnail($thumb_size);
 
-            $has_thumbnail = !is_null($tmpfile) ? $thumbnail_class->file_support_thumbnail($tmpfile) : false;
+            $has_thumbnail = !is_null($tmpfile) && $thumbnail_class->file_support_thumbnail($tmpfile);
 
             if ($has_thumbnail) {
                 $thumbnail_resource = $thumbnail_class->create_thumbnail(null, $data);

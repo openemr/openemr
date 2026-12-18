@@ -78,13 +78,14 @@ class AclExtended
      * Get the ACO name/value pairs for a designated section.  Each value
      * is an array (section_value, value, order_value, name, hidden).
      */
-    private static function aclGetSectionAcos($section): array
+    private static function aclGetSectionAcos(string $section): array
     {
         $gacl = self::collectGaclApiObject();
         $arr1 = $gacl->get_objects($section, 1, 'ACO');
         $arr = [];
-        if (!empty($arr1[$section])) {
-            foreach ($arr1[$section] as $value) {
+        $sectionObjects = is_array($arr1) ? ($arr1[$section] ?? null) : null;
+        if (is_array($sectionObjects) && $sectionObjects !== []) {
+            foreach ($sectionObjects as $value) {
                 $odata = $gacl->get_object_data($gacl->get_object_id($section, $value, 'ACO'), 'ACO');
                 $arr[$value] = $odata[0];
             }

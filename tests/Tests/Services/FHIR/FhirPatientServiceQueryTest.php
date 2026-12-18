@@ -6,6 +6,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
 use OpenEMR\Services\FHIR\FhirPatientService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
+use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -46,7 +47,7 @@ final class FhirPatientServiceQueryTest extends TestCase
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */
-    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true): void
+    private function assertGetAllSearchResults(ProcessingResult $processingResult, $isExpectedToHaveAResult = true): void
     {
         $this->assertTrue($processingResult->isValid());
 
@@ -167,7 +168,7 @@ final class FhirPatientServiceQueryTest extends TestCase
 
     #[Test]
     #[DataProvider('searchParameter')]
-    public function testGetAll($parameterName, $parameterValue): void
+    public function testGetAll(string $parameterName, string $parameterValue): void
     {
         $fhirSearchParameters = [$parameterName => $parameterValue];
         $processingResult = $this->fhirPatientService->getAll($fhirSearchParameters);
@@ -187,7 +188,7 @@ final class FhirPatientServiceQueryTest extends TestCase
 
     #[Test]
     #[DataProvider('searchParameterCompound')]
-    public function testGetAllCompound($parameter1, $parameter1Value, $parameter2, $parameter2Value): void
+    public function testGetAllCompound(string $parameter1, string $parameter1Value, string $parameter2, string $parameter2Value): void
     {
         $fhirSearchParameters = [$parameter1 => $parameter1Value, $parameter2 => $parameter2Value];
         $processingResult = $this->fhirPatientService->getAll($fhirSearchParameters);

@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 
 final class CodeTypesServiceTest extends TestCase
 {
-    private $codeTypesService;
+    private CodeTypesService $codeTypesService;
     private $originalCodeTypes;
 
     protected function setUp(): void
@@ -254,6 +254,7 @@ final class CodeTypesServiceTest extends TestCase
         $result = $this->codeTypesService->collectCodeTypes('diagnosis', 'array');
 
         // Should not include 'INACTIVE_CODE' even though it has diag=true
+        $this->assertIsArray($result);
         $this->assertNotContains('INACTIVE_CODE', $result);
         $this->assertEquals(['ICD10', 'SNOMED-CT'], $result);
     }

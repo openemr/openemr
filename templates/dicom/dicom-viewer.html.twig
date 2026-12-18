@@ -379,7 +379,7 @@
 </style>
 <body>
 <!-- DWV -->
-<div id="dwv" class="container-fluid" src='{{web_path}}'>
+<div id="dwv" class="container-fluid" src='{{ web_path|safe_href }}'>
     {% if web_path %}
     <input type="hidden" id="state_url" value='{{ state_url|attr }}' />
     <input type="hidden" id="csrf" value='{{ csrf|attr }}' />

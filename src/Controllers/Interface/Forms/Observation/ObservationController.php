@@ -659,7 +659,7 @@ class ObservationController
         return new Response($content, $status, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
-    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): Response
+    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): RedirectResponse
     {
         return new RedirectResponse($url, $status);
     }
@@ -682,10 +682,10 @@ class ObservationController
     /**
      * Render observation report (unchanged from original)
      *
-     * @param mixed $cols
+     * @param int $cols
      * @param int|null $id
      */
-    private function renderReport(int $pid, int $encounter, $cols, $id): string
+    private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {
         if (!$id) {
             return "";

@@ -121,7 +121,7 @@ final class FhirLocationServiceTest extends TestCase
         $this->mockLocationService
             ->expects($this->once())
             ->method('getAll')
-            ->with($this->callback(function ($searchParams) use ($groupPatientUuid1, $groupPatientUuid2) {
+            ->with($this->callback(function ($searchParams) use ($groupPatientUuid1, $groupPatientUuid2): bool {
                 // Verify that the search parameters include patient filtering for group members
                 $this->assertArrayHasKey('patient-facility-type', $searchParams);
                 $this->assertArrayHasKey('last_updated', $searchParams);
@@ -228,7 +228,7 @@ final class FhirLocationServiceTest extends TestCase
         $this->mockLocationService
             ->expects($this->once())
             ->method('getAll')
-            ->with($this->callback(function ($searchParams) {
+            ->with($this->callback(function ($searchParams): bool {
                 // For system export, should only have _lastUpdated (which turns into oemr last_updated field), no patient filtering
                 $this->assertArrayHasKey('last_updated', $searchParams);
                 $this->assertArrayNotHasKey('patient-facility-type', $searchParams);

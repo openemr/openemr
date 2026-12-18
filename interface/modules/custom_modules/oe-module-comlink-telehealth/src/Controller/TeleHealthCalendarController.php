@@ -129,7 +129,7 @@ class TeleHealthCalendarController
     {
         if ($this->isCalendarPageInclude($event->getPageName())) {
             $styles = $event->getStyles();
-            $styles[] = $this->getAssetPath() . CacheUtils::addAssetCacheParamToPath("css/telehealth.css");
+            $styles[] = $this->assetPath . CacheUtils::addAssetCacheParamToPath("css/telehealth.css");
             $event->setStyles($styles);
         }
     }
@@ -163,7 +163,7 @@ class TeleHealthCalendarController
         $pageName = $event->getPageName();
         $scriptPath = '';
         // backwards compatible with older versions of OpenEMR
-        if (defined('OpenEMR\Events\Core\ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
+        if (defined(\OpenEMR\Events\Core\ScriptFilterEvent::class . '::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
             $scriptPath = $event->getContextArgument(ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME) ?? '';
         }
         // currently security restrictions support scripts only on the filesystem.  Translations then
@@ -173,15 +173,15 @@ class TeleHealthCalendarController
             $scripts = $event->getScripts();
             // note the cache buster is already being populated in Header.php since this script isn't a registered
             // asset
-            $scripts[] = $this->getAssetPath() . "js/telehealth-calendar.js";
+            $scripts[] = $this->assetPath . "js/telehealth-calendar.js";
             $event->setScripts($scripts);
         } elseif ($this->isAppointmentPageInclude($pageName, $scriptPath)) {
             // note the cache buster is already being populated in Header.php since this script isn't a registered
             // asset
             $scripts = $event->getScripts();
-            $scripts[] = $this->getAssetPath() . "../index.php?action=get_telehealth_settings";
-            $scripts[] = $this->getAssetPath() . "js/telehealth-calendar.js";
-            $scripts[] = $this->getAssetPath() . "js/telehealth-appointment.js";
+            $scripts[] = $this->assetPath . "../index.php?action=get_telehealth_settings";
+            $scripts[] = $this->assetPath . "js/telehealth-calendar.js";
+            $scripts[] = $this->assetPath . "js/telehealth-appointment.js";
             $event->setScripts($scripts);
         }
     }
@@ -225,19 +225,14 @@ class TeleHealthCalendarController
         }
     }
 
-    private function isAppointmentPageInclude($pageName, $scriptPath): bool
+    private function isAppointmentPageInclude(string $pageName, $scriptPath): bool
     {
         // make sure our script path is in calendar
         return $pageName == "add_edit_event.php" && basename(dirname((string) $scriptPath)) == 'calendar';
     }
 
-    private function isCalendarPageInclude($pageName): bool
+    private function isCalendarPageInclude(string $pageName): bool
     {
         return $pageName == 'pnuserapi.php' || $pageName == 'pnadmin.php';
-    }
-
-    private function getAssetPath(): string
-    {
-        return $this->assetPath;
     }
 }

@@ -29,6 +29,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -113,7 +114,10 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         return $request;
     }
 
-    private function getMockAccessTokenRepository(AccessTokenEntity $accessToken, $scopes): AccessTokenRepository
+    /**
+     * @param list<string> $scopes
+     */
+    private function getMockAccessTokenRepository(AccessTokenEntity $accessToken, array $scopes): AccessTokenRepository
     {
         foreach ($scopes as $scope) {
             $entity = new ScopeEntity();
@@ -241,7 +245,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -428,7 +432,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -485,7 +489,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         $strategy->setTrustedUserService($trustedUserService);
 
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -528,7 +532,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         $strategy->setTrustedUserService($trustedUserService);
 
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -571,7 +575,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn('users');
@@ -625,7 +629,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
         $trustedUserService->method('isTrustedUser')->willReturn(true);
         $strategy->setTrustedUserService($trustedUserService);
 
-        $strategy->setUuidUserAccountFactory(function () use ($user) {
+        $strategy->setUuidUserAccountFactory(function () use ($user): MockObject {
             $mock = $this->createMock(UuidUserAccount::class);
             $mock->method('getUserAccount')->willReturn($user);
             $mock->method('getUserRole')->willReturn(UuidUserAccount::USER_ROLE_SYSTEM);

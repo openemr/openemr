@@ -73,7 +73,7 @@ return [
     ],
     'service_manager' => [
         'factories' => [
-            DocumentsTable::class =>  function (ContainerInterface $container, $requestedName) {
+            DocumentsTable::class =>  function (ContainerInterface $container, $requestedName): DocumentsTable {
                 $table = new DocumentsTable();
                 return $table;
             },

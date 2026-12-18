@@ -85,7 +85,7 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function echo($msg): void
+    private function echo(string $msg): void
     {
         if ($this->isRenderOutputToScreen()) {
             echo $msg;
@@ -598,7 +598,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                     }
 
                     $res = $this->MigrateTableEngine($t, 'InnoDB');
-                    if ($res === true) {
+                    if ($res) {
                         printf('<p class="text-success">Table %s migrated to InnoDB.</p>', $t);
                     } else {
                         $this->failureCount++;
@@ -1044,7 +1044,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine  engine name ( myisam, memory, innodb )...
      * @return bool true if the table has been created using specified engine
      */
-    private function tableHasEngine($tblname, $engine): bool
+    private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
         return !empty($row);
@@ -1056,7 +1056,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $option_id Sql List Option ID
      * @return bool returns true if the list exists
      */
-    private function listExists($option_id): bool
+    private function listExists(string $option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
         if (empty($row)) {
@@ -1208,7 +1208,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param array $arg possible arguments: engine, table_name
      * @return array<string, string> table names, keyed by table name
      */
-    private function getTablesList($arg = []): array
+    private function getTablesList(array $arg = []): array
     {
         $binds = [$this->databaseName()];
         $sql = 'SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema = ? AND table_type = "BASE TABLE"';
@@ -1241,7 +1241,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine has to be set to InnoDB 8-7-24
      *                       ADODB will fail if there was an error during conversion
      */
-    private function MigrateTableEngine($table, $engine): bool
+    private function MigrateTableEngine($table, string $engine): bool
     {
         if ($engine != "InnoDB") {
             return false;
@@ -1388,7 +1388,7 @@ class SQLUpgradeService implements ISQLUpgradeService
         } // end form
     }
 
-    private function updateLayoutEditOptions(string $mode, $form_id, $add_option, $values): bool
+    private function updateLayoutEditOptions(string $mode, string $form_id, string $add_option, string $values): bool
     {
         $flag = true;
         $subject = explode(',', str_replace(' ', '', $values));

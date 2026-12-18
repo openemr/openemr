@@ -21,7 +21,22 @@ use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstCl
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
+use Rector\Symfony\CodeQuality\Rector\BinaryOp\ResponseStatusCodeRector;
+use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRector;
+use Rector\Symfony\CodeQuality\Rector\MethodCall\AssertSameResponseCodeWithDebugContentsRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Class_\TypedPropertyFromDocblockSetUpDefinedRector;
+use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProviderRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
+use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -31,7 +46,6 @@ return RectorConfig::configure()
     // Keep this list aligned with the paths in phpstan.neon.dist.
     ->withPaths([
         __DIR__ . '/Documentation',
-        __DIR__ . '/_rest_routes.inc.php',
         __DIR__ . '/acl_upgrade.php',
         __DIR__ . '/admin.php',
         __DIR__ . '/apis',
@@ -91,6 +105,62 @@ return RectorConfig::configure()
         AddArrowFunctionReturnTypeRector::class => [
             __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
         ],
+        // These files have no @license tag yet.
+        AddMethodCallBasedStrictParamTypeRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/ParticipantListService.php',
+            __DIR__ . '/interface/modules/custom_modules/oe-module-weno/src/Services/WenoValidate.php',
+            __DIR__ . '/library/classes/php-barcode.php',
+            __DIR__ . '/library/classes/rulesets/Amc/library/AbstractAmcReport.php',
+            __DIR__ . '/src/ClinicalDecisionRules/Interface/Controller/ControllerLog.php',
+            __DIR__ . '/src/RestControllers/FHIR/Operations/FhirOperationDefinitionRestController.php',
+            __DIR__ . '/src/Services/DecisionSupportInterventionService.php',
+        ],
+        TypedPropertyFromStrictSetUpRector::class => [
+            __DIR__ . '/tests/Tests/Unit/Services/FHIR/Subscriber/UuidMappingEventsSubscriberTest.php',
+            __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
+            __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
+            __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
+            // The generated FHIR getters declare non-null returns that can be null at runtime. Typing
+            // the service properties makes PHPStan report the null guards in this test as always true.
+            __DIR__ . '/tests/Tests/Services/FHIR/FhirMedicationDispenseUSCore8ComplianceTest.php',
+        ],
+        TypedPropertyFromDocblockSetUpDefinedRector::class => [
+            __DIR__ . '/tests/Tests/Services/Billing/MiscBillingOptionsTest.php',
+            __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
+            __DIR__ . '/tests/Tests/Validators/PatientValidatorTest.php',
+        ],
+        AddParamTypeBasedOnPHPUnitDataProviderRector::class => [
+            __DIR__ . '/tests/Tests/Unit/NumberToTextTest.php',
+        ],
+        // The container compiler inlines these closures, see above.
+        ClosureReturnTypeRector::class => [
+            __DIR__ . '/config/database.php',
+            __DIR__ . '/library/registry.inc.php',
+            __DIR__ . '/tests/Tests/Isolated/Billing/BillingLoggerTest.php',
+            __DIR__ . '/tests/Tests/Isolated/Common/Database/ConnectionManagerTest.php',
+        ],
+        // Event listeners here return the event on purpose.
+        EventSubscriberMethodReturnVoidRector::class,
+        // Adds a response content dump as the assert message.
+        AssertSameResponseCodeWithDebugContentsRector::class,
+        // These files have no @license tag yet.
+        PrivatizeLocalGetterToPropertyRector::class => [
+            __DIR__ . '/interface/modules/zend_modules/module/Patientvalidation/src/Patientvalidation/Controller/PatientvalidationController.php',
+        ],
+        ResponseStatusCodeRector::class => [
+            __DIR__ . '/interface/super/rules/index.php',
+            __DIR__ . '/src/ClinicalDecisionRules/Interface/Controller/ControllerLog.php',
+            __DIR__ . '/tests/Tests/Isolated/Api/ApiApplicationTest.php',
+            __DIR__ . '/tests/Tests/Isolated/RestControllers/Authorization/OAuth2PublicJsonWebKeyControllerTest.php',
+            __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ActionRouterTest.php',
+        ],
+        // Rector 2.9.3+ applies these to far more methods than 2.9.2 did: about
+        // 1,100 public methods across 300 files would gain a return type. A
+        // subclass outside the repo, such as a module, that overrides one
+        // without the same return type then fails to load, so that change is
+        // a breaking change and gets its own PR, which removes these skips.
+        AddVoidReturnTypeWhereNoReturnRector::class,
+        ReturnTypeFromStrictTypedPropertyRector::class,
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -119,14 +189,28 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_82)
     ->withRules([
+        AddClosureNeverReturnTypeRector::class,
+        AddMethodCallBasedStrictParamTypeRector::class,
+        AddParamTypeBasedOnPHPUnitDataProviderRector::class,
+        AddReturnTypeDeclarationFromYieldsRector::class,
         CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
+        ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
+        KnownMagicClassMethodTypeRector::class,
+        NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        TypedPropertyFromDocblockSetUpDefinedRector::class,
+        TypedPropertyFromStrictSetUpRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
-    ->withDeadCodeLevel(14)
+    ->withPreparedSets(
+        privatization: true,
+        doctrineCodeQuality: true,
+        symfonyCodeQuality: true,
+    )
+    ->withDeadCodeLevel(25)
     ->withCodeQualityLevel(14)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

@@ -94,7 +94,7 @@ if (is_dir($mainPATH)) {
         $i++;
         $file = $mainPATH . "/" . $file;
         if (is_file($file)) {
-            if (!strpos($file, ".zip") !== false) {
+            if (!strpos($file, ".zip")) {
                 unset($files_array[$i]);
                 continue;
             }

@@ -597,7 +597,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             while ($camosRow = QueryUtils::fetchArrayFromResultSet($statement)) {
                 $tmp = '/*camos::' . ($camosRow['category'] ?? '') . '::' . ($camosRow['subcategory'] ?? '') .
                 '::' . ($camosRow['item'] ?? '') . '::' . ($camosRow['content'] ?? '') . '*/';
-                if ($name_data_flag === true) {
+                if ($name_data_flag) {
                         $tmp = getMyPatientData($camosRow['id'], $show_phone_flag) . "\n$break\n" . $tmp;
                 }
 
@@ -1338,7 +1338,7 @@ function getMyPatientData(int $form_id, bool $show_phone_flag): string
     }
 
     $ret = "/*$pid, $name, DOB: $dob, Enc: $enc_date, $days_ago days ago. */";
-    if ($show_phone_flag === true) {
+    if ($show_phone_flag) {
         $ret .= "\n" . $phone_list;
     }
 

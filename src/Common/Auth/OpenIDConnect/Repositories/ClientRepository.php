@@ -332,7 +332,7 @@ class ClientRepository implements ClientRepositoryInterface
     {
         // TODO: adunsulag do we want to eventually just have a save() method.. it would be very handy but not sure
         // we want any oauth2 values being overwritten.
-        $skipFlowValue = $skipFlow === true ? 1 : 0;
+        $skipFlowValue = $skipFlow ? 1 : 0;
         $clientId = $client->getIdentifier();
         $params = [$skipFlowValue, $clientId];
         $res = sqlStatement("UPDATE oauth_clients SET skip_ehr_launch_authorization_flow=? WHERE client_id = ?", $params);

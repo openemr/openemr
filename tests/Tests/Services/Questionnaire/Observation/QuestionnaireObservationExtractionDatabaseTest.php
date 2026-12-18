@@ -286,7 +286,7 @@ final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $failure = null;
         try {
-            QueryUtils::inTransaction(function () use ($responseId): void {
+            QueryUtils::inTransaction(function () use ($responseId): never {
                 $this->extraction->record($responseId, $this->pid, 'admin');
                 throw new \RuntimeException('the approval fails after recording');
             });

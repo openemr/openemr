@@ -28,10 +28,7 @@ final class FhirPatientServiceMappingTest extends TestCase
     private FixtureManager $fixtureManager;
     private $patientFixture;
 
-    /**
-     * @var FHIRPatient
-     */
-    private $fhirPatientFixture;
+    private FHIRPatient $fhirPatientFixture;
 
     private FhirPatientService $fhirPatientService;
 
@@ -108,7 +105,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      * @param $expectedValue The expected telecom/contact point value
      * @param $actualTelecoms FHIRContactPoint[] FHIR Patient Resource telecom entries
      */
-    private function assertFhirPatientTelecom($expectedSystem, $expectedUse, $expectedValue, $actualTelecoms): void
+    private function assertFhirPatientTelecom(string $expectedSystem, string $expectedUse, $expectedValue, $actualTelecoms): void
     {
         $matchFound = false;
 
@@ -133,7 +130,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      * @param $expectedValue The expected identifier value (value set)
      * @param $actualIdentifiers FHIRIdentifier[] FHIR Patient identifier entries
      */
-    private function assertFhirPatientIdentifier($expectedCode, $expectedValue, $actualIdentifiers): void
+    private function assertFhirPatientIdentifier(string $expectedCode, $expectedValue, $actualIdentifiers): void
     {
         $matchFound = false;
         foreach ($actualIdentifiers as $actualIdentifier) {
@@ -174,7 +171,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      * @param $telecomUse - The telecom use to match
      * @return FHIRContactPoint[] matching entries
      */
-    private function findTelecomEntry(FHIRPatient $fhirPatientResource, $telecomSystem, $telecomUse): array
+    private function findTelecomEntry(FHIRPatient $fhirPatientResource, string $telecomSystem, string $telecomUse): array
     {
         $matchingEntries = [];
 
@@ -196,7 +193,7 @@ final class FhirPatientServiceMappingTest extends TestCase
      * @param $fhirCodeType The code to lookup
      * @return the code value if found, otherwise null
      */
-    private function findIdentiferCodeValue(FHIRPatient $fhirPatientResource, $fhirCodeType): ?string
+    private function findIdentiferCodeValue(FHIRPatient $fhirPatientResource, string $fhirCodeType): ?string
     {
         $codeValue = null;
 
@@ -205,7 +202,7 @@ final class FhirPatientServiceMappingTest extends TestCase
                 continue;
             }
             $identifierCodeType = $identifier->getType()->getCoding()[0]->getCode();
-            if ($identifierCodeType === $fhirCodeType) {
+            if ((string) $identifierCodeType === $fhirCodeType) {
                 $codeValue = $identifier->getValue();
                 break;
             }

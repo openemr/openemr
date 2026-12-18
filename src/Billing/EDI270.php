@@ -781,7 +781,7 @@ HTML;
         }
 
         $payloadId = "3b8c13f5-11e2-43bf-bc47-737cca04f3fe"; // a default fallback
-        if (function_exists('openssl_random_pseudo_bytes') === true) {
+        if (function_exists('openssl_random_pseudo_bytes')) {
             $data = openssl_random_pseudo_bytes(16);
             $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
             $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
@@ -1025,7 +1025,7 @@ HTML;
                         }
                         $trace++;
                         if ($in['pid']) {
-                            $in['benefits'] = $benefits ?: [];
+                            $in['benefits'] = $benefits;
                             $subscribers[] = $in;
                             $loop['context'] = $elements[0];
                             $benefits = [];
@@ -1100,7 +1100,7 @@ HTML;
                         break;
 
                     case 'SE':
-                        $in['benefits'] = $benefits ?: [];
+                        $in['benefits'] = $benefits;
                         if ($in['pid']) {
                             $subscribers[] = $in;
                         }

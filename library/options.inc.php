@@ -103,9 +103,9 @@ function optionalAge($frow, $date, &$asof, $description = ''): string
     $edit_options = $frow['edit_options'] ?? null;
 
     $date = substr((string) $date, 0, 10);
-    if (isOption($edit_options, 'A') !== false) {
+    if (isOption($edit_options, 'A')) {
         $format = 0;
-    } elseif (isOption($edit_options, 'B') !== false) {
+    } elseif (isOption($edit_options, 'B')) {
         $format = 3;
     } else {
         return '';
@@ -627,7 +627,7 @@ function generate_form_field($frow, $currvalue): void
 
     // Support edit option T which assigns the (possibly very long) description as
     // the default value.
-    if (isOption($edit_options, 'T') !== false) {
+    if (isOption($edit_options, 'T')) {
         if (strlen($currescaped) == 0) {
             $currescaped = $description;
         }
@@ -637,7 +637,7 @@ function generate_form_field($frow, $currvalue): void
     }
 
     // Support using the description as a placeholder
-    $placeholder = (isOption($edit_options, 'DAP') === true) ? " placeholder='{$description}' " : '';
+    $placeholder = (isOption($edit_options, 'DAP')) ? " placeholder='{$description}' " : '';
 
     // added 5-2009 by BM to allow modification of the 'empty' text title field.
     //  Can pass $frow['empty_title'] with this variable, otherwise
@@ -737,9 +737,9 @@ function generate_form_field($frow, $currvalue): void
             title='{$description}'
             value='{$currescaped}'";
         $tmp = $lbfchange;
-        if (isOption($edit_options, 'C') !== false) {
+        if (isOption($edit_options, 'C')) {
             $tmp .= "capitalizeMe(this);";
-        } elseif (isOption($edit_options, 'U') !== false) {
+        } elseif (isOption($edit_options, 'U')) {
             $tmp .= "this.value = this.value.toUpperCase();";
         }
 
@@ -757,7 +757,7 @@ function generate_form_field($frow, $currvalue): void
             echo " onblur='maskblur(this,\"$tmp\")'";
         }
 
-        if (isOption($edit_options, '1') !== false && strlen($currescaped) > 0) {
+        if (isOption($edit_options, '1') && strlen($currescaped) > 0) {
             echo " readonly";
         }
 
@@ -905,13 +905,13 @@ function generate_form_field($frow, $currvalue): void
         // Alternatively the letter R in edit_options means that abook_type
         // must be "dist", indicating the Distributor type.
 
-        if (isOption($edit_options, 'L') !== false) {
+        if (isOption($edit_options, 'L')) {
             $tmp = "abook_type = 'ord_lab'";
-        } elseif (isOption($edit_options, 'O') !== false) {
+        } elseif (isOption($edit_options, 'O')) {
             $tmp = "abook_type LIKE 'ord\\_%'";
-        } elseif (isOption($edit_options, 'V') !== false) {
+        } elseif (isOption($edit_options, 'V')) {
             $tmp = "abook_type LIKE 'vendor%'";
-        } elseif (isOption($edit_options, 'R') !== false) {
+        } elseif (isOption($edit_options, 'R')) {
             $tmp = "abook_type LIKE 'dist'";
         } else {
             $tmp = "( username = '' OR authorized = 1 )";
@@ -3732,7 +3732,7 @@ function display_layout_tabs_data($formtype, $result1, $result2 = ''): void
                 $skip_this_field = isSkipped($group_fields, $currvalue) == 'skip';
 
                 // Skip this field if its do-not-print option is set.
-                if (isOption($edit_options, 'X') !== false) {
+                if (isOption($edit_options, 'X')) {
                     $skip_this_field = true;
                 }
 
