@@ -111,7 +111,7 @@ function update_issues($pid, $encounter, $diags): void
                 if (sqlNumRows($newProblem) > 0) {
                     $list_id = $newProblem->fields['id'];
                     if ($list_id > 0) {
-                        $patientIssuesService->linkIssueToEncounter($pid, $list_id, $encounter, $authUserID);
+                        $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $authUserID);
                     }
                 }
 

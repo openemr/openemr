@@ -1,9 +1,10 @@
 <?php
 
 /**
- * Database-backed tests for the fee sheet review's Add: a diagnosis copied from
- * a past visit without a description must not blank the description already on
- * the current visit's line or the title of the matching problem.
+ * Database-backed tests for the fee sheet review's diagnosis writes: a diagnosis
+ * copied from a past visit without a description must not blank the description
+ * already on the current visit's line or the title of the matching problem, and
+ * a problem created from a diagnosis is linked to the visit.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -42,6 +43,7 @@ final class ReviewAddDescriptionTest extends TestCase
     {
         QueryUtils::sqlStatementThrowException("DELETE FROM issue_encounter WHERE pid = ?", [self::PID]);
         QueryUtils::sqlStatementThrowException("DELETE FROM lists WHERE pid = ?", [self::PID]);
+        QueryUtils::sqlStatementThrowException("DELETE FROM lists_touch WHERE pid = ?", [self::PID]);
         QueryUtils::sqlStatementThrowException("DELETE FROM billing WHERE encounter = ?", [self::ENCOUNTER]);
         QueryUtils::sqlStatementThrowException("DELETE FROM form_encounter WHERE encounter = ?", [self::ENCOUNTER]);
     }
@@ -85,6 +87,29 @@ final class ReviewAddDescriptionTest extends TestCase
                 [self::PID, self::ENCOUNTER, $problemId]
             ),
             'the problem is still linked to the visit'
+        );
+    }
+
+    public function testACreatedProblemIsLinkedToTheVisit(): void
+    {
+        $diagnosis = new CodeInfo(self::CODE, 'ICD10', self::TEXT);
+        $diagnosis->create_problem = true;
+
+        update_issues(self::PID, self::ENCOUNTER, [$diagnosis]);
+
+        $problemId = QueryUtils::fetchSingleValue(
+            "SELECT id FROM lists WHERE pid = ? AND type = 'medical_problem' AND diagnosis = ?",
+            'id',
+            [self::PID, 'ICD10:' . self::CODE]
+        );
+        $this->assertNotNull($problemId, 'the problem is created');
+        $this->assertEquals(
+            [['encounter' => self::ENCOUNTER, 'list_id' => $problemId]],
+            QueryUtils::fetchRecords(
+                "SELECT encounter, list_id FROM issue_encounter WHERE pid = ?",
+                [self::PID]
+            ),
+            'the new problem is linked to the visit, not the visit to the problem'
         );
     }
 
