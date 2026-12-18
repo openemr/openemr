@@ -20,6 +20,7 @@
 
 namespace OpenEMR\Common\Auth;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -241,7 +242,9 @@ class AuthHash
         //   password_get_info() call can not identify older bcrypt hashes)
         //  (note also need to preg_match for /^\$6\$rounds=/ to support the SHA512HASH hashing option)
         $hash_info = password_get_info($hash);
-        // Invalid only when neither password_get_info() nor the legacy prefix checks recognize the hash
-        return !(empty($hash_info['algo']) && empty(preg_match('/^\$2a\$05\$/', (string) $hash)) && empty(preg_match('/^\$6\$rounds=/', (string) $hash)));
+        // Valid when password_get_info() or one of the legacy prefix checks recognizes the hash
+        return $hash_info['algo'] !== null
+            || Preg::isMatch('/^\$2a\$05\$/', (string) $hash)
+            || Preg::isMatch('/^\$6\$rounds=/', (string) $hash);
     }
 }
