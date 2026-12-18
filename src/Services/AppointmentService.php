@@ -632,7 +632,7 @@ class AppointmentService extends BaseService
     public function isPendingStatus($option): bool
     {
         // TODO: @adunsulag is there ANY way to track this in the database of what statii are pending?
-        return $option == '^';
+        return $option === '^';
     }
 
     /**

@@ -624,7 +624,7 @@ class Installer implements InstallerInterface
     public function install_additional_users(): bool
     {
         // Add the official openemr users (services)
-        return $this->load_file($this->additional_users, "Additional Official Users") != false;
+        return $this->load_file($this->additional_users, 'Additional Official Users') !== false;
     }
 
     /**
