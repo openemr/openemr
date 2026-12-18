@@ -403,6 +403,13 @@ attached by a host-side proxy and never enters the sandbox filesystem.
    protect `master` or `main` there with branch protection if you are not. The
    token does not reach `openemr/openemr`.
 
+   Pushes that change files under `.github/workflows/` are refused for this
+   token, by design: leave the Workflows permission (the `workflow` scope on a
+   classic token) off. A token that can write workflows lets the agent create
+   GitHub Actions that run on GitHub's runners under your account, with your
+   fork's secrets, outside the sandbox. Push those commits yourself from a clone
+   outside the shared directory.
+
 2. Store it as a sandbox secret. Run this on the host and paste the token at the
    prompt:
 
