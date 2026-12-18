@@ -13,6 +13,10 @@
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Common\Translation\TranslationCache;
+use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class EDI270Test extends TestCase
@@ -268,5 +272,132 @@ final class EDI270Test extends TestCase
         $this->assertSame('S', EDI270::translateRelationship('self'));
         $this->assertSame('S', EDI270::translateRelationship('other'));
         $this->assertSame('S', EDI270::translateRelationship(''));
+    }
+
+    public function testRequestEligibilityReturnsAUserSafeErrorWhenTheEndpointIsInvalid(): void
+    {
+        $errorMessage = 'Unable to contact the eligibility service. Check the X12 partner configuration and try again.';
+        TranslationCache::set(xlLanguageId(), $errorMessage, $errorMessage);
+
+        $hadX12Info = array_key_exists('X12info', $GLOBALS);
+        $previousX12Info = $GLOBALS['X12info'] ?? null;
+        $partner = [
+            'id' => 1,
+            'x12_sftp_pass' => '',
+            'x12_sftp_login' => '',
+            'x12_sender_id' => 'SENDER01',
+            'x12_receiver_id' => 'RECEIVER01',
+            'x12_eligibility_endpoint' => '',
+        ];
+
+        try {
+            foreach (['', 'http://', 'ftp://example.invalid/eligibility'] as $endpoint) {
+                $partner['x12_eligibility_endpoint'] = $endpoint;
+                $GLOBALS['X12info'] = $partner;
+                $result = EDI270::requestEligibility(1, 'ST*270~');
+                self::assertIsString($result);
+                self::assertStringStartsWith('Error:', $result);
+                self::assertStringContainsString('Unable to contact the eligibility service.', $result);
+            }
+            unset($partner['x12_eligibility_endpoint'], $partner['x12_sftp_pass']);
+            $GLOBALS['X12info'] = $partner;
+            $result = EDI270::requestEligibility(1, 'ST*270~');
+            self::assertIsString($result);
+            self::assertStringStartsWith('Error:', $result);
+
+            foreach ([null, 'invalid'] as $invalidPartner) {
+                $GLOBALS['X12info'] = $invalidPartner;
+                $result = EDI270::requestEligibility(0, 'ST*270~');
+                self::assertIsString($result);
+                self::assertStringStartsWith('Error:', $result);
+            }
+        } finally {
+            if ($hadX12Info) {
+                $GLOBALS['X12info'] = $previousX12Info;
+            } else {
+                unset($GLOBALS['X12info']);
+            }
+        }
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testNoLogAlertShowsValidationReasonsWithoutHtmlEscaping(): void
+    {
+        OEGlobalsBag::getInstance()->set('disable_translation', false);
+        OEGlobalsBag::getInstance()->set('temp_skip_translations', false);
+        $providerMessage = 'Provider Missing NPI or Provider not selected in choices';
+        $payerMessage = 'Missing Insurance Payer Id';
+        $subscriberMessage = 'Missing Subscriber Policy Number or DOB';
+        TranslationCache::set(xlLanguageId(), $providerMessage, 'Missing NPI & provider');
+        TranslationCache::set(xlLanguageId(), $payerMessage, $payerMessage);
+        TranslationCache::set(xlLanguageId(), $subscriberMessage, $subscriberMessage);
+        $row = $this->row + ['providerID' => '1', 'subscriber_dob' => ''];
+        $row['provider_npi'] = '';
+        $row['eligibility_id'] = '';
+        $row['policy_number'] = '';
+
+        $result = EDI270::requestRealTimeEligible([$row], $this->X12info, '~', ':', false);
+        self::assertIsString($result);
+        self::assertSame(
+            "Missing NPI & provider\nMissing Insurance Payer Id\nMissing Subscriber Policy Number or DOB",
+            EDI270::eligibilityFailureAlert($result)
+        );
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testNoLogAlertDoesNotExposeUnexpectedTransportDetails(): void
+    {
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        $message = 'One or more eligibility requests failed. Check X12 partner configuration and try again.';
+
+        self::assertSame($message, EDI270::eligibilityFailureAlert("Error: internal transport details\n"));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testBatchFailureIsReportedWithoutExposingTheEligibilityLog(): void
+    {
+        define('OPENEMR_STATIC_ANALYSIS', true);
+        require_once dirname(__DIR__, 4) . '/library/sql.inc.php';
+
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set('adodb', ['db' => new class {
+            public function GenID(string $name): int
+            {
+                return 1;
+            }
+        }]);
+        $globals->set('enable_eligibility_requests', true);
+        $globals->set('edi_271_file_path', '');
+        $partner = $this->X12info + [
+            'id' => 1,
+            'x12_sftp_pass' => '',
+            'x12_sftp_login' => '',
+            'x12_eligibility_endpoint' => '',
+        ];
+        $GLOBALS['X12info'] = $partner;
+        $row = $this->row + ['providerID' => '1', 'subscriber_dob' => '19800115'];
+        foreach ([
+            'Unable to contact the eligibility service. Check the X12 partner configuration and try again.',
+            'One or more eligibility requests failed. Check X12 partner configuration and try again.',
+            'Request Message',
+            'List of ',
+            'Requests Sent',
+        ] as $message) {
+            TranslationCache::set(xlLanguageId(), $message, $message);
+        }
+
+        $result = EDI270::requestRealTimeEligible([$row], $partner, '~', ':', false);
+        self::assertIsString($result);
+        self::assertStringStartsWith('Error:', $result);
+        self::assertStringNotContainsString('ST*270', $result);
+        self::assertStringNotContainsString($row['policy_number'], $result);
+
+        $report = EDI270::requestRealTimeEligible([$row], $partner, '~', ':', true);
+        self::assertIsString($report);
+        self::assertStringContainsString('Error:', $report);
+        self::assertStringContainsString('ST*270', $report);
     }
 }
