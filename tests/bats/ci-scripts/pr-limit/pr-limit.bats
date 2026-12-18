@@ -200,7 +200,7 @@ teardown() {
     [[ ${output} = *'#5: success (1 of 1 open by single)'* ]]
     # Only authors over the limit are looked up, over the last 365 days.
     [[ $(wc -l < search.log) -eq 2 ]]
-    grep -q '^repo:openemr/openemr is:pr is:merged author:newbie merged:>=20[0-9-]*$' search.log
+    grep -Eq '^repo:openemr/openemr is:pr is:merged author:newbie merged:>=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' search.log
     ! grep -q 'author:single' search.log
 }
 
@@ -244,6 +244,9 @@ teardown() {
     PR_LIMIT_MERGES=five run bash "${PR_LIMIT_SCRIPT}"
     [[ ${status} -eq 1 ]]
     [[ ${output} = *'PR_LIMIT_MERGES must be a number, not five.'* ]]
+    PR_LIMIT_MERGES=08 run bash "${PR_LIMIT_SCRIPT}"
+    [[ ${status} -eq 1 ]]
+    [[ ${output} = *'PR_LIMIT_MERGES must be a number, not 08.'* ]]
     [[ ! -e graphql.log ]]
 }
 

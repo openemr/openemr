@@ -211,7 +211,8 @@ main() {
         warn "PR_LIMIT_SINCE must look like 2026-12-18 or 2026-12-18T15:00:00Z, not ${since}."
         exit 1
     fi
-    if [[ ! ${merges} =~ ^[0-9]+$ ]]; then
+    # No leading zeros: bash arithmetic would read 08 as bad octal.
+    if [[ ! ${merges} =~ ^(0|[1-9][0-9]*)$ ]]; then
         warn "PR_LIMIT_MERGES must be a number, not ${merges}."
         exit 1
     fi
@@ -230,7 +231,7 @@ main() {
     # Authors over the limit with a merge record get no limit after all.
     over=$(awk -F'\t' '$4 == "failure" {print $3}' <<< "${decisions}" | sort -u)
     if (( merges > 0 )) && [[ -n ${over} ]]; then
-        cutoff=$(jq -nr 'now - 365 * 86400 | strftime("%Y-%m-%d")')
+        cutoff=$(jq -nr 'now - 365 * 86400 | strftime("%Y-%m-%dT%H:%M:%SZ")')
         while read -r login; do
             if ! result=$(gh api graphql -f query="${MERGED_QUERY}" \
                 -f q="repo:${repo} is:pr is:merged author:${login} merged:>=${cutoff}") \
