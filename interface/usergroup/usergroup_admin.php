@@ -29,6 +29,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -41,8 +42,12 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Request;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!empty($_GET) || !empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"] ?? $_GET["csrf_token_form"] ?? '', session: $session)) {
+$request = CurrentRequest::get();
+if ($request->query->count() > 0 || $request->request->count() > 0) {
+    $csrfToken = $request->request->has('csrf_token_form')
+        ? $request->request->getString('csrf_token_form')
+        : $request->query->getString('csrf_token_form');
+    if (!CsrfUtils::verifyCsrfToken($csrfToken, session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 }
