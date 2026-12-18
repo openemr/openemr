@@ -30,6 +30,7 @@ use OpenEMR\Billing\CollectionsReportCsvColumn as CsvColumn;
 use OpenEMR\Billing\CollectionsReportCsvColumns;
 use OpenEMR\Billing\CollectionsReportPayers;
 use OpenEMR\Billing\CollectionsReportSelection;
+use OpenEMR\Billing\InsuranceDebtWriteOff;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -702,6 +703,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
     $where = "";
     $sqlArray = [];
     $selectedInvoices = CollectionsReportSelection::fromPost(CurrentRequest::get()->request->all());
+    $clearInsuranceDebt = CurrentRequest::get()->request->getString('form_clear_ins_debt') !== '';
     if ($_POST['form_export'] || $_POST['form_csvexport']) {
         $where = "( 1 = 2";
         foreach ($selectedInvoices as $key => $value) {
@@ -894,6 +896,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         $row['bill_date'] = $erow['bill_date'];  // use this for ins_due claim age date
         $row['in_collection'] = $erow['in_collection'];
         $row['matched_ins'] = $matched_ins;
+        // Clear Insurance Debt writes off this invoice for its own plan and level.
+        $row['due_payer_id'] = $payers->duePayerId();
+        $row['due_level'] = $insposition;
 
         // Also get the primary insurance company name whenever there is one.
         $row['ins1'] = $payers->primaryPayerId() > 0 ? getInsName($payers->primaryPayerId()) : '';
@@ -1309,12 +1314,29 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
           // Added zero balances for a complete spreadsheet view
             $balance = $row['charges'] + $row['adjustments'] - $row['paid'];
 
-            if ($balance > 0 && $_POST['form_clear_ins_debt']) {
-                foreach ($invlines as $key => $value) {
-                    $ar_session_id = SLEOB::arGetSession($ins_id, 'Adj from collt report', date('YmdHis'), '', $balance);
-                    SLEOB::arPostAdjustment($pid, $encounter, $ar_session_id, $value['bal'], $key, (string) $insposition, 'Adj from collt report', $value['code_type']);
-                    sqlStatement("UPDATE form_encounter SET last_level_closed = ? WHERE pid = ? AND encounter = ?", [$insposition, $pid, $encounter]);
-                }
+            // Clear Insurance Debt: only invoices that were checked and are due
+            // from insurance, each for its own plan, level and service lines.
+            // (Without Export Individual Invoices, the rows include every
+            // invoice of a checked patient.)
+            $userId = $session->get('authUserID');
+            if (
+                $balance > 0
+                && $clearInsuranceDebt
+                && ($selectedInvoices[$row['invnumber']] ?? '') === 'on'
+                && is_int($row['pid'])
+                && is_int($row['encounter'])
+                && $row['due_level'] > 0
+                && is_numeric($userId)
+            ) {
+                InsuranceDebtWriteOff::post(
+                    $row['pid'],
+                    $row['encounter'],
+                    $row['due_payer_id'],
+                    $row['due_level'],
+                    InsuranceDebtWriteOff::amounts(InvoiceSummary::arGetInvoiceSummary($row['pid'], $row['encounter'])),
+                    date('Y-m-d'),
+                    intval($userId),
+                );
             }
 
             if (
