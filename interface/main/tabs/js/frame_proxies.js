@@ -99,7 +99,23 @@ left_nav.setEncounter=function(edate, eid, frname)
     app_view_model.application_data[attendant_type]().selectedEncounterID(eid);
 };
 
-left_nav.loadFrame=function(id,name,url)
+left_nav.setEncounterAfterLoad=function(eid, frame)
+{
+    return setEncounterAfterLoad(eid, frame);
+};
+
+left_nav.openEncounterFromList = function(rawdata, frameName)
+{
+    const enc = rawdata.split('~')[0];
+    top.restoreSession();
+    const target = encounterTabFromList(frameName);
+    const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
+    left_nav.loadFrame('enc2', target, 'patient_file/encounter/encounter_top.php?' + params, function (frame) {
+        return left_nav.setEncounterAfterLoad(enc, frame);
+    });
+};
+
+left_nav.loadFrame=function(id,name,url,onFrameLoadFunction)
 {
     if(name==="")
     {
@@ -108,7 +124,7 @@ left_nav.loadFrame=function(id,name,url)
     navigateTab(webroot_url+"/interface/"+url,name, function () {
         activateTabByName(name,true);
         closeVisitHistoryTabFor(name);
-    });
+    }, '', onFrameLoadFunction);
 };
 
 // Promise-based loadFrame function
