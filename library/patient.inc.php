@@ -26,7 +26,6 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\Insurance\CoverageDay;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
@@ -413,18 +412,6 @@ function getInsuranceNameByDate(
 
     $row = sqlQuery($sql, [$pid, $date, $date, $type]);
     return $row['provider_name'];
-}
-
-/**
- * To prevent sql injection on this function, if a variable is used for $given parameter, then
- * it needs to be escaped via whitelisting prior to using this function.
- * @deprecated use EmployerService->getMostRecentEmployerData()
- * @return array|false
- */
-function getEmployerData($pid, $given = "*")
-{
-    $employerService = new EmployerService();
-    return $employerService->getMostRecentEmployerData($pid, $given);
 }
 
 // Generate a consistent header and footer, used for printed patient reports
@@ -1187,17 +1174,6 @@ function newEmployerData(
             state = ?, country = ?, pid = ?, date = NOW()",
         [$name, $street, $postal_code, $city, $state, $country, $pid]
     );
-}
-
-/**
- * Create or update employer data from an array.
- *
- * @deprecated Use EmployerService->updateEmployerData() instead.
- */
-function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
-{
-    $employerService = new EmployerService();
-    $employerService->updateEmployerData($pid, $new, $create, $patientData);
 }
 
 // This updates or adds the given insurance data info, while retaining any

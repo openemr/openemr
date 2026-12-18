@@ -34,6 +34,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
@@ -701,7 +702,7 @@ function create_skeleton_patient($patient_data): int
     $patient_data['pubpid'] ??= $ptid;
 
     updatePatientData($ptid, $patient_data, true);
-    updateEmployerData($ptid, $employer_data, true);
+    (new EmployerService())->updateEmployerData($ptid, $employer_data, true);
     newHistoryData($ptid);
     $tmp = "Pid: $ptid " . $patient_data['fname'] . ' ' . $patient_data['lname'] . ' ' . $patient_data['DOB'];
     $orphanLog .= "New Patient for $tmp created. ";
