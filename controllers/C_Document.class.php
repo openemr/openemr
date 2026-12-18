@@ -928,15 +928,10 @@ class C_Document extends Controller
                 // make the encrypted to-file if a to-file was created in above convert call
                 if (is_file($to_file_tmp_name)) {
                     $to_file_encrypted = $this->cryptoGen->encryptForFilesystem(file_get_contents($to_file_tmp_name));
-                    // publish into the shared cache path atomically: write a
-                    // sibling temp file (same directory, so the same
-                    // filesystem) and rename it into place, so a concurrent
-                    // reader never picks up a half-written preview
-                    $publish_tmp = tempnam(dirname($url), "oer");
-                    file_put_contents($publish_tmp, $to_file_encrypted);
-                    if (!rename($publish_tmp, $url)) {
-                        unlink($publish_tmp);
-                    }
+                    // publish into the shared cache path atomically, so a
+                    // concurrent reader never picks up a short or half-written
+                    // preview and a failed write never replaces a good one
+                    $this->imageService->publishBytesAtomically($url, $to_file_encrypted);
                     // remove unencrypted tmp files
                     unlink($to_file_tmp);
                     unlink($to_file_tmp_name);

@@ -86,9 +86,18 @@ class HandleImageService
      * destination behind; it is removed before returning so callers never pick
      * up and cache a half-written preview. Success is taken from the process
      * exit status, not merely from the presence of an output file.
+     *
+     * The conversion needs proc_open; when the host has disabled it the Process
+     * constructor would raise a LogicException before the run, so that case is
+     * checked up front and reported as a failed conversion too, keeping the
+     * caller's fallback and cleanup on every path.
      */
     public function generateDocumentThumbnail(string $sourcePath, string $destinationPath): bool
     {
+        if (!$this->isProcessExecutionAvailable()) {
+            return false;
+        }
+
         $process = $this->buildThumbnailProcess($sourcePath, $destinationPath);
         try {
             $process->run();
@@ -145,6 +154,57 @@ class HandleImageService
                 unlink($workingPath);
             }
         }
+    }
+
+    /**
+     * Write $bytes and publish them at $destinationPath atomically. Returns
+     * whether $destinationPath now holds the complete payload.
+     *
+     * The bytes are written to a private sibling file in the destination's own
+     * directory and renamed into place only once the whole payload has been
+     * written, so a concurrent reader never observes a short or half-written
+     * file. If the staging file cannot be created, the write is short, or the
+     * rename fails, the staging file is removed and false is returned — the
+     * destination is never written in place and any file already published
+     * there by another request is left intact.
+     */
+    public function publishBytesAtomically(string $destinationPath, string $bytes): bool
+    {
+        $stagingPath = tempnam(dirname($destinationPath), 'oer');
+        if ($stagingPath === false) {
+            return false;
+        }
+
+        $written = $this->writeFile($stagingPath, $bytes);
+        if ($written === strlen($bytes) && rename($stagingPath, $destinationPath)) {
+            return true;
+        }
+
+        if (is_file($stagingPath)) {
+            unlink($stagingPath);
+        }
+        return false;
+    }
+
+    /**
+     * Write $bytes to $path, returning the number of bytes written or false.
+     * Broken out so tests can drive a short write (as a full disk would cause)
+     * without depending on the filesystem.
+     */
+    protected function writeFile(string $path, string $bytes): int|false
+    {
+        return file_put_contents($path, $bytes);
+    }
+
+    /**
+     * Whether this PHP installation can launch an external process. Symfony's
+     * Process relies on proc_open; broken out so callers can report a failed
+     * conversion rather than letting construction throw, and so tests can drive
+     * the unavailable case.
+     */
+    protected function isProcessExecutionAvailable(): bool
+    {
+        return function_exists('proc_open');
     }
 
     public function convertImageToPdfUseImagick($imageContent, $pdfOutPath = ''): false|string

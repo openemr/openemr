@@ -279,4 +279,76 @@ final class HandleImageServiceThumbnailTest extends TestCase
         unlink($destination);
         rmdir($dir);
     }
+
+    public function testGenerateThumbnailReportsFailureWhenProcessExecutionIsUnavailable(): void
+    {
+        // A host that cannot launch an external process (proc_open disabled)
+        // must get a plain false up front — before the process is constructed,
+        // which would otherwise throw — so the caller keeps its existing
+        // "no thumbnail produced" handling and no destination is written.
+        $destination = sys_get_temp_dir() . '/oe-thumb-noproc-' . getmypid() . '.jpg';
+        @unlink($destination);
+
+        $service = new class extends HandleImageService {
+            protected function isProcessExecutionAvailable(): bool
+            {
+                return false;
+            }
+        };
+
+        $result = $service->generateDocumentThumbnail('/tmp/source.pdf', $destination);
+
+        $this->assertFalse($result);
+        $this->assertFileDoesNotExist($destination);
+    }
+
+    public function testPublishBytesAtomicallyWritesTheWholePayload(): void
+    {
+        // The happy path writes the exact bytes to the destination and leaves
+        // no staging file behind in the directory.
+        $dir = sys_get_temp_dir() . '/oe-bytes-ok-' . getmypid();
+        mkdir($dir);
+        $destination = $dir . '/doc_converted.jpg';
+
+        $result = $this->service->publishBytesAtomically($destination, 'encrypted-preview-bytes');
+
+        $this->assertTrue($result);
+        $this->assertFileExists($destination);
+        $this->assertSame('encrypted-preview-bytes', file_get_contents($destination));
+        $this->assertSame([$destination], glob($dir . '/*'));
+
+        unlink($destination);
+        rmdir($dir);
+    }
+
+    public function testPublishBytesAtomicallyDoesNotPublishOrClobberOnAShortWrite(): void
+    {
+        // A short write (as a full disk would cause) must not be published and
+        // must not replace a complete preview another request already wrote to
+        // the same path — the staging file is dropped and the destination is
+        // left exactly as it was.
+        $dir = sys_get_temp_dir() . '/oe-bytes-short-' . getmypid();
+        mkdir($dir);
+        $destination = $dir . '/doc_converted.jpg';
+        file_put_contents($destination, 'already-published complete preview');
+
+        $service = new class extends HandleImageService {
+            protected function writeFile(string $path, string $bytes): int
+            {
+                // Simulate a short write: only part of the payload lands.
+                file_put_contents($path, substr($bytes, 0, 3));
+                return 3;
+            }
+        };
+
+        $result = $service->publishBytesAtomically($destination, 'encrypted-preview-bytes');
+
+        $this->assertFalse($result);
+        $this->assertSame('already-published complete preview', file_get_contents($destination));
+        // Only the pre-existing destination remains; the staging file is gone.
+        $this->assertSame([$destination], glob($dir . '/*'));
+
+        unlink($destination);
+        rmdir($dir);
+    }
 }
