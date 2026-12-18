@@ -58,8 +58,10 @@ use OpenEMR\Tests\Isolated\Controllers\Interface\Super\FakeAvailabilityService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
@@ -202,6 +204,32 @@ final class TwigTemplateRenderTest extends TestCase
             . "If you modified this template, update fixtures with: composer update-twig-fixtures\n"
             . "Review the changes with `git diff` before committing."
         );
+    }
+
+    #[Test]
+    #[TestWith(['', '/controller.php'])]
+    #[TestWith(['/', '/controller.php'])]
+    #[TestWith(['//clinic/site/', '/clinic/site/controller.php'])]
+    public function photoLinksStayOnSiteAndEncodeEachIdentifier(string $webroot, string $controller): void
+    {
+        $html = self::twigEnvironment()->render('patient/card/photo_image.html.twig', [
+            'webroot' => $webroot,
+            'pid' => '101 &+',
+            'documentId' => '7#&as_file=true',
+            'category' => 'Patient Photograph',
+            'filename' => 'portrait "A&B".jpg',
+            'isPhoto' => true,
+            'thumbnails' => true,
+        ]);
+
+        $page = new Crawler($html);
+        $link = $page->filterXPath('//a[img]');
+        $image = $link->filterXPath('descendant::img');
+        $src = $controller . '?document&retrieve&patient_id=101%20%26%2B&document_id=7%23%26as_file%3Dtrue&as_file=false';
+
+        self::assertSame('Patient Photograph:portrait "A&B".jpg', $image->attr('alt'));
+        self::assertSame($src, $image->attr('src'));
+        self::assertSame($src . '&original_file=true&disable_exit=false&show_original=true', $link->attr('href'));
     }
 
     /**
@@ -357,6 +385,34 @@ final class TwigTemplateRenderTest extends TestCase
                 'service_auth'           => 'test-auth-value',
             ],
             $fixtureDir . '/autologin-no-pin.html',
+        ];
+
+        yield 'patient/card/photo_image centers a photo and keeps its description in the alt text' => [
+            'patient/card/photo_image.html.twig',
+            [
+                'webroot' => '/openemr',
+                'pid' => 101,
+                'documentId' => 7,
+                'category' => 'Profile & Portraits',
+                'filename' => 'portrait "front".jpg',
+                'isPhoto' => true,
+                'thumbnails' => false,
+            ],
+            $fixtureDir . '/patient-photo.html',
+        ];
+
+        yield 'patient/card/photo_image retains the ID card caption and thumbnail size' => [
+            'patient/card/photo_image.html.twig',
+            [
+                'webroot' => '/openemr',
+                'pid' => 101,
+                'documentId' => 8,
+                'category' => 'Patient ID Card',
+                'filename' => 'front.png',
+                'isPhoto' => false,
+                'thumbnails' => true,
+            ],
+            $fixtureDir . '/patient-id-card.html',
         ];
 
         // Appointments card test cases - verify display flag behavior
