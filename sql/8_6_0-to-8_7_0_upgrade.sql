@@ -431,6 +431,10 @@ CREATE TABLE `task_template` (
 ) ENGINE=InnoDB COMMENT='Ready-made tasks staff start from, set by administrators';
 #EndIf
 
+#IfMissingColumn task recurrence_day
+ALTER TABLE `task` ADD COLUMN `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none';
+#EndIf
+
 -- Registered after every task table and column it reads, so a background run can't start the sweep before them.
 #IfNotRow background_services name Task\_Sweep
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);

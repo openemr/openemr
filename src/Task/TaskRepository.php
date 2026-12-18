@@ -42,6 +42,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             t.owner_type,
             t.queue,
             t.recurrence,
+            t.recurrence_day,
             t.source,
             t.due_date,
             t.authored_on,
@@ -1294,6 +1295,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             updatedBy: $int('updated_by'),
             // No row is a queue since deleted: retired too.
             queueActive: $int('queue_activity') === 1,
+            recurrenceDay: $int('recurrence_day'),
         );
     }
 

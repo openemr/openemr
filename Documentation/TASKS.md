@@ -204,8 +204,12 @@ A task can repeat every day, week, two weeks, month, three months or year. Closi
 cancelled, makes the next copy for the same patient, owner and queue, due one interval on. The new
 copy is never already overdue, so there is only ever one open copy of a series.
 
-Months are calendar months. The 31st becomes the last day of a shorter month, and a task due on a
-month's last day stays on the last day.
+Months are calendar months. A monthly, three-monthly or yearly series keeps the day of the month it
+was set on: in a shorter month it falls on that month's last day, then goes back to its own day
+(the 30th, February 28, March 30). A series on the 31st falls on each month's last day. The next
+copy is made from the closed task as it was saved, together with taking the repeat off it, so a
+change saved through the API at the same moment is either in the copy or makes the sweep copy the
+task again a few minutes later.
 
 ### Snooze, return and put back
 
@@ -327,10 +331,5 @@ The rest don't lose data:
   It needs a listener that throws a logic error ([#16258](https://github.com/openemr/openemr/issues/16258)).
 - Settings changed while a sweep is running can apply to that sweep one step late. It needs an
   administrator to change them while a sweep is running ([#16259](https://github.com/openemr/openemr/issues/16259)).
-- A repeating task's next copy is made from the closed task as read, so an API correction landing
-  at the same moment isn't in the copy. Separately, and with no timing involved, a monthly series
-  due on the 29th or 30th lands on February's last day, and from then on is treated as a month-end
-  series, so it falls on the 31st of long months instead of its own day. A copy stores only its due
-  date, not the day the series started on ([#16260](https://github.com/openemr/openemr/issues/16260)).
 - A note added after a closure or change can move that closure or change in or out of Updates and
   New. This happens whenever such a note is added, with no timing involved ([#16261](https://github.com/openemr/openemr/issues/16261)).
