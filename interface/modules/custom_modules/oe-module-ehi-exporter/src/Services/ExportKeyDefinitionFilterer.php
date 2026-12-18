@@ -177,7 +177,7 @@ class ExportKeyDefinitionFilterer
 
     public function hasMultipleKeysForColumn(ExportKeyDefinition $key): bool
     {
-        return $key->localTable == 'lists' && $key->localColumn == 'list_option_id';
+        return $key->localTable === 'lists' && $key->localColumn === 'list_option_id';
     }
 
     /**

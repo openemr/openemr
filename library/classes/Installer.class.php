@@ -16,6 +16,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\DatabaseConnectionFactory;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Command\RootCliGuard;
@@ -166,7 +167,7 @@ class Installer implements InstallerInterface
         if ($input_text == '') {
             return false;
         }
-        return !preg_match('@[\\\\;()<>/\'"]@', $input_text);
+        return !Preg::isMatch('@[\\\\;()<>/\'"]@', $input_text);
     }
 
     /**
@@ -180,7 +181,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        return !preg_match('/[^A-Za-z0-9_-]/', $name);
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -195,7 +196,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        return !preg_match('/[^A-Za-z0-9_-]/', $name);
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -623,7 +624,7 @@ class Installer implements InstallerInterface
     public function install_additional_users(): bool
     {
         // Add the official openemr users (services)
-        return $this->load_file($this->additional_users, "Additional Official Users") != false;
+        return $this->load_file($this->additional_users, 'Additional Official Users') !== false;
     }
 
     /**

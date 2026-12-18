@@ -17,7 +17,7 @@
  * @package OpenEMR
  * @author  ViSolve Inc <services@visolve.com>
  * @link    https://www.open-emr.org
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class NQF_0059_InitialPatientPopulation implements CqmFilterIF

@@ -1446,12 +1446,12 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
     // Check if repeat is using the new 'days every week' mechanism.
 function isDaysEveryWeek($repeat): bool
 {
-    return $repeat == 3;
+    return in_array($repeat, [3, '3'], true);
 }
     // Check if using the regular repeat mechanism.
 function isRegularRepeat($repeat): bool
 {
-    return $repeat == 1 || $repeat == 2;
+    return in_array($repeat, [1, '1', 2, '2'], true);
 }
     /*
     If the appointment was set with the regular (old) repeat mechanism (using 'every', 'every 2', etc.), then will be

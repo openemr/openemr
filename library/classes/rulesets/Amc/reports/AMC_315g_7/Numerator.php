@@ -100,7 +100,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
         // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
         // required elements.
-        return !empty($amcElementElecSent) && !(empty($amcElementConfirmed));
+        return is_array($amcElementElecSent) && is_array($amcElementConfirmed);
     }
 
     /**

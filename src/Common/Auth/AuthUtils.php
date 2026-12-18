@@ -957,17 +957,19 @@ class AuthUtils
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ((!empty($session->get('authUserID'))) && (!empty($session->get('authUser'))) && (!empty($session->get('authPass')))) {
-            $authDB = privQuery("SELECT `users`.`username`, `users_secure`.`password`" .
-                " FROM `users`, `users_secure`" .
-                " WHERE `users`.`id` = ? " .
-                " AND `users`.`id` = `users_secure`.`id` " .
-                " AND BINARY `users`.`username` = `users_secure`.`username`" .
-                " AND `users`.`active` = 1", [$session->get('authUserID')]);
-            return (!empty($authDB)) &&
-            (!empty($authDB['username'])) &&
-            (!empty($authDB['password'])) &&
-            ($session->get('authUser') == $authDB['username']) &&
-            (hash_equals($session->get('authPass'), $authDB['password']));
+            $authDB = privQuery('SELECT `users`.`username`, `users_secure`.`password`' .
+                ' FROM `users`, `users_secure`' .
+                ' WHERE `users`.`id` = ? ' .
+                ' AND `users`.`id` = `users_secure`.`id` ' .
+                ' AND BINARY `users`.`username` = `users_secure`.`username`' .
+                ' AND `users`.`active` = 1', [$session->get('authUserID')]);
+            $authPass = $session->get('authPass');
+            return is_array($authDB)
+                && is_string($authDB['username']) && $authDB['username'] !== '' && $authDB['username'] !== '0'
+                && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
+                && is_string($authPass)
+                && $session->get('authUser') === $authDB['username']
+                && hash_equals($authDB['password'], $authPass);
         }
 
         return false;

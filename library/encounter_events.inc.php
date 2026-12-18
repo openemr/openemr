@@ -304,8 +304,7 @@ function check_event_exist($eid)
         $origEventRow = sqlFetchArray($origEvent);
         return $origEventRow['pc_eid'];
     }
-    // this happens in delete case
-    // ;'20110228'
+    // True in the delete case, when exdate lists today (dates look like '20110228')
     return str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'));
 }
 //===============================================================================

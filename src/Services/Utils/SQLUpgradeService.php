@@ -1047,7 +1047,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
-        return !empty($row);
+        return is_array($row);
     }
 
     /**

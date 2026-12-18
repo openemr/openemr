@@ -83,7 +83,7 @@ class TelehealthConfigurationVerifier
     private function isProvisionedUser(array $user): bool
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
-        return !empty($providerTelehealthSettings);
+        return $providerTelehealthSettings instanceof TeleHealthUser;
     }
 
     private function suspendAndActivateUser(array $user)

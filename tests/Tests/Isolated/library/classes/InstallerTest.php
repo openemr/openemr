@@ -1330,7 +1330,7 @@ final class InstallerTest extends TestCase
 
         // Mock execute_sql to succeed for non-2FA calls, fail for 2FA calls
         $mockInstaller->method('execute_sql')
-            ->willReturnCallback(fn($sql): bool => stripos($sql, 'login_mfa_registrations') === false);
+            ->willReturnCallback(fn(string $sql): bool => !str_contains(strtolower($sql), 'login_mfa_registrations'));
 
         $mockInstaller->method('mysqliError')
             ->willReturn('Mock 2FA error');
