@@ -417,3 +417,4 @@ SELECT DISTINCT 'questionnaire', r.`form_foreign_id`, 'encounter', 1, 0
  WHERE r.`directory` = 'questionnaire_assessments'
    AND r.`form_foreign_id` > 0;
 #EndIf
+
