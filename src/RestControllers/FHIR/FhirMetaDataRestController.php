@@ -37,6 +37,7 @@ use OpenEMR\FHIR\SMART\Capability;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritePolicy;
+use OpenEMR\Services\SoftwareVersion;
 
 /**
  * Supports REST interactions with the FHIR METADATA
@@ -101,14 +102,9 @@ class FhirMetaDataRestController
         $this->documentPatientWrites($restObj);
 
         $capabilityStatement->addRest($restObj);
-        $composerStr = file_get_contents($this->config->getWebServerRoot() . "/composer.json");
-        $composerObj = $composerStr === false ? null : json_decode($composerStr, true);
-        $version = is_array($composerObj) ? ($composerObj['version'] ?? null) : null;
         $software = new FHIRCapabilityStatementSoftware();
         $software->setName(new FHIRString("OpenEMR"));
-        if (is_string($version) && trim($version) !== '') {
-            $software->setVersion(new FHIRString($version));
-        }
+        $software->setVersion(new FHIRString(SoftwareVersion::fromGlobals(OEGlobalsBag::getInstance())->full));
         $capabilityStatement->setSoftware($software);
 
         // add the fact that we support Bulk FHIR operations.

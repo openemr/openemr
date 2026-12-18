@@ -25,17 +25,23 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[RunTestsInSeparateProcesses]
 #[PreserveGlobalState(false)]
-class FhirMetaDataRestControllerTest extends TestCase
+final class FhirMetaDataRestControllerTest extends TestCase
 {
-    private function softwareForManifest(string $manifest): FHIRCapabilityStatementSoftware
+    private function softwareForVersion(string $tag, int $realPatch): FHIRCapabilityStatementSoftware
     {
         $root = sys_get_temp_dir() . '/fhir-metadata-' . bin2hex(random_bytes(8));
         $filesystem = new Filesystem();
         try {
-            $filesystem->dumpFile($root . '/composer.json', $manifest);
             $filesystem->dumpFile($root . '/apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php', '<?php return [];');
 
             $globals = OEGlobalsBag::getInstance();
+            $globals->set('v_major', 8);
+            $globals->set('v_minor', 1);
+            $globals->set('v_patch', 2);
+            $globals->set('v_tag', $tag);
+            $globals->set('v_realpatch', $realPatch);
+            $globals->set('v_database', 600);
+            $globals->set('v_acl', 16);
             $globals->set('fileroot', $root);
             $globals->set('site_addr_oath', 'https://example.invalid');
             $globals->set('disable_translation', true);
@@ -47,28 +53,20 @@ class FhirMetaDataRestControllerTest extends TestCase
         }
     }
 
-    public function testOmitsVersionWhenComposerDoesNotDeclareOne(): void
+    public function testReportsTheRunningVersionWithoutAComposerManifest(): void
     {
-        set_error_handler(
-            static fn (int $severity, string $message): never => throw new \ErrorException($message, 0, $severity),
-            E_WARNING
-        );
-        try {
-            $software = $this->softwareForManifest('{"name":"openemr/openemr"}');
-        } finally {
-            restore_error_handler();
-        }
+        $software = $this->softwareForVersion('', 0);
 
-        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR"}', json_encode($software, JSON_THROW_ON_ERROR));
+        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2"}', json_encode($software, JSON_THROW_ON_ERROR));
     }
 
-    public function testDeclaredVersionSerializesAsAFhirString(): void
+    public function testIncludesTheTagAndRealPatchInJsonAndXml(): void
     {
-        $software = $this->softwareForManifest('{"version":"8.0.1"}');
+        $software = $this->softwareForVersion('-dev', 3);
 
-        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.0.1"}', json_encode($software, JSON_THROW_ON_ERROR));
+        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2-dev.3"}', json_encode($software, JSON_THROW_ON_ERROR));
         $xml = $software->xmlSerialize();
         self::assertIsString($xml);
-        self::assertStringContainsString('<version value="8.0.1"', $xml);
+        self::assertStringContainsString('<version value="8.1.2-dev.3"', $xml);
     }
 }
