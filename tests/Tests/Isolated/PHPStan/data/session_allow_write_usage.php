@@ -16,33 +16,39 @@ namespace OpenEMR\Tests\Isolated\PHPStan\data;
 
 function optIn(): bool
 {
-    return true;
+    $sessionAllowWrite = true;
+    return $sessionAllowWrite;
 }
 
 function optInWithInt(): int
 {
-    return 1;
+    $sessionAllowWrite = 1;
+    return $sessionAllowWrite;
 }
 
 function optInConditionally(bool $write): bool
 {
-    return $write;
+    $sessionAllowWrite = $write;
+    return $sessionAllowWrite;
 }
 
 // Always falsy, so the session stays read-only — the rule must not flag these.
 function stayReadOnly(): bool
 {
-    return false;
+    $sessionAllowWrite = false;
+    return $sessionAllowWrite;
 }
 
 function stayReadOnlyWithInt(): int
 {
-    return 0;
+    $sessionAllowWrite = 0;
+    return $sessionAllowWrite;
 }
 
 function stayReadOnlyWithNull(): ?int
 {
-    return null;
+    $sessionAllowWrite = null;
+    return $sessionAllowWrite;
 }
 
 function otherVariable(): bool
