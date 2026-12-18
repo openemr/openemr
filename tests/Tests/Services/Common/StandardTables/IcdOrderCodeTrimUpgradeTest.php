@@ -77,6 +77,44 @@ final class IcdOrderCodeTrimUpgradeTest extends TestCase
         );
     }
 
+    public function testUpgradeUndotsCustomCodesWithoutCollisions(): void
+    {
+        $icd10 = QueryUtils::fetchSingleValue('SELECT `ct_id` FROM `code_types` WHERE `ct_key` = ?', 'ct_id', ['ICD10']);
+        $this->assertIsNumeric($icd10);
+        $icd10 = (int) $icd10;
+        // ICD-10-CM codes start with a letter, so these fixture codes cannot collide with real ones.
+        $fixtures = ['0Z2.', '0Z3.', '0Z3', '0Z4.   ', '0Z0.1'];
+        try {
+            foreach ($fixtures as $code) {
+                QueryUtils::sqlInsert(
+                    'INSERT INTO `codes` (`code_text`, `code`, `code_type`, `modifier`, `fee`, `active`) VALUES (?, ?, ?, ?, ?, ?)',
+                    ['fixture ' . $code, $code, $icd10, '', 10, 0],
+                );
+            }
+
+            $this->runUpgradeBlock('#IfRow code_types ct_key ICD10');
+            // Safe to run again.
+            $this->runUpgradeBlock('#IfRow code_types ct_key ICD10');
+
+            $this->assertSame(
+                [
+                    ['code_text' => 'fixture 0Z2.', 'code' => '0Z2'],
+                    // An undotted row already exists, so the dotted one is left alone.
+                    ['code_text' => 'fixture 0Z3.', 'code' => '0Z3.'],
+                    ['code_text' => 'fixture 0Z3', 'code' => '0Z3'],
+                    ['code_text' => 'fixture 0Z4.   ', 'code' => '0Z4'],
+                    ['code_text' => 'fixture 0Z0.1', 'code' => '0Z0.1'],
+                ],
+                QueryUtils::fetchRecords(
+                    'SELECT `code_text`, `code` FROM `codes` WHERE `code_type` = ? AND `code_text` LIKE ? ORDER BY `id`',
+                    [$icd10, 'fixture %'],
+                ),
+            );
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `codes` WHERE `code_type` = ? AND `code_text` LIKE ?', [$icd10, 'fixture %']);
+        }
+    }
+
     private function insertDx(string $code, string $formatted, string $short, string $long): void
     {
         QueryUtils::sqlInsert(
