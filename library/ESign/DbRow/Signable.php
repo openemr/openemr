@@ -15,6 +15,7 @@
 
 namespace ESign;
 
+use OpenEMR\Common\ESign\SignatureWriteLock;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
@@ -114,22 +115,34 @@ abstract class DbRow_Signable implements SignableIF
             $isLock = SignatureIF::ESIGN_LOCK;
         }
 
-        // Create a hash of the signable object so we can verify it's integrity
-        $hash = $this->_verification->hash($this->getData());
+        $table = is_string($this->_tableName) ? $this->_tableName : '';
+        $tid = is_numeric($this->_tableId) ? (int) $this->_tableId : 0;
+        if ($lock && !SignatureWriteLock::acquire($table, $tid)) {
+            throw new \Exception("Error occurred while attempting to insert a signature into the database.");
+        }
+        $id = false;
+        try {
+            // Hash inside the lock so a paragraph save cannot land between the hash and the signature.
+            $hash = $this->_verification->hash($this->getData());
 
-        // Crate a hash of the signature data itself. This is the same data as Signature::getData() method
-        $signature = [
-            $this->_tableId,
-            $this->_tableName,
-            $userId,
-            $isLock,
-            $hash,
-            $amendment ];
-        $signatureHash = $this->_verification->hash($signature);
+            // Crate a hash of the signature data itself. This is the same data as Signature::getData() method
+            $signature = [
+                $this->_tableId,
+                $this->_tableName,
+                $userId,
+                $isLock,
+                $hash,
+                $amendment ];
+            $signatureHash = $this->_verification->hash($signature);
 
-        // Append the hash of the signature data to the insert array before we insert
-        $signature[] = $signatureHash;
-        $id = sqlInsert($statement, $signature);
+            // Append the hash of the signature data to the insert array before we insert
+            $signature[] = $signatureHash;
+            $id = sqlInsert($statement, $signature);
+        } finally {
+            if ($lock) {
+                SignatureWriteLock::release($table, $tid);
+            }
+        }
 
         if ($id === false) {
             throw new \Exception("Error occurred while attempting to insert a signature into the database.");
