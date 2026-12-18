@@ -51,9 +51,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     private ServerScopeListEntity $serverScopeList;
 
-    /**
-     * ScopeRepository constructor.
-     */
     public function __construct(private ?SessionInterface $session = null)
     {
     }

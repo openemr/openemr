@@ -29,9 +29,6 @@ class ServiceSaveEvent extends Event
      */
     const EVENT_POST_SAVE = 'service.save.post';
 
-    /**
-     * UserCreatedEvent constructor.
-     */
     public function __construct(private readonly BaseService $service, private array $saveData)
     {
     }

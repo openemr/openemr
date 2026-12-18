@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -91,9 +89,6 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         return ['encounter' => (int) $encounter, 'pid' => (int) $pid];
     }
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('form_encounter');

@@ -16,11 +16,6 @@
 
 namespace OpenEMR\Common\Forms;
 
-/**
- * class FormVitals
- *
- */
-
 use OpenEMR\Common\Forms\BmiCategory;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Utils\MeasurementUtils;

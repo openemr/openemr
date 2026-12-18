@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AllergyConditionRouteParameterTest
- *
  * Validates that per-patient allergy and condition REST API routes
  * pass UUID-based search keys (puuid, allergy_uuid, condition_uuid)
  * instead of legacy table-column references (lists.pid, lists.id).

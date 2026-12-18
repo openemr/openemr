@@ -86,9 +86,6 @@ class PatientService extends BaseService
      */
     private $patientSuffixKeys;
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null, ?PatientActiveStatus $activeStatus = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);

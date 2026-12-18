@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AllergyIntoleranceService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -32,9 +30,6 @@ class AllergyIntoleranceService extends BaseService
     private const FACILITY_TABLE = "facility";
     private readonly AllergyIntoleranceValidator $allergyIntoleranceValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::ALLERGY_TABLE);

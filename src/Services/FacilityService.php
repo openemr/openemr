@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FacilityService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -39,9 +37,6 @@ class FacilityService extends BaseService
     private readonly FacilityValidator $facilityValidator;
     private const FACILITY_TABLE = "facility";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::FACILITY_TABLE);

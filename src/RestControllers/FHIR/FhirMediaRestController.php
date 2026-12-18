@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirMediaRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ONoteService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -21,9 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class ONoteService
 {
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
     }
