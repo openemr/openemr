@@ -29,6 +29,7 @@ use OpenEMR\Billing\EraPosting\ClaimPosting;
 use OpenEMR\Billing\EraPosting\ClaimsBilledElsewhere;
 use OpenEMR\Billing\EraPosting\ReportMessage;
 use OpenEMR\Billing\EraReversal;
+use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -431,6 +432,16 @@ if (
 
 $nameprefix = "$eraDir/$eraname";
 $eraFilePath = $nameprefix . '.edi';
+$query = CurrentRequest::get()->query;
+$archiveDigest = $query->has('archive_digest') ? $query->getString('archive_digest') : null;
+if ($archiveDigest !== null) {
+    $reviewedCopy = ManualEraUpload::openReviewedCopy($eraFilePath, $archiveDigest);
+    if ($reviewedCopy === null) {
+        http_response_code(409);
+        die(xlt('The reviewed ERA has changed or is unavailable. Reopen the original before processing checks.'));
+    }
+    $eraFilePath = $reviewedCopy['path'];
+}
 
 // An ERA uploaded from the EOB search page names no insurance company: each check is
 // posted for the one its claims' coverage names, as unattended posting does.
@@ -493,11 +504,17 @@ if (!$debug) {
 <title><?php echo xlt('EOB Posting - Electronic Remittances'); ?></title>
 </head>
 <body class='m-0'>
-<form action="sl_eob_process.php" method="get" onsubmit="return submitOnce(this)"<?php if (($_GET['original'] ?? '') === 'original') { ?> data-manual-era-check-selection<?php } ?>>
+<form action="sl_eob_process.php" method="get" onsubmit="return submitOnce(this)">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <?php
-if (!empty($_GET['original']) && $_GET['original'] === 'original') {
+$isCheckSelector = !empty($_GET['original']) && $_GET['original'] === 'original';
+ServiceContainer::getTwig()->display('billing/manual-era-review-fields.html.twig', [
+    'selector' => $isCheckSelector,
+    'archiveDigest' => $archiveDigest,
+    'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
+]);
+if ($isCheckSelector) {
     $alertmsg = ParseERA::parseERAForCheck($eraFilePath);
     echo $StringToEcho;
 } else {
@@ -580,11 +597,6 @@ if ($alertmsg) {
 // Post a check list once: a double click or a second Enter would post the checks again.
 function submitOnce(form) {
     if (form.dataset.submitted) {
-        return false;
-    }
-    if (form.hasAttribute('data-manual-era-check-selection') && !form.dispatchEvent(
-        new CustomEvent('openemr:manual-era-checks-selected', { bubbles: true, cancelable: true })
-    )) {
         return false;
     }
     form.dataset.submitted = '1';

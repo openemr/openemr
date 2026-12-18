@@ -28,7 +28,7 @@ final class ManualEraArchivedEvent extends Event
 
     /**
      * Supply the complete list of local invoice matches for display. This has no effect on posting.
-     * @param list<array{int,int}> $matches local patient and encounter IDs
+     * @param list<array{mixed,mixed}> $matches local patient and encounter IDs
      */
     public function setInvoiceMatches(array $matches): void
     {

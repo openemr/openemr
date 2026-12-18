@@ -14,6 +14,28 @@ use PHPUnit\Framework\TestCase;
 
 final class ManualEraUploadTest extends TestCase
 {
+    public function testNativeParsingUsesTheSameBytesEvenIfTheOriginalIsReplaced(): void
+    {
+        $archive = tempnam(sys_get_temp_dir(), 'era-test-');
+        self::assertIsString($archive);
+        try {
+            file_put_contents($archive, 'first remittance');
+            $digest = hash('sha256', 'first remittance');
+            $copy = ManualEraUpload::openReviewedCopy($archive, $digest);
+            self::assertNotNull($copy);
+            try {
+                file_put_contents($archive, 'second remittance');
+                self::assertSame('first remittance', file_get_contents($copy['path']));
+                self::assertNull(ManualEraUpload::openReviewedCopy($archive, $digest));
+                self::assertNull(ManualEraUpload::openReviewedCopy($archive, ''));
+            } finally {
+                fclose($copy['stream']);
+            }
+        } finally {
+            unlink($archive);
+        }
+    }
+
     public function testRetryCompletesMissingCopyAndKeepsExistingOriginal(): void
     {
         $dir = sys_get_temp_dir() . '/manual-era-' . bin2hex(random_bytes(8));
@@ -23,7 +45,7 @@ final class ManualEraUploadTest extends TestCase
             $original = $dir . '/original.edi';
             $history = $dir . '/history.835';
             file_put_contents($upload, 'original bytes');
-            $digest = hash_file('sha256', $upload);
+            $digest = hash('sha256', 'original bytes');
             self::assertSame($digest, ManualEraUpload::archive($upload, [$original]));
             self::assertSame($digest, ManualEraUpload::archive($upload, [$original, $history]));
             self::assertSame($digest, ManualEraUpload::archive($upload, [$original, $history]));

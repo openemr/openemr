@@ -17,4 +17,8 @@ continue normally.
 A separate review endpoint must independently authorize the billing user, verify CSRF,
 resolve the archived original server-side, validate the selected checks against that
 original, and retain duplicate-posting protections and explicit posting authorization.
+Forward the archive digest through selection and any resumed action and compare it
+with the module's server-side archive notice. Native manual processing takes a
+request-private copy and verifies the announced digest before report or posting writes.
+An intervening replacement requires reopening the original.
 The browser event alone grants no authority. The background ERA worklist is separate.

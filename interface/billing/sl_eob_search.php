@@ -33,7 +33,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
 use OpenEMR\Billing\EraAutoPost\RemittancePayer;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
-use OpenEMR\Billing\EraFilenameValidator;
 use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
@@ -482,27 +481,20 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                 echo "-->\n";
                                 if ($parseResult === '' && $eracount > 0) {
                                     $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                    $eraDir = $siteDir . '/documents/era';
-                                    $historyDir = $siteDir . '/documents/edi/history/f835';
-                                    $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                    $edihname = is_dir($historyDir)
-                                        ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                        : null;
-                                    $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                    if ($erafullname === null || $htmlfullname === null || (is_dir($historyDir) && $edihname === null)) {
+                                    $archiveResult = ManualEraUpload::archiveForSite($siteDir, $eraname, $tmp_name);
+                                    if ($archiveResult === null) {
                                         $alertmsg .= xl("Invalid ERA file name.") . " ";
                                         $eraname = '';
                                     } else {
-                                        if (is_file($erafullname)) {
+                                        if ($archiveResult['existed']) {
                                             $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                            if (is_file($htmlfullname)) {
+                                            if ($archiveResult['processed']) {
                                                 $alertmsg .= "and processed. ";
                                             } else {
                                                 $alertmsg .= "but not yet processed. ";
                                             }
                                         }
-                                        $targets = $edihname === null ? [$erafullname] : [$erafullname, $edihname];
-                                        $digest = ManualEraUpload::archive($tmp_name, $targets);
+                                        $digest = $archiveResult['digest'];
                                         if ($digest === null) {
                                             $alertmsg .= xl("Unable to preserve the original remittance.") . " ";
                                             $eraname = '';
@@ -598,7 +590,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         </table>
                     </div><!--End of table-responsive div-->
                 </fieldset>
-                <?php if ($eracount && $eraname !== '') {
+                <?php if ($eracount) {
                     // The posting window looks for an earlier posting of a check, and of each claim
                     // payment, under the insurance company it is opened for: unattended posting and
                     // the ERA worklist post for one, so this page asks for it too. The company
@@ -606,12 +598,13 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     $eraPayer = (new RemittancePayer(
                         new RemittanceReader(),
                         new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
-                    ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
+                    ))->forFile($tmp_name);
                     $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
                     echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
                         'payers' => $eraPayers,
                         'chosen' => $eraPayer,
                         'eraname' => $eraname,
+                        'archiveDigest' => $digest,
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
                 } ?>
