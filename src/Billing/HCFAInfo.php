@@ -32,7 +32,6 @@ class HCFAInfo
 
     /**
      * getters for properties
-     *
      */
     public function getRow()
     {

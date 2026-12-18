@@ -106,7 +106,7 @@ abstract class AbstractCqmReport implements RsReportIF
 
                 $exclusion = $populationCriteria->createExclusion();
 
-                //Denominator Exception added
+                // Denominator Exception added
                 $denomExept = false;
                 if (method_exists($populationCriteria, 'createDenominatorException')) {
                     $denomExept = true;
@@ -143,7 +143,7 @@ abstract class AbstractCqmReport implements RsReportIF
                         $patExclArr[] = $patient->id;
                     }
 
-                    //Denominator Exception added
+                    // Denominator Exception added
                     if ($denomExept) {
                         $denom_exception = $populationCriteria->createDenominatorException();
                         if ($denom_exception->test($patient, $this->_beginMeasurement, $this->_endMeasurement)) {

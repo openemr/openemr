@@ -117,8 +117,8 @@ class PharmacyService
 
         if (sqlNumRows($result) <= 0) {
             return false;
-        } else {
-            return $result;
         }
+
+        return $result;
     }
 }

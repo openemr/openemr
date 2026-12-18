@@ -681,8 +681,8 @@ class C_EncounterVisitForm
         ];
 
 
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
         $validationConstraints = collectValidationPageRules("/interface/forms/newpatient/common.php");
         if (empty($validationConstraints)) {
             $validationConstraints = [];

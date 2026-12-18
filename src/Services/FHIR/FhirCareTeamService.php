@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirCareTeamService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -160,9 +158,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($careTeamResource);
-        } else {
-            return $careTeamResource;
         }
+
+        return $careTeamResource;
     }
 
     protected function getRoleMappings(): array
@@ -567,9 +565,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getSupportedVersions(): array
@@ -577,9 +575,9 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
         // version 3.1.1 DOES NOT support RelatedPerson as care team members so we can't compatible across all versions
         if ($this->getHighestCompatibleUSCoreProfileVersion() == self::PROFILE_VERSION_3_1_1) {
             return self::PROFILE_VERSIONS_V1;
-        } else {
-            return self::PROFILE_VERSIONS_V2;
         }
+
+        return self::PROFILE_VERSIONS_V2;
     }
 
     /**

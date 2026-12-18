@@ -735,9 +735,9 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         $observation->setMeta($meta);
         if ($encode) {
             return json_encode($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
     private function getColumnsForCode(string $code): array

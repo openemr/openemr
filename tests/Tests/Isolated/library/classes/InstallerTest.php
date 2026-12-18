@@ -626,9 +626,9 @@ final class InstallerTest extends TestCase
                 $callCount++;
                 if ($callCount === 1) {
                     return "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
-                } else {
-                    return "Creating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
                 }
+
+                return "Creating Language Translations tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
             });
 
         $result = $mockInstaller->load_dumpfiles();
@@ -898,9 +898,9 @@ final class InstallerTest extends TestCase
                 $callCount++;
                 if ($callCount === 1) {
                     return "Creating Main Database tables...\n<span class='text-success'><b>OK</b></span>.<br>\n";
-                } else {
-                    return false;
                 }
+
+                return false;
             });
 
         $result = $mockInstaller->load_dumpfiles();
@@ -1638,10 +1638,10 @@ final class InstallerTest extends TestCase
                 if ($callCount === 1) {
                     $this->assertStringContainsString("SELECT `mod_id` FROM `modules`", $sql);
                     return $mockModuleResult;
-                } else {
-                    $this->assertStringContainsString("SELECT `section_id` FROM `module_acl_sections`", $sql);
-                    return $mockSectionResult;
                 }
+
+                $this->assertStringContainsString("SELECT `section_id` FROM `module_acl_sections`", $sql);
+                return $mockSectionResult;
             });
 
         // First call returns valid mod_id, second call returns empty section_id
@@ -3480,9 +3480,9 @@ final class InstallerTest extends TestCase
             ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
-                } else {
-                    return true;
                 }
+
+                return true;
             });
 
         $mockInstaller->expects($this->once())
@@ -3512,9 +3512,9 @@ final class InstallerTest extends TestCase
             ->willReturnCallback(function ($sql) use ($mockResult): MockObject|true {
                 if (str_contains($sql, 'SELECT')) {
                     return $mockResult;
-                } else {
-                    return true;
                 }
+
+                return true;
             });
 
         $mockInstaller->expects($this->once())

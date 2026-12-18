@@ -257,7 +257,7 @@ $search_financial_reporting = $_REQUEST['search_financial_reporting'] ?? null;
 
 $search_active = $_REQUEST['search_active'] ?? null;
 
-//Build the filter_elements array
+// Build the filter_elements array
 $filter_elements = [];
 if (!empty($search_reportable)) {
     $filter_elements['reportable'] = $search_reportable;

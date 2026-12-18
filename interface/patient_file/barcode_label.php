@@ -23,7 +23,7 @@ require_once("../globals.php");
 
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-//Get the data to place on labels
+// Get the data to place on labels
 
 $patdata = sqlQuery("SELECT " .
   "p.fname, p.mname, p.lname, p.pubpid, p.DOB, " .

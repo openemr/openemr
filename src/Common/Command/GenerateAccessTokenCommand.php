@@ -24,7 +24,7 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\RefreshTokenEntity;
-//use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
+// use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
@@ -107,9 +107,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 unset($password);
                 unset($username);
                 return Command::FAILURE;
-            } else {
-                unset($password);
             }
+
+            unset($password);
 
             if ($input->getOption('force-system-user')) {
                 $username = UserService::SYSTEM_USER_USERNAME;

@@ -534,7 +534,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
 </head>
 <body>
 <nav>
-    <?php //DYNAMIC FORM RETRIEVAL
+    <?php // DYNAMIC FORM RETRIEVAL
     // Which questionnaires this encounter may use is an assignment question, answered in
     // one place for every surface. Non-questionnaire forms are returned untouched.
     //
@@ -734,7 +734,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 <div>
                     <?php
                     $pass_sens_squad = true;
-                    //fetch acl for category of given encounter
+                    // fetch acl for category of given encounter
                     $pc_catid = fetchCategoryIdByEncounter($encounter);
                     $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($pc_catid);
                     if ($postCalendarCategoryACO) {

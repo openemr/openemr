@@ -253,7 +253,7 @@ class Cat1 extends \Mustache_Engine
     {
         // TODO: @sjpadgett, @adunsulag, @ken.matrix need to implement this method with helper util
         return [];
-        //JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('patient_care_experience', '') }).to_json)
+        // JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('patient_care_experience', '') }).to_json)
     }
 
     public function patient_characteristic_clinical_trial_participant()
@@ -305,7 +305,7 @@ class Cat1 extends \Mustache_Engine
     {
         // TODO: @sjpadgett, @adunsulag, @ken.matrix need to implement this method with helper util
         return [];
-        //JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('provider_care_experience', '') }).to_json)
+        // JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('provider_care_experience', '') }).to_json)
     }
 
     public function related_person()

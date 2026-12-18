@@ -128,10 +128,10 @@ class SphereRevert
         if ((strlen($trimmedToken) == 43) && (ctype_alnum($trimmedToken))) {
             // success, so return token
             return $token;
-        } else {
-            // not successful, so return error message
-            throw new Exception($token);
         }
+
+        // not successful, so return error message
+        throw new Exception($token);
     }
 
     /**

@@ -520,7 +520,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                 if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008') == true) {
                     $skipping = true;
                 } else {
-                    //import drug data
+                    // import drug data
                     $this->ImportDrugInformation();
                     $skipping = false;
                     $this->echo("<p class='text-success'>Imported eRx Weno Drug Data</p>\n");
@@ -576,7 +576,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                 }
             } elseif (str_starts_with($line, '#IfInnoDBMigrationNeeded')) {
                 // find MyISAM tables and attempt to convert them
-                //tables that need to skip InnoDB migration (stay at MyISAM for now)
+                // tables that need to skip InnoDB migration (stay at MyISAM for now)
                 $tables_skip_migration = ['form_eye_mag'];
 
                 $tables_list = $this->getTablesList(['engine' => 'MyISAM']);

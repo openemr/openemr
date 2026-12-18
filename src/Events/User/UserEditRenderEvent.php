@@ -29,7 +29,6 @@ class UserEditRenderEvent extends TemplatePageEvent
     private $userId;
 
     /**
-     * UserEditRenderEvent constructor.
      * @param int|null $userId The userid that is being edited, null if this is a brand new user
      * @param array $context
      */

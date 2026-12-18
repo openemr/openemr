@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace OpenEMR\OeUI;
 
 /**
- * RenderFormFieldHelper
- *
  * Helper class to decide if a form field should be rendered based on a variety
  * of possible settings.
  */

@@ -104,7 +104,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
             $medicationResource->setCode(UtilsService::createCodeableConcept($drugCodes));
         }
 
-        //alternative for switch case
+        // alternative for switch case
         [$formDisplay, $formCode] = [
             '1' => ['suspension', 'C60928'],
             '2' => ['tablet', 'C42998'],
@@ -144,9 +144,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
         if ($encode) {
             return json_encode($medicationResource);
-        } else {
-            return $medicationResource;
         }
+
+        return $medicationResource;
     }
 
     /**

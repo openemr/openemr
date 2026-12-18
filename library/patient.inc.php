@@ -137,7 +137,7 @@ function getFacility($facid = 0)
     }
 
     if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-        //facility is saved in sessions
+        // facility is saved in sessions
         $facility  = $facilityService->getById($session->get('facilityId'));
     } else {
         if ($facid == 0) {
@@ -226,12 +226,12 @@ function getFacilities($first = '')
 
     if ($first == 'first') {
         return $fres[0]['id'];
-    } else {
-        return $fres;
     }
+
+    return $fres;
 }
 
-//(CHEMED) facility filter
+// (CHEMED) facility filter
 function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
 {
     $param1 = "";
@@ -242,7 +242,7 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
     }
 
     //--------------------------------
-    //(CHEMED) facility filter
+    // (CHEMED) facility filter
     $param2 = "";
     $sqlBindArray = [];
     if ($facility) {
@@ -498,15 +498,15 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
     }
 
     // Debugging section below
-    //if(array_key_exists('first',$names)) {
+    // if(array_key_exists('first',$names)) {
     //    error_log("first name search term :".$names['first']);
-    //}
-    //if(array_key_exists('middle',$names)) {
+    // }
+    // if(array_key_exists('middle',$names)) {
     //    error_log("middle name search term :".$names['middle']);
-    //}
-    //if(array_key_exists('last',$names)) {
+    // }
+    // if(array_key_exists('last',$names)) {
     //    error_log("last name search term :".$names['last']);
-    //}
+    // }
     // Debugging section above
 
     $sqlBindArray = [];
@@ -969,7 +969,7 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
     return $returnval;
 }
 
-//(CHEMED) Search by phone number
+// (CHEMED) Search by phone number
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
 function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
@@ -997,7 +997,7 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
     return $returnval;
 }
 
-//----------------------input functions
+// ----------------------input functions
 function newPatientData(
     $db_id = "",
     $title = "",
@@ -1127,9 +1127,9 @@ function pdValueOrNull($key, $value): string
         Utilities::isDateEmpty($value)
     ) {
         return "NULL";
-    } else {
-        return "'" . add_escape_custom($value) . "'";
     }
+
+    return "'" . add_escape_custom($value) . "'";
 }
 
 /**
@@ -1637,15 +1637,15 @@ function is_patient_deceased($pid, $date = '')
     if (empty($results)) {
         // Patient is alive, so return false
         return false;
-    } else {
-        // Patient is dead, so return the number of days patient has been deceased.
-        //  Don't let it be zero days or else will confuse calls to this function.
-        if ($results['days_deceased'] === 0) {
-            $results['days_deceased'] = 1;
-        }
-
-        return $results;
     }
+
+    // Patient is dead, so return the number of days patient has been deceased.
+    //  Don't let it be zero days or else will confuse calls to this function.
+    if ($results['days_deceased'] === 0) {
+        $results['days_deceased'] = 1;
+    }
+
+    return $results;
 }
 
 /**
@@ -1670,7 +1670,7 @@ function get_unallocated_payment_id($pid)
     $res = sqlQuery($query, [$pid]);
     if ($res['session_id']) {
         return $res['session_id'];
-    } else {
-        return '';
     }
+
+    return '';
 }

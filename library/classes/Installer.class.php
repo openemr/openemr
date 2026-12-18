@@ -301,10 +301,10 @@ class Installer implements InstallerInterface
             }
 
             return true;
-        } else {
-            $this->error_message = 'unable to connect to database as root';
-            return false;
         }
+
+        $this->error_message = 'unable to connect to database as root';
+        return false;
     }
 
     /**
@@ -406,18 +406,18 @@ class Installer implements InstallerInterface
                 $returnSql = $this->execute_sql("SET PASSWORD FOR '{$escapedLogin}'@'{$escapedHost}' = PASSWORD('{$escapedPass}')");
             }
             return $returnSql;
-        } else {
-            // the mysql user does not yet exist, so create the user
-            if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
-            } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
-                // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
-            } else {
-                return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
-            }
         }
+
+        // the mysql user does not yet exist, so create the user
+        if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
+        } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
+            // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
+            return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
+        }
+
+        return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'");
     }
 
     /**
@@ -746,7 +746,7 @@ class Installer implements InstallerInterface
 
 ';
 
-        $it_died = 0;   //fmg: variable keeps running track of any errors
+        $it_died = 0;   // fmg: variable keeps running track of any errors
 
         // writeToFile returns int|false — bytes written, or false. The
         // prior `writeToFile(...) or $it_died++` idiom only caught false
@@ -795,7 +795,7 @@ $config = ' . $configMarker . '; /////////////
         $writeFull($string) or $it_died++;
         $this->closeFile($fd) or $it_died++;
 
-        //it's rather irresponsible to not report errors when writing this file.
+        // it's rather irresponsible to not report errors when writing this file.
         if ($it_died != 0) {
             $this->error_message = "ERROR. Couldn't write $it_died lines to config file '$this->conffile'.\n";
             return false;
@@ -1692,14 +1692,14 @@ $config = ' . $configMarker . '; /////////////
             $results = $this->mysqliQuery($this->dbh, $sql);
             if ($results) {
                 return $results;
-            } else {
-                if ($showError) {
-                    $error_mes = $this->mysqliError($this->dbh);
-                    $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
-                    $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
-                }
-                return false;
             }
+
+            if ($showError) {
+                $error_mes = $this->mysqliError($this->dbh);
+                $this->error_message = "unable to execute SQL: '$sql' due to: " . $error_mes;
+                $this->logger->error("ERROR IN OPENEMR INSTALL: Unable to execute SQL: {sql} due to: {error}", ['sql' => $sql, 'error' => $error_mes]);
+            }
+            return false;
         // this exception only occurs if MYSQLI_REPORT_STRICT is enabled (see https://www.php.net/manual/en/mysqli.query.php)
         } catch (\mysqli_sql_exception $exception) {
             if ($showError) {
@@ -1951,9 +1951,9 @@ $config = ' . $configMarker . '; /////////////
                                             <label for='my_radio_button_id" . attr($id) . "'><img height='160px' src='" . attr($theme_file_path) . "' width='100%'></label>
                                             <p class='m-0'>" . text($theme_title) . "</p><input id='my_radio_button_id" . attr($id) . "' name='stylesheet' type='radio' value='" . attr($theme_value) . "'>
                                         </div>";
-            $theme_img_number = $i % 6; //to ensure that last file in array will always generate 5 and will end the row
+            $theme_img_number = $i % 6; // to ensure that last file in array will always generate 5 and will end the row
             switch ($theme_img_number) {
-                case 0: //start row
+                case 0: // start row
                     echo $div_start . "\r\n";
                     echo $img_div . "\r\n";
                     break;
@@ -1965,7 +1965,7 @@ $config = ' . $configMarker . '; /////////////
                     echo $img_div . "\r\n";
                     break;
 
-                case 5://end row
+                case 5:// end row
                     echo $img_div . "\r\n";
                     echo $div_end . "\r\n";
                     echo "<br />" . "\r\n";

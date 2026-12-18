@@ -110,7 +110,7 @@ if (!(in_array('aes-256-cbc', openssl_get_cipher_methods()))) {
 }
 
 
-//This is to help debug the ssl mysql connection. This will send messages to php log to show if mysql connections have a cipher set up.
+// This is to help debug the ssl mysql connection. This will send messages to php log to show if mysql connections have a cipher set up.
 $GLOBALS['debug_ssl_mysql_connection'] = false;
 
 /**
@@ -181,7 +181,7 @@ $ignoreAuth_onsite_portal ??= false;
 // Collect the apache server document root (and convert to windows slashes, if needed)
 $server_document_root = realpath($_SERVER['DOCUMENT_ROOT']);
 if (IS_WINDOWS) {
-    //convert windows path separators
+    // convert windows path separators
     $server_document_root = str_replace("\\", "/", $server_document_root);
 }
 
@@ -232,7 +232,7 @@ $ResolveServerHost = static function (): string {
 // only if you have some reason to.
 $GLOBALS['OE_SITES_BASE'] = "$webserver_root/sites";
 
-//Composer vendor directory, absolute to the webserver root.
+// Composer vendor directory, absolute to the webserver root.
 $GLOBALS['vendor_dir'] = "$webserver_root/vendor";
 
 /*
@@ -450,7 +450,7 @@ if (!empty($glrow)) {
             [$temp_authuserid]
         );
         for ($iter = 0; $row = sqlFetchArray($glres_user); $iter++) {
-            //remove global_ prefix from label
+            // remove global_ prefix from label
             $row['setting_label'] = substr((string)$row['setting_label'], 7);
             $gl_user[$iter] = $row;
         }
@@ -477,7 +477,7 @@ if (!empty($glrow)) {
         if ($gl_name == 'language_menu_other') {
             $GLOBALS['language_menu_show'][] = $gl_value;
         } elseif ($gl_name == 'css_header') {
-            //Escape css file name using 'attr' for security (prevent XSS).
+            // Escape css file name using 'attr' for security (prevent XSS).
             if (!file_exists($webserver_root . '/public/themes/' . attr($gl_value))) {
                 $gl_value = 'style_light.css';
             }
@@ -562,7 +562,7 @@ if (!empty($glrow)) {
             $rtl_override = true;
         }
     } elseif ($session->has('language_choice')) {
-        //this will support the onsite patient portal which will have a language choice but not yet a set language direction
+        // this will support the onsite patient portal which will have a language choice but not yet a set language direction
         SessionUtil::setSession('language_direction', getLanguageDir($session->get('language_choice')));
         if (
             $session->get('language_direction') === 'rtl' &&
@@ -572,7 +572,7 @@ if (!empty($glrow)) {
             $rtl_portal_override = true;
         }
     } else {
-        //session 'language_direction' is not set, so will use the default language
+        // session 'language_direction' is not set, so will use the default language
         $default_lang_id = sqlQueryNoLog('SELECT lang_id FROM lang_languages WHERE lang_description = ?', [$GLOBALS['language_default'] ?? '']);
         $globalsBag->set('default_lang_id', $default_lang_id);
         if (getLanguageDir($default_lang_id['lang_id'] ?? '') === 'rtl' && !strpos((string)$GLOBALS['css_header'], 'rtl')) {
@@ -588,7 +588,7 @@ if (!empty($glrow)) {
 
         // Check file existence
         if (file_exists($webserver_root . '/public/themes/' . $new_theme)) {
-            //Escape css file name using 'attr' for security (prevent XSS).
+            // Escape css file name using 'attr' for security (prevent XSS).
             $GLOBALS['css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?v=' . $v_js_includes;
             $css_header = $GLOBALS['css_header'];
             $GLOBALS['compact_header'] = $web_root . '/public/themes/rtl_compact_' . attr($temp_css_theme_name) . '?v=' . $v_js_includes;
@@ -606,7 +606,7 @@ if (!empty($glrow)) {
 
         // Check file existence
         if (file_exists($webserver_root . '/public/themes/' . $new_theme)) {
-            //Escape css file name using 'attr' for security (prevent XSS).
+            // Escape css file name using 'attr' for security (prevent XSS).
             $GLOBALS['portal_css_header'] = $web_root . '/public/themes/' . attr($new_theme) . '?v=' . $v_js_includes;
             $globalsBag->set('portal_css_header', $GLOBALS['portal_css_header']);
             $portal_css_header = $globalsBag->getString('portal_css_header');
@@ -748,7 +748,7 @@ $pid = PatientSessionUtil::getPid();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
 $groupname = empty($session->get('authProvider')) ? 0 : $session->get('authProvider');
 
-//This is crucial for therapy groups and patients mechanisms to work together properly
+// This is crucial for therapy groups and patients mechanisms to work together properly
 $attendant_type = (empty($pid) && $session->has('therapy_group')) ? 'gid' : 'pid';
 $therapy_group = (empty($pid) && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
 $globalsBag->set('encounter', $encounter);
@@ -839,9 +839,9 @@ const OPENEMR_GLOBALS_LOADED = true;
 $checkModulesTableExists = QueryUtils::existsTable('modules');
 
 if (!empty($checkModulesTableExists)) {
-    $globalsBag->set('baseModDir', "interface/modules/"); //default path of modules
-    $globalsBag->set('customModDir', "custom_modules"); //non zend modules
-    $globalsBag->set('zendModDir', "zend_modules"); //zend modules
+    $globalsBag->set('baseModDir', "interface/modules/"); // default path of modules
+    $globalsBag->set('customModDir', "custom_modules"); // non zend modules
+    $globalsBag->set('zendModDir', "zend_modules"); // zend modules
 
     try {
         // load up the modules system and bootstrap them.

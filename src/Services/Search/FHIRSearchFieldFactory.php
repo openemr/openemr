@@ -27,7 +27,6 @@ class FHIRSearchFieldFactory
     private $fhirUrlResolver;
 
     /**
-     * FHIRSearchFieldFactory constructor.
      * @param FhirSearchParameterDefinition[] $resourceSearchParameters
      * @throws \InvalidArgumentException if $searchFieldDefinitions are not an instance of FhirSearchParameterDefinition
      */
@@ -175,10 +174,10 @@ class FHIRSearchFieldFactory
             throw new \BadMethodCallException("Number search parameter not implemented yet");
         } elseif ($type == SearchFieldType::REFERENCE) {
             return $this->createReferenceFieldType($fieldName, $fhirSearchValues, $modifier, $isUUID);
-        } else {
-            // default is a string token
-            return new StringSearchField($fieldName, $fhirSearchValues, $modifier, isLiteral: true);
         }
+
+        // default is a string token
+        return new StringSearchField($fieldName, $fhirSearchValues, $modifier, isLiteral: true);
     }
 
     /**

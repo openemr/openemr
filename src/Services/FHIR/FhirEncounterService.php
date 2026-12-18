@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirEncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -286,9 +284,9 @@ class FhirEncounterService extends FhirServiceBase implements
 
         if ($encode) {
             return json_encode($encounterResource);
-        } else {
-            return $encounterResource;
         }
+
+        return $encounterResource;
     }
 
     /**

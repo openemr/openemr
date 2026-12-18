@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -51,9 +49,6 @@ class AppointmentService extends BaseService
      */
     private $patientService;
 
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -688,10 +683,10 @@ class AppointmentService extends BaseService
         $appt = $this->getAppointment($eid);
         if (empty($appt)) {
             throw new \InvalidArgumentException("Appointment does not exist for eid " . $eid);
-        } else {
-            // TODO: Not sure why getAppointment returns an array of records instead of a single record
-            $appt = $appt[0];
         }
+
+        // TODO: Not sure why getAppointment returns an array of records instead of a single record
+        $appt = $appt[0];
 
         $sql = "UPDATE " . self::TABLE_NAME . " SET pc_apptstatus = ? WHERE pc_eid = ? ";
         $binds = [$status, $eid];

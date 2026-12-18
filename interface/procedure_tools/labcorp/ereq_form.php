@@ -17,7 +17,7 @@ require_once(__DIR__ . "/../../globals.php");
 use Mpdf\Mpdf;
 
 $form_id = $_REQUEST['formid'];
-//$_REQUEST['debug'] = 'yes';
+// $_REQUEST['debug'] = 'yes';
 
 /**
  * @param int|string $pid
@@ -50,7 +50,7 @@ STYLES;
         $pdfContent .= '<td style="border:0px;text-align:center;width:25%;"><h3 class="h3"><div class="span">LabCorp</div><div class="span">EREQ</div><div class="span">OpenEMR</div></h3></td>';
         $pdfContent .= "<td style='border:0px;width:40%;margin:0px 0px;padding:0px 0px'><table><tr>";
         $pdfContent .= "<td class='bar-code-label'>Barcode Placeholder</td>";
-        //$pdfContent .= "<td class='bar-code-label'><img style='width:3.75in;height:0.95in;border:0px;outline:none;' src='$lc_2d'></td>";
+        // $pdfContent .= "<td class='bar-code-label'><img style='width:3.75in;height:0.95in;border:0px;outline:none;' src='$lc_2d'></td>";
         $pdfContent .= '</tr></table></td></tr>';
         $pdfContent .= '</table>';
         $pdfContent .= '<table class="cor-edi-main-table no-border" style="margin-top:10px;">';
@@ -749,7 +749,7 @@ STYLES;
         $unique = date('y-m-d-His', time());
         $filename = "ereq_" . $unique . "_order_" . $form_id . ".pdf";
 
-//-----------patch in exclude dodoc
+// -----------patch in exclude dodoc
         if ($_REQUEST['debug'] || !$doDoc) {
             $mpdf->Output($filename, "I");
             return;

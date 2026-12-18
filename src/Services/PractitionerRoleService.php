@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerRoleService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -29,9 +27,6 @@ class PractitionerRoleService extends BaseService
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('facility_user_ids');

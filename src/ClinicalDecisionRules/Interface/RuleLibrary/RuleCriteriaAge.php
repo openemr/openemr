@@ -26,7 +26,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 class RuleCriteriaAge extends RuleCriteria
 {
     /**
-     *
      * @param TimeUnit $timeUnit
      */
     public function __construct(public $type, public $value = null, public $timeUnit = null)
@@ -55,9 +54,9 @@ class RuleCriteriaAge extends RuleCriteria
     {
         if ($this->type == "min") {
             return xl("Min");
-        } else {
-            return xl("Max");
         }
+
+        return xl("Max");
     }
 
     public function getView(): string

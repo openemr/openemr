@@ -42,7 +42,7 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 
 //===============================================================================
-//Deletion of payment and its corresponding distributions.
+// Deletion of payment and its corresponding distributions.
 //===============================================================================
 set_time_limit(0);
 if (isset($_POST["mode"])) {
@@ -59,9 +59,9 @@ if (isset($_POST["mode"])) {
                 sqlStatement("update form_encounter set last_level_closed=last_level_closed - 1 where pid =? and encounter=?", [$PId, $Encounter]);
             }
         }
-        //dispatch this payment is being deleted trigger refund process
+        // dispatch this payment is being deleted trigger refund process
         $eventDispatcher->dispatch(new DeletePayment($DeletePaymentId), DeletePayment::ACTION_DELETE_PAYMENT);
-    //delete and log that action
+    // delete and log that action
         payment_row_delete("ar_session", "session_id ='" . add_escape_custom($DeletePaymentId) . "'");
         payment_row_modify("ar_activity", "deleted = NOW()", "deleted IS NULL AND session_id = '" . add_escape_custom($DeletePaymentId) . "'");
         $Message = 'Delete';
@@ -70,7 +70,7 @@ if (isset($_POST["mode"])) {
     }
 
 //===============================================================================
-//Search section.
+// Search section.
 //===============================================================================
     if ($_POST["mode"] == "SearchPayment") {
         $FromDate = isset($_POST['FromDate']) ? trim((string) $_POST['FromDate']) : '';
@@ -344,10 +344,10 @@ $arrOeUiSettings = [
 'heading_title' => xl('Payments'),
 'include_patient_name' => false,// use only in appropriate pages
 'expandable' => true,
-'expandable_files' => ["search_payments_xpd", "new_payment_xpd", "era_payments_xpd"],//all file names need suffix _xpd
-'action' => "",//conceal, reveal, search, reset, link or back
+'expandable_files' => ["search_payments_xpd", "new_payment_xpd", "era_payments_xpd"],// all file names need suffix _xpd
+'action' => "",// conceal, reveal, search, reset, link or back
 'action_title' => "",
-'action_href' => "",//only for actions - reset, link or back
+'action_href' => "",// only for actions - reset, link or back
 'show_help_icon' => false,
 'help_file_name' => ""
 ];

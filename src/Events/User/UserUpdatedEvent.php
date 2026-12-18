@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserUpdatedEvent
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -25,7 +23,6 @@ class UserUpdatedEvent extends Event
     const EVENT_HANDLE = 'user.updated';
 
     /**
-     * UserUpdatedEvent constructor.
      * @param array<string, mixed> $dataBeforeUpdate
      * @param array<string, mixed> $newUserData
      */

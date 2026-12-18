@@ -247,9 +247,6 @@ class ContactAddressService extends BaseService
 
     private readonly \OpenEMR\Services\ListService $listService;
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FacilityCreatedEvent
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -24,9 +22,6 @@ class FacilityCreatedEvent extends Event
      */
     const EVENT_HANDLE = 'facility.created';
 
-    /**
-     * FacilityUpdatedEvent constructor.
-     */
     public function __construct(private $facilityData)
     {
     }

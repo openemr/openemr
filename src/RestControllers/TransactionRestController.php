@@ -1,7 +1,6 @@
 <?php
 
 /**
- * TransactionRestController
  * This controller creates, updates, and retrieves transactions
  *
  * @package   OpenEMR

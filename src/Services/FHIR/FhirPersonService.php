@@ -176,9 +176,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
 
         if ($encode) {
             return json_encode($person);
-        } else {
-            return $person;
         }
+
+        return $person;
     }
 
     /**

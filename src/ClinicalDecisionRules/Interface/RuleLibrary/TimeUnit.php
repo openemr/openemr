@@ -32,7 +32,6 @@ class TimeUnit
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */

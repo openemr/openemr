@@ -42,7 +42,7 @@ class ExportPersonTableDefinition extends ExportTableDefinition
 
     private function getContactIds(): array {
         // instead of hunting down to figure where this is at, for now will just leverage
-        //$this->getHashmapForKey('contact_id');
+        // $this->getHashmapForKey('contact_id');
         $patientPids = $this->getHashmapForKey('pid');
         $patientIdsCount = count($patientPids);
         $patientIdParameters = str_repeat("?, ", $patientIdsCount - 1) . "? ";

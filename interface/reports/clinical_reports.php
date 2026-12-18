@@ -502,7 +502,7 @@ if (!empty($_POST['form_refresh'])) {
         $sqlstmt .= ", immc.code_text as imm_code, immc.code_text_short as imm_code_short, immc.id as cvx_code, imm.administered_date as imm_date, imm.amount_administered, imm.amount_administered_unit,  imm.administration_site, imm.note as notes ";
     }
 
-//from
+// from
     $sqlstmt .= " from patient_data as pd left outer join users as u on u.id = pd.providerid
             left outer join facility as f on f.id = u.facility_id";
 
@@ -521,7 +521,7 @@ if (!empty($_POST['form_refresh'])) {
         $sqlstmt .= " left outer join procedure_result as pr on pr.procedure_report_id = pp.procedure_report_id ";
     }
 
-    //Immunization added in clinical report
+    // Immunization added in clinical report
     if (strlen($form_immunization) != 0) {
         $sqlstmt .= " LEFT OUTER JOIN immunizations as imm ON imm.patient_id = pd.pid
 						  LEFT OUTER JOIN codes as immc ON imm.cvx_code = immc.id ";
@@ -545,7 +545,7 @@ if (!empty($_POST['form_refresh'])) {
             left outer join codes as c on c.code = b.code ";
     }
 
-//where
+// where
       $whr_stmt = "where 1=1";
     if (!empty($form_diagnosis) || !empty($_POST['form_diagnosis_allergy']) || !empty($_POST['form_diagnosis_medprb'])) {
         $whr_stmt .= " AND li.date >= ? AND li.date < DATE_ADD(?, INTERVAL 1 DAY) AND DATE(li.date) <= ?";
@@ -646,7 +646,7 @@ if (!empty($_POST['form_refresh'])) {
         $sqlBindArray[] = '%' . $form_diagnosis . '%';
     }
 
-  //communication preferences added in clinical report
+  // communication preferences added in clinical report
     if (strlen($communication) > 0 || !empty($_POST['communication_check'])) {
         if ($communication == "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
@@ -661,7 +661,7 @@ if (!empty($_POST['form_refresh'])) {
         }
     }
 
-  //Immunization where condition for full text or short text
+  // Immunization where condition for full text or short text
     if (strlen($form_immunization) > 0) {
         $whr_stmt .= " AND (
 				immc.code_text LIKE ?
@@ -713,12 +713,12 @@ if (!empty($_POST['form_refresh'])) {
 
     $result = sqlStatement($sqlstmt, $sqlBindArray);
 
-    $row_id = 1.1;//given to each row to identify and toggle
+    $row_id = 1.1;// given to each row to identify and toggle
     $img_id = 1.2;
     $k = 1.3;
 
     if (sqlNumRows($result) > 0) {
-           //Added on 6-jun-2k14(regarding displaying smoking code descriptions)
+           // Added on 6-jun-2k14(regarding displaying smoking code descriptions)
            $smoke_codes_arr = getSmokeCodes();
         ?>
     <br />
@@ -926,7 +926,7 @@ if (!empty($_POST['form_refresh'])) {
                     ?>
                 <td> <?php echo text(oeFormatShortDate($row['history_data_date'])); ?>&nbsp;</td>
                                 <td> <?php
-                                //Added on 6-jun-2k14(regarding displaying smoking code descriptions)
+                                // Added on 6-jun-2k14(regarding displaying smoking code descriptions)
                                 if (!empty($smoke_codes_arr[$tmp_t[3]])) {
                                     $his_tobac .= " ( " . text($smoke_codes_arr[$tmp_t[3]]) . " )";
                                 }
@@ -1041,11 +1041,11 @@ if (!empty($_POST['form_refresh'])) {
 <!-- Immunization Report End-->
                      </table>
             <?php
-        }  //while loop end ?>
+        }  // while loop end ?>
             </table> <!-- Main table ends -->
         <?php
-    } //End if $result
-} else { //End if form_refresh
+    } // End if $result
+} else { // End if form_refresh
     ?><div class='text'> <?php echo xlt('Please input search criteria above, and click Submit to view results.'); ?> </div><?php
 }
 ?>

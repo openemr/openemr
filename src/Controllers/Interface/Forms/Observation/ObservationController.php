@@ -190,7 +190,7 @@ class ObservationController
             $parentObservation = new TokenSearchField("parent_observation_id", [new TokenSearchValue(null)]);
             $parentObservation->setModifier(SearchModifier::MISSING);
             $result = $this->observationService->searchAndPopulateChildObservations(['pid' => $pid, 'encounter' => $encounter
-                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); //, 'parent_observation' => $parentObservation]);
+                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); // , 'parent_observation' => $parentObservation]);
             $observations = $result->getData();
 
             // Prepare template data
@@ -765,10 +765,10 @@ class ObservationController
         } elseif ($request->query->getInt('form_id') <= 0) {
             // if we only have an id(form_id) provided we show the list view as data exists for this form
             return true;
-        } else {
-            // we have either a form_id (new observation) or both id and form_id provided (edit observation)
-            // show the edit view
-            return false;
         }
+
+        // we have either a form_id (new observation) or both id and form_id provided (edit observation)
+        // show the edit view
+        return false;
     }
 }

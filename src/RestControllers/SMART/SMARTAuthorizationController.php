@@ -71,7 +71,6 @@ class SMARTAuthorizationController
 
 
     /**
-     * SMARTAuthorizationController constructor.
      * TODO: @adunsulag this constructor has a lot of parameters, we should look at refactoring this to use a configuration object or reduce the scope of what this class does.
      * @param SessionInterface $session The session interface to use for storing session data.
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
@@ -143,13 +142,13 @@ class SMARTAuthorizationController
             return $this->ehrLaunchAutoSubmit($request);
         } elseif (false !== stripos($end_point, self::SMART_STYLE_URL)) {
             return $this->smartAppStyles();
-        } else {
-            $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
-            return (new Psr17Factory())->createResponse()
-                ->withStatus(404)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
         }
+
+        $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
+        return (new Psr17Factory())->createResponse()
+            ->withStatus(404)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
     }
 
     public function ehrLaunchAutoSubmit(HttpRestRequest $request): ResponseInterface

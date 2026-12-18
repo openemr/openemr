@@ -1,8 +1,6 @@
 <?php
 
 /**
- * class InsuranceNumbers
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    tekknogenius

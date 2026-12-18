@@ -52,7 +52,7 @@ if (!AclMain::aclCheckCore('admin', 'users')) {
 }
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
-    //block non-administrator user from create administrator
+    // block non-administrator user from create administrator
     if (!empty($_POST['access_group'])) {
         foreach ($_POST['access_group'] as $aro_group) {
             if (AclExtended::isGroupIncludeSuperuser($aro_group)) {
@@ -61,7 +61,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
         }
     }
     if (($_POST['mode'] ?? '') === 'update') {
-        //block non-administrator user from update administrator
+        // block non-administrator user from update administrator
         $user_service = new UserService();
         $user = $user_service->getUser($_POST['id']);
         $targetUsername = is_array($user) ? ($user['username'] ?? null) : null;
@@ -188,16 +188,16 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         if ($_POST["facility_id"]) {
             sqlStatement("update users set facility_id = ? where id = ? ", [$_POST["facility_id"], $_POST["id"]]);
-            //(CHEMED) Update facility name when changing the id
+            // (CHEMED) Update facility name when changing the id
             sqlStatement("UPDATE users, facility SET users.facility = facility.name WHERE facility.id = ? AND users.id = ?", [$_POST["facility_id"], $_POST["id"]]);
-            //END (CHEMED)
+            // END (CHEMED)
         }
 
         if ($_POST["billing_facility_id"]) {
             sqlStatement("update users set billing_facility_id = ? where id = ? ", [$_POST["billing_facility_id"], $_POST["id"]]);
-            //(CHEMED) Update facility name when changing the id
+            // (CHEMED) Update facility name when changing the id
             sqlStatement("UPDATE users, facility SET users.billing_facility = facility.name WHERE facility.id = ? AND users.id = ?", [$_POST["billing_facility_id"], $_POST["id"]]);
-            //END (CHEMED)
+            // END (CHEMED)
         }
 
         if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions') || OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) {
@@ -313,7 +313,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 \OpenEMR\Common\Http\CurrentRequest::get()->request->getInt('id')
             );
         }
-        //Display message when Emergency Login user was activated
+        // Display message when Emergency Login user was activated
         if (is_countable($_POST['access_group'])) {
             $bg_count = count($_POST['access_group']);
             for ($i = 0; $i < $bg_count; $i++) {
@@ -386,7 +386,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
     }
 }
 
-/* To refresh and save variables in mail frame  - Arb*/
+/* To refresh and save variables in mail frame  - Arb */
 if (isset($_POST["mode"])) {
     if ($_POST["mode"] == "new_user") {
         if (empty($_POST["authorized"]) || $_POST["authorized"] != "1") {
@@ -476,7 +476,7 @@ if (isset($_POST["mode"])) {
             if ($success) {
                 // generate our uuid
                 $uuid = UuidRegistry::getRegistryForTable('users')->createUuid();
-                //set the facility name from the selected facility_id
+                // set the facility name from the selected facility_id
                 sqlStatement(
                     "UPDATE users, facility SET users.facility = facility.name, users.uuid =? WHERE facility.id = ? AND users.username = ?",
                     [
@@ -486,7 +486,7 @@ if (isset($_POST["mode"])) {
                     ]
                 );
 
-                //set the billing facility name from the selected billing_facility_id
+                // set the billing facility name from the selected billing_facility_id
                 sqlStatement(
                     "UPDATE users, facility SET users.billing_facility = facility.name, users.uuid =? WHERE facility.id = ? AND users.username = ?",
                     [

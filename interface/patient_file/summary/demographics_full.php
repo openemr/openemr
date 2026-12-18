@@ -440,7 +440,7 @@ $CPR = 4; // cells per row
 </head>
 
 <?php
-/*Get the constraint from the DB-> LBF forms accordinf the form_id*/
+/* Get the constraint from the DB-> LBF forms accordinf the form_id */
 $constraints = LBF_Validation::generate_validate_constraints("DEM");
 ?>
 <script> var constraints = <?php echo $constraints;?>; </script>
@@ -542,9 +542,9 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
     <!-- include support for the list-add selectbox feature -->
     <?php require OEGlobalsBag::getInstance()->getProjectDir() . "/library/options_listadd.inc.php"; ?>
 
-    <?php /*Include the validation script and rules for this form*/
+    <?php /* Include the validation script and rules for this form */
     $form_id = "DEM";
-    //LBF forms use the new validation depending on the global value
+    // LBF forms use the new validation depending on the global value
     $use_validate_js = OEGlobalsBag::getInstance()->getBoolean('new_validate');
 
     ?>

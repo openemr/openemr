@@ -33,7 +33,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $query = CurrentRequest::get()->query;
-//verify csrf
+// verify csrf
 if (!CsrfUtils::verifyCsrfToken($query->getString('csrf_token_form'), session: $session)) {
     echo json_encode(["error" => xl('Authentication Error') ]);
     CsrfUtils::csrfNotVerified(false);

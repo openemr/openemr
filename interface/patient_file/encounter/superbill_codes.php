@@ -40,7 +40,7 @@ $tback = '';
 $tmore = '';
 
 
-//the number of rows to display before resetting and starting a new column:
+// the number of rows to display before resetting and starting a new column:
 $N = 10;
 
 $mode     = $_GET['mode'];

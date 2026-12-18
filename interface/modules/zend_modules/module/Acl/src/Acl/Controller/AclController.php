@@ -310,7 +310,6 @@ class AclController extends AbstractActionController
      * @param String $currentParent Root Node of Tree
      * @param String $currLevel Current Depth of Tree
      * @param String $prevLevel Prev Depth of Tree
-     *
      **/
     private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1): void
     {
@@ -354,7 +353,6 @@ class AclController extends AbstractActionController
      * @param String $visibility <li> Visibility
      * @param String $dragabble Class to Make <li> Title Draggable
      * @param String $li_class <li> Class Name
-     *
      **/
     private function createUserGroups(string $id = "user_group_", string $visibility = "", string $dragabble = "draggable", string $li_class = ""): string
     {

@@ -73,28 +73,28 @@ if ($db == 'RXNORM') {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
             exit;
-        } else {
-            drop_old_sct();
-            chg_ct_external_torf2();
         }
+
+        drop_old_sct();
+        chg_ct_external_torf2();
     } elseif ($version == "US Extension") {
         if (!snomed_import(true)) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
             exit;
-        } else {
-            drop_old_sct2();
-            chg_ct_external_torf1();
         }
+
+        drop_old_sct2();
+        chg_ct_external_torf1();
     } else {
         if (!snomed_import(false)) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
             exit;
-        } else {
-            drop_old_sct2();
-            chg_ct_external_torf1();
         }
+
+        drop_old_sct2();
+        chg_ct_external_torf1();
     }
 } elseif ($db == 'CQM_VALUESET') {
     if (!valueset_import($db)) {
@@ -102,7 +102,7 @@ if ($db == 'RXNORM') {
         temp_dir_cleanup($db);
         exit;
     }
-} else { //$db == 'ICD'
+} else { // $db == 'ICD'
     if (!icd_import($db)) {
         echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
         temp_dir_cleanup($db);

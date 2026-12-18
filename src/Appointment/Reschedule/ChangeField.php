@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ChangeField
- *
  * A line of the calendar's hover box that can be changed in place, other than the date
  * (which AppointmentReschedule moves). The value is what the box posts. Each line is picked
  * from a list, except the comment, which is typed.

@@ -132,9 +132,10 @@ class AuthUtils
     {
         if ($this->portalApiAuth) {
             return $this->confirmPatientPassword($username, $password, $email);
-        } else { // $this->loginAuth || $this->apiAuth || $this->otherAuth
-            return $this->confirmUserPassword($username, $password);
         }
+
+        // $this->loginAuth || $this->apiAuth || $this->otherAuth
+        return $this->confirmUserPassword($username, $password);
     }
 
     /**
@@ -970,12 +971,12 @@ class AuthUtils
                 (hash_equals($session->get('authPass'), $authDB['password']))
             ) {
                 return true;
-            } else {
-                return false;
             }
-        } else {
+
             return false;
         }
+
+        return false;
     }
 
     /**
@@ -1378,9 +1379,9 @@ class AuthUtils
             }
             $emailNotification = empty($query['auto_block_emailed']);
             return ['pass' => false, 'email_notification' => $emailNotification];
-        } else {
-            return ['pass' => true, 'email_notification' => null];
         }
+
+        return ['pass' => true, 'email_notification' => null];
     }
 
     private function checkIpLoginFailedCounter(string $ipString): array
@@ -1399,9 +1400,9 @@ class AuthUtils
         if ($query['ip_force_block'] == 1) {
             if ($query['ip_no_prevent_timing_attack'] == 1) {
                 return ['pass' => false, 'force_block' => true, 'skip_timing_attack' => true, 'email_notification' => false];
-            } else {
-                return ['pass' => false, 'force_block' => true, 'skip_timing_attack' => false, 'email_notification' => false];
             }
+
+            return ['pass' => false, 'force_block' => true, 'skip_timing_attack' => false, 'email_notification' => false];
         }
         if ($query['ip_login_fail_counter'] >= OEGlobalsBag::getInstance()->getInt('ip_max_failed_logins')) {
             if (
@@ -1417,9 +1418,9 @@ class AuthUtils
             }
             $emailNotification = empty($query['ip_auto_block_emailed']);
             return ['pass' => false, 'force_block' => false, 'skip_timing_attack' => false, 'email_notification' => $emailNotification];
-        } else {
-            return ['pass' => true, 'force_block' => null, 'skip_timing_attack' => null, 'email_notification' => null];
         }
+
+        return ['pass' => true, 'force_block' => null, 'skip_timing_attack' => null, 'email_notification' => null];
     }
 
     /**
@@ -1925,10 +1926,10 @@ class AuthUtils
                 $message = "IP address '" . text($ipDisplay) . "' has been temporarily blocked.";
             }
             return MyMailer::emailServiceQueue(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email'), OEGlobalsBag::getInstance()->getString('practice_return_email_path'), xl('IP Address Block Notification For OpenEMR Admin'), $message);
-        } else {
-            error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
-            return false;
         }
+
+        error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
+        return false;
     }
 
     private function notifyUserBlock(string $username): bool
@@ -1942,10 +1943,10 @@ class AuthUtils
                 $message = "Username '" . text($username) . "' has been temporarily blocked.";
             }
             return MyMailer::emailServiceQueue(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email'), OEGlobalsBag::getInstance()->getString('practice_return_email_path'), xl('Username Block Notification For OpenEMR Admin'), $message);
-        } else {
-            error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
-            return false;
         }
+
+        error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
+        return false;
     }
 
     /**

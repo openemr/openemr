@@ -387,18 +387,18 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         );
                                         if (empty($qrow['procedure_code'])) {
                                                     continue; // should not happen
-                                        } else {
-                                            if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
-                                                $options = $qrow['options'] . ';' . $options;
-                                            }
-
-                                                    sqlStatement(
-                                                        "UPDATE procedure_questions SET " .
-                                                        "options = ? WHERE " .
-                                                        "lab_id = ? AND procedure_code = ? AND question_code = ?",
-                                                        [$options, $lab_id, $pcode, $qcode]
-                                                    );
                                         }
+
+                                        if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
+                                            $options = $qrow['options'] . ';' . $options;
+                                        }
+
+                                                sqlStatement(
+                                                    "UPDATE procedure_questions SET " .
+                                                    "options = ? WHERE " .
+                                                    "lab_id = ? AND procedure_code = ? AND question_code = ?",
+                                                    [$options, $lab_id, $pcode, $qcode]
+                                                );
                                     } // end while
                                 } // end load questions
                             } // End Pathgroup

@@ -17,11 +17,11 @@
 // a security measure to prevent direct web access to this file
 // must be accessed through the main calling script ibr_history.php
 // from admin at rune-city dot com;  found in php manual
-//if (!defined('SITE_IN')) die('Direct access not allowed!');
+// if (!defined('SITE_IN')) die('Direct access not allowed!');
 
 //
 // required functions
-//require_once("$srcdir/edihistory/test_edih_csv_inc.php");
+// require_once("$srcdir/edihistory/test_edih_csv_inc.php");
 //
 // constant DS = DIRECTORY_SEPARATOR
 
@@ -754,7 +754,7 @@ function edih_archive_restore($archive_name): string
     //
     $zip_obj = new ZipArchive();
     // open archive (ZipArchive::CHECKCONS the ZipArchive::CREATE is supposedly necessary for microsoft)
-    //$res = $zip_obj->open($arch, ZipArchive::CHECKCONS);
+    // $res = $zip_obj->open($arch, ZipArchive::CHECKCONS);
     if ($zip_obj->open($arch, ZipArchive::CHECKCONS) === true) {
         $f_ct = $zip_obj->numFiles;
         $str_out .= "Extracting " . text($f_ct) . " items from " . text($archive_name) . " <br />";
@@ -851,7 +851,7 @@ function edih_archive_restore($archive_name): string
     }
 
     //
-    //edih_archive_cleanup($arch_fn, $tp_ar);
+    // edih_archive_cleanup($arch_fn, $tp_ar);
     csv_edihist_log("edih_archive_restore: now removing temporary files");
     $str_out .= "Archive:  now removing temporary files <br />" . PHP_EOL;
     //
@@ -986,7 +986,7 @@ function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array): int
         return $rwct;
     }
 
-    //$csv_path should end with /history/tmp/[arch|keep]_[files|claims]_[type].csv
+    // $csv_path should end with /history/tmp/[arch|keep]_[files|claims]_[type].csv
     // with 'w' flag, place the file pointer at the beginning of the file
     // and truncate the file to zero length.
     // If the file does not exist, attempt to create it.
@@ -1293,7 +1293,7 @@ function edih_archive_main($period): string
         csv_edihist_log("edih_archive_main: is_file false $tmp_dir.DS.$arch_fn");
     }
 
-    //edih_archive_cleanup($arch_fn, $tp_ar);
+    // edih_archive_cleanup($arch_fn, $tp_ar);
     $is_clear = csv_clear_tmpdir();
     if ($is_clear) {
         $out_html .= "Archive: temporary files removed. Process complete.<br />" . PHP_EOL;

@@ -30,7 +30,7 @@ function reviewofs_report($pid, $encounter, $cols, $id): void
 
             $key = ucwords(str_replace("_", " ", $key));
 
-            //modified by BM 07-2009 for internationalization
+            // modified by BM 07-2009 for internationalization
             $valueText = is_string($value) ? $value : '';
             // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             $keyLabel = xlt($key);

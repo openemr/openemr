@@ -32,7 +32,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['add'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    //validate
+    // validate
     $pat = "^[a-z]{2}\$";
     if (!check_pattern($_POST['lang_code'], $pat)) {
         echo xlt("Code must be two letter lowercase") . '<br />';
@@ -50,11 +50,11 @@ if (!empty($_POST['add'])) {
         $val_lang_code = $_POST['lang_code'];
         $val_lang_name = $_POST['lang_name'];
     } else {
-            //insert into the main table
+            // insert into the main table
         $sql = "INSERT INTO lang_languages SET lang_code=?, lang_description=?";
         sqlStatement($sql, [$_POST['lang_code'],$_POST['lang_name']]);
 
-        //insert into the log table - to allow persistent customizations
+        // insert into the log table - to allow persistent customizations
         insert_language_log($_POST['lang_name'], $_POST['lang_code'], '', '');
 
             echo xlt('Language definition added') . '<br />';

@@ -41,7 +41,7 @@ require_once(__DIR__ . "/../lib/appsql.class.php");
 
 
 $logit = new ApplicationTable();
-//exit if portal is turned off
+// exit if portal is turned off
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -36,9 +34,6 @@ class UserService
      */
     const SYSTEM_USER_USERNAME = 'oe-system';
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->_includeUsername = false;
@@ -206,7 +201,7 @@ class UserService
         }
 
         //--------------------------------
-        //(CHEMED) facility filter
+        // (CHEMED) facility filter
         $param2 = "";
         if (!empty($facility)) {
             if (OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) {
@@ -366,9 +361,9 @@ class UserService
         $id = sqlQuery("SELECT `id` FROM `users` WHERE BINARY `username` = ?", [$username]);
         if (!empty($id['id'])) {
             return $id['id'];
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -380,12 +375,12 @@ class UserService
         $uuidFields = $this->getUuidFields();
         if (empty($uuidFields)) {
             return $row;
-        } else {
-            // convert all of our byte columns to strings
-            foreach ($uuidFields as $fieldName) {
-                if (isset($row[$fieldName])) {
-                    $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
-                }
+        }
+
+        // convert all of our byte columns to strings
+        foreach ($uuidFields as $fieldName) {
+            if (isset($row[$fieldName])) {
+                $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
             }
         }
         return $row;

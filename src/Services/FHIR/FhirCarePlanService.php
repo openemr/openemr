@@ -146,9 +146,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($carePlanResource);
-        } else {
-            return $carePlanResource;
         }
+
+        return $carePlanResource;
     }
 
     /**

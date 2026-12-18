@@ -161,11 +161,11 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            // Fall back to traditional client secret authentication
-            $logger->debug('CustomAuthCodeGrant::getClientCredentials: Using traditional client secret authentication');
-            return parent::getClientCredentials($request);
         }
+
+        // Fall back to traditional client secret authentication
+        $logger->debug('CustomAuthCodeGrant::getClientCredentials: Using traditional client secret authentication');
+        return parent::getClientCredentials($request);
     }
 
     protected function validateClient(ServerRequestInterface $request): ClientEntityInterface

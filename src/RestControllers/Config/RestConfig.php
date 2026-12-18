@@ -115,13 +115,13 @@ class RestConfig
         // careful if moving this class to modify where's root.
         self::$webserver_root = __DIR__;
         if ($isWindows) {
-            //convert windows path separators
+            // convert windows path separators
             self::$webserver_root = str_replace("\\", "/", self::$webserver_root);
         }
         // Collect the apache server document root (and convert to windows slashes, if needed)
         self::$server_document_root = realpath($_SERVER['DOCUMENT_ROOT']);
         if ($isWindows) {
-            //convert windows path separators
+            // convert windows path separators
             self::$server_document_root = str_replace("\\", "/", self::$server_document_root);
         }
         self::$web_root = substr(self::$webserver_root, strspn(self::$webserver_root ^ self::$server_document_root, "\0"));
@@ -147,7 +147,7 @@ class RestConfig
         OEGlobalsBag::getInstance()->set('images_static_relative', self::$web_root . "/public/images");
         // Static images directory, absolute to the webserver root.
         OEGlobalsBag::getInstance()->set('images_static_absolute', self::$webserver_root . "/public/images");
-        //Composer vendor directory, absolute to the webserver root.
+        // Composer vendor directory, absolute to the webserver root.
         OEGlobalsBag::getInstance()->set('vendor_dir', self::$webserver_root . "/vendor");
     }
 

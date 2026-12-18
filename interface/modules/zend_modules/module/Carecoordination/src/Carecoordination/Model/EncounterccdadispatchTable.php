@@ -758,7 +758,7 @@ class EncounterccdadispatchTable
             'patient' => 'Patient/' . $pid,
             'type' => '75320-2' // Living Will
         ]);*/
-        //$validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
+        // $validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
 
         $data = $advanceDirectiveService->getPatientAdvanceDirectives($pid);
 
@@ -1126,9 +1126,9 @@ class EncounterccdadispatchTable
         $details = $this->getDetails(intval($providerId));
         if (empty($details)) {
             return $participant;
-        } else {
-            $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
         }
+
+        $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
 
         // referral date does not follow the global date settings.  It saves off as Y-m-d so we need to format from there
         $referralDate = \DateTime::createFromFormat("Y-m-d", $refer_date);
@@ -1164,18 +1164,18 @@ class EncounterccdadispatchTable
         $details = $this->getDetails('hie_office_contact');
         if (empty($details)) {
             return '';
+        }
+
+        if (!empty($details['facility_uuid'])) {
+            $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
         } else {
-            if (!empty($details['facility_uuid'])) {
-                $organization_uuid = UuidRegistry::uuidToString($details['facility_uuid']);
-            } else {
-                $organization_uuid = ''; // leave it an empty string as we don't even know if we have a connected organization.
-                ServiceContainer::getLogger()->error(
-                    "EncounterccdadispatchTable: Failed to find facility uuid for hie_office_contact {fname} {lname}, uuid is either missing or office contact has no connected organization",
-                    ['fname' => $details['fname'], 'lname' => $details['lname'], 'organization' => $details['organization']
-                        ,
-                        'npi' => $details['facility_npi']]
-                );
-            }
+            $organization_uuid = ''; // leave it an empty string as we don't even know if we have a connected organization.
+            ServiceContainer::getLogger()->error(
+                "EncounterccdadispatchTable: Failed to find facility uuid for hie_office_contact {fname} {lname}, uuid is either missing or office contact has no connected organization",
+                ['fname' => $details['fname'], 'lname' => $details['lname'], 'organization' => $details['organization']
+                    ,
+                    'npi' => $details['facility_npi']]
+            );
         }
 
         $time = $this->getAuthorDate($pid, $encounter);
@@ -1672,7 +1672,7 @@ class EncounterccdadispatchTable
                 $start_date = $start_date ?: '0';
                 $end_date = $end_date ?: '0';
 
-                //Active - 55561003     Completed - 73425007
+                // Active - 55561003     Completed - 73425007
                 if ($end_date) {
                     $status = 'completed';
                     $status_table = 'Resolved';
@@ -1760,7 +1760,7 @@ class EncounterccdadispatchTable
                 $start_date = $start_date ?: '';
                 $end_date = $end_date ?: '';
 
-                //Active - 55561003     Completed - 73425007
+                // Active - 55561003     Completed - 73425007
                 if ($end_date) {
                     $status = 'completed';
                     $status_table = 'Resolved';
@@ -3346,13 +3346,13 @@ class EncounterccdadispatchTable
             $query = "select form_id,encounter from forms where pid = ? and formdir = ? AND deleted=0";
             $form_ids = QueryUtils::fetchRecords($query, [$pid, $formDir]);
 
-            if ($formTables_details[0] == 1) {//Fetching the values from an HTML form
-                if (!$formTables_details[1]) {//Fetching the complete form
+            if ($formTables_details[0] == 1) {// Fetching the values from an HTML form
+                if (!$formTables_details[1]) {// Fetching the complete form
                     $formsBasePath = OEGlobalsBag::getInstance()->getProjectDir() . '/interface/forms';
                     $resolvedReportPath = SafeIncludeResolver::resolve($formsBasePath, $formDir . '/report.php');
                     $reportPathValid = $resolvedReportPath !== false;
 
-                    foreach ($form_ids as $row) {//Fetching the values of each forms
+                    foreach ($form_ids as $row) {// Fetching the values of each forms
                         foreach ($row as $value) {
                             ob_start();
                             if ($reportPathValid) {
@@ -3366,7 +3366,7 @@ class EncounterccdadispatchTable
                             $res[0][$value] = ob_get_clean();
                         }
                     }
-                } else {//Fetching a single field from the table
+                } else {// Fetching a single field from the table
                     // The mapper stores the target table and column list in free-form text
                     // fields; both reach SQL grammar unparameterized below, so validate each
                     // identifier against the alphanumeric/underscore shape SQL identifiers
@@ -3461,7 +3461,7 @@ class EncounterccdadispatchTable
 
                     $res[0][$row['field_id']] .= $row['field_value'];
                 }
-            } elseif ($formTables_details[0] == 3) {//Fetching documents from mapped folders
+            } elseif ($formTables_details[0] == 3) {// Fetching documents from mapped folders
                 $query = "SELECT c.id, c.name, d.id AS document_id, d.type, d.mimetype, d.url, d.docdate
                 FROM categories AS c, documents AS d, categories_to_documents AS c2d
                 WHERE c.id = ? AND c.id = c2d.category_id AND c2d.document_id = d.id AND d.foreign_id = ?";
@@ -3530,7 +3530,7 @@ class EncounterccdadispatchTable
     */
     public function signOff($pid, $encounter): array
     {
-        /*Saving Demographics to locked data*/
+        /* Saving Demographics to locked data */
         $query_patient_data = "SELECT * FROM patient_data WHERE pid = ?";
         $result_patient_data = QueryUtils::fetchRecords($query_patient_data, [$pid]);
         $row_patient_data = [];
@@ -3556,26 +3556,26 @@ class EncounterccdadispatchTable
             $form_type = 0;
             $form_id = 0;
             $temp = explode('***', (string)$row_saved_forms['formid']);
-            if ($temp[1] == 1) { //Fetch HTML form id from the Combination form template
+            if ($temp[1] == 1) { // Fetch HTML form id from the Combination form template
                 $form_type = 0;
                 $form_dir = $temp[0];
-            } else { //Fetch LBF form from the Combination form template
+            } else { // Fetch LBF form from the Combination form template
                 $temp_1 = explode('*', $temp[1]);
-                if ($temp_1[1] == 1) { //Complete LBF in Combination form
+                if ($temp_1[1] == 1) { // Complete LBF in Combination form
                     $form_type = 1;
                     $form_dir = $temp[0];
-                } elseif ($temp_1[1] == 2) { //Particular section from LBF in Combination form
+                } elseif ($temp_1[1] == 2) { // Particular section from LBF in Combination form
                     $temp_2 = explode('|', $temp[0]);
                     $form_type = 1;
                     $form_dir = $temp_2[0];
                 }
             }
 
-            /*Fetch form id from the concerned tables*/
-            if ($form_dir == 'HIS') { //Fetching History form id
+            /* Fetch form id from the concerned tables */
+            if ($form_dir == 'HIS') { // Fetching History form id
                 $query_form_id = "SELECT MAX(id) AS form_id FROM history_data WHERE pid = ?";
                 $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid]);
-            } else { //Fetching normal form id
+            } else { // Fetching normal form id
                 $query_form_id = "select form_id from forms where pid = ? and encounter = ? and formdir = ?";
                 $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid, $encounter, $form_dir]);
             }
@@ -3867,7 +3867,7 @@ class EncounterccdadispatchTable
         }
 
         $format = $format ?: 'm/d/y';
-        $temp = explode(' ', (string)$date); //split using space and consider the first portion, in case of date with time
+        $temp = explode(' ', (string)$date); // split using space and consider the first portion, in case of date with time
         $date = $temp[0];
         $date = str_replace('/', '-', $date);
         $arr = explode('-', $date);
@@ -3877,7 +3877,7 @@ class EncounterccdadispatchTable
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
         }
 
-        $formatted_date = ($temp[1] ?? '') ? $formatted_date . " " . $temp[1] : $formatted_date; //append the time, if exists, with the new formatted date
+        $formatted_date = ($temp[1] ?? '') ? $formatted_date . " " . $temp[1] : $formatted_date; // append the time, if exists, with the new formatted date
         return $formatted_date;
     }
 
@@ -4437,9 +4437,9 @@ class EncounterccdadispatchTable
         if ($this->searchFiltered) {
             if (empty($this->encounterFilterList)) {
                 return "<clinical_notes></clinical_notes>";
-            } else {
-                $wherCon .= " f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") AND ";
             }
+
+            $wherCon .= " f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ") AND ";
         } elseif ($encounter) {
             $wherCon = " f.encounter = ? AND ";
             $sqlBindArray[] = $encounter;
