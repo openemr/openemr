@@ -13,14 +13,6 @@
 #               "Problems found". Names nothing dispatches, and names
 #               dispatched with another class's object, are found without it.
 
-'OpenEMR\Events\Billing\ProfessionalClaimRenderEvent':
-  note: >-
-    Standard and direct 837P generation dispatch this event after loading each claim.
-    Use `getClaim()` for presentation changes to this in-memory claim. Keep the selected payer,
-    subscriber relationship and encounter identity intact so batch grouping stays consistent. A listener can call
-    `requestCliaNumber()` for a payer that requires the billing facility's CLIA number.
-    A blank number is omitted. Native Medicare Part B and laboratory rules still apply.
-
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
     Every service shares these two names. Check `$event->getService()` (for example
@@ -118,3 +110,11 @@
     list holds every module whose bootstrap file could be read, including one whose bootstrap threw
     (the exception is only logged). The failed list holds only modules whose bootstrap file could not
     be read, which core then disables, and its first entry is always an empty array.
+
+'OpenEMR\Events\Billing\ProfessionalClaimRenderEvent':
+  note: >-
+    Standard and direct 837P generation dispatch this event after loading each claim.
+    Use `getClaim()` for presentation changes to this in-memory claim. Keep the selected payer,
+    subscriber relationship and encounter identity intact so batch grouping stays consistent. A listener can call
+    `requestCliaNumber()` for a payer that requires the service facility's CLIA number. A listener exception aborts the selected batch before file output and rolls back its billing changes.
+    A blank number is omitted. Native Medicare Part B and laboratory rules still apply.

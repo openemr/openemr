@@ -28,7 +28,7 @@ final class ProfessionalClaimRenderEvent extends Event
         return $this->claim;
     }
 
-    /** Include the billing facility's CLIA number when a payer requires it for this claim. */
+    /** Include the service facility's CLIA number when a payer requires it for this claim. */
     public function requestCliaNumber(): void
     {
         $this->cliaNumberRequested = true;

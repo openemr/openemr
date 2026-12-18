@@ -16,6 +16,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
+use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingLogger;
+use OpenEMR\Billing\BillingProcessor\BillingProcessor;
+use OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface;
+use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12;
+use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12Direct;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -424,18 +430,96 @@ final class X125010837PTest extends TestCase
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
     }
 
+    public function testListenerFailureRollsBackEarlierClaimsInBothGenerators(): void
+    {
+        $second = self::ENC + 1;
+        $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $processor = new class extends BillingProcessor {
+            public function __construct()
+            {
+                $this->post = [];
+            }
+
+            /** @param list<BillingClaim> $claims */
+            public function run(ProcessingTaskInterface $task, array $claims): void
+            {
+                $this->processClaims($task, $claims);
+            }
+        };
+        $before = static fn(): array => QueryUtils::fetchRecordsNoLog(
+            'SELECT encounter, billed, bill_process, process_file FROM billing WHERE pid = ? ORDER BY id',
+            [self::PID]
+        );
+        try {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO form_encounter (pid, encounter, date, facility_id, billing_facility, provider_id, pos_code)
+                 SELECT pid, ?, date, facility_id, billing_facility, provider_id, pos_code FROM form_encounter WHERE pid = ? AND encounter = ?',
+                [$second, self::PID, self::ENC]
+            );
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO billing (date, code_type, code, pid, encounter, authorized, provider_id, activity, units, fee, payer_id)
+                 SELECT date, code_type, code, pid, ?, authorized, provider_id, activity, units, fee, payer_id FROM billing WHERE pid = ? AND encounter = ?',
+                [$second, self::PID, self::ENC]
+            );
+            $baseline = $before();
+            $claims = [];
+            foreach ([self::ENC, $second] as $encounter) {
+                $claims[] = new BillingClaim(self::PID . '-' . $encounter, ['payer' => 'P' . self::PRIMARY, 'partner' => self::PARTNER], BillingProcessor::NORMAL);
+            }
+            foreach ([new GeneratorX12(BillingProcessor::NORMAL), new GeneratorX12Direct(BillingProcessor::NORMAL)] as $task) {
+                $calls = 0;
+                $listener = static function () use (&$calls): void {
+                    if (++$calls === 2) {
+                        throw new \RuntimeException('Synthetic listener failure');
+                    }
+                };
+                $task->setLogger($this->createStub(BillingLogger::class));
+                $dispatcher->addListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+                try {
+                    $processor->run($task, $claims);
+                    self::fail('Expected the second claim to stop batch generation');
+                } catch (\RuntimeException $e) {
+                    self::assertSame('Synthetic listener failure', $e->getMessage());
+                } finally {
+                    $dispatcher->removeListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
+                }
+                self::assertSame(2, $calls);
+                self::assertSame($baseline, $before());
+                self::assertSame([], QueryUtils::fetchRecordsNoLog('SELECT version FROM claims WHERE patient_id = ? AND encounter_id IN (?, ?)', [self::PID, self::ENC, $second]));
+            }
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM claims WHERE patient_id = ? AND encounter_id IN (?, ?)', [self::PID, self::ENC, $second]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ? AND encounter = ?', [self::PID, $second]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ? AND encounter = ?', [self::PID, $second]);
+        }
+    }
+
     public function testAListenerCanChangeTheRenderedSubscriberAndRequestCliaForOneClaim(): void
     {
         $this->setThePayersToBlueCross();
         $this->setTheFacilitysCliaNumber('05D0123456');
+        // A distinct billing location must not supply the service facility's certificate.
+        $billingFacility = self::FACILITY + 1;
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO facility (id, name, domain_identifier, street, city, state, postal_code, facility_npi) SELECT ?, ?, ?, street, city, state, postal_code, facility_npi FROM facility WHERE id = ?',
+            [$billingFacility, 'TEST BILLING LOCATION', '99D1234567', self::FACILITY]
+        );
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         $listener = static function (ProfessionalClaimRenderEvent $event): void {
-            $event->getClaim()->payers[0]['data']['subscriber_fname'] = 'JANET';
+            $claim = $event->getClaim();
+            self::assertIsArray($claim->payers);
+            self::assertIsArray($claim->payers[0]);
+            self::assertIsArray($claim->payers[0]['data']);
+            $claim->payers[0]['data']['subscriber_fname'] = 'JANET';
             $event->requestCliaNumber();
         };
 
         $dispatcher->addListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
         try {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE form_encounter SET billing_facility = ? WHERE pid = ? AND encounter = ?',
+                [$billingFacility, self::PID, self::ENC]
+            );
             [$segments, $count] = $this->generate();
             $this->assertTransactionIsWellFormed($segments, $count);
             $this->assertSame('JANET', $this->elements($segments, 'NM1*IL')[0][4]);
@@ -446,6 +530,11 @@ final class X125010837PTest extends TestCase
             $this->assertTransactionIsWellFormed($segments, $count);
             $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
         } finally {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE form_encounter SET billing_facility = ? WHERE pid = ? AND encounter = ?',
+                [self::FACILITY, self::PID, self::ENC]
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id = ?', [$billingFacility]);
             $dispatcher->removeListener(ProfessionalClaimRenderEvent::EVENT_NAME, $listener);
         }
 

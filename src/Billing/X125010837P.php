@@ -902,7 +902,7 @@ class X125010837P
             $claim->cliaCode()
             && ($claim->claimType() === 'MB' || $claim->hasLabService() || $event->isCliaNumberRequested())
         ) {
-            // REF*X4 carries the billing facility's CLIA number in loop 2300.
+            // REF*X4 carries the service facility's CLIA number in loop 2300.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .

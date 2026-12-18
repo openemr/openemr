@@ -42,10 +42,12 @@
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Billing\ProfessionalClaimRenderEvent;
 
 class BillingProcessor
 {
@@ -150,17 +152,28 @@ class BillingProcessor
         // Go through each claim and process it while organizing them into batches.
         // Each claim's statements are audited against its own patient, not the
         // chart open in the session.
-        $auditLogger = EventAuditLogger::getInstance();
-        try {
-            foreach ($claims as $claim) {
-                $pid = $claim->getPid();
-                $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
-                // Call the execute method on the task we created below based on user input
-                // If the task is generating a file, one of the Generator* file's execute methods is called
-                $processingTask->execute($claim);
+        $process = static function () use ($processingTask, $claims): void {
+            $auditLogger = EventAuditLogger::getInstance();
+            try {
+                foreach ($claims as $claim) {
+                    $pid = $claim->getPid();
+                    $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+                    // Call the execute method on the task we created below based on user input
+                    // If the task is generating a file, one of the Generator* file's execute methods is called
+                    $processingTask->execute($claim);
+                }
+            } finally {
+                $auditLogger->setRequestPatientId(null);
             }
-        } finally {
-            $auditLogger->setRequestPatientId(null);
+        };
+        // An extension can decline a later claim by throwing. Earlier claim revisions and
+        // batch-file references must not survive when no batch will be written.
+        if (($processingTask instanceof Tasks\GeneratorX12 || $processingTask instanceof Tasks\GeneratorX12Direct)
+            && OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->hasListeners(ProfessionalClaimRenderEvent::EVENT_NAME)
+        ) {
+            QueryUtils::inOuterTransaction($process);
+        } else {
+            $process();
         }
 
         // Call the task's complete method so it can produce it's output
