@@ -92,6 +92,8 @@
   <exclude-pattern>*/node_modules/*</exclude-pattern>
   <exclude-pattern>*/public/assets/*</exclude-pattern>
   <exclude-pattern>*/sites/default/documents/*</exclude-pattern>
+  <!-- The installer rewrites this file with local database settings. -->
+  <exclude-pattern type="relative">^(?-i:sites/default/sqlconf\.php)$</exclude-pattern>
   <exclude-pattern>/tmp-phpstan/*</exclude-pattern>
   <exclude-pattern>/.phpstan/baseline/*</exclude-pattern>
   <exclude-pattern>/vendor/*</exclude-pattern>
