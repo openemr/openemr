@@ -20,11 +20,11 @@ use InsuranceCompany;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 
@@ -1607,7 +1607,8 @@ class Claim
             $ptphone = $this->patient_data['phone_cell'];
         }
 
-        return PhoneNumberService::toNationalDigits((string) $ptphone) ?? '';
+        $parsed = PhoneNumber::tryParse((string) $ptphone);
+        return $parsed?->isPossible() ? ($parsed->getNationalDigits() ?? '') : '';
     }
 
     public function patientDOB()
