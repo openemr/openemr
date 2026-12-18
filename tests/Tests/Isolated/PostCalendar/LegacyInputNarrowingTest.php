@@ -16,6 +16,7 @@ use OpenEMR\PostCalendar\LegacyInputNarrowing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\InputBag;
 
 #[Group('isolated')]
 #[Group('postcalendar')]
@@ -269,6 +270,39 @@ final class LegacyInputNarrowingTest extends TestCase
     public function testStringListReturnsEmptyForEmptyArray(): void
     {
         self::assertSame([], LegacyInputNarrowing::stringList([]));
+    }
+
+    public function testTimedAppointmentRequiresAPositiveDuration(): void
+    {
+        $appointment = ['form_category' => '5', 'form_allday' => '0'];
+        self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag($appointment)));
+        foreach (['', '  ', 'unknown', '0', '0.0', '1e999'] as $value) {
+            self::assertNull(LegacyInputNarrowing::durationMinutes(new InputBag($appointment + ['form_duration' => $value])));
+        }
+    }
+
+    public function testVisitListPatientAndOfficeMarkersMayHaveNoDuration(): void
+    {
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(new InputBag([
+            'form_visit_list' => '1',
+            'form_category' => '5',
+            'form_duration' => '0',
+        ])));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(new InputBag(['form_category' => '2'])));
+        self::assertSame(0, LegacyInputNarrowing::durationMinutes(new InputBag(['form_category' => '3', 'form_duration' => ''])));
+    }
+
+    public function testAllDayEventDoesNotNeedTheDisabledDurationField(): void
+    {
+        self::assertSame(1440, LegacyInputNarrowing::durationMinutes(new InputBag(['form_allday' => '1'])));
+    }
+
+    public function testEventDurationKeepsAbsoluteMinutesFromTheForm(): void
+    {
+        self::assertSame(30, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '30'])));
+        self::assertSame(15, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '-15'])));
+        self::assertSame(5, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '05'])));
+        self::assertSame(2.5, LegacyInputNarrowing::durationMinutes(new InputBag(['form_duration' => '-2.5'])));
     }
 
     public function testIntValuePassesThroughInt(): void

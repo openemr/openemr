@@ -60,13 +60,16 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\PostCalendar\LegacyInputNarrowing;
 use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
 
  // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
@@ -114,6 +117,13 @@ if (isset($_GET['starttimeh'])) {
 $startampm = '';
 $info_msg = "";
 $duration = 0;
+$post = CurrentRequest::get()->request;
+if (in_array($post->getString('form_action'), ['save', 'duplicate'], true)) {
+    $duration = LegacyInputNarrowing::durationMinutes($post);
+    if ($duration === null) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Duration must be a positive number.'));
+    }
+}
 $endtime = '';
 $starttime = '';
 $event_date = '';
@@ -352,15 +362,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
     if ($_POST['form_allday']) {
         $tmph = 0;
         $tmpm = 0;
-        $duration = 24 * 60;
     } else {
         $tmph = (int) $_POST['form_hour'] + 0;
         $tmpm = (int) $_POST['form_minute'] + 0;
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
-
-        $duration = abs($_POST['form_duration']); // fixes #395
     }
 
         $starttime = "$tmph:$tmpm:00";
