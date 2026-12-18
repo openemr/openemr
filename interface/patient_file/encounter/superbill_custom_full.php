@@ -101,9 +101,12 @@ if (isset($mode) && $thisauthwrite) {
         sqlStatement("DELETE FROM codes WHERE id = ?", [$code_id]);
         $code_id = 0;
     } elseif ($mode == "add" || $mode == "modify_complete") { // this covers both adding and modifying
+        // A stored "I10." and a submitted "I10" are the same ICD-10 code.
+        $dup_codes = ($is_icd10 && is_string($code)) ? Icd10DxCodeForms::matchValues($code) : [$code];
+        $dup_code_sql = implode(', ', array_map(fn($value): string => sprintf("'%s'", ffescape($value)), $dup_codes));
         $crow = sqlQuery("SELECT COUNT(*) AS count FROM codes WHERE " .
             "code_type = '" . ffescape($code_type) . "' AND " .
-            "code = '" . ffescape($code) . "' AND " .
+            "code IN (" . $dup_code_sql . ") AND " .
             "modifier = '" . ffescape($modifier) . "' AND " .
             "id != '" . add_escape_custom($code_id) . "'");
         if ($crow['count']) {
