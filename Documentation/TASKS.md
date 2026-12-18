@@ -144,6 +144,12 @@ five minutes. It:
 Every change it makes is made at the version of the task it read. A change a person makes in the
 meantime wins.
 
+A run reads the task settings once and keeps them still until it ends: saving a queue's setup or an
+automatic-task source on the *Task queues* page, or the *Task Queues* list in **Administration >
+Lists**, waits for a run in progress (up to 15 seconds). If the run is still going, nothing is saved
+and the page says to try again in a minute. While a save is in progress, the run is skipped and the
+next one, five minutes on, does the work.
+
 ## Daily use
 
 ### Views and filters
@@ -325,8 +331,6 @@ The rest don't lose data:
   ([#16259](https://github.com/openemr/openemr/issues/16259)).
 - A module listener with a bug, failing after a save, shows an error although the change was saved.
   It needs a listener that throws a logic error ([#16258](https://github.com/openemr/openemr/issues/16258)).
-- Settings changed while a sweep is running can apply to that sweep one step late. It needs an
-  administrator to change them while a sweep is running ([#16259](https://github.com/openemr/openemr/issues/16259)).
 - A repeating task's next copy is made from the closed task as read, so an API correction landing
   at the same moment isn't in the copy. Separately, and with no timing involved, a monthly series
   due on the 29th or 30th lands on February's last day, and from then on is treated as a month-end

@@ -26,12 +26,14 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
+use OpenEMR\Task\TaskQueueListEdit;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $language_choice = $session->get('language_choice');
@@ -85,7 +87,18 @@ function listChecksum($list_id)
 
 $alertmsg = '';
 
-if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
+// A save or delete of the Task Queues list waits for a task sweep that is running (see
+// TaskQueueListEdit). Before the checksum check, so two saves that waited are compared in turn.
+$listPost = CurrentRequest::get()->request;
+$listAction = $listPost->getString('formaction');
+$taskQueueListEdit = TaskQueueListEdit::forListEditor();
+if (!$taskQueueListEdit->begin($listAction, $list_id, $listPost->getString('list_id'))) {
+    $alertmsg = $listAction === 'save'
+        ? xl('The task sweep is running, so the list was not saved. Try again in a minute.')
+        : xl('The task sweep is running, so the list was not deleted. Try again in a minute.');
+}
+
+if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save' && $alertmsg == '') {
     if ($_POST['form_checksum'] != listChecksum($list_id)) {
         $alertmsg = xl('Save rejected because someone else has changed this list. Please try again.');
     }
@@ -321,7 +334,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         1,
         "List = $newlistID"
     );
-} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
+} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist') && $alertmsg == '') {
     // delete the lists options
     sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
     // delete the list from the master list-of-lists
@@ -334,6 +347,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         "List = " . $_POST['list_id']
     );
 }
+$taskQueueListEdit->end();
 
 $opt_line_no = 0;
 
