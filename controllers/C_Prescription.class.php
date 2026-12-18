@@ -29,6 +29,7 @@ use OpenEMR\Rx\RxList;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\PatientIssuesService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 class C_Prescription extends Controller
 {
@@ -840,7 +841,7 @@ class C_Prescription extends Controller
                 $pdf->ezText(xl('Signature') . ": ", 12);
                 $width = 0; // set to 0 so it uses the image width
                 $pdf->ezImage($sigfile, null, 0, "none", "center");
-                $pdf->ezText(xl('Date') . ": " . date('Y-m-d'), 12);
+                $pdf->ezText(xl('Date') . ": " . date(DateFormatterUtils::getShortDateFormat()), 12);
                 if ($this->is_print_to_fax) {
                     $pdf->ezText(xl('Please do not accept this prescription unless it was received via facsimile.'));
                 }
@@ -858,14 +859,14 @@ class C_Prescription extends Controller
             }
         }
 
-        $pdf->ezText("\n\n\n\n" . xl('Signature') . ":________________________________\n" . xl('Date') . ": " . date('Y-m-d'), 12);
+        $pdf->ezText("\n\n\n\n" . xl('Signature') . ":________________________________\n" . xl('Date') . ": " . date(DateFormatterUtils::getShortDateFormat()), 12);
     }
 
     public function multiprintcss_footer()
     {
         echo ("<div class='signdiv'>\n");
         echo (xlt('Signature') . ":________________________________<br />");
-        echo (xlt('Date') . ": " . text(date('Y-m-d')));
+        echo (xlt('Date') . ": " . text(date(DateFormatterUtils::getShortDateFormat())));
         echo ("</div>\n");
         echo ("</div>\n");
     }
@@ -1075,7 +1076,7 @@ class C_Prescription extends Controller
     public function multiprintplain_footer()
     {
         echo xl('Signature') . ":________________________________\n";
-        echo xl('Date') . ": " . date('Y-m-d') . "\n";
+        echo xl('Date') . ": " . date(DateFormatterUtils::getShortDateFormat()) . "\n";
     }
 
 
