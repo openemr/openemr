@@ -34,7 +34,6 @@ use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
@@ -47,6 +46,7 @@ use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerAwareTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -55,7 +55,7 @@ use Twig\Environment;
 
 class ClientAdminController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     const REVOKE_TRUSTED_USER = 'revoke-trusted-user';
     const REVOKE_ACCESS_TOKEN = 'revoke-access-token';

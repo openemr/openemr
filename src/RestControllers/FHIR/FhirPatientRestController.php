@@ -11,7 +11,6 @@
 namespace OpenEMR\RestControllers\FHIR;
 
 use OpenApi\Attributes as OA;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
@@ -19,6 +18,7 @@ use OpenEMR\Services\FHIR\FhirPatientService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirValidationService;
 use OpenEMR\Services\FHIR\Serialization\FhirPatientSerializer;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FhirPatientRestController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private ?FhirPatientService $fhirPatientService = null;
     private FhirResourcesService $fhirService;
@@ -57,7 +57,7 @@ class FhirPatientRestController
             $this->fhirPatientService = new FhirPatientService();
             $this->fhirPatientService->setGlobalsBag($this->getOEGlobals());
             if ($this->logger !== null) {
-                $this->fhirPatientService->setSystemLogger($this->logger);
+                $this->fhirPatientService->setLogger($this->logger);
             }
         }
         return $this->fhirPatientService;
@@ -68,10 +68,10 @@ class FhirPatientRestController
         $this->fhirPatientService = $fhirPatientService;
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->getFhirPatientService()->setSystemLogger($systemLogger);
-        $this->logger = $systemLogger;
+        $this->getFhirPatientService()->setLogger($logger);
+        $this->logger = $logger;
     }
 
     /**

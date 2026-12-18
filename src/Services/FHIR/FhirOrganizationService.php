@@ -2,7 +2,7 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
@@ -20,6 +20,7 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -38,7 +39,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
     use MappedServiceTrait;
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use VersionedProfileTrait;
 
     const ORGANIZATION_TYPE_INSURANCE = "Ins";
@@ -64,15 +65,15 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $this->addMappedService(new FhirOrganizationAddressBookService());
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
         $mappedServices = $this->getMappedServices();
         foreach ($mappedServices as $service) {
             if ($service instanceof FhirServiceBase) {
-                $service->setSystemLogger($systemLogger);
+                $service->setLogger($logger);
             }
         }
-        $this->logger = $systemLogger;
+        $this->logger = $logger;
     }
 
     /**
@@ -112,7 +113,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         try {
             $fhirSearchResult = $this->searchAllServicesWithSupportedFields($fhirSearchParameters, $puuidBind);
         } catch (SearchFieldException $exception) {
-            $this->getSystemLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
+            $this->getLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField()]);
             // put our exception information here
             $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
@@ -180,7 +181,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
                 return $service->update($fhirResourceId, $fhirResource);
             }
         } catch (SearchFieldException $exception) {
-            $this->getSystemLogger()->error($exception->getMessage(), ['fhirResourceId' => $fhirResourceId, 'trace' => $exception->getTraceAsString()]);
+            $this->getLogger()->error($exception->getMessage(), ['fhirResourceId' => $fhirResourceId, 'trace' => $exception->getTraceAsString()]);
         }
         $processingResult = new ProcessingResult();
         $processingResult->setValidationMessages(['_id' => 'Invalid fhir resource id']);
@@ -229,5 +230,10 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     public function getProfileURIs(): array
     {
         return $this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions());
+    }
+
+    private function getLogger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

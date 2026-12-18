@@ -154,7 +154,7 @@ class BulkAPITestClient extends ApiTestClient
         $this->client_secret = $clientResponseBody->client_secret;
         // we need to enable the app otherwise we can't use it.
         $clientRepository = new ClientRepository();
-        $clientRepository->setSystemLogger(new NullLogger());
+        $clientRepository->setLogger(new NullLogger());
         $clientEntity = $clientRepository->getClientEntity($this->client_id);
         // @codeCoverageIgnoreStart Defensive guard against ClientRepository contract drift.
         if (!$clientEntity instanceof ClientEntity) {

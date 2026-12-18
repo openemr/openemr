@@ -193,13 +193,13 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         } else {
             if (!empty($meds->getValidationMessages())) {
                 // log validation messages
-                $this->getSystemLogger()->warning("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() validation messages", [
+                $this->getLogger()->warning("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() validation messages", [
                     'messages' => $meds->getValidationMessages()
                 ]);
             }
             if ($meds->getInternalErrors()) {
                 // log internal errors
-                $this->getSystemLogger()->error("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() internal errors", [
+                $this->getLogger()->error("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() internal errors", [
                     'errors' => $meds->getInternalErrors()
                 ]);
             }

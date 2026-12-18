@@ -291,7 +291,7 @@ trait FhirObservationTrait
                 $systemUri = self::US_CORE_CODESYSTEM_CATEGORY_URI;
             }
             if (empty($systemUri)) {
-                $this->getSystemLogger()->warning("Observation screening category code {$dataRecord['screening_category_code']} not in supported code systems");
+                $this->getLogger()->warning("Observation screening category code {$dataRecord['screening_category_code']} not in supported code systems");
                 return;
             }
             $observation->addCategory(UtilsService::createCodeableConcept([

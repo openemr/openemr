@@ -34,7 +34,7 @@ final class FhirOrganizationServiceCrudTest extends TestCase
         $fixture = (array) $this->fixtureManager->getSingleFhirFacilityFixture();
         $this->fhirOrganizationFixture = FhirOrganizationSerializer::deserialize($fixture);
         $this->fhirOrganizationService = new FhirOrganizationService();
-        $this->fhirOrganizationService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirOrganizationService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void

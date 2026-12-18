@@ -15,13 +15,15 @@ namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 use League\OAuth2\Server\Entities\RefreshTokenEntityInterface;
 use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\RefreshTokenEntity;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class RefreshTokenRepository implements RefreshTokenRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * @var bool
@@ -59,7 +61,7 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
     public function revokeRefreshToken($tokenId)
     {
         // Some logic to revoke the refresh token in a database
-        $this->getSystemLogger()->debug(self::class . "->revokeRefreshToken() attempting to revoke refresh token ", ['tokenId' => $tokenId]);
+        $this->logger()->debug(self::class . "->revokeRefreshToken() attempting to revoke refresh token ", ['tokenId' => $tokenId]);
         $sql = "UPDATE api_refresh_token SET revoked = 1 WHERE token = ?";
         QueryUtils::sqlStatementThrowException($sql, [$tokenId], true);
     }
@@ -84,7 +86,7 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
         if ($this->issueNewRefreshToken) {
             $token = new RefreshTokenEntity();
         }
-        $this->getSystemLogger()->debug(self::class . "->getNewRefreshToken() returning new refresh token", ['issueNewRefreshToken' => $this->issueNewRefreshToken]);
+        $this->logger()->debug(self::class . "->getNewRefreshToken() returning new refresh token", ['issueNewRefreshToken' => $this->issueNewRefreshToken]);
         return $token;
     }
 
@@ -109,5 +111,10 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
         $resource = QueryUtils::sqlStatementThrowException($sql, [$token], true);
         $result = QueryUtils::fetchArrayFromResultSet($resource);
         return $result ?? null; // if the result set is not empty then its been revoked, otherwise its a good token
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

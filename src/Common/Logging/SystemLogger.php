@@ -19,7 +19,6 @@ use Stringable;
  * TODO: The constructor accepts Monolog-specific level types. To align with PSR-3:
  * 1. Accept PSR-3 log level strings (Psr\Log\LogLevel constants) instead of Monolog\Level
  * 2. Convert to Monolog levels internally using Logger::toMonologLevel()
- * This would allow SystemLoggerAwareTrait to use PSR-3 types in its public API.
  *
  * @package OpenEMR\Common\Logging
  * @link      https://www.open-emr.org

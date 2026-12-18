@@ -14,12 +14,12 @@ namespace OpenEMR\Common\Auth\OpenIDConnect;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\UuidUserAccount;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PractitionerService;
+use Psr\Log\LoggerAwareTrait;
 
 class FhirUserClaim {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private string $fhirBaseUrl = '';
 
