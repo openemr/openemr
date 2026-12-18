@@ -146,10 +146,8 @@ foreach ($parameters['otherid'] as $otherID) {
     echo "<li>Added note about the merge to the Master PID " . text($masterPID) . "</li>";
     if ($commitchanges == true) {
         addPnote($masterPID, $notetext);
-    }
 
-    // add a log entry regarding the merged data
-    if ($commitchanges == true) {
+        // add a log entry regarding the merged data
         EventAuditLogger::getInstance()->newEvent("data_merge", $session->get('authUser'), "Default", 1, "Merged PID " . $otherPID . " data into master PID " . $masterPID);
     }
 
