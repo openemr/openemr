@@ -1056,7 +1056,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 xlt("This encounter has been billed. To make changes, re-open it or select Add More Items.") .
                              "</p>\n";
                     } else { // the encounter is not yet billed
-                        $feeSheetSections = FeeSheetSections::forCurrentUser(CurrentRequest::get()->request->has('bn_search'));
+                        $searchPost = CurrentRequest::get()->request;
+                        $feeSheetSections = FeeSheetSections::forCurrentUser(
+                            $searchPost->getString('bn_search') !== '' && $searchPost->getString('search_term') !== ''
+                        );
+                        // Each toggle opens its section body; the closing </div> follows the body below.
                         // The first section also carries the script that saves every section's choice.
                         $sectionToggle = static fn (string $section, string $title, ?string $csrfToken = null): string =>
                             ServiceContainer::getTwig()->render('forms/fee_sheet/section_toggle.html.twig', [
@@ -1872,7 +1876,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             return false;
         }
     });
-    $("[name=search_term]").focus();
+    $("[name=search_term]:visible").focus();
     <?php if (!empty($_POST['bn_search'])) { ?>
         document.querySelector("[name='search_term']") . scrollIntoView();
     <?php } ?>
