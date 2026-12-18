@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../portal/lib/portal_mail.inc.php';
 
-class PortalMailArchiveTest extends TestCase
+final class PortalMailArchiveTest extends TestCase
 {
     private const OWNER = 'phpunit-portal-archive-owner';
     private const OTHER_OWNER = 'phpunit-portal-archive-other-owner';

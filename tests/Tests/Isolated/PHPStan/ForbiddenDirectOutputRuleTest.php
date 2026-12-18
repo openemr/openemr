@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenDirectOutputRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -42,7 +41,7 @@ final class ForbiddenDirectOutputRuleTest extends RuleTestCase
      * The fixture lives under tests/, which the shipped exemption list
      * skips, so the default instance under test carries no exemptions.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenDirectOutputRule
     {
         return new ForbiddenDirectOutputRule($this->exemptPathPrefixes, $this->projectRoot);
     }

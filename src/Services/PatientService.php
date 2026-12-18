@@ -76,10 +76,7 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    /**
-     * @var PatientValidator
-     */
-    private $patientValidator;
+    private readonly PatientValidator $patientValidator;
 
     private readonly PatientActiveStatus $activeStatus;
 
@@ -160,7 +157,6 @@ class PatientService extends BaseService
      * returns the newly-created patient data array, or false in the case of
      * an error with the sql insert
      *
-     * @param $data
      * @return false|int
      */
     public function databaseInsert($data)
@@ -573,7 +569,10 @@ class PatientService extends BaseService
         return $processingResult;
     }
 
-    private function hydratePatientAdditionalAddressInformation(&$record): array
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
         $address = [
             'id' => $record['contact_address_address_id'] ?? null
@@ -937,10 +936,8 @@ class PatientService extends BaseService
         . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY pid";
         $providerIds = QueryUtils::fetchRecords($sql, []);
         $mappedPids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $mappedPids[$record['pid']] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $mappedPids[$record['pid']] = $record['providerID'];
         }
         return $mappedPids;
     }
@@ -955,16 +952,17 @@ class PatientService extends BaseService
             . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY uuid";
         $providerIds = QueryUtils::fetchRecords($sql, $patientUuids);
         $mappedUuids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $uuid = UuidRegistry::uuidToString($record['uuid']);
-                $mappedUuids[$uuid] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $uuid = UuidRegistry::uuidToString($record['uuid']);
+            $mappedUuids[$uuid] = $record['providerID'];
         }
         return $mappedUuids;
     }
 
-    private function parseSuffixForPatientRecord($patientRecord)
+    /**
+     * @param array<string, mixed> $patientRecord
+     */
+    private function parseSuffixForPatientRecord(array $patientRecord)
     {
         // if we have a suffix populated (that wasn't entered into last name) let's use that.
         if (!empty($patientRecord['suffix'])) {

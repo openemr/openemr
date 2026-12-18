@@ -26,7 +26,8 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
-use OpenEMR\RestControllers\Config\RestConfig;
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\FHIR\FhirAllergyIntoleranceRestController;
 use OpenEMR\RestControllers\FHIR\FhirAppointmentRestController;
 use OpenEMR\RestControllers\FHIR\FhirCarePlanRestController;
@@ -88,6 +89,7 @@ use OpenEMR\Services\FHIR\FhirServiceRequestService;
 use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use OpenEMR\Services\FHIR\QuestionnaireResponse\FhirQuestionnaireResponseFormService;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -101,7 +103,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirAllergyIntoleranceRestController($request))->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirAllergyIntoleranceRestController($request))->getAll($getParams);
         }
 
@@ -112,15 +114,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirAllergyIntoleranceRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirAllergyIntoleranceRestController($request))->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/AllergyIntolerance" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+    "POST /fhir/AllergyIntolerance" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -131,8 +133,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/AllergyIntolerance/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+    "PUT /fhir/AllergyIntolerance/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -143,8 +145,8 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "POST /fhir/Appointment" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "appt", ['write', 'addonly']);
+    "POST /fhir/Appointment" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -161,7 +163,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirAppointmentRestController($request))->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "appt");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt");
             $return = (new FhirAppointmentRestController($request))->getAll($getParams);
         }
 
@@ -172,7 +174,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirAppointmentRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "appt");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "appt");
             $return = (new FhirAppointmentRestController($request))->getOne($uuid);
         }
 
@@ -184,7 +186,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirCarePlanRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirCarePlanRestController())->getAll($getParams);
         }
 
@@ -195,15 +197,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirCarePlanRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirCarePlanRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/CarePlan" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+    "POST /fhir/CarePlan" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -214,8 +216,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/CarePlan/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+    "PUT /fhir/CarePlan/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -234,7 +236,7 @@ return [
             // only allow access to data of binded patient
             $return = $restController->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = $restController->getAll($getParams);
         }
 
@@ -245,15 +247,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirCareTeamRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirCareTeamRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/CareTeam" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "demo", ['write', 'addonly']);
+    "POST /fhir/CareTeam" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -264,8 +266,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/CareTeam/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "demo", 'write');
+    "PUT /fhir/CareTeam/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -276,19 +278,19 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "GET /fhir/Condition" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/Condition" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $controller = new FhirGenericRestController($request, new FhirConditionService(), $globalsBag);
         $controller->addAclRestrictions("patients", "med");
         return $controller->getAll();
     },
-    "GET /fhir/Condition/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/Condition/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $controller = new FhirGenericRestController($request, new FhirConditionService(), $globalsBag);
         $controller->addAclRestrictions("patients", "med");
         return $controller->getOne($uuid);
     },
 
-    "POST /fhir/Condition" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+    "POST /fhir/Condition" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -299,8 +301,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Condition/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+    "PUT /fhir/Condition/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -316,7 +318,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirCoverageRestController())->getAll($request->getQueryParams(), $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirCoverageRestController())->getAll($request->getQueryParams());
         }
 
@@ -327,15 +329,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirCoverageRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirCoverageRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/Coverage" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "POST /fhir/Coverage" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -346,8 +348,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Coverage/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "PUT /fhir/Coverage/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -363,7 +365,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirDeviceRestController())->getAll($request->getQueryParams(), $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirDeviceRestController())->getAll($request->getQueryParams());
         }
 
@@ -374,15 +376,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirDeviceRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirDeviceRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/Device" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "POST /fhir/Device" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -393,8 +395,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Device/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "PUT /fhir/Device/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -412,7 +414,7 @@ return [
             // only allow access to data of binded patient
             $return = $controller->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = $controller->getAll($getParams);
         }
 
@@ -425,7 +427,7 @@ return [
             // only allow access to data of binded patient
             $return = $controller->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = $controller->getOne($uuid);
         }
 
@@ -437,7 +439,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirDocumentReferenceRestController($request))->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirDocumentReferenceRestController($request))->getAll($getParams);
         }
 
@@ -455,7 +457,7 @@ return [
             // provenance queries). Mirror the sibling GET /fhir/DocumentReference
             // (:247-258) which requires `admin/super` so the ACL requirement
             // matches the other administrative DocumentReference operations.
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirOperationDocRefRestController($request))->getAll($request->getQueryParams());
         }
 
@@ -467,19 +469,19 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirDocumentReferenceRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirDocumentReferenceRestController($request))->getOne($uuid);
         }
 
         return $return;
     },
-    'GET /fhir/Binary/:id' => function ($documentId, HttpRestRequest $request) {
+    'GET /fhir/Binary/:id' => function ($documentId, HttpRestRequest $request): ResponseInterface {
         $docController = new \OpenEMR\RestControllers\FHIR\FhirDocumentRestController($request);
 
         if ($request->isPatientRequest()) {
             $response = $docController->downloadDocument($documentId, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
             $response = $docController->downloadDocument($documentId);
         }
 
@@ -491,7 +493,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirEncounterRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "encounters", "auth_a");
+            RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a");
             $return = (new FhirEncounterRestController())->getAll($getParams);
         }
 
@@ -502,15 +504,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirEncounterRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirEncounterRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/Encounter" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "encounters", "auth_a", ['write', 'addonly']);
+    "POST /fhir/Encounter" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -521,8 +523,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Encounter/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "encounters", "auth_a", 'write');
+    "PUT /fhir/Encounter/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "auth_a", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -533,32 +535,32 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "GET /fhir/Goal" => function (HttpRestRequest $request) {
+    "GET /fhir/Goal" => function (HttpRestRequest $request): Response {
         $getParams = $request->getQueryParams();
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirGoalRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirGoalRestController())->getAll($getParams);
         }
 
         return $return;
     },
-    "GET /fhir/Goal/:uuid" => function (string $uuid, HttpRestRequest $request) {
+    "GET /fhir/Goal/:uuid" => function (string $uuid, HttpRestRequest $request): Response {
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirGoalRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirGoalRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/Goal" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "POST /fhir/Goal" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -569,8 +571,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Goal/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "PUT /fhir/Goal/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -582,7 +584,7 @@ return [
     },
 
     'GET /fhir/Group' => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         $getParams = $request->getQueryParams();
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
@@ -594,7 +596,7 @@ return [
         return $return;
     },
     "GET /fhir/Group/:uuid" => function (string $uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirGroupRestController())->getOne($uuid, $request->getPatientUUIDString());
@@ -605,7 +607,7 @@ return [
         return $return;
     },
     'GET /fhir/Group/:id/$export' => function ($groupId, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
         $exportParams = $request->getQueryParams();
         $exportParams['groupId'] = $groupId;
@@ -639,7 +641,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirImmunizationRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirImmunizationRestController())->getAll($getParams);
         }
 
@@ -650,15 +652,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirImmunizationRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirImmunizationRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/Immunization" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+    "POST /fhir/Immunization" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -669,8 +671,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Immunization/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+    "PUT /fhir/Immunization/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -709,20 +711,20 @@ return [
         'FHIR Location is a virtual projection over patient_data/users/facility in OpenEMR; writes are not supported. Update the underlying Patient, Practitioner, or Organization instead.'
     ),
 
-    "GET /fhir/Media" => function (HttpRestRequest $request) {
+    "GET /fhir/Media" => function (HttpRestRequest $request): Response {
         $getParams = $request->getQueryParams();
         $controller = new FhirMediaRestController($request);
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = $controller->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "demo");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
             $return = $controller->getAll($getParams);
         }
 
         return $return;
     },
-    "GET /fhir/Media/:uuid" => function (string $uuid, HttpRestRequest $request) {
+    "GET /fhir/Media/:uuid" => function (string $uuid, HttpRestRequest $request): Response {
         // Mirror the sibling `GET /fhir/Media` list route (:413-424) so the
         // non-patient (user-scope / core-session) branch runs an explicit
         // ACL check and the patient-scope branch explicitly binds the
@@ -733,7 +735,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirMediaRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "demo");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
             // Non-patient callers already passed the ACL gate above; pass
             // null puuid so the service does not attempt to bind a
             // compartment that does not exist for this caller shape.
@@ -742,7 +744,7 @@ return [
         return $return;
     },
     "GET /fhir/Medication" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "patients", "med");
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
         $return = (new FhirMedicationRestController())->getAll($request->getQueryParams());
 
         return $return;
@@ -752,18 +754,18 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirMedicationRestController())->getOne($uuid);
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirMedicationRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/Medication" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "POST /fhir/Medication" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         // Medication writes touch the global `drugs` master table — the UI gates
         // add/edit on `admin/drugs`, so the FHIR write surface must require the
         // same privilege, not the broader `patients/med` clinical-staff ACL.
-        RestConfig::request_authorization_check($request, "admin", "drugs", ['write', 'addonly']);
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "drugs", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -774,9 +776,9 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Medication/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "PUT /fhir/Medication/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         // See POST /fhir/Medication — master drug edits require admin/drugs.
-        RestConfig::request_authorization_check($request, "admin", "drugs", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "drugs", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -787,24 +789,24 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "GET /fhir/MedicationDispense" => function (HttpRestRequest $request) {
+    "GET /fhir/MedicationDispense" => function (HttpRestRequest $request): Response {
         $getParams = $request->getQueryParams();
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirMedicationDispenseRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirMedicationDispenseRestController())->getAll($getParams);
         }
 
         return $return;
     },
-    "GET /fhir/MedicationDispense/:uuid" => function (string $uuid, HttpRestRequest $request) {
+    "GET /fhir/MedicationDispense/:uuid" => function (string $uuid, HttpRestRequest $request): Response {
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirMedicationDispenseRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirMedicationDispenseRestController())->getOne($uuid);
         }
 
@@ -816,7 +818,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirMedicationRequestRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirMedicationRequestRestController())->getAll($getParams);
         }
 
@@ -827,15 +829,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirMedicationRequestRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirMedicationRequestRestController())->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/MedicationRequest" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "rx", ['write', 'addonly']);
+    "POST /fhir/MedicationRequest" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "rx", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -846,8 +848,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/MedicationRequest/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "rx", 'write');
+    "PUT /fhir/MedicationRequest/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "rx", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -858,19 +860,19 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "GET /fhir/Observation" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/Observation" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $controller = new FhirGenericRestController($request, new FhirObservationService(), $globalsBag);
         $controller->addAclRestrictions("patients", "med");
         return $controller->getAll();
     },
-    "GET /fhir/Observation/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/Observation/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $controller = new FhirGenericRestController($request, new FhirObservationService(), $globalsBag);
         $controller->addAclRestrictions("patients", "med");
         return $controller->getOne($uuid);
     },
 
-    "POST /fhir/Observation" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
+    "POST /fhir/Observation" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -881,8 +883,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Observation/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
+    "PUT /fhir/Observation/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "encounters", "notes", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -892,18 +894,18 @@ return [
         $controller->addAclRestrictions("encounters", "notes");
         return $controller->put($uuid, $data);
     },
-    "GET /fhir/Organization" => function (HttpRestRequest $request) {
+    "GET /fhir/Organization" => function (HttpRestRequest $request): Response {
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         }
         $return = (new FhirOrganizationRestController())->getAll($request->getQueryParams());
 
         return $return;
     },
-    "GET /fhir/Organization/:uuid" => function (string $uuid, HttpRestRequest $request) {
+    "GET /fhir/Organization/:uuid" => function (string $uuid, HttpRestRequest $request): Response {
         $patientUUID = null;
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         } else {
             $patientUUID = $request->getPatientUUIDString();
         }
@@ -912,31 +914,31 @@ return [
 
         return $return;
     },
-    "GET /fhir/Specimen" => function (HttpRestRequest $request) {
+    "GET /fhir/Specimen" => function (HttpRestRequest $request): Response {
         $getParams = $request->getQueryParams();
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirSpecimenRestController())->getAll($getParams, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirSpecimenRestController())->getAll($getParams);
         }
 
         return $return;
     },
-    "GET /fhir/Specimen/:uuid" => function (string $uuid, HttpRestRequest $request) {
+    "GET /fhir/Specimen/:uuid" => function (string $uuid, HttpRestRequest $request): Response {
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             $return = (new FhirSpecimenRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirSpecimenRestController())->getOne($uuid);
         }
 
         return $return;
     },
-    "POST /fhir/Organization" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "POST /fhir/Organization" => function (HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -945,8 +947,8 @@ return [
 
         return $return;
     },
-    "PUT /fhir/Organization/:uuid" => function (string $uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "PUT /fhir/Organization/:uuid" => function (string $uuid, HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -955,8 +957,8 @@ return [
 
         return $return;
     },
-    "POST /fhir/Patient" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "demo", ['write', 'addonly']);
+    "POST /fhir/Patient" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -967,8 +969,8 @@ return [
 
         return $return;
     },
-    "PUT /fhir/Patient/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "demo", 'write');
+    "PUT /fhir/Patient/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -979,7 +981,7 @@ return [
 
         return $return;
     },
-    "GET /fhir/Patient" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/Patient" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $params = $request->getQueryParams();
         // we could set the fhir version here if we want... but the controller is already doing that
         $controller = new FhirPatientRestController();
@@ -991,7 +993,7 @@ return [
             $params['_id'] = $request->getPatientUUIDString();
             $return = $controller->getAll($params, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "demo");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
             $return = $controller->getAll($params);
         }
 
@@ -1000,7 +1002,7 @@ return [
 
     // we have to have the bulk fhir export operation here otherwise it will match $export to the patient $id
     'GET /fhir/Patient/$export' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
         $return = $fhirExportService->processExport(
             $request->getQueryParams(),
@@ -1011,7 +1013,7 @@ return [
 
         return $return;
     },
-    "GET /fhir/Patient/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/Patient/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         if ($request->isPatientRequest()) {
             // only allow access to data of binded patient
             if (empty($uuid) || ($uuid != $request->getPatientUUIDString())) {
@@ -1019,7 +1021,7 @@ return [
             }
             $uuid = $request->getPatientUUIDString() ?? '';
         } else {
-            RestConfig::request_authorization_check($request, "patients", "demo");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
         }
         $controller = new FhirPatientRestController();
         $controller->setOEGlobals($globalsBag);
@@ -1034,7 +1036,7 @@ return [
             // information from /Practitioner and /PractitionerRole instead.
             throw new AccessDeniedHttpException('Person is not available to patient-scoped callers.');
         }
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         $return = (new FhirPersonRestController())->getAll($request->getQueryParams());
 
         return $return;
@@ -1051,12 +1053,12 @@ return [
         if ($request->isPatientRequest()) {
             throw new AccessDeniedHttpException('Person is not available to patient-scoped callers.');
         }
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         return (new FhirPersonRestController())->getOne($uuid);
     },
 
-    "POST /fhir/Person" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users", ['write', 'addonly']);
+    "POST /fhir/Person" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1067,8 +1069,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Person/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users", 'write');
+    "PUT /fhir/Person/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1086,7 +1088,7 @@ return [
         // when patient-caller view is on, so home address / home phone /
         // cell / non-work email are dropped before the FHIR builder runs.
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
             return (new FhirPractitionerRestController())->getAll($request->getQueryParams());
         }
         $service = new FhirPractitionerService();
@@ -1095,15 +1097,15 @@ return [
     },
     "GET /fhir/Practitioner/:uuid" => function (string $uuid, HttpRestRequest $request) {
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
             return (new FhirPractitionerRestController())->getOne($uuid);
         }
         $service = new FhirPractitionerService();
         $service->setPatientCallerView(true);
         return (new FhirPractitionerRestController($service))->getOne($uuid);
     },
-    "POST /fhir/Practitioner" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users", ['write', 'addonly']);
+    "POST /fhir/Practitioner" => function (HttpRestRequest $request): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1113,7 +1115,7 @@ return [
         return $return;
     },
     "PUT /fhir/Practitioner/:uuid" => function (string $uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "users", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1129,19 +1131,19 @@ return [
         // as use=work) and never touches street/city/zip or the home
         // telecom columns, so no per-caller field filter is needed.
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         }
         return (new FhirPractitionerRoleRestController())->getAll($request->getQueryParams());
     },
     "GET /fhir/PractitionerRole/:uuid" => function (string $uuid, HttpRestRequest $request) {
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "admin", "users");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         }
         return (new FhirPractitionerRoleRestController())->getOne($uuid);
     },
 
-    "POST /fhir/PractitionerRole" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users", ['write', 'addonly']);
+    "POST /fhir/PractitionerRole" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1152,8 +1154,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/PractitionerRole/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users", 'write');
+    "PUT /fhir/PractitionerRole/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1169,25 +1171,25 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirProcedureRestController())->getAll($request->getQueryParams(), $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirProcedureRestController())->getAll($request->getQueryParams());
         }
 
         return $return;
     },
-    "GET /fhir/RelatedPerson" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/RelatedPerson" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $controller = new FhirGenericRestController($request, new FhirRelatedPersonService(), $globalsBag);
         $controller->addAclRestrictions("patients", "demo");
         return $controller->getAll();
     },
-    "GET /fhir/RelatedPerson/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/RelatedPerson/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         $controller = new FhirGenericRestController($request, new FhirRelatedPersonService(), $globalsBag);
         $controller->addAclRestrictions("patients", "demo");
         return $controller->getOne($uuid);
     },
 
-    "POST /fhir/RelatedPerson" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "demo", ['write', 'addonly']);
+    "POST /fhir/RelatedPerson" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1198,8 +1200,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/RelatedPerson/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "demo", 'write');
+    "PUT /fhir/RelatedPerson/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1215,7 +1217,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirServiceRequestRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirServiceRequestRestController($request))->getAll($request->getQueryParams());
         }
 
@@ -1226,15 +1228,15 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirServiceRequestRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirServiceRequestRestController($request))->getOne($uuid);
         }
 
         return $return;
     },
 
-    "POST /fhir/ServiceRequest" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+    "POST /fhir/ServiceRequest" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1245,8 +1247,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/ServiceRequest/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "patients", "med", 'write');
+    "PUT /fhir/ServiceRequest/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1270,7 +1272,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirProcedureRestController())->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
             $return = (new FhirProcedureRestController())->getOne($uuid);
         }
 
@@ -1281,7 +1283,7 @@ return [
             // only allow access to data of binded patient
             $return = (new FhirProvenanceRestController($request))->getOne($uuid, $request->getPatientUUIDString());
         } else {
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirProvenanceRestController($request))->getOne($uuid);
         }
 
@@ -1363,13 +1365,13 @@ return [
             $return = (new FhirProvenanceRestController($request))->getAll($request->getQueryParams(), $request->getPatientUUIDString());
         } else {
             // TODO: it seems like regular users should be able to grab authorship / provenance information
-            RestConfig::request_authorization_check($request, "admin", "super");
+            RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
             $return = (new FhirProvenanceRestController($request))->getAll($request->getQueryParams());
         }
 
         return $return;
     },
-    "GET /fhir/Questionnaire" => function (HttpRestRequest $request) {
+    "GET /fhir/Questionnaire" => function (HttpRestRequest $request): ResponseInterface {
         $logger = ServiceContainer::getLogger();
         $fhirQuestionnaireService = new FhirQuestionnaireService();
         $fhirFormService = new FhirQuestionnaireFormService();
@@ -1377,7 +1379,7 @@ return [
         $return = (new FhirQuestionnaireRestController($logger, $fhirQuestionnaireService))->list($request);
         return $return;
     },
-    "GET /fhir/Questionnaire/:uuid" => function (string $uuid, HttpRestRequest $request) {
+    "GET /fhir/Questionnaire/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
         // Matches the sibling list route's posture: Questionnaire is definitional rather than
         // patient data, and the list route carries no ACL of its own.
         $logger = ServiceContainer::getLogger();
@@ -1387,10 +1389,10 @@ return [
         return $return;
     },
 
-    "POST /fhir/Questionnaire" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "POST /fhir/Questionnaire" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         // The questionnaire repository is a definitional resource shared by every patient, so
         // authoring one is gated the same way the other definitional writes are.
-        RestConfig::request_authorization_check($request, "admin", "super");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1401,8 +1403,8 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/Questionnaire/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+    "PUT /fhir/Questionnaire/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
             return $data;
@@ -1413,7 +1415,7 @@ return [
         return $controller->put($uuid, $data);
     },
 
-    "GET /fhir/QuestionnaireResponse" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/QuestionnaireResponse" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): ResponseInterface {
         // Non-patient callers (user-scope OAuth tokens or APICSRFTOKEN
         // core-session paths) previously reached the controller with no
         // route-level ACL gate. Apply the same `patients/med` gate the
@@ -1421,7 +1423,7 @@ return [
         // continues to branch on isPatientRequest() to bind the patient
         // compartment for patient-scope tokens.
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
         }
         // A patient app also sees what it wrote that is still held for staff review.
         $held = $request->isPatientRequest()
@@ -1433,10 +1435,10 @@ return [
         $return = (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->list($request, $held);
         return $return;
     },
-    "GET /fhir/QuestionnaireResponse/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/QuestionnaireResponse/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response|ResponseInterface {
         // See sibling list route above — same ACL rationale.
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "patients", "med");
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med");
         }
         // A patient app's own write held for review, or 410 once it was denied or withdrawn.
         $held = $request->isPatientRequest()
@@ -1450,12 +1452,12 @@ return [
         $return = (new FhirQuestionnaireResponseRestController($fhirQuestionnaireService))->one($request, $uuid);
         return $return;
     },
-    "POST /fhir/QuestionnaireResponse" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "POST /fhir/QuestionnaireResponse" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         // Same gate the sibling read routes use. A patient app's write is held for staff review
         // instead; the permission gates have already checked its scope, and the hold checks the
         // practice's settings.
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "patients", "med", ['write', 'addonly']);
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", ['write', 'addonly']);
         }
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
@@ -1468,10 +1470,10 @@ return [
         return $controller->post($data);
     },
 
-    "PUT /fhir/QuestionnaireResponse/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "PUT /fhir/QuestionnaireResponse/:uuid" => function (string $uuid, HttpRestRequest $request, OEGlobalsBag $globalsBag): Response {
         // A patient app may update only its own write still held for review; see the POST route.
         if (!$request->isPatientRequest()) {
-            RestConfig::request_authorization_check($request, "patients", "med", 'write');
+            RestApiAclPermissionChecker::getInstance()->check($request, "patients", "med", 'write');
         }
         $data = RestControllerHelper::parseJsonRequestBody($request, true);
         if ($data instanceof Response) {
@@ -1485,24 +1487,24 @@ return [
     },
 
     "GET /fhir/ValueSet" => function (HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $return = (new FhirValueSetRestController())->getAll($request->getQueryParams());
 
         return $return;
     },
     "GET /fhir/ValueSet/:uuid" => function (string $uuid, HttpRestRequest $request) {
-        RestConfig::request_authorization_check($request, "admin", "super");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "super");
         $return = (new FhirValueSetRestController())->getOne($uuid);
 
         return $return;
     },
 
     // other endpoints
-    "GET /fhir/metadata" => function (\OpenEMR\Common\Http\HttpRestRequest $request) {
+    "GET /fhir/metadata" => function (HttpRestRequest $request): FHIRCapabilityStatement {
         $return = (new FhirMetaDataRestController())->getMetaData();
         return $return;
     },
-    "GET /fhir/.well-known/smart-configuration" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
+    "GET /fhir/.well-known/smart-configuration" => function (HttpRestRequest $request, OEGlobalsBag $globalsBag): array {
         $return = (new SMARTConfigurationController($globalsBag, new ScopeRepository(), new ServerConfig()))->getConfig();
 
         return $return;
@@ -1524,7 +1526,7 @@ return [
 
     // FHIR root level operations
     'GET /fhir/$export' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
         $return = $fhirExportService->processExport(
             $request->getQueryParams(),
@@ -1540,7 +1542,7 @@ return [
     // we'd reference cerner or epic but we couldn't find any documentation about those (Jan 30th 2021)
     // @see https://ibm.github.io/FHIR/guides/FHIRBulkOperations/
     'GET /fhir/$bulkdata-status' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users");
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
         $jobUuidString = $request->getQueryParam('job');
         // if we were truly async we would return 202 here to say we are in progress with a JSON response
         // since OpenEMR data is so small we just return the JSON from the database
@@ -1550,7 +1552,7 @@ return [
         return $return;
     },
     'DELETE /fhir/$bulkdata-status' => function (HttpRestRequest $request, OEGlobalsBag $globalsBag) {
-        RestConfig::request_authorization_check($request, "admin", "users", 'write');
+        RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users", 'write');
         $job = $request->getQueryParam('job');
         $fhirExportService = new FhirOperationExportRestController($request, $globalsBag);
         $return = $fhirExportService->processDeleteExportForJob($job);

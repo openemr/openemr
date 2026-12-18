@@ -31,10 +31,10 @@ class FormService
         global $attendant_type;
         $arraySqlBind = [];
         $sql = "select " . escape_sql_column_name(process_cols_escape($cols), ['forms']) . " from forms where encounter = ? and deleted = 0 ";
-        array_push($arraySqlBind, $encounter);
+        $arraySqlBind[] = $encounter;
         if (!empty($name)) {
             $sql .= "and form_name=? ";
-            array_push($arraySqlBind, $name);
+            $arraySqlBind[] = $name;
         }
 
         if ($attendant_type == 'pid') {
@@ -43,7 +43,7 @@ class FormService
             $sql .= " and therapy_group_id = ? and pid IS NULL ";
         }
 
-        array_push($arraySqlBind, $attendant_id);
+        $arraySqlBind[] = $attendant_id;
 
         // Default $orderby puts vitals first in the list, and newpatient last:
         $sql .= "ORDER BY $orderby";
@@ -94,7 +94,7 @@ class FormService
             $sql .= "$date";
         } else {
             $sql .= "?";
-            array_push($arraySqlBind, $date);
+            $arraySqlBind[] = $date;
         }
 
         $sql .= ", ?, ?, ?, ?, ?, ?, ?, ?, ?)";

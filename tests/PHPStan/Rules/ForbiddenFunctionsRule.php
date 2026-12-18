@@ -8,6 +8,7 @@
  * - Legacy call_user_func and call_user_func_array (use modern PHP syntax instead)
  * - error_log() (use ServiceContainer::getLogger() instead)
  * - mail() (use MyMailer instead, so sends respect the configured EMAIL_METHOD/SMTP settings)
+ * - preg_* functions that signal errors with false or null (use Composer\Pcre\Preg instead)
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -50,6 +51,13 @@ class ForbiddenFunctionsRule implements Rule
         'call_user_func_array' => 'Use uniform variable syntax $callable(...$args) or the argument unpacking operator instead of call_user_func_array().',
         'error_log' => 'Use a PSR-3 logger such as OpenEMR\BC\ServiceContainer::getLogger() instead of error_log().',
         'mail' => 'Use MyMailer instead of mail(), so sends respect the configured EMAIL_METHOD/SMTP settings.',
+        'preg_match' => 'Use Composer\\Pcre\\Preg::match() instead of preg_match(), which signals errors by returning false or null.',
+        'preg_match_all' => 'Use Composer\\Pcre\\Preg::matchAll() instead of preg_match_all(), which signals errors by returning false or null.',
+        'preg_replace' => 'Use Composer\\Pcre\\Preg::replace() instead of preg_replace(), which signals errors by returning false or null.',
+        'preg_replace_callback' => 'Use Composer\\Pcre\\Preg::replaceCallback() instead of preg_replace_callback(), which signals errors by returning false or null.',
+        'preg_replace_callback_array' => 'Use Composer\\Pcre\\Preg::replaceCallbackArray() instead of preg_replace_callback_array(), which signals errors by returning false or null.',
+        'preg_split' => 'Use Composer\\Pcre\\Preg::split() instead of preg_split(), which signals errors by returning false or null.',
+        'preg_grep' => 'Use Composer\\Pcre\\Preg::grep() instead of preg_grep(), which signals errors by returning false or null.',
     ];
 
     public function getNodeType(): string
@@ -100,6 +108,15 @@ class ForbiddenFunctionsRule implements Rule
                 RuleErrorBuilder::message($message)
                     ->identifier('openemr.forbiddenMailFunction')
                     ->tip('See library/classes/postmaster.php; $mail = new MyMailer(); $mail->addAddress(...); $mail->send();')
+                    ->build()
+            ];
+        }
+
+        if (str_starts_with($functionName, 'preg_')) {
+            return [
+                RuleErrorBuilder::message($message)
+                    ->identifier('openemr.forbiddenPregFunction')
+                    ->tip('Preg methods throw Composer\\Pcre\\PcreException on error. Preg::isMatch() returns a bool, and Preg::match() always sets PREG_UNMATCHED_AS_NULL.')
                     ->build()
             ];
         }

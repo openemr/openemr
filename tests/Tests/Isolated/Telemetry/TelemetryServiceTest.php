@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Psr\Log\LoggerInterface;
 
-class TelemetryServiceTest extends TestCase
+final class TelemetryServiceTest extends TestCase
 {
     /** An HTTP client that answers the next request with $reply. */
     private function clientReplying(Response|ConnectException $reply): Client

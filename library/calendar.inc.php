@@ -71,7 +71,6 @@ function getUserFacWH($uID, $fID): array
  /**
  * Check if day is weekend day
  * @param int $day
- * @return bool
  */
 function is_weekend_day($day): bool
 {

@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class PatientTransactionServiceTest extends TestCase
+final class PatientTransactionServiceTest extends TestCase
 {
     private const TEST_PID = 9876502;
 

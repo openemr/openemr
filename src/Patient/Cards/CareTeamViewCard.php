@@ -125,7 +125,7 @@ class CareTeamViewCard extends CardModel
         return $templateVars;
     }
 
-    private function handleFormSubmission()
+    private function handleFormSubmission(): void
     {
         $request = $this->request->request;
         if ($request->getString('save_care_team') !== 'true') {
@@ -154,7 +154,7 @@ class CareTeamViewCard extends CardModel
         $this->getCareTeamService()->saveCareTeam($this->pid, $teamId, $teamName, $team, $teamStatus);
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }

@@ -65,7 +65,6 @@ class OneTimeAuth
     }
 
     /**
-     * @param array $p
      * @throws \Exception
      *
      *   $p[
@@ -142,7 +141,6 @@ class OneTimeAuth
     }
 
     /**
-     * @param $onetime_token
      * @throws OneTimeAuthExpiredException
      * @throws OneTimeAuthException
      */
@@ -210,14 +208,10 @@ class OneTimeAuth
         return $rtn;
     }
 
-    /**
-     * @param $site_addr
-     * @param $token_encrypt
-     */
-    private function encodeLink($site_addr, $token_encrypt): string
+    private function encodeLink(string $site_addr, string $token_encrypt): string
     {
         $site_id = $this->session->get('site_id', 'default');
-        if (stripos((string)$site_addr, "portal") !== false) {
+        if (stripos($site_addr, "portal") !== false) {
             $site_addr = strtok($site_addr, '?');
             if (stripos($site_addr, "index.php") !== false) {
                 $site_addr = dirname($site_addr);
@@ -254,13 +248,6 @@ class OneTimeAuth
         return $encoded_link;
     }
 
-    /**
-     * @param $pid
-     * @param $onetime_pin
-     * @param $onetime_token
-     * @param $redirect_url
-     * @param $expires
-     */
     public function insertOnetime($pid, $onetime_pin, $onetime_token, $redirect_url, $expires, $scope = '', $profile = '', $actions = []): int
     {
         $actions = json_encode($actions);
@@ -270,11 +257,6 @@ class OneTimeAuth
         return sqlInsert($sql, $bind);
     }
 
-    /**
-     * @param $pid
-     * @param $token
-     * @param $ip
-     */
     public function updateOnetime($pid, $token, $ip = null): bool|array|null
     {
         $access_ip = $ip ?: $_SERVER['REMOTE_ADDR'] ?? null;
@@ -283,10 +265,6 @@ class OneTimeAuth
         return sqlQuery($sql, [$access_ip, $pid, $token]);
     }
 
-    /**
-     * @param $token
-     * @param $pid
-     */
     public function getOnetime($token, $pid = null): bool|array|null
     {
         $sql = "SELECT * FROM `onetime_auth` WHERE `onetime_token` Like BINARY ? LIMIT 1";
@@ -365,9 +343,6 @@ class OneTimeAuth
         return hash_equals((string)$expected, $submitted);
     }
 
-    /**
-     * @param $token
-     */
     public function processOnetime($token): array
     {
         try {

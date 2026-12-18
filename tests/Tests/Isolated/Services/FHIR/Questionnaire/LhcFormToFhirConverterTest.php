@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class LhcFormToFhirConverterTest extends TestCase
+final class LhcFormToFhirConverterTest extends TestCase
 {
     private LhcFormToFhirConverter $converter;
 

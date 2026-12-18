@@ -96,8 +96,6 @@ function getEndInventory($product_id = 0, $warehouse_id = '~')
 
 /**
  * Render a line item for the inventory activity report HTML table.
- *
- * @return void
  */
 function inventoryActivityLineItem(
     int $product_id,
@@ -646,7 +644,7 @@ if ($form_action) { // if submit or export
     // If a product was specified.
     if ($form_product) {
         $query .= " AND di.drug_id = ?";
-        array_push($sqlBindArray, $form_product);
+        $sqlBindArray[] = $form_product;
     }
 
     if ($product_first) {

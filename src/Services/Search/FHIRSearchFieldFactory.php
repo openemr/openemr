@@ -51,8 +51,6 @@ class FHIRSearchFieldFactory
     }
 
     /**
-     * @param $fhirSearchField
-     * @param FhirSearchParameterDefinition $definition
      * @return void
      */
     public function setSearchFieldDefinition(string $fhirSearchField, FhirSearchParameterDefinition $definition)
@@ -62,7 +60,6 @@ class FHIRSearchFieldFactory
 
     /**
      * Checks whethere the factory has a search definition for the passed in search field name
-     * @param $fhirSearchField
      */
     public function hasSearchField($fhirSearchField): bool
     {
@@ -137,7 +134,6 @@ class FHIRSearchFieldFactory
 
     /**
      * Given a user provided search field that may contain search modifiers we extract the search name from the field.
-     * @param $fhirSearchField
      */
     private function extractSearchFieldName($fhirSearchField): string
     {
@@ -328,7 +324,6 @@ class FHIRSearchFieldFactory
     /**
      * Given a search field that may or may not contain FHIR modifiers (noted by a : after the field name) it will remove
      * all the modifiers and return them as an array of strings to the caller.
-     * @param $fhirSearchField
      * @return list<string>
      */
     private function extractFieldModifiers($fhirSearchField): array
@@ -343,9 +338,9 @@ class FHIRSearchFieldFactory
      * Creates a composite search field (searching across multiple fhir sub-fields such as gender and birthdate in a patient)
      * @param FhirSearchParameterDefinition $definition  The definition for this FHIR composite search field
      * @param $fhirSearchField The name of the search field
-     * @param $fhirSearchValues The values that were sent by the calling user agent.
+     * @param array<mixed> $fhirSearchValues
      */
-    private function buildFHIRCompositeField(FhirSearchParameterDefinition $definition, $fhirSearchField, $fhirSearchValues): CompositeSearchField
+    private function buildFHIRCompositeField(FhirSearchParameterDefinition $definition, $fhirSearchField, array $fhirSearchValues): CompositeSearchField
     {
 
         $composite = new CompositeSearchField($definition->getName(), $fhirSearchValues);

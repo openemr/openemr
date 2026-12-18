@@ -666,7 +666,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             ['display' => xl("Patient Id"), 'key' => 'form_encounter.pid', 'type' => 'text'],
                             [
                                 'display' => xl("Insurance Company"), 'key' => 'claims.payer_id', 'type' => 'include',
-                                'function' => "OpenEMR\Billing\BillingReport::insuranceCompanyDisplay",
+                                'function' => \OpenEMR\Billing\BillingReport::class . '::insuranceCompanyDisplay',
                             ],
                             [
                                 'display' => xl("Primary Insurance"), 'key' => BillingReport::PRIMARY_INSURANCE_KEY, 'type' => 'query_drop_down',

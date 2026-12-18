@@ -28,7 +28,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FlagDraftsTest extends TestCase
+final class FlagDraftsTest extends TestCase
 {
     #[Test]
     public function aDefinitionIsTrimmedAndBlankCodesBecomeNull(): void

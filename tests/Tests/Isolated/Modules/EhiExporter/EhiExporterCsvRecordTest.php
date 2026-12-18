@@ -39,7 +39,7 @@ namespace OpenEMR\Tests\Isolated\Modules\EhiExporter {
     use PHPUnit\Framework\TestCase;
     use Ramsey\Uuid\Uuid;
 
-    class EhiExporterCsvRecordTest extends TestCase
+    final class EhiExporterCsvRecordTest extends TestCase
     {
         private const FOCUS = '7d5a9a52-0f2b-4b8e-9c61-1f2e3d4c5b6a';
         private const OWNER = '1c2b3a4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';

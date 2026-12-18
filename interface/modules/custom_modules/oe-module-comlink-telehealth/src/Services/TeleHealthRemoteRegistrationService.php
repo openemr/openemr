@@ -120,9 +120,6 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    /**
-     * @return TeleHealthUserRepository
-     */
     public function getUserRepository(): TeleHealthUserRepository
     {
         return $this->userRepository;
@@ -193,7 +190,7 @@ class TeleHealthRemoteRegistrationService
         }
     }
 
-    private function getEndpointUrl($endpoint): string
+    private function getEndpointUrl(string $endpoint): string
     {
         return $this->apiURL . $endpoint;
     }
@@ -331,7 +328,7 @@ class TeleHealthRemoteRegistrationService
         return ['status' => $response['internalStatus'], 'message' => $response['internalError']];
     }
 
-    private function sendAPIRequest($endpointUrl, array $body): array
+    private function sendAPIRequest(string $endpointUrl, array $body): array
     {
         // because this could be an already existing event we've tried saving before we decode the json, even though
         // on the first event notification we may be doubling the work

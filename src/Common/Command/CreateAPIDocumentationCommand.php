@@ -59,7 +59,6 @@ class CreateAPIDocumentationCommand extends Command
         $openapi = $generator
             ->setAnalyser($analyser)
             ->generate(new SourceFinder([
-                $fileroot . '/_rest_routes.inc.php',
                 $fileroot . '/apis/routes',
                 $fileroot . '/src/RestControllers',
             ]));

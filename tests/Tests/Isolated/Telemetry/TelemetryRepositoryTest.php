@@ -18,7 +18,7 @@ namespace OpenEMR\Tests\Isolated\Telemetry;
 use OpenEMR\Telemetry\TelemetryRepository;
 use PHPUnit\Framework\TestCase;
 
-class TelemetryRepositoryTest extends TestCase
+final class TelemetryRepositoryTest extends TestCase
 {
     public function testSaveTelemetryEventMethodSignature(): void
     {

@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class AppointmentsReportFormatterTest extends TestCase
+final class AppointmentsReportFormatterTest extends TestCase
 {
     /**
      * @return array<string, mixed>

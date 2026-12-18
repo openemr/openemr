@@ -1,0 +1,6 @@
+# Paths the AISLE security analyzer skips, in .gitignore syntax.
+#
+# Generated PHPStan baseline. It lists known errors and holds no runtime code,
+# and a rule that baselines thousands of files can push a PR past the
+# analyzer's size limit.
+/.phpstan/baseline/

@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class ClaimNpiDigitsTest extends TestCase
+final class ClaimNpiDigitsTest extends TestCase
 {
     /**
      * @return array<string, array{string, string}>

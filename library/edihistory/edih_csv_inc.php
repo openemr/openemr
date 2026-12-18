@@ -110,8 +110,6 @@ function csv_edihist_log($msg_str)
 /**
  * read the edi_history_log.txt file into an
  * html formatted ordered list
- *
- * @return string
  */
 function csv_log_html($logname = ''): string
 {
@@ -163,7 +161,7 @@ function csv_log_manage($list = true)
             $list_ar[] = $log;
         }
 
-        $s = (count($list_ar)) ? rsort($list_ar) : false;
+        rsort($list_ar);
         //
         return json_encode($list_ar);
         //
@@ -261,7 +259,6 @@ function csv_log_manage($list = true)
  *
  * @param string $content
  * @param bool $open
- * @return string
  */
 function csv_notes_file($content = '', $open = true): string
 {
@@ -410,7 +407,6 @@ function csv_setup()
         //
         if (is_dir($edihist_dir) || mkdir($edihist_dir, 0755)) {
             $out_str .= 'created folder ' . text($edihist_dir) . '<br />' . PHP_EOL;
-            $isOK = true;
             if (is_dir($csv_dir) || mkdir($csv_dir, 0755)) {
                 $out_str .= 'created folder ' . text($csv_dir) . '<br />' . PHP_EOL;
                 $isOK = true;
@@ -527,7 +523,6 @@ function csv_setup()
  * Empty all contents of tmp dir /documents/edi/history/tmp
  *
  * @uses csv_edih_tmpdir()
- * @return bool
  */
 function csv_clear_tmpdir(): bool
 {
@@ -577,7 +572,6 @@ function csv_clear_tmpdir(): bool
  *
  * @param  string $filepath  filepath or filename
  * @param  string $type      file x12 type
- * @return edih_x12_file|false
  */
 function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
 {
@@ -1235,8 +1229,6 @@ function csv_table_header($file_type, $csv_type)
  * adapted from http://scratch99.com/web-development/javascript/convert-bytes-to-mb-kb/
  *
  * @param int $bytes
- *
- * @return string
  */
 function csv_convert_bytes($bytes): string
 {
@@ -1264,7 +1256,7 @@ function csv_singlerecord_test($array)
 {
     // the two versions of count() are compared
     // if the array has a sub-array, count recursive is greater
-    $is_sngl = is_array($array) ? count($array, COUNT_RECURSIVE) == count($array, COUNT_NORMAL) : false;
+    $is_sngl = is_array($array) && count($array, COUNT_RECURSIVE) == count($array, COUNT_NORMAL);
 
     //
     return $is_sngl;

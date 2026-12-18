@@ -30,7 +30,7 @@ use OpenEMR\Tests\Isolated\Services\PatientReview\FhirWrite\PatientWriteQueueFix
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirPatientAppWriteControllerIsolatedTest extends TestCase
+final class FhirPatientAppWriteControllerIsolatedTest extends TestCase
 {
     use PatientWriteQueueFixture;
 
@@ -95,7 +95,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
     {
         $response = $this->controller()->create($this->patientRequest(), $this->resourceOf(PatientWritableType::QuestionnaireResponse));
 
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
         $body = self::decode($response);
         $this->assertIsString($body['id']);
         $this->assertSame(self::FHIR_URL . '/QuestionnaireResponse/' . $body['id'], $response->headers->get('Location'));
@@ -116,7 +116,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
             static fn (int $pid): ?string => null,
         );
 
-        $this->assertSame(201, $controller->create($this->patientRequest(), $this->resourceOf(PatientWritableType::QuestionnaireResponse))->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $controller->create($this->patientRequest(), $this->resourceOf(PatientWritableType::QuestionnaireResponse))->getStatusCode());
         $this->assertSame(self::PATIENT, array_slice($this->trail->entries, -1)[0]['actor']);
     }
 
@@ -125,7 +125,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
         $response = $this->controller(PatientWriteMode::Confidential)
             ->create($this->patientRequest(self::PUBLIC_CLIENT), $this->resourceOf(PatientWritableType::QuestionnaireResponse));
 
-        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
         $this->assertSame('OperationOutcome', self::decode($response)['resourceType']);
         $this->assertSame(0, $this->store->countOpenForClient(self::PID, ReviewType::FhirWrite, self::PUBLIC_CLIENT));
     }
@@ -134,7 +134,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
     {
         $response = $this->controller()->create($this->patientRequest('unknown-client'), $this->resourceOf(PatientWritableType::QuestionnaireResponse));
 
-        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
         $this->assertSame(0, $this->store->countOpenForClient(self::PID, ReviewType::FhirWrite, 'unknown-client'));
         $this->assertSame([[
             'pid' => self::PID,
@@ -154,7 +154,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
 
         $response = $this->controller()->update($request, 'not-a-uuid', $this->resourceOf(PatientWritableType::QuestionnaireResponse));
 
-        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
         $this->assertSame([], $this->trail->refusals);
     }
 
@@ -164,7 +164,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
 
         $read = $this->controller()->read($this->patientRequest(), $id);
         $this->assertNotNull($read);
-        $this->assertSame(200, $read->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $read->getStatusCode());
         $this->assertSame($id, self::decode($read)['id']);
         $this->assertNull($this->controller()->read($this->patientRequest(self::PUBLIC_CLIENT), $id), 'another app reads the chart');
     }
@@ -175,16 +175,16 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
         $changed = ['id' => $id, 'status' => 'amended'] + $this->resourceOf(PatientWritableType::QuestionnaireResponse);
 
         $updated = $this->controller()->update($this->patientRequest(), $id, $changed);
-        $this->assertSame(200, $updated->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $updated->getStatusCode());
         $this->assertSame('amended', self::decode($updated)['status']);
 
         $withdrawn = $this->controller()->update($this->patientRequest(), $id, ['status' => 'entered-in-error'] + $changed);
-        $this->assertSame(200, $withdrawn->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $withdrawn->getStatusCode());
         $this->assertSame(ReviewStatus::Cancelled, $this->queue->findByUuid($id)?->status);
 
         $read = $this->controller()->read($this->patientRequest(), $id);
         $this->assertNotNull($read);
-        $this->assertSame(410, $read->getStatusCode());
+        $this->assertSame(Response::HTTP_GONE, $read->getStatusCode());
     }
 
     public function testAnUpdateFromAnotherAppIsRefused(): void
@@ -193,7 +193,7 @@ class FhirPatientAppWriteControllerIsolatedTest extends TestCase
 
         $response = $this->controller()->update($this->patientRequest(self::PUBLIC_CLIENT), $id, ['id' => $id] + $this->resourceOf(PatientWritableType::QuestionnaireResponse));
 
-        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
     }
 
     public function testSearchFindsHeldWritesOnlyForParametersTheyCanMatch(): void

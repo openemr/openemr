@@ -50,6 +50,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -115,13 +116,17 @@ class JWTClientAuthenticationService
          * assertion from such a client fetches its keys.
          */
         private readonly ?CacheInterface $jwksCache = null,
+        /**
+         * Lets one worker at a time refetch a cached key set for an unknown kid.
+         * Without it, an unknown kid never refetches a cached set.
+         */
+        private readonly ?ClaimStoreInterface $jwksRefreshClaims = null,
     ) {
     }
 
 
     /**
      * Allows the http client that retrieves jwks to be overridden.  Useful for unit testing
-     * @param ClientInterface $client
      */
     public function setHttpClient(ClientInterface $client): void
     {
@@ -227,8 +232,6 @@ class JWTClientAuthenticationService
 
     /**
      * Check if request contains JWT client assertion
-     *
-     * @param ServerRequestInterface $request
      */
     public function hasJWTClientAssertion(ServerRequestInterface $request): bool
     {
@@ -245,7 +248,6 @@ class JWTClientAuthenticationService
      * Extract client ID from JWT assertion without full validation
      * Used for initial client lookup
      *
-     * @param ServerRequestInterface $request
      * @return non-empty-string Client ID from the sub claim
      * @throws OAuthServerException
      */
@@ -290,7 +292,7 @@ class JWTClientAuthenticationService
 
         // RFC 7521 section 4.2: a client_id sent alongside the assertion must name the same client.
         $requestClientId = $params['client_id'] ?? null;
-        if ($requestClientId !== null && $requestClientId !== '' && $requestClientId !== $clientId) {
+        if (!in_array($requestClientId, [null, '', $clientId], true)) {
             $this->logger->error('Request client_id does not match the JWT assertion subject', ['client_id' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
@@ -303,7 +305,6 @@ class JWTClientAuthenticationService
     /**
      * Validate JWT client assertion according to RFC 7523 and SMART specifications
      *
-     * @param ServerRequestInterface $request
      * @param ClientEntity $client The client entity to validate against
      * @return Token The validated token
      * @throws OAuthServerException If validation fails
@@ -443,6 +444,7 @@ class JWTClientAuthenticationService
                 // A kid-less lookup never refetches a cached set, so a kid-less
                 // token reads a fresh one; a cached set would hide a rotated key.
                 $kid === null ? null : $this->jwksCache,
+                refreshClaims: $this->jwksRefreshClaims,
             );
 
             // Pick the verification key by the token's kid header before validating.
@@ -565,8 +567,6 @@ class JWTClientAuthenticationService
     /**
      * Perform additional SMART-specific validations
      *
-     * @param UnencryptedToken $token
-     * @param string $clientId
      * @throws OAuthServerException
      */
     private function performAdditionalValidations(UnencryptedToken $token, string $clientId): void
@@ -678,7 +678,6 @@ class JWTClientAuthenticationService
      * Validate client using either JWT assertion or traditional client secret
      * This is a convenience method for endpoints that support both authentication methods
      *
-     * @param ServerRequestInterface $request
      * @return ClientEntity The validated client
      * @throws OAuthServerException
      */

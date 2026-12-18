@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
-class FhirObservationObservationFormServiceTest extends TestCase
+final class FhirObservationObservationFormServiceTest extends TestCase
 {
     private FhirObservationObservationFormService $fhirService;
     protected function setUp(): void

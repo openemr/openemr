@@ -10,13 +10,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Unit\Common\Http;
 
 use OpenEMR\Common\Http\HttpRestParsedRoute;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class HttpRestParsedRouteTest extends TestCase
+final class HttpRestParsedRouteTest extends TestCase
 {
     public function testGetResource(): void
     {

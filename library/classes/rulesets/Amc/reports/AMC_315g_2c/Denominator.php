@@ -19,7 +19,7 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
     const ACTION_DETAILS_KEY_SEEN = 'seen';
     const ACTION_DETAILS_KEY_NOT_SEEN = 'not_seen';
 
-    private $lastTestActionData;
+    private readonly \AmcItemizedActionData $lastTestActionData;
 
     public function __construct(private $billingFacilityId, private $providerId)
     {
@@ -70,7 +70,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns our action data that we wish to store in the database
-     * @return AmcItemizedActionData
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
     {
@@ -79,7 +78,6 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the hydrated (language translated) data record that came from the itemized data record
-     * @return AmcItemizedActionData
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

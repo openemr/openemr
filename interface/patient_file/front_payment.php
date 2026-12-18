@@ -168,14 +168,8 @@ if (!empty($_POST['form_save'])) {
             $payment = floatval($payment);
             if ($amount = $payment) {
                  $zero_enc = $enc;
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance') {
-                    if (!$enc) {
-                        $enc = calendar_arrived($form_pid);
-                    }
-                } else {
-                    if (!$enc) {
-                           $enc = calendar_arrived($form_pid);
-                    }
+                if (!$enc) {
+                    $enc = calendar_arrived($form_pid);
                 }
 
                 //----------------------------------------------------------------------------------------------------
@@ -1342,7 +1336,7 @@ function make_insurance() {
                                         array_push($sql_array, ($code_types[$brow['code_type']]['id'] ?? null), $brow['code']);
                                         if ($brow['modifier']) {
                                             $query .= "modifier = ?";
-                                            array_push($sql_array, $brow['modifier']);
+                                            $sql_array[] = $brow['modifier'];
                                         } else {
                                             $query .= "(modifier IS NULL OR modifier = '')";
                                         }

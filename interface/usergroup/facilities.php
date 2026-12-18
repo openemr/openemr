@@ -164,7 +164,6 @@ $(function () {
                     </thead>
                     <tbody>
                         <?php
-                        $fres = 0;
                         $fres = $facilityService->getAllFacility();
                         $result2 = [];
                         if ($fres) {

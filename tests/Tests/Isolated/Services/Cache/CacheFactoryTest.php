@@ -14,11 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Cache;
 
+use OpenEMR\Services\Cache\ApcuClaimStore;
+use OpenEMR\Services\Cache\CacheClaimStore;
 use OpenEMR\Services\Cache\CacheFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ApcuAdapter;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\CacheItem;
+use Symfony\Component\Cache\Psr16Cache;
 
 final class CacheFactoryTest extends TestCase
 {
@@ -43,6 +46,31 @@ final class CacheFactoryTest extends TestCase
         $cache->set('example_key', '{"keys":[]}', 60);
 
         self::assertSame('{"keys":[]}', $cache->get('example_key'));
+    }
+
+    public function testClaimsGoThroughTheSiteCacheWithoutApcu(): void
+    {
+        $siteCache = new Psr16Cache(new ArrayAdapter());
+        $store = CacheFactory::claimStore('/var/www/openemr/sites/default', $siteCache, false);
+
+        self::assertInstanceOf(CacheClaimStore::class, $store);
+        self::assertTrue($store->claim('example_key', 60));
+        self::assertTrue($siteCache->has('example_key'));
+    }
+
+    public function testClaimsUseApcuWhenEnabled(): void
+    {
+        $store = CacheFactory::claimStore('/var/www/openemr/sites/default', new Psr16Cache(new ArrayAdapter()), true);
+
+        self::assertInstanceOf(ApcuClaimStore::class, $store);
+    }
+
+    public function testClaimStoreForSiteMatchesThisProcess(): void
+    {
+        $store = CacheFactory::claimStoreForSite('/var/www/openemr/sites/default', new Psr16Cache(new ArrayAdapter()));
+
+        $expected = function_exists('apcu_enabled') && apcu_enabled() ? ApcuClaimStore::class : CacheClaimStore::class;
+        self::assertInstanceOf($expected, $store);
     }
 
     public function testNamespaceIsStablePerSite(): void

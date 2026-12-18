@@ -22,7 +22,7 @@ use OpenEMR\Common\Forms\VitalsFieldRanges;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VitalsFieldRangesTest extends TestCase
+final class VitalsFieldRangesTest extends TestCase
 {
     private const EXPECTED_FIELDS = [
         'weight',

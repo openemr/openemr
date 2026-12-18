@@ -69,119 +69,77 @@ class PatientDocumentViewCCDAEvent extends Event
         $this->documentId = 0;
     }
 
-    /**
-     * @return int
-     */
     public function getCcdaId(): int
     {
         return $this->ccdaId;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setCcdaId(int $ccdaId): PatientDocumentViewCCDAEvent
     {
         $this->ccdaId = $ccdaId;
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getDocumentId(): int
     {
         return $this->documentId;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setDocumentId(int $documentId): PatientDocumentViewCCDAEvent
     {
         $this->documentId = $documentId;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getStylesheetPath(): string
     {
         return $this->stylesheetPath;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setStylesheetPath(string $stylesheetPath): PatientDocumentViewCCDAEvent
     {
         $this->stylesheetPath = $stylesheetPath;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getCcdaType(): string
     {
         return $this->ccdaType;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setCcdaType(string $ccdaType): PatientDocumentViewCCDAEvent
     {
         $this->ccdaType = $ccdaType;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getContent(): string
     {
         return $this->content;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setContent(string $content): PatientDocumentViewCCDAEvent
     {
         $this->content = $content;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getFormat(): string
     {
         return $this->format;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setFormat(string $format): PatientDocumentViewCCDAEvent
     {
         $this->format = $format;
         return $this;
     }
 
-    /**
-     * @return bool
-     */
     public function shouldIgnoreUserPreferences(): bool
     {
         return $this->ignoreUserPreferences;
     }
 
-    /**
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setIgnoreUserPreferences(bool $ignoreUserPreferences): PatientDocumentViewCCDAEvent
     {
         $this->ignoreUserPreferences = $ignoreUserPreferences;

@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPersonServiceCrudTest extends TestCase
+final class FhirPersonServiceCrudTest extends TestCase
 {
     private PractitionerFixtureManager $practitionerFixtureManager;
     private FHIRPerson $fhirPersonFixture;

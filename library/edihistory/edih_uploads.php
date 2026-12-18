@@ -50,7 +50,6 @@ function edih_upload_reindex(array $_files, $top = true): array
  * select error message in case of $_FILES error
  *
  * @param int $code
- * @return string
  */
 function edih_upload_err_message($code): string
 {

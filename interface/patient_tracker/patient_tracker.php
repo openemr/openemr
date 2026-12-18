@@ -178,7 +178,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
     $prefs = sqlFetchArray($preferences);
     $results = json_decode((string) $prefs['status'], true);
     $logged_in = $results;
-    $logged_in = $results;
     $current_events = !empty($logged_in['token']) ? xlt("On-line") : xlt("Currently off-line");
 }
 
@@ -495,7 +494,6 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <?php
                         //time in current status
                         $to_time = strtotime(date("Y-m-d H:i:s"));
-                        $yestime = '0';
                         if (strtotime((string) $newend) != '') {
                             $from_time = strtotime((string) $newarrive);
                             $to_time = strtotime((string) $newend);

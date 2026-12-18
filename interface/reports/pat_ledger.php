@@ -191,7 +191,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
 
             $description .= '[' . $memo . ']';
         }
-        if ($uap_flag === true) {
+        if ($uap_flag) {
             if ($description) {
                 $description .= ' ';
             }
@@ -590,12 +590,12 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     array_push($sqlBindArray, $from_date, $to_date, $form_pid);
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= "AND b.provider_id = ? ";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= "AND c.ct_proc = '1' ";

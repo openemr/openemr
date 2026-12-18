@@ -218,7 +218,7 @@ function pic_array($pid, $picture_directory): array
         "where categories.name like ? and documents.foreign_id = ? and documents.deleted = 0";
     if ($query = sqlStatement($sql_query, [$picture_directory, $pid])) {
         while ($results = sqlFetchArray($query)) {
-            array_push($pics, $results['id']);
+            $pics[] = $results['id'];
         }
     }
 
@@ -1150,7 +1150,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  * Helper function to return only issues with an outcome not equal to resolved
                  *
                  * @param array $i An array of issues
-                 * @return array
                  */
                 function filterActiveIssues(array $i): array
                 {
@@ -2041,17 +2040,15 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         //Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
                         $recurrences = fetchRecurrences($pid);
-                        if (!empty($recurrences)) {
-                            foreach ($recurrences as $row) {
-                                if (!recurrence_is_current($row['pc_endDate'])) {
-                                    continue;
-                                }
-
-                                if (ends_in_a_week($row['pc_endDate'])) {
-                                    $row['close_to_end'] = true;
-                                }
-                                $recurr[] = $row;
+                        foreach ($recurrences as $row) {
+                            if (!recurrence_is_current($row['pc_endDate'])) {
+                                continue;
                             }
+
+                            if (ends_in_a_week($row['pc_endDate'])) {
+                                $row['close_to_end'] = true;
+                            }
+                            $recurr[] = $row;
                         }
                     }
                     /* End of recurrence widget */

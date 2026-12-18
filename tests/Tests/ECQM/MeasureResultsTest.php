@@ -18,11 +18,11 @@ use OpenEMR\Services\Qdm\QdmRequestOne;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 
-class MeasureResultsTest extends TestCase
+final class MeasureResultsTest extends TestCase
 {
     /** @var array<string, string> measure name => measure directory */
-    protected array $measureOptions = [];
-    protected $measure_result_map = [];
+    private array $measureOptions = [];
+    private $measure_result_map = [];
 
     public function setUp(): void
     {

@@ -102,9 +102,6 @@ class TokenSearchValue implements \Stringable
         return $this->system;
     }
 
-    /**
-     * @param string $system
-     */
     public function setSystem(string $system): void
     {
         $this->system = $system;

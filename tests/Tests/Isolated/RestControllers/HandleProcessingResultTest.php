@@ -16,9 +16,9 @@ use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class HandleProcessingResultTest extends TestCase
+final class HandleProcessingResultTest extends TestCase
 {
-    private $processingResult;
+    private ProcessingResult $processingResult;
 
     protected function setup(): void
     {

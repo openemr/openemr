@@ -21,7 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
-class X125010837PTest extends TestCase
+final class X125010837PTest extends TestCase
 {
     private const PID = 99990081;
     private const ENC = 99990181;

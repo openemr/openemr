@@ -55,7 +55,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class FhirObservationVitalsUcumTest extends TestCase
+final class FhirObservationVitalsUcumTest extends TestCase
 {
     private const UCUM_SYSTEM = 'http://unitsofmeasure.org';
 
