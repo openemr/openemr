@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -42,6 +40,7 @@ final readonly class PatientReportFormTitles
 
     public static function fromRegistry(): self
     {
+        // Historical reports also include forms that have since been disabled.
         $rows = QueryUtils::fetchRecords(<<<'SQL'
             SELECT
                 directory,
@@ -49,8 +48,7 @@ final readonly class PatientReportFormTitles
                 nickname
             FROM registry
             WHERE
-                state = 1
-                AND patient_encounter = 1
+                patient_encounter = 1
                 AND form_foreign_id IS NULL
             SQL);
         $forms = [];
