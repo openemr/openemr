@@ -375,28 +375,6 @@ class C_Prescription extends Controller
         $this->display(OEGlobalsBag::getInstance()->get('template_dir') . "prescription/" . $this->template_mod . "_block.html");
     }
 
-    /**
-     * TODO: remove this function in a future expansion.
-     * @deprecated As far as we can see this function isn't used
-     * @return void
-     * @throws SmartyException
-     */
-    public function fragment_action($id, $sort = "")
-    {
-        if (empty($id)) {
-            $this->function_argument_error();
-            exit;
-        }
-
-        if (!empty($sort)) {
-            $this->assign("prescriptions", Prescription::prescriptions_factory($id, $sort));
-        } else {
-            $this->assign("prescriptions", Prescription::prescriptions_factory($id));
-        }
-
-        $this->display(OEGlobalsBag::getInstance()->get('template_dir') . "prescription/" . $this->template_mod . "_fragment.html");
-    }
-
     public function lookup_action()
     {
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
