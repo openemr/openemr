@@ -22,12 +22,10 @@
 #                    Defaults to `docker.io`.
 #   MIRROR_REGISTRY  Optional. Registry the refs are copied to.
 #                    Defaults to `ghcr.io`.
-#   MIRROR_NAMESPACE Optional. Replaces each ref's namespace (the part
-#                    before the first `/`) on the mirror, for
-#                    registries that can't use `openemr`: ECR Public
-#                    serves `openemr/openemr:8.2.0` as
-#                    `public.ecr.aws/<alias>/openemr:8.2.0`. Defaults
-#                    to keeping the namespace.
+#   MIRROR_NAMESPACE Optional. Replaces each ref's namespace on the
+#                    mirror, for registries that can't use `openemr`:
+#                    ECR Public serves `openemr/openemr:8.2.0` as
+#                    `public.ecr.aws/<alias>/openemr:8.2.0`.
 #
 # Exit codes
 #   0   Every non-dated ref was copied (or there was nothing to copy).

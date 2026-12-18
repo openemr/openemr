@@ -13,9 +13,9 @@
 # `repo:openemr/openemr:environment:publish`. No secret is stored for any
 # of the three.
 #
-# ECR Public and Quay.io are each skipped when their inputs are empty, and
-# each runs even if an earlier copy failed, so one registry being down
-# never stops the others. Any failed copy still fails the job.
+# ECR Public and Quay.io each run even if an earlier copy failed, so one
+# registry being down never stops the others. Any failed copy still fails
+# the job.
 name: Mirror images
 description: >-
   Copy Docker Hub image refs onto ghcr.io, ECR Public, and quay.io with the
