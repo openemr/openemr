@@ -460,6 +460,12 @@ final class TwigTemplateRenderTest extends TestCase
             ];
         }
 
+        yield 'appointment editor refused save' => [
+            'calendar/add_edit_event/refused.html.twig',
+            ['message' => 'The follow-up is "too" long.'],
+            $fixtureDir . '/appointment-editor-refused.html',
+        ];
+
         yield 'calendar month_print empty' => [
             'calendar/default/views/month_print/outlook_ajax_template.html.twig',
             [

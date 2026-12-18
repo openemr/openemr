@@ -68,6 +68,7 @@ use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
 
  //Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
@@ -348,6 +349,11 @@ if ($eid) {
 
 // EOS E2F
 //=============================================================================================================================
+// A follow-up longer than the field allows is refused before anything is saved, not cut.
+if (in_array($_POST['form_action'] ?? '', ['save', 'duplicate'], true) && FollowupInterval::isTooLong(CurrentRequest::get()->request)) {
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
+    exit();
+}
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_POST['form_action'] == "save")) {
     // Compute start and end time strings to be saved.
     if ($_POST['form_allday']) {

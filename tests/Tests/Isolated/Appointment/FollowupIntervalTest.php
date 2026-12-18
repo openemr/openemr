@@ -45,10 +45,25 @@ class FollowupIntervalTest extends TestCase
             'cleared' => [['form_action' => 'save', 'form_followup_interval' => '  '], ''],
             'no such field, so it is left alone' => [['form_action' => 'save'], null],
             'a duplicate saves what the field shows' => [['form_action' => 'duplicate', 'form_followup_interval' => '4 wks'], '4 wks'],
-            'no longer than the column, in characters' => [
-                ['form_action' => 'save', 'form_followup_interval' => str_repeat('é', 70)],
+            'as long as the column holds, in characters' => [
+                ['form_action' => 'save', 'form_followup_interval' => ' ' . str_repeat('é', 64) . ' '],
                 str_repeat('é', 64),
             ],
         ];
+    }
+
+    public function testOneTooLongIsRefusedNotCut(): void
+    {
+        $form = new ParameterBag(['form_action' => 'save', 'form_followup_interval' => str_repeat('é', 65)]);
+
+        $this->assertTrue(FollowupInterval::isTooLong($form));
+        $this->expectException(\DomainException::class);
+        FollowupInterval::posted($form);
+    }
+
+    public function testNoneMissingOrWithinTheColumnIsTooLong(): void
+    {
+        $this->assertFalse(FollowupInterval::isTooLong(new ParameterBag(['form_action' => 'save'])));
+        $this->assertFalse(FollowupInterval::isTooLong(new ParameterBag(['form_followup_interval' => ' ' . str_repeat('a', 64) . ' '])));
     }
 }

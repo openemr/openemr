@@ -1,0 +1,18 @@
+{# The appointment editor's answer to a save it refuses before changing anything: says why and
+   goes back to the form, which still holds what was typed.
+
+   Input: message (string), already in the user's language
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<html>
+<body>
+<script>
+    alert({{ message|js_escape }});
+    history.back();
+</script>
+</body>
+</html>
