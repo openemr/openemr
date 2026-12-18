@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 
 final readonly class PatientReportFormTitles
 {
@@ -40,17 +41,22 @@ final readonly class PatientReportFormTitles
 
     public static function fromRegistry(): self
     {
-        // Historical reports also include forms that have since been disabled.
-        $rows = QueryUtils::fetchRecords(<<<'SQL'
-            SELECT
-                directory,
-                name,
-                nickname
-            FROM registry
-            WHERE
-                patient_encounter = 1
-                AND form_foreign_id IS NULL
-            SQL);
+        try {
+            // Historical reports also include forms that have since been disabled.
+            $rows = QueryUtils::fetchRecords(<<<'SQL'
+                SELECT
+                    directory,
+                    name,
+                    nickname
+                FROM registry
+                WHERE
+                    patient_encounter = 1
+                    AND form_foreign_id IS NULL
+                SQL);
+        } catch (SqlQueryException) {
+            // Nicknames are optional. Render the report with its usual fallback labels.
+            return new self([]);
+        }
         $forms = [];
         foreach ($rows as $row) {
             if (!is_string($row['directory'] ?? null)) {
