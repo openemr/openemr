@@ -354,6 +354,22 @@ final class CalendarHoverCardTest extends TestCase
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
     }
 
+    public function testAHiddenFollowUpIntervalIsNeitherShownNorOfferedToChange(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+        $hidden = self::appointment(['hover_followup_hidden' => true]);
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+
+        $event = $cards->forEvent($hidden, self::SHOWN);
+        $this->assertArrayNotHasKey('followup', $event['fields']);
+        $this->assertArrayNotHasKey('followup', $event['change'] ?? []);
+        $this->assertSame('Bring "list" <b>&</b> meds', $event['change']['comment'] ?? null);
+
+        $patient = $cards->forVisitListPatient($hidden, $entry, 'List', self::SHOWN);
+        $this->assertArrayNotHasKey('followup', $patient['fields']);
+        $this->assertArrayNotHasKey('followup', $patient['change'] ?? []);
+    }
+
     public function testOnlyASinglePatientAppointmentOffersReschedule(): void
     {
         $cards = new CalendarHoverCard(self::STATUSES, false);

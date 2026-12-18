@@ -37,9 +37,17 @@ final readonly class CalendarHoverDetails
      *                                 without it, no phones are loaded and each event's date of
      *                                 birth, age and address are taken out, so neither the box nor
      *                                 the tooltip shows them
+     * @param bool $withFollowupInterval whether the box shows appointments' follow-up intervals
+     *                                   (gbl_appt_followup_interval): without it, none is loaded and
+     *                                   each appointment is marked hover_followup_hidden, so the box
+     *                                   neither shows the line nor offers to change it
      */
-    public function __construct(?callable $fetchRecords = null, ?callable $translate = null, private bool $withPatientDetails = true)
-    {
+    public function __construct(
+        ?callable $fetchRecords = null,
+        ?callable $translate = null,
+        private bool $withPatientDetails = true,
+        private bool $withFollowupInterval = true,
+    ) {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
             : $fetchRecords(...);
@@ -48,7 +56,7 @@ final readonly class CalendarHoverDetails
 
     /**
      * The same events, each with hover_room, hover_followup, hover_phone_cell and hover_phone_home where known,
-     * and without patient details the user may not see (see the constructor).
+     * and without patient details or follow-up intervals the box may not show (see the constructor).
      *
      * @param array<string, list<array<string, mixed>>> $eventsByDate the calendar's events by date
      * @return array<string, list<array<string, mixed>>>
@@ -91,6 +99,9 @@ final readonly class CalendarHoverDetails
                 $eventId = self::positiveInt($event['eid'] ?? null);
                 if ($eventId !== null) {
                     $event = [...$event, ...$appointments[$eventId] ?? []];
+                    if (!$this->withFollowupInterval) {
+                        $event['hover_followup_hidden'] = true;
+                    }
                 }
                 $patientId = self::positiveInt($event['pid'] ?? null);
                 if ($patientId !== null && isset($phones[$patientId])) {
@@ -130,7 +141,7 @@ final readonly class CalendarHoverDetails
                 $details['hover_room'] = ($this->translate)($title);
             }
             $interval = $row['pc_followup_interval'] ?? null;
-            if (is_string($interval) && $interval !== '') {
+            if ($this->withFollowupInterval && is_string($interval) && $interval !== '') {
                 $details['hover_followup'] = $interval;
             }
             $appointments[$eventId] = $details;

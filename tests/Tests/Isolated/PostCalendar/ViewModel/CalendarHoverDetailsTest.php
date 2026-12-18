@@ -92,6 +92,27 @@ final class CalendarHoverDetailsTest extends TestCase
         ]], $result);
     }
 
+    public function testWithTheFollowUpIntervalOffNoneIsLoadedAndEachAppointmentIsMarked(): void
+    {
+        $details = new CalendarHoverDetails(
+            static fn(string $sql): array => str_contains($sql, 'list_options')
+                ? [['pc_eid' => '60', 'title' => 'Room 2', 'pc_followup_interval' => '4 wks']]
+                : [],
+            static fn(string $title): string => $title,
+            withFollowupInterval: false
+        );
+
+        $result = $details->attach(['2026-03-09' => [
+            ['eid' => '60', 'pid' => '12'],
+            ['eid' => '61', 'pid' => '13', 'busy_only' => true],
+        ]]);
+
+        $this->assertSame(['2026-03-09' => [
+            ['eid' => '60', 'pid' => '12', 'hover_room' => 'Room 2', 'hover_followup_hidden' => true],
+            ['eid' => '61', 'pid' => '13', 'busy_only' => true],
+        ]], $result);
+    }
+
     public function testABusyOnlyEventGetsNoPhones(): void
     {
         $queries = 0;

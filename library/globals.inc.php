@@ -347,13 +347,6 @@ $GLOBALS_METADATA = [
             xl('Number of patients to display per page in the patient list.')
         ],
 
-        'gbl_pt_open_new_window' => [
-            xl('Allow Opening Patients in a New Window'),
-            'bool',                           // data type
-            '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
-        ],
-
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type
@@ -1118,6 +1111,28 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default false
             xl('Warn if not enough data to graph')
+        ],
+
+    ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn off, such as changes that have not had
+    // clinical safety review yet. Each is on by default.
+    'UI/UX Enhancements' => [
+
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
+        ],
+
+        'gbl_appt_followup_interval' => [
+            xl('Show Appointment Follow-up Interval'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the Follow-up interval field in the appointment dialog and on the calendar\'s appointment hover box. Turn off to hide both. Intervals already saved are kept and come back if this is turned on again.')
         ],
 
     ],

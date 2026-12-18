@@ -51,6 +51,9 @@ final readonly class RescheduleEndpoint
      * @param bool                  $mayOverride whether the user may save despite a warning (a
      *                                           holiday, the provider not available), as the
      *                                           dialog lets only patients/appt write users
+     * @param bool                  $followupIntervalShown whether the box shows follow-up
+     *                                           intervals (gbl_appt_followup_interval); when it
+     *                                           doesn't, a change to one is refused
      */
     public function __construct(
         private AppointmentReschedule $reschedule,
@@ -58,6 +61,7 @@ final readonly class RescheduleEndpoint
         private AppointmentMove $drag,
         private Closure $verifyCsrf,
         private bool $mayOverride,
+        private bool $followupIntervalShown = true,
     ) {
     }
 
@@ -102,7 +106,8 @@ final readonly class RescheduleEndpoint
     {
         $fieldName = $body['field'] ?? null;
         $field = is_string($fieldName) ? ChangeField::tryFrom($fieldName) : null;
-        if ($field === null) {
+        // A line the box doesn't show can't be changed from it either.
+        if ($field === null || ($field === ChangeField::FollowupInterval && !$this->followupIntervalShown)) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
 
