@@ -95,8 +95,6 @@ class Measure extends AbstractType
     /**
      * Measure constructor.
      *
-     * @param $measure
-     *
      * wrap a CQM measure with some extra functionality for reports
      */
     public function __construct($measure)
@@ -152,7 +150,7 @@ class Measure extends AbstractType
         return $population_set_array;
     }
 
-    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array)
+    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array): void
     {
         $stratification_id = null;
 
@@ -176,7 +174,6 @@ class Measure extends AbstractType
     }
 
     /**
-     * @param string $population_set_key
      * @return PopulationSet[]
      */
     public function population_set_for_key(string $population_set_key): ?array
@@ -217,7 +214,7 @@ class Measure extends AbstractType
         $population_set_hash = $this->population_sets_and_stratifications_for_measure();
         $filtered_set_hash = array_filter(
             $population_set_hash,
-            function ($ps) use ($population_set_key) {
+            function ($ps) use ($population_set_key): bool {
                 $set_id = $ps['population_set_id'] ?? null;
                 $strat_id = $ps['stratification_id'] ?? null;
                 return $set_id == $population_set_key || $strat_id == $population_set_key;

@@ -21,6 +21,9 @@
  * MA 02110-1301, USA.
  *
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //
@@ -363,9 +366,8 @@ function edih_278_transaction_html($obj278, $bht03)
                 $elem01 = (isset($sar[1]) && $sar[1]) ? $cd27x->get_271_code('HCR01', $sar[1]) : '';
                 $elem02 = (isset($sar[2]) && $sar[2]) ? "<em>Reference: </em>" . $sar[2] : '';
                 $elem03 = (isset($sar[3]) && $sar[3]) ? $cd27x->get_271_code('HCR03', $sar[3]) : '';
-                $elem04 = (isset($sar[4]) && $sar[4]) ? $cd27x->get_271_code('HCR04', $sar[4]) : ''; {
+                $elem04 = (isset($sar[4]) && $sar[4]) ? $cd27x->get_271_code('HCR04', $sar[4]) : '';
                 $elem04 = ($elem04) ? "<em>2nd Surgical Opinion:</em> $elem04" : "";
-                }
                 //
                 if ($loopid == '2000E') {
                     $evt_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem01 . " " . $elem02) . "</td></tr>" . PHP_EOL;
@@ -777,7 +779,7 @@ function edih_278_transaction_html($obj278, $bht03)
                 //
                 $svc_html .= ($elem01) ? "<tr class='" . attr($cls) . "'><td><em>Professional Svc</em></td><td colspan=3>" . text($elem01 . " " . $elem02) . "</td></tr>" . PHP_EOL : "";
                 $svc_html .= ($elem03 || $elem04 || $elem11) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem03 . " " . $elem04 . " " . $elem11) . "</td></tr>" . PHP_EOL : "";
-                $svc_html .= ($elem20) ? "<tr class='$cls'><td>&gt;</td><td colspan=3>$elem20</td></tr>" . PHP_EOL : "";
+                $svc_html .= ($elem20) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . (is_string($elem20) ? text($elem20) : '') . "</td></tr>" . PHP_EOL : "";
                 //
                 continue;
             }

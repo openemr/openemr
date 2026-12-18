@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class EncounterRestControllerTest extends TestCase
+final class EncounterRestControllerTest extends TestCase
 {
     private EncounterService&MockObject $encounterService;
     private EncounterRestController $controller;
@@ -236,7 +236,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->postVital('1', '2', ['bps' => '120']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
 
     public function testPostVitalValidationFailure(): void
@@ -276,7 +276,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->putVital('1', '2', '3', ['bps' => '130']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testPutVitalValidationFailure(): void
@@ -308,7 +308,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVitals('1', '2');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetVitalSuccess(): void
@@ -320,7 +320,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVital('1', '2', '3');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetVitalNotFound(): void
@@ -332,7 +332,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVital('1', '2', '99');
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     // ---------------------------------------------------------------
@@ -355,7 +355,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->postSoapNote('1', '2', ['subjective' => 'pain']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
 
     public function testPostSoapNoteValidationFailure(): void
@@ -394,7 +394,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->putSoapNote('1', '2', '3', ['subjective' => 'updated']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testPutSoapNoteValidationFailure(): void
@@ -426,7 +426,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNotes('1', '2');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetSoapNoteSuccess(): void
@@ -438,7 +438,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNote('1', '2', '3');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetSoapNoteNotFound(): void
@@ -450,7 +450,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNote('1', '2', '99');
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     // ---------------------------------------------------------------

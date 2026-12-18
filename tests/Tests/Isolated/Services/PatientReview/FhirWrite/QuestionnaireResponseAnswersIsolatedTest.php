@@ -18,7 +18,7 @@ namespace OpenEMR\Tests\Isolated\Services\PatientReview\FhirWrite;
 use OpenEMR\Services\PatientReview\FhirWrite\QuestionnaireResponseAnswers;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireResponseAnswersIsolatedTest extends TestCase
+final class QuestionnaireResponseAnswersIsolatedTest extends TestCase
 {
     /**
      * Each shown answer type appears as text, in order, through groups and answer-nested items.

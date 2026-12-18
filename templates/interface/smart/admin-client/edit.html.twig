@@ -14,7 +14,7 @@
 {% extends "interface/smart/admin-client/base.html.twig" %}
 {% block title %}{{ "Client Registrations"|xlt }}{% endblock %}
 {% block contents %}
-    <a href="{{ listAction|attr }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">&lt; {{ "Back to Client List"|xlt  }}</a>
+    <a href="{{ listAction|safe_href }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">&lt; {{ "Back to Client List"|xlt  }}</a>
     <div class="card mt-3">
         <div class="card-header">
             <h2>
@@ -22,20 +22,20 @@
                 <div class="float-right">
                     {% if allowSkipAuthSetting %}
                         {% if skipAuthorizationFlow %}
-                            <a href="{{ disableSkipAuthorizationFlowLink|attr }}" class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Enable EHR Launch Authorization Flow"|xlt }}</a>
+                            <a href="{{ disableSkipAuthorizationFlowLink|safe_href }}" class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Enable EHR Launch Authorization Flow"|xlt }}</a>
                         {% else %}
-                            <a href="{{ enableSkipAuthorizationFlowLink|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable EHR Launch Authorization Flow"|xlt }}</a>
+                            <a href="{{ enableSkipAuthorizationFlowLink|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable EHR Launch Authorization Flow"|xlt }}</a>
                         {% endif %}
                     {% endif %}
                     {% if passwordGrantAllowed %}
-                        <a href="{{ denyPasswordGrantLink|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Deny Password Grant"|xlt }}</a>
+                        <a href="{{ denyPasswordGrantLink|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Deny Password Grant"|xlt }}</a>
                     {% else %}
-                        <a href="{{ allowPasswordGrantLink|attr }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">{{ "Allow Password Grant"|xlt }}</a>
+                        <a href="{{ allowPasswordGrantLink|safe_href }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">{{ "Allow Password Grant"|xlt }}</a>
                     {% endif %}
                     {% if isEnabled %}
-                        <a href="{{ disableClientLink|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable Client"|xlt }}</a>
+                        <a href="{{ disableClientLink|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable Client"|xlt }}</a>
                     {% else %}
-                        <a href="{{ enableClientLink|attr }}" class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Enable Client"|xlt }}</a>
+                        <a href="{{ enableClientLink|safe_href }}" class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Enable Client"|xlt }}</a>
                     {% endif %}
                 </div>
                 <div class="nav-pills">
@@ -48,7 +48,7 @@
         </div>
         <div class="card-body">
             {% set fhirWriteScopes = client.getFhirWriteScopes() %}
-            <form method="post" action="{{ addressBookLink|attr }}" class="mb-3" onsubmit="top.restoreSession()">
+            <form method="post" action="{{ addressBookLink|safe_href }}" class="mb-3" onsubmit="top.restoreSession()">
                 <div class="form-group">
                     <label for="address_book_uuid">{{ "Limit to Address Book Entry"|xlt }}</label>
                     <select class="form-control" id="address_book_uuid" name="address_book_uuid">
@@ -99,7 +99,7 @@
                             {{ "Caution: FHIR writes are experimental and pending audit. Review these permissions before enabling this client."|xlt }}
                         </div>
                     {% endif %}
-                    <form method="post" action="{{ scopesLink|attr }}" onsubmit="top.restoreSession()">
+                    <form method="post" action="{{ scopesLink|safe_href }}" onsubmit="top.restoreSession()">
                         {# The scopes this page showed, so a save can't undo someone else's edit made since. #}
                         {% for scope in scopes %}
                             <input type="hidden" name="expected_scopes[]" value="{{ scope|attr }}">
@@ -151,7 +151,7 @@
                     <div class="card m-3">
                         <div class="card-header">
                             <h4 class="text-center">{{ trustedUser.user.display_name|text }}
-                                <a href="{{ trustedUser.link|attr }}"
+                                <a href="{{ trustedUser.link|safe_href }}"
                                    class="btn btn-sm btn-primary float-right" onclick="top.restoreSession()">
                                     {{ "Revoke User"|xlt }}
                                 </a>
@@ -245,7 +245,7 @@
                                             </ul>
                                         </div>
                                         <div class="col-3">
-                                            <a href="{{ accessToken.link|attr }}"
+                                            <a href="{{ accessToken.link|safe_href }}"
                                                class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Revoke Token"|xlt }}</a>
                                         </div>
                                     </div>
@@ -287,7 +287,7 @@
                                             {{ refreshToken.tokenObj.expiry|text }}
                                         </div>
                                         <div class="col-3">
-                                            <a href="{{ refreshToken.link|attr }}"
+                                            <a href="{{ refreshToken.link|safe_href }}"
                                                class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ 'Revoke Token'|xlt }}</a>
                                         </div>
                                     </div>

@@ -35,7 +35,7 @@ use OpenEMR\Services\AppointmentService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class VisitListServiceDatabaseTest extends TestCase
+final class VisitListServiceDatabaseTest extends TestCase
 {
     private const MARKER = 'test-fixture-visit-list';
 

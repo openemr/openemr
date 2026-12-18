@@ -30,6 +30,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
 use Lcobucci\Clock\SystemClock;
+use OpenEMR\Appointment\FlowBoard\TrackerTime;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Clock\ClockInterface;
@@ -56,6 +57,8 @@ final readonly class VisitListService
 
     /** @var Closure(array<mixed>, string, string): list<string> */
     private Closure $repeatPattern;
+
+    private TrackerTime $trackerTime;
 
     /**
      * @param callable(string, array<int, string|int>): list<array<mixed>>|null $fetchRecords
@@ -84,6 +87,7 @@ final readonly class VisitListService
             return is_int($changed) ? $changed : 0;
         });
         $this->repeatPattern = Closure::fromCallable($repeatPattern ?? self::calendarRepeatPattern(...));
+        $this->trackerTime = new TrackerTime($this->execute);
     }
 
     /**
@@ -220,6 +224,7 @@ final readonly class VisitListService
             $start = self::startOf($row);
             $providerId = self::positiveInt($row['pc_aid'] ?? null);
             $startTime = null;
+            $readStart = $start;
             $where = '';
             $whereBinds = [];
             if ($start !== null && $providerId !== null) {
@@ -236,6 +241,9 @@ final readonly class VisitListService
                 . ' `pc_duration` = 0, `pc_alldayevent` = 0 WHERE `pc_eid` = ?' . $where,
                 [$sequence, $stop, $startTime, $copyId, ...$whereBinds]
             );
+            if ($readStart !== null && $startTime !== null) {
+                $this->trackerTime->move($copyId, $readStart->format('Y-m-d'), $readStart->format('H:i:s'), $startTime);
+            }
             $copyIds[] = $copyId;
         }
 
@@ -513,13 +521,6 @@ final readonly class VisitListService
     }
 
     /**
-     * Before the editor saves a Visit List block: the dates the save changes and the lists on
-     * them. Null when the event is not a Visit List block or no patient is on those dates, so
-     * there is nothing to move.
-     *
-     * @param string $selectedDate the date the block was opened on (Y-m-d)
-     */
-    /**
      * The providers a block is for (its copies share pc_multiple), sorted, whether or not it
      * has patients.
      *
@@ -535,6 +536,13 @@ final readonly class VisitListService
         return self::eventsAndProviders($rows)[1];
     }
 
+    /**
+     * Before the editor saves a Visit List block: the dates the save changes and the lists on
+     * them. Null when the event is not a Visit List block or no patient is on those dates, so
+     * there is nothing to move.
+     *
+     * @param string $selectedDate the date the block was opened on (Y-m-d)
+     */
     public function blockSave(int $eventId, VisitListRepeatScope $scope, string $selectedDate): ?VisitListBlockSave
     {
         if ($eventId <= 0) {
@@ -778,10 +786,7 @@ final readonly class VisitListService
             if ($entry->start->format('Y-m-d') === $to->date()) {
                 // A patient already on the Flow Board that day keeps its place there: the
                 // calendar finds its tracking by the appointment's date and start time.
-                ($this->execute)(
-                    'UPDATE `patient_tracker` SET `appttime` = ? WHERE `eid` = ? AND `apptdate` = ?',
-                    [$to->start->format('H:i:s'), $entry->eventId, $to->date()]
-                );
+                $this->trackerTime->move($entry->eventId, $to->date(), $entry->start->format('H:i:s'), $to->start->format('H:i:s'));
             }
             $moved++;
             $targets[$key] = $to;
@@ -880,7 +885,7 @@ final readonly class VisitListService
                 $entries[$entry->eventId] = $entry;
             }
             foreach (VisitListRelease::starts($list, $intervalMinutes) as $eventId => $start) {
-                $released += ($this->execute)(
+                $changed = ($this->execute)(
                     'UPDATE `openemr_postcalendar_events` SET `pc_visit_list` = 0, `pc_visit_seq` = NULL,'
                     . ' `pc_visit_stop` = NULL, `pc_startTime` = ?, `pc_endTime` = ?, `pc_duration` = ?'
                     . ' WHERE `pc_eid` = ?' . self::STILL_THERE,
@@ -892,6 +897,16 @@ final readonly class VisitListService
                         ...self::stillThereBinds($entries[$eventId]),
                     ]
                 );
+                // One already on the Flow Board keeps its tracking at its new time.
+                if ($changed > 0) {
+                    $this->trackerTime->move(
+                        $eventId,
+                        $start->format('Y-m-d'),
+                        $entries[$eventId]->start->format('H:i:s'),
+                        $start->format('H:i:s')
+                    );
+                }
+                $released += $changed;
             }
         }
         return $released;

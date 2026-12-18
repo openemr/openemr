@@ -1012,7 +1012,7 @@ class QuestionnaireAvailabilityService
             // null, so a missing or malformed value arrives here as 0. Narrowing on it
             // would match only assignments scoped to a category or facility that cannot
             // exist, silently hiding every questionnaire.
-            if ($value === null || $value === '' || $value === 0) {
+            if (in_array($value, [null, '', 0], true)) {
                 continue;
             }
             $clauses[] = 'AND (ca.`' . $column . '` IS NULL OR ca.`' . $column . '` = ?)';

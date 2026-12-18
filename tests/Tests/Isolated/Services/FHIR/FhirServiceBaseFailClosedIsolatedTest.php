@@ -33,7 +33,7 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class FhirServiceBaseFailClosedIsolatedTest extends TestCase
+final class FhirServiceBaseFailClosedIsolatedTest extends TestCase
 {
     private const FAKE_RESOURCE_UUID = '11111111-2222-3333-4444-555555555555';
     private const FAKE_PATIENT_UUID  = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';

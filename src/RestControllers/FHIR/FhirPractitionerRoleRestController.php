@@ -23,8 +23,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirPractitionerRoleRestController
 {
-    private $fhirPractitionerRoleService;
-    private $fhirService;
+    private readonly FhirPractitionerRoleService $fhirPractitionerRoleService;
+    private readonly FhirResourcesService $fhirService;
 
     public function __construct()
     {
@@ -37,6 +37,7 @@ class FhirPractitionerRoleRestController
      * Search parameters include:
      * - specialty
      * - practitioner
+     * @param array<string, mixed> $searchParams
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -123,7 +124,7 @@ class FhirPractitionerRoleRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('PractitionerRole', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

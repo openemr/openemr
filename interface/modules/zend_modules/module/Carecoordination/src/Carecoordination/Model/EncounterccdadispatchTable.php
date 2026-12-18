@@ -143,10 +143,7 @@ class EncounterccdadispatchTable
         }
     }
 
-    /**
-     * @return SearchQueryFragment
-     */
-    private function getDateQueryClauseForColumn($column): SearchQueryFragment
+    private function getDateQueryClauseForColumn(string $column): SearchQueryFragment
     {
         $searchField = $this->convertDateSearchFieldForColumn($this->searchDateField, $column);
 
@@ -154,7 +151,7 @@ class EncounterccdadispatchTable
         return $queryClause;
     }
 
-    private function convertDateSearchFieldForColumn(DateSearchField $searchField, $column): DateSearchField
+    private function convertDateSearchFieldForColumn(DateSearchField $searchField, string $column): DateSearchField
     {
         return new DateSearchField($column, $searchField->getValues(), $searchField->getDateType(), $searchField->isAnd());
     }
@@ -232,9 +229,6 @@ class EncounterccdadispatchTable
         return $resultSet;
     }
 
-    /**
-     * @return array
-     */
     public function getPreviousNames($pid): array
     {
         $nameService = new PatientNameHistoryService();
@@ -752,7 +746,6 @@ class EncounterccdadispatchTable
      * Get advance directive documents and observations for CCDA
      *
      * @param int $encounter
-     * @return string
      */
     public function getAdvanceDirectives($pid, $encounter = null): string
     {
@@ -777,9 +770,8 @@ class EncounterccdadispatchTable
      *
      * @param array $data
      * @param int   $pid
-     * @return string
      */
-    private function convertAdvanceDirectivesToXml($data, $pid): string
+    private function convertAdvanceDirectivesToXml(array $data, $pid): string
     {
         $advance_directives = "<advance_directives>";
 
@@ -828,9 +820,6 @@ class EncounterccdadispatchTable
         return $advance_directives;
     }
 
-    /**
-     * @return string
-     */
     public function getProviderDetails($pid, $encounter): string
     {
         $provider_details = '';
@@ -912,9 +901,6 @@ class EncounterccdadispatchTable
         ];
     }
 
-    /**
-     * @return string
-     */
     public function getAuthorXmlForRecord($recordAuthor, $pid, $encounter): string
     {
         $provenanceRecord = $this->getProvenanceForRecord($recordAuthor, $pid, $encounter);
@@ -1048,9 +1034,6 @@ class EncounterccdadispatchTable
         return $author;
     }
 
-    /**
-     * @return string
-     */
     public function getAuthorDate($pid, $encounter): string
     {
         // we allow providers to use the latest encounter date if they have the force flag set.
@@ -1074,9 +1057,6 @@ class EncounterccdadispatchTable
         return $time;
     }
 
-    /**
-     * @return string
-     */
     public function getDataEnterer($pid, $encounter): string
     {
         $data_enterer = '';
@@ -1097,9 +1077,6 @@ class EncounterccdadispatchTable
         return $data_enterer;
     }
 
-    /**
-     * @return string
-     */
     public function getInformant($pid, $encounter): string
     {
         $informant = '';
@@ -1121,9 +1098,6 @@ class EncounterccdadispatchTable
         return $informant;
     }
 
-    /**
-     * @return string
-     */
     public function getDocumentParticipants($pid, $encounter): string
     {
 
@@ -1134,9 +1108,6 @@ class EncounterccdadispatchTable
         return $participants;
     }
 
-    /**
-     * @return string
-     */
     public function getDocumentReferralParticipant($pid, $encounter): string
     {
         $participant = '';
@@ -1188,9 +1159,6 @@ class EncounterccdadispatchTable
         return $participant;
     }
 
-    /**
-     * @return string
-     */
     public function getOfficeContact($pid, $encounter): string
     {
         $details = $this->getDetails('hie_office_contact');
@@ -1232,9 +1200,6 @@ class EncounterccdadispatchTable
         return $officeContact;
     }
 
-    /**
-     * @return string
-     */
     public function getCustodian($pid, $encounter): string
     {
         $custodian = '';
@@ -1254,9 +1219,6 @@ class EncounterccdadispatchTable
         return $custodian;
     }
 
-    /**
-     * @return string
-     */
     public function getInformationRecipient($pid, $encounter, $recipients, $params): string
     {
         $information_recipient = '';
@@ -1312,9 +1274,6 @@ class EncounterccdadispatchTable
         return $information_recipient;
     }
 
-    /**
-     * @return string
-     */
     public function getLegalAuthenticator($pid, $encounter): string
     {
         $legal_authenticator = '';
@@ -1334,9 +1293,6 @@ class EncounterccdadispatchTable
         return $legal_authenticator;
     }
 
-    /**
-     * @return string
-     */
     public function getAuthenticator($pid, $encounter): string
     {
         $authenticator = '';
@@ -1356,9 +1312,6 @@ class EncounterccdadispatchTable
         return $authenticator;
     }
 
-    /**
-     * @return string
-     */
     public function getPatientCareTeam($pid, $encounter): string
     {
         // Existing provenance / primary provider setup (unchanged)
@@ -1416,7 +1369,6 @@ class EncounterccdadispatchTable
             $careTeamStatus = 'inactive';
         }
         // Primary Care Provider fallback (unchanged)
-        $primary_care_provider = '';
         if (!empty($details) && $team_count === 0) {
             $primary_care_provider =
                 " <primary_care_provider>
@@ -1503,9 +1455,6 @@ class EncounterccdadispatchTable
     #                  CONTINUITY OF CARE                  #
     #******************************************************#
     */
-    /**
-     * @return string
-     */
     public function getAllergies($pid): string
     {
         $allergies = '';
@@ -1597,9 +1546,6 @@ class EncounterccdadispatchTable
         return $allergies;
     }
 
-    /**
-     * @return string
-     */
     public function getMedications($pid): string
     {
         $medications = '';
@@ -1689,9 +1635,6 @@ class EncounterccdadispatchTable
         return $medications;
     }
 
-    /**
-     * @return string
-     */
     public function getProblemList($pid): string
     {
         UuidRegistry::createMissingUuidsForTables(['lists']);
@@ -1774,7 +1717,7 @@ class EncounterccdadispatchTable
     /**
      * @return mixed
      */
-    private function getAmcCount($pid, $list_type, $current_count)
+    private function getAmcCount($pid, string $list_type, $current_count)
     {
         if (empty($current_count)) {
             $no_list_count = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = ?", [$pid, $list_type]);
@@ -1784,9 +1727,6 @@ class EncounterccdadispatchTable
         return $current_count;
     }
 
-    /**
-     * @return string
-     */
     public function getMedicalDeviceList($pid): string
     {
         $medical_devices = '';
@@ -1860,9 +1800,6 @@ class EncounterccdadispatchTable
         return $medical_devices;
     }
 
-    /**
-     * @return string
-     */
     public function getImmunization($pid): string
     {
         $immunizations = '';
@@ -1923,9 +1860,6 @@ class EncounterccdadispatchTable
         return $immunizations;
     }
 
-    /**
-     * @return string
-     */
     public function getProcedures($pid, $encounter): string
     {
         $wherCon = '';
@@ -2044,9 +1978,6 @@ class EncounterccdadispatchTable
         return $procedure;
     }
 
-    /**
-     * @return string
-     */
     public function getResults($pid, $encounter): string
     {
         $wherCon = '';
@@ -2068,7 +1999,7 @@ class EncounterccdadispatchTable
         JOIN procedure_report AS pr ON pr.procedure_order_id = po.procedure_order_id
         JOIN procedure_result AS prs ON prs.procedure_report_id = pr.procedure_report_id
         WHERE $wherCon po.patient_id = ? AND prs.result NOT IN ('DNR','TNP')";
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
 
         $res = QueryUtils::fetchRecords($query, $sqlBindArray);
 
@@ -2159,9 +2090,6 @@ class EncounterccdadispatchTable
     #                ENCOUNTER HISTORY                 #
     #**************************************************#
     */
-    /**
-     * @return string
-     */
     public function getEncounterHistory($pid): string
     {
         $wherCon = '';
@@ -2184,7 +2112,7 @@ class EncounterccdadispatchTable
         LEFT JOIN openemr_postcalendar_categories AS cat ON cat.pc_catid=fe.pc_catid
         LEFT JOIN list_options AS lo ON lo.list_id = 'physician_type' AND lo.option_id = u.physician_type
         WHERE $wherCon fe.pid = ? ORDER BY fe.date";
-        array_push($sqlBindArray, $pid);
+        $sqlBindArray[] = $pid;
         $res = QueryUtils::fetchRecords($query, $sqlBindArray);
 
         $primary_diagnosis = '';
@@ -2233,8 +2161,6 @@ class EncounterccdadispatchTable
                     $i++;
                     $tmp = explode(":", (string)$issue['raw_diagnosis']);
                     $code_type = str_replace('-', ' ', $tmp[0]);
-
-                    $encounter_activity = '';
                     $encounter_activity = $issue['enddate'] !== '' ? 'Completed' : 'Active';
                     $issue_ext = base64_encode($site_id . $issue['list_id']);
                     $issue_codes .= "
@@ -2371,9 +2297,6 @@ class EncounterccdadispatchTable
     #                  PROGRESS NOTES                  #
     #**************************************************#
     */
-    /**
-     * @return string
-     */
     public function getProgressNotes($pid, $encounter): string
     {
         $progress_notes = '';
@@ -2399,9 +2322,6 @@ class EncounterccdadispatchTable
     #                DISCHARGE SUMMARY                 #
     #**************************************************#
     */
-    /**
-     * @return string
-     */
     public function getHospitalCourse($pid, $encounter): string
     {
         $hospital_course = '';
@@ -2419,9 +2339,6 @@ class EncounterccdadispatchTable
         return $hospital_course;
     }
 
-    /**
-     * @return string
-     */
     public function getDischargeDiagnosis($pid, $encounter): string
     {
         $discharge_diagnosis = '';
@@ -2439,9 +2356,6 @@ class EncounterccdadispatchTable
         return $discharge_diagnosis;
     }
 
-    /**
-     * @return string
-     */
     public function getDischargeMedications($pid, $encounter): string
     {
         $discharge_medications = '';
@@ -2470,9 +2384,6 @@ class EncounterccdadispatchTable
 
     * return    string  $complications  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getComplications($pid, $encounter): string
     {
         $complications = '';
@@ -2499,9 +2410,6 @@ class EncounterccdadispatchTable
 
     * return    string  $procedure_diag  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getPostProcedureDiag($pid, $encounter): string
     {
         $procedure_diag = '';
@@ -2528,9 +2436,6 @@ class EncounterccdadispatchTable
 
     * return    string  $procedure_description  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getProcedureDescription($pid, $encounter): string
     {
         $procedure_description = '';
@@ -2556,9 +2461,6 @@ class EncounterccdadispatchTable
 
     * return    string  $procedure_indications  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getProcedureIndications($pid, $encounter): string
     {
         $procedure_indications = '';
@@ -2587,9 +2489,6 @@ class EncounterccdadispatchTable
 
     * return    string  $anesthesia  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getAnesthesia($pid, $encounter): string
     {
         $anesthesia = '';
@@ -2614,9 +2513,6 @@ class EncounterccdadispatchTable
 
     * return    string  $post_operative_diag  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getPostoperativeDiag($pid, $encounter): string
     {
         $post_operative_diag = '';
@@ -2641,9 +2537,6 @@ class EncounterccdadispatchTable
 
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getPreOperativeDiag($pid, $encounter): string
     {
         $pre_operative_diag = '';
@@ -2668,9 +2561,6 @@ class EncounterccdadispatchTable
 
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getEstimatedBloodLoss($pid, $encounter): string
     {
         $estimated_blood_loss = '';
@@ -2695,9 +2585,6 @@ class EncounterccdadispatchTable
 
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getProcedureFindings($pid, $encounter): string
     {
         $procedure_findings = '';
@@ -2722,9 +2609,6 @@ class EncounterccdadispatchTable
 
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getProcedureSpecimensTaken($pid, $encounter): string
     {
         $procedure_specimens = '';
@@ -2752,9 +2636,6 @@ class EncounterccdadispatchTable
 
     * return    string  $hp  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getHP($pid, $encounter): string
     {
         $hp = '';
@@ -2779,9 +2660,6 @@ class EncounterccdadispatchTable
 
     * return    string  $physical_exam  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getPhysicalExam($pid, $encounter): string
     {
         $physical_exam = '';
@@ -2809,9 +2687,6 @@ class EncounterccdadispatchTable
 
     * return    string  $chief_complaint  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getChiefComplaint($pid, $encounter): string
     {
         $chief_complaint = '';
@@ -2836,9 +2711,6 @@ class EncounterccdadispatchTable
 
     * return    string  $general_status  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getGeneralStatus($pid, $encounter): string
     {
         $general_status = '';
@@ -2863,9 +2735,6 @@ class EncounterccdadispatchTable
 
     * return    string  $history_past_illness  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getHistoryOfPastIllness($pid, $encounter): string
     {
         $history_past_illness = '';
@@ -2890,9 +2759,6 @@ class EncounterccdadispatchTable
 
     * return    string  $review_of_systems  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getReviewOfSystems($pid, $encounter): string
     {
         $review_of_systems = '';
@@ -2917,9 +2783,6 @@ class EncounterccdadispatchTable
 
     * return    string  $vitals  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getVitals($pid): string
     {
         $wherCon = '';
@@ -3064,8 +2927,6 @@ class EncounterccdadispatchTable
     /**
      * Borrowed from OpenEMR\Services\VitalsCalculatedService.
      * TODO sjp need to refactor out to use the services
-     *
-     * @return array|null
      */
     public function calculateBPMeanForIds(array $ids): ?array
     {
@@ -3109,9 +2970,6 @@ class EncounterccdadispatchTable
 
     * return    string  $social_history  XML which contains the details collected from the patient.
     */
-    /**
-     * @return string
-     */
     public function getSocialHistory($pid): string
     {
         $social_history = '';
@@ -3216,8 +3074,6 @@ class EncounterccdadispatchTable
      * BTW HL7 spec doesn't allow but one component per unstructured document so
      * this will break spec. However, we'll keep it our little secret as this is off by default.
      * User can turn on during exports for OpenEMR to OpenEMR transfer of patients.
-     *
-     * @return string
      */
     public function getDocumentsForExport($pid): string
     {
@@ -3268,9 +3124,6 @@ class EncounterccdadispatchTable
     #                  UNSTRUCTURED DOCUMENTS                #
     #********************************************************#
     */
-    /**
-     * @return string
-     */
     public function getUnstructuredDocuments($pid, $encounter): string
     {
         $image = '';
@@ -3327,9 +3180,6 @@ class EncounterccdadispatchTable
         return $provenanceRecord;
     }
 
-    /**
-     * @return void
-     */
     public function getDetails($field_name): ?array
     {
         if (!is_string($field_name) && !is_int($field_name)) {
@@ -3637,9 +3487,6 @@ class EncounterccdadispatchTable
     * @param    string      $module_directory       module directory name
     * @param    string      $field_name             field name as in the module_settings table
     */
-    /**
-     * @return string|null
-     */
     public function getSettings($module_directory, $field_name): ?string
     {
         $query = "SELECT mo_conf.field_value FROM modules AS mo
@@ -3948,7 +3795,7 @@ class EncounterccdadispatchTable
      *
      * @return int|null
      */
-    private function getMostRecentPatientReferral($pid)
+    private function getMostRecentPatientReferral(int $pid)
     {
         // this segment of code is attempting to connect a CCDA to a Referral form (stored in the transactions)
         // table so we can track for Automated Measure Calculation (AMC) purposes.  This assumes that a referral
@@ -3977,7 +3824,7 @@ class EncounterccdadispatchTable
      * @param $pid        number The patient identifier
      * @param $referralId number The id of the referral stored in the transactions table
      */
-    private function logAmc($pid, $referralId)
+    private function logAmc($pid, ?int $referralId): void
     {
         if (empty($referralId)) {
             // user is sending a CCDA w/o any kind of connecting referral... we will log the error and continue
@@ -4095,9 +3942,6 @@ class EncounterccdadispatchTable
         return $row ?: null;
     }
 
-    /**
-     * @return void
-     */
     public function getUserDetails($uid): ?array
     {
         $query = "SELECT u.title,npi,fname,mname,lname,street,city,state,zip,CONCAT_WS(' ','',phonew1) AS phonew1, lo.title as  physician_type, facility As organization, taxonomy, lous.title as taxonomy_desc, specialty, SUBSTRING(lo.codes, LENGTH('SNOMED-CT:')+1, LENGTH(lo.codes)) as physician_type_code FROM users as u
@@ -4534,9 +4378,6 @@ class EncounterccdadispatchTable
    * @param    int     $encounter     Current selected encounter.
    * return    string  $functional_cognitive  XML which contains the details collected from the patient.
    */
-    /**
-     * @return string
-     */
     public function getFunctionalCognitiveStatus($pid): string
     {
         $wherCon = '';
@@ -4589,9 +4430,6 @@ class EncounterccdadispatchTable
         return $functional_status . $cognitive_status;
     }
 
-    /**
-     * @return string
-     */
     public function getClinicalNotes($pid, $encounter): string
     {
         $wherCon = '';
@@ -4670,9 +4508,6 @@ class EncounterccdadispatchTable
         return $row['care_team_provider'] ?? null;
     }
 
-    /**
-     * @return string
-     */
     public function getClinicalInstructions($pid): string
     {
         $wherCon = '';
@@ -4756,9 +4591,6 @@ class EncounterccdadispatchTable
         return $records;
     }
 
-    /**
-     * @return string
-     */
     public function getReferrals($pid): string
     {
         $referrals = '';
@@ -4795,9 +4627,6 @@ class EncounterccdadispatchTable
         return $encounter;
     }
 
-    /**
-     * @return string
-     */
     public function formatUid($str): string
     {
         $sha = sha1((string)$str);

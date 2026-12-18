@@ -27,7 +27,7 @@ namespace OpenEMR\Tests\Isolated\RestRoutes;
 
 use PHPUnit\Framework\TestCase;
 
-class AllergyConditionRouteParameterTest extends TestCase
+final class AllergyConditionRouteParameterTest extends TestCase
 {
     private string $routeContent = '';
 

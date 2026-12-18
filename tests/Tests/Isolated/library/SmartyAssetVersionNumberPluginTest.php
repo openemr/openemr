@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Small]
 #[BackupGlobals(true)]
-class SmartyAssetVersionNumberPluginTest extends TestCase
+final class SmartyAssetVersionNumberPluginTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../../../library/smarty/plugins/function.assetVersionNumber.php';
 

@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * 2. Retrieving and converting them via FhirObservationPatientService
  * 3. Validating against US Core profiles for occupation and sexual orientation observations
  */
-class FhirObservationPatientServiceTest extends TestCase
+final class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;

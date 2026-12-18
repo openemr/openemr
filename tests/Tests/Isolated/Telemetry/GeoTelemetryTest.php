@@ -19,7 +19,7 @@ use OpenEMR\Telemetry\GeoTelemetry;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class GeoTelemetryTest extends TestCase
+final class GeoTelemetryTest extends TestCase
 {
     protected function setUp(): void
     {

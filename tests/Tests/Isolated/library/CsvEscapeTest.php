@@ -23,7 +23,7 @@ namespace OpenEMR\Tests\Isolated\library;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CsvEscapeTest extends TestCase
+final class CsvEscapeTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

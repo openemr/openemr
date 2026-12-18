@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientDocuments;
 
 use Document;
@@ -18,14 +20,13 @@ use Symfony\Contracts\EventDispatcher\Event;
 class PatientRetrieveOffsiteDocument extends Event
 {
     const REMOTE_DOCUMENT_LOCATION = 'remote.document.retrieve.location';
-    private $offsiteUrl;
+    private ?string $offsiteUrl = null;
     public function __construct(private readonly string $url, private readonly ?Document $document = null)
     {
     }
 
     /**
      * Returns the OpenEMR document class that represents this document in the file system
-     * @return Document|null
      */
     public function getOpenEMRDocument(): ?Document
     {
@@ -42,7 +43,7 @@ class PatientRetrieveOffsiteDocument extends Event
         $this->offsiteUrl = $offsiteUrl;
     }
 
-    public function getOffsiteUrl()
+    public function getOffsiteUrl(): ?string
     {
         return $this->offsiteUrl;
     }

@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
 use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 
-class PasswordGrantMfaRefreshFlowTest extends TestCase
+final class PasswordGrantMfaRefreshFlowTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -351,7 +351,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
             401,
             $response->getStatusCode(),
             'Confidential-client refresh with no client_secret must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -404,7 +404,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
             401,
             $response->getStatusCode(),
             'Confidential-client refresh with wrong client_secret must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -488,7 +488,7 @@ class PasswordGrantMfaRefreshFlowTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Token request should return 200 — body: ' . (string) $response->getBody()
+            'Token request should return 200 — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

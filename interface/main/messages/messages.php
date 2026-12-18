@@ -658,7 +658,6 @@ if (!empty($_REQUEST['go'])) { ?>
                         $count = 0;
                         $result = getPnotesByUser($active, $show_all, $session->get('authUser'), false, $sortby, $sortorder, $begin, $listnumber);
                         while ($myrow = sqlFetchArray($result)) {
-                            $name = $myrow['user'];
                             $name = $myrow['users_lname'];
                             if ($myrow['users_fname']) {
                                 $name .= ", " . $myrow['users_fname'];

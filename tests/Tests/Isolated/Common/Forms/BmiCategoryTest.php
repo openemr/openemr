@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Forms;
 use OpenEMR\Common\Forms\BmiCategory;
 use PHPUnit\Framework\TestCase;
 
-class BmiCategoryTest extends TestCase
+final class BmiCategoryTest extends TestCase
 {
     public function testFromBmiReturnsObesityIIIForHighBmi(): void
     {

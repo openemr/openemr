@@ -107,16 +107,16 @@ function postcalendar_userapi_buildView($args): string
         for ($minutes = OEGlobalsBag::getInstance()->get('calendar_interval'); $minutes <= 60; $minutes += OEGlobalsBag::getInstance()->get('calendar_interval')) {
             if ($minutes <= '9') {
                 $under_ten = "0" . $minutes;
-                array_push($minute, "$under_ten");
+                $minute[] = "$under_ten";
             } elseif ($minutes >= '60') {
                 break;
             } else {
-                array_push($minute, "$minutes");
+                $minute[] = "$minutes";
             }
         }
 
         foreach ($minute as $m) {
-            array_push($times, ["hour" => $blocknum, "minute" => $m, "mer" => $mer]);
+            $times[] = ["hour" => $blocknum, "minute" => $m, "mer" => $mer];
         }
     }
 
@@ -327,14 +327,14 @@ function postcalendar_userapi_buildView($args): string
             if (is_array($pc_username)) {
                 foreach ($pc_username as $uname) {
                     if (!empty($pc_username) && $provider['username'] == $uname) {
-                        array_push($single, $provider);
-                        array_push($provIDs, $provider['id']);
+                        $single[] = $provider;
+                        $provIDs[] = $provider['id'];
                     }
                 }
             } else {
                 if (!empty($pc_username) && $provider['username'] == $pc_username) {
-                    array_push($single, $provider);
-                    array_push($provIDs, $provider['id']);
+                    $single[] = $provider;
+                    $provIDs[] = $provider['id'];
                 }
             }
         }
@@ -363,7 +363,7 @@ function postcalendar_userapi_buildView($args): string
                 $pc_array_pos = 0;
             }
 
-            array_push($daynames, $pc_long_day_names[$pc_array_pos]);
+            $daynames[] = $pc_long_day_names[$pc_array_pos];
             $pc_array_pos++;
         }
 
@@ -375,7 +375,7 @@ function postcalendar_userapi_buildView($args): string
                 $pc_array_pos = 0;
             }
 
-            array_push($sdaynames, $pc_short_day_names[$pc_array_pos]);
+            $sdaynames[] = $pc_short_day_names[$pc_array_pos];
             $pc_array_pos++;
         }
 
@@ -1667,7 +1667,7 @@ function calculateEvents($days, $events, $viewtype): array
                     break;
                 }
                 if (isset($days[$eventDateKey])) {
-                    array_push($days[$eventDateKey], $event);
+                    $days[$eventDateKey][] = $event;
                     if ($viewtype == "week") {
                         //echo "non repeating date eventdate: $eventD  startime:$eventS block #: " . getBlockTime($eventS) ."<br />";
                         fillBlocks($eventDateKey, $days);
@@ -1735,7 +1735,7 @@ function calculateEvents($days, $events, $viewtype): array
 
                         // push event into the days array
                         if ($excluded == false) {
-                            array_push($days[$occurance], $event);
+                            $days[$occurance][] = $event;
                         }
 
                         if ($viewtype == "week") {
@@ -1846,7 +1846,7 @@ function calculateEvents($days, $events, $viewtype): array
 
                         // push event into the days array
                         if ($excluded == false) {
-                            array_push($days[$occurance], $event);
+                            $days[$occurance][] = $event;
                         }
 
                         if ($viewtype == "week") {

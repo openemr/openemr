@@ -16,7 +16,7 @@ namespace OpenEMR\Tests\Isolated;
 
 use PHPUnit\Framework\TestCase;
 
-class ExampleIsolatedTest extends TestCase
+final class ExampleIsolatedTest extends TestCase
 {
     public function testBasicFunctionality(): void
     {

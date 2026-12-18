@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Search;
 
 use Psr\Log\InvalidArgumentException;
@@ -39,11 +41,9 @@ class ReferenceSearchField extends BasicSearchField
     }
 
     /**
-     * @param $value
-     * @return ReferenceSearchValue
      * @throws InvalidArgumentException if $value is not a valid string
      */
-    private function createReferenceSearchValue($value)
+    private function createReferenceSearchValue($value): \OpenEMR\Services\Search\ReferenceSearchValue
     {
         if (!is_string($value)) {
             throw new \InvalidArgumentException("Reference value must be a valid string");

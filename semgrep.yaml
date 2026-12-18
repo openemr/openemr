@@ -1,115 +1,71 @@
+# Test cases for every rule live in tests/semgrep/fixtures/, one file per
+# language. The Semgrep workflow runs them with semgrep --test.
 rules:
-  # Override echoed-request rule from p/php to add OpenEMR sanitizers
-  # This prevents false positives for OpenEMR's escaping functions like attr(), text(), xlt(), etc.
-  # See: library/htmlspecialchars.inc.php for function implementations
+  # Request input written to the response without escaping. This replaces
+  # p/php's echoed-request and printed-request (the workflow excludes both)
+  # and keeps the echoed-request id, so dismissed code-scanning alerts stay
+  # dismissed. One rule covers echo, print, and printf()/vprintf(), so the
+  # sanitizer list lives in one place: semgrep-core rejects YAML aliases.
+  #
+  # Sources are the superglobals, the client-controlled $_SERVER keys,
+  # filter_input() without an escaping or numeric filter, and Symfony Request
+  # reads that return strings. Each sanitizer escapes for some output
+  # context, and the rule does not track which context a value lands in:
+  # text() and textArray() escape HTML text but leave quotes, and
+  # csvEscape() and xlc() escape for CSV downloads. strip_tags() escapes for
+  # no context, so it is not a sanitizer. The rule has no autofix, because
+  # the right escaper depends on the output context.
+  # Tests: tests/semgrep/fixtures/semgrep.php.txt.
 - id: echoed-request
   mode: taint
   message: >-
-    `Echo`ing user input risks cross-site scripting vulnerability.
-    Use `attr()` for attribute values or `text()` for text content.
-    See library/htmlspecialchars.inc.php for available sanitizers.
+    Writing request input to the response risks cross-site scripting. Escape
+    it for where it lands: text() for HTML text, attr() for an attribute
+    value, safe_href() for a whole URL, attr_url() or js_url() for part of
+    one, js_escape() for JavaScript. See library/htmlspecialchars.inc.php.
   languages: [php]
   severity: ERROR
   pattern-sources:
   - pattern: $_REQUEST
   - pattern: $_GET
   - pattern: $_POST
+  - pattern: $_COOKIE
+  - patterns:
+    - pattern: $_SERVER[$KEY]
+    - metavariable-regex:
+        metavariable: $KEY
+        regex: ^["'](PHP_SELF|REQUEST_URI|QUERY_STRING|PATH_INFO|PATH_TRANSLATED|HTTP_\w+)["']$
+  - patterns:
+    - pattern: filter_input(...)
+    # Only with no flags: FILTER_FLAG_NO_ENCODE_QUOTES leaves quotes as they are.
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_FULL_SPECIAL_CHARS)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_SPECIAL_CHARS)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_SANITIZE_NUMBER_INT, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_INT, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_FLOAT, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_BOOL, ...)
+    - pattern-not: filter_input($TYPE, $NAME, FILTER_VALIDATE_BOOLEAN, ...)
+  - patterns:
+    - pattern-either:
+      - pattern: $REQ->query->$METHOD(...)
+      - pattern: $REQ->request->$METHOD(...)
+      - pattern: $REQ->cookies->$METHOD(...)
+      - pattern: $REQ->headers->$METHOD(...)
+    - metavariable-regex:
+        metavariable: $METHOD
+        regex: ^(get|getString|all)$
+  - pattern: $REQ->getRequestUri()
+  - pattern: $REQ->getQueryString()
+  - pattern: $REQ->getUri()
   pattern-sinks:
   - pattern: echo $...VARS;
-  pattern-sanitizers:
-      # Standard PHP sanitizers
-  - pattern: htmlentities(...)
-  - pattern: htmlspecialchars(...)
-  - pattern: strip_tags(...)
-  - pattern: isset(...)
-  - pattern: empty(...)
-  - pattern: intval(...)
-  - pattern: http_build_query(...)
-      # WordPress sanitizers
-  - pattern: esc_html(...)
-  - pattern: esc_attr(...)
-  - pattern: wp_kses(...)
-      # Laravel/Symfony/Twig sanitizers
-  - pattern: e(...)
-  - pattern: twig_escape_filter(...)
-      # CodeIgniter sanitizers
-  - pattern: xss_clean(...)
-  - pattern: html_escape(...)
-      # Drupal sanitizers
-  - pattern: Html::escape(...)
-  - pattern: Xss::filter(...)
-      # Laminas sanitizers
-  - pattern: escapeHtml(...)
-  - pattern: escapeHtmlAttr(...)
-      # OpenEMR sanitizers (library/htmlspecialchars.inc.php)
-  - pattern: text(...)
-  - pattern: attr(...)
-  - pattern: attr_url(...)
-  - pattern: attr_js(...)
-  - pattern: js_escape(...)
-  - pattern: js_url(...)
-  - pattern: xlt(...)
-  - pattern: xla(...)
-  - pattern: xlj(...)
-  - pattern: xlx(...)
-  - pattern: xmlEscape(...)
-  - pattern: csvEscape(...)
-  - pattern: errorLogEscape(...)
-      # OpenEMR display functions (library/options.inc.php) - use htmlspecialchars internally
-  - pattern: generate_display_field(...)
-  - pattern: generate_select_list(...)
-      # OpenEMR layout editor functions (interface/super/edit_layout.php) - use attr()/text() internally
-  - pattern: genLayoutOptions(...)
-  - pattern: genGroupSelector(...)
-      # JSON encoding - safe for HTML context (encodes special chars)
-  - pattern: json_encode(...)
-      # CSRF token - returns 40-char hex substring of HMAC-SHA256 (src/Common/Csrf/CsrfUtils.php)
-  - pattern: CsrfUtils::collectCsrfToken(...)
-  fix: echo attr($...VARS);
-  metadata:
-    technology:
-    - php
-    cwe:
-    - "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
-    owasp:
-    - A07:2017 - Cross-Site Scripting (XSS)
-    - A03:2021 - Injection
-    category: security
-    references:
-    - https://www.php.net/manual/en/function.htmlentities.php
-    - https://www.php.net/manual/en/reserved.variables.request.php
-    - https://www.php.net/manual/en/reserved.variables.post.php
-    - https://www.php.net/manual/en/reserved.variables.get.php
-    - https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
-    cwe2022-top25: true
-    cwe2021-top25: true
-    subcategory:
-    - vuln
-    likelihood: MEDIUM
-    impact: MEDIUM
-    confidence: MEDIUM
-
-  # Override printed-request rule from p/php to add OpenEMR sanitizers
-  # Same as echoed-request above, but for print statements instead of echo
-- id: printed-request
-  mode: taint
-  message: >-
-    `Print`ing user input risks cross-site scripting vulnerability.
-    Use `attr()` for attribute values or `text()` for text content.
-    See library/htmlspecialchars.inc.php for available sanitizers.
-  languages: [php]
-  severity: ERROR
-  pattern-sources:
-  - pattern: $_REQUEST
-  - pattern: $_GET
-  - pattern: $_POST
-  pattern-sinks:
   - pattern: print $...VARS;
+  - pattern: printf(...)
+  - pattern: vprintf(...)
   pattern-sanitizers:
       # Standard PHP sanitizers
   - pattern: htmlentities(...)
   - pattern: htmlspecialchars(...)
-  - pattern: strip_tags(...)
   - pattern: isset(...)
   - pattern: empty(...)
   - pattern: intval(...)
@@ -132,15 +88,18 @@ rules:
   - pattern: escapeHtmlAttr(...)
       # OpenEMR sanitizers (library/htmlspecialchars.inc.php)
   - pattern: text(...)
+  - pattern: textArray(...)
   - pattern: attr(...)
   - pattern: attr_url(...)
   - pattern: attr_js(...)
+  - pattern: safe_href(...)
   - pattern: js_escape(...)
   - pattern: js_url(...)
   - pattern: xlt(...)
   - pattern: xla(...)
   - pattern: xlj(...)
   - pattern: xlx(...)
+  - pattern: xlc(...)
   - pattern: xmlEscape(...)
   - pattern: csvEscape(...)
   - pattern: errorLogEscape(...)
@@ -154,7 +113,6 @@ rules:
   - pattern: json_encode(...)
       # CSRF token - returns 40-char hex substring of HMAC-SHA256 (src/Common/Csrf/CsrfUtils.php)
   - pattern: CsrfUtils::collectCsrfToken(...)
-  fix: print attr($...VARS);
   metadata:
     technology:
     - php
@@ -178,44 +136,126 @@ rules:
     impact: MEDIUM
     confidence: MEDIUM
 
-  # OpenEMR-specific SQL functions with string concatenation
-  # These functions are unique to OpenEMR and not covered by p/php or p/security-audit
-- id: openemr-sql-injection-sqlstatement
+  # SQL text built from dynamic values, at every call whose first argument
+  # is SQL: the legacy library/sql.inc.php functions, QueryUtils and
+  # DatabaseQueryTrait, Doctrine DBAL connections, OpenEMR\BC\Database, and
+  # raw ADOdb. p/php's tainted-sql-string covers only superglobal input.
+  #
+  # The rule allows a concatenation operand that is a string literal, an
+  # identifier escaper, a class constant, a "?" placeholder list, or a
+  # ternary between two literals. It reports int casts and intval() too:
+  # LIMIT and OFFSET take "?" placeholders with int-cast binds. A
+  # double-quoted literal counts only when it interpolates nothing. Semgrep
+  # can hand the regex a truncated operand in files with multibyte
+  # characters, so the closing quote is optional. Semgrep binds concatenation
+  # operands associatively, so the regex checks only the start of each
+  # operand and checks the operands after it on their own. A conditional
+  # operand (?:, ??, or a ternary) passes only when every value it can
+  # return passes, unless it sits inside an escaper. Function names match in
+  # any case, as PHP resolves them.
+  #
+  # Known gap, a Semgrep limit: the rule does not check a query that code
+  # assembles in a variable before the call.
+  # Tests: tests/semgrep/fixtures/semgrep.php.txt (semgrep --test).
+- id: openemr-sql-injection-dynamic-query
   patterns:
-  - pattern: sqlStatement($QUERY, ...)
-  - pattern-not: sqlStatement("...", ...)
+  - pattern-either:
+    - pattern: $FN($QUERY, ...)
+    - pattern: $CLASS::$FN($QUERY, ...)
+    - pattern: $OBJ->$FN($QUERY, ...)
+  - metavariable-regex:
+      metavariable: $FN
+      regex: >-
+        (?i)^(sqlStatement|sqlStatementNoLog|sqlStatementThrowException|sqlStatementCdrEngine|sqlQuery|sqlQueryNoLog|sqlQueryCdrEngine|sqlInsert|sqlInsertClean_audit|sqlGetAssoc|privQuery|privStatement|fetchRecords|fetchRecordsNoLog|fetchSingleValue|fetchTableColumn|fetchTableColumnAssoc|querySingleRow|selectHelper|fetchOneRow|executeQuery|executeStatement|fetchOne|fetchAssociative|fetchAllAssociative|fetchNumeric|fetchAllNumeric|fetchFirstColumn|fetchAllKeyValue|iterateAssociative|Execute|ExecuteNoLog|GetOne|GetRow|GetAll|GetAssoc|SelectLimit|prepare)$
   - metavariable-pattern:
       metavariable: $QUERY
       pattern-either:
-      - pattern: $X . $Y
-      - pattern: '"$X$Y"'
-  message: Potential SQL injection in sqlStatement() - use parameterized queries
+      # An interpolated variable cannot pass through an escaper.
+      - pattern: '"...$V..."'
+      - patterns:
+        - pattern-either:
+          - pattern: $L . $V
+          - pattern: $V . $R
+        - metavariable-regex:
+            metavariable: $V
+            regex: >-
+              ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\s*(?:\.|$)|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
+      # A conditional operand passes only when each value it can return does.
+      - patterns:
+        - pattern-either:
+          - pattern: $L . $T
+          - pattern: $T . $R
+        - metavariable-pattern:
+            metavariable: $T
+            patterns:
+            - pattern-either:
+              - pattern: '$C ? $V : $W'
+              - pattern: '$C ? $W : $V'
+              - pattern: '$V ?: $W'
+              - pattern: '$W ?: $V'
+              - pattern: '$V ?? $W'
+              - pattern: '$W ?? $V'
+            # An escaper sanitizes whichever value a conditional inside it returns.
+            - pattern-not-inside: escape_table_name(...)
+            - pattern-not-inside: escape_sql_column_name(...)
+            - pattern-not-inside: escape_identifier(...)
+            - pattern-not-inside: escape_sort_order(...)
+            - pattern-not-inside: QueryUtils::escapeTableName(...)
+            - pattern-not-inside: QueryUtils::escapeColumnName(...)
+            - pattern-not-inside: $this->escapeTableName(...)
+            - pattern-not-inside: $this->escapeColumnName(...)
+            - metavariable-regex:
+                metavariable: $V
+                # The same regex as the operand branch above. Keep the two
+                # identical: semgrep-core rejects YAML aliases.
+                regex: >-
+                  ^(?!"(?:[^"\\$]|\\.)*(?:"|$)|'|escape_(table_name|sql_column_name|identifier|sort_order)\(|(\\?OpenEMR\\Common\\Database\\)?QueryUtils::escape(TableName|ColumnName)\(|\$this->escape(TableName|ColumnName)\(|(self|static|[A-Z]\w*)::[A-Z][A-Z0-9_]*\s*(?:\.|$)|implode\(\s*('[,\s]*'|"[,\s]*")\s*,\s*array_fill\((?:[^()]|\([^()]*\))*?,\s*('\?'|"\?")\s*\)\s*\)|(rtrim\()?str_repeat\(\s*('[?,\s]*'|"[?,\s]*")\s*,|\(?[^()?]*\?\s*("[^"$]*"|'[^']*')\s*:\s*("[^"$]*"|'[^']*')\s*\)?$)
+  message: >-
+    SQL text built from a dynamic value. Pass values as bind parameters (`?`
+    placeholders and the binds array); bind LIMIT and OFFSET values cast to
+    int rather than concatenating them. Escape identifiers that cannot be
+    bound with escape_table_name(), escape_sql_column_name(),
+    escape_identifier(), escape_sort_order(), or
+    QueryUtils::escapeTableName() / QueryUtils::escapeColumnName().
   languages: [php]
-  severity: ERROR
-- id: openemr-sql-injection-sqlquery
-  patterns:
-  - pattern: sqlQuery($QUERY, ...)
-  - pattern-not: sqlQuery("...", ...)
-  - metavariable-pattern:
-      metavariable: $QUERY
-      pattern-either:
-      - pattern: $X . $Y
-      - pattern: '"$X$Y"'
-  message: Potential SQL injection in sqlQuery() - use parameterized queries
-  languages: [php]
-  severity: ERROR
+  severity: WARNING
+  metadata:
+    technology:
+    - php
+    cwe:
+    - "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+    owasp:
+    - A03:2021 - Injection
+    category: security
+    subcategory:
+    - audit
+    likelihood: MEDIUM
+    impact: HIGH
+    confidence: MEDIUM
 
   # --- JavaScript rules ---
 
-  # Detect eval() on dynamic data (e.g. AJAX responses, variables).
-  # Excludes eval of literal strings which are safe.
-- id: openemr-js-eval-ajax-response
-  patterns:
-  - pattern: eval($DATA)
-  - pattern-not: eval("...")
+  # Code built from dynamic data: eval() and the Function constructor run
+  # whatever text they get. A string literal is fixed text, so it passes. The
+  # Function constructor parses every argument as code, its parameter list
+  # included, so each argument has to be a literal.
+- id: openemr-js-eval-dynamic
+  pattern-either:
+  - patterns:
+    - pattern: eval($DATA)
+    - pattern-not: eval("...")
+  - patterns:
+    - pattern-either:
+      - pattern: new Function(..., $ARG, ...)
+      - pattern: Function(..., $ARG, ...)
+    - metavariable-pattern:
+        metavariable: $ARG
+        patterns:
+        - pattern: $X
+        - pattern-not: '"..."'
   message: >-
-    eval() on dynamic data risks code injection. Use JSON.parse() for data
-    or a safer alternative to eval().
+    eval() or the Function constructor runs dynamic text as code, which risks
+    code injection. Use JSON.parse() for data, or call the code directly.
   languages: [javascript]
   severity: ERROR
   metadata:
@@ -232,16 +272,33 @@ rules:
     impact: HIGH
     confidence: MEDIUM
 
-  # Detect dynamic innerHTML assignments (DOM-based XSS).
-  # Excludes assignments of literal strings which are safe.
-- id: openemr-js-innerhtml-dynamic
+  # Dynamic data written to the page as HTML: innerHTML and outerHTML
+  # assignments, insertAdjacentHTML(), and jQuery's .html() setter. A string
+  # literal, or a template literal with no ${} substitution, is fixed markup,
+  # so it passes.
+- id: openemr-js-html-sink-dynamic
   patterns:
-  - pattern: $EL.innerHTML = $DATA;
-  - pattern-not: $EL.innerHTML = "...";
-  - pattern-not: $EL.innerHTML = '';
+  - pattern-either:
+    - pattern: $EL.innerHTML = $DATA
+    - pattern: $EL.innerHTML += $DATA
+    - pattern: $EL.outerHTML = $DATA
+    - pattern: $EL.insertAdjacentHTML($POS, $DATA)
+    - pattern: $EL.html($DATA)
+  - metavariable-regex:
+      metavariable: $DATA
+      # Semgrep drops a template literal's closing backtick, so it is optional.
+      regex: ^(?!"(?:[^"\\]|\\.)*"$|'(?:[^'\\]|\\.)*'$|`(?:[^`\\$]|\\.|\$(?!\{))*`?$)
+  # Semgrep binds the whole of an "x += y" statement to $DATA as well.
+  - pattern-not: $EL.innerHTML += "..."
+  # A "..." pattern also matches a constant or a concatenation of literals.
+  - pattern-not: $EL.innerHTML = "..."
+  - pattern-not: $EL.outerHTML = "..."
+  - pattern-not: $EL.insertAdjacentHTML($POS, "...")
+  - pattern-not: $EL.html("...")
   message: >-
-    Assigning dynamic data to innerHTML risks DOM-based XSS.
-    Use textContent for text or sanitize HTML before insertion.
+    Writing dynamic data as HTML risks DOM-based XSS. Set text with
+    textContent (or jQuery's .text()), and build elements with
+    document.createElement().
   languages: [javascript]
   severity: WARNING
   metadata:
@@ -259,17 +316,51 @@ rules:
     confidence: MEDIUM
 
   # --- Twig template rules (generic mode) ---
-  # Autoescape is globally disabled in OpenEMR (TwigContainer.php:66),
-  # so all escaping is manual. These rules target high-risk attribute contexts
-  # where unescaped output leads to XSS.
 
-  # Detect unescaped Twig output in href attributes.
-  # Safe patterns use |e, |attr_url, or |safe_href filters.
-- id: openemr-twig-unescaped-output-in-href
-  pattern: href="{{ $VAR }}"
+  # Autoescape is off in OpenEMR (TwigContainer sets 'autoescape' => false),
+  # so every template escapes by hand. A Twig tag at the start of a URL
+  # attribute picks the scheme, whatever follows it, so it needs |safe_href,
+  # which refuses javascript: and other unsafe schemes, or |attr_url or
+  # |js_url as its last filter, applied to the whole expression. A bare
+  # path global such as {{ webroot }} or {{ rootdir|attr }} is trusted
+  # instead. The rule covers href, src, action and formaction in either
+  # quote style, and tags that span lines.
+  #
+  # A filtered or trusted tag can end without a scheme (|safe_href passes
+  # "javascript" through as a relative URL, and the web root may be empty),
+  # so what follows it can still finish one. It is exempt only when the
+  # value ends after it or the next character cannot go on with a scheme:
+  # not a letter, digit, underscore, +, -, ., colon, whitespace (the URL
+  # parser drops line breaks), & (an entity such as &colon; decodes first)
+  # or { (another tag or block). Twig names are case-sensitive, so the path
+  # group is too.
+  # Tests: tests/semgrep/fixtures/semgrep.twig.txt.
+- id: openemr-twig-unfiltered-url-attribute
+  # The regex defines a quoted Twig string, which may contain backslash
+  # escapes and line breaks, a parenthesized argument list, which may nest
+  # to any depth, and the trusted path globals. A "}}" inside a string does
+  # not end the tag.
+  #
+  # \b also matches after a hyphen, so data-src and data-href are reported:
+  # script often copies them into src or href. action and formaction are not
+  # matched after a hyphen, because data-action and similar attributes name
+  # an action and are not URLs.
+  #
+  # The first branch is the exemption. A filter binds tighter than ~, ?:
+  # and ??, so it covers the whole tag only after a single name, attribute
+  # chain, index or call, or a parenthesized expression. Braces outside
+  # strings end the branch, so it stays inside one Twig tag. It matches the
+  # whole exempt tag, and (*SKIP)(*FAIL) resumes the search after it, so an
+  # href inside one of its strings is not reported either. It sits in the
+  # same regex, not in a pattern-not-regex, because Semgrep drops a finding
+  # that any pattern-not-regex match overlaps, so an href inside a Twig
+  # string would hide the attribute around it.
+  pattern-regex: (?is)\b(href|src|(?<!-)action|(?<!-)formaction)\s*=\s*(["'])\s*(?:\{\{-?\s*(?:(?:\w+(?:\.\w+|\[(?:[^\[\]{}'"]|(?&str))*\]|(?&args))*|(?&args))(?:\s*\|\s*\w+(?:\s*(?&args))?)*?\s*\|\s*(?:safe_href|attr_url|js_url)|(?&path))\s*-?\}\}(?=\s*\2|[^\s\w+.:{&-])(*SKIP)(*FAIL)|\{\{(?:(?&str)|(?!\}\})[^'"])*\}\})(?(DEFINE)(?<str>'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")(?<args>\((?:[^(){}'"]|(?&str)|(?&args))*\))(?<path>(?-i:(?:globals\.)?(?:webroot|web_root|rootdir|assets_dir|assets_static_relative|images_static_relative)(?:\s*\|\s*attr)?)))
   message: >-
-    Unescaped Twig variable in href attribute. Autoescape is disabled in OpenEMR.
-    Use |safe_href for full URLs, |attr_url for query parameters, or |e('html_attr') to prevent XSS.
+    Unfiltered Twig output at the start of a URL attribute. Autoescape is
+    off in OpenEMR, so this can inject a javascript: URL or break out of the
+    attribute. Use |safe_href for a full URL, or |attr_url / |js_url for the
+    parts you build.
   languages: [generic]
   severity: ERROR
   paths:
@@ -285,32 +376,7 @@ rules:
     category: security
     subcategory:
     - vuln
-    likelihood: HIGH
-    impact: HIGH
-    confidence: MEDIUM
-
-  # Detect unescaped Twig output in form action attributes.
-- id: openemr-twig-unescaped-output-in-action
-  pattern: action="{{ $VAR }}"
-  message: >-
-    Unescaped Twig variable in action attribute. Autoescape is disabled in OpenEMR.
-    Use |safe_href for full URLs, |attr_url for query parameters, or |e('html_attr') to prevent XSS.
-  languages: [generic]
-  severity: ERROR
-  paths:
-    include:
-    - '*.twig'
-  metadata:
-    technology:
-    - twig
-    cwe:
-    - "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
-    owasp:
-    - A03:2021 - Injection
-    category: security
-    subcategory:
-    - vuln
-    likelihood: HIGH
+    likelihood: MEDIUM
     impact: HIGH
     confidence: MEDIUM
 

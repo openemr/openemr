@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
  * One patient row is seeded with a binary uuid that is never valid UTF-8 (first byte 0xFF), a
  * `date`, no `deceased_date`, and a `mname` made only of spaces.
  */
-class MissingModifierDatabaseTest extends TestCase
+final class MissingModifierDatabaseTest extends TestCase
 {
     private ?int $pid = null;
 

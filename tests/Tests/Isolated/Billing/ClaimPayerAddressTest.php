@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 #[Group('isolated')]
-class ClaimPayerAddressTest extends TestCase
+final class ClaimPayerAddressTest extends TestCase
 {
     /**
      * @param array{street: string, city: string, state: string, zip: string} $address

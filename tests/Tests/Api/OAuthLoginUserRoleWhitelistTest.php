@@ -33,7 +33,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class OAuthLoginUserRoleWhitelistTest extends TestCase
+final class OAuthLoginUserRoleWhitelistTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 

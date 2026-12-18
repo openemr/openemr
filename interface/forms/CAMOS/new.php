@@ -175,7 +175,6 @@ if (str_starts_with($hidden_mode, 'add')) {
   //preselect column items
   //either a database change has been made, so the user should be made to feel that they never left the same CAMOS screen
   //or, CAMOS has been started freshly, therefore the last entry of the current patient should be selected.
-  $preselect_mode = '';
 if ($preselect_category == '' && !$out_of_encounter) {
     $preselect_mode = 'by name';
     //at this point, if this variable has not been set, CAMOS must have been start over
@@ -598,7 +597,7 @@ if (str_starts_with($hidden_mode, 'clone')) {
             while ($camosRow = QueryUtils::fetchArrayFromResultSet($statement)) {
                 $tmp = '/*camos::' . ($camosRow['category'] ?? '') . '::' . ($camosRow['subcategory'] ?? '') .
                 '::' . ($camosRow['item'] ?? '') . '::' . ($camosRow['content'] ?? '') . '*/';
-                if ($name_data_flag === true) {
+                if ($name_data_flag) {
                         $tmp = getMyPatientData($camosRow['id'], $show_phone_flag) . "\n$break\n" . $tmp;
                 }
 
@@ -1339,7 +1338,7 @@ function getMyPatientData(int $form_id, bool $show_phone_flag): string
     }
 
     $ret = "/*$pid, $name, DOB: $dob, Enc: $enc_date, $days_ago days ago. */";
-    if ($show_phone_flag === true) {
+    if ($show_phone_flag) {
         $ret .= "\n" . $phone_list;
     }
 

@@ -30,7 +30,7 @@ class AllergyIntoleranceService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
-    private $allergyIntoleranceValidator;
+    private readonly AllergyIntoleranceValidator $allergyIntoleranceValidator;
 
     /**
      * Default constructor.
@@ -133,7 +133,7 @@ class AllergyIntoleranceService extends BaseService
             // only add to processing result if unique
             if (!in_array($row['uuid'], $temp_uuid_array)) {
                 $processingResult->addData($row);
-                array_push($temp_uuid_array, $row['uuid']);
+                $temp_uuid_array[] = $row['uuid'];
             }
         }
         return $processingResult;
@@ -357,7 +357,7 @@ class AllergyIntoleranceService extends BaseService
         $sqlResult = sqlStatement($sql, $query['bind']);
 
         if (!$sqlResult) {
-            $processingResult->addErrorMessage("error processing SQL Update");
+            $processingResult->addInternalError("error processing SQL Update");
         } else {
             $processingResult = $this->getOne($uuid);
         }

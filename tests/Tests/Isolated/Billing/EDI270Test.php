@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Billing;
 use OpenEMR\Billing\EDI270;
 use PHPUnit\Framework\TestCase;
 
-class EDI270Test extends TestCase
+final class EDI270Test extends TestCase
 {
     private string $segTer = '~';
     private string $compEleSep = ':';

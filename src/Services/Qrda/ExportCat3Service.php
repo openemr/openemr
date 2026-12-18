@@ -39,9 +39,6 @@ class ExportCat3Service
 
     /**
      * ExportCat3Service constructor.
-     *
-     * @param CqmCalculator       $calculator
-     * @param QdmRequestInterface $request
      */
     public function __construct(QdmBuilder $builder, CqmCalculator $calculator, QdmRequestInterface $request)
     {
@@ -155,12 +152,12 @@ class ExportCat3Service
     /**
      * Generate consolidated QRDA III XML containing all measures
      *
-     * @param array $measureObjs Array of Measure objects
+     * @param list<Measure> $measureObjs Array of Measure objects
      * @param array $results     Aggregated results from ResultsCalculator
      * @param array $patients    Array of Patient objects
      * @return string Complete QRDA III XML
      */
-    private function generateConsolidatedXml($measureObjs, $results, $patients): string
+    private function generateConsolidatedXml(array $measureObjs, $results, $patients): string
     {
         $organizationInfo = $this->getOrganizationInfo();
         $documentId = $this->generateUuid();
@@ -243,8 +240,10 @@ XML;
 
     /**
      * Generate the measure section containing all measures
+     * @param list<Measure> $measureObjs
+     * @param array<mixed> $results
      */
-    private function generateConsolidatedMeasureSection($measureObjs, $results, $patients): string
+    private function generateConsolidatedMeasureSection(array $measureObjs, $results, $patients): string
     {
         $reportingPeriod = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2023');
 
@@ -473,7 +472,11 @@ XML;
         return htmlspecialchars((string) $content, ENT_XML1 | ENT_COMPAT, 'UTF-8');
     }
 
-    private function do_calculation($patients, $measures)
+    /**
+     * @param list<Measure> $measures
+     * @return array<string, array<IndividualResult>>
+     */
+    private function do_calculation($patients, array $measures): array
     {
         return $this->CqmExecutionCalcExecute($patients, $measures);
         /**
@@ -484,7 +487,11 @@ XML;
          */
     }
 
-    private function CqmExecutionCalcExecute($patients, $measures): array
+    /**
+     * @param list<Measure> $measures
+     * @return array<string, array<IndividualResult>>
+     */
+    private function CqmExecutionCalcExecute($patients, array $measures): array
     {
         $finalResults = [];
         foreach ($measures as $measure) {
@@ -512,6 +519,9 @@ XML;
          */
     }
 
+    /**
+     * @return array<IndividualResult>
+     */
     private function request_for($patients, Measure $measure): array
     {
 
@@ -603,11 +613,10 @@ XML;
      *
      * Future debugging could store these in a database file or something else for easier debugging.
      *
-     * @param $patients
-     * @param $results
+     * @param array<string, array<IndividualResult>> $results
      * @throws \Exception
      */
-    private function logCalculationResults($patients, $results)
+    private function logCalculationResults($patients, array $results): void
     {
         $logger = ServiceContainer::getLogger();
         $patientsById = [];

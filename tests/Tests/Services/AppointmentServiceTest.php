@@ -22,17 +22,11 @@ use Particle\Validator\ValidationResult;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AppointmentServiceTest extends TestCase
+final class AppointmentServiceTest extends TestCase
 {
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private AppointmentService $appointmentService;
 
-    /**
-     * @var AppointmentFixtureManager
-     */
-    private $fixtureManager;
+    private AppointmentFixtureManager $fixtureManager;
 
     /**
      * @var int Patient ID from test fixtures

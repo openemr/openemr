@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class PractitionerAttributionPolicyIsolatedTest extends TestCase
+final class PractitionerAttributionPolicyIsolatedTest extends TestCase
 {
     /**
      * aclCheckCore() reaches the database, so these cases cover the half of the policy that does
@@ -86,7 +86,7 @@ class PractitionerAttributionPolicyIsolatedTest extends TestCase
             $policy->resolveAndAssert(
                 'not-a-uuid',
                 'Encounter.participant performer',
-                static function (string $bytes) use (&$called) {
+                static function (string $bytes) use (&$called): int {
                     $called = true;
                     return 7;
                 }

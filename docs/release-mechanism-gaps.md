@@ -3598,9 +3598,9 @@ It was found by hand on 2026-12-06 while preparing the rel-860 cut. The same ass
 - **An intentional behavior change needs a version-gated acceptance assertion, landed in two steps.** First accept both values on the new version, then pin it once `next` is republished. Documented in `artifact-acceptance-testing-plan.md` under "Product bugs frozen into from_tag images".
 - **A fan-out that doesn't wait is not a signal.** A green orchestrator run means "dispatched", not "published". The `docker-tag-freshness.yml` monitor (#15932) now checks each tag's push time on Docker Hub daily; for an immediate check, operators still look at the child `docker-build-release.yml` run. This is the same detection class as G49, where tags froze for 13 days and were also found by noticing tags not moving.
 
-### G58 — rel-820 build-tarball upgrade cells 404 on a nonexistent `v8_0_0` GitHub Release  *(OPEN as openemr/openemr#15930 — deferred to post-8.6.0)*
+### G58 — rel-820 build-tarball upgrade cells 404 on a nonexistent `v8_0_0` GitHub Release  *(fixed by a rel-820-only upgrade skip, openemr/openemr#15930)*
 
-**STATUS: OPEN.** It has been worked around twice by admin-merging the affected byte-identical sync PR.
+**STATUS: FIXED (openemr/openemr#15930).** Before the fix it was worked around twice by admin-merging the affected byte-identical sync PR.
 
 **Symptom:** whenever a byte-identical sync PR carries `tools/release/` changes to rel-820, package acceptance switches to build-tarball mode and all four upgrade cells (`upgrade`, `wizard-upgrade` × tar/zip) fail at "Boot tarball artifact (from_version)":
 
@@ -3613,12 +3613,11 @@ Seen on 2026-10-19 (run 39312818888, admin-merged as openemr/openemr#14713) and 
 
 **Root cause:** `derive_from_version` in `.github/scripts/detect-acceptance-mode.sh` intersects the "from" versions of rel-820's `sql/*-to-*_upgrade.sql` files (`7.0.0` … `8.1.1`) with the FINAL entries in `website-openemr/data/releases.json` and takes the highest. 8.1.0 and 8.1.1 never shipped, so the highest shipped match is `8.0.0`. The script assumes "FINAL in the manifest" means "tarball on GitHub Releases", but 8.0.0 predates automated releases and has no `v8_0_0` GitHub Release (only `v8_0_0_2` and `v8_0_0_3` exist).
 
-**Fix options:** see openemr/openemr#15930. The recommended fix is to pick an upgrade-from version only when its GitHub Release tarball exists, and to skip the upgrade cells with a visible step-summary notice when none qualifies. It needs guardrails, because the same script drives release-prep's pre-publish tarball gate:
-- skip only on a definite 404 and fail loudly on any other error;
-- leave 8.2.0+ rows unchanged, covered by BATS negative-wall cases;
-- confirm `All Checks Passed` treats skipped cells as passing.
+**Fix:** `detect-acceptance-mode.sh` now emits `run_upgrade`, and `acceptance-package.yml` drops the upgrade and wizard-upgrade cells when it is `false`. It is `false` only for the exact known case: a checkout whose `version.php` is on the 8.2.x line with an auto-derived `from_version` of `8.0.0`. The step logs a `::notice::` and writes the reason to the step summary.
 
-Dropping rel-820 from `release-targets.yml` would make the fix moot.
+The skip is deliberately not "skip when the from-tarball is missing". On every other line a missing from-tarball is a real problem, so the upgrade cells still run and fail loudly. An explicit `from_version` dispatch input is never skipped either. BATS regression cases pin `run_upgrade=true` for the real master, rel-860, rel-850, rel-840 and rel-830 shapes, for an 8.2.x patch cycle that derives `8.2.0`, and for a derived `8.0.0` on any other line. rel-800 does not carry `acceptance-package.yml`, so it is not affected. A general fallback (pick the newest from-version that has a GitHub Release) was rejected because it would turn a missing tarball into a quiet change of what gets tested.
+
+Removing rel-820 from `release-targets.yml` would make the guard dead code; delete it then.
 
 **Timing / impact on 8.6.0 ship:** none. It only affects rel-820 PRs that touch `tools/release/`.
 

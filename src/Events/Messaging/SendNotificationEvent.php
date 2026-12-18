@@ -51,9 +51,6 @@ class SendNotificationEvent extends Event
         $this->setPatientDetails($this->pid);
     }
 
-    /**
-     * @return void
-     */
     public function setSendNotificationMethod(string $sendNotificationMethod): void
     {
         $this->sendNotificationMethod = $sendNotificationMethod;
@@ -61,32 +58,22 @@ class SendNotificationEvent extends Event
 
     /**
      * @param array|bool $pid
-     * @return void
      */
     public function setPatientDetails($pid): void
     {
         $this->patientDetails = $this->fetchPatientDetails($pid);
     }
 
-    /**
-     * @return array|bool
-     */
     public function getPatientDetails(): bool|array
     {
         return $this->patientDetails;
     }
 
-    /**
-     * @return string
-     */
     public function getSendNotificationMethod(): string
     {
         return $this->sendNotificationMethod;
     }
 
-    /**
-     * @return bool|array
-     */
     public function fetchPatientDetails($id): bool|array
     {
         $query = "SELECT fname, lname, phone_cell as phone, email, hipaa_allowsms, hipaa_allowemail FROM patient_data WHERE pid = ?";
@@ -112,17 +99,11 @@ class SendNotificationEvent extends Event
         return json_encode($this->patientDetails);
     }
 
-    /**
-     * @return string
-     */
     public function getPid(): string
     {
         return $this->pid;
     }
 
-    /**
-     * @return bool
-     */
     public function verifyAcl(string $sect = 'patients', string $v = 'docs', string $u = ''): bool
     {
         return AclMain::aclCheckCore($sect, $v, $u);
