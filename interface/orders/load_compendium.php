@@ -21,6 +21,7 @@
  *
  * @package   OpenEMR
  * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

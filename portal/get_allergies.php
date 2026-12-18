@@ -18,6 +18,7 @@
  * @package OpenEMR
  * @author  Cassian LUP <cassi.lup@gmail.com>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2016-2019 Jerry Padgett <sjpadgett@gmail.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

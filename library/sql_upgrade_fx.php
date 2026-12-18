@@ -25,6 +25,7 @@
  * @author    Teny <teny@zhservices.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2008-2012 Rod Roark <rod@sunsetsystems.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

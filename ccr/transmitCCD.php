@@ -25,6 +25,7 @@
  * @author  EMR Direct <https://www.emrdirect.com/>
  * @author  Michael A. Smith <michael@opencoreemr.com>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

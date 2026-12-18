@@ -22,6 +22,7 @@
  * @package OpenEMR
  * @author Terry Hill <terry@lillysystems.com>
  * @link https://www.open-emr.org
+ * @copyright Copyright (c) 2014-2015 Terry Hill <terry@lillysystems.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

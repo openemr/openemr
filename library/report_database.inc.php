@@ -34,6 +34,7 @@
  * @package OpenEMR
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2012 Brady Miller <brady.g.miller@gmail.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
