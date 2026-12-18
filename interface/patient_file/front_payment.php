@@ -168,14 +168,8 @@ if (!empty($_POST['form_save'])) {
             $payment = floatval($payment);
             if ($amount = $payment) {
                  $zero_enc = $enc;
-                if ($_REQUEST['radio_type_of_payment'] == 'invoice_balance') {
-                    if (!$enc) {
-                        $enc = calendar_arrived($form_pid);
-                    }
-                } else {
-                    if (!$enc) {
-                           $enc = calendar_arrived($form_pid);
-                    }
+                if (!$enc) {
+                    $enc = calendar_arrived($form_pid);
                 }
 
                 //----------------------------------------------------------------------------------------------------
