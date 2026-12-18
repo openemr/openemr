@@ -46,6 +46,12 @@ teardown() {
     [[ "$(< "${MOCK_DOCKER_LOG}")" == "buildx imagetools create -t quay.io/openemr/dev-php-fpm:8.4 registry.example/openemr/dev-php-fpm:8.4" ]]
 }
 
+@test "MIRROR_NAMESPACE replaces the namespace on the mirror" {
+    IMAGE_REFS="openemr/openemr:8.2.0 openemr/dev-php-fpm:8.4" SOURCE_REGISTRY="ghcr.io" MIRROR_REGISTRY="public.ecr.aws" MIRROR_NAMESPACE="r8y7r5t8" run bash "${mirror_script}"
+    (( status == 0 ))
+    [[ "$(< "${MOCK_DOCKER_LOG}")" == "buildx imagetools create -t public.ecr.aws/r8y7r5t8/openemr:8.2.0 ghcr.io/openemr/openemr:8.2.0"$'\n'"buildx imagetools create -t public.ecr.aws/r8y7r5t8/dev-php-fpm:8.4 ghcr.io/openemr/dev-php-fpm:8.4" ]]
+}
+
 @test "keeps going after a failed copy and exits 1" {
     export MOCK_DOCKER_FAIL_MATCH="openemr/openemr:8.2.0"
     IMAGE_REFS="openemr/openemr:8.2.0 openemr/openemr:latest" run bash "${mirror_script}"

@@ -22,6 +22,12 @@
 #                    Defaults to `docker.io`.
 #   MIRROR_REGISTRY  Optional. Registry the refs are copied to.
 #                    Defaults to `ghcr.io`.
+#   MIRROR_NAMESPACE Optional. Replaces each ref's namespace (the part
+#                    before the first `/`) on the mirror, for
+#                    registries that can't use `openemr`: ECR Public
+#                    serves `openemr/openemr:8.2.0` as
+#                    `public.ecr.aws/<alias>/openemr:8.2.0`. Defaults
+#                    to keeping the namespace.
 #
 # Exit codes
 #   0   Every non-dated ref was copied (or there was nothing to copy).
@@ -44,16 +50,21 @@ main() {
     : "${IMAGE_REFS:?IMAGE_REFS env var is required}"
     local source_registry="${SOURCE_REGISTRY:-docker.io}"
     local mirror_registry="${MIRROR_REGISTRY:-ghcr.io}"
-    local ref failures=0
+    local mirror_namespace="${MIRROR_NAMESPACE:-}"
+    local ref target failures=0
 
     for ref in ${IMAGE_REFS//,/ }; do
         if [[ "${ref}" =~ ${DATED_TAG_PATTERN} ]]; then
             printf 'skip %s (dated tag)\n' "${ref}"
             continue
         fi
-        printf '==> %s/%s -> %s/%s\n' "${source_registry}" "${ref}" "${mirror_registry}" "${ref}"
+        target="${ref}"
+        if [[ -n "${mirror_namespace}" ]]; then
+            target="${mirror_namespace}/${ref#*/}"
+        fi
+        printf '==> %s/%s -> %s/%s\n' "${source_registry}" "${ref}" "${mirror_registry}" "${target}"
         if ! docker buildx imagetools create \
-            -t "${mirror_registry}/${ref}" "${source_registry}/${ref}"; then
+            -t "${mirror_registry}/${target}" "${source_registry}/${ref}"; then
             log_error "failed to mirror ${ref} to ${mirror_registry}"
             (( ++failures ))
         fi
