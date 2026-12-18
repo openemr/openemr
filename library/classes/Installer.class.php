@@ -22,6 +22,8 @@ use OpenEMR\Common\Command\RootCliGuard;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Installer\InstallerInterface;
+use OpenEMR\Common\Installer\SiteCopySource;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
@@ -693,15 +695,31 @@ class Installer implements InstallerInterface
         return false;
     }
 
-  /**
-   * Create site directory if it is missing.
-   *
-   * @global string $GLOBALS['OE_SITE_DIR'] contains the name of the site directory to create
-   * @return bool true if the site directory was created or false if it already exists
-   */
+    private function siteDirectoryExists(): bool
+    {
+        return $this->fileExists(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'));
+    }
+
+    public function validate_site_source(): bool
+    {
+        return $this->siteDirectoryExists() || $this->validateCopySource();
+    }
+
+    private function validateCopySource(): bool
+    {
+        if (($error = SiteCopySource::validationError($this->source_site_id)) !== null) {
+            $this->error_message = $error;
+            return false;
+        }
+        return true;
+    }
+
     public function create_site_directory(): bool
     {
-        if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
+        if (!$this->siteDirectoryExists()) {
+            if (!$this->validateCopySource()) {
+                return false;
+            }
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
@@ -730,8 +748,8 @@ class Installer implements InstallerInterface
      */
     public function write_configuration_file(bool $configured = true): bool
     {
-        if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
-            $this->create_site_directory();
+        if (!$this->create_site_directory()) {
+            return false;
         }
         @$this->touchFile($this->conffile); // php bug
         $fd = @$this->openFile($this->conffile, 'w');
@@ -1436,15 +1454,7 @@ $config = ' . $configMarker . '; /////////////
         return true;
     }
 
-    /**
-     * Perform a complete OpenEMR installation process.
-     *
-     * Orchestrates the entire installation by validating settings,
-     * creating databases and users, loading SQL files, configuring
-     * access controls, and setting up the initial system state.
-     *
-     * @return bool True if installation completed successfully, false otherwise
-     */
+    /** Validate settings, prepare the database and commit the site configuration. */
     public function quick_install(): bool
     {
         // Refuse to run the installer as root from the CLI. The Installer
@@ -1463,25 +1473,15 @@ $config = ' . $configMarker . '; /////////////
         //   (applicable if not cloning from another database)
         if (empty($this->clone_database)) {
             $this->logger->debug('Validating installation parameters');
-            if (! $this->login_is_valid()) {
-                return false;
-            }
-
-            if (! $this->iuser_is_valid()) {
-                return false;
-            }
-
-            if (! $this->user_password_is_valid()) {
-                return false;
-            }
-
-            if (! $this->igroup_is_valid()) {
+            if (
+                ! $this->login_is_valid() || ! $this->iuser_is_valid()
+                || ! $this->user_password_is_valid() || ! $this->igroup_is_valid()
+            ) {
                 return false;
             }
         }
 
-        // Validation of mysql database password
-        if (! $this->password_is_valid()) {
+        if (! $this->password_is_valid() || ! $this->validate_site_source()) {
             return false;
         }
 
