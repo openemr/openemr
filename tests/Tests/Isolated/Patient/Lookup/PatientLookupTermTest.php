@@ -39,6 +39,33 @@ final class PatientLookupTermTest extends TestCase
     }
 
     #[Test]
+    public function theSiteMinimumIsKeptInRange(): void
+    {
+        $this->assertSame(1, PatientLookupTerm::minLength(0));
+        $this->assertSame(1, PatientLookupTerm::minLength(-3));
+        $this->assertSame(3, PatientLookupTerm::minLength(3));
+        $this->assertSame(PatientLookupTerm::MAX_MIN_LENGTH, PatientLookupTerm::minLength(99));
+    }
+
+    #[Test]
+    public function aTermShorterThanTheMinimumIsTooShort(): void
+    {
+        $term = PatientLookupTerm::parse(' sé ');
+        $this->assertNotNull($term);
+        $this->assertTrue($term->tooShort(3));
+        $this->assertFalse($term->tooShort(2));
+        $this->assertFalse($term->tooShort(1));
+    }
+
+    #[Test]
+    public function theMinimumDoesNotApplyToAnSsnSearch(): void
+    {
+        $term = PatientLookupTerm::parse('67', true);
+        $this->assertNotNull($term);
+        $this->assertFalse($term->tooShort(5));
+    }
+
+    #[Test]
     public function theTermIsTrimmed(): void
     {
         $term = PatientLookupTerm::parse('  Smith ');

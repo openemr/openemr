@@ -120,10 +120,28 @@ final class PatientLookupEndpointTest extends TestCase
         $this->assertSame([], $this->queries);
     }
 
+    #[Test]
+    public function aTermShorterThanTheSiteMinimumIsIncompleteAndNotSearched(): void
+    {
+        $response = $this->endpoint([], 3)->respond(self::post(['term' => ' sm ']));
+
+        $this->assertSame(JsonResponse::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(['patients' => [], 'more' => false, 'incomplete' => true], self::body($response));
+        $this->assertSame([], $this->queries);
+    }
+
+    #[Test]
+    public function aTermAsLongAsTheSiteMinimumIsSearched(): void
+    {
+        $this->endpoint([], 3)->respond(self::post(['term' => 'smi']));
+
+        $this->assertNotSame([], $this->queries);
+    }
+
     /**
      * @param list<list<array<string, mixed>>> $answers the rows each search returns, in turn
      */
-    private function endpoint(array $answers): PatientLookupEndpoint
+    private function endpoint(array $answers, int $minLength = 1): PatientLookupEndpoint
     {
         $lookup = new PatientLookup(
             new EventDispatcher(),
@@ -141,6 +159,7 @@ final class PatientLookupEndpointTest extends TestCase
             $lookup,
             static fn(string $token): bool => $token === 'good',
             static fn(string $date): string => substr($date, 5, 2) . '/' . substr($date, 8, 2) . '/' . substr($date, 0, 4),
+            $minLength,
         );
     }
 

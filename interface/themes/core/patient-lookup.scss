@@ -175,3 +175,8 @@ $patient-lookup-active-match: color.mix($white, $primary, 25%);
   cursor: progress;
   opacity: 0.55;
 }
+
+// The Patient box with Live Patient Search off: a click opens the Patient Finder popup.
+.patient-lookup-popup-box {
+  cursor: pointer;
+}

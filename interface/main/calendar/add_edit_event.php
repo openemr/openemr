@@ -69,6 +69,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Services\HolidayService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -1139,6 +1140,7 @@ $addEditEventConfig = [
     'visitListBlock' => $visitListForm->blockWarning,
     'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
+        'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
         'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
@@ -1268,11 +1270,13 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="appointment-field" id="patient_details">
         <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+            'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search', true),
             'patientName' => $patientname ?? '',
             'patientId' => is_numeric($patientid) ? intval($patientid) : 0,
             'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
             'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
             'csrfToken' => CsrfUtils::collectCsrfToken($session),
+            'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
             'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
         ]); ?>
     </div>

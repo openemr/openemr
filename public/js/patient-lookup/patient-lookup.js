@@ -15,7 +15,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/** The fewest characters searched, as PatientLookupTerm::MIN_LENGTH. */
+/**
+ * The fewest characters searched, as PatientLookupTerm::MIN_LENGTH. A site can ask for more
+ * (gbl_live_patient_search_min_chars), which comes as options.minLength.
+ */
 export const MIN_LENGTH = 1;
 
 /** How long typing must pause before a search, in milliseconds. */
@@ -184,6 +187,8 @@ export async function fetchMatches({ endpoint, csrf, term, by, fetchFn }) {
  *        closed when no one matches, with or without one.
  * @param {boolean} [options.inline] keep the list in place under the box, as the popup does,
  *        rather than over the page, and keep it open when the box loses focus
+ * @param {number} [options.minLength] the characters typed before a search starts; fewer
+ *     asks for more (labels.short). An SSN search has its own minimum, which the server checks.
  * @param {typeof fetch} [options.fetchFn]
  * @param {(message: string) => boolean} [options.confirmFn]
  * @param {number} [options.delay]
@@ -195,6 +200,7 @@ export function attachPatientLookup(input, options) {
     const confirmFn = options.confirmFn ?? ((message) => window.confirm(message));
     const delay = options.delay ?? DELAY;
     const by = options.by ?? (() => '');
+    const minLength = options.minLength ?? MIN_LENGTH;
     const doc = input.ownerDocument;
 
     lookupCount += 1;
@@ -454,6 +460,19 @@ export function attachPatientLookup(input, options) {
         setExpanded(true);
     }
 
+    // Fewer characters than the site asks for: say how many, rather than search.
+    function showShort() {
+        patients = [];
+        shownKey = null;
+        setStale(false);
+        setActive(-1);
+        showNone(false);
+        const text = (labels.short ?? '').replace('%s', String(minLength));
+        list.replaceChildren(note(text, 'patient-lookup-incomplete'));
+        status.textContent = text;
+        setExpanded(true);
+    }
+
     function clear() {
         patients = [];
         shownKey = null;
@@ -475,6 +494,13 @@ export function attachPatientLookup(input, options) {
             sequence += 1;
             pendingKey = null;
             clear();
+            options.onResults?.(null);
+            return;
+        }
+        if (by() !== 'ssn' && Array.from(term).length < minLength) {
+            sequence += 1;
+            pendingKey = null;
+            showShort();
             options.onResults?.(null);
             return;
         }
@@ -623,12 +649,14 @@ export function attachPatientLookup(input, options) {
  * (templates/patient/lookup/lookup_attributes.html.twig).
  *
  * @param {HTMLElement} element
- * @returns {{endpoint: string, csrf: string, labels: Record<string, string>}}
+ * @returns {{endpoint: string, csrf: string, minLength: number, labels: Record<string, string>}}
  */
 export function lookupSettings(element) {
+    const minLength = Number.parseInt(element.dataset.lookupMinLength ?? '', 10);
     return {
         endpoint: element.dataset.lookupEndpoint ?? '',
         csrf: element.dataset.lookupCsrf ?? '',
+        minLength: Number.isNaN(minLength) || minLength < MIN_LENGTH ? MIN_LENGTH : minLength,
         labels: JSON.parse(element.dataset.lookupLabels ?? '{}'),
     };
 }
