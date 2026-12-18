@@ -201,7 +201,7 @@ class TelehealthGlobalConfig
             return false;
         }
         $reminderName = $this->getPatientReminderName();
-        return is_string($reminderName) && $reminderName !== '';
+        return is_string($reminderName) && $reminderName !== '' && $reminderName !== '0';
     }
 
     private function isThirdPartyConfigurationSetup(): bool

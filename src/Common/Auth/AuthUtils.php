@@ -965,8 +965,8 @@ class AuthUtils
                 ' AND `users`.`active` = 1', [$session->get('authUserID')]);
             $authPass = $session->get('authPass');
             return is_array($authDB)
-                && is_string($authDB['username']) && $authDB['username'] !== ''
-                && is_string($authDB['password']) && $authDB['password'] !== ''
+                && is_string($authDB['username']) && $authDB['username'] !== '' && $authDB['username'] !== '0'
+                && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
                 && is_string($authPass)
                 && $session->get('authUser') === $authDB['username']
                 && hash_equals($authDB['password'], $authPass);
