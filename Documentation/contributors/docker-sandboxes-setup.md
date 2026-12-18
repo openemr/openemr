@@ -35,9 +35,9 @@ whichever fits your machine and your comfort with the tradeoffs below.
   this guide does not.
 - **Requires a Docker account.** Sign-in is mandatory. See the note on separate
   accounts below if you are a member of the OpenEMR Docker organization.
-- **The `sbx` CLI may collect usage telemetry.** Check Docker's current
-  documentation for what it collects and how to opt out. When this guide was
-  written, setting `SBX_NO_TELEMETRY=1` opted out.
+- **The `sbx` CLI collects usage telemetry.** Turn it off with
+  `sbx settings set telemetry.disabled true` followed by `sbx daemon restart`,
+  or set `SBX_NO_TELEMETRY=1`.
 - **The agent can push to your fork but cannot open the pull request** — a
   fine-grained token covers one resource owner. See
   [Opening pull requests](#opening-pull-requests).
@@ -551,16 +551,17 @@ the feedback, and push fixes to the fork — which updates the pull request.
 Each sandbox has its own Docker daemon, and `/var/lib/docker` inside it is a
 fixed-size disk. Worktree stacks add up quickly: one OpenEMR stack takes about
 3.8 GB (about 2.2 GB of volumes, which include its own copy of `vendor/` at
-roughly 820 MB, plus about 1.6 GB of container layers). A sandbox running
-several worktrees can fill the default disk, and a full disk makes the next
+roughly 820 MB, plus about 1.6 GB of container layers). The default disk is
+10 GB, which holds about two stacks, and a full disk makes the next
 `openemr-cmd worktree up` fail partway through the install.
 
-- **Check the size before you create a sandbox.** `sbx settings get
-  sandbox.disk.dockerVolume` prints the size new sandboxes get. In `sbx` v0.56.0 an
-  existing sandbox's disk was not resized after the setting changed, so set it
-  with `sbx settings set` before `sbx create` or the first `sbx run`. The key is
-  not on Docker's CLI reference page; `sbx settings ls` lists the keys your
-  version has.
+- **Set the size before you create a sandbox.** `sbx settings get
+  sandbox.disk.dockerVolume` prints the size new sandboxes get (`10g` by
+  default). The setting applies only to sandboxes created after it changes, and
+  an existing sandbox's disk is never resized, so raise it before `sbx create`
+  or the first `sbx run`, for example `sbx settings set sandbox.disk.dockerVolume 100g`
+  for room for several worktrees. To size a single sandbox instead, set
+  `DOCKER_SANDBOXES_DOCKER_SIZE` when you create it.
 - **The disk is a sparse file on the host.** It lives under
   `~/.local/state/sandboxes/.../com.docker.volume.driver.v1.block/images/<name>-docker.img`,
   on the host's root filesystem rather than the disk holding your git parent
