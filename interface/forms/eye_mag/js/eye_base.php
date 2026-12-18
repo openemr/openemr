@@ -3394,7 +3394,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                                      }
                                                                      });
 
-                  $("input[name$='_copy']").on("blur", function() {
+                  $("input[name$='_copy']").on("change", function() { // on change, not blur: the autosave runs on change, before blur
                                                  var hereValue = $(this).val();
                                                  var newValue = $(this).attr('name').replace('_copy', '');
                                                  $("#" + newValue).val(hereValue).css("background-color","#F0F8FF");;
