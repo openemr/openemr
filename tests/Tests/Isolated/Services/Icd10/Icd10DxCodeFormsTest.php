@@ -29,6 +29,38 @@ final class Icd10DxCodeFormsTest extends TestCase
         $this->assertSame($expected, Icd10DxCodeForms::matchValues($code));
     }
 
+    public function testSavedCodeUndotsWhenNoTwinExists(): void
+    {
+        $asked = [];
+        $saved = Icd10DxCodeForms::savedCode(' I10. ', function (string $undotted) use (&$asked): bool {
+            $asked[] = $undotted;
+            return false;
+        });
+        $this->assertSame('I10', $saved);
+        $this->assertSame(['I10'], $asked);
+    }
+
+    public function testSavedCodeKeepsTheDotBesideATwin(): void
+    {
+        $this->assertSame('I10.', Icd10DxCodeForms::savedCode('I10. ', fn(string $undotted): bool => true));
+    }
+
+    public function testSavedCodeDoesNotLookUpCodesWithoutADot(): void
+    {
+        $lookup = function (string $undotted): bool {
+            $this->fail('no twin lookup for ' . $undotted);
+        };
+        $this->assertSame('I10', Icd10DxCodeForms::savedCode('I10', $lookup));
+        $this->assertSame('A00.1', Icd10DxCodeForms::savedCode('A00.1', $lookup));
+    }
+
+    public function testDuplicateValues(): void
+    {
+        $this->assertSame(['I10', 'I10.'], Icd10DxCodeForms::duplicateValues('I10'));
+        $this->assertSame(['I10.'], Icd10DxCodeForms::duplicateValues('I10.'));
+        $this->assertSame(['A00.1'], Icd10DxCodeForms::duplicateValues('A00.1'));
+    }
+
     #[DataProvider('canonicalProvider')]
     public function testCanonical(string $code, string $expected): void
     {
@@ -48,6 +80,7 @@ final class Icd10DxCodeFormsTest extends TestCase
             'bare three-character code' => ['I10', 'I10'],
             'longer formatted code' => ['A00.1', 'A00.1'],
             'padded longer code' => ['A00.1 ', 'A00.1'],
+            'leading space before a dotted code' => [' I10.', 'I10'],
         ];
     }
 

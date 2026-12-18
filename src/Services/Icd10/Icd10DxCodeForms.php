@@ -34,16 +34,49 @@ final class Icd10DxCodeForms
     }
 
     /**
-     * The form a code is stored in: no trailing space, and no dot after a
+     * The form a code is stored in: no surrounding space, and no dot after a
      * three-character category ("I10." becomes "I10"), matching the cleaned
      * formatted_dx_code.
      */
     public static function canonical(string $code): string
     {
-        $code = rtrim($code);
+        $code = trim($code);
         if (strlen($code) === 4 && str_ends_with($code, '.')) {
             return substr($code, 0, 3);
         }
         return $code;
+    }
+
+    /**
+     * The code to save for a submitted code. "I10." is saved as "I10", unless an
+     * "I10" entry already exists: the upgrade leaves a dotted entry beside its
+     * undotted twin, and it must stay editable under its own code.
+     *
+     * @param callable(string): bool $undottedExists whether an entry with this
+     *        undotted code, and the same type and modifier, already exists
+     */
+    public static function savedCode(string $code, callable $undottedExists): string
+    {
+        $canonical = self::canonical($code);
+        $trimmed = trim($code);
+        if ($canonical !== $trimmed && $undottedExists($canonical)) {
+            return $trimmed;
+        }
+        return $canonical;
+    }
+
+    /**
+     * The stored codes a saved code collides with. A canonical code collides
+     * with both forms; a dotted code kept beside its twin collides only with
+     * another dotted entry.
+     *
+     * @return non-empty-list<string>
+     */
+    public static function duplicateValues(string $savedCode): array
+    {
+        if (strlen($savedCode) === 4 && str_ends_with($savedCode, '.')) {
+            return [$savedCode];
+        }
+        return self::matchValues($savedCode);
     }
 }
