@@ -18,8 +18,12 @@
 * along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
 *
 * @package   OpenEMR
+* @link      https://www.open-emr.org
 * @author    Rod Roark <rod@sunsetsystems.com>
 * @author    Jerry Padgett <sjpadgett@gmail.com>
+* @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+* @copyright Copyright (c) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
+* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
@@ -28,6 +32,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Procedure\LatestResultSelector;
+use OpenEMR\Services\Procedure\ResultSourceDocumentLink;
 
 // Check if the given string already exists in the $aNotes array.
 // If not, stores it as a new entry.
@@ -207,6 +212,18 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         echo "  <td colspan='5'>&nbsp;</td>\n";
     }
 
+    // A result that has a value shows it even when a source document is attached;
+    // the document is then linked beside the value (not in print or the portal).
+    $result_has_value = ($result_result !== '' || $result_range !== '');
+    $source_link = '';
+    if (
+        $result_document_id && $result_has_value
+        && !OEGlobalsBag::getInstance()->getBoolean('PATIENT_REPORT_ACTIVE')
+        && AclMain::aclCheckCore('patients', 'docs')
+    ) {
+        $source_link = ResultSourceDocumentLink::html($result_document_id);
+    }
+
     if ($result_code !== '' || $result_document_id) {
         $tmp = myCellText($result_code);
         if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE')) && !empty($result_code)) {
@@ -228,7 +245,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
 
         echo "</td>\n";
 
-        if ($result_document_id) {
+        if ($result_document_id && !$result_has_value) {
             $d = new Document($result_document_id);
             echo "  <td colspan='3'>";
             if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
@@ -243,6 +260,22 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
             }
 
             echo "</td>\n";
+        } else {
+            echo "  <td>";
+            echo myCellText($result_result) . $source_link;
+            echo "</td>\n";
+            echo "  <td>";
+            echo myCellText($result_range);
+            echo "</td>\n";
+            echo "  <td>";
+            // Units comes from the lab so might not match anything in the proc_unit list,
+            // but in that case the call will return the same value.
+            echo myCellText(getListItemTitle('proc_unit', $result_units));
+            echo "</td>\n";
+        }
+
+        // The narrative notes of an attached document are listed whether or not the result also has a value.
+        if ($result_document_id) {
             $narrative_notes = sqlQuery("select group_concat(note SEPARATOR '\n') as notes from notes where foreign_id = ?", [$result_document_id]);
             if (!empty($narrative_notes)) {
                 $nnotes = explode("\n", $narrative_notes['notes'] ?? '');
@@ -263,18 +296,6 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
                     $result_noteid .= 1 + storeNote($narrative_note_list);
                 }
             }
-        } else {
-            echo "  <td>";
-            echo myCellText($result_result);
-            echo "</td>\n";
-            echo "  <td>";
-            echo myCellText($result_range);
-            echo "</td>\n";
-            echo "  <td>";
-            // Units comes from the lab so might not match anything in the proc_unit list,
-            // but in that case the call will return the same value.
-            echo myCellText(getListItemTitle('proc_unit', $result_units));
-            echo "</td>\n";
         }
 
         echo "  <td align='center'>";
