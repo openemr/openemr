@@ -185,7 +185,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
+        if (\Composer\Pcre\Preg::match('/[^A-Za-z0-9_-]/', $name) === 1) {
             return false;
         }
         return true;
@@ -1561,6 +1561,13 @@ $config = ' . $configMarker . '; /////////////
             return false;
         }
 
+        $triggerFailures = $this->installAuditTriggers();
+        if ($triggerFailures !== 0) {
+            $this->logger->warning('Audit log triggers were not all installed', [
+                'failures' => $triggerFailures,
+            ]);
+        }
+
         // Write the sql configuration file with $config = 0 (install
         // not yet committed). install_gacl() instantiates GaclApi,
         // whose constructor reads sqlconf.php to open its own DB
@@ -1635,6 +1642,61 @@ $config = ' . $configMarker . '; /////////////
         }
 
         return true;
+    }
+
+    /**
+     * Create the audit triggers when the account is allowed to.
+     *
+     * A failure here does not stop installation. The upgrade tries again.
+     *
+     * @return int How many trigger statements failed.
+     */
+    public function installAuditTriggers(): int
+    {
+        $known = [];
+        $failures = 0;
+        foreach (['log', 'log_comment_encrypt', 'log_chain_anchor'] as $table) {
+            $present = $this->auditTableIsPresent($table);
+            if ($present === null) {
+                $failures++;
+                continue;
+            }
+            if ($present) {
+                $known[] = $table;
+            }
+        }
+        $statements = \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggersForKnownTables(
+            \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggerStatements(),
+            $known,
+        );
+        foreach ($statements as $sql) {
+            if ($this->execute_sql($sql) === false) {
+                $failures++;
+            }
+        }
+
+        return $failures;
+    }
+
+    /**
+     * The anchor trigger is created only after its table exists.
+     */
+    private function auditTableIsPresent(string $table): ?bool
+    {
+        if (\Composer\Pcre\Preg::match('/^[A-Za-z0-9_]+$/', $table) !== 1) {
+            return false;
+        }
+        $result = $this->execute_sql(
+            "SELECT TABLE_NAME FROM information_schema.TABLES"
+            . " WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $table . "'",
+        );
+        if (!$result instanceof \mysqli_result) {
+            return null;
+        }
+        $found = $result->num_rows > 0;
+        $result->free();
+
+        return $found;
     }
 
     /**
@@ -1852,7 +1914,7 @@ $config = ' . $configMarker . '; /////////////
         $cmd = "mysqldump -u " . escapeshellarg($login) .
         " -h " . $host .
         " -p" . escapeshellarg($pass) .
-        " --hex-blob --opt --skip-extended-insert --quote-names -r $backup_file " .
+        " --hex-blob --opt --skip-triggers --skip-extended-insert --quote-names -r $backup_file " .
         escapeshellarg($dbase);
 
         $tmp1 = [];
