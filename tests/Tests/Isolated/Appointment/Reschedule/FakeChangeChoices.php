@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FakeChangeChoices
- *
  * Fixed choices for each line of the hover box.
  *
  * @package   OpenEMR

@@ -109,9 +109,9 @@ class FhirExportJobService
             $params[0] = $job->getUuidString(); // so we don't spit out the binary value
             $this->logger->error("Failed to save ExportJob", ['ret' => $id, 'sql' => $sql, 'params' => $params]);
             throw new \RuntimeException("Failed to save ExportJob");
-        } else {
-            $job->setId($id);
         }
+
+        $job->setId($id);
         return $job;
     }
 

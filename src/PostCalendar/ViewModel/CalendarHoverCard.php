@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CalendarHoverCard
- *
  * What the hover box of a calendar event shows: the box that opens when the pointer rests on an
  * appointment, a Visit List patient or a Visit List block in the day, week and month views, or
  * when one of them gets keyboard focus. It replaces the plain-text tooltip with labeled lines and

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * RescheduleResult
- *
  * What came of a request to move an appointment to another date or change a line of it.
  *
  * @package   OpenEMR

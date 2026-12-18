@@ -49,7 +49,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      */
     const OAUTH_JWT_CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
     /**
-     * CustomClientCredentialsGrant constructor.
      * @param SessionInterface $session
      */
     public function __construct(
@@ -162,9 +161,9 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            throw OAuthServerException::invalidRequest("client_assertion_type", "assertion type is not supported");
         }
+
+        throw OAuthServerException::invalidRequest("client_assertion_type", "assertion type is not supported");
     }
 
     /**

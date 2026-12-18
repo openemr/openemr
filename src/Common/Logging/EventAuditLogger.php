@@ -866,9 +866,9 @@ class EventAuditLogger implements AuditLoggerInterface
             $fieldValues    = explode("'", $trimSQL);
             if (in_array("LBTref", $fieldValues)) {
                 return "Referral";
-            } else {
-                return $event;
             }
+
+            return $event;
         } elseif ($table == 'amendments' || $table == 'amendments_history') {
             return "Amendments";
         } elseif ($table == 'openemr_postcalendar_events') {

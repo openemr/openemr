@@ -205,9 +205,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
         if ($encode) {
             return json_encode($practitionerResource);
-        } else {
-            return $practitionerResource;
         }
+
+        return $practitionerResource;
     }
 
     /**

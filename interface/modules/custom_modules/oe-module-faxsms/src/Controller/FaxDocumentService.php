@@ -123,23 +123,23 @@ class FaxDocumentService
                     'media_path' => $mediaPath,
                     'patient_id' => $patientId
                 ];
-            } else {
-                // Store in unassigned directory, honoring the drive_encryption
-                // global the same way Document::createDocument does for the
-                // patient-matched branch above. encryptForFilesystem is a
-                // no-op when drive_encryption is off.
-                $mediaPath = $this->receivedFaxesPath . '/unassigned/' . $filename;
-                file_put_contents($mediaPath, $this->crypto->encryptForFilesystem($mediaContent));
-
-                error_log("FaxDocumentService: Stored unassigned fax {$faxSid} at {$mediaPath}");
-
-                return [
-                    'success' => true,
-                    'document_id' => null,
-                    'media_path' => $mediaPath,
-                    'patient_id' => 0
-                ];
             }
+
+            // Store in unassigned directory, honoring the drive_encryption
+            // global the same way Document::createDocument does for the
+            // patient-matched branch above. encryptForFilesystem is a
+            // no-op when drive_encryption is off.
+            $mediaPath = $this->receivedFaxesPath . '/unassigned/' . $filename;
+            file_put_contents($mediaPath, $this->crypto->encryptForFilesystem($mediaContent));
+
+            error_log("FaxDocumentService: Stored unassigned fax {$faxSid} at {$mediaPath}");
+
+            return [
+                'success' => true,
+                'document_id' => null,
+                'media_path' => $mediaPath,
+                'patient_id' => 0
+            ];
         } catch (FaxDocumentException $e) {
             error_log("FaxDocumentService: Error storing fax document: " . $e->getMessage());
             throw $e;

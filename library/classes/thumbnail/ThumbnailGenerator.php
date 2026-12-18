@@ -20,10 +20,6 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/**
- * Class ThumbnailGenerator
- */
-
 use OpenEMR\Core\OEGlobalsBag;
 
 class ThumbnailGenerator
@@ -32,9 +28,6 @@ class ThumbnailGenerator
     private readonly \Thumbnail $thumb_obj;
     private $couch_obj;
 
-    /**
-     * ThumbnailGenerator constructor.
-     */
     public function __construct()
     {
         $thumb_size = (OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') > 0) ? OEGlobalsBag::getInstance()->getString('thumb_doc_max_size') : null;

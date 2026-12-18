@@ -314,9 +314,9 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -340,9 +340,9 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     private function normalizeProcedureCodingSystem(?string $hint): ?string

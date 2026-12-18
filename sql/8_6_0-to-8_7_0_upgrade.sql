@@ -460,7 +460,27 @@ CREATE TABLE `upgrade_lock` (
 ) ENGINE=InnoDB COMMENT='Held by the running upgrade, so a second run for the site does not start';
 #EndIf
 
--- v_database 601: Follow-up interval of an appointment: free text typed in the appointment dialog.
+-- The CMS ICD-10 order files are fixed width and end each line with CRLF. Before
+-- #15254, icd_import() stored every field with its padding and line ending, which
+-- also formatted 3-character codes such as I10 as "I10." (#15222). Clean the rows
+-- loaded before that fix. Safe to run again: clean rows are left as they are.
+#IfTable icd10_dx_order_code
+UPDATE `icd10_dx_order_code` SET
+  `dx_code` = RTRIM(`dx_code`),
+  `formatted_dx_code` = RTRIM(`formatted_dx_code`),
+  `short_desc` = RTRIM(`short_desc`),
+  `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
+UPDATE `icd10_dx_order_code` SET `formatted_dx_code` = `dx_code` WHERE CHAR_LENGTH(`dx_code`) = 3 AND `formatted_dx_code` = CONCAT(`dx_code`, '.');
+#EndIf
+
+#IfTable icd10_pcs_order_code
+UPDATE `icd10_pcs_order_code` SET
+  `pcs_code` = RTRIM(`pcs_code`),
+  `short_desc` = RTRIM(`short_desc`),
+  `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
+#EndIf
+
+-- v_database 602: Follow-up interval of an appointment: free text typed in the appointment dialog.
 #IfMissingColumn openemr_postcalendar_events pc_followup_interval
 ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
 #EndIf

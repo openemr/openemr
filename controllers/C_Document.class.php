@@ -897,64 +897,64 @@ class C_Document extends Controller
                 echo $filetext ?? '';
             }
             exit;
-        } else {
-            //special case when retrieving a document that has been converted to a jpg and not directly referenced in database
-            //try to convert it if it has not yet been converted
-            $originalUrl = $url;
-            if (strrpos(basename_international($url), '.') === false) {
-                $convertedFile = basename_international($url) . '_converted.jpg';
-            } else {
-                $convertedFile = substr(basename_international($url), 0, strrpos(basename_international($url), '.')) . '_converted.jpg';
-            }
-            $url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $convertedFile;
-            if (!is_file($url)) {
-                if ($d->is_encrypted()) {
-                    // decrypt the from-file into a temporary file
-                    $from_file_unencrypted = $this->cryptoGen->decryptFromFilesystem(file_get_contents($originalUrl));
-                    $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                    file_put_contents($from_file_tmp_name, $from_file_unencrypted);
-                    // prepare a temporary file for the unencrypted to-file
-                    $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                    $to_file_tmp_name = $to_file_tmp . ".jpg";
-                    // convert file to jpg
-                    exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
-                    // remove unencrypted tmp file
-                    unlink($from_file_tmp_name);
-                    // make the encrypted to-file if a to-file was created in above convert call
-                    if (is_file($to_file_tmp_name)) {
-                        $to_file_encrypted = $this->cryptoGen->encryptForFilesystem(file_get_contents($to_file_tmp_name));
-                        file_put_contents($url, $to_file_encrypted);
-                        // remove unencrypted tmp files
-                        unlink($to_file_tmp);
-                        unlink($to_file_tmp_name);
-                    }
-                } else {
-                    // convert file to jpg
-                    exec("convert -density 200 " . escapeshellarg((string) $originalUrl) . " -append -resize 850 " . escapeshellarg($url));
-                }
-            }
-            if (is_file($url)) {
-                if ($d->is_encrypted()) {
-                    $filetext = $this->cryptoGen->decryptFromFilesystem(file_get_contents($url));
-                } else {
-                    $filetext = file_get_contents($url);
-                }
-            } else {
-                $filetext = '';
-                error_log("ERROR: Document '" . errorLogEscape(basename_international($url)) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
-            }
-            if ($disable_exit == true) {
-                return $filetext;
-            }
-            header("Pragma: public");
-            header("Expires: 0");
-            header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
-            header("Content-Type: image/jpeg");
-            header("Content-Length: " . strlen($filetext));
-            echo $filetext;
-            exit;
         }
+
+        //special case when retrieving a document that has been converted to a jpg and not directly referenced in database
+        //try to convert it if it has not yet been converted
+        $originalUrl = $url;
+        if (strrpos(basename_international($url), '.') === false) {
+            $convertedFile = basename_international($url) . '_converted.jpg';
+        } else {
+            $convertedFile = substr(basename_international($url), 0, strrpos(basename_international($url), '.')) . '_converted.jpg';
+        }
+        $url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $convertedFile;
+        if (!is_file($url)) {
+            if ($d->is_encrypted()) {
+                // decrypt the from-file into a temporary file
+                $from_file_unencrypted = $this->cryptoGen->decryptFromFilesystem(file_get_contents($originalUrl));
+                $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                file_put_contents($from_file_tmp_name, $from_file_unencrypted);
+                // prepare a temporary file for the unencrypted to-file
+                $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                $to_file_tmp_name = $to_file_tmp . ".jpg";
+                // convert file to jpg
+                exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
+                // remove unencrypted tmp file
+                unlink($from_file_tmp_name);
+                // make the encrypted to-file if a to-file was created in above convert call
+                if (is_file($to_file_tmp_name)) {
+                    $to_file_encrypted = $this->cryptoGen->encryptForFilesystem(file_get_contents($to_file_tmp_name));
+                    file_put_contents($url, $to_file_encrypted);
+                    // remove unencrypted tmp files
+                    unlink($to_file_tmp);
+                    unlink($to_file_tmp_name);
+                }
+            } else {
+                // convert file to jpg
+                exec("convert -density 200 " . escapeshellarg((string) $originalUrl) . " -append -resize 850 " . escapeshellarg($url));
+            }
+        }
+        if (is_file($url)) {
+            if ($d->is_encrypted()) {
+                $filetext = $this->cryptoGen->decryptFromFilesystem(file_get_contents($url));
+            } else {
+                $filetext = file_get_contents($url);
+            }
+        } else {
+            $filetext = '';
+            error_log("ERROR: Document '" . errorLogEscape(basename_international($url)) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
+        }
+        if ($disable_exit == true) {
+            return $filetext;
+        }
+        header("Pragma: public");
+        header("Expires: 0");
+        header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
+        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+        header("Content-Type: image/jpeg");
+        header("Content-Length: " . strlen($filetext));
+        echo $filetext;
+        exit;
     }
 
     /**

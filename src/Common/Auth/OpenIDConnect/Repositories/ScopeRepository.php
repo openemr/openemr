@@ -51,9 +51,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     private ServerScopeListEntity $serverScopeList;
 
-    /**
-     * ScopeRepository constructor.
-     */
     public function __construct(private ?SessionInterface $session = null)
     {
     }
@@ -310,9 +307,9 @@ class ScopeRepository implements ScopeRepositoryInterface
             return $this->getServerScopeList()->lookupDescriptionForFullScopeString($scope->getIdentifier());
         } elseif (!empty($scope->getOperation())) {
             return $this->lookupDescriptionForResourceOperation($scope);
-        } else {
-            return $this->lookupDescriptionForSmartScope($scope);
         }
+
+        return $this->lookupDescriptionForSmartScope($scope);
     }
 
     private function lookupDescriptionForSmartScope(ScopeEntity $scope): string

@@ -18,9 +18,6 @@ use OpenEMR\Services\FHIR\Utils\FhirServiceLocator;
 
 class FhirExportServiceLocator
 {
-    /**
-     * FhirExportServiceLocator constructor.
-     */
     public function __construct(private readonly FhirServiceLocator $innerLocator)
     {
     }

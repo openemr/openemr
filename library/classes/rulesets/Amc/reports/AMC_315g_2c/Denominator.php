@@ -58,14 +58,14 @@ class AMC_315g_2c_Denominator implements AmcFilterIF, IAmcItemizedReport
                 ['type' => self::ACTION_DETAILS_KEY_SEEN, 'enc' => $result['total_cnt']]
             );
             return true;
-        } else {
-            $this->lastTestActionData->addDenominatorActionData(
-                self::ACTION_LABEL,
-                false,
-                ['type' => self::ACTION_DETAILS_KEY_NOT_SEEN, 'enc' => 0]
-            );
-            return false;
         }
+
+        $this->lastTestActionData->addDenominatorActionData(
+            self::ACTION_LABEL,
+            false,
+            ['type' => self::ACTION_DETAILS_KEY_NOT_SEEN, 'enc' => 0]
+        );
+        return false;
     }
 
     /**

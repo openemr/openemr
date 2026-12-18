@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentReschedule
- *
  * Moves a patient's appointment to another date from the calendar's hover box (1 week,
  * 2 weeks, 4 weeks, 2 months, or a date picked), keeping its time, provider, facility and
  * everything else. A Visit List patient joins the list on the new date.

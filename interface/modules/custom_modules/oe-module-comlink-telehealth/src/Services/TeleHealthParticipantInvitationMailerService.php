@@ -123,15 +123,15 @@ class TeleHealthParticipantInvitationMailerService
             $oneTime = $service->createPortalOneTime($parameters);
             if (isset($oneTime['encoded_link'])) {
                 return $oneTime['encoded_link'];
-            } else {
-                ServiceContainer::getLogger()->error("TeleHealthParticipantInvitationMailerService: Failed to generate encoded_link with onetime service");
-                return $this->publicPathFQDN . "index-portal.php";
             }
-        } else {
-            // the index-portal will redirect the person to login before completing the action
-            return $this->publicPathFQDN . "index-portal.php?action=" . urlencode((string) $thirdPartyLaunchAction)
-                . "&pc_eid=" . urlencode((string) $session['pc_eid']);
+
+            ServiceContainer::getLogger()->error("TeleHealthParticipantInvitationMailerService: Failed to generate encoded_link with onetime service");
+            return $this->publicPathFQDN . "index-portal.php";
         }
+
+        // the index-portal will redirect the person to login before completing the action
+        return $this->publicPathFQDN . "index-portal.php?action=" . urlencode((string) $thirdPartyLaunchAction)
+            . "&pc_eid=" . urlencode((string) $session['pc_eid']);
 
         return $oneTime;
     }

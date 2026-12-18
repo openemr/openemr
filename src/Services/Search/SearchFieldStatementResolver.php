@@ -48,9 +48,9 @@ class SearchFieldStatementResolver
             return self::resolveReferenceField($field);
         } elseif ($field instanceof CompositeSearchField) {
             return self::resolveCompositeSearchField($field, $count);
-        } else {
-            throw new SearchFieldException($field->getName(), "Provided search field type was not implemented");
         }
+
+        throw new SearchFieldException($field->getName(), "Provided search field type was not implemented");
     }
 
     /**

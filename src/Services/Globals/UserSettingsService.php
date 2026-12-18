@@ -67,9 +67,9 @@ class UserSettingsService
         $curval = self::getUserSetting($label, $user);
         if (is_null($curval)) {
             return false;
-        } else {
-            return ($curval === $value);
         }
+
+        return ($curval === $value);
     }
 
     /**

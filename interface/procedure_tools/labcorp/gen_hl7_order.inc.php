@@ -72,9 +72,9 @@ function hl7Workman($s): string
     // $tmp = strtolower($s);
     if ($s == 15) {
         return 'Y';
-    } else {
-        return 'N';
     }
+
+    return 'N';
 }
 
 /**

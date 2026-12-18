@@ -22,11 +22,11 @@ function US_weight($pounds, $mode = 1): string
 
     if ($mode == 1) {
         return $pounds . " " . xl('lb') ;
-    } else {
-        $pounds_int = floor($pounds);
-        $ounces = round(($pounds - $pounds_int) * 16);
-        return $pounds_int . " " . xl('lb') . " " . $ounces . " " . xl('oz');
     }
+
+    $pounds_int = floor($pounds);
+    $ounces = round(($pounds - $pounds_int) * 16);
+    return $pounds_int . " " . xl('lb') . " " . $ounces . " " . xl('oz');
 }
 
 function vitals_report($pid, $encounter, $cols, $id, $print = true)

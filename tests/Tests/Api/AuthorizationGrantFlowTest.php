@@ -597,8 +597,8 @@ final class AuthorizationGrantFlowTest extends TestCase
             return (string)$url[0];
         } elseif (is_string($url)) {
             return $url;
-        } else {
-            return "https://localhost:9300";
         }
+
+        return "https://localhost:9300";
     }
 }

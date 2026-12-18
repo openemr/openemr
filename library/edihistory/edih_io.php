@@ -529,18 +529,18 @@ function edih_disp_x12file(): string
                 csv_edihist_log("edih_disp_x12file: rejected file $fn comment: $cmt");
                 //
                 return $str_htm;
-            } else {
-                $fnar = reset($f_array);  // type filename array
-                $ft = key($f_array);                // type
-                $fn1 = $f_array[$ft][0];   //$upldir.DS.
-                $fn = csv_check_filepath($fn1);
-                csv_edihist_log("edih_disp_x12file: submitted POST $format $ft $fn1 $fnupl");
-                //
-                if (!$fn) {
-                    $str_htm .= "<p>Path error for " . text($fn1) . "</p>" . PHP_EOL;
-                    csv_edihist_log("edih_disp_x12file: Path error for $fn1");
-                    return $str_htm;
-                }
+            }
+
+            $fnar = reset($f_array);  // type filename array
+            $ft = key($f_array);                // type
+            $fn1 = $f_array[$ft][0];   //$upldir.DS.
+            $fn = csv_check_filepath($fn1);
+            csv_edihist_log("edih_disp_x12file: submitted POST $format $ft $fn1 $fnupl");
+            //
+            if (!$fn) {
+                $str_htm .= "<p>Path error for " . text($fn1) . "</p>" . PHP_EOL;
+                csv_edihist_log("edih_disp_x12file: Path error for $fn1");
+                return $str_htm;
             }
         } else {
             $str_htm .= "<p>File not accepted " . text($fnupl) . "</p>" . PHP_EOL;
@@ -679,13 +679,13 @@ function edih_disp_csvtable()
         // here we have an error and must quit
         $str_html = "<p>Error in CSV table name </p>" . PHP_EOL;
         return $str_html;
-    } else {
-        $tp_ar = explode('_', $csvfile);
-        $tbl_type = ($tp_ar[0] == 'claims') ? 'claim' : 'file';
-        $f_type = strval($tp_ar[1]);
-        if (ctype_digit($f_type)) {
-            $f_type = 'f' . $f_type;
-        }
+    }
+
+    $tp_ar = explode('_', $csvfile);
+    $tbl_type = ($tp_ar[0] == 'claims') ? 'claim' : 'file';
+    $f_type = strval($tp_ar[1]);
+    if (ctype_digit($f_type)) {
+        $f_type = 'f' . $f_type;
     }
 
     $str_html = edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);

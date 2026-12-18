@@ -16,9 +16,6 @@ use RobThree\Auth\Algorithm;
 use RobThree\Auth\Providers\Qr\BaconQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 
-/**
- * Class Totp
- */
 class Totp
 {
     /** @var bool|string - totp hashed secret */

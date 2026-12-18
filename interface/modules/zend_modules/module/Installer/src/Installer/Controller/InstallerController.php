@@ -182,9 +182,9 @@ class InstallerController extends AbstractActionController
                 }
             }
             die($status ? $this->listenerObject->z_xlt("Success") : $this->listenerObject->z_xlt("Failure"));
-        } else {
-            die("Something went very wrong, so exiting");
         }
+
+        die("Something went very wrong, so exiting");
     }
 
     /**
@@ -702,9 +702,9 @@ class InstallerController extends AbstractActionController
             $values[3] = $registryEntry->acl_version;
             $this->InstallerTable->updateRegistered($modId, '', $values);
             return true;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     public function UpgradeModuleSQL(int $modId): array

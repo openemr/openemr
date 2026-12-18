@@ -172,9 +172,9 @@ function sqlStatementCdrEngine($statement, $binds = false)
 
     if ($GLOBALS['audit_events_cdr']) {
         return sqlStatement($statement, $binds);
-    } else {
-        return sqlStatementNoLog($statement, $binds);
     }
+
+    return sqlStatementNoLog($statement, $binds);
 }
 
 /**
@@ -308,9 +308,9 @@ function sqlQueryCdrEngine($statement, $binds = false)
 
     if ($GLOBALS['audit_events_cdr']) {
         return sqlQuery($statement, $binds);
-    } else {
-        return sqlQueryNoLog($statement, $binds);
     }
+
+    return sqlQueryNoLog($statement, $binds);
 }
 
 /**

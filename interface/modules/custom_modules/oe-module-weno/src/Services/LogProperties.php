@@ -64,9 +64,6 @@ class LogProperties
      */
     private $provider;
 
-    /**
-     * LogProperties constructor.
-     */
     public function __construct()
     {
         $this->cryptoGen = ServiceContainer::getCrypto();
@@ -140,9 +137,9 @@ class LogProperties
 
         if ($this->enc_key && $md5) {
             return base64_encode(openssl_encrypt($plaintext, $this->method, $this->key, OPENSSL_RAW_DATA, $this->iv));
-        } else {
-            return "error";
         }
+
+        return "error";
     }
 
     public function logReview(): string
@@ -158,9 +155,9 @@ class LogProperties
         $plaintext = json_encode($p);                //json encode email and password
         if ($this->enc_key && $md5) {
             return base64_encode(openssl_encrypt($plaintext, $this->method, $this->key, OPENSSL_RAW_DATA, $this->iv));
-        } else {
-            return "error";
         }
+
+        return "error";
     }
 
     /**

@@ -32,7 +32,6 @@ class PatientFinderFilterEvent extends AbstractBoundFilterEvent
     const EVENT_HANDLE = 'patientFinder.customFilter';
 
     /**
-     * PatientFinderFilterEvent constructor.
      * @param BoundFilter $boundFilter the filter object to be modified to create custom filter
      * @param mixed[] $displayedColumns Array of columns displayed on the UI of patient finder
      * @param mixed[] $userColumnFilters Array of ColumnFilters that the end-user has created through UI

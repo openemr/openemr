@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>

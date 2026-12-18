@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LegacyRescheduleStore
- *
  * RescheduleStore on openemr_postcalendar_events, with Visit List patients placed by
  * VisitListService the way the appointment dialog places them, and a new status recorded for
  * the Flow Board by StatusTracker.

@@ -59,7 +59,6 @@ class BaseService implements BaseServiceInterface
     private ?SessionInterface $session = null;
 
     /**
-     * Default constructor.
      * @param string $table Passed in data should be vetted and fully qualified from calling service class. Expect to see some search helpers here as well.
      */
     public function __construct(
@@ -503,12 +502,12 @@ class BaseService implements BaseServiceInterface
         $uuidFields = $this->getUuidFields();
         if (empty($uuidFields)) {
             return $row;
-        } else {
-            // convert all of our byte columns to strings
-            foreach ($uuidFields as $fieldName) {
-                if (isset($row[$fieldName])) {
-                    $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
-                }
+        }
+
+        // convert all of our byte columns to strings
+        foreach ($uuidFields as $fieldName) {
+            if (isset($row[$fieldName])) {
+                $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
             }
         }
         return $row;
