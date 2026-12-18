@@ -1407,11 +1407,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/reminders.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$update_rem_log might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$where might not be defined\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../library/reminders.php',

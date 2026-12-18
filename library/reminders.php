@@ -6,22 +6,11 @@
  * Functions for collection/displaying/sending patient reminders. This is
  * part of the CDR engine, which can be found at library/clinical_rules.php.
  *
- * Copyright (C) 2010-2012 Brady Miller <brady.g.miller@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Brady Miller <brady.g.miller@gmail.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2010-2012 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -104,7 +93,7 @@ function patient_reminder_widget($patient_id, $dateTarget = ''): void
  * @param bool $also_send if TRUE, then will also call send_reminder when done
  * @return array                 see above for data structure of returned array
  */
-function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false)
+function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false): array
 {
 
   // Default to a batchsize, if empty
@@ -132,6 +121,17 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
     setTotalItemsReportDatabase($report_id, $totalNumPatients);
 
     $patient_counter = 0;
+    $update_rem_log = [
+        'total_active_actions' => 0,
+        'total_pre_active_reminders' => 0,
+        'total_pre_unsent_reminders' => 0,
+        'number_new_reminders' => 0,
+        'number_updated_reminders' => 0,
+        'number_unchanged_reminders' => 0,
+        'number_inactivated_reminders' => 0,
+        'total_post_active_reminders' => 0,
+        'total_post_unsent_reminders' => 0,
+    ];
     for ($i = 0; $i < $totalNumberBatches; $i++) {
         $patient_counter = $batchSize * ($i + 1);
         if ($patient_counter > $totalNumPatients) {
@@ -139,7 +139,6 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
         }
 
         $update_rem_log_batch = update_reminders($dateTarget, '', (($batchSize * $i) + 1), $batchSize);
-        $update_rem_log = [];
         if ($i == 0) {
             // For first cycle, simply copy it to update_rem_log
             $update_rem_log = $update_rem_log_batch;

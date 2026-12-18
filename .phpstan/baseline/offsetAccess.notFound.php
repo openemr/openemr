@@ -812,51 +812,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/patient.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'number_inactivated_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\), total_pre_unsent_reminders\\: \\(array\\|float\\|int\\), number_new_reminders\\: \\(array\\|float\\|int\\), number_updated_reminders\\: \\(array\\|float\\|int\\), number_unchanged_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'number_new_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\), total_pre_unsent_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'number_unchanged_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\), total_pre_unsent_reminders\\: \\(array\\|float\\|int\\), number_new_reminders\\: \\(array\\|float\\|int\\), number_updated_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'number_updated_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\), total_pre_unsent_reminders\\: \\(array\\|float\\|int\\), number_new_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'total_active_actions\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'total_post_active_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\), total_pre_unsent_reminders\\: \\(array\\|float\\|int\\), number_new_reminders\\: \\(array\\|float\\|int\\), number_updated_reminders\\: \\(array\\|float\\|int\\), number_unchanged_reminders\\: \\(array\\|float\\|int\\), number_inactivated_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'total_post_unsent_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\), total_pre_unsent_reminders\\: \\(array\\|float\\|int\\), number_new_reminders\\: \\(array\\|float\\|int\\), number_updated_reminders\\: \\(array\\|float\\|int\\), number_unchanged_reminders\\: \\(array\\|float\\|int\\), number_inactivated_reminders\\: \\(array\\|float\\|int\\), total_post_active_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'total_pre_active_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'total_pre_unsent_reminders\' does not exist on array\\{total_active_actions\\: \\(array\\|float\\|int\\), total_pre_active_reminders\\: \\(array\\|float\\|int\\)\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset \'args\' might not exist on array\\{function\\: string, line\\?\\: int, file\\?\\: string, class\\?\\: class\\-string, type\\?\\: \'\\-\\>\'\\|\'\\:\\:\', args\\?\\: list\\<mixed\\>, object\\?\\: object\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/sql.inc.php',
