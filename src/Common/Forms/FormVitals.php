@@ -138,7 +138,7 @@ class FormVitals extends ORDataObject
     }
     public function set_activity($tf)
     {
-        if (!empty($tf) && is_numeric($tf)) {
+        if (is_numeric($tf)) {
             $this->activity = $tf;
         }
     }
@@ -174,7 +174,7 @@ class FormVitals extends ORDataObject
     }
     public function set_user($u)
     {
-        if (!empty($u)) {
+        if (is_string($u)) {
             $this->user = $u;
         }
     }
@@ -185,7 +185,7 @@ class FormVitals extends ORDataObject
     }
     public function set_groupname($g)
     {
-        if (!empty($g)) {
+        if (is_string($g)) {
             $this->groupname = $g;
         }
     }
