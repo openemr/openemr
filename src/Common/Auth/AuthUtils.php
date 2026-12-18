@@ -1165,24 +1165,37 @@ class AuthUtils
     /**
      * Does the new password meet the strength requirements?
      *
+     * @param string $password the password to test
+     * @return bool whether the password meets the configured strength requirements
+     */
+    public static function isPasswordStrongEnough(string $password): bool
+    {
+        if (!OEGlobalsBag::getInstance()->getBoolean('secure_password')) {
+            return true;
+        }
+
+        $features = 0;
+        $reg_security = ["/[a-z]+/","/[A-Z]+/","/\d+/","/[\W_]+/"];
+        foreach ($reg_security as $expr) {
+            if (preg_match($expr, $password)) {
+                $features++;
+            }
+        }
+
+        return $features === 4;
+    }
+
+    /**
+     * Checks password strength and sets the existing update-password error when it fails.
+     *
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password strong enough?
      */
     private function testPasswordStrength(&$pwd): bool
     {
-        if (OEGlobalsBag::getInstance()->getBoolean('secure_password')) {
-            $features = 0;
-            $reg_security = ["/[a-z]+/","/[A-Z]+/","/\d+/","/[\W_]+/"];
-            foreach ($reg_security as $expr) {
-                if (preg_match($expr, (string) $pwd)) {
-                    $features++;
-                }
-            }
-
-            if ($features < 4) {
-                $this->errorMessage = xl("Password does not meet minimum requirements and should contain at least each of the following items: A number, a lowercase letter, an uppercase letter, a special character (not a letter or number).");
-                return false;
-            }
+        if (!self::isPasswordStrongEnough((string) $pwd)) {
+            $this->errorMessage = xl("Password does not meet minimum requirements and should contain at least each of the following items: A number, a lowercase letter, an uppercase letter, a special character (not a letter or number).");
+            return false;
         }
 
         return true;
