@@ -1739,7 +1739,13 @@ final class TwigTemplateRenderTest extends TestCase
 
         yield 'forms/fee_sheet/section_toggle collapsed, with the save script' => [
             'forms/fee_sheet/section_toggle.html.twig',
-            ['section' => 'fee_sheet_price_level_expand', 'title' => 'Set <Price> Level', 'collapsed' => true, 'csrfToken' => 'test-token'],
+            [
+                'section' => 'fee_sheet_price_level_expand',
+                'title' => 'Set <Price> Level',
+                'collapsed' => true,
+                'csrfToken' => 'test-token',
+                'webroot' => '',
+            ],
             $fixtureDir . '/fee-sheet-section-toggle-collapsed.html',
         ];
     }
