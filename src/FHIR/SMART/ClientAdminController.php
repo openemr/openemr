@@ -649,10 +649,7 @@ class ClientAdminController
     {
         // we don't check CSRF for a basic get and list action
         // anything else requires the CSRF token
-        if ($action === 'list/') {
-            return false;
-        }
-        return true;
+        return $action !== 'list/';
     }
 
     /**

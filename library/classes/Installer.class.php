@@ -16,6 +16,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\DatabaseConnectionFactory;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Command\RootCliGuard;
@@ -166,12 +167,7 @@ class Installer implements InstallerInterface
         if ($input_text == '') {
             return false;
         }
-
-        if (preg_match('@[\\\\;()<>/\'"]@', $input_text)) {
-            return false;
-        }
-
-        return true;
+        return !Preg::isMatch('@[\\\\;()<>/\'"]@', $input_text);
     }
 
     /**
@@ -185,10 +181,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
-            return false;
-        }
-        return true;
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -203,10 +196,7 @@ class Installer implements InstallerInterface
         if (empty($name)) {
             return false;
         }
-        if (preg_match('/[^A-Za-z0-9_-]/', $name)) {
-            return false;
-        }
-        return true;
+        return !Preg::isMatch('/[^A-Za-z0-9_-]/', $name);
     }
 
     /**
@@ -634,10 +624,7 @@ class Installer implements InstallerInterface
     public function install_additional_users(): bool
     {
         // Add the official openemr users (services)
-        if ($this->load_file($this->additional_users, "Additional Official Users") == false) {
-            return false;
-        }
-        return true;
+        return $this->load_file($this->additional_users, 'Additional Official Users') !== false;
     }
 
     /**
@@ -1630,11 +1617,7 @@ $config = ' . $configMarker . '; /////////////
         // admin row — manifesting as a flaky AclMain::aclCheckCore()
         // failure in Kubernetes CI.
         $this->logger->debug('Committing configuration file ($config = 1)');
-        if (! $this->write_configuration_file(configured: true)) {
-            return false;
-        }
-
-        return true;
+        return $this->write_configuration_file(configured: true);
     }
 
     /**

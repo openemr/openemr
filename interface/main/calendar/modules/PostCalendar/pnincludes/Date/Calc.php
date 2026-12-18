@@ -69,32 +69,13 @@ class Date_Calc
             return false;
         }
 
-        // must be digits only
-        if (preg_match("/\D/", (string) $year)) {
-            return false;
-        }
-
-        if (preg_match("/\D/", (string) $month)) {
-            return false;
-        }
-
-        if (preg_match("/\D/", (string) $day)) {
-            return false;
-        }
-
-        if ($year < 0 || $year > 9999) {
-            return false;
-        }
-
-        if ($month < 1 || $month > 12) {
-            return false;
-        }
-
-        if ($day < 1 || $day > 31 || $day > Date_Calc::daysInMonth($month, $year)) {
-            return false;
-        }
-
-        return true;
+        return ctype_digit((string) $year)
+            && ctype_digit((string) $month)
+            && ctype_digit((string) $day)
+            && $year <= 9999
+            && $month >= 1 && $month <= 12
+            && $day >= 1
+            && $day <= self::daysInMonth($month, $year);
     } // end func isValidDate
 
     public static function isLeapYear($year = ""): bool

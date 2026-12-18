@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Verifies the Comlink telehealth configuration and provisioning of users.
+ *
+ * @package openemr
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2023 Comlink Inc <https://comlinkinc.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Exception\TelehealthProvisioningServiceRequestException;
@@ -73,10 +83,7 @@ class TelehealthConfigurationVerifier
     private function isProvisionedUser(array $user): bool
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
-        if (empty($providerTelehealthSettings)) {
-            return false;
-        }
-        return true;
+        return $providerTelehealthSettings instanceof TeleHealthUser;
     }
 
     private function suspendAndActivateUser(array $user)

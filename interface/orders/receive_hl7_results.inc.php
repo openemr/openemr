@@ -539,16 +539,9 @@ function match_lab(&$hl7, $send_acct, $lab_acct = '', $lab_app = '', $lab_npi = 
         }
         return false;
     }
-
-    if (
-        strtoupper(trim($a[5])) == strtoupper(trim((string) $send_acct)) ||
+    return strtoupper(trim($a[5])) == strtoupper(trim((string) $send_acct)) ||
         strtoupper(trim($a[3])) == strtoupper(trim((string) $lab_acct)) ||
-        strtoupper(trim($a[2])) == strtoupper(trim((string) $lab_app))
-    ) {
-        return true;
-    }
-
-    return false;
+        strtoupper(trim($a[2])) == strtoupper(trim((string) $lab_app));
 }
 
 // lookup code from configuration to validate codes after order submit ie manual/batch

@@ -108,19 +108,11 @@ class SMARTAuthorizationController
      */
     public function isValidRoute(string $end_point): bool
     {
-        if (false !== stripos($end_point, self::PATIENT_SELECT_PATH)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::PATIENT_SELECT_CONFIRM_ENDPOINT)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::EHR_SMART_LAUNCH_AUTOSUBMIT)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::SMART_STYLE_URL)) {
-            return true;
-        }
-        return false;
+        $endPoint = strtolower($end_point);
+        return str_contains($endPoint, strtolower(self::PATIENT_SELECT_PATH))
+            || str_contains($endPoint, strtolower(self::PATIENT_SELECT_CONFIRM_ENDPOINT))
+            || str_contains($endPoint, strtolower(self::EHR_SMART_LAUNCH_AUTOSUBMIT))
+            || str_contains($endPoint, strtolower(self::SMART_STYLE_URL));
     }
 
     /**

@@ -27,6 +27,7 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
 use OpenEMR\Billing\FeeSheetCsrfGate;
 use OpenEMR\Billing\FeeSheetPostedLine;
+use OpenEMR\Billing\FeeSheetSections;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AclMain;
@@ -1055,9 +1056,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 xlt("This encounter has been billed. To make changes, re-open it or select Add More Items.") .
                              "</p>\n";
                     } else { // the encounter is not yet billed
+                        $searchPost = CurrentRequest::get()->request;
+                        $feeSheetSections = FeeSheetSections::forCurrentUser(
+                            $searchPost->getString('bn_search') !== '' && $searchPost->getString('search_term') !== ''
+                        );
+                        // Each toggle opens its section body; the closing </div> follows the body below.
+                        // The first section also carries the script that saves every section's choice.
+                        $sectionToggle = static fn (string $section, string $title, ?string $csrfToken = null): string =>
+                            ServiceContainer::getTwig()->render('forms/fee_sheet/section_toggle.html.twig', [
+                                'section' => $section,
+                                'title' => $title,
+                                'collapsed' => $feeSheetSections->isCollapsed($section),
+                            ] + ($csrfToken === null ? [] : ['csrfToken' => $csrfToken]));
                         ?>
                         <fieldset>
-                        <legend><?php echo xlt('Set Price Level'); ?></legend>
+                        <?php echo $sectionToggle(FeeSheetSections::PRICE_LEVEL, xl('Set Price Level'), CsrfUtils::collectCsrfToken($session)); ?>
                             <div class='form-group mx-5 text-center'>
                                 <?php
                                 // Allow the patient price level to be fixed here.
@@ -1084,10 +1097,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 }
                                 ?>
                             </div>
+                        </div>
                         </fieldset>
 
                     <fieldset>
-                    <legend><?php echo xlt("Select Code")?></legend>
+                        <?php echo $sectionToggle(FeeSheetSections::SELECT_CODE, xl('Select Code')); ?>
                     <div class='text-center'>
                         <table class="table" width="95%">
                             <?php
@@ -1188,10 +1202,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                                 </table>
                             </div>
+                    </div>
                         </fieldset>
 
                         <fieldset>
-                            <legend><?php echo xlt("Search for Additional Codes")?></legend>
+                            <?php echo $sectionToggle(FeeSheetSections::CODE_SEARCH, xl('Search for Additional Codes')); ?>
                                 <div class="text-center">
                                     <div class="form-group">
                                         <?php
@@ -1266,6 +1281,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     echo "   </select>\n";
                                     ?>
                                 </div>
+                                </div>
+                            </div>
                         </fieldset>
 
                     <?php } // end encounter not billed ?>
@@ -1859,7 +1876,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             return false;
         }
     });
-    $("[name=search_term]").focus();
+    $("[name=search_term]:visible").focus();
     <?php if (!empty($_POST['bn_search'])) { ?>
         document.querySelector("[name='search_term']") . scrollIntoView();
     <?php } ?>

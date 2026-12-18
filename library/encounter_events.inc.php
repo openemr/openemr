@@ -304,13 +304,8 @@ function check_event_exist($eid)
         $origEventRow = sqlFetchArray($origEvent);
         return $origEventRow['pc_eid'];
     }
-
-    if (!str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'))) {// ;'20110228'
-        return false;
-    }
-
-        // this happens in delete case
-    return true;
+    // True in the delete case, when exdate lists today (dates look like '20110228')
+    return str_contains((string) $pc_recurrspec_array['exdate'], date('Ymd'));
 }
 //===============================================================================
 // insert an event

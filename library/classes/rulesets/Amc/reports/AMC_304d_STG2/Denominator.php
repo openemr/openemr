@@ -20,6 +20,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class AMC_304d_STG2_Denominator implements AmcFilterIF
@@ -41,10 +42,6 @@ class AMC_304d_STG2_Denominator implements AmcFilterIF
                 $endDate_encounter = $beginDate;
 
         $twoEncounter = [ Encounter::OPTION_ENCOUNTER_COUNT => 2 ];
-        if (Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OFF_VIS, $patient, $beginDate_encounter, $endDate_encounter, $twoEncounter)) {
-            return true;
-        }
-
-        return false;
+        return Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OFF_VIS, $patient, $beginDate_encounter, $endDate_encounter, $twoEncounter);
     }
 }

@@ -44,12 +44,6 @@ class ListOptionRuleStub extends ListOptionRule
             return false;
         }
 
-        // Simulate database lookup - return false for specific test case
-        if ($value === 'invalid_option') {
-            return false;
-        }
-
-        // For testing purposes, assume all other values are valid
-        return true;
+        return $value !== 'invalid_option';
     }
 }

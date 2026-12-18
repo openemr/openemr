@@ -1047,7 +1047,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
-        return !empty($row);
+        return is_array($row);
     }
 
     /**
@@ -1059,11 +1059,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private function listExists(string $option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
-        if (empty($row)) {
-            return false;
-        }
-
-        return true;
+        return !empty($row);
     }
 
 
