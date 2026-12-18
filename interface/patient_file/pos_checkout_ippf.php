@@ -59,7 +59,6 @@ require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\IppfCheckoutPermission;
-use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -67,6 +66,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
 
@@ -1677,17 +1677,11 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                     $method .= " $refno";
                 }
                 $session_id = 0; // Is this OK?
-                SLEOB::arPostPayment(
-                    $patient_id,
-                    $encounter_id,
-                    $session_id,
-                    $amount,
-                    '',
-                    0,
-                    $method,
-                    '',
-                    $postdate
-                );
+                $postUser = $session->get('authUserID');
+                if ((!is_int($patient_id) && !is_string($patient_id)) || !is_string($method) || (!is_int($postUser) && !is_string($postUser))) {
+                    throw new \UnexpectedValueException('A checkout payment needs a patient id, a method string and a signed-in user id');
+                }
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $amount, '', 0, $method, '', $postUser, $postdate));
             }
         }
     }
