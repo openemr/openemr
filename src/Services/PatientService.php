@@ -571,7 +571,7 @@ class PatientService extends BaseService
      */
     private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
-        $address = [
+        return [
             'id' => $record['contact_address_address_id'] ?? null
             ,'contact_id' => $record['contact_address_contact_id'] ?? null
             ,'contact_address_id' => $record['contact_address_id'] ?? null
@@ -588,7 +588,6 @@ class PatientService extends BaseService
             ,'postal_code' => $record['contact_address_postal_code'] ?? ''
             ,'country_code' => $record['contact_address_country'] ?? ''
         ];
-        return $address;
     }
 
     private function hydratedPatientInitialAddressInformation(&$patient): array

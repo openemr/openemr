@@ -51,7 +51,7 @@ class CertificationReportTypes
     public static function getReportTypeRecords(): array
     {
 
-        $amc_report_types = [
+        return [
             CertificationReportTypes::DEFAULT => [
                 // 2015 AMC measures is our default ones
                 'abbr' => xl('AMC-2015')
@@ -86,6 +86,5 @@ class CertificationReportTypes
                 , 'code_col' => 'amc_code_2014'
             ]
         ];
-        return $amc_report_types;
     }
 }

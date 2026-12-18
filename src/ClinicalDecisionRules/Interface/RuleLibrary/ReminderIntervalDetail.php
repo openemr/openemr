@@ -37,8 +37,7 @@ class ReminderIntervalDetail
 
     public function display(): string
     {
-        $display = $this->intervalRange->lbl . ": "
+        return $this->intervalRange->lbl . ": "
             . $this->amount . " " . $this->timeUnit->lbl;
-        return $display;
     }
 }

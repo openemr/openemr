@@ -88,8 +88,8 @@ class Cat3 extends \Mustache_Engine
 
     public function renderXml()
     {
-        $xml = $this->render($this->template, $this); // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
-        return $xml;
+        // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
+        return $this->render($this->template, $this);
     }
 
     protected function agg_results($measure_id, $cache_entries, $population_sets): AggregateCount

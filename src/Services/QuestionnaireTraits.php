@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Shared helpers for FHIR Questionnaire and QuestionnaireResponse data.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services;
 
 use Exception;
@@ -116,8 +126,7 @@ trait QuestionnaireTraits
     public function getType($item)
     {
         if ($item->get_fhirElementName() === 'Questionnaire.Item') {
-            $type = $this->getValue($item->getType());
-            return $type;
+            return $this->getValue($item->getType());
         }
 
         return null;
@@ -410,11 +419,9 @@ trait QuestionnaireTraits
                 $ans_set[] = $a;
             }
         } elseif (!empty($answer[0])) {
-            $a = $this->parseAnswer($answer[0], $display);
-            return $a;
+            return $this->parseAnswer($answer[0], $display);
         } else {
-            $a = $this->parseAnswer($answer, $display);
-            return $a;
+            return $this->parseAnswer($answer, $display);
         }
         return $ans_set;
     }

@@ -130,7 +130,6 @@ class JsonWebKeyParser
         }
         // determine if access or refresh.
         $access_parts = explode('.', $rawToken);
-        $token_hint = count($access_parts) === 3 ? 'access_token' : 'refresh_token';
-        return $token_hint;
+        return count($access_parts) === 3 ? 'access_token' : 'refresh_token';
     }
 }

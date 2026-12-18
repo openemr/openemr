@@ -138,9 +138,7 @@ class FhirDocRefService
             $this->getSystemLogger()->error("Failed to find patient with uuid {uuids}", ['uuids' => $searchPatient->getValues()]);
             throw new SearchFieldException($field, "Invalid argument");
         }
-
-        $patient = $patient[0];
-        return $patient;
+        return $patient[0];
     }
 
     /**

@@ -49,7 +49,7 @@ class RuleType
 
     private static function map(): array
     {
-        $map = [
+        return [
             self::ActiveAlert => new RuleType(self::ActiveAlert, xl('Active Alert')),
             self::PassiveAlert => new RuleType(self::PassiveAlert, xl('Passive Alert')),
             // not yet supported
@@ -57,6 +57,5 @@ class RuleType
 //            self::AMC   =>  new OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType( self::AMC, xl( 'AMC' ) ),
             self::PatientReminder => new RuleType(self::PatientReminder, xl('Patient Reminder'))
         ];
-        return $map;
     }
 }

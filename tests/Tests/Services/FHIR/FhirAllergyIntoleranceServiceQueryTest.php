@@ -37,8 +37,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
     private static function getFhirUrl(): string
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
-        $fhirUrl =  $baseUrl . self::FHIR_BASE_URL;
-        return $fhirUrl;
+        return $baseUrl . self::FHIR_BASE_URL;
     }
 
     public static function setUpBeforeClass(): void
@@ -79,8 +78,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 
     private static function getReferenceURL(string $reference): string
     {
-        $url = self::getFhirUrl() . $reference;
-        return $url;
+        return self::getFhirUrl() . $reference;
     }
 
     /**

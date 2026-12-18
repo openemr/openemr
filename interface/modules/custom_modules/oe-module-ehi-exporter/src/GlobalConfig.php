@@ -40,8 +40,7 @@ class GlobalConfig
 
     public function getGlobalSettingSectionConfiguration(): array
     {
-        $settings = [
+        return [
         ];
-        return $settings;
     }
 }

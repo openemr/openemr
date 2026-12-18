@@ -246,10 +246,8 @@ function edih_archive_filenames($csv_ar, $archive_date)
             $fn_ar[] = $row['FileName'];
         }
     }
-
-    $ret_ar = (count($fn_ar)) ? array_values(array_unique($fn_ar)) : $fn_ar;
     //
-    return $ret_ar;
+    return (count($fn_ar)) ? array_values(array_unique($fn_ar)) : $fn_ar;
 }
 
 /**
@@ -1025,8 +1023,7 @@ function edih_archive_cleanup($archivename, $types_ar): string
         $tdirs = $types_ar;
     } else {
         csv_edihist_log("edih_archive_cleanup: no types in file types list");
-        $str_out = "no types in file types list" . PHP_EOL;
-        return $str_out;
+        return "no types in file types list" . PHP_EOL;
     }
 
     $bdir = csv_edih_basedir();
@@ -1111,15 +1108,13 @@ function edih_archive_main($period): string
     if (is_dir($archive_dir)) {
         if (is_file($archive_dir . DS . $arch_fn)) {
             csv_edihist_log("edih_archive_main: archive file $arch_fn already exists");
-            $out_html = "Archive: archive file " . text($arch_fn) . " already exists<br />" . PHP_EOL;
-            return $out_html;
+            return "Archive: archive file " . text($arch_fn) . " already exists<br />" . PHP_EOL;
         }
     } else {
         // should have been created at setup
         if (!mkdir($archive_dir, 0755)) {
             csv_edihist_log("edih_archive_main: archive directory does not exist");
-            $out_html = "Archive: archive directory does not exist<br />" . PHP_EOL;
-            return $out_html;
+            return "Archive: archive directory does not exist<br />" . PHP_EOL;
         }
     }
 

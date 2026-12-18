@@ -375,10 +375,7 @@ function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id 
         $where .= " AND e.pc_facility = ? AND u.facility_id = ?";
         array_push($sqlBindArray, $facility_id, $facility_id);
     }
-
-
-    $appointments = fetchEvents($from_date, $to_date, $where, null, false, 0, $sqlBindArray);
-    return $appointments;
+    return fetchEvents($from_date, $to_date, $where, null, false, 0, $sqlBindArray);
 }
 
 // Support for therapy group appointments added by shachar z.
@@ -450,10 +447,7 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
     if ($with_out_facility != '') {
         $where .= " AND e.pc_facility = 0";
     }
-
-
-    $appointments = fetchEvents($from_date, $to_date, $where, '', $tracker_board, $nextX, $sqlBindArray);
-    return $appointments;
+    return fetchEvents($from_date, $to_date, $where, '', $tracker_board, $nextX, $sqlBindArray);
 }
 
 // Support for therapy group appointments added by shachar z.

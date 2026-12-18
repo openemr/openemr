@@ -433,7 +433,7 @@ class AppointmentService extends BaseService
         $sql .= "     pc_aid=?,";
         $sql .= "     pc_website=?";
 
-        $results = sqlInsert(
+        return sqlInsert(
             $sql,
             [
                 $uuid,
@@ -454,8 +454,6 @@ class AppointmentService extends BaseService
                 $data["pc_website"] ?? null,
             ]
         );
-
-        return $results;
     }
 
     /**
@@ -641,8 +639,7 @@ class AppointmentService extends BaseService
     public function getAppointmentStatuses(): array
     {
         $listService = new ListService();
-        $options = $listService->getOptionsByListName('apptstat', ['activity' => 1]);
-        return $options;
+        return $listService->getOptionsByListName('apptstat', ['activity' => 1]);
     }
 
     /**

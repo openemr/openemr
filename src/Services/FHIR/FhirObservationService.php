@@ -248,9 +248,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
         foreach ($v8Versions as $resource) {
             $profileSets[] = $this->getProfileForVersions('http://hl7.org/fhir/us/core/StructureDefinition/' . $resource, ['8.0.0']);
         }
-
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
     /**

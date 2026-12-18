@@ -189,8 +189,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
 
     public function getPrimaryBusinessEntityReference()
     {
-        $ref = $this->facilityService->getPrimaryBusinessEntityReference();
-        return $ref;
+        return $this->facilityService->getPrimaryBusinessEntityReference();
     }
 
     /**
