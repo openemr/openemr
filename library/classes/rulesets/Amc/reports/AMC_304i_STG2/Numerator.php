@@ -29,7 +29,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class AMC_304i_STG2_Numerator implements AmcFilterIF

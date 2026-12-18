@@ -19,7 +19,7 @@
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Thumbnail
