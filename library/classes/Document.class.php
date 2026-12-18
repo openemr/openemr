@@ -338,10 +338,7 @@ class Document extends ORDataObject
     {
         $foreignId = $this->get_foreign_id();
         // TODO: if any information blocking rule checks were to be applied, they can be done here
-        if (!empty($foreignId) && $foreignId == $pid) {
-            return true;
-        }
-        return false;
+        return !empty($foreignId) && $foreignId == $pid;
     }
 
     /**

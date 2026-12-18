@@ -241,12 +241,8 @@ class AuthHash
         //   password_get_info() call can not identify older bcrypt hashes)
         //  (note also need to preg_match for /^\$6\$rounds=/ to support the SHA512HASH hashing option)
         $hash_info = password_get_info($hash);
-        if (empty($hash_info['algo']) && empty(preg_match('/^\$2a\$05\$/', (string) $hash)) && empty(preg_match('/^\$6\$rounds=/', (string) $hash))) {
-            // Invalid hash
-            return false;
-        }
-
         // Valid hash
-        return true;
+        // Invalid hash
+        return !(empty($hash_info['algo']) && empty(preg_match('/^\$2a\$05\$/', (string) $hash)) && empty(preg_match('/^\$6\$rounds=/', (string) $hash)));
     }
 }

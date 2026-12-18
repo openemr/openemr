@@ -16,7 +16,8 @@
 *
 * @package   OpenEMR
 * @link      https://www.open-emr.org
-*/
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Billing\BillingUtilities;
 
@@ -92,8 +93,5 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
     if (empty($contraception_billing_prov)) {
         $contraception_billing_prov = 0 + $provider_id;
     }
-    if (!empty($contraception_billing_code)) {
-        return true;
-    }
-    return false;
+    return !empty($contraception_billing_code);
 }

@@ -7,6 +7,12 @@
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
 //
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0059_Numerator implements CqmFilterIF
 {
     public function getTitle(): string
@@ -18,10 +24,6 @@ class NQF_0059_Numerator implements CqmFilterIF
     {
         $range = new Range(8, Range::POS_INF);
         $options = [ LabResult::OPTION_RANGE => $range ];
-        if (Helper::checkLab(LabResult::HB1AC_TEST, $patient, $beginDate, $endDate, $options)) {
-            return true;
-        }
-
-        return false;
+        return (bool) Helper::checkLab(LabResult::HB1AC_TEST, $patient, $beginDate, $endDate, $options);
     }
 }

@@ -100,11 +100,7 @@ class FhirDocRefService
 
     private function isValidType(TokenSearchField $type): bool
     {
-
-        if ($type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE)) {
-            return true;
-        }
-        return false;
+        return $type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE);
     }
 
     /**

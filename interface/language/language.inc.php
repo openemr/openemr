@@ -12,11 +12,7 @@
 
 function check_pattern($data, $pat): bool
 {
-    if (preg_match("/" . addcslashes((string) $pat, '/') . "/", (string) $data)) {
-        return true ;
-    }
-
-    return false;
+    return (bool) preg_match("/" . addcslashes((string) $pat, '/') . "/", (string) $data);
 }
 
 // Function to insert/modify items in the language log table, lang_custom

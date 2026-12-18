@@ -94,16 +94,13 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
                 ['type' => self::ACTION_DETAILS_KEY_RECEIPT_CONFIRMED, 'date' => $amcElementConfirmed['date_completed']]
             );
         }
-        if (!empty($amcElementElecSent) && !(empty($amcElementConfirmed))) {
-            // we check the problems, allergies, and medications pieces at the time we generate the send_sum_elec_amc
-            // when OpenEMR is used to generate the CCDA
-            // If a provider is marking these items off on their Referral Form (in transactions) and using some OTHER
-            // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
-            // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
-            // required elements.
-            return true;
-        }
-        return false;
+        // we check the problems, allergies, and medications pieces at the time we generate the send_sum_elec_amc
+        // when OpenEMR is used to generate the CCDA
+        // If a provider is marking these items off on their Referral Form (in transactions) and using some OTHER
+        // 2015 CEHRT product for generating / transmitting the CCDA (such as a smart app), or downloading the CCDA
+        // and emailing it or some other mechanism, then they are responsible for checking that the CCDA had the
+        // required elements.
+        return !empty($amcElementElecSent) && !(empty($amcElementConfirmed));
     }
 
     /**

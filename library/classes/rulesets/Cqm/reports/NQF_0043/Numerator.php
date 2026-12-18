@@ -7,6 +7,12 @@
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
 //
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0043_Numerator implements CqmFilterIF
 {
     // inlining this as there are two duplicate Procedure classes, originally came from library/classes/ClinicalTypes/Procedure.php
@@ -39,10 +45,6 @@ class NQF_0043_Numerator implements CqmFilterIF
                  "AND imm.cvx_code in ($vac_medication) AND imm.administered_date between ? and ?";
 
         $sql = sqlQuery($query, [$patient->id,$beginDate,$endDate,$beginDate,$endDate]);
-        if ($sql['cnt'] > 0) {
-            return true;
-        }
-
-        return false;
+        return $sql['cnt'] > 0;
     }
 }

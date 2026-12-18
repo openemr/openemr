@@ -950,10 +950,7 @@ class TeleconferenceRoomController
 
     public function shouldChangeProvider($appt, $userId): bool
     {
-        if ($appt['pc_aid'] != $userId) {
-            return true;
-        }
-        return false;
+        return $appt['pc_aid'] != $userId;
     }
 
     /**
@@ -1456,10 +1453,7 @@ class TeleconferenceRoomController
         $related_session_pid = intval($session['pid_related'] ?? 0);
         // $related_session_pid = $session['pid_related'] ?? null;
         $sessionPid = intval($session['pid'] ?? 0);
-        if (0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid)) {
-            return true;
-        }
-        return false;
+        return 0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid);
     }
 
     /**

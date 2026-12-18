@@ -963,17 +963,11 @@ class AuthUtils
                 " AND `users`.`id` = `users_secure`.`id` " .
                 " AND BINARY `users`.`username` = `users_secure`.`username`" .
                 " AND `users`.`active` = 1", [$session->get('authUserID')]);
-            if (
-                (!empty($authDB)) &&
-                (!empty($authDB['username'])) &&
-                (!empty($authDB['password'])) &&
-                ($session->get('authUser') == $authDB['username']) &&
-                (hash_equals($session->get('authPass'), $authDB['password']))
-            ) {
-                return true;
-            }
-
-            return false;
+            return (!empty($authDB)) &&
+            (!empty($authDB['username'])) &&
+            (!empty($authDB['password'])) &&
+            ($session->get('authUser') == $authDB['username']) &&
+            (hash_equals($session->get('authPass'), $authDB['password']));
         }
 
         return false;

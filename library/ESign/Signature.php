@@ -108,11 +108,7 @@ class Signature implements SignatureIF
 
     public function isLock(): bool
     {
-        if ($this->isLock > 0) {
-            return true;
-        }
-
-        return false;
+        return $this->isLock > 0;
     }
 
     public function getAmendment()

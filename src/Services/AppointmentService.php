@@ -616,11 +616,7 @@ class AppointmentService extends BaseService
     {
         $row = sqlQuery("SELECT toggle_setting_1 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        if (empty($row['toggle_setting_1'])) {
-            return(false);
-        }
-
-        return(true);
+        return !empty($row['toggle_setting_1']);
     }
 
     /**
@@ -630,20 +626,13 @@ class AppointmentService extends BaseService
     {
         $row = sqlQuery("SELECT toggle_setting_2 FROM list_options WHERE " .
             "list_id = 'apptstat' AND option_id = ? AND activity = 1", [$option]);
-        if (empty($row['toggle_setting_2'])) {
-            return(false);
-        }
-
-        return(true);
+        return !empty($row['toggle_setting_2']);
     }
 
     public function isPendingStatus($option): bool
     {
         // TODO: @adunsulag is there ANY way to track this in the database of what statii are pending?
-        if ($option == '^') {
-            return true;
-        }
-        return false;
+        return $option == '^';
     }
 
     /**
@@ -665,10 +654,7 @@ class AppointmentService extends BaseService
     {
         $listService = new ListService();
         $option = $listService->getListOption('apptstat', $status_option_id);
-        if (!empty($option)) {
-            return true;
-        }
-        return false;
+        return !empty($option);
     }
 
     /**

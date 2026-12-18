@@ -198,10 +198,7 @@ class TelehealthGlobalConfig
     public function isEmailNotificationsConfigured(): bool
     {
         $myMailerSetup = MyMailer::isConfigured();
-        if ($myMailerSetup & !empty($this->getPatientReminderName())) {
-            return true;
-        }
-        return false;
+        return $myMailerSetup && !empty($this->getPatientReminderName());
     }
 
     private function isThirdPartyConfigurationSetup(): bool

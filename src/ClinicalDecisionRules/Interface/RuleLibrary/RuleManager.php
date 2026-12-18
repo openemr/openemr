@@ -813,10 +813,6 @@ class RuleManager
     private function labelExists(string $listId, $optionId, $title): bool
     {
         $result = sqlQuery("SELECT COUNT(*) AS CT FROM list_options WHERE list_id = ? AND option_id = ? AND title = ? AND activity = 1", [$listId, $optionId, $title]);
-        if ($result && $result['CT'] > 0) {
-            return true;
-        }
-
-        return false;
+        return $result && $result['CT'] > 0;
     }
 }

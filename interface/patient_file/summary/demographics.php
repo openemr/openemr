@@ -248,26 +248,14 @@ function get_document_by_catg($pid, $doc_catg, $limit = 1)
 
 function isPortalEnabled(): bool
 {
-    if (
-        !OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable')
-    ) {
-        return false;
-    }
-
-    return true;
+    return OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable');
 }
 
 function isPortalSiteAddressValid(): bool
 {
-    if (
-        // maybe can use filter_var() someday but the default value in GLOBALS
-        // fails with FILTER_VALIDATE_URL
-        !OEGlobalsBag::getInstance()->has('portal_onsite_two_address')
-    ) {
-        return false;
-    }
-
-    return true;
+    // maybe can use filter_var() someday but the default value in GLOBALS
+    // fails with FILTER_VALIDATE_URL
+    return OEGlobalsBag::getInstance()->has('portal_onsite_two_address');
 }
 
 function isPortalAllowed($pid): bool
@@ -316,13 +304,7 @@ function isContactEmail($pid): bool
 
 function isEnforceSigninEmailPortal(): bool
 {
-    if (
-        OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')
-    ) {
-        return true;
-    }
-
-    return false;
+    return OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email');
 }
 
 function deceasedDays($days_deceased): string
