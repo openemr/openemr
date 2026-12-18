@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class MedicationFhirApiTest extends TestCase
+final class MedicationFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Medication';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';

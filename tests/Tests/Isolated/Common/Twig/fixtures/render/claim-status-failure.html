@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+            <!-- setupHeader stub -->
+
+    <title>Claim Status</title>
+</head>
+<body>
+        <div id="container_div" class="container-fluid">
+                <div class="mt-2">
+
+            <div class="alert alert-danger" id="claim-status-failure">
+            The claim status could not be checked: The X12 partner Token Endpoint is missing
+        </div>
+
+
+
+            <p class="small mb-0">
+            Check with:
+                            <a href="claim_status.php?encounter=42&amp;payer_level=1&amp;csrf_token_form=test-csrf-token" onclick="top.restoreSession()">Primary</a> |                            <a href="claim_status.php?encounter=42&amp;payer_level=2&amp;csrf_token_form=test-csrf-token" onclick="top.restoreSession()">Secondary</a> |                            <a href="claim_status.php?encounter=42&amp;payer_level=3&amp;csrf_token_form=test-csrf-token" onclick="top.restoreSession()">Tertiary</a>                    </p>
+    </div>
+                            </div>
+</body>
+</html>

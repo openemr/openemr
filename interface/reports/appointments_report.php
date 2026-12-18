@@ -111,12 +111,12 @@ if (!empty($_POST['show_address'])) {
 $chk_show_dob = CurrentRequest::get()->request->getBoolean('show_dob');
 
 $provider  = $_POST['form_provider'] ?? null;
-//RM if 'all' selected set to null
+// RM if 'all' selected set to null
 if ($provider[0] == '') {
     $provider = null;
 }
 
-$facility  = $_POST['form_facility'] ?? null;  //(CHEMED) facility filter
+$facility  = $_POST['form_facility'] ?? null;  // (CHEMED) facility filter
 $form_orderby = (!empty($_REQUEST['form_orderby']) && getComparisonOrder($_REQUEST['form_orderby'])) ?  $_REQUEST['form_orderby'] : 'date';
 
 // Reminders related stuff
@@ -262,20 +262,20 @@ if (empty($_POST['form_csvexport'])) {
                 //
 
                 $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                  "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
 
                 $ures = sqlStatement($query);
-                //RM select multiple providers - rather than one or all
+                // RM select multiple providers - rather than one or all
                 echo "   <select name='form_provider[]' class='form-control'  multiple >\n";
                 echo "    <option value='' ";
-                if (!empty($_POST['form_provider']) && (in_array('', $_POST['form_provider']))) { //RM
+                if (!empty($_POST['form_provider']) && (in_array('', $_POST['form_provider']))) { // RM
                         echo " selected";
                 }
                 echo ">  -- " . xlt('All') . " --\n";
                 while ($urow = sqlFetchArray($ures)) {
                     $provid = $urow['id'];
                     echo "    <option value='" . attr($provid) . "'";
-                    if (!empty($_POST['form_provider']) && (in_array($provid, $_POST['form_provider']))) { //RM
+                    if (!empty($_POST['form_provider']) && (in_array($provid, $_POST['form_provider']))) { // RM
                         echo " selected";
                     }
 
@@ -298,7 +298,7 @@ if (empty($_POST['form_csvexport'])) {
             <tr>
                 <td class='col-form-label'><?php echo xlt('Status'); # status code drop down creation ?>:</td>
                 <td><?php generate_form_field(['data_type' => 1,'field_id' => 'apptstatus','list_id' => 'apptstat','empty_title' => 'All'], ($_POST['form_apptstatus'] ?? ''));?></td>
-                <td><?php echo xlt('Category') #category drop down creation ?>:</td>
+                <td><?php echo xlt('Category') # category drop down creation ?>:</td>
                 <td>
                                     <select id="form_apptcat" name="form_apptcat" class="form-control">
                                         <?php
@@ -472,9 +472,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('ID'); ?></a>
         </th>
 
-            <th><?php echo xlt('Home'); //Sorting by phone# not really useful ?></th>
+            <th><?php echo xlt('Home'); // Sorting by phone# not really useful ?></th>
 
-                <th><?php echo xlt('Cell'); //Sorting by phone# not really useful ?></th>
+                <th><?php echo xlt('Cell'); // Sorting by phone# not really useful ?></th>
 
         <th><a href="nojs.php" onclick="return dosort('type')"
         <?php echo ($form_orderby == "type") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Type'); ?></a>
@@ -488,7 +488,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <!-- added for better print-ability -->
     <?php } // end not csv export
     $lastdocname = "";
-    //Appointment Status Checking
+    // Appointment Status Checking
     $form_apptstatus = $_POST['form_apptstatus'];
     $form_apptcat = null;
     if (isset($_POST['form_apptcat'])) {
@@ -497,7 +497,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         }
     }
 
-    //Without provider and facility data checking
+    // Without provider and facility data checking
     $with_out_provider = null;
     $with_out_facility = null;
 
@@ -606,7 +606,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
             <td class="detail">&nbsp;
                 <?php
-                    //Appointment Status
+                    // Appointment Status
                 if ($pc_apptstatus != "") {
                     echo text(getListItemTitle('apptstat', $pc_apptstatus));
                 }

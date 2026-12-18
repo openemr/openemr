@@ -1,7 +1,6 @@
 <?php
 
 /**
- * TransactionRestController
  * This controller creates, updates, and retrieves transactions
  *
  * @package   OpenEMR
@@ -10,6 +9,8 @@
  * @copyright Copyright (c) 2022 Jonathan Moore <Jdcmoore@aol.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\RestControllers;
 
@@ -56,10 +57,7 @@ use OpenEMR\Validators\ProcessingResult;
 )]
 class TransactionRestController
 {
-    /**
-     * @var PatientTransactionService
-     */
-    private $patientTransactionService;
+    private readonly PatientTransactionService $patientTransactionService;
 
     /**
      * White list of patient search fields

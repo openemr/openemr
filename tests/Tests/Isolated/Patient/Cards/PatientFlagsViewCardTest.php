@@ -30,7 +30,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('isolated')]
-class PatientFlagsViewCardTest extends TestCase
+final class PatientFlagsViewCardTest extends TestCase
 {
     private bool $translationWas;
 

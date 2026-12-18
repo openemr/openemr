@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListEntry
- *
  * A patient appointment marked as a Visit List patient (pc_visit_list = 1). It has no time of
  * its own on the list: it stores its block's start time so other screens keep working, and is
  * placed by its list order and, when given, its stop number.

@@ -45,7 +45,7 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class CustomClientCredentialsGrantTest extends TestCase
+final class CustomClientCredentialsGrantTest extends TestCase
 {
     const OAUTH_INVALID_CLIENT_MESSAGE = 'Client authentication failed';
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
@@ -262,7 +262,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         );
     }
 
-    private function getMockServerRequestForJWT($jwt): \PHPUnit\Framework\MockObject\MockObject
+    private function getMockServerRequestForJWT(string $jwt): \PHPUnit\Framework\MockObject\MockObject
     {
         $request = $this->createMock(ServerRequestInterface::class);
         $request->method('getParsedBody')

@@ -16,6 +16,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Utils;
 
 use SimpleXMLElement;
@@ -80,10 +82,6 @@ class XmlUtils
      *
      * Useful in contexts where invalid XML is expected (e.g. user-supplied input that
      * may or may not be XML) and the caller wants to handle the failure gracefully.
-     *
-     * @param string $xml
-     * @param int    $extraFlags
-     * @param string $class
      */
     public static function tryLoadString(
         string $xml,

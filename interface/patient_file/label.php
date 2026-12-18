@@ -22,7 +22,7 @@ require_once("../globals.php");
 
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-//Get the data to place on labels
+// Get the data to place on labels
 //
 $patdata = sqlQuery("SELECT " .
   "p.fname, p.mname, p.lname, p.pubpid, p.DOB, " .
@@ -36,7 +36,7 @@ $patdata = sqlQuery("SELECT " .
 $today = oeFormatShortDate($date = 'today');
 $dob = oeFormatShortDate($patdata['DOB']);
 
-//get label type and number of labels on sheet
+// get label type and number of labels on sheet
 //
 
 $pdf = new PDF_Label('5160');

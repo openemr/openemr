@@ -52,7 +52,7 @@ if ($is_lbf) {
     );
 }
 
-//Bring in the style sheet
+// Bring in the style sheet
 ?>
 <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/dygraphs.js.php'; ?>
 

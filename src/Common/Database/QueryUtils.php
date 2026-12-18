@@ -281,7 +281,7 @@ class QueryUtils
      */
     public static function fetchArrayFromResultSet($resultSet)
     {
-        //treat as an adodb recordset
+        // treat as an adodb recordset
         if ($resultSet === false) {
             return false;
         }
@@ -290,7 +290,7 @@ class QueryUtils
             return false;
         }
 
-        //ensure it's an object (ie. is set)
+        // ensure it's an object (ie. is set)
         if (!is_object($resultSet)) {
             return false;
         }
@@ -322,7 +322,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         if ($noLog) {
@@ -392,7 +392,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         $recordset = self::getADODB()->Execute($statement, $binds, true);
@@ -444,7 +444,7 @@ class QueryUtils
         $results = [];
 
         while ($row = self::fetchArrayFromResultSet($multipleResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         if ($limit === 1) {

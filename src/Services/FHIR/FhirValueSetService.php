@@ -34,15 +34,9 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
 
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private AppointmentService $appointmentService;
 
-    /**
-     * @var ListService
-     */
-    private $listOptionService;
+    private ListService $listOptionService;
 
     /**
      * NB: started w Device as a base, but DocumentReference is what I needed... no underlying service either
@@ -81,7 +75,6 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      *  | adjreason                       | Bad check         | Bad check             |  15 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Bad debt          | Bad debt              |  20 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Coll w/o          | Coll w/o              |  25 |          0 |            1 |         | NULL  |       |
-     *
      */
 
 

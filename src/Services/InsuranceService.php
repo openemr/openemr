@@ -45,15 +45,9 @@ class InsuranceService extends BaseService
     private const COVERAGE_TABLE = "insurance_data";
     private const PATIENT_TABLE = "patient_data";
     private const INSURANCE_TABLE = "insurance_companies";
-    /**
-     * @var CoverageValidator $coverageValidator
-     */
-    private $coverageValidator;
+    private readonly CoverageValidator $coverageValidator;
 
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::COVERAGE_TABLE);

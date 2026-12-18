@@ -25,10 +25,12 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Utils\UpgradeLock;
 use Symfony\Component\HttpFoundation\Response;
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
@@ -41,13 +43,25 @@ if ($request->isMethod('POST')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 }
 
-if ((InputString::of($request->request, 'form_submit') ?? '') === '') {
+// Run one upgrade at a time for the site. While another run holds the lock,
+// the administrator sees that instead of the Convert Database button.
+$upgradeLock = UpgradeLock::forSiteDatabase();
+$converting = (InputString::of($request->request, 'form_submit') ?? '') !== '';
+if ($converting ? !$upgradeLock->acquire('ippf_upgrade.php') : $upgradeLock->heldByAnotherRun()) {
+    (new Response(
+        ServiceContainer::getTwig()->render('core/upgrade-busy.html.twig', ['siteId' => $session->get('site_id')]),
+        Response::HTTP_CONFLICT,
+    ))->send();
+    return;
+}
+if (!$converting) {
     (new Response(ServiceContainer::getTwig()->render(
         'core/ippf-upgrade.html.twig',
         ['csrfToken' => CsrfUtils::collectCsrfToken($session)],
     )))->send();
     return;
 }
+register_shutdown_function($upgradeLock->release(...));
 
 $verbose = 0;
 $debug = 0;
@@ -147,16 +161,18 @@ function do_visit_form($irow, $encounter, $first): void
             <?php
             if (!empty($_POST['form_submit'])) {
             // If database is not utf8, convert it.
-                $trow = sqlQuery("SHOW CREATE DATABASE $dbase");
-                array_shift($trow);
-                $value = array_shift($trow);
-                $value = is_string($value) ? $value : '';
-                if (!preg_match('/SET utf8/', $value)) {
+                $charset = QueryUtils::fetchSingleValue(
+                    <<<'SQL'
+                    SELECT DEFAULT_CHARACTER_SET_NAME AS charset_name
+                    FROM information_schema.SCHEMATA
+                    WHERE SCHEMA_NAME = DATABASE()
+                    SQL,
+                    'charset_name',
+                );
+                if (!is_string($charset) || !str_starts_with($charset, 'utf8')) {
                     echo "<br />Converting database to UTF-8 encoding...";
-                    $tres = sqlStatement("SHOW TABLES");
-                    while ($trow = sqlFetchArray($tres)) {
-                        $value = array_shift($trow);
-                        $query = "ALTER TABLE $value CONVERT TO CHARACTER SET utf8";
+                    foreach (QueryUtils::listTables() as $table) {
+                        $query = 'ALTER TABLE ' . QueryUtils::escapeTableName($table) . ' CONVERT TO CHARACTER SET utf8';
                         if ($verbose) {
                             echo "<br />$query\n";
                         }
@@ -164,7 +180,8 @@ function do_visit_form($irow, $encounter, $first): void
                         sqlStatement($query);
                     }
 
-                    $query = "ALTER DATABASE $dbase CHARACTER SET utf8";
+                    // With no name, ALTER DATABASE changes the connection's current database.
+                    $query = 'ALTER DATABASE CHARACTER SET utf8';
                     if ($verbose) {
                         echo "<br />$query\n";
                     }
@@ -203,5 +220,6 @@ function do_visit_form($irow, $encounter, $first): void
 
                 echo "<p class='text-success'>Done. Inserted $insert_count visit forms.</p>\n";
                 echo "</body></html>\n";
+                $upgradeLock->release();
                 exit();
             }

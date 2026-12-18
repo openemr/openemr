@@ -149,7 +149,7 @@ class EncountermanagerTable
         }
 
         $format = $format ?: 'm/d/y';
-        $temp = explode(' ', (string) $date); //split using space and consider the first portion, in case of date with time
+        $temp = explode(' ', (string) $date); // split using space and consider the first portion, in case of date with time
         $date = $temp[0];
         $date = str_replace('/', '-', $date);
         $arr = explode('-', $date);
@@ -159,7 +159,7 @@ class EncountermanagerTable
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
         }
 
-        $formatted_date = $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date; //append the time, if exists, with the new formatted date
+        $formatted_date = $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date; // append the time, if exists, with the new formatted date
         return $formatted_date;
     }
 
@@ -334,9 +334,9 @@ class EncountermanagerTable
             }
 
             return ("Successfully Sent");
-        } else {
-            return ("Delivery failed to send or was not allowed to:" . $d_Address);
         }
+
+        return ("Delivery failed to send or was not allowed to:" . $d_Address);
     }
 
     public function getFileID($pid, $limit = 1)

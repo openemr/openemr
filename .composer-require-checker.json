@@ -43,6 +43,7 @@
         "addNewDocument",
         "addPnote",
         "apache_request_headers",
+        "apcu_add",
         "apcu_enabled",
         "apcu_fetch",
         "apcu_store",

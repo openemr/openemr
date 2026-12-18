@@ -6,6 +6,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
 use OpenEMR\Services\FHIR\FhirPatientService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
+use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -19,17 +20,13 @@ use Psr\Log\LoggerInterface;
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
-class FhirPatientServiceQueryTest extends TestCase
+final class FhirPatientServiceQueryTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
-    /**
-     * @var FhirPatientService
-     */
-    private $fhirPatientService;
+    private FhirPatientService $fhirPatientService;
 
     protected function setUp(): void
     {
@@ -49,7 +46,7 @@ class FhirPatientServiceQueryTest extends TestCase
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */
-    private function assertGetAllSearchResults($processingResult, $isExpectedToHaveAResult = true)
+    private function assertGetAllSearchResults(ProcessingResult $processingResult, $isExpectedToHaveAResult = true): void
     {
         $this->assertTrue($processingResult->isValid());
 
@@ -170,7 +167,7 @@ class FhirPatientServiceQueryTest extends TestCase
 
     #[Test]
     #[DataProvider('searchParameter')]
-    public function testGetAll($parameterName, $parameterValue): void
+    public function testGetAll(string $parameterName, string $parameterValue): void
     {
         $fhirSearchParameters = [$parameterName => $parameterValue];
         $processingResult = $this->fhirPatientService->getAll($fhirSearchParameters);
@@ -190,7 +187,7 @@ class FhirPatientServiceQueryTest extends TestCase
 
     #[Test]
     #[DataProvider('searchParameterCompound')]
-    public function testGetAllCompound($parameter1, $parameter1Value, $parameter2, $parameter2Value): void
+    public function testGetAllCompound(string $parameter1, string $parameter1Value, string $parameter2, string $parameter2Value): void
     {
         $fhirSearchParameters = [$parameter1 => $parameter1Value, $parameter2 => $parameter2Value];
         $processingResult = $this->fhirPatientService->getAll($fhirSearchParameters);

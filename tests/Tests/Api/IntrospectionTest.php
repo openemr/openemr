@@ -15,12 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class IntrospectionTest extends TestCase
+final class IntrospectionTest extends TestCase
 {
-    /**
-     * @var ApiTestClient
-     */
-    private $client;
+    private ApiTestClient $client;
 
     protected function setUp(): void
     {
@@ -34,7 +31,7 @@ class IntrospectionTest extends TestCase
         $this->client->cleanupClient();
     }
 
-    private function setUpClient($type): void
+    private function setUpClient(string $type): void
     {
         if ($type == 'private') {
             // set up private client

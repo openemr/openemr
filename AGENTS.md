@@ -484,6 +484,12 @@ Every new PHP file starts with `declare(strict_types=1)`. When the calling
 file does not declare it, PHP silently coerces scalar arguments to the
 declared type: `true` becomes `1` for an `int` parameter and `"1e3"` becomes
 `1000`, hiding bugs that surface later as data corruption.
+`RequireStrictTypesRule` enforces this, with the older files in its baseline.
+
+Don't add the declaration to an existing file as part of an unrelated change.
+It changes how every call in that file coerces scalars, so it is a behavior
+change of its own; see
+[RequireStrictTypesRule](.phpstan/README.md#requirestricttypesrule).
 
 Every property, parameter, and return type should have a native type
 declaration. Reserve PHPDoc types for information native types cannot express
@@ -722,6 +728,10 @@ PHPStan runs at level 10 (`max`). Key principles:
   lines, temporarily replace `.phpstan/baseline/loader.php` with
   `<?php return [];`, run `composer phpstan -- --error-format=json`, keep the
   errors on lines your diff changes, and restore the file.
+  A change made entirely by a tool, such as a Rector rule, a php-cs-fixer
+  fixer or `composer phpcbf`, doesn't have to fix the baseline errors on the
+  lines it touches: re-indenting or re-spacing a line does not make its errors
+  part of the change. Such a change still must not add baseline entries.
 - **Array typing progression** (worst to best): bare `array` → `array<K, V>` →
   `list<T>` → `non-empty-list<T>` → array shape → `@phpstan-type` alias → DTO.
   Convert shapes to DTOs when they exceed 3-4 keys or appear in multiple places.
@@ -777,12 +787,14 @@ override or implement.
 
 ### AI Assistance Trailer
 
-Add a trailer naming the tool to every commit AI helped make, including docs
+Add a trailer naming the model to every commit AI helped make, including docs
 and deletions: `Generated-By` only if the AI made every change in the commit,
-`Assisted-By` if a person made any.
+`Assisted-By` if a person made any. You may add the harness (the agent tool or
+environment, such as Claude Code, Codex, or Copilot) in parentheses after the
+model.
 
 ```bash
-git commit --trailer "Generated-By: Claude Code" -m "fix(calendar): correct date parsing"
+git commit --trailer "Generated-By: Claude Opus 4.5 (Claude Code)" -m "fix(calendar): correct date parsing"
 ```
 
 ## Service Layer Pattern

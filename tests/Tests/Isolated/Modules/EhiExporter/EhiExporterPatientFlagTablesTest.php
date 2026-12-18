@@ -24,7 +24,7 @@ use SimpleXMLElement;
 use Symfony\Component\Yaml\Yaml;
 
 #[Group('isolated')]
-class EhiExporterPatientFlagTablesTest extends TestCase
+final class EhiExporterPatientFlagTablesTest extends TestCase
 {
     private const EHI_DOCS = '/Documentation/EHI_Export/';
     private const TABLES = ['patient_flag', 'patient_flag_definition', 'patient_flag_history', 'patient_flag_option'];
@@ -133,7 +133,6 @@ class EhiExporterPatientFlagTablesTest extends TestCase
     }
 
     /**
-     * @param mixed $tables
      * @return list<string>
      */
     private static function sorted(mixed $tables): array

@@ -31,7 +31,6 @@ class CcdaUserPreferencesTransformer
     private $maxSections;
 
     /**
-     * CcdaUserPreferencesTransformer constructor.
      * @param int|null $maxSections The maximum number of sections to display, null or 0 for unlimited
      * @param array $sortPreferences map of templateDocumentOids to array of section oids where the order of the array is the sort preference for the document
      */
@@ -110,34 +109,22 @@ class CcdaUserPreferencesTransformer
         return $ccdaDoc->saveXML();
     }
 
-    /**
-     * @return array
-     */
     public function getSortPreferences(): array
     {
         return $this->sortPreferences;
     }
 
-    /**
-     * @return CcdaUserPreferencesTransformer
-     */
     public function setSortPreferences(array $sortPreferences): CcdaUserPreferencesTransformer
     {
         $this->sortPreferences = $sortPreferences;
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getMaxSections(): int
     {
         return $this->maxSections;
     }
 
-    /**
-     * @return CcdaUserPreferencesTransformer
-     */
     public function setMaxSections(int $maxSections): CcdaUserPreferencesTransformer
     {
         $this->maxSections = $maxSections;
@@ -151,7 +138,7 @@ class CcdaUserPreferencesTransformer
      * @param \DOMXPath $xpath
      * @param array $sortedSections
      */
-    private function getDocumentSortPreferencesForCcda(&$xpath, $sortedSections)
+    private function getDocumentSortPreferencesForCcda(\DOMXPath &$xpath, $sortedSections)
     {
         $baseQuery = "/n1:ClinicalDocument/n1:templateId";
         foreach ($sortedSections as $docTemplateOid => $sections) {

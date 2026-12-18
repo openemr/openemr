@@ -100,9 +100,6 @@ class EhiExportJob
         return $this->status;
     }
 
-    /**
-     * @return array
-     */
     public function getJobTasks(): array
     {
         return $this->jobTasks;

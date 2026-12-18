@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class UserTaxonomyServiceTest extends TestCase
+final class UserTaxonomyServiceTest extends TestCase
 {
     /**
      * @codeCoverageIgnore

@@ -20,7 +20,6 @@ namespace OpenEMR\Services\Globals;
 class GlobalsService
 {
     /**
-     * GlobalsInitEvent constructor.
      * @param mixed[] $globalsMetadata The entire globals structure
      * @param mixed[] $userSpecificGlobals User-specific globals
      * @param mixed[] $userSpecificTabs User specific tabs
@@ -85,7 +84,6 @@ class GlobalsService
     /**
      * @param $section Section name
      * @param $key Global metadata key, must be unique in structure
-     * @param GlobalSetting $global
      *
      * Append a global setting to the end of a section
      */

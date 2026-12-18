@@ -19,12 +19,9 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class ScopeRepositoryTest extends TestCase
+final class ScopeRepositoryTest extends TestCase
 {
-    /**
-     * @var ScopeRepository
-     */
-    private $scopeRepository;
+    private ScopeRepository $scopeRepository;
 
     public function setUp(): void
     {

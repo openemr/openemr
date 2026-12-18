@@ -235,6 +235,47 @@ final class UpgradeSignInTest extends TestCase
         $this->assertSame($token, $this->signIn()->formToken($this->session), 'an existing key is kept');
     }
 
+    public function testTheRunButtonWithItsTokenIsAccepted(): void
+    {
+        $this->signInAsAdministrator();
+        $token = $this->signIn()->runToken($this->session);
+
+        $this->assertTrue($this->signIn()->runAccepted($this->post(['upgrade_run' => '1', 'csrf_token_form' => $token]), $this->session));
+    }
+
+    public function testTheRunButtonNeedsItsOwnToken(): void
+    {
+        $this->signInAsAdministrator();
+        $signIn = $this->signIn();
+        $signInToken = $signIn->formToken($this->session);
+
+        $this->assertNotSame($signInToken, $signIn->runToken($this->session));
+        $this->assertFalse($signIn->runAccepted($this->post(['upgrade_run' => '1', 'csrf_token_form' => $signInToken]), $this->session));
+        $this->assertFalse($signIn->runAccepted($this->post(['upgrade_run' => '1', 'csrf_token_form' => 'stale']), $this->session));
+        $this->assertFalse($signIn->runAccepted($this->post(['upgrade_run' => '1']), $this->session));
+    }
+
+    public function testTheRunTokenAloneIsNotTheButton(): void
+    {
+        $this->signInAsAdministrator();
+        $token = $this->signIn()->runToken($this->session);
+
+        $this->assertFalse($this->signIn()->runAccepted($this->post(['csrf_token_form' => $token]), $this->session));
+    }
+
+    public function testTheRunButtonNeedsASignIn(): void
+    {
+        $token = $this->signIn()->runToken($this->session);
+
+        $this->assertFalse($this->signIn()->runAccepted($this->post(['upgrade_run' => '1', 'csrf_token_form' => $token]), $this->session));
+    }
+
+    private function signInAsAdministrator(): void
+    {
+        $this->checks->addUser('admin', 'pass', administrator: true);
+        $this->signIn()->attempt($this->form(['username' => 'admin', 'password' => 'pass']), $this->session);
+    }
+
     private function signIn(string $site = 'default', string $release = self::RELEASE): UpgradeSignIn
     {
         return new UpgradeSignIn($this->checks, $site, $release);

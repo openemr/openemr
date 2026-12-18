@@ -51,16 +51,10 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         parent::__construct($request);
     }
 
-    /**
-     * @return void
-     */
     public function fetchSMSFilteredList(string $dateFrom, string $dateTo): void
     {
     }
 
-    /**
-     * @return false|string|null
-     */
     public function fetchSMSList(bool $uiDateRangeFlag = true): false|string|null
     {
         return $this->_getPending();
@@ -116,9 +110,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         return text($message->sid);
     }
 
-    /**
-     * @return int
-     */
     public function authenticate(array $acl = ['patients', 'appt']): int
     {
         // did construct happen...
@@ -180,7 +171,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
                     $interval = ($dif->d * 24) + $dif->h;
                     /* interval for future */
                 }
-                $vreply = '';
                 if ($status != 'failed' && $this->formatPhone($this->credentials['smsNumber']) != $messageStore->from) {
                     $vreply = "<a href='javaScript:' onclick=messageReply(" . attr_js($messageStore->from) . ")>
                             <span class='mx-1 fa fa-reply'></span></a>";
@@ -228,17 +218,11 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         return json_encode($r);
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Implemented');
     }
 
-    /**
-     * @return null
-     */
     protected function index(): null
     {
         global $pid;
@@ -249,9 +233,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         return null;
     }
 
-    /**
-     * @return string|bool
-     */
     public function fetchReminderCount(): string|bool
     {
         return 0;

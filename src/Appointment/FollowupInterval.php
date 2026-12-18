@@ -32,18 +32,35 @@ final class FollowupInterval
     public const CHOICES = ['NPV', '1 wk', '2 wk', '3 wk', '4 wk', '1 month', '3 month', '6 month'];
 
     /**
+     * Whether the posted interval is longer than the column holds. The field's maxlength stops
+     * that in the browser, so only a request made some other way gets here; the editor refuses
+     * it before saving anything rather than cut it.
+     *
+     * @param ParameterBag $post the editor's posted form
+     */
+    public static function isTooLong(ParameterBag $post): bool
+    {
+        return $post->has('form_followup_interval')
+            && mb_strlen(trim($post->getString('form_followup_interval'))) > self::MAX_LENGTH;
+    }
+
+    /**
      * The interval to save: '' when the field is blank, or null when the form has no such field
      * (the Provider tab), so an update keeps what is stored. A duplicate saves what the field
      * shows, as it does the comment.
      *
      * @param ParameterBag $post the editor's posted form
+     * @throws \DomainException when it is too long (see isTooLong()), rather than save it cut
      */
     public static function posted(ParameterBag $post): ?string
     {
         if (!$post->has('form_followup_interval')) {
             return null;
         }
-        return mb_substr(trim($post->getString('form_followup_interval')), 0, self::MAX_LENGTH);
+        if (self::isTooLong($post)) {
+            throw new \DomainException('The follow-up interval is longer than the column holds');
+        }
+        return trim($post->getString('form_followup_interval'));
     }
 
     /**

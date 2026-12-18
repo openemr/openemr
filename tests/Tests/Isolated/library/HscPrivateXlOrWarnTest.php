@@ -1,8 +1,6 @@
 <?php
 
 /**
- * HscPrivateXlOrWarnTest
- *
  * Tests the hsc_private_xl_or_warn() helper used by xlt()/xla()/xlj() to
  * translate a string while accepting nullable input.
  *
@@ -19,7 +17,7 @@ use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class HscPrivateXlOrWarnTest extends TestCase
+final class HscPrivateXlOrWarnTest extends TestCase
 {
     protected function setUp(): void
     {

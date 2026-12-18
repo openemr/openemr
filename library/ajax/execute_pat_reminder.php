@@ -29,7 +29,7 @@ if (!AclMain::aclCheckCore('admin', 'batchcom')) {
     AccessDeniedHelper::deny('execute_pat_reminder.php: admin/batchcom required');
 }
 
-//Remove time limit, since script can take many minutes
+// Remove time limit, since script can take many minutes
 set_time_limit(0);
 
 // Set the "nice" level of the process for these reports. When the "nice" level

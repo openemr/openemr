@@ -54,12 +54,10 @@ function setUserSetting($label, $value, $user = null, $createDefault = true, $ov
     return UserSettingsService::setUserSetting($label, $value, $user, $createDefault, $overwrite);
 }
 
-//This will remove the selected user setting from the 'user_settings' table.
+// This will remove the selected user setting from the 'user_settings' table.
 // $label is used to determine which setting to remove
 // $user is the user id number from users table
 /**
- * @param $label
- * @param $user
  * @deprecated 7.0.3 see UserSettingsService::removeUserSetting
  * @return null
  */
@@ -69,7 +67,6 @@ function removeUserSetting($label, $user = null)
 }
 
 /**
- * @param $id
  * @deprecated 7.0.3 see UserSettingsService::getUserIDInfo
  * @return array|false|null
  */

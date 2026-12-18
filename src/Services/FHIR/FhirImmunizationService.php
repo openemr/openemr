@@ -52,10 +52,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var ImmunizationService
-     */
-    private $immunizationService;
+    private ImmunizationService $immunizationService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-immunization';
 
@@ -253,9 +250,9 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
 
         if ($encode) {
             return json_encode($immunizationResource);
-        } else {
-            return $immunizationResource;
         }
+
+        return $immunizationResource;
     }
 
     /**
@@ -595,9 +592,9 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**

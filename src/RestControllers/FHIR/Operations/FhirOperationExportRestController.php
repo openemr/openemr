@@ -22,6 +22,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Export\ExportException;
 use OpenEMR\FHIR\Export\ExportJob;
@@ -32,6 +33,7 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueSeverity;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIssueType;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue;
 use OpenEMR\RestControllers\FHIR\Operations\InvalidExportHeaderException;
 use OpenEMR\Services\FHIR\FhirExportJobService;
@@ -106,7 +108,6 @@ class FhirOperationExportRestController
 
     /**
      * @param HttpRestRequest $request The current http request object
-     * @param OEGlobalsBag $globalsBag
      */
     public function __construct(
         private readonly HttpRestRequest $request,
@@ -517,17 +518,17 @@ class FhirOperationExportRestController
         return $this->fhirExportJobService->updateJob($processedJob);
     }
 
-    private function createErrorResultForOutcomeOperation(ExportJob $job, FHIROperationOutcome $errorOutcome)
+    private function createErrorResultForOutcomeOperation(ExportJob $job, FHIROperationOutcome $errorOutcome): array
     {
         $jobUuidString = $job->getUuidString();
         $resource = $errorOutcome->get_fhirElementName();
         $fileName = $resource . "-" . $jobUuidString . "-" . $errorOutcome->getId() . ".ndjson";
-        $data = json_encode($errorOutcome);
+        $data = Json::encode($errorOutcome);
         $document = $this->createExportJobFile($job, $fileName, $data);
         return $this->getResultForResourceDocument($resource, $document);
     }
 
-    private function createOutputResultForData(ExportJob $job, $resource, &$data)
+    private function createOutputResultForData(ExportJob $job, $resource, string $data): array
     {
         $jobUuidString = $job->getUuidString();
         $fileName = $resource . "-" . $jobUuidString . ".ndjson";
@@ -543,7 +544,7 @@ class FhirOperationExportRestController
         ];
     }
 
-    private function createExportJobFile(ExportJob $job, $fileName, &$data): \Document
+    private function createExportJobFile(ExportJob $job, string $fileName, string $data): \Document
     {
         $document = new \Document();
         $folder = self::FHIR_DOCUMENT_FOLDER;
@@ -589,7 +590,7 @@ class FhirOperationExportRestController
      * @param $preferHeader The request 'Prefer' header
      * @throws InvalidExportHeaderException if the header is invalid.
      */
-    private function validateHeaders($acceptHeader, $preferHeader)
+    private function validateHeaders($acceptHeader, $preferHeader): void
     {
         if ($acceptHeader !== self::ACCEPT_HEADER_OPERATION_OUTCOME) {
             throw new InvalidExportHeaderException("'Accept' " . xlt("header invalid"));
@@ -601,10 +602,9 @@ class FhirOperationExportRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
-     * @param $statusCode
      * @return ResponseInterface
      */
-    private function createResponseForCode($statusCode)
+    private function createResponseForCode(int $statusCode)
     {
         $response = (new Psr17Factory())->createResponse($statusCode);
         return $response->withAddedHeader('Content-Type', 'application/json');
@@ -617,7 +617,7 @@ class FhirOperationExportRestController
      * @throws AccessDeniedException if the resource is not valid or the user does not have access to it.
      * @return bool true if the resource can be exported, false otherwise.
      */
-    private function isValidResource($resource, $exportType)
+    private function isValidResource($resource, string $exportType)
     {
         $scope = 'system/' . $resource . '.read';
         // export cannot filter by constraint, so a category-restricted scope does not qualify
@@ -702,7 +702,7 @@ class FhirOperationExportRestController
      * Return the array hashmap of resources to Fhir resource services that can export resources
      * @return IFhirExportableResourceService[]
      */
-    private function getExportServiceRegistry()
+    private function getExportServiceRegistry(): array
     {
         if ($this->resourceRegistry !== []) {
             return $this->resourceRegistry;
@@ -726,16 +726,15 @@ class FhirOperationExportRestController
         return $service;
     }
 
-    private function getExportTimeoutExportError()
+    private function getExportTimeoutExportError(): FHIROperationOutcome
     {
         return $this->createOperationOutcomeError(xlt("Export process timed out"));
     }
 
     /**
      * Given an error outcome text create a Fhir Outcome issue for the error and return it.
-     * @param $text
      */
-    private function createOperationOutcomeError($text): FHIROperationOutcome
+    private function createOperationOutcomeError(string $text): FHIROperationOutcome
     {
         $issue = new FHIROperationOutcomeIssue();
         $issueType = new FHIRIssueType();
@@ -745,7 +744,7 @@ class FhirOperationExportRestController
         $issue->setSeverity($issueSeverity);
         $issue->setCode($issueType);
         $details = new FHIRCodeableConcept();
-        $details->setText($text);
+        $details->setText(new FHIRString($text));
         $issue->setDetails($details);
         $operationOutcome = new FHIROperationOutcome();
         $operationOutcome->setId(Uuid::uuid4()); // not sure we care about storing these
@@ -793,9 +792,9 @@ class FhirOperationExportRestController
         $value = $comparable->getValue();
         if ($value instanceof \DatePeriod) {
             return $value->getStartDate();
-        } else {
-            throw new \InvalidArgumentException("Invalid date format for _since parameter");
         }
+
+        throw new \InvalidArgumentException("Invalid date format for _since parameter");
     }
 
     protected function populateServiceWithDependencies(IFhirExportableResourceService $service, HttpRestRequest $request, OEGlobalsBag $globalsBag)

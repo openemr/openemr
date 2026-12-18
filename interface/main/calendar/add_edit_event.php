@@ -70,8 +70,9 @@ use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
 
- //Check access control
+ // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/appt: Edit/Add Event", xl("Edit/Add Event"));
 }
@@ -91,7 +92,7 @@ if (isset($_GET['group'])) {
 if (isset($_GET['prov'])) {
     // The calendar passes the category type (1). The provider tab link passes the word true.
     $provFlag = $_GET['prov'];
-    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
+    $_GET['prov'] = in_array($provFlag, [true, 'true', '1', 1], true);
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;
@@ -148,8 +149,8 @@ $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(
 <?php
 $use_validate_js = 1;
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $have_group_global_enabled = true;
 if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'))) {
     $_GET['group'] = false;
@@ -157,12 +158,12 @@ if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_
 }
 
 if ($_GET['group'] == true) {
-    //groups tab
+    // groups tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?group=true");
 } elseif (!empty($_GET['prov'])) {
-    //providers tab
+    // providers tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?prov=true");
-} else { //patient tab
+} else { // patient tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php");
 }
 
@@ -176,6 +177,8 @@ if ($group_disabled) {
 function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
+    // Set after the posted keys, so none of them can stand in for it; a Duplicate without the field keeps its source's.
+    $followup = FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid'));
     // =======================================
     // multi providers case
     // =======================================
@@ -197,6 +200,7 @@ function InsertEventFull()
             $args['starttime'] = $starttime;
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
+            $args['followup_interval'] = $followup;
             $pc_eid_temp = InsertEvent($args);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
@@ -209,19 +213,20 @@ function InsertEventFull()
         // ====================================
         // single provider
         // ====================================
-    } else {
-        $args = $_POST;
-        // specify some special variables needed for the INSERT
-        $args['new_multiple_value'] = "";
-        $args['event_date'] = $event_date;
-        $args['duration'] = $duration * 60;
-        $args['recurrspec'] = $recurrspec;
-        $args['starttime'] = $starttime;
-        $args['endtime'] = $endtime;
-        $args['locationspec'] = $locationspec;
-        $pc_eid = InsertEvent($args);
-        return $pc_eid;
     }
+
+    $args = $_POST;
+    // specify some special variables needed for the INSERT
+    $args['new_multiple_value'] = "";
+    $args['event_date'] = $event_date;
+    $args['duration'] = $duration * 60;
+    $args['recurrspec'] = $recurrspec;
+    $args['starttime'] = $starttime;
+    $args['endtime'] = $endtime;
+    $args['locationspec'] = $locationspec;
+    $args['followup_interval'] = $followup;
+    $pc_eid = InsertEvent($args);
+    return $pc_eid;
 }
 
 function DOBandEncounter($pc_eid): void
@@ -297,12 +302,12 @@ function setEventDate($start_date, $recurrence)
 {
     $timestamp = strtotime((string) $start_date);
     $day = date('w', $timestamp);
-    //If the 'start date' is one of the set days
+    // If the 'start date' is one of the set days
     if (in_array(($day + 1), explode(',', (string) $recurrence))) {
         return $start_date;
     }
 
-    //else: (we need to change start date to first occurrence of one of the set days)
+    // else: (we need to change start date to first occurrence of one of the set days)
 
     $new_date = getTheNextAppointment($start_date, $recurrence);
 
@@ -310,7 +315,7 @@ function setEventDate($start_date, $recurrence)
 }
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid) {
     $selfacil = '';
@@ -350,6 +355,11 @@ if ($eid) {
 
 // EOS E2F
 //=============================================================================================================================
+// A follow-up longer than the field allows is refused before anything is saved, not cut.
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong(CurrentRequest::get()->request)) {
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
+    exit();
+}
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_POST['form_action'] == "save")) {
     // Compute start and end time strings to be saved.
     if ($_POST['form_allday']) {
@@ -393,14 +403,14 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
          // when editing recurring events -- JRM Oct-08
          $event_date = $_POST['form_date'];
 
-         //If used new recurrence mechanism of set days every week
+         // If used new recurrence mechanism of set days every week
     if (!empty($_POST['days_every_week'])) {
         $my_recurrtype = 3;
-       //loop through checkboxes and insert encounter days into array
+       // loop through checkboxes and insert encounter days into array
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
-                array_push($days_every_week_arr, $i);
+                $days_every_week_arr[] = $i;
             }
         }
 
@@ -826,9 +836,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
         // EVENTS TO FACILITIES
         $e2f = (int)$eid;
-        //Tell subscribers that a new multi appointment has been set
+        // Tell subscribers that a new multi appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $e2f;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $e2f;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     } else {
         /* =======================================================
@@ -836,9 +846,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
      * ======================================================*/
 
         $eid = InsertEventFull();
-        //Tell subscribers that a new single appointment has been set
+        // Tell subscribers that a new single appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $eid;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $eid;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     }
 
@@ -974,8 +984,8 @@ if ($eid) {
       $eventstartdate = $date; // for repeating event stuff - JRM Oct-08
 
       //-------------------------------------
-      //(CHEMED)
-      //Set default facility for a new event based on the given 'userid'
+      // (CHEMED)
+      // Set default facility for a new event based on the given 'userid'
     if ($userid) {
         $pc_facility = $session->get('pc_facility');
         if ($pc_facility) {
@@ -1530,7 +1540,7 @@ echo ServiceContainer::getTwig()->render('calendar/add_edit_event/schedule_field
 ]);
 echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
     'comments' => $hometext,
-    'showFollowupInterval' => $cattype === 0,
+    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
     'followupChoices' => FollowupInterval::CHOICES,
@@ -1800,7 +1810,7 @@ function SubmitForm() {
     }
     <?php } else { ?>
         <?php
-    /*Support Multi-Provider Events in features*/
+    /* Support Multi-Provider Events in features */
         $sdate = (string) $date;
         $edate = new DateTime($sdate);
         $edate->modify('tomorrow');

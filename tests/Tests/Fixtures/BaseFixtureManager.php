@@ -125,10 +125,10 @@ abstract class BaseFixtureManager
                 } elseif ($this->isFunctionCall($fieldValue)) {
                     $sqlColumnValues .= $field . " = ?, ";
                     $fieldValue = $this->getValueFromFunction($fieldValue);
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 }
             }
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
@@ -183,9 +183,9 @@ abstract class BaseFixtureManager
                 // trim spaces, and quotes
                 $table = trim($table, "'\" \t\n\r\0\x0B");
                 return $this->getUuid($table);
-            } else {
-                throw new \BadMethodCallException("uuid(table_name) function is missing table name");
             }
+
+            throw new \BadMethodCallException("uuid(table_name) function is missing table name");
         } elseif ($functionName === "generateId") {
             return QueryUtils::generateId();
         } else {
@@ -204,7 +204,7 @@ abstract class BaseFixtureManager
         return isset($reference['table']) && isset($reference['columnSearch']) && isset($reference['columnSearchValue']) && isset($reference['columnReference']);
     }
 
-    private function getQueryForForeignReference(array $reference, $limit = 3): SearchQueryFragment
+    private function getQueryForForeignReference(array $reference, int|float $limit = 3): SearchQueryFragment
     {
         // make sure we break our recursion
         if ($limit <= 0) {
@@ -220,10 +220,10 @@ abstract class BaseFixtureManager
                 $fragment = $this->getQueryForForeignReference($searchValue, $limit - 1);
                 $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = " . $fragment->getFragment() . " ";
                 return new SearchQueryFragment($sql, $fragment->getBoundValues());
-            } else {
-                $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = ? )";
-                return new SearchQueryFragment($sql, [$searchValue]);
             }
+
+            $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = ? )";
+            return new SearchQueryFragment($sql, [$searchValue]);
         } catch (SqlQueryException $exception) {
             ServiceContainer::getLogger()->error("Failed to escape column for foreign key reference ", ['reference' => $reference]);
             throw $exception;

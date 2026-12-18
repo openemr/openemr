@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SurgeryService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Shubham Pandey <shubham.pandey1706gmail.com>
@@ -25,9 +23,6 @@ class SurgeryService extends BaseService
     private const ENCOUNTER_TABLE = "form_encounter";
     private const SURGERY_LIST_PATIENT = "lists";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::SURGERY_LIST_PATIENT);
@@ -191,8 +186,8 @@ class SurgeryService extends BaseService
             }
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
-                array_push($whereClauses, $fieldName . ' = ?');
-                array_push($sqlBindArray, $fieldValue);
+                $whereClauses[] = $fieldName . ' = ?';
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= implode(' ' . $sqlCondition . ' ', $whereClauses);

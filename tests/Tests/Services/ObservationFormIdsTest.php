@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\ObservationFormIds;
 use PHPUnit\Framework\TestCase;
 
-class ObservationFormIdsTest extends TestCase
+final class ObservationFormIdsTest extends TestCase
 {
     private ?int $saved = null;
 
@@ -59,7 +59,7 @@ class ObservationFormIdsTest extends TestCase
     {
         $before = self::sequence();
         try {
-            QueryUtils::inTransaction(function (): void {
+            QueryUtils::inTransaction(function (): never {
                 (new ObservationFormIds())->next();
                 throw new \RuntimeException('the save fails');
             });

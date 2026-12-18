@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ConditionService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -29,11 +27,8 @@ class ConditionService extends BaseService
     private const CONDITION_TABLE = "lists";
     private const PATIENT_TABLE = "patient_data";
     private const ENCOUNTER_TABLE = "form_encounter";
-    private $conditionValidator;
+    private readonly ConditionValidator $conditionValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::CONDITION_TABLE);
@@ -310,7 +305,7 @@ class ConditionService extends BaseService
         $sqlResult = sqlStatement($sql, $query['bind']);
 
         if (!$sqlResult) {
-            $processingResult->addErrorMessage("error processing SQL Update");
+            $processingResult->addInternalError("error processing SQL Update");
         } else {
             $processingResult = $this->getOne($uuid);
         }

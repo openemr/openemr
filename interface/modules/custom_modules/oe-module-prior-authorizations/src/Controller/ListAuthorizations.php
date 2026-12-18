@@ -1,16 +1,16 @@
 <?php
 
-/*
- *  package OpenEMR
- *  link    https://www.open-emr.org
- *  author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  Copyright (c) 2022.
- *  All Rights Reserved
+/**
+ * Lists a patient's prior authorizations.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller;
-
-use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class ListAuthorizations
 {
@@ -32,86 +32,11 @@ class ListAuthorizations
         return sqlStatement($sql, [$this->pid]);
     }
 
-    private static function getAuthsFromModulePriorAuth(): false|array
-    {
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $sql = "SELECT auth_num FROM module_prior_authorizations WHERE pid = ?";
-        $auths = sqlStatement($sql, [$session->get('pid')]);
-        $auth_array = [];
-        while ($row = sqlFetchArray($auths)) {
-            $auth_array[] = $row['auth_num'];
-        }
-        return $auth_array;
-    }
-
     /**
-     * @return void
-     * this method is to back populate the module table in case just uses the prior auth form
-     * or they have already been using the misc billing options
-     * this is a silent function
+     * Does nothing. Its backfill required is_array() on array_push()'s int return, so it never ran.
      */
     public static function insertMissingAuthsFromForm(): void
     {
-        $formsAuths = self::formPriorAuth();
-        $formMiscBilling = self::formMiscBilling();
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $array_merger = array_push($formsAuths, $formMiscBilling) ?? null;
-        $moduleAuths = self::getAuthsFromModulePriorAuth() ?? null;
-        if (is_array($moduleAuths) && is_array($array_merger)) {
-            $insertArray = array_diff($moduleAuths, $array_merger);
-
-            if (!empty($insertArray)) {
-                foreach ($insertArray as $auth) {
-                    $isinstalled = sqlQuery("SELECT 1 FROM `form_prior_auth` LIMIT 1");
-                    if ($isinstalled !== false) {
-                        $getinfo = sqlQuery("SELECT date_from, date_to FROM `form_prior_auth` WHERE `prior_auth_number` = ? ORDER BY `id` DESC LIMIT 1 ", [$auth]);
-                    }
-                    if (!empty($getinfo['date_from'])) {
-                        $saveInfoWithDate = "INSERT INTO `module_prior_authorizations` SET `id` = '', `pid` = ?, `auth_num` = ?, `start_date` = ?, `end_date` = ?";
-                        $bindArray = [$session->get('pid'), $auth, $getinfo['date_from'], $getinfo['date_to']];
-                        sqlStatement($saveInfoWithDate, $bindArray);
-                    } elseif (!empty($auth)) {
-                        $saveInfoWithDate = "INSERT INTO `module_prior_authorizations` SET `id` = '', `pid` = ?, `auth_num` = ?";
-                        $bindArray = [$session->get('pid'), $auth];
-                        sqlStatement($saveInfoWithDate, $bindArray);
-                    }
-                }
-            }
-        }
-    }
-    /**
-     * @return array
-     * from form prior auth
-     */
-    private static function formPriorAuth(): false|array
-    {
-        $doesExist = sqlQuery("SELECT table_name FROM information_schema.tables WHERE table_name = 'form_form_prior_auth'");
-        $auths_array = [];
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        if (!empty($doesExist)) {
-            $sql = "select prior_auth_number from form_prior_auth where pid = ?";
-            $auths = sqlStatement($sql, [$session->get('pid')]);
-            while ($row = sqlFetchArray($auths)) {
-                $auths_array[] = $row['prior_auth_number'];
-            }
-            return $auths_array;
-        }
-        return $auths_array;
-    }
-
-    /**
-     * @return array
-     */
-    private static function formMiscBilling(): array
-    {
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $sql = "select prior_auth_number from form_misc_billing_options where pid = ?";
-        $auths = sqlStatement($sql, [$session->get('pid')]);
-        $auths_array = [];
-        while ($row = sqlFetchArray($auths)) {
-            $auths_array[] = $row['prior_auth_number'];
-        }
-        return $auths_array;
     }
 
     public function findTriwestClients(): array

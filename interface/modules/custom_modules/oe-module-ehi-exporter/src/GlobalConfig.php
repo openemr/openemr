@@ -21,7 +21,6 @@ class GlobalConfig
 
     /**
      * Returns true if all of the settings have been configured.  Otherwise it returns false.
-     * @return bool
      */
     public function isConfigured(): bool
     {

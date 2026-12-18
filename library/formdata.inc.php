@@ -25,7 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 function add_escape_custom($s): string
 {
-    //prepare for safe mysql insertion
+    // prepare for safe mysql insertion
     $s = mysqli_real_escape_string(OEGlobalsBag::getInstance()->get('dbh'), ($s ?? ''));
     return $s;
 }
@@ -56,7 +56,7 @@ function escape_sort_order($s)
 
 function process_cols_escape($s)
 {
-    //returns an array of columns
+    // returns an array of columns
     $columns = explode(",", $s);
     if (count($columns) > 1) {
         return $columns;
@@ -206,31 +206,31 @@ function escape_identifier($s, $whitelist_items, $die_if_no_match = false, $case
                     die("<br /><span style='color:red;font-weight:bold;'>" . xlt("There was an OpenEMR SQL Escaping ERROR of the following string") . " " . text($s) . "</span><br />");
                 } elseif ($throw_exception_if_no_match) {
                     throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
-                } else {
-                    // Return first token since no match
-                    $key = 0;
                 }
+
+                // Return first token since no match
+                $key = 0;
             }
         }
 
         return $ok[$key];
-    } else {
-        if ($die_if_no_match) {
-            if (preg_match('/[^' . $whitelist_items . ']/', $s)) {
-                // Contains illegal character and $die_if_no_match is set, so die() and send error messages to screen and log
-                error_log("ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s), 0);
-                die("<br /><span style='color:red;font-weight:bold;'>" . xlt("There was an OpenEMR SQL Escaping ERROR of the following string") . " " . text($s) . "</span><br />");
-            } elseif ($throw_exception_if_no_match) {
-                throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
-            } else {
-                // Contains all legal characters, so return the legal string
-                return $s;
-            }
-        } else {
-            // Since not using $die_if_no_match, then will remove the illegal characters and send back a legal string
-            return preg_replace('/[^' . $whitelist_items . ']/', '', $s);
-        }
     }
+
+    if ($die_if_no_match) {
+        if (preg_match('/[^' . $whitelist_items . ']/', $s)) {
+            // Contains illegal character and $die_if_no_match is set, so die() and send error messages to screen and log
+            error_log("ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s), 0);
+            die("<br /><span style='color:red;font-weight:bold;'>" . xlt("There was an OpenEMR SQL Escaping ERROR of the following string") . " " . text($s) . "</span><br />");
+        } elseif ($throw_exception_if_no_match) {
+            throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
+        }
+
+        // Contains all legal characters, so return the legal string
+        return $s;
+    }
+
+    // Since not using $die_if_no_match, then will remove the illegal characters and send back a legal string
+    return preg_replace('/[^' . $whitelist_items . ']/', '', $s);
 }
 
 /**
@@ -264,16 +264,15 @@ function formData($name, $type = 'P', $isTrim = false): string
  *
  * @param string $s
  * @param bool $istrim whether to use trim() on the data.
- * @return string
  */
 function formDataCore($s, $isTrim = false): string
 {
-    //trim if selected
+    // trim if selected
     if ($isTrim) {
         $s = trim($s);
     }
 
-    //add escapes for safe database insertion
+    // add escapes for safe database insertion
     $s = add_escape_custom($s);
     return $s;
 }

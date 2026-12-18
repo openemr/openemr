@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Transactions screen saves them; the order is made through the API. All are
  * removed in tearDown, with the address book entries and the two fixture patients.
  */
-class ServiceRequestReferralFhirApiTest extends TestCase
+final class ServiceRequestReferralFhirApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/ServiceRequest';
     private const REFERRAL = FhirCodeSystemConstants::SNOMED_CT . '|3457005';

@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\HttpKernel\Controller\ControllerResolverInterface;
 
-class AuthorizationClientRegistrationNegativeTest extends TestCase
+final class AuthorizationClientRegistrationNegativeTest extends TestCase
 {
     private function getMockSession(): Session
     {

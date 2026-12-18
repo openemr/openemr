@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserAddTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Bartosz Spyrko-Smietanko
@@ -288,7 +286,7 @@ trait UserAddTrait
         // Verify all form fields accepted their values. If a field was
         // silently cleared by JavaScript, the form submission will fail
         // server-side and the modal won't close, causing a timeout.
-        $this->client->wait(10)->until(function ($driver) use ($username) {
+        $this->client->wait(10)->until(function ($driver) use ($username): bool {
             $rumple = $driver->findElement(WebDriverBy::name('rumple'));
             $stiltskin = $driver->findElement(WebDriverBy::name('stiltskin'));
             $fname = $driver->findElement(WebDriverBy::name('fname'));

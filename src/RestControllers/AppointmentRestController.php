@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -25,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AppointmentRestController
 {
-    private $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
     public function __construct()
     {
@@ -104,9 +102,7 @@ class AppointmentRestController
     )]
     public function getOneScopedByPatient(string $pid, string $eid): Response
     {
-        $service = $this->appointmentService;
-        assert($service instanceof AppointmentService);
-        $existing = $service->getAppointment($eid);
+        $existing = $this->appointmentService->getAppointment($eid);
         $existingPidRaw = (isset($existing[0]) && is_array($existing[0]))
             ? ($existing[0]['pid'] ?? null)
             : null;
@@ -256,16 +252,11 @@ class AppointmentRestController
      * $serviceResult as 404. Short-circuit around that for list
      * endpoints only; single-resource lookups continue to use the
      * 404-on-falsy semantic unchanged.
-     *
-     * Accepts mixed because the private $appointmentService property
-     * is untyped (legacy); AppointmentService's returns are typed to
-     * array, but PHPStan can't follow through the untyped property
-     * access. The internal === [] check still narrows correctly.
      */
     private static function listResponse(mixed $serviceResult): Response
     {
         if ($serviceResult === []) {
-            return new Response('[]', 200, ['Content-Type' => 'application/json']);
+            return new Response('[]', Response::HTTP_OK, ['Content-Type' => 'application/json']);
         }
         return RestControllerHelper::responseHandler($serviceResult, null, 200);
     }
@@ -378,16 +369,14 @@ class AppointmentRestController
     {
         try {
             // Scope deletion by pid so a leaked eid can't reach another patient's chart.
-            $service = $this->appointmentService;
-            assert($service instanceof AppointmentService);
-            $existing = $service->getAppointment($eid);
+            $existing = $this->appointmentService->getAppointment($eid);
             $existingPidRaw = (isset($existing[0]) && is_array($existing[0]))
                 ? ($existing[0]['pid'] ?? null)
                 : null;
             if (!is_numeric($existingPidRaw) || !is_numeric($pid) || (int) $existingPidRaw !== (int) $pid) {
                 return RestControllerHelper::responseHandler(['message' => 'record not found'], null, 404);
             }
-            if (!$service->deleteAppointmentRecord($eid, (int) $pid)) {
+            if (!$this->appointmentService->deleteAppointmentRecord($eid, (int) $pid)) {
                 return RestControllerHelper::responseHandler(['message' => 'record not found'], null, 404);
             }
             $serviceResult = ['message' => 'record deleted'];

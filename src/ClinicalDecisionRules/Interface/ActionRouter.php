@@ -55,14 +55,14 @@ class ActionRouter
 
         $_redirect = $result->_redirect ?? null;
         if ($_redirect) {
-            return new Response('', 302, ['Location' => $_redirect]);
+            return new Response('', Response::HTTP_FOUND, ['Location' => $_redirect]);
         }
 
         if (isset($this->controller->viewBean->_json)) {
-            return new Response(json_encode($this->controller->viewBean->_json), 200, ['Content-Type' => 'application/json']);
-        } else {
-            $responseContent = $this->renderView($result);
+            return new Response(json_encode($this->controller->viewBean->_json), Response::HTTP_OK, ['Content-Type' => 'application/json']);
         }
+
+        $responseContent = $this->renderView($result);
         return new Response($responseContent);
     }
 
@@ -78,9 +78,9 @@ class ActionRouter
 
         if ($result instanceof Response) {
             return $result;
-        } else {
-            return $this->controller->viewBean;
         }
+
+        return $this->controller->viewBean;
     }
 
     protected function renderView($viewBean): string
@@ -121,8 +121,8 @@ class ActionRouter
         // return template if its found
         if (is_file($templateLocation)) {
             return $templateLocation;
-        } else {
-            return $this->templateRoot . 'base' . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . 'basic.php';
         }
+
+        return $this->templateRoot . 'base' . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . 'basic.php';
     }
 }

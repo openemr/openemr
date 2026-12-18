@@ -100,11 +100,6 @@ class QrdaReportController
         return $this->reportService->generateConsolidatedCategoryIIIXml($pids, $measures);
     }
 
-    /**
-     * @param $pids
-     * @param $measures
-     * @return void
-     */
     public function downloadQrdaIAsZip($pids, $measures = '', $type = 'xml', $options = []): void
     {
         $bypid = false;
@@ -242,30 +237,30 @@ class QrdaReportController
         $ret = $zip->open($save_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
         if ($ret !== true) {
             throw new \RuntimeException(sprintf('Zip file "%s" was not created due to "%s"', $save_path, $ret));
-        } else {
-            $dir = opendir($zip_directory);
-            $filename = '';
-            while ($filename = readdir($dir)) {
-                $filename_path = $zip_directory . "/" . $filename;
-                if (is_file($filename_path)) {
-                    $zip->addFile($filename_path, $filename);
-                }
-                if (
-                    is_dir($filename_path) &&
-                    (
-                    !($filename == "." || $filename == "..")
-                    )
-                ) {
-                    $dir_in_dir = opendir($filename_path);
-                    while ($filename_in_dir = readdir($dir_in_dir)) {
-                        if (!($filename_in_dir == "." || $filename_in_dir == "..")) {
-                            $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
-                        }
+        }
+
+        $dir = opendir($zip_directory);
+        $filename = '';
+        while ($filename = readdir($dir)) {
+            $filename_path = $zip_directory . "/" . $filename;
+            if (is_file($filename_path)) {
+                $zip->addFile($filename_path, $filename);
+            }
+            if (
+                is_dir($filename_path) &&
+                (
+                !($filename == "." || $filename == "..")
+                )
+            ) {
+                $dir_in_dir = opendir($filename_path);
+                while ($filename_in_dir = readdir($dir_in_dir)) {
+                    if (!($filename_in_dir == "." || $filename_in_dir == "..")) {
+                        $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
                     }
                 }
             }
-            $zip->close();
         }
+        $zip->close();
 
         ob_clean();
         header("Pragma: public");
@@ -355,7 +350,6 @@ class QrdaReportController
             if (empty($xml)) {
                 continue;
             }
-            $filename = '';
             // Determine filename based on patient count
             if (count($pids) === 1 && !empty($pids[0])) {
                 $meta = sqlQuery("SELECT `fname`, `lname`, `pid` FROM `patient_data` WHERE `pid` = ?", [$pids[0]]);
@@ -430,7 +424,7 @@ class QrdaReportController
      *
      * @param string $directory
      */
-    private function cleanupDirectory($directory): void
+    private function cleanupDirectory(string $directory): void
     {
         if (!is_dir($directory)) {
             return;
@@ -454,7 +448,7 @@ class QrdaReportController
      * @param string $filename
      * @param string $file_path
      */
-    private function streamZipDownload($filename, $file_path): void
+    private function streamZipDownload(string $filename, string $file_path): void
     {
         // Clean any output
         ob_clean();

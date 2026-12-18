@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirServiceRequestRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -22,8 +20,8 @@ use OpenEMR\Services\FHIR\FhirServiceRequestService;
 
 class FhirServiceRequestRestController
 {
-    private $fhirServiceRequestService;
-    private $fhirService;
+    private readonly FhirServiceRequestService $fhirServiceRequestService;
+    private readonly FhirResourcesService $fhirService;
 
     /**
      * Takes the request, not the limit, so no route can leave the limit off: a client limited to an
@@ -240,7 +238,7 @@ class FhirServiceRequestRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('ServiceRequest', $bundleEntries, false);
         $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);

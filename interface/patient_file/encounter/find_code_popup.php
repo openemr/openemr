@@ -98,7 +98,6 @@ $focus = "document.theform.search_term.select();";
 <body onload="<?php echo $focus; ?>">
     <div class="container-fluid">
         <?php
-        $string_target_element = "";
         $string_target_element = !empty($target_element) ? "?target_element=" . attr_url($target_element) . "&" : "?";
         ?>
         <?php if (!empty($allowed_codes)) { ?>

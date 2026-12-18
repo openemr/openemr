@@ -41,7 +41,6 @@
  *
  * @param mixed $obj271 edih_x12_file type 271
  * @param string $bht03 bht03 or clm01 reference for transaction
- * @return string
  */
 function edih_271_transaction_html($obj271, $bht03): string
 {
@@ -586,9 +585,9 @@ function edih_271_html($filename, $bht03 = ''): string
                     $html_str .= "<p>edih_271_html: file parse error, envelope error</p>" . PHP_EOL;
                     $html_str .= text($obj271->edih_message());
                     return $html_str;
-                } else {
-                    $html_str .= "<div id='accordion'>" . PHP_EOL;
                 }
+
+                $html_str .= "<div id='accordion'>" . PHP_EOL;
 
                 foreach ($env_ar['ST'] as $st) {
                     foreach ($env_ar['GS'] as $gs) {

@@ -100,7 +100,6 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -315,16 +314,13 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
 
     /**
      *  AI Generated
-     * @param $dataRecord
-     * @param FHIRCondition $conditionResource
-     * @return void
      */
     private function populateEncounter($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -341,9 +337,6 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
 
     /**
      *  AI Generated
-     * @param $dataRecord
-     * @param FHIRCondition $conditionResource
-     * @return void
      */
     private function populateNote($dataRecord, FHIRCondition $conditionResource): void
     {

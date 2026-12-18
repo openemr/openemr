@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * This program sets the global variables.
  *
  * @package   OpenEMR
@@ -345,13 +345,6 @@ $GLOBALS_METADATA = [
             ],
             '10',
             xl('Number of patients to display per page in the patient list.')
-        ],
-
-        'gbl_pt_open_new_window' => [
-            xl('Allow Opening Patients in a New Window'),
-            'bool',                           // data type
-            '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
         ],
 
         'gbl_pt_list_new_window' => [
@@ -1121,6 +1114,28 @@ $GLOBALS_METADATA = [
         ],
 
     ],
+
+    // UI/UX Enhancements Tab
+    //
+    // Switches for screen features a practice may turn off, such as changes that have not had
+    // clinical safety review yet. Each is on by default.
+    'UI/UX Enhancements' => [
+
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
+        ],
+
+        'gbl_appt_followup_interval' => [
+            xl('Show Appointment Follow-up'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Turn off to hide both. Follow-ups already saved are kept and come back if this is turned on again.')
+        ],
+
+    ],
     // Report Tab
     //
     'Report' => [
@@ -1650,7 +1665,7 @@ $GLOBALS_METADATA = [
             xl('This will hide any e-sign logs on the patient report')
         ],
     ],
-    //Documents Tab
+    // Documents Tab
     'Documents' => [
 
         'document_storage_method' => [
@@ -2270,6 +2285,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '1',                              // default ON — preserves pre-8.5.0 behaviour
             xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
+        ],
+
+        'force_mfa' => [
+            xl('Require Multi-Factor Authentication for All Users'),
+            'bool',                           // data type
+            '0',                              // default OFF
+            xl('When enabled, any user who signs in to the main application without a registered second factor (MFA) can only reach the TOTP enrollment page until they register an authenticator app, and is then signed out to sign in again with it. Users who already have MFA are challenged as usual. This does not add MFA to the patient portal. Leave off unless every user is able to enroll an authenticator app.')
         ],
 
         'portal_onetime_max_pin_attempts' => [
@@ -4030,7 +4052,7 @@ $GLOBALS_METADATA = [
                 'P' => xl('Portrait'),
                 'L' => xl('Landscape')
             ],
-            'P', //default
+            'P', // default
             xl("Choose Layout Direction"),
         ],
         'pdf_language' => [
@@ -4317,7 +4339,7 @@ $GLOBALS_METADATA = [
                 'D' => xl('Download'),
                 'I' => xl('Inline')
             ],
-            'D', //default
+            'D', // default
             xl("Choose Download or Display Inline"),
         ],
 

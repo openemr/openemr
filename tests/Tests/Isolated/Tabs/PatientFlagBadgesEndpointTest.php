@@ -20,9 +20,10 @@ use OpenEMR\Tests\Isolated\Services\PatientFlags\FakePatientFlagService;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 #[Group('isolated')]
-class PatientFlagBadgesEndpointTest extends TestCase
+final class PatientFlagBadgesEndpointTest extends TestCase
 {
     #[Test]
     public function onlyAnswersThatShowABadgeInTheHeaderAreListed(): void
@@ -55,7 +56,7 @@ class PatientFlagBadgesEndpointTest extends TestCase
 
         $this->assertSame('{"badges":[]}', $endpoint->respond('5 OR 1=1')->getContent());
         $ok = $endpoint->respond('5');
-        $this->assertSame(200, $ok->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $ok->getStatusCode());
         $this->assertStringContainsString('"label":"CO"', (string) $ok->getContent());
     }
 }

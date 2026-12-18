@@ -30,8 +30,7 @@ class TreatmentPreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'treatmentpref_ps_expand';
     private const CARD_ID = 'card_treatment_preferences';
 
-    /** @var TreatmentInterventionPreferenceService */
-    private $service;
+    private readonly TreatmentInterventionPreferenceService $service;
 
     /** @var string|null */
     private $flashMessage;
@@ -80,7 +79,7 @@ class TreatmentPreferenceViewCard extends CardModel
         return $newOpts;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
         return \getUserSetting($settingName);
     }
@@ -178,7 +177,7 @@ class TreatmentPreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Treatment Intervention Preferences'); }

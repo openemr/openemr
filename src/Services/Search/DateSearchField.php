@@ -73,8 +73,6 @@ class DateSearchField extends BasicSearchField
     /**
      * DateSearchField constructor.  Constructs the object and parses all values into valid SearchFieldComparableValue objects
      * that can be used by OpenEMR services to perform searches.
-     * @param $field
-     * @param $values
      * @param bool $isAnd
      */
     public function __construct($field, $values, $dateType = self::DATE_TYPE_DATETIME, $isAnd = false)
@@ -93,7 +91,7 @@ class DateSearchField extends BasicSearchField
 
     public function setDateType($dateType)
     {
-        if (array_search($dateType, self::DATE_TYPES) === false) {
+        if (!in_array($dateType, self::DATE_TYPES)) {
             throw new \InvalidArgumentException("Invalid date type found '$dateType'");
         }
         $this->dateType = $dateType;
@@ -125,7 +123,6 @@ class DateSearchField extends BasicSearchField
 
 
     /**
-     * @param $value
      * @return SearchFieldComparableValue The created comparable value that will be used for querying against this search field.
      * @throws \InvalidArgumentException if the date format is not a valid ISO8610 format or if the date format does not follow FHIR spec.
      */

@@ -344,6 +344,20 @@ return new Response($twig->render('example/rows.html.twig', [
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
 
+### RequireStrictTypesRule
+
+**Purpose:** Requires every PHP file to start with `declare(strict_types=1)`, as `AGENTS.md` asks of new files.
+
+**What it catches:** a file whose first statement is not `declare(strict_types=1)`, including `declare(strict_types=0)` and a `declare` of something else. A shebang line before `<?php` is allowed.
+
+**Baseline:** the files that predate the rule are in `.phpstan/baseline/openemr.strictTypesMissing.php`, so the rule fails new files only. Do not add the declaration to a listed file as part of an unrelated change. It changes how every call in that file coerces scalars, so a value PHP used to convert now throws a `TypeError`. So add the declaration to listed files in a change of its own, with the burn-down tooling:
+
+1. `composer strict-types-candidates -- <paths>` lists the files that can take the declaration safely. It runs `SafeDeclareStrictTypesRector` (in `tests/Rector/Rules/`) through `rector-strict-types.php`, which accepts a file only when the native type of every call and attribute argument, return value and typed-property assignment already matches its declared type. It skips files with inline HTML, counts a call it cannot resolve as unsafe, and leaves out the frozen `interface/`, `library/` and `portal/` directories.
+2. `composer strict-types-apply -- <paths>` adds the declaration below the file header of those files.
+3. `composer phpstan-baseline` removes their `openemr.strictTypesMissing` entries. It regenerates the whole baseline, so check what it wrote: `git diff --numstat .phpstan/baseline/` must list only `openemr.strictTypesMissing.php`, with no added lines. Any other change means the batch or its base added a PHPStan error. Find it and fix it, or drop the file that caused it from the batch, rather than committing the new entry. The PHPStan Baseline Diff comment on the PR compares only totals per identifier, so a removed entry and an added one under the same identifier cancel out there; it does not replace this check.
+
+PHPStan's type errors are not a substitute for step 1. While the declaration is missing, PHPStan accepts a `Stringable` object for a `string` parameter, which strict mode rejects, and many `argument.type`, `return.type` and `assign.propertyType` entries are PHPDoc-only mismatches that strict mode never sees. A file the rule skips needs its coercions fixed before it can take the declaration.
+
 ## Baseline
 
 Existing violations are recorded in `.phpstan/baseline/` as individual PHP files, organized by error type. The `loader.php` file includes all baseline files. New code should follow the patterns documented above.

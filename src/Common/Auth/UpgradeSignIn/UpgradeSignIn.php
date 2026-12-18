@@ -28,6 +28,8 @@ final readonly class UpgradeSignIn
 {
     public const CSRF_SUBJECT = 'upgradesignin';
 
+    public const RUN_CSRF_SUBJECT = 'upgraderun';
+
     private const SESSION_KEY = 'upgrade_sign_in';
 
     /**
@@ -105,6 +107,30 @@ final readonly class UpgradeSignIn
             CsrfUtils::setupCsrfKey($session);
         }
         return CsrfUtils::collectCsrfToken($session, self::CSRF_SUBJECT);
+    }
+
+    /**
+     * The token for the button that starts the upgrade once signed in.
+     */
+    public function runToken(SessionInterface $session): string
+    {
+        if (!$this->hasCsrfKey($session)) {
+            CsrfUtils::setupCsrfKey($session);
+        }
+        return CsrfUtils::collectCsrfToken($session, self::RUN_CSRF_SUBJECT);
+    }
+
+    /**
+     * Whether a signed-in session posted the run button with its token.
+     *
+     * @param InputBag<string> $form the posted fields
+     */
+    public function runAccepted(InputBag $form, SessionInterface $session): bool
+    {
+        return $this->isSignedIn($session)
+            && InputString::of($form, 'upgrade_run') !== null
+            && $this->hasCsrfKey($session)
+            && CsrfUtils::verifyCsrfToken(InputString::of($form, 'csrf_token_form') ?? '', $session, self::RUN_CSRF_SUBJECT);
     }
 
     private function tokenAccepted(string $token, SessionInterface $session): bool

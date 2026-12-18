@@ -41,7 +41,7 @@ namespace OpenEMR\Tests\Isolated\Modules\EhiExporter {
     use SimpleXMLElement;
     use Symfony\Component\Yaml\Yaml;
 
-    class EhiExporterPatientReviewTablesTest extends TestCase
+    final class EhiExporterPatientReviewTablesTest extends TestCase
     {
         private const EHI_DOCS = '/Documentation/EHI_Export/';
         private const REQUEST_UUID = 'f1e2d3c4-b5a6-4978-8695-a4b3c2d1e0f9';

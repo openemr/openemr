@@ -20,7 +20,7 @@ use OpenEMR\Validators\Rules\ListOptionRule;
 use Particle\Validator\Rule;
 use PHPUnit\Framework\TestCase;
 
-class ListOptionRuleTest extends TestCase
+final class ListOptionRuleTest extends TestCase
 {
     public function testRuleInheritsFromParticleRule(): void
     {
@@ -94,7 +94,7 @@ class ListOptionRuleTest extends TestCase
 
     public function testRuleHasCorrectErrorConstant(): void
     {
-        $this->assertTrue(defined('OpenEMR\Validators\Rules\ListOptionRule::INVALID_LIST_OPTION'));
+        $this->assertTrue(defined(\OpenEMR\Validators\Rules\ListOptionRule::class . '::INVALID_LIST_OPTION'));
         $this->assertEquals('ListOptionRule::INVALID_LIST_OPTION', ListOptionRule::INVALID_LIST_OPTION);
     }
 

@@ -48,10 +48,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var AllergyIntoleranceService
-     */
-    private $allergyIntoleranceService;
+    private AllergyIntoleranceService $allergyIntoleranceService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-allergyintolerance';
 
@@ -95,9 +92,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getRecorder());
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**
@@ -253,9 +250,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
         if ($encode) {
             return json_encode($allergyIntoleranceResource);
-        } else {
-            return $allergyIntoleranceResource;
         }
+
+        return $allergyIntoleranceResource;
     }
 
     /**

@@ -87,7 +87,7 @@ final class CodeService
         }
         $found = null;
         foreach ($this->valueSets[$oid] ?? [] as $valueSet) {
-            if ($found === null || !(strcmp((string) $found->version, (string) $valueSet->version) > 0)) {
+            if ($found === null || strcmp((string) $found->version, (string) $valueSet->version) <= 0) {
                 $found = $valueSet;
             }
         }

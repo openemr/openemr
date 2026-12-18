@@ -24,7 +24,7 @@ class MfaUtils
     const TOTP = 'TOTP';
     const U2F = 'U2F';
 
-    private $types = []; //type of MFA
+    private $types = []; // type of MFA
     private $regs;
     private $registrations;
     /**
@@ -41,7 +41,6 @@ class MfaUtils
     private $appId;
 
     /**
-     * MfaUtils constructor.
      * Load the settings of user from login_mfa_registrations
      * @param $uid User Id who try connect
      */
@@ -104,13 +103,26 @@ class MfaUtils
         return !empty($this->types);
     }
 
+    /**
+     * Whether this user must enroll a second factor before they are let in.
+     *
+     * True only when the site requires MFA ($forceMfa, the force_mfa global)
+     * and the user has no registered second factor yet. A user who already
+     * has one is challenged for it instead, so this returns false for them.
+     * The caller passes the global in rather than this class reading it, so
+     * the decision stays testable in isolation.
+     */
+    public function mustEnrollMfa(bool $forceMfa): bool
+    {
+        return $forceMfa && !$this->isMfaRequired();
+    }
+
     public function getType()
     {
         return $this->types;
     }
 
     /**
-     * @param $token
      * Check the validity of the authentication token
      * @return bool
      * @throws \Exception
@@ -294,7 +306,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * Check code from U2F Key
      */
     private function checkU2F($token): bool
@@ -339,11 +350,11 @@ class MfaUtils
                     [json_encode($registration), $this->uid, $this->regs[$strhandle]]
                 );
                 return true;
-            } else {
-                error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
-                $authUtils->recordFailedMfaChallenge($authUser);
-                return false;
             }
+
+            error_log("Unexpected keyHandle returned from doAuthenticate(): '" . errorLogEscape($strhandle) . "'");
+            $authUtils->recordFailedMfaChallenge($authUser);
+            return false;
         } catch (\u2flib_server\Error $e) {
             // Authentication failed so we will build the U2F form again.
             $form_response = '';
@@ -354,7 +365,6 @@ class MfaUtils
     }
 
     /**
-     * @param $token
      * check if token valid
      * @return bool
      * @throws \Exception

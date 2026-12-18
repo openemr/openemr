@@ -59,9 +59,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     }
 
 
-    /**
-     * @param JWTClientAuthenticationService $jwtAuthService
-     */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
     {
         $this->jwtAuthService = $jwtAuthService;
@@ -136,8 +133,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Converts a scopes query array to a string so its in the format we need for the scope repository
-     *
-     * @param array $scopes
      */
     private function convertScopesArrayToQueryString(array $scopes): string
     {
@@ -146,7 +141,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
-     * @param ServerRequestInterface $request
      * @return array
      * @throws OAuthServerException
      */
@@ -169,11 +163,11 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 throw $e;
             }
             return [$clientId, null]; // No client secret for JWT authentication
-        } else {
-            // Fall back to traditional client secret authentication
-            $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
-            return parent::getClientCredentials($request);
         }
+
+        // Fall back to traditional client secret authentication
+        $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Using traditional client secret authentication');
+        return parent::getClientCredentials($request);
     }
 
     /**

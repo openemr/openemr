@@ -32,7 +32,9 @@ require_once(__DIR__ . '/../../interface/globals.php');
 
 use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Utils\SiteDatabaseActivity;
 use OpenEMR\Services\VersionService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -44,25 +46,13 @@ if (!UpgradeSignInPage::forSession($session, (new VersionService())->getSoftware
     return;
 }
 
-$trans_query = <<< strQuery
-Select * From INFORMATION_SCHEMA.PROCESSLIST
-Where COMMAND <> 'Sleep'
-And INFO NOT LIKE '%INFORMATION_SCHEMA.PROCESSLIST%'
-And DB = ?;
-strQuery;
-
 if (isset($_POST['poll'])) {
     $cur_date = date("m/d H:i:s");
-    $db_in_question = $GLOBALS ['dbase'];
-    $stat_result = sqlStatementNoLog($trans_query, [$db_in_question]);
+    $poll = CurrentRequest::get()->query->getString('poll');
     $q_msg = '';
-    while ($stat_row = sqlFetchArray($stat_result)) {
-        // Convert binary characters to a ? character
-        $stat_row['INFO'] = mb_convert_encoding($stat_row['INFO'], 'UTF-8', 'UTF-8');
-        // Several preg replaces to ensure no data is passed
-        $stat_row['INFO'] = preg_replace(['!`.*?`!', '!\'.*?\'!', '!".*?"!', '![^A-Z]+!'], ['', '', '', ' * '], $stat_row['INFO']);
+    foreach (SiteDatabaseActivity::runningStatements() as $statement) {
         $q_msg .= "<li class='text-primary'>";
-        $q_msg .= text($cur_date) . "  " . text($_GET['poll']) . " " . text($stat_row['INFO']);
+        $q_msg .= text($cur_date) . "  " . text($poll) . " " . text($statement);
         $q_msg .= "</li>";
     }
 

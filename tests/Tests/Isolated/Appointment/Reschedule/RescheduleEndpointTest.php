@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 #[Group('isolated')]
 final class RescheduleEndpointTest extends TestCase
@@ -41,11 +42,18 @@ final class RescheduleEndpointTest extends TestCase
         $this->schedule = new FakeScheduleCheck();
     }
 
-    private function endpoint(): RescheduleEndpoint
+    private function endpoint(bool $followupIntervalShown = true): RescheduleEndpoint
     {
         $announced = [];
         [$reschedule, $change, $move] = $this->schedule->services($this->store, $announced, $this->today);
-        return new RescheduleEndpoint($reschedule, $change, $move, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
+        return new RescheduleEndpoint(
+            $reschedule,
+            $change,
+            $move,
+            static fn(string $token): bool => $token === 'good-token',
+            $this->mayOverride,
+            $followupIntervalShown
+        );
     }
 
     /**
@@ -73,7 +81,7 @@ final class RescheduleEndpointTest extends TestCase
             'csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16',
         ]));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
         $this->assertSame(['date 60 2026-03-09>2026-03-16'], $this->store->moves);
     }
@@ -119,7 +127,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(repeats: true);
         $response = $this->endpoint()->respond(self::post(['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16']));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame('repeating', self::json((string) $response->getContent())['reason'] ?? null);
     }
 
@@ -129,7 +137,7 @@ final class RescheduleEndpointTest extends TestCase
         $move = ['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16'];
 
         $response = $this->endpoint()->respond(self::post($move));
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'holiday', 'confirm' => true], self::json((string) $response->getContent()));
         $this->assertSame([], $this->store->moves);
 
@@ -163,7 +171,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(seen: true);
         $response = $this->endpoint()->respond(self::post(['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'anyway' => '1']));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'seen'], self::json((string) $response->getContent()));
     }
 
@@ -176,7 +184,7 @@ final class RescheduleEndpointTest extends TestCase
 
         $asked = $this->endpoint()->respond(self::post($move));
 
-        $this->assertSame(409, $asked->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $asked->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'past_block', 'confirm' => true], self::json((string) $asked->getContent()));
         $this->assertSame([], $this->store->moves);
 
@@ -220,7 +228,7 @@ final class RescheduleEndpointTest extends TestCase
         ];
 
         $asked = $this->endpoint()->respond(self::postChange($line));
-        $this->assertSame(409, $asked->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $asked->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'past_block_provider', 'confirm' => true], self::json((string) $asked->getContent()));
         $dragAsked = $this->endpoint()->respond(self::post($drag));
         $this->assertSame(['saved' => false, 'reason' => 'past_block_provider', 'confirm' => true], self::json((string) $dragAsked->getContent()));
@@ -246,7 +254,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'provider', 'expect' => '7', 'value' => '8']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
         $this->assertSame(['provider 60 7>8'], $this->store->moves);
     }
@@ -255,7 +263,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'status', 'expect' => '-', 'value' => '@']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['status 60 ->@'], $this->store->moves);
     }
 
@@ -263,7 +271,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'comment', 'expect' => 'Call first', 'value' => '']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['comment 60 Call first>'], $this->store->moves);
     }
 
@@ -271,8 +279,18 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['followup 60 4 wks>'], $this->store->moves);
+    }
+
+    public function testAFollowupIntervalIsNotChangedWhileTheBoxDoesNotShowIt(): void
+    {
+        $change = $this->endpoint(false)->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '6 wks']));
+        $options = $this->endpoint(false)->respond(self::postChange(['field' => 'followup', 'options' => '1']));
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $change->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $options->getStatusCode());
+        $this->assertSame([], $this->store->moves);
     }
 
     public function testAStopNumberCanBeSetAndCleared(): void
@@ -282,8 +300,8 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(onVisitList: true, stop: 1);
         $cleared = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '1', 'value' => '']));
 
-        $this->assertSame(200, $set->getStatusCode());
-        $this->assertSame(200, $cleared->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $set->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $cleared->getStatusCode());
         $this->assertSame(['stop 60 1> visitList'], $this->store->moves);
     }
 
@@ -292,7 +310,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(onVisitList: true);
         $response = $this->endpoint()->respond(self::postChange(['field' => 'order', 'expect' => '', 'value' => '1']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['order 60 >1 visitList'], $this->store->moves);
     }
 
@@ -300,7 +318,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'comment', 'expect' => 'Call first', 'value' => str_repeat('a', 1001)]));
 
-        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'too_long'], self::json((string) $response->getContent()));
     }
 
@@ -308,7 +326,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'facility', 'options' => '1']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame([
             'current' => '3',
             'options' => [
@@ -358,7 +376,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(onVisitList: true);
         $response = $this->endpoint()->respond(self::postChange(['field' => 'time', 'options' => '1']));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame('not_changeable', self::json((string) $response->getContent())['reason'] ?? null);
     }
 
@@ -370,7 +388,7 @@ final class RescheduleEndpointTest extends TestCase
             'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
         ]));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
         $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
     }
@@ -386,7 +404,7 @@ final class RescheduleEndpointTest extends TestCase
             'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
         ]));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
         $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
     }
@@ -418,7 +436,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(onVisitList: true, sequence: 1, duration: 0);
         $response = $this->endpoint()->respond(self::undo(['duration' => '2986200']));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'not_changeable'], self::json((string) $response->getContent()));
         $this->assertSame([], $this->store->moves);
     }
@@ -429,7 +447,7 @@ final class RescheduleEndpointTest extends TestCase
         $this->store = FakeRescheduleStore::single(onVisitList: true, sequence: 2, duration: 1800);
         $response = $this->endpoint()->respond(self::undo(['duration' => '3600']));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'changed'], self::json((string) $response->getContent()));
         $this->assertSame([], $this->store->moves);
     }
@@ -462,7 +480,7 @@ final class RescheduleEndpointTest extends TestCase
             'to' => '2026-03-09', 'time' => '09:30', 'provider' => '7', 'position' => '', 'duration' => '90000',
         ]));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'provider_unavailable_choose'], self::json((string) $response->getContent()));
         $this->assertSame([], $this->store->moves);
     }
@@ -478,7 +496,7 @@ final class RescheduleEndpointTest extends TestCase
             'csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'check' => '1',
         ]));
 
-        $this->assertSame(200, $drag->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $drag->getStatusCode());
         $this->assertSame(['saved' => false, 'allowed' => true], self::json((string) $drag->getContent()));
         $this->assertSame(['saved' => false, 'allowed' => true], self::json((string) $move->getContent()));
         $this->assertSame([], $this->store->moves);
@@ -506,7 +524,7 @@ final class RescheduleEndpointTest extends TestCase
             'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => 'last',
         ]));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #' . PHP_INT_MAX], $this->store->moves);
     }
 
@@ -520,7 +538,7 @@ final class RescheduleEndpointTest extends TestCase
             'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '3',
         ]));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #3'], $this->store->moves);
     }
 
@@ -551,7 +569,7 @@ final class RescheduleEndpointTest extends TestCase
             'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '',
         ]));
 
-        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'changed'], self::json((string) $response->getContent()));
         $this->assertSame([], $this->store->moves);
     }
@@ -623,6 +641,6 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(Request::create('/interface/main/calendar/index.php', 'GET', ['pc_reschedule' => '1']));
 
-        $this->assertSame(405, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $response->getStatusCode());
     }
 }

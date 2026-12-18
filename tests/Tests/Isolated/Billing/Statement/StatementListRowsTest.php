@@ -18,7 +18,7 @@ use OpenEMR\Billing\Invoice\InvoiceListRow;
 use OpenEMR\Billing\Statement\StatementListRows;
 use PHPUnit\Framework\TestCase;
 
-class StatementListRowsTest extends TestCase
+final class StatementListRowsTest extends TestCase
 {
     /** @var list<array<mixed>> what the netting was asked about */
     private array $asked = [];

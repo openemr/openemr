@@ -74,8 +74,8 @@ if (!empty($sqlReturn)) {
 }
 
 // See if a database file exist (collect revision and see if upgrade is an option)
-$file_revision_path = ''; //Holds the database file
-$file_revision_date = ''; //Holds the database file revision date
+$file_revision_path = ''; // Holds the database file
+$file_revision_date = ''; // Holds the database file revision date
 $version = '';
 $revisions = [];
 $files_array = [];
@@ -94,7 +94,7 @@ if (is_dir($mainPATH)) {
         $i++;
         $file = $mainPATH . "/" . $file;
         if (is_file($file)) {
-            if (!strpos($file, ".zip") !== false) {
+            if (!strpos($file, ".zip")) {
                 unset($files_array[$i]);
                 continue;
             }
@@ -108,7 +108,7 @@ if (is_dir($mainPATH)) {
                     $version = "Standard";
                     $date_release = substr($matches[1], 4) . "-" . substr($matches[1], 0, 2) . "-" . substr($matches[1], 2, -4);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 }
             } elseif ($db == 'SNOMED') {
@@ -119,7 +119,7 @@ if (is_dir($mainPATH)) {
                     $version = "International:English";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_Release_INT_([0-9]{8}).zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be International:English
@@ -128,7 +128,7 @@ if (is_dir($mainPATH)) {
                     $version = "International:English";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_RF1Release_INT_([0-9]{8}).zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be International:English
@@ -137,7 +137,7 @@ if (is_dir($mainPATH)) {
                     $version = "International:English";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_Release_US[0-9]*_([0-9]{8}).zip/", $file, $matches)) {
                     // This is the SNOMED US extension pack which can only be installed on top
@@ -149,7 +149,7 @@ if (is_dir($mainPATH)) {
                     $version = "US Extension";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/sct1_National_US_([0-9]{8}).zip/", $file, $matches)) {
                     // This is the SNOMED US extension pack which can only be installed on top
@@ -159,7 +159,7 @@ if (is_dir($mainPATH)) {
                     $version = "US Extension";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_RF1Release_US[0-9]*_([0-9]{8}).zip/", $file, $matches)) {
                     // This is the Complete SNOMED US extension package
@@ -168,7 +168,7 @@ if (is_dir($mainPATH)) {
                     $version = "Complete US Extension";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_Release-es_INT_([0-9]{8}).zip/", $file, $matches)) {
                     // Hard code this SNOMED version feed to be International:Spanish
@@ -176,7 +176,7 @@ if (is_dir($mainPATH)) {
                     $version = "International:Spanish";
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_InternationalRF2_PRODUCTION_([0-9]{8})[0-9a-zA-Z]{8}.zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be International:English
@@ -185,7 +185,7 @@ if (is_dir($mainPATH)) {
                     $rf2 = true;
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_ManagedServiceIE_PRODUCTION_IE1000220_([0-9]{8})[0-9a-zA-Z]{8}.zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be International:English Irish version
@@ -194,7 +194,7 @@ if (is_dir($mainPATH)) {
                     $rf2 = true;
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_USEditionRF2_PRODUCTION_([0-9]{8})[0-9a-zA-Z]{8}.zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be Complete US Extension
@@ -203,7 +203,7 @@ if (is_dir($mainPATH)) {
                     $rf2 = true;
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_ManagedServiceUS_PRODUCTION_US[0-9]{7}_([0-9a-zA-Z]{8})T[0-9Z]{7}.zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be Complete US Extension
@@ -213,7 +213,7 @@ if (is_dir($mainPATH)) {
                     $rf2 = true;
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } elseif (preg_match("/SnomedCT_SpanishRelease-es_PRODUCTION_([0-9]{8})[0-9a-zA-Z]{8}.zip/", $file, $matches)) {
                     // Hard code the version SNOMED feed to be International:Spanish
@@ -222,7 +222,7 @@ if (is_dir($mainPATH)) {
                     $rf2 = true;
                     $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 } else {
                     // nothing
@@ -246,7 +246,7 @@ if (is_dir($mainPATH)) {
                     $version = $sqlReturn['load_source'];
                     $date_release = $sqlReturn['load_release_date'];
                     $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $file, 'checksum' => $file_checksum];
-                    array_push($revisions, $temp_date);
+                    $revisions[] = $temp_date;
                     $supported_file = 1;
                 }
             } elseif ($db == 'CQM_VALUESET') {
@@ -254,7 +254,7 @@ if (is_dir($mainPATH)) {
                      $version = "Standard";
                          $date_release = substr($matches[1], 0, 4) . "-" . substr($matches[1], 4, -2) . "-" . substr($matches[1], 6);
                          $temp_date = ['date' => $date_release, 'version' => $version, 'path' => $mainPATH . "/" . $matches[0]];
-                         array_push($revisions, $temp_date);
+                         $revisions[] = $temp_date;
                          $supported_file = 1;
                 }
             }
@@ -441,7 +441,7 @@ if ($supported_file === 1) {
             } elseif (count($files_array) > 0) {
                 $action = xl("INSTALL");
             } else {
-                //do nothing
+                // do nothing
             }
         }
 

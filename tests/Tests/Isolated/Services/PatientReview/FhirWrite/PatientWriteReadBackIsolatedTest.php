@@ -23,7 +23,7 @@ use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewRequest;
 use PHPUnit\Framework\TestCase;
 
-class PatientWriteReadBackIsolatedTest extends TestCase
+final class PatientWriteReadBackIsolatedTest extends TestCase
 {
     use PatientWriteQueueFixture;
 

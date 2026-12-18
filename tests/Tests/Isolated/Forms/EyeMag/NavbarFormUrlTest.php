@@ -31,7 +31,7 @@ use Twig\Environment;
 
 #[Group('isolated')]
 #[Group('twig')]
-class NavbarFormUrlTest extends TestCase
+final class NavbarFormUrlTest extends TestCase
 {
     private static ?Environment $twig = null;
 
