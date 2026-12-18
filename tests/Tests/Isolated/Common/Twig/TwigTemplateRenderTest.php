@@ -1730,6 +1730,18 @@ final class TwigTemplateRenderTest extends TestCase
             ['hasCharges' => false, 'canCheckout' => true],
             $fixtureDir . '/ippf-save-close-button-no-charges.html',
         ];
+
+        yield 'forms/fee_sheet/section_toggle open' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            ['section' => 'fee_sheet_select_code_expand', 'title' => 'Select Code', 'collapsed' => false],
+            $fixtureDir . '/fee-sheet-section-toggle-open.html',
+        ];
+
+        yield 'forms/fee_sheet/section_toggle collapsed, with the save script' => [
+            'forms/fee_sheet/section_toggle.html.twig',
+            ['section' => 'fee_sheet_price_level_expand', 'title' => 'Set <Price> Level', 'collapsed' => true, 'csrfToken' => 'test-token'],
+            $fixtureDir . '/fee-sheet-section-toggle-collapsed.html',
+        ];
     }
 
     /**
