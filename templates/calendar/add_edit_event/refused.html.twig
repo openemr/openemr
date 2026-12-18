@@ -10,8 +10,9 @@
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 <html>
 <body>
+<div id="add-edit-event-refused" data-message="{{ message|attr }}"></div>
 <script>
-    alert({{ message|js_escape }});
+    alert(document.getElementById('add-edit-event-refused').dataset.message);
     history.back();
 </script>
 </body>
