@@ -126,6 +126,13 @@ The second should succeed and the first should not. If the LAN request goes
 through, tighten it — `Locked Down` plus explicit allow rules is the stricter
 starting point, at the cost of adding hosts as you hit them.
 
+A failed request only shows that port 80 on that host is closed to the sandbox,
+or that nothing answers there. It says nothing about other ports or hosts. Run
+the same check for each LAN service that must stay out of reach (for example
+`nc -zv -w 5 <host> 22` for SSH, or the port of a clinic server), and read the
+rules that are actually in force with `sbx policy ls`. Check again after any
+change to the network policy.
+
 ## Step 3 — Lay out the git parent directory
 
 `openemr-cmd` creates worktrees as *siblings* of the primary repository, so the
@@ -192,9 +199,12 @@ new sandbox.
 
 Save the following as `~/openemr-agent/sbx-bootstrap.sh` and `chmod +x` it. Sandboxes
 started from the git parent directory (Step 4) can see it. Run it once inside each
-new sandbox. In Claude Code, type `! ./sbx-bootstrap.sh` to run it in the
-sandbox's shell, or start a plain shell sandbox with `sbx run shell` from the
-same directory and run it there.
+new sandbox, before you give the agent any work. The first run writes the rules
+file (`CLAUDE.md`) that the agent reads when it starts, so an agent session that
+was already running when you ran the script does not have the rules yet. Either
+run the script from a plain shell sandbox (`sbx run shell` from the same
+directory) before you start the agent, or, if you ran it from inside Claude Code
+with `! ./sbx-bootstrap.sh`, exit Claude Code and start it again.
 
 ````bash
 #!/bin/bash
@@ -477,7 +487,7 @@ For example:
 
 ```bash
 body_file=$(mktemp)
-python3 -I - ~/openemr-agent/pr-<branch-slug>.md > "$body_file" <<'PY'
+if python3 -I - ~/openemr-agent/pr-<branch-slug>.md > "$body_file" <<'PY'
 import os, shutil, stat, sys
 fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW)
 if not stat.S_ISREG(os.fstat(fd).st_mode):
@@ -485,14 +495,24 @@ if not stat.S_ISREG(os.fstat(fd).st_mode):
 with os.fdopen(fd, "rb") as source:
     shutil.copyfileobj(source, sys.stdout.buffer)
 PY
-less "$body_file"                      # read it before you submit it
-cd ~/src/openemr                       # your own clone (not the shared one); see below
-gh pr create --repo openemr/openemr \
-  --head <your-username>:<branch-name> \
-  --title "<title>" \
-  --body-file "$body_file"
+then
+    less "$body_file"                  # read it before you submit it
+    read -r -p "Open the PR? [y/N] " answer
+    if [ "$answer" = y ]; then
+        cd ~/src/openemr               # your own clone (not the shared one); see below
+        gh pr create --repo openemr/openemr \
+          --head <your-username>:<branch-name> \
+          --title "<title>" \
+          --body-file "$body_file"
+    fi
+else
+    echo "Could not read the PR body; no pull request opened."
+fi
 rm -f "$body_file"
 ```
+
+If the body file cannot be read safely, nothing is opened, and nothing is opened
+unless you answer `y` after reading it.
 
 Add `--draft` only if the work is knowingly incomplete.
 
