@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\PatientFinder;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\BoundFilter;
 
@@ -293,7 +294,7 @@ final class PatientFinderQueryBuilder
                 // joining the other per-column filters; otherwise a first-/
                 // middle-name match could bypass another column's filter (and the
                 // data query and filtered count would then disagree).
-                [$nameWhere, $nameBinds] = $this->nameWhere($term, $request->exactSearch);
+                [$nameWhere, $nameBinds] = $this->columnNameWhere($term, $request->exactSearch);
                 $parts[] = $nameWhere;
                 array_push($binds, ...$nameBinds);
                 continue;
@@ -311,6 +312,44 @@ final class PatientFinderQueryBuilder
         }
 
         return [implode(' AND ', $parts), $binds, $joins];
+    }
+
+    /**
+     * In the Name column a comma separates the last name from the given names.
+     * Either side can be omitted. Keep the heading's free-text search for other input.
+     *
+     * @return array{0: string, 1: list<string>}
+     */
+    private function columnNameWhere(string $term, bool $exact): array
+    {
+        if (substr_count($term, ',') !== 1) {
+            return $this->nameWhere($term, $exact);
+        }
+        [$last, $given] = array_map(trim(...), explode(',', $term));
+        if ($last === '' && $given === '') {
+            return $this->nameWhere($term, $exact);
+        }
+
+        $pattern = fn(string $part): string => PatientFinderTermMatch::Start->pattern($part, $exact, $this->dateSearch);
+        $clauses = [];
+        $binds = [];
+        if ($last !== '') {
+            $clauses[] = 'TRIM(lname)' . self::LIKE;
+            $binds[] = $pattern($last);
+        }
+        if ($given !== '') {
+            $binds[] = $pattern($given);
+            // "Mary Ann" can be a compound first name or a first and middle name.
+            $names = Preg::split('/\s+/', $given, 2);
+            if (isset($names[1])) {
+                $clauses[] = '( TRIM(fname)' . self::LIKE . ' OR ( TRIM(fname)' . self::LIKE . ' AND TRIM(mname)' . self::LIKE . ' ) )';
+                $binds[] = $pattern($names[0]);
+                $binds[] = $pattern($names[1]);
+            } else {
+                $clauses[] = 'TRIM(fname)' . self::LIKE;
+            }
+        }
+        return ['( ' . implode(' AND ', $clauses) . ' )', $binds];
     }
 
     /**

@@ -26,6 +26,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
 use OpenEMR\Services\PatientFinder\PatientFinderQueryPlan;
 use OpenEMR\Services\PatientFinder\PatientFinderRequest;
 use OpenEMR\Services\PatientFinder\PatientFinderSearchMode;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class PatientFinderQueryBuilderTest extends TestCase
@@ -519,6 +520,59 @@ final class PatientFinderQueryBuilderTest extends TestCase
             '( ( ( lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\' ) ) AND `sex` LIKE ? ESCAPE \'|\' )',
             $plan->dataSql
         );
+    }
+
+    /**
+     * @return array<string, array{string, bool, string, list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function commaNameSearches(): array
+    {
+        $like = "LIKE ? ESCAPE '|'";
+        return [
+            'a comma alone stays literal' => [
+                ',',
+                false,
+                "( lname $like OR fname $like OR mname $like )",
+                [',%', ',%', ',%'],
+            ],
+            'last name only' => ['De la,', false, "TRIM(lname) $like", ['De la%']],
+            'first name only' => [', Jo', false, "TRIM(fname) $like", ['Jo%']],
+            'ordered prefixes' => [' Riv , Jo ', false, "TRIM(lname) $like AND TRIM(fname) $like", ['Riv%', 'Jo%']],
+            'exact with literal wildcards' => ['M|c%,D_o', true, "TRIM(lname) $like AND TRIM(fname) $like", ['M||c|%', 'D|_o']],
+            'compound first or first and middle' => [
+                'Rivera, Jo Quinn',
+                true,
+                "TRIM(lname) $like AND ( TRIM(fname) $like OR ( TRIM(fname) $like AND TRIM(mname) $like ) )",
+                ['Rivera', 'Jo Quinn', 'Jo', 'Quinn'],
+            ],
+        ];
+    }
+
+    /**
+     * A comma in the Name column identifies which fields to search, so "Rivera, Jo"
+     * does not also find someone with first name Rivera or middle name Jo.
+     *
+     * @param list<string> $patterns
+     */
+    #[DataProvider('commaNameSearches')]
+    public function testPerColumnCommaNameSearch(string $term, bool $exact, string $predicate, array $patterns): void
+    {
+        $plan = $this->builder()->build(
+            [
+                PatientFinderColumn::fromTable(PatientFinderQueryBuilder::NAME_KEY, 'Name'),
+                PatientFinderColumn::fromTable('sex', 'Sex'),
+            ],
+            $this->request(exact: $exact, columnKeys: ['name', 'sex'], columnSearches: [0 => $term, 1 => 'F']),
+            new BoundFilter()
+        );
+
+        $where = "( $predicate ) AND `sex` LIKE ? ESCAPE '|'";
+        $this->assertStringContainsString($where, $plan->dataSql);
+        $this->assertStringContainsString($where, $plan->filteredCountSql);
+        $this->assertSame([...$patterns, $exact ? 'F' : 'F%'], $plan->dataBinds);
+        $this->assertSame($plan->dataBinds, $plan->filteredCountBinds);
     }
 
     /**
