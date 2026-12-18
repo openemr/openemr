@@ -5,6 +5,7 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Vishnu Yarmaneni
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -35,6 +36,7 @@ use OpenEMR\FHIR\SMART\Capability;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWritePolicy;
+use OpenEMR\Services\SoftwareVersion;
 
 /**
  * Supports REST interactions with the FHIR METADATA
@@ -99,11 +101,9 @@ class FhirMetaDataRestController
         $this->documentPatientWrites($restObj);
 
         $capabilityStatement->addRest($restObj);
-        $composerStr = file_get_contents($this->config->getWebServerRoot() . "/composer.json");
-        $composerObj = json_decode($composerStr, true);
         $software = new FHIRCapabilityStatementSoftware();
         $software->setName(new FHIRString("OpenEMR"));
-        $software->setVersion($composerObj["version"]);
+        $software->setVersion(new FHIRString(SoftwareVersion::fromGlobals(OEGlobalsBag::getInstance())->full));
         $capabilityStatement->setSoftware($software);
 
         // add the fact that we support Bulk FHIR operations.
