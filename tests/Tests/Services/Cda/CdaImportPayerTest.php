@@ -121,7 +121,6 @@ final class CdaImportPayerTest extends TestCase
         $document = file_get_contents(__DIR__ . '/../../ECQM/test_patient_qrda/BH Adult_1.xml');
         $this->assertIsString($document);
         $xml = (new XmlExtended())->fromString($document);
-        $this->assertIsArray($xml);
         // The Patient Data section, cut to its payer entry: the other entries' parsing isn't this test's.
         $entries = self::at($xml, 'component', 'structuredBody', 'component', 2, 'section', 'entry');
         $this->assertIsArray($entries);

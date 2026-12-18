@@ -84,7 +84,6 @@ final class CdaVitalSignComponentsTest extends TestCase
               </organizer>
             </entry>
             XML_WRAP);
-        $this->assertIsArray($organizer);
 
         $this->parser->fetchVitalSignData($organizer);
 
@@ -867,7 +866,6 @@ final class CdaVitalSignComponentsTest extends TestCase
               </organizer>
             </entry>
             XML);
-        $this->assertIsArray($organizer);
         /** @var array<string, mixed> $organizer */
         return $organizer;
     }
