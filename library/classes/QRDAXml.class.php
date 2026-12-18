@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * This program implements the XML Writer to generate QRDA Category I (or) III 2014 XML.
  *
  * Copyright (C) 2015 Ensoftek, Inc
@@ -20,6 +19,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 

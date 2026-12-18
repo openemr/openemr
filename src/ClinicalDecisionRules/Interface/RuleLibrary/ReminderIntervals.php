@@ -6,6 +6,8 @@
 // modify it under the terms of the GNU General Public License
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
+//
+// @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail;
@@ -15,8 +17,8 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * This object maintains a collection of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail for a given rule.
  * Reminder details are derived from the rule_reminder table.
- * @author aron
  *
+ * @author aron
  */
 class ReminderIntervals
 {
@@ -29,6 +31,7 @@ class ReminderIntervals
 
     /**
      * Adds a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalDetail to the collection, which is a map
+     *
      * @param ReminderIntervalDetail $detail
      */
     public function addDetail($detail)

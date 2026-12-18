@@ -7,6 +7,8 @@
 // as published by the Free Software Foundation; either version 2
 // of the License, or (at your option) any later version.
 //
+// @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+//
 require_once('AbstractAmcReport.php');
 
 class AMC_Unimplemented extends AbstractAmcReport implements RsUnimplementedIF, IAmcItemizedReport
@@ -33,6 +35,7 @@ class AMC_Unimplemented extends AbstractAmcReport implements RsUnimplementedIF, 
 
     /**
      * Returns our action data that we wish to store in the database
+     *
      * @return AmcItemizedActionData
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
@@ -42,6 +45,7 @@ class AMC_Unimplemented extends AbstractAmcReport implements RsUnimplementedIF, 
 
     /**
      * Returns the hydrated (language translated) data record that was generated
+     *
      * @return array
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData

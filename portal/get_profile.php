@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Copyright (C) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
  * Copyright (C) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
  *
@@ -20,7 +19,7 @@
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Tyler Wrenn <tyler@tylerwrenn.com>
  * @link    https://www.open-emr.org
- *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 //namespace OnsitePortal;

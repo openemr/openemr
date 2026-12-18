@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /************************************************************************
             address.php - Copyright duhlman
 
@@ -7,7 +13,7 @@
 
 This file was generated on %date% at %time%
 The original location of this file is /home/duhlman/uml-generated-code/prescription.php
-**************************************************************************/
+ **************************************************************************/
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\ORDataObject\Address;
@@ -15,7 +21,6 @@ use OpenEMR\Common\ORDataObject\ORDataObject;
 
 /**
  * class Address
- *
  */
 class Company extends ORDataObject
 {

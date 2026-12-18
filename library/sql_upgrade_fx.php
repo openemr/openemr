@@ -25,6 +25,7 @@
  * @author    Teny <teny@zhservices.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @link      https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 
@@ -128,10 +129,10 @@
  *   arguments: none
  *   behavior: can take a long time.
  *
-* #IfDocumentNamingNeeded
-*  desc: populate name field with document names.
-*  arguments: none
-*
+ * #IfDocumentNamingNeeded
+ *  desc: populate name field with document names.
+ *  arguments: none
+ *
  * #EndIf
  *   all blocks are terminated with a #EndIf statement.
  *

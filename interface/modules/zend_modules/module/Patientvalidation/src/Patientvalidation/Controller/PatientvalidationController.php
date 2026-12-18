@@ -16,6 +16,8 @@
 *    @author  Dror Golan <drorgo@matrix.co.il>
 * +------------------------------------------------------------------------------+
  *
+ *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 namespace Patientvalidation\Controller;
 
@@ -89,6 +91,7 @@ class PatientvalidationController extends BaseController
     }
     /**
      * get instance of Patientvalidation
+     *
      * @return array|object
      */
     private function getPatientDataTable()

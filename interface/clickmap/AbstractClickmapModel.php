@@ -10,6 +10,8 @@ use OpenEMR\Core\OEGlobalsBag;
  * as published by the Free Software Foundation; either version 2
  * of the License, or (at your option) any later version.
  *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ *
  * @file AbstractClickmapModel.php
  *
  * @brief This file contains the AbstractClickmapModel class, used to model form contents.
@@ -26,7 +28,6 @@ require_once(__DIR__ . '/../globals.php');
  * @brief code This class extends the OrDataObject class, which is used to model form data for a smarty generated form.
  *
  * This class extends the ORDataObject class, to model the contents of an image-based form.
- *
  */
 abstract class AbstractClickmapModel extends ORDataObject
 {

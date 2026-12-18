@@ -34,6 +34,7 @@ class Therapy_Groups_Events
 
     /**
      * Get all events of specified group.
+     *
      * @param $gid
      */
     public function getGroupEvents($gid): array

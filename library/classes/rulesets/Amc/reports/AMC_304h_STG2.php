@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC 304h STAGE2
  *
  * Copyright (C) 2015 Ensoftek, Inc
@@ -22,6 +21,7 @@
  * @author  Ensoftek
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class AMC_304h_STG2 extends AbstractAmcReport

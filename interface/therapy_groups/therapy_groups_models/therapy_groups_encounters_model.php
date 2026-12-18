@@ -23,6 +23,7 @@
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Therapy_Groups_Encounters
@@ -30,10 +31,11 @@ class Therapy_Groups_Encounters
     const TABLE = 'form_groups_encounter';
 
     /**
-      * Get all encounters of specified group.
-      * @param $gid
-      * @return list<array<string, mixed>>
-      */
+     * Get all encounters of specified group.
+     *
+     * @param $gid
+     * @return list<array<string, mixed>>
+     */
     public function getGroupEncounters($gid): array
     {
         $sql = "SELECT * FROM " . self::TABLE . " WHERE group_id = ? AND date >= CURDATE();";

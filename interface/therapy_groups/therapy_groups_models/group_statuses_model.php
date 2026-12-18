@@ -23,6 +23,7 @@
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Group_Statuses
@@ -31,6 +32,7 @@ class Group_Statuses
 
     /**
      * Gets group appointment statuses
+     *
      * @return list<array<string, mixed>>
      */
     public function getGroupStatuses(): array
@@ -47,6 +49,7 @@ class Group_Statuses
 
     /**
      * Gets group meeting attendance statuses
+     *
      * @return list<array<string, mixed>>
      */
     public function getGroupAttendanceStatuses(): array

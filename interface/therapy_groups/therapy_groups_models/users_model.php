@@ -50,6 +50,7 @@ class Users
 
     /**
      * Get user name by user id from users table.
+     *
      * @param $uid
      * @return string
      */
@@ -64,6 +65,7 @@ class Users
 
     /**
      * Get all providers of event.
+     *
      * @param $eid
      */
     public function getProvidersOfEvent($eid): array
@@ -93,6 +95,7 @@ class Users
 
     /**
      * Checks if event has multiple providers and if so returns the key of 'multiple providers'.
+     *
      * @param $eid
      * @return bool|ADORecordSet_mysqli
      */

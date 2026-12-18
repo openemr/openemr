@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC 304b 1 STAGE2 Numerator
  *
  * Copyright (C) 2015 Ensoftek, Inc
@@ -20,6 +19,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 // Generate and transmit permissible prescriptions electronically and queried for drug formulary.( AMC-2014:170.314(g)(1)/(2) 8 )
 

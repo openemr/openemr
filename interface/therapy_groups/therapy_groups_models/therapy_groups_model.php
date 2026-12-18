@@ -94,6 +94,7 @@ class Therapy_Groups
 
     /**
      * Changes group status in DB.
+     *
      * @param $group_id
      * @param $status
      */
@@ -107,6 +108,7 @@ class Therapy_Groups
 
     /**
      * Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups).
+     *
      * @param $search_params
      * @param $result_columns
      * @param $column

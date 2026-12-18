@@ -58,9 +58,10 @@ function make_statement($stmt)
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
- *  @param string $pid patient_id
- *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @return outputs to be displayed however requested
+ *
+ * @param string $pid patient_id
+ * @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
+ * @return outputs to be displayed however requested
  */
 function report_header_2($stmt, $providerID = '1')
 {

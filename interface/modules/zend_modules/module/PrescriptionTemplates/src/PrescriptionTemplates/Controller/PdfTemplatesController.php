@@ -17,6 +17,7 @@
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace PrescriptionTemplates\Controller;
@@ -31,6 +32,7 @@ use OpenEMR\Services\Storage\CacheDirectory;
  * How to -
  * 1. create new action function (syntax <VIEW_NAME>Action) in this controller that load custom view
  * 2. in the 'globals settings' screen go to 'Rx' tab and save your action in the 'Name of zend template for pdf export' label
+ *
  * @package PrescriptionTemplates\Controller
  */
 class PdfTemplatesController extends PrescriptionTemplatesController

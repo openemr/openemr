@@ -16,7 +16,7 @@
  * @package OpenEMR
  * @author Sherwin Gaddis <sherwingaddis@gmail.com>
  * @link    https://www.open-emr.org
- *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Enum\PlaceOfServiceEnum;
@@ -70,6 +70,7 @@ class POSRef
 
     /**
      * Get PlaceOfServiceEnum by code
+     *
      * @param string $code The place of service code (e.g., "01", "11")
      * @return PlaceOfServiceEnum|null
      */
@@ -80,6 +81,7 @@ class POSRef
 
     /**
      * Get untranslated name for a code (useful for FHIR API)
+     *
      * @param string $code The place of service code
      * @return string|null
      */
@@ -91,6 +93,7 @@ class POSRef
 
     /**
      * Get description for a code (useful for FHIR API)
+     *
      * @param string $code The place of service code
      * @return string|null
      */

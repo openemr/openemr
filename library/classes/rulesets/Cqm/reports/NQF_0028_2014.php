@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * CQM NQF 0028(2014)
  *
  * Copyright (C) 2015 Ensoftek, Inc
@@ -20,6 +19,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class NQF_0028_2014 extends AbstractCqmReport

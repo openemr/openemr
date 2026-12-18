@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Copyright (C) 2016-2019 Jerry Padgett <sjpadgett@gmail.com>
  * Copyright (C) 2011 Cassian LUP <cassi.lup@gmail.com>
  *
@@ -19,7 +18,7 @@
  * @package OpenEMR
  * @author  Cassian LUP <cassi.lup@gmail.com>
  * @link    https://www.open-emr.org
- *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("verify_session.php");

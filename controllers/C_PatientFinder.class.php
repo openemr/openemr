@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 
 class C_PatientFinder extends Controller
@@ -22,9 +28,9 @@ class C_PatientFinder extends Controller
     }
 
     /**
-    * Function that will display a patient finder widget, allowing
-    *   the user to input search parameters to find a patient id.
-    */
+     * Function that will display a patient finder widget, allowing
+     *   the user to input search parameters to find a patient id.
+     */
     public function find_action($form_id, $form_name, $pid = null): string
     {
         $isPid = false;
@@ -41,9 +47,10 @@ class C_PatientFinder extends Controller
     }
 
     /**
-    * Function that will take a search string, parse it out and return all patients from the db matching.
-    * @param string $search_string - String from html form giving us our search parameters
-    */
+     * Function that will take a search string, parse it out and return all patients from the db matching.
+     *
+     * @param string $search_string - String from html form giving us our search parameters
+     */
     public function find_action_process()
     {
 
@@ -86,8 +93,9 @@ class C_PatientFinder extends Controller
     /**
      *   Function that returns an array containing the
      *   Results of a LastName search
-     *   @-param string $sql base sql query
-     *   @-param string $search_string parsed for last name
+     *
+     * @-param string $sql base sql query
+     * @-param string $search_string parsed for last name
      */
     public function search_by_lName($sql, $search_string): array
     {
@@ -106,8 +114,9 @@ class C_PatientFinder extends Controller
     /**
      *   Function that returns an array containing the
      *   Results of a FirstName search
-     *   @param string $sql base sql query
-     *   @param string $search_string parsed for first name
+     *
+     * @param string $sql base sql query
+     * @param string $search_string parsed for first name
      */
     public function search_by_fName($sql, $search_string): array
     {
@@ -127,8 +136,9 @@ class C_PatientFinder extends Controller
     /**
      *   Function that returns an array containing the
      *   Results of a Full Name search
-     *   @param string $sql base sql query
-     *   @param string $search_string parsed for first, last and middle name
+     *
+     * @param string $sql base sql query
+     * @param string $search_string parsed for first, last and middle name
      */
     public function search_by_FullName($sql, $search_string): array
     {

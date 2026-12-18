@@ -12,6 +12,8 @@
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
+// @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+//
 // A copy of the GNU General Public License is included along with this program:
 // openemr/interface/login/GnuGPL.html
 // For more information write to the Free Software
@@ -27,7 +29,6 @@ require_once(OEGlobalsBag::getInstance()->getKernel()->getProjectDir() . "/libra
 
 /**
  * class OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager
- *
  */
 class CdrAlertManager
 {

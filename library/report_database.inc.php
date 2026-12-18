@@ -34,6 +34,7 @@
  * @package OpenEMR
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -460,6 +461,7 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
 
 /**
  * Formats the report data into a format that can be consumed by the twig rendering output.
+ *
  * @param $report_id The report that we are formatting
  * @param $data string json encoded report data retrieved from the database
  * @param $is_amc boolean True if this is an AMC report

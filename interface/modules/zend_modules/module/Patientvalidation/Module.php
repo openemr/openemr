@@ -16,6 +16,8 @@
 *    @author  Dror Golan <drorgo@matrix.co.il>
 * +------------------------------------------------------------------------------+
  *
+ *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 namespace Patientvalidation;
 
@@ -46,6 +48,7 @@ class Module
 
     /**
      * load global variables foe every controllers
+     *
      * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * QRDA Functions
  *
  * Copyright (C) 2015 Ensoftek, Inc

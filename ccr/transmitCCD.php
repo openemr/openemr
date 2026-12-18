@@ -44,6 +44,7 @@ use OpenEMR\Core\OEGlobalsBag;
  * Connect to a phiMail Direct Messaging server and transmit
  * a message to the specified recipient. If the message is accepted by the
  * server, the script will return "SUCCESS", otherwise it will return an error msg.
+ *
  * @param string $message The message to send via Direct
  * @param string $recipient the Direct Address of the recipient
  * @param bool $verifyFinalDelivery Whether to force receipt confirmation that the message was delivered.  Can cause message delivery failures if recipient system does not support the option.
@@ -69,6 +70,7 @@ function transmitMessage($message, $recipient, $verifyFinalDelivery = false): st
  * Connect to a phiMail Direct Messaging server and transmit
  * a CCD document to the specified recipient. If the message is accepted by the
  * server, the script will return "SUCCESS", otherwise it will return an error msg.
+ *
  * @param int $pid The patient pid that we are sending a CCDA doc for
  * @param string $ccd_out the data to transmit, a CCDA document is assumed
  * @param string $recipient the Direct Address of the recipient

@@ -10,6 +10,8 @@
  * @file C_AbstractClickmap.php
  *
  * @brief This file contains the C_AbstractClickmap class, used to control smarty.
+ *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* for encounter','fileroot','pid','srcdir','style','webroot']
@@ -26,7 +28,6 @@ require_once(__DIR__ . '/../globals.php');
  * @class C_AbstractClickmap
  *
  * @brief This class extends the Controller class, which is used to control the smarty templating engine.
- *
  */
 abstract class C_AbstractClickmap extends Controller
 {
@@ -138,8 +139,8 @@ abstract class C_AbstractClickmap extends Controller
     }
 
      /**
-     * @brief called to store the submitted form's contents to the database, adding the form to the encounter if necissary.
-     */
+      * @brief called to store the submitted form's contents to the database, adding the form to the encounter if necissary.
+      */
     public function default_action_process()
     {
         if ($_POST['process'] != "true") {

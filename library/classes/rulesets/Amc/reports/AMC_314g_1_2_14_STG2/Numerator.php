@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC 314g_1_2_14 STAGE2 Numerator
  *
  * Copyright (C) 2015 Ensoftek, Inc
@@ -20,6 +19,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class AMC_314g_1_2_14_STG2_Numerator implements AmcFilterIF
