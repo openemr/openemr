@@ -26,6 +26,7 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\HeldDocumentNotice;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -38,6 +39,8 @@ class Document extends ORDataObject
     private $eventDispatcher;
 
     private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
+
+    private readonly HeldDocumentNotice $createdNotice;
 
     public const TABLE_NAME = "documents";
 
@@ -284,6 +287,7 @@ class Document extends ORDataObject
             $this->eventDispatcher,
             ServiceContainer::getLogger(),
         );
+        $this->createdNotice = new HeldDocumentNotice();
     }
 
     /**
@@ -1158,16 +1162,33 @@ class Document extends ORDataObject
 
         $mimetype = $this->mimetype;
         $hash = $this->hash;
-        $this->documentCreatedNotifier->notify(
+        $notifier = $this->documentCreatedNotifier;
+        $this->createdNotice->send(static fn() => $notifier->notify(
             $documentId,
             $uuidString,
             $pid,
             is_string($mimetype) ? $mimetype : '',
             is_string($hash) ? $hash : '',
             static fn(): string => $data,
-        );
+        ));
 
         return '';
+    }
+
+    /**
+     * Holds the notice createDocument() sends listeners until sendHeldCreatedNotice(), for a caller
+     * that stores the document inside its own transaction: listeners are told once it commits, and
+     * never about a document that rolled back.
+     */
+    public function holdCreatedNotice(): void
+    {
+        $this->createdNotice->hold();
+    }
+
+    /** Sends the notice createDocument() held, once; does nothing when none was held. */
+    public function sendHeldCreatedNotice(): void
+    {
+        $this->createdNotice->release();
     }
 
     /**

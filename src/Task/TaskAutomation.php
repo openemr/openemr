@@ -93,13 +93,14 @@ final readonly class TaskAutomation
             // createFor() finds the key's task, or the one a request alongside this one just stored.
             return $this->manager->createFor($task, $key);
         } catch (\DomainException $e) {
-            // A listener told of the new task can fail after it was stored: the task is open, so the
-            // module gets it, not a refusal.
+            // A listener's failure after the task is stored no longer reaches here (TaskManager::tell()
+            // reports it as saved with a warning). What can is a refusal while a request alongside
+            // this one stored the key's task: that task is open, so the module gets it.
             $uuid = $this->sources->taskForSource($key);
             if ($uuid === null) {
                 throw $e;
             }
-            $this->logger->warning('Tasks: a listener failed after a module\'s task was opened', ['key' => $key, 'exception' => $e]);
+            $this->logger->warning('Tasks: a module\'s task was refused, but its key already has one', ['key' => $key, 'exception' => $e]);
             return $uuid;
         }
     }
@@ -122,11 +123,13 @@ final readonly class TaskAutomation
         try {
             return $this->manager->closeFor($uuid, $status, TaskAutoReason::SourceResolved, $repeat);
         } catch (\DomainException $e) {
-            // A listener told of the change can fail after it was stored: the task is closed.
+            // A listener's failure after the close no longer reaches here (TaskManager::tell() reports
+            // it as saved with a warning). A refusal while the task was closed by another request
+            // leaves it closed all the same.
             if ($this->manager->isOpen($uuid) !== false) {
                 throw $e;
             }
-            $this->logger->warning('Tasks: a listener failed after a module\'s task was closed', ['key' => $key, 'exception' => $e]);
+            $this->logger->warning('Tasks: a module\'s close was refused, but the task is closed', ['key' => $key, 'exception' => $e]);
             return true;
         }
     }
