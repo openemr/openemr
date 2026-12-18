@@ -37,10 +37,10 @@ class IndexController extends AbstractActionController
          return new JsonModel([]);
     }
 
-     /**
-      * Function ajaxZXL
-      * All JS Messages to xl Translation
-      */
+    /**
+     * Function ajaxZXL
+     * All JS Messages to xl Translation
+     */
     public function ajaxZxlAction(): JsonModel
     {
         $request  = $this->getRequest();
@@ -74,7 +74,7 @@ class IndexController extends AbstractActionController
         $searchMode   = $request->getPost()->searchMode;
         $limit        = 20;
         $result       = $this->listAutoSuggest($post, $limit);
-      /** disable layout **/
+        /** disable layout **/
         $index        = new ViewModel();
         $index->setTerminal(true);
         $index->setVariables([

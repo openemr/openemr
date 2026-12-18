@@ -343,7 +343,7 @@ function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
             $mod_size = $res['ct_mod'];
             /** ai generated code by google-labs-jules starts */
             $procedures[] = new Procedure($code, $code_type, $code_text, $fee, $justify, $modifiers, $units, $mod_size, $ndc_info, $selected);
-            /** ai generated code by google-labs-jules end */
+        /** ai generated code by google-labs-jules end */
         }
     }
 }

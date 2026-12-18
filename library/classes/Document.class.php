@@ -943,24 +943,24 @@ class Document extends ORDataObject
         return true;
     }
 
-  /**
-   * Create a new document and store its data.
-   * This is a mix of new code and code moved from C_Document.class.php.
-   *
-   * @param  string  $patient_id   Patient pid; if not known then this may be a simple directory name
-   * @param int $category_id The desired document category ID
-   * @param  string  $filename     The desired filename
-   * @param  string  $mimetype     MIME type
-   * @param  string  &$data        The actual data to store (not encoded)
-   * @param  string  $higher_level_path Optional subdirectory within the local document repository
-   * @param  int     $path_depth   Number of directory levels in $higher_level_path, if specified
-   * @param int $owner Owner/user/service that is requesting this action
-   * @param  string  $tmpfile      The tmp location of file (require for thumbnail generator)
-   * @param  string  $date_expires The datetime that the document should no longer be accessible in the system
-   * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
-   * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
-   * @return string                Empty string if success, otherwise error message text
-   */
+    /**
+     * Create a new document and store its data.
+     * This is a mix of new code and code moved from C_Document.class.php.
+     *
+     * @param  string  $patient_id   Patient pid; if not known then this may be a simple directory name
+     * @param int $category_id The desired document category ID
+     * @param  string  $filename     The desired filename
+     * @param  string  $mimetype     MIME type
+     * @param  string  &$data        The actual data to store (not encoded)
+     * @param  string  $higher_level_path Optional subdirectory within the local document repository
+     * @param  int     $path_depth   Number of directory levels in $higher_level_path, if specified
+     * @param int $owner Owner/user/service that is requesting this action
+     * @param  string  $tmpfile      The tmp location of file (require for thumbnail generator)
+     * @param  string  $date_expires The datetime that the document should no longer be accessible in the system
+     * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
+     * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
+     * @return string                Empty string if success, otherwise error message text
+     */
     public function createDocument(
         $patient_id,
         $category_id,
@@ -1280,22 +1280,22 @@ class Document extends ORDataObject
         return $data;
     }
 
-  /**
-   * @param string $file_name
-   * Return file name for thumbnail (adding 'th_')
-   */
+    /**
+     * @param string $file_name
+     * Return file name for thumbnail (adding 'th_')
+     */
     public function get_thumb_name($file_name): string
     {
         return 'th_' . $file_name;
     }
 
-  /**
-   * Post a patient note that is linked to this document.
-   *
-   * @param  string  $provider     Login name of the provider to receive this note.
-   * @param int $category_id The desired document category ID
-   * @param  string  $message      Any desired message text for the note.
-   */
+    /**
+     * Post a patient note that is linked to this document.
+     *
+     * @param  string  $provider     Login name of the provider to receive this note.
+     * @param int $category_id The desired document category ID
+     * @param  string  $message      Any desired message text for the note.
+     */
     public function postPatientNote($provider, $category_id, $message = '')
     {
         // Build note text in a way that identifies the new document.
@@ -1317,11 +1317,11 @@ class Document extends ORDataObject
         setGpRelation(1, $this->get_id(), 6, $noteid);
     }
 
-  /**
-   * Return note objects associated with this document using Note::notes_factory
-   *
-   * @return array<int, Note>
-   */
+    /**
+     * Return note objects associated with this document using Note::notes_factory
+     *
+     * @return array<int, Note>
+     */
     public function get_notes(): array
     {
         return (Note::notes_factory($this->get_id()));

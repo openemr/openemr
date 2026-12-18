@@ -10,7 +10,7 @@
  * @author    The PostCalendar Team
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- */
+*/
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
@@ -73,10 +73,9 @@ unset($pcModInfo, $pcDir);
 
 /**
  *  Builds the calendar display
- *
- * @param string $Date mm/dd/yyyy format (we should use timestamps)
- * @return string generated html output
- * @access public
+ *  @param string $Date mm/dd/yyyy format (we should use timestamps)
+ *  @return string generated html output
+ *  @access public
  */
 function postcalendar_userapi_buildView($args): string
 {
@@ -826,11 +825,10 @@ function postcalendar_userapi_buildView($args): string
 /**
  *  postcalendar_userapi_pcQueryEventsFA
  *  Returns an array containing the event's information for first available queiries
- *
- * @params array(key=>value)
- * @params string key eventstatus
- * @params int value -1 == hidden ; 0 == queued ; 1 == approved
- * @return array $events[][]
+ *  @params array(key=>value)
+ *  @params string key eventstatus
+ *  @params int value -1 == hidden ; 0 == queued ; 1 == approved
+ *  @return array $events[][]
  */
 function &postcalendar_userapi_pcQueryEventsFA($args): array
 {
@@ -1069,11 +1067,10 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
  *     $provider_id = array of provider ID numbers
  *
  *  Returns an array containing the event's information
- *
- * @params array(key=>value)
- * @params string key eventstatus
- * @params int value -1 == hidden ; 0 == queued ; 1 == approved
- * @return array $events[][]
+ *  @params array(key=>value)
+ *  @params string key eventstatus
+ *  @params int value -1 == hidden ; 0 == queued ; 1 == approved
+ *  @return array $events[][]
  */
 function &postcalendar_userapi_pcQueryEvents($args): array
 {

@@ -3418,25 +3418,25 @@ function display($pid, $encounter, $category_value): array
     global $id;
     global $documents;
     $episode = '';
-       /**
-        *   Each document is stored in a specific category.  Think of a category as a Folder.
-        *   Practices can add/alter/delete category names as they wish.
-        *   In the Eye Form we link to these categories, not by name but by what part of the physical exam they belong to.
-        *   We needed a pointer to tell us if a document category is specific to a clinical section.
-        *   For example, a photo of the retina is stored in the category we named "Fundus".
-        *       A photo of the optic nerve is stored in the "Optic Disc" category.  Someone else might change the
-        *       name to "Optic Nerve", or even a different language.  No matter, these categories include documents
-        *       we would like to directly link to/open from the RETINA section of the link.
-        *   The categories table does have an unused field - "value".
-        *   This is where we link document categories to a clinical zone.  We add the clinical section name
-        *   on install but the end user can change or add others as the devices evolve.
-        *   Currently the base install has EXT,ANTSEG,RETINA,NEURO
-        *   New names new categories.  OCT would not have been a category 5 years ago.
-        *   Who knows what is next?  Gene-lab construction?
-        *   So the name is user assigned as is the location.
-        *   Thus we need to build out the Documents section by adding another layer "zones"
-        *   to the associative array.
-        */
+    /**
+     *   Each document is stored in a specific category.  Think of a category as a Folder.
+     *   Practices can add/alter/delete category names as they wish.
+     *   In the Eye Form we link to these categories, not by name but by what part of the physical exam they belong to.
+     *   We needed a pointer to tell us if a document category is specific to a clinical section.
+     *   For example, a photo of the retina is stored in the category we named "Fundus".
+     *       A photo of the optic nerve is stored in the "Optic Disc" category.  Someone else might change the
+     *       name to "Optic Nerve", or even a different language.  No matter, these categories include documents
+     *       we would like to directly link to/open from the RETINA section of the link.
+     *   The categories table does have an unused field - "value".
+     *   This is where we link document categories to a clinical zone.  We add the clinical section name
+     *   on install but the end user can change or add others as the devices evolve.
+     *   Currently the base install has EXT,ANTSEG,RETINA,NEURO
+     *   New names new categories.  OCT would not have been a category 5 years ago.
+     *   Who knows what is next?  Gene-lab construction?
+     *   So the name is user assigned as is the location.
+     *   Thus we need to build out the Documents section by adding another layer "zones"
+     *   to the associative array.
+     */
     if (!$documents) {
         [$documents] = document_engine($pid);
     }
@@ -6288,15 +6288,15 @@ function in_array_r($needle, $haystack, $strict = false): bool
     return false;
 }
 
-            /**
-             * Function to recursively search through prior eye appointments
-             * to discover the target IOPS for this patient.
-             *
-             * @param $pid = patient id
-             * @param $id = form_id values are needed for
-             * @param $provider_id = who is the patient's provider is only needed if there is no value anywhere else.
-             * @return array (ODIOPTARGET AND OSIOPTARGET to be saved in this encounter
-             */
+/**
+ * Function to recursively search through prior eye appointments
+ * to discover the target IOPS for this patient.
+ *
+ * @param $pid = patient id
+ * @param $id = form_id values are needed for
+ * @param $provider_id = who is the patient's provider is only needed if there is no value anywhere else.
+ * @return array (ODIOPTARGET AND OSIOPTARGET to be saved in this encounter
+ */
 function getIOPTARGETS($pid, $id, $provider_id): array
 {
     $ODIOPTARGET = '';

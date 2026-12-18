@@ -23,9 +23,9 @@ class Documents extends AbstractPlugin
 {
     protected $documentsTable;
 
-  /**
-   * Documents Table Object
-   **/
+    /**
+     * Documents Table Object
+     **/
     public function __construct()
     {
         $this->documentsTable = new DocumentsTable();

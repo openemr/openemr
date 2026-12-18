@@ -41,11 +41,13 @@
       Docblock layout: stars aligned under the opening slash, a blank line
       between the short description and the tags, and none doubled up or
       left over. The codes left out are style choices, not layout.
-      Bundled third-party code (see `exempt` in .license-headers.yaml) and
-      the generated FHIR classes are skipped, so their upstream text stays.
+      Bundled third-party code (see `exempt` in .license-headers.yaml) is
+      skipped so its upstream text stays, and so are the generated FHIR
+      classes and TableTypes.php, whose generators own their layout.
   -->
   <rule ref="Squiz.Commenting.DocCommentAlignment">
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
+    <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
     <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
     <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
@@ -71,6 +73,7 @@
     <exclude name="Generic.Commenting.DocComment.TagsNotGrouped"/>
     <exclude name="Generic.Commenting.DocComment.TagValueIndent"/>
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
+    <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
     <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
     <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>

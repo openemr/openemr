@@ -138,9 +138,9 @@ abstract class C_AbstractClickmap extends Controller
         return $this->fetch($this->template_dir . $this->template_mod . "_new.html");
     }
 
-     /**
-      * @brief called to store the submitted form's contents to the database, adding the form to the encounter if necissary.
-      */
+    /**
+     * @brief called to store the submitted form's contents to the database, adding the form to the encounter if necissary.
+     */
     public function default_action_process()
     {
         if ($_POST['process'] != "true") {

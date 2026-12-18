@@ -309,7 +309,7 @@ class AclController extends AbstractActionController
      **/
     private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1): void
     {
-      /** Html Escape Function */
+        /** Html Escape Function */
         $escapeHtml         = $this->htmlEscaper;
 
         foreach ($array as $categoryId => $category) {

@@ -140,9 +140,9 @@ class PersonService extends BaseService
     }
 
 
-        /**
-         * Get a person by ID
-         */
+    /**
+     * Get a person by ID
+     */
     public function get(int $personId): ProcessingResult
     {
         $processingResult = new ProcessingResult();
@@ -357,12 +357,12 @@ class PersonService extends BaseService
     }
 
 
-       /**
-        * Find persons with specific relationship to any entity
-        *
-        * @param string $foreignTable
-        * @param int $foreignId
-        */
+    /**
+     * Find persons with specific relationship to any entity
+     *
+     * @param string $foreignTable
+     * @param int $foreignId
+     */
     public function findPersonsRelatedToEntity(
         string $targetTable,
         int $targetID,
@@ -503,9 +503,9 @@ class PersonService extends BaseService
     }
 
 
-     /**
-      * Check for duplicate persons
-      */
+    /**
+     * Check for duplicate persons
+     */
     private function checkForDuplicates(array $data): ?array
     {
         if (empty($data['first_name']) || empty($data['last_name']) || empty($data['birth_date'])) {

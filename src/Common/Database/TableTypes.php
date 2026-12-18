@@ -20,8 +20,7 @@ namespace OpenEMR\Common\Database;
  * Type definitions for database row arrays
  *
  * Import this interface and reference types with @see annotations:
- *
- * @return TableTypes::PatientDataRow|false
+ *   @return TableTypes::PatientDataRow|false
  *
  * @phpstan-type PatientDataRow array{
  *   id: numeric-string,

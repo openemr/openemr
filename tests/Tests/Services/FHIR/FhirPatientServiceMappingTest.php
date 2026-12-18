@@ -124,13 +124,13 @@ final class FhirPatientServiceMappingTest extends TestCase
         $this->assertTrue($matchFound);
     }
 
-        /**
-         * Asserts an expected identifier value against an array of patient identifiers
-         *
-         * @param $expectedCode The identifier code type code
-         * @param $expectedValue The expected identifier value (value set)
-         * @param $actualIdentifiers FHIRIdentifier[] FHIR Patient identifier entries
-         */
+    /**
+     * Asserts an expected identifier value against an array of patient identifiers
+     *
+     * @param $expectedCode The identifier code type code
+     * @param $expectedValue The expected identifier value (value set)
+     * @param $actualIdentifiers FHIRIdentifier[] FHIR Patient identifier entries
+     */
     private function assertFhirPatientIdentifier(string $expectedCode, $expectedValue, $actualIdentifiers): void
     {
         $matchFound = false;

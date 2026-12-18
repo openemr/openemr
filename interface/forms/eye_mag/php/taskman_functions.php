@@ -140,9 +140,9 @@ function process_tasks($task)
     return $send;
 }
 
- /**
-  *  This function updates the taskman record in the form_taskman table.
-  */
+/**
+ *  This function updates the taskman record in the form_taskman table.
+ */
 function update_taskman($task, $action, $value): void
 {
     global $send;

@@ -32,9 +32,9 @@ class Provider extends ORDataObject
         public $npi;
         public $state_license_number;
 
-        /**
-         * Constructor sets all Prescription attributes to their default value
-         */
+    /**
+     * Constructor sets all Prescription attributes to their default value
+     */
     public function __construct(public $id = "")
     {
         $this->federal_drug_id = "";
