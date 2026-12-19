@@ -15,8 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Option
- *
  * @author aron
  */
 class Option

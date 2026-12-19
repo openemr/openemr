@@ -35,6 +35,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     /**
      * The context values to use for issuing new tokens.  This is populated when a refresh grant is generating a new
      * access token.  We have to use our existing values.
+     *
      * @var array
      */
     private $contextForNewTokens;
@@ -46,6 +47,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     /**
      * Returns the token expiration date for the given token id.
+     *
      * @param $tokenId string The access token id
      * @param $clientId string The client id
      * @param number $userId  The id of the openemr user the token corresponds to
@@ -94,6 +96,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
      * as we currently don't have any database functionality loaded and can't check the database to see if the token is revoked
      * Since this logic is embedded inside the League OAUTH server we have it return false and check the token revokation
      * later on in our api dispatch logic.
+     *
      * @param string $tokenId
      * @return bool
      */
@@ -138,6 +141,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     /**
      * Retrieves a token record for given database token id.
+     *
      * @param string $id The database identifier for the token (see table api_token.id
      * @return array|null
      */
@@ -157,6 +161,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     /**
      * Sets the context array that will be saved to the database for new access tokens.
+     *
      * @param $context The array of context variables.  If this is not an array the context is set to null;
      */
     public function setContextForNewTokens($context)
@@ -175,6 +180,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     /**
      * Retrieves the context to use for new access tokens based upon the passed in scopes.  It will use the existing
      * context saved in the repositoryor will build a new context from the passed in scopes.
+     *
      * @param $scopes The scopes in the access token that determines what context variables to use in the access token
      * @return array The built context session.
      */

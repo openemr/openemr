@@ -45,6 +45,7 @@ class FhirObservationQuestionnaireItemService extends FhirServiceBase implements
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array

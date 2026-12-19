@@ -2,6 +2,7 @@
 
 /**
  * ClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -193,6 +194,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Sets the activity status flag for the given form_clinical_notes record to either be active(1) or inactive(0).
+     *
      * @param $clinicalNoteId The unique record id for the form_clinical_notes table
      * @param $pid The unique patient pid from the patient_data table
      * @param $encounter The unique encounter id from the form_encounters table
@@ -207,6 +209,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Given a form id remove all of the clinical note records connected to that form.
+     *
      * @param $formId The unique id from the forms table
      * @param $pid The unique patient pid from the patient_data table
      * @param $encounter The unique encounter id from the form_encounters table
@@ -393,6 +396,7 @@ class ClinicalNotesService extends BaseService
     /**
      * Given a code (with or without LOINC prefix) determine if its a valid clinical note code that this service can
      * respond to.
+     *
      * @param $code string
      * @return bool true if the code is valid, false otherwise
      */
@@ -537,6 +541,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Save linked documents for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      * @param array $documentsData Array of document data with uuid values
      * @param string $createdBy Username of the user creating the links
@@ -562,6 +567,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Clear all linked documents for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      */
     public function clearLinkedDocuments(int $clinicalNoteId)
@@ -573,6 +579,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Save linked procedure results for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      * @param array $resultsData Array of result data with uuid values
      * @param string $createdBy Username of the user creating the links
@@ -598,6 +605,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Clear all linked procedure results for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      */
     public function clearLinkedResults(int $clinicalNoteId)
@@ -608,6 +616,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
+     *
      * @param string $uuid The document UUID
      * @return int|null The document ID or null if not found
      */
@@ -620,6 +629,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
+     *
      * @param string $uuid The procedure result UUID
      * @return int|null The procedure result ID or null if not found
      */

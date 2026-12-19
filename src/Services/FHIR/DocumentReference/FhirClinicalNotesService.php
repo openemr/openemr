@@ -2,6 +2,7 @@
 
 /**
  * FhirClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -187,6 +188,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */

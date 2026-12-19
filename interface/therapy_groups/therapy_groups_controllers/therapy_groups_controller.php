@@ -77,6 +77,7 @@ class TherapyGroupsController extends BaseController
     /**
      * add / edit therapy group
      * making validation and saving in the match tables.
+     *
      * @param ?int $groupId - must pass when edit group
      */
     public function index(?int $groupId = null)
@@ -195,6 +196,7 @@ class TherapyGroupsController extends BaseController
 
     /**
      * check if exist group with the same name and same start date
+     *
      * @param $isEdit type of testing
      * @param array<mixed> $groupData
      * @return bool
@@ -351,6 +353,7 @@ class TherapyGroupsController extends BaseController
 
     /**
      * insert a new group to therapy_group table and connect between user-counselor to group at therapy_Groups_Counselors table
+     *
      * @param array<mixed> $groupData
      * @return int $groupId
      */
@@ -371,6 +374,7 @@ class TherapyGroupsController extends BaseController
 
     /**
      * update group in therapy_group table and the connection between user-counselor to group at therapy_Groups_Counselors table
+     *
      * @param array<mixed> $groupData
      * @return int $groupId
      */

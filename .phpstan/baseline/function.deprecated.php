@@ -32,12 +32,6 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../interface/billing/sl_receipts_report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function sellDrug\\(\\)\\:
-Use DrugSalesService\\:\\:sellDrug instead\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/drugs/dispense_drug.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
 use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'count' => 1,
@@ -242,28 +236,10 @@ Use the standard DB connections instead\\.$#',
     'path' => __DIR__ . '/../../interface/usergroup/usergroup_admin.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function sellDrug\\(\\)\\:
-Use DrugSalesService\\:\\:sellDrug instead\\.$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../library/FeeSheet.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function sellDrug\\(\\)\\:
-Use DrugSalesService\\:\\:sellDrug instead\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/FeeSheetHtml.class.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function checkUserSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:checkUserSetting$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/adminacl_ajax.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function sellDrug\\(\\)\\:
-Use DrugSalesService\\:\\:sellDrug instead\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ajax/code_attributes_ajax.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function setUserSetting\\(\\)\\:

@@ -1060,6 +1060,7 @@ class C_Prescription extends Controller
     /**
      * Outputs a JSON response of the subject and message body for the prescription contents to go into a native
      * email client.  Useful if you want to use the native mailto: handler in the browser or user-agent's operating system.
+     *
      * @return void
      */
     public function getDefaultMailClientText_action()

@@ -125,6 +125,7 @@ class ScopeRepository implements ScopeRepositoryInterface
     /**
      * We check the scopes against the server supported scopes.
      * Checking the request against the client scopes comes later in the authorization process.
+     *
      * @param string $identifier
      */
     public function getScopeEntityByIdentifier($identifier): ?ScopeEntity
@@ -378,6 +379,7 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * Checks if the given scopes array requires any manual approval by an administrator before an oauth2 client can be authorized
+     *
      * @param bool $is_confidential_client Whether the client is confidential (can keep a secret safe) or a public app
      * @param string[] $scopes The scopes to be checked to see if we need manual approval
      * @param string $oauthManualApprovalSetting The OAuthManualApproval setting from the globals table

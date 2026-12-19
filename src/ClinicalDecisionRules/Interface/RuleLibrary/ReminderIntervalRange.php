@@ -19,6 +19,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * todo docs
  * enum
+ *
  * @author aron
  */
 class ReminderIntervalRange

@@ -4,7 +4,6 @@
  * Encounter list.
  *  rm: print button to print page & generate pdf; include patients name, id and dob on the page. issue #7270
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>

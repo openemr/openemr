@@ -281,12 +281,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     }
 
     /**
-     * Searches for OpenEMR records using OpenEMR search parameters
-     *
-     * @param  array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
-     */
-    /**
      * Parses a FHIR CareTeam into the shape consumed by CareTeamService::saveCareTeam.
      *
      * CareTeam is patient-scoped (subject is REQUIRED). Each participant.member that

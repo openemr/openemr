@@ -35,6 +35,7 @@ class FhirMediaRestController
 
     /**
      * Queries for FHIR Media resources using various search parameters.
+     *
      * @param string[] $fhirSearchParameters The FHIR search parameters
      * @param string|null $puuidBind The patient uuid to bind to the search, if applicable
      * @returns Response 200 if the operation completes successfully
@@ -131,6 +132,7 @@ class FhirMediaRestController
 
     /**
      * Queries for a single FHIR Media resource by FHIR id
+     *
      * @param $fhirId The FHIR Media resource id (uuid)
      * @param $patientUuid The patient uuid to filter by
      * @returns Response 200 if the operation completes successfully

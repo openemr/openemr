@@ -80,6 +80,7 @@ class ProcessingResult
 
     /**
      * Appends an internal  error to the current instance.
+     *
      * @param $internalError - The internal error to append.
      */
     public function addInternalError($internalError)
@@ -145,6 +146,7 @@ class ProcessingResult
 
     /**
      * Appends a new data item to the current instance.
+     *
      * @param mixed $newData The new data item.
      */
     public function addData(mixed $newData)
@@ -171,6 +173,7 @@ class ProcessingResult
 
     /**
      * Given another processing result, combine all of its properties into this processing result
+     *
      * @param ProcessingResult $other  The result to combine into the current object.
      */
     public function addProcessingResult(ProcessingResult $other)

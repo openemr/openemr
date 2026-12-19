@@ -51,9 +51,6 @@ class CarePlanViewCard extends CardModel
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    /**
      * Whether the current user may see the card at all.
      *
      * Delegates to the same ACO the care plan encounter form itself checks, so revoking

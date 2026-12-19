@@ -2,6 +2,7 @@
 
 /**
  * FhirDeviceRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -33,6 +34,7 @@ class FhirDeviceRestController
 
     /**
      * Queries for a single FHIR location resource by FHIR id
+     *
      * @param $fhirId The FHIR location resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -112,6 +114,7 @@ class FhirDeviceRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -197,6 +200,7 @@ class FhirDeviceRestController
         $bundleSearchResult = $this->fhirService->createBundle('Device', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Device resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -204,7 +208,6 @@ class FhirDeviceRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Device',
         description: 'Creates a new Device resource (medical device association with a patient).',

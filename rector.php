@@ -15,6 +15,7 @@ declare(strict_types=1);
 use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
+use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Ternary\UnnecessaryTernaryExpressionRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
@@ -108,6 +109,13 @@ return RectorConfig::configure()
         // tree should still get inferred return types where safe.
         AddArrowFunctionReturnTypeRector::class => [
             __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
+        ],
+        // Leave generated and bundled third-party docblocks as their
+        // generators and authors wrote them.
+        RemoveUselessDocblockSummaryRector::class => [
+            __DIR__ . '/interface/main/calendar/modules/PostCalendar',
+            __DIR__ . '/library/classes/TreeMenu.php',
+            __DIR__ . '/src/FHIR/R4',
         ],
         // These files have no @license tag yet.
         AddMethodCallBasedStrictParamTypeRector::class => [
@@ -204,6 +212,7 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        RemoveUselessDocblockSummaryRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
         UnnecessaryTernaryExpressionRector::class,
@@ -214,7 +223,7 @@ return RectorConfig::configure()
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
-    ->withDeadCodeLevel(29)
+    ->withDeadCodeLevel(30)
     ->withCodeQualityLevel(15)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

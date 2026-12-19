@@ -555,7 +555,6 @@ foreach ($ar as $key => $val) {
             echo "</div>\n"; // end of billing DIV
 
     /****
-
         } elseif ($val == "allergies") {
 
             print "<span class='font-weight-bold'>Patient Allergies:</span><br />";
@@ -570,7 +569,6 @@ foreach ($ar as $key => $val) {
 
             print "<span class='font-weight-bold'>Patient Medical Problems:</span><br />";
             printListData($pid, "medical_problem", "1");
-
     ****/
         } elseif ($val == "immunizations") {
             // if (AclMain::aclCheckCore('patients', 'med')) {
