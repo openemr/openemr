@@ -470,6 +470,8 @@ if (typeof dlgclose !== "function") {
 * @param {url} string Content location.
 * @param {String} winname If set becomes modal id and/or iframes name. Or, one is created/assigned(iframes).
 * @param {Number| String} width|modalSize(modal-xl) For sizing: an number will be converted to a percentage of view port width.
+*        A string such as '80%' is used as that percentage of the view port width, and
+*        'min(75%, 1200px)' as that percentage, no wider than that many pixels.
 * @param {Number} height Initial minimum height. For iframe auto resize starts at this height.
 * @param {boolean} forceNewWindow Force using a native window.
 * @param {String} title If exist then header with title is created otherwise no header and content only.
@@ -589,7 +591,10 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
     }
     // Convert dialog size to percentages and/or css class.
     const sizeChoices = ['modal-sm', 'modal-md', 'modal-mlg', 'modal-lg', 'modal-xl', 'modal-full'];
-    if (Math.abs(width) > 0) {
+    if (typeof width === 'string' && /^(\d+(\.\d+)?%|min\(\d+(\.\d+)?%, ?\d+px\))$/.test(width)) {
+        mWidth = width;
+        msSize = '<style>.modal-custom-' + winname + ' {max-width:' + mWidth + ' !important;}</style>';
+    } else if (Math.abs(width) > 0) {
         width = Math.abs(width);
         mWidth = (width / where.innerWidth * 100).toFixed(1) + '%';
         msSize = '<style>.modal-custom-' + winname + ' {max-width:' + mWidth + ' !important;}</style>';
