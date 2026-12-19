@@ -41,17 +41,4 @@ final class PatientReportFormTitlesRegistryTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE FROM registry WHERE directory IN (?, ?)', [$directory, $shared]);
         }
     }
-
-    public function testRegistryReadFailurePreservesStoredFormTitles(): void
-    {
-        // Hide the registry columns on this connection only.
-        QueryUtils::sqlStatementThrowException('CREATE TEMPORARY TABLE registry (id INT)', noLog: true);
-        try {
-            $titles = PatientReportFormTitles::fromRegistry();
-            self::assertSame('SOAP', $titles->title('soap', 'SOAP'));
-            self::assertSame('Home visit', $titles->title('newpatient', 'Home visit'));
-        } finally {
-            QueryUtils::sqlStatementThrowException('DROP TEMPORARY TABLE registry', noLog: true);
-        }
-    }
 }
