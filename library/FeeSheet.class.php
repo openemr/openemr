@@ -119,6 +119,15 @@ class FeeSheet
           "LEFT JOIN facility AS fac ON fac.id = fe.facility_id " .
           "WHERE fe.pid = ? AND fe.encounter = ? LIMIT 1", [$this->pid, $this->encounter]);
         $this->visit_date    = substr((string) $visit_row['date'], 0, 10);
+        // The payer written to the billing rows is the primary policy in force on the date of the visit.
+        // The constructor lookup above takes the newest policy, which is wrong for a visit dated in the
+        // period of an older policy. Keep the newest policy only when none covers the visit date.
+        if ($this->visit_date !== '') {
+            $insuranceOnVisitDate = getInsuranceDataByDate($this->pid, $this->visit_date, 'primary', 'insd.provider');
+            if (is_array($insuranceOnVisitDate) && isset($insuranceOnVisitDate['provider']) && $insuranceOnVisitDate['provider'] !== '') {
+                $this->payer_id = $insuranceOnVisitDate['provider'];
+            }
+        }
         $this->provider_id   = $visit_row['provider_id'];
         if (empty($this->provider_id)) {
             $this->provider_id = $this->findProvider();
