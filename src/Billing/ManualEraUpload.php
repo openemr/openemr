@@ -33,7 +33,9 @@ final class ManualEraUpload
             // An existing independent history copy is immutable. Resume only the
             // uploaded bytes that match the posting original in that case.
             if (is_link($copy) || !is_file($copy) || !is_file($original)) {
-                array_unshift($targets, $copy);
+                // Publish the posting original first. A failed first link must not
+                // reserve an otherwise unused filename in EDI History.
+                $targets[] = $copy;
             }
         }
 

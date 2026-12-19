@@ -9,6 +9,11 @@ must support creating a hard link within each directory. When ERA Posting has re
 the posting original, uploading those same bytes resumes its review and preserves the
 separate historical copy. A manual upload with different bytes cannot replace the
 posting original. The native authorized replacement workflow still owns that decision.
+The manual uploader publishes the posting original first. Retrying the same upload
+can complete a missing history copy. If only a different historical 835 exists,
+X12 Receive records a retryable failure and leaves that remote file available.
+Reconcile the historical file before retrying. A conflict with an existing posting
+original continues to use the normal duplicate or rejection rules.
 
 A module can extend the `manual_era_controls` Twig block to customize the entry to
 check selection. On an explicit submit of the native check selector, the form dispatches

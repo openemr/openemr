@@ -73,8 +73,8 @@ final readonly class SiteReceivedFileStore implements ReceivedFileStore
             // Another remittance already holds this name in EDI History. Storing this one for
             // posting would leave the two copies of the name disagreeing.
             return new StoreOutcome(
-                ReceivedStatus::Rejected,
-                message: 'EDI History already holds a different 835 of this name',
+                ReceivedStatus::Failed,
+                message: 'EDI History holds a different 835 and the posting original is missing; reconcile the archive before retrying',
             );
         }
         return $this->placeOnce($localPath, $eraDirectory, $name . '.edi', 0600);
