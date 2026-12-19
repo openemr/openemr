@@ -220,8 +220,7 @@ class FhirMedicationRequestRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Medication', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
     /**
      * Creates a new FHIR MedicationRequest resource.

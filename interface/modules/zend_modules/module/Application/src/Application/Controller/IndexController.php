@@ -46,8 +46,7 @@ class IndexController extends AbstractActionController
         $request  = $this->getRequest();
         $message  = $request->getPost()->msg;
         $array    = ['msg' => $this->listenerObject->z_xlt($message)];
-        $return   = new JsonModel($array);
-        return $return;
+        return new JsonModel($array);
     }
 
     /**
@@ -59,10 +58,9 @@ class IndexController extends AbstractActionController
     public function searchAction()
     {
         $request      = $this->getRequest();
-        $result       = $this->forward()->dispatch(IndexController::class, [
+        return $this->forward()->dispatch(IndexController::class, [
                                                       'action' => 'auto-suggest'
                                                  ]);
-        return $result;
     }
 
     public function autoSuggestAction(): ViewModel

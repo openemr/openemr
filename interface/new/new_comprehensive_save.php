@@ -25,6 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\EmployerService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -86,7 +87,7 @@ if (empty($pid)) {
 }
 setpid($pid);
 if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-    updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
+    (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
 }
 
 if (!empty($addressFieldsToSave)) {

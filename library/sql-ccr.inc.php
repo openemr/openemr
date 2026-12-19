@@ -19,6 +19,7 @@
  * @package OpenEMR
  * @author  Garden State Health Systems <http://www.gshsys.com/>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -530,7 +531,6 @@ function getReportFilename(): string
     where pid=?";
 
     $result = sqlQuery($sql, [$pid]);
-    $result_filename = $result['lname'] . "-" . $result['fname'] . "-" . $result['pid'] . "-" . date("mdY", time());
 
-    return $result_filename;
+    return $result['lname'] . "-" . $result['fname'] . "-" . $result['pid'] . "-" . date("mdY", time());
 }

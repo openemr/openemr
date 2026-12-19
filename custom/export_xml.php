@@ -148,7 +148,7 @@ foreach (['primary','secondary','tertiary'] as $value) {
 
  $row = sqlFetchArray(sqlStatement($query, [($insrow[0]['id'] ?? null), ($insrow[1]['id'] ?? null), ($insrow[2]['id'] ?? null), $pid]));
 
- $rowed = getEmployerData($pid);
+ $rowed = (new \OpenEMR\Services\EmployerService())->getMostRecentEmployerData($pid);
 
  OpenTag("patient");
 

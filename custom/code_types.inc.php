@@ -57,6 +57,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
 use OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder;
+use OpenEMR\Services\Icd10\Icd10DxCodeForms;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 $isStaticAnalysis = defined('OPENEMR_STATIC_ANALYSIS') && OPENEMR_STATIC_ANALYSIS;
@@ -654,8 +655,13 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
             // Setup the where clause based on MODE
             $query .= " WHERE ";
             if ($return_only_one) {
-                $query .= $table_dot . $code_col . " = ? ";
-                $sql_bind_array[] = $search_term;
+                // Match a 3-character ICD-10 code saved as "I10." or "I10" in either stored form.
+                $match_values = [$search_term];
+                if ($table === 'icd10_dx_order_code') {
+                    $match_values = Icd10DxCodeForms::matchValues($search_term);
+                }
+                $query .= $table_dot . $code_col . (count($match_values) === 1 ? " = ? " : " IN (?, ?) ");
+                array_push($sql_bind_array, ...$match_values);
             } elseif ($mode == "code") {
                 // if a table (like snomed) uses a numeric code column the search performance is horrendous if a string is used as a comparison
                 if ($table_info[CODE_COLUMN_TYPE] == CODE_COLUMN_TYPE_NUMERIC) {
@@ -828,22 +834,12 @@ function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
                 $sql .= " code_type = '" . add_escape_custom($code_types[$codetype]['id']) . "' AND ";
             }
 
-            // Before #15254, icd_import() stored 3-character ICD-10 codes such as I10 as "I10.",
-            // and diagnoses saved from that list still carry the dot. Match either form, so the
-            // lookup works before and after the upgrade step removes the dot from the code table.
-            if ($table_name === 'icd10_dx_order_code' && is_string($code)) {
-                $code = rtrim($code);
-                if (strlen($code) === 4 && str_ends_with($code, '.')) {
-                    $code = substr($code, 0, 3);
-                }
-            }
-
-            $code_match = "=? ";
+            // Match a 3-character ICD-10 code saved as "I10." or "I10" in either stored form.
             $code_values = [$code];
-            if ($table_name === 'icd10_dx_order_code' && is_string($code) && strlen($code) === 3) {
-                $code_match = " IN (?, ?) ";
-                $code_values = [$code, $code . '.'];
+            if ($table_name === 'icd10_dx_order_code' && is_string($code)) {
+                $code_values = Icd10DxCodeForms::matchValues($code);
             }
+            $code_match = count($code_values) === 1 ? "=? " : " IN (?, ?) ";
 
             // Specify the code in the query.
             $sql .= $table_name . "." . $code_col . $code_match;

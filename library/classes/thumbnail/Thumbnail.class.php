@@ -118,15 +118,13 @@ class Thumbnail
      * @param int $quality quality for 'jpeg' type
      * @return bool
      */
-    public function image_to_file($resource_file, $fileName, $quality = 80)
+    public function image_to_file($resource_file, $fileName, $quality = 80): bool
     {
         if (!$resource_file || file_exists($fileName)) {
             return false;
         }
 
-        $new_file = $this->create_file($resource_file, $fileName, $quality);
-
-        return $new_file;
+        return $this->create_file($resource_file, $fileName, $quality);
     }
 
     /**

@@ -80,9 +80,8 @@ class GaclApi extends Gacl {
      */
     public function get_version() {
         $query = "select value from ".$this->_db_table_prefix."phpgacl where name = 'version'";
-        $version = $this->db->GetOne($query);
 
-        return $version;
+        return $this->db->GetOne($query);
     }
 
     /**
@@ -94,9 +93,8 @@ class GaclApi extends Gacl {
      */
     public function get_schema_version() {
         $query = "select value from ".$this->_db_table_prefix."phpgacl where name = 'schema_version'";
-        $version = $this->db->GetOne($query);
 
-        return $version;
+        return $this->db->GetOne($query);
     }
 
     /*

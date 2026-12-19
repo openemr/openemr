@@ -26,7 +26,6 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\Insurance\CoverageDay;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
@@ -413,18 +412,6 @@ function getInsuranceNameByDate(
 
     $row = sqlQuery($sql, [$pid, $date, $date, $type]);
     return $row['provider_name'];
-}
-
-/**
- * To prevent sql injection on this function, if a variable is used for $given parameter, then
- * it needs to be escaped via whitelisting prior to using this function.
- * @deprecated use EmployerService->getMostRecentEmployerData()
- * @return array|false
- */
-function getEmployerData($pid, $given = "*")
-{
-    $employerService = new EmployerService();
-    return $employerService->getMostRecentEmployerData($pid, $given);
 }
 
 // Generate a consistent header and footer, used for printed patient reports
@@ -898,9 +885,7 @@ function getPatientNameFirstLast($pid): string
     if (empty($patientData[0]['lname'])) {
         return "";
     }
-
-    $patientName =  $patientData[0]['fname'] . " " . $patientData[0]['lname'];
-    return $patientName;
+    return $patientData[0]['fname'] . " " . $patientData[0]['lname'];
 }
 
 /* find patient data by DOB */
@@ -1189,17 +1174,6 @@ function newEmployerData(
     );
 }
 
-/**
- * Create or update employer data from an array.
- *
- * @deprecated Use EmployerService->updateEmployerData() instead.
- */
-function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
-{
-    $employerService = new EmployerService();
-    $employerService->updateEmployerData($pid, $new, $create, $patientData);
-}
-
 // This updates or adds the given insurance data info, while retaining any
 // previously added insurance_data rows that should be preserved.
 // This does not directly support the maintenance of non-current insurance.
@@ -1440,10 +1414,9 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
     // do the date math
     $dobtime = strtotime($dobYear . "-" . $dobMonth . "-" . $dobDay);
     $nowtime = strtotime($nowYear . "-" . $nowMonth . "-" . $nowDay);
-    $timediff = $nowtime - $dobtime;
-    $age = $timediff / 86400; // 24 hours * 3600 seconds/hour  = 86400 seconds
+    $timediff = $nowtime - $dobtime; // 24 hours * 3600 seconds/hour  = 86400 seconds
 
-    return $age;
+    return $timediff / 86400;
 }
 /**
  * Returns a string to be used to display a patient's age
@@ -1459,8 +1432,7 @@ function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
 }
 function dateToDB($date): string
 {
-    $date = substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
-    return $date;
+    return substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
 }
 
 /**

@@ -205,13 +205,12 @@ class C_EncounterVisitForm
         $facilities = $facilityService->getAllServiceLocations();
 
         $facilities = array_map(function ($facility) use ($default_fac_override): array {
-            $item = [
+            return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
                 'pos_code' => $facility['pos_code'],
                 'selected' => $default_fac_override == $facility['id']
             ];
-            return $item;
         }, $facilities);
         // Without it the form shows no facility for the visit, and changing the field
         // could not put the visit's own facility back.

@@ -139,9 +139,7 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
             self::USCGI_PROFILE_URI,
             ['', '7.0.0', '8.0.0']
         );
-
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
     /**
@@ -152,7 +150,6 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
     {
         $fhirSearchParameters = ['_id' => $fhirResourceId];
-        $result = $this->getAll($fhirSearchParameters, $puuidBind);
-        return $result;
+        return $this->getAll($fhirSearchParameters, $puuidBind);
     }
 }

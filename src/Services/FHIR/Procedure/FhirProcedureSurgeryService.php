@@ -20,7 +20,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\Services\CodeTypesService;
-use OpenEMR\Services\FHIR\FhirProcedureService;
+use OpenEMR\Services\FHIR\Enum\EventStatusEnum;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
@@ -121,11 +121,11 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
         }
 
         if ($dataRecord['status'] == "active") {
-            $procedureResource->setStatus(FhirProcedureService::FHIR_PROCEDURE_STATUS_COMPLETED);
+            $procedureResource->setStatus(EventStatusEnum::COMPLETED->value);
         } elseif ($dataRecord['status'] == "inactive") {
-            $procedureResource->setStatus(FhirProcedureService::FHIR_PROCEDURE_STATUS_IN_PROGRESS);
+            $procedureResource->setStatus(EventStatusEnum::IN_PROGRESS->value);
         } else {
-            $procedureResource->setStatus(FhirProcedureService::FHIR_PROCEDURE_STATUS_UNKNOWN);
+            $procedureResource->setStatus(EventStatusEnum::UNKNOWN->value);
         }
 
         if (!empty($dataRecord['diagnosis'])) {

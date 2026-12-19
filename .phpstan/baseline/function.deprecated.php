@@ -14,12 +14,6 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../custom/code_types.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
-use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../custom/export_xml.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function collectAndOrganizeExpandSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:collectAndOrganizeExpandSetting$#',
     'count' => 1,
@@ -71,12 +65,6 @@ $ignoreErrors[] = [
     'message' => '#^Call to deprecated function isOption\\(\\)\\:
 use LayoutsUtils\\:\\:isOption$#',
     'count' => 13,
-    'path' => __DIR__ . '/../../interface/forms/LBF/new.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function updateEmployerData\\(\\)\\:
-Use EmployerService\\-\\>updateEmployerData\\(\\) instead\\.$#',
-    'count' => 2,
     'path' => __DIR__ . '/../../interface/forms/LBF/new.php',
 ];
 $ignoreErrors[] = [
@@ -296,21 +284,9 @@ Use the standard DB connections instead\\.$#',
     'path' => __DIR__ . '/../../interface/main/pwd_expires_alert.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function updateEmployerData\\(\\)\\:
-Use EmployerService\\-\\>updateEmployerData\\(\\) instead\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/new/new_comprehensive_save.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function addForm\\(\\)\\:
 Use FormService\\:\\:addForm\\(\\) instead$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function updateEmployerData\\(\\)\\:
-Use EmployerService\\-\\>updateEmployerData\\(\\) instead\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
 ];
 $ignoreErrors[] = [
@@ -344,10 +320,10 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/printed_fee_sheet.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
-use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
+    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
+use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/report/custom_report.php',
+    'path' => __DIR__ . '/../../interface/patient_file/printed_fee_sheet.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
@@ -356,34 +332,10 @@ use CodeTypesService\\:\\:collectCodeTypes\\(\\)$#',
     'path' => __DIR__ . '/../../interface/patient_file/summary/add_edit_issue.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
-use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/demographics.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:getUserSetting$#',
     'count' => 19,
     'path' => __DIR__ . '/../../interface/patient_file/summary/demographics.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
-use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/demographics_full.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
-use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/demographics_print.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function updateEmployerData\\(\\)\\:
-Use EmployerService\\-\\>updateEmployerData\\(\\) instead\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/summary/demographics_save.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function getUserSetting\\(\\)\\:
@@ -392,10 +344,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/summary/stats.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
+use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Call to deprecated function prevSetting\\(\\)\\:
 7\\.0\\.3 see UserSettingsService\\:\\:prevSetting$#',
     'count' => 6,
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
+use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/reports/appointments_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
@@ -408,6 +372,12 @@ $ignoreErrors[] = [
 Use FormService\\:\\:getFormByEncounter\\(\\) instead$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/reports/encounters_report.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to deprecated function oeFormatTime\\(\\)\\:
+use DateFormatterUtils\\:\\:oeFormatTime\\(\\)$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/reports/patient_flow_board_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function collect_codetypes\\(\\)\\:
@@ -558,12 +528,6 @@ $ignoreErrors[] = [
 7\\.0\\.3 see UserSettingsService\\:\\:getUserIDInfo$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/messaging/messages.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated function getEmployerData\\(\\)\\:
-use EmployerService\\-\\>getMostRecentEmployerData\\(\\)$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/portal_custom_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated function checkUserSetting\\(\\)\\:

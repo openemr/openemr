@@ -610,8 +610,7 @@ class FhirEncounterService extends FhirServiceBase implements
             $participant = reset($dataRecord->getParticipant());
             $author = $participant->getIndividual() ?? null;
         }
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $author);
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $author);
     }
 
     /**

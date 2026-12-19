@@ -22,6 +22,7 @@
 * @package OpenEMR
 * @author Terry Hill <terry@lillysystems.com>
 * @link https://www.open-emr.org
+* @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 *
 * Please help the overall project by sending changes you make to the author and to the OpenEMR community.
 *
@@ -47,9 +48,7 @@ function fetch_Patient_Tracker_Events($from_date, $to_date, $provider_id = null,
         //set null to $provider id if it's 'all'
         $provider_id = null;
     }
-
-    $events = fetchAppointments($from_date, $to_date, $form_patient_id, $provider_id, $facility_id, $form_apptstatus, null, null, $form_apptcat, true, 0, null, $form_patient_name);
-    return $events;
+    return fetchAppointments($from_date, $to_date, $form_patient_id, $provider_id, $facility_id, $form_apptstatus, null, null, $form_apptcat, true, 0, null, $form_patient_name);
 }
 
 #check to see if a status code exist as a check in

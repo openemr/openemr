@@ -1,11 +1,17 @@
 <?php
 
-// Copyright (C) 2009-2011, 2016 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2009-2011, 2016 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // This provides enhancement functions for the LBFgcac visit form.
 // It is invoked by interface/forms/LBF/new.php.
@@ -91,14 +97,12 @@ function _LBFgcac_query_current_services(): string
 {
     global $pid, $encounter;
 
-    $query = "SELECT c.related_code " .
+    return "SELECT c.related_code " .
     "FROM billing AS b, codes AS c WHERE " .
     "b.pid = '" . add_escape_custom($pid) . "' AND b.encounter = '" . add_escape_custom($encounter) . "' AND b.activity = 1 AND " .
     "b.code_type = 'MA' AND c.code_type = '12' AND " .
     "c.code = b.code AND c.modifier = b.modifier " .
     "ORDER BY b.id DESC";
-
-    return $query;
 }
 
 // The purpose of this function is to create JavaScript for the <head>

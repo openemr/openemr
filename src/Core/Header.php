@@ -135,8 +135,7 @@ class Header
     public static function getFavIcon(): string
     {
         $logoService = new LogoService();
-        $icon = $logoService->getLogo("core/favicon/", "favicon.ico");
-        return $icon;
+        return $logoService->getLogo("core/favicon/", "favicon.ico");
     }
 
     /**
