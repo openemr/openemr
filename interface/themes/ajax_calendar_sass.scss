@@ -335,6 +335,22 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
+  // The day view's Daily Schedule button, at the start of each provider's header.
+  .daily-schedule-open {
+    background: none;
+    border: 0;
+    color: $white;
+    float: $left;
+    margin-left: 0.25rem;
+    margin-right: 0.25rem;
+    opacity: 0.75;
+    padding: 0;
+
+    @include hover-focus() {
+      opacity: 1;
+    }
+  }
+
   /* for the DIV inside each TD, this DIV contains any events for a single day */
   .calendar_day {
     height: 100%;
