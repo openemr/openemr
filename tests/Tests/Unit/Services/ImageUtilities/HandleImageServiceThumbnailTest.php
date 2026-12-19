@@ -28,6 +28,18 @@ final class HandleImageServiceThumbnailTest extends TestCase
         $this->service = new HandleImageService();
     }
 
+    /**
+     * Skip a test that builds or runs a real Process: the process wrapper needs
+     * proc_open, and generateDocumentThumbnail() declines up front when it is
+     * unavailable, so these tests cannot reach the process path on such a host.
+     */
+    private function requireProcessExecution(): void
+    {
+        if (!function_exists('proc_open')) {
+            $this->markTestSkipped('proc_open is required to launch the thumbnail process.');
+        }
+    }
+
     public function testBundledConfigDirectoryHoldsPolicy(): void
     {
         $dir = $this->service->getImageMagickConfigPath();
@@ -116,6 +128,7 @@ final class HandleImageServiceThumbnailTest extends TestCase
 
     public function testThumbnailProcessRunsConvertWithExpectedArguments(): void
     {
+        $this->requireProcessExecution();
         $process = $this->service->buildThumbnailProcess('/tmp/source.pdf', '/tmp/dest.jpg');
         $commandLine = $process->getCommandLine();
 
@@ -131,6 +144,7 @@ final class HandleImageServiceThumbnailTest extends TestCase
 
     public function testThumbnailProcessPointsImageMagickAtTheBundledConfig(): void
     {
+        $this->requireProcessExecution();
         $process = $this->service->buildThumbnailProcess('/tmp/source.pdf', '/tmp/dest.jpg');
         $env = $process->getEnv();
 
@@ -143,6 +157,7 @@ final class HandleImageServiceThumbnailTest extends TestCase
 
     public function testThumbnailProcessCarriesAnExplicitTimeout(): void
     {
+        $this->requireProcessExecution();
         $process = $this->service->buildThumbnailProcess('/tmp/source.pdf', '/tmp/dest.jpg');
         $timeout = $process->getTimeout();
 
@@ -176,6 +191,7 @@ final class HandleImageServiceThumbnailTest extends TestCase
         // guaranteed to exceed its deadline on every host (a short PHP sleep
         // against a tiny timeout), independent of whether ImageMagick is
         // installed.
+        $this->requireProcessExecution();
         $destination = sys_get_temp_dir() . '/oe-thumb-partial-' . getmypid() . '.jpg';
         file_put_contents($destination, 'half-written preview');
         $this->assertFileExists($destination);
@@ -202,6 +218,7 @@ final class HandleImageServiceThumbnailTest extends TestCase
         // the file removed, so a half-written preview is never taken for a
         // finished one. Drive a process that writes the destination and then
         // exits nonzero, without throwing.
+        $this->requireProcessExecution();
         $destination = sys_get_temp_dir() . '/oe-thumb-nonzero-' . getmypid() . '.jpg';
         @unlink($destination);
 
