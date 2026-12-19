@@ -91,8 +91,8 @@ class C_PatientFinder extends Controller
     }
 
     /**
-     *   Function that returns an array containing the
-     *   Results of a LastName search
+     * Function that returns an array containing the
+     * Results of a LastName search
      *
      * @-param string $sql base sql query
      * @-param string $search_string parsed for last name
@@ -112,8 +112,8 @@ class C_PatientFinder extends Controller
     }
 
     /**
-     *   Function that returns an array containing the
-     *   Results of a FirstName search
+     * Function that returns an array containing the
+     * Results of a FirstName search
      *
      * @param string $sql base sql query
      * @param string $search_string parsed for first name
@@ -134,8 +134,8 @@ class C_PatientFinder extends Controller
     }
 
     /**
-     *   Function that returns an array containing the
-     *   Results of a Full Name search
+     * Function that returns an array containing the
+     * Results of a Full Name search
      *
      * @param string $sql base sql query
      * @param string $search_string parsed for first, last and middle name

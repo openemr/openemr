@@ -12,17 +12,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/**
- * Escape a parameter to prepare for a sql query.
- *
- * @param   string $s  Parameter to be escaped.
- * @return  string     Escaped parameter.
- */
-
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 
+/**
+ * Escape a parameter to prepare for a sql query.
+ *
+ * @param   $s  Parameter to be escaped.
+ * @return  string     Escaped parameter.
+ */
 function add_escape_custom($s): string
 {
     // prepare for safe mysql insertion

@@ -200,6 +200,7 @@ class FhirDeviceRestController
         $bundleSearchResult = $this->fhirService->createBundle('Device', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Device resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -207,7 +208,6 @@ class FhirDeviceRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Device',
         description: 'Creates a new Device resource (medical device association with a patient).',

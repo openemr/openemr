@@ -206,6 +206,7 @@ class FhirCarePlanRestController
         $bundleSearchResult = $this->fhirService->createBundle('CarePlan', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR CarePlan resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -213,7 +214,6 @@ class FhirCarePlanRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/CarePlan',
         description: 'Creates a new CarePlan resource. The CarePlan must reference an existing encounter; one CarePlan corresponds to one care_plan form on that encounter, with each FHIR activity.detail becoming a form_care_plan row. Note: FHIR R4 marks `intent` as required (1..1) but OpenEMR\'s form_care_plan schema has no column for it; the read side hardcodes intent=\'plan\', so any other intent value is rejected rather than stored and silently downgraded. `activity.reference` is likewise rejected: form_care_plan rows are built from `activity.detail`.',

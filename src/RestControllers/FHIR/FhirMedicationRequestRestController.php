@@ -224,6 +224,7 @@ class FhirMedicationRequestRestController
         $bundleSearchResult = $this->fhirService->createBundle('Medication', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR MedicationRequest resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -231,7 +232,6 @@ class FhirMedicationRequestRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/MedicationRequest',
         description: 'Creates a new MedicationRequest resource. Note: FHIR R4 allows medication via either `medicationCodeableConcept` (inline coding) or `medicationReference` (link to a Medication resource). OpenEMR only handles the `medicationCodeableConcept` path; a `medicationReference` is rejected rather than dropped. Use medicationCodeableConcept with an RxNorm coding for round-trip compatibility.',

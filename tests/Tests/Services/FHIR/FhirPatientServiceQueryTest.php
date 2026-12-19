@@ -13,8 +13,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Patient Service Query Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>

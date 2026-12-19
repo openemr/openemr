@@ -23,8 +23,6 @@ use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>

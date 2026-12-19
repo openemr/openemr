@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AMC 304a_2 Numerator
- *
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org

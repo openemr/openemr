@@ -27,8 +27,6 @@ use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Condition Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>

@@ -25,8 +25,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * showarray()
-     *
      * Dump all contents of an array in HTML (kinda)
      *
      * @param mixed $array
@@ -38,8 +36,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * count_all()
-     *
      * Recursively counts elements in an array and sub-arrays.
      *
      * This is different from count($arg, COUNT_RECURSIVE)
@@ -67,8 +63,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_version()
-     *
      * Grabs phpGACL version from the database.
      *
      * @return string Version of phpGACL
@@ -80,8 +74,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_schema_version()
-     *
      * Grabs phpGACL schema version from the database.
      *
      * @return string Schema Version
@@ -99,8 +91,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * consolidated_edit_acl()
-     *
      * Add's an ACL but checks to see if it can consolidate it with another one first.
      *
      * This ONLY works with ACO's and ARO's. Groups, and AXO are excluded.
@@ -272,8 +262,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * search_acl()
-     *
      * Searches for ACL's with specified objects mapped to them.
      *
      * NULL values are included in the search, if you want to ignore
@@ -370,8 +358,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * append_acl()
-     *
      * Appends objects on to a specific ACL.
      *
      * @return bool TRUE if successful, FALSE otherwise.
@@ -495,8 +481,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * shift_acl()
-     *
      * Opposite of append_acl(). Removes objects from a specific ACL. (named after PHP's array_shift())
      *
      * @return bool TRUE if successful, FALSE otherwise.
@@ -651,8 +635,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_acl()
-     *
      * Grabs ACL data.
      *
      * @return array<string, mixed>|false FALSE if not found, or Associative Array with the following items:
@@ -755,8 +737,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * is_conflicting_acl()
-     *
      * Checks for conflicts when adding a specific ACL.
      *
      * @return bool Returns true if conflict is found.
@@ -889,8 +869,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_acl()
-     *
      * Add's an ACL. ACO_IDS, ARO_IDS, GROUP_IDS must all be arrays.
      *
      * @return bool Return ACL ID of new ACL if successful, FALSE otherwise.
@@ -1113,8 +1091,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * edit_acl()
-     *
      * Edit's an ACL, ACO_IDS, ARO_IDS, GROUP_IDS must all be arrays.
      *
      * @return bool Return TRUE if successful, FALSE otherwise.
@@ -1167,8 +1143,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_acl()
-     *
      * Deletes a given ACL
      *
      * @return bool Returns TRUE if successful, FALSE otherwise.
@@ -1223,8 +1197,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * sort_groups()
-     *
      * Grabs all the groups from the database doing preliminary grouping by parent
      *
      * @return array Returns 2-Dimensional array: $array[<parent_id>][<group_id>] = <group_name>
@@ -1264,8 +1236,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * format_groups()
-     *
      * Takes the array returned by sort_groups() and formats for human
      * consumption. Recursively calls itself to produce the desired output.
      *
@@ -1358,8 +1328,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_id()
-     *
      * Gets the group_id given the name or value.
      *
      * Will only return one group id, so if there are duplicate names, it will return false.
@@ -1419,8 +1387,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_children()
-     *
      * Gets a groups child IDs
      *
      * @return array Array of Child ID's of the referenced group
@@ -1467,8 +1433,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_data()
-     *
      * Gets the group data given the GROUP_ID.
      *
      * @return array Returns numerically indexed array with the following columns:
@@ -1515,8 +1479,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_parent_id()
-     *
      * Grabs the parent_id of a given group
      *
      * @return int Parent ID of the Group
@@ -1566,8 +1528,6 @@ class GaclApi extends Gacl {
 
 
     /**
-     * get_root_group_id ()
-     *
      * Grabs the id of the root group for the specified tree
      *
      * @return int Root Group ID #
@@ -1640,8 +1600,6 @@ class GaclApi extends Gacl {
     /** REMOVED **/
 
     /**
-     * add_group()
-     *
      * Inserts a group, defaults to be on the "root" branch.
      *
      * Since v3.3.x you can only create one group with Parent_ID=0
@@ -1769,8 +1727,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_group_objects()
-     *
      * Gets all objects assigned to a group.
      *
      * If $option == 'RECURSE' it will get all objects in child groups as well.
@@ -1846,8 +1802,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_group_object()
-     *
      * Assigns an Object to a group
      *
      * @return bool Returns TRUE if successful, FALSE otherwise.
@@ -1933,8 +1887,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_group_object()
-     *
      * Removes an Object from a group.
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -1986,8 +1938,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * edit_group()
-     *
      * Edits a group
      *
      * @returns bool Returns TRUE if successful, FALSE otherwise
@@ -2107,8 +2057,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * rebuild_tree ()
-     *
      * rebuilds the group tree for the given type
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -2155,8 +2103,6 @@ class GaclApi extends Gacl {
         return TRUE;
     }
     /**
-     * _rebuild_tree ()
-     *
      * Utility recursive function called by rebuild_tree()
      *
      * @return int Returns right value of this node + 1
@@ -2207,8 +2153,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_group()
-     *
      * deletes a given group
      *
      * @return bool Returns TRUE if successful, FALSE otherwise.
@@ -2450,8 +2394,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * get_object()
-     *
      * Grabs all Objects's in the database, or specific to a section_value
      *
      * @return ADORecordSet  Returns recordset directly, with object ID only selected:
@@ -2513,8 +2455,6 @@ class GaclApi extends Gacl {
         return $rs;
     }
     /**
-     * get_ungrouped_objects()
-     *
      * Grabs ID's of all Objects (ARO's and AXO's only) in the database not assigned to a Group.
      *
      * This function is useful for applications that synchronize user databases with an outside source.
@@ -2577,8 +2517,6 @@ class GaclApi extends Gacl {
 
 
     /**
-     * get_objects ()
-     *
      * Grabs all Objects in the database, or specific to a section_value
      *
      * @return array Returns objects in format suitable for add_acl and is_conflicting_acl
@@ -2643,8 +2581,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_object_data()
-     *
      * Gets all data pertaining to a specific Object.
      *
      * @return array Returns 2-Dimensional array of rows with columns = ( section_value, value, order_value, name, hidden )
@@ -2697,8 +2633,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_object_id()
-     *
      * Gets the object_id given the section_value AND value of the object.
      *
      * @return int Object ID #
@@ -2769,8 +2703,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_object_section_value()
-     *
      * Gets the object_section_value given object id
      *
      * @return string Object Section Value
@@ -2837,8 +2769,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_object_groups()
-     *
      * Gets all groups an object is a member of.
      *
      * If $option == 'RECURSE' it will get all ancestor groups.
@@ -2905,8 +2835,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_object()
-     *
      * Inserts a new object
      *
      * @return int Returns the ID # of the new object if successful, FALSE otherwise
@@ -3008,8 +2936,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * edit_object()
-     *
      * Edits a given Object
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -3115,8 +3041,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_object()
-     *
      * Deletes a given Object and, if instructed to do so, erase all referencing objects
      *
      * ERASE feature by: Martino Piccinato
@@ -3327,8 +3251,6 @@ class GaclApi extends Gacl {
      */
 
     /**
-     * get_object_section_section_id()
-     *
      * Gets the object_section_id given the name AND/OR value of the section.
      *
      * Will only return one section id, so if there are duplicate names it will return false.
@@ -3407,8 +3329,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * add_object_section()
-     *
      * Inserts an object Section
      *
      * @return int Object Section ID of new section
@@ -3475,8 +3395,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * edit_object_section()
-     *
      * Edits a given Object Section
      *
      * @return bool Returns TRUE if successful, FALSE otherwise
@@ -3613,8 +3531,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * del_object_section()
-     *
      * Deletes a given Object Section and, if explicitly asked, all the section objects
      *
      * ERASE feature by: Martino Piccinato
@@ -3708,8 +3624,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * get_section_data()
-     *
      * Gets the section data given the Section Value
      *
      * @return array Returns numerically indexed array with the following columns:
@@ -3765,8 +3679,6 @@ class GaclApi extends Gacl {
     }
 
     /**
-     * clear_database()
-     *
      * Deletes all data from the phpGACL tables. USE WITH CAUTION.
      *
      * @return bool Returns TRUE if successful, FALSE otherwise

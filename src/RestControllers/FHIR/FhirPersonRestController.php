@@ -316,6 +316,7 @@ class FhirPersonRestController
         $bundleSearchResult = $this->fhirService->createBundle(FhirPersonService::RESOURCE_NAME, $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Person resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -323,7 +324,6 @@ class FhirPersonRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Person',
         description: 'Creates a new Person resource. Person writes back the same users-table row that the Practitioner endpoint writes; an NPI identifier (system http://hl7.org/fhir/sid/us-npi) is required.',

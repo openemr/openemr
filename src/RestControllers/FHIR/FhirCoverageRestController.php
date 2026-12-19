@@ -200,6 +200,7 @@ class FhirCoverageRestController
         $processingResult = $this->fhirCoverage->getOne($fhirId, $puuidBind);
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Coverage resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -207,7 +208,6 @@ class FhirCoverageRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Coverage',
         description: 'Creates a new Coverage resource. Note: FHIR R4 allows the `payor` reference to target Organization, Patient, or RelatedPerson; OpenEMR only resolves Organization (the `insurance_companies` table). Patient/RelatedPerson payor references in the payload are rejected with a 400 since they cannot be persisted to `insurance_data.provider`.',

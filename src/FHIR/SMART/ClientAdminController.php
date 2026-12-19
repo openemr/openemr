@@ -683,11 +683,6 @@ class ClientAdminController
      * or pass in an array with each element representing a segment of the action.  Additional query params to pass
      * to the actions can be specified in the options array.
      *
-     * @param $action
-     * @param array $options
-     * @return string
-     */
-    /**
      * @param string|array<int, mixed> $action
      * @param array<string, mixed> $options
      */
@@ -918,11 +913,6 @@ class ClientAdminController
         return $repo->getTokenByToken($tokenId);
     }
 
-    /**
-     * @param $rawToken
-     * @return array
-     * @throws OAuth2KeyException if the token is not valid or cannot be parsed
-     */
     /**
      * @return array<string, mixed>
      * @throws OAuth2KeyException if the token is not valid or cannot be parsed

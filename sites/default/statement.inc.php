@@ -34,8 +34,8 @@ $STMT_TEMP_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') 
 $STMT_TEMP_FILE_PDF = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/openemr_statements.pdf";
 
 /** There are two options to print a batch of PDF statements:
- *  1.  The original statement, a text based statement, using CezPDF
- *      Altering this statement is labor intensive, but capable of being altered any way desired...
+ * 1.  The original statement, a text based statement, using CezPDF
+ *     Altering this statement is labor intensive, but capable of being altered any way desired...
  *
  *  2.  Branded Statement, whose core is build from 1., the original statement, using mPDF.
  *

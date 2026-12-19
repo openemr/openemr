@@ -27,9 +27,6 @@ class xmltoarray_parser_htmlfix
     public $thearray;
     public $parser;
 
-    /**
-     * Default constructor for xmltoarray_parser_htmlfix.
-     */
     public function __construct()
     {
         $this->values = [];

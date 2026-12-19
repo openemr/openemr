@@ -27,8 +27,6 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR MedicationDispense Service
- *
  * Coordinates between different dispense sources (local dispensary, immunizations)
  * to provide unified FHIR MedicationDispense resources.
  */

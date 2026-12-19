@@ -10,9 +10,6 @@ use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
-/**
- * class OFX
- */
 class OFX
 {
     public $config;

@@ -1168,8 +1168,8 @@ class Events extends Base
     }
 
     /**
-     *  This function deletes Recalls from MedEx when they are completed and no further processing is
-     *   needed. They are in an array = $data.
+     * This function deletes Recalls from MedEx when they are completed and no further processing is
+     *  needed. They are in an array = $data.
      *
      * @param array<mixed> $data
      * @return bool
@@ -1190,7 +1190,7 @@ class Events extends Base
     }
 
     /**
-     *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
+     * This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
      *
      * @param list<array<string, mixed>> $appts
      * @return bool
@@ -1523,8 +1523,8 @@ class Events extends Base
 }
 
 /**
- *  Process updates and message replies received from MedEx.
- *  Lets MedEx know if we did anything manually to a queued event.
+ * Process updates and message replies received from MedEx.
+ * Lets MedEx know if we did anything manually to a queued event.
  */
 class Callback extends Base
 {
@@ -2409,7 +2409,7 @@ class Display extends Base
     }
 
     /**
-     *  This function looks at a single recall and assesses its status.
+     * This function looks at a single recall and assesses its status.
      *
      * @param string $events
      * @return mixed
@@ -3050,7 +3050,7 @@ class Display extends Base
     }
 
     /**
-     *  This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
+     * This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
      */
 
     public function SMS_bot($logged_in): bool

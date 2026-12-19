@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Front Payment CC and Terminal Readers support.
+ * Front Payment CC and Terminal Readers support.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

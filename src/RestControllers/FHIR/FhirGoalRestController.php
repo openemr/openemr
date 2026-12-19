@@ -202,6 +202,7 @@ class FhirGoalRestController
         $bundleSearchResult = $this->fhirService->createBundle('Goal', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Goal resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -209,7 +210,6 @@ class FhirGoalRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Goal',
         description: 'Creates a new Goal. Stored in form_care_plan with care_plan_type=\'goal\'. Requires both a Patient subject and an encounter context (supplied via the encounter-associatedEncounter FHIR extension).',

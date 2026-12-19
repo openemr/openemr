@@ -37,8 +37,6 @@ class GaclAdminApi extends GaclApi {
      */
 
     /**
-     * return_page()
-     *
      * Sends the user back to a passed URL
      *
      * @param string $url URL to return to.
@@ -50,8 +48,6 @@ class GaclAdminApi extends GaclApi {
     }
 
     /**
-     * get_paging_data()
-     *
      * Creates a basic array for Smarty to deal with paging large recordsets.
      *
      * @param mixed $rs ADODB recordset.

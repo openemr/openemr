@@ -203,6 +203,7 @@ class FhirImmunizationRestController
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Immunization resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -210,7 +211,6 @@ class FhirImmunizationRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Immunization',
         description: 'Creates a new Immunization resource.',

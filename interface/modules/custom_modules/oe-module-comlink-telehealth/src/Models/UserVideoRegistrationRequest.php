@@ -51,7 +51,7 @@ class UserVideoRegistrationRequest
     private $firstName;
 
     /**
-     *  the User's last name used for reporting purposes.  Max chars 255
+     * the User's last name used for reporting purposes.  Max chars 255
      *
      * @var string
      */

@@ -174,6 +174,7 @@ class FhirAppointmentRestController
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Appointment resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -181,7 +182,6 @@ class FhirAppointmentRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Appointment',
         description: 'Creates a new Appointment resource.',

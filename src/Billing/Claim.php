@@ -1662,11 +1662,6 @@ class Claim
     }
 
     /**
-     * Returns the procedure code, followed by ":modifier" if there is one.
-     *
-     * @return string
-     */
-    /**
      * The service line's billing.id, sent as the line item control number (REF*6R, loop 2400)
      * so that an 835 can name the line it pays.
      *
@@ -1684,6 +1679,11 @@ class Claim
         return '';
     }
 
+    /**
+     * Returns the procedure code, followed by ":modifier" if there is one.
+     *
+     * @return string
+     */
     public function cptKey($prockey): string
     {
         $tmp = $this->cptModifier($prockey);

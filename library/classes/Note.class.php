@@ -6,14 +6,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\ORDataObject\ORDataObject;
+
 /**
  * class Note
  * This class offers functionality to store sequential comments/notes about an external object or anything with a unique id.
  * It is not intended that once a note is save it can be edited or changed.
  */
-
-use OpenEMR\Common\ORDataObject\ORDataObject;
-
 class Note extends ORDataObject
 {
     /*

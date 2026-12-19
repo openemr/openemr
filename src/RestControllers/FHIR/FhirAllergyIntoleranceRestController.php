@@ -232,6 +232,7 @@ class FhirAllergyIntoleranceRestController
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR AllergyIntolerance resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -239,7 +240,6 @@ class FhirAllergyIntoleranceRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/AllergyIntolerance',
         description: 'Creates a new AllergyIntolerance resource.',

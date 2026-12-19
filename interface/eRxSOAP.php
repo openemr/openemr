@@ -334,8 +334,6 @@ class eRxSOAP
     }
 
     /**
-     * [updatePatientImportStatus description]
-     *
      * @param  string  $status SOAP process to update import status of current patient
      * @return eRxSOAP         This object is returned for method chaining
      */

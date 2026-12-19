@@ -111,15 +111,14 @@ function basename_international($path): string
 }
 
 
-/**
- * This function detects a MIME type for a file and check if it in the white list of the allowed mime types.
- *
- * @param string $file - file location.
- * @param array|null $whiteList - array of mime types that allowed to upload.
- */
 // Regarding the variable below. In the case of multiple file upload the isWhiteList function will run multiple
 // times, therefore, storing the white list in the variable below to prevent multiple requests from database.
 $white_list = null;
+/**
+ * This function detects a MIME type for a file and check if it in the white list of the allowed mime types.
+ *
+ * @param $file - file location.
+ */
 function isWhiteFile($file)
 {
     global $white_list;

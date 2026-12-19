@@ -37,6 +37,8 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\SocialHistoryService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
+// To prevent sql injection on this function, if a variable is used for $given parameter, then
+// it needs to be escaped via whitelisting prior to using this function.
 /**
  * Get a patient's demographic data.
  *
@@ -47,8 +49,6 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
  *               If no subsection was given, returns everything, with the
  *               date of birth as the last field.
  */
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
 function getPatientData($pid, $given = "*, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS")
 {
     $sql = "select $given from patient_data where pid=? order by date DESC limit 0,1";
@@ -453,6 +453,8 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
     }
 }
 
+// To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
+// it needs to be escaped via whitelisting prior to using this function.
 /**
  * Allow the last name to be followed by a comma and some part of a first name(can
  *   also place middle name after the first name with a space separating them)
@@ -471,8 +473,6 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
  * @param string $limit
  * @param string $start
  */
-// To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
 function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, providerID, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();

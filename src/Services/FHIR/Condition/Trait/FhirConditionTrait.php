@@ -194,7 +194,7 @@ trait FhirConditionTrait
 
 
     /**
-     *  AI Generated
+     * AI Generated
      */
     protected function populateRecordedDate($dataRecord, FHIRCondition $conditionResource): void
     {

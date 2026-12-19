@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\Qrda\Helpers;
 
 trait Cat3View
@@ -15,7 +21,7 @@ trait Cat3View
             return $type;
         }
         /**
-         *     def population_type
+         * def population_type
                 self['type'] == 'IPP' ? 'IPOP' : self['type']
                 end
          */

@@ -240,6 +240,7 @@ class FhirEncounterRestController
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Encounter resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -247,7 +248,6 @@ class FhirEncounterRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Encounter',
         description: 'Creates a new Encounter resource.',

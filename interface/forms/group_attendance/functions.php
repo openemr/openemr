@@ -147,8 +147,6 @@ function getGroupAttendance($form_id): array
     return $participants;
 }
 /**
- * Gets group encounter data
- *
  * @return array
  */
 function get_group_encounter_data($encounter_id)

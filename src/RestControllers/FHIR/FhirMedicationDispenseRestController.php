@@ -20,9 +20,6 @@ use OpenEMR\Services\FHIR\FhirMedicationDispenseService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * FHIR MedicationDispense REST Controller
- */
 class FhirMedicationDispenseRestController
 {
     /**

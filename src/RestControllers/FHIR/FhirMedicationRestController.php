@@ -183,6 +183,7 @@ class FhirMedicationRestController
         $bundleSearchResult = $this->fhirService->createBundle('Medication', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Medication resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -190,7 +191,6 @@ class FhirMedicationRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Medication',
         description: 'Creates a new Medication (drugs master data) resource.',

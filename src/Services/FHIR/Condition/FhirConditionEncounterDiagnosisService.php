@@ -74,7 +74,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     }
 
     /**
-     *  AI Generated
+     * AI Generated
      *
      * @return array
      */
@@ -321,7 +321,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     }
 
     /**
-     *  AI Generated
+     * AI Generated
      */
     private function populateEncounter($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -337,7 +337,7 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
     // end AI Generated
 
     /**
-     *  AI Generated
+     * AI Generated
      */
     private function populateNote($dataRecord, FHIRCondition $conditionResource): void
     {

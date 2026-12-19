@@ -209,6 +209,7 @@ class FhirPractitionerRoleRestController
         $processingResult = $this->fhirPractitionerRoleService->getOne($fhirId);
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR PractitionerRole resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -216,7 +217,6 @@ class FhirPractitionerRoleRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/PractitionerRole',
         description: 'Creates a new PractitionerRole. Practitioner and Organization references are required.',

@@ -84,10 +84,6 @@
 
 
 
-/**
- * Prescription model
- */
-
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\ORDataObject\ORDataObject;
@@ -97,6 +93,9 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\Enum\FHIRMedicationIntentEnum;
 use OpenEMR\Services\ListService;
 
+/**
+ * Prescription model
+ */
 class Prescription extends ORDataObject
 {
     /** @var array<int|string, string> */

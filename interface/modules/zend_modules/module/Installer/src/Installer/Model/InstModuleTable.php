@@ -441,8 +441,6 @@ class InstModuleTable
     }
 
     /**
-     * Function to get Oemr User Group
-     *
      * @return InstModule[]
      */
     public function getOemrUserGroup(): array
@@ -490,9 +488,6 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Active Users
-     */
     public function getActiveUsers(): array
     {
         $all = [];
@@ -579,9 +574,6 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Status of a Hook
-     */
     public function getHookStatus($modId, $hookId, $hangerId)
     {
         if ($modId && $hookId && $hangerId) {
@@ -627,9 +619,6 @@ class InstModuleTable
         QueryUtils::sqlStatementThrowException($sql, $params);
     }
 
-    /**
-     * Function to Delete Hooks
-     */
     public function DeleteHooks($post)
     {
         if ($post['hooksID']) {
@@ -637,9 +626,6 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Function to Delete Module Hooks
-     */
     public function deleteModuleHooks($modId)
     {
         if ($modId) {
@@ -930,9 +916,6 @@ class InstModuleTable
         return $retArr;
     }
 
-    /**
-     * Function to Save Module Hooks
-     */
     public function saveModuleHooks($modId, $hookId, $hookTitle, $hookPath)
     {
         if ($modId) {

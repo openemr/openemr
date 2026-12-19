@@ -370,9 +370,9 @@ function InsertEvent($args, $from = 'general')
 }
 //================================================================================================================
 /**
- *  __increment()
- *  returns the next valid date for an event based on the
- *  current day,month,year,freq and type
+ * __increment()
+ * returns the next valid date for an event based on the
+ * current day,month,year,freq and type
  *
  * @private
  * @returns string YYYY-MM-DD

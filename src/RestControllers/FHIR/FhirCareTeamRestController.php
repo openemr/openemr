@@ -267,6 +267,7 @@ class FhirCareTeamRestController
         $bundleSearchResult = $this->fhirService->createBundle('CareTeam', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR CareTeam resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -274,7 +275,6 @@ class FhirCareTeamRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/CareTeam',
         description: 'Creates a new CareTeam (patient-scoped). Only Practitioner participants are writable: a participant.member that is not a Practitioner reference (Organization, RelatedPerson) is rejected with a 400 rather than dropped.',

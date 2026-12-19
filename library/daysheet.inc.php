@@ -12,17 +12,16 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\BillingReport;
+
 /**
- * @return Returns the array sorted as required
+ * Naturally sorts an array by the column $strSortBy and returns the sorted array.
+ *
  * @param $aryData Array containing data to sort
  * @param $strIndex Name of column to use as an index
  * @param $strSortBy Column to sort the array by
  * @param $strSortType String containing either asc or desc [default to asc]
- * @desc Naturally sorts an array using by the column $strSortBy
  */
-
-use OpenEMR\Billing\BillingReport;
-
 function array_natsort($aryData, $strIndex, $strSortBy, $strSortType = false)
 {
     //    if the parameters are invalid

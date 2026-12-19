@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AMC 304a_3 Denominator
- *
  * Copyright (C) 2015 Ensoftek, Inc
  *
  * @package OpenEMR
