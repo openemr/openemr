@@ -24,6 +24,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\EmployerService;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -321,7 +322,7 @@ if (
             } elseif (str_starts_with((string) $field_id, 'em_')) {
                 $field_id = substr((string) $field_id, 3);
                 $new = [$field_id => $value];
-                updateEmployerData($pid, $new);
+                (new EmployerService())->updateEmployerData($pid, $new);
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
@@ -380,7 +381,7 @@ if (
     // we will handle the employer_data saving this way for now.
     if (!empty($newPatientData)) {
         if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-            updateEmployerData($pid, [
+            (new EmployerService())->updateEmployerData($pid, [
                 'occupation' => $newPatientData['occupation']
                 ,'industry' => $newPatientData['industry']
             ]);

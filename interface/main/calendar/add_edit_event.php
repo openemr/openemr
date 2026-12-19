@@ -217,8 +217,7 @@ function InsertEventFull()
     $args['starttime'] = $starttime;
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
-    $pc_eid = InsertEvent($args);
-    return $pc_eid;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -354,8 +353,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }

@@ -952,9 +952,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return json_encode($rows);
     }
 
-    /**
-     * @return false|string
-     */
     /*public function getPending(): false|string
     {
         // Authenticate and refresh token if needed

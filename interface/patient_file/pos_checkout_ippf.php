@@ -288,8 +288,6 @@ function pull_tax($lineid, &$aTaxes)
 
 /**
  * Output HTML for a receipt line item.
- *
- * @param string &$aTotals
  */
 function ippfReceiptDetailLine(
     string $code_type,

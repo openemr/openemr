@@ -61,7 +61,7 @@ class DemographicsViewCard extends CardModel
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $auth = ACLMain::aclCheckCore('patients', 'demo', '', 'write');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $viewArgs = [
+        return [
             'requireRestore' => !$session->has('patient_portal_onsite_two'),
             'initiallyCollapsed' => getUserSetting("demographics_ps_expand") == 0,
             'tabID' => "DEM",
@@ -76,6 +76,5 @@ class DemographicsViewCard extends CardModel
             'prependedInjection' => $dispatchResult->getPrependedInjection(),
             'appendedInjection' => $dispatchResult->getAppendedInjection()
         ];
-        return $viewArgs;
     }
 }

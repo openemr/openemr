@@ -73,6 +73,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     /**
      * Gets the user account by password.
+     *
      * @throws OAuthServerException
      */
     protected function getAccountByPassword(UserEntity $user, $userrole, $username, $password, $email = ''): bool

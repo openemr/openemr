@@ -17,6 +17,7 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 /**
  * Enumerates rule types
  * todo turn this into a real enum
+ *
  * @author aron
  */
 class RuleType
@@ -49,7 +50,7 @@ class RuleType
 
     private static function map(): array
     {
-        $map = [
+        return [
             self::ActiveAlert => new RuleType(self::ActiveAlert, xl('Active Alert')),
             self::PassiveAlert => new RuleType(self::PassiveAlert, xl('Passive Alert')),
             // not yet supported
@@ -57,6 +58,5 @@ class RuleType
 //            self::AMC   =>  new OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType( self::AMC, xl( 'AMC' ) ),
             self::PatientReminder => new RuleType(self::PatientReminder, xl('Patient Reminder'))
         ];
-        return $map;
     }
 }

@@ -1109,8 +1109,8 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list Occupation.
-     *  Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
+     * Function to create list Occupation.
+     * Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
      */
     private function CreateOccupationList(): void
     {
@@ -1132,8 +1132,8 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list reaction.
-     *  Note this function is only run once in the sql upgrade script  if the list reaction does not exist
+     * Function to create list reaction.
+     * Note this function is only run once in the sql upgrade script  if the list reaction does not exist
      */
     private function CreateReactionList(): void
     {

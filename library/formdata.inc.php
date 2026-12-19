@@ -12,17 +12,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/**
- * Escape a parameter to prepare for a sql query.
- *
- * @param   string $s  Parameter to be escaped.
- * @return  string     Escaped parameter.
- */
-
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 
+/**
+ * Escape a parameter to prepare for a sql query.
+ *
+ * @param   $s  Parameter to be escaped.
+ * @return  string     Escaped parameter.
+ */
 function add_escape_custom($s): string
 {
     // prepare for safe mysql insertion
@@ -147,6 +146,7 @@ function escape_sql_column_name($s, $tables, $long = false, $throwException = fa
  * contain upper case letter(s) (these tables can be huge issues when transferring databases
  * from Windows to Linux and vice versa); this function can avoid these issues if the
  * table name is run through this function.
+ *
  * @param   string $s  sql table name variable to be escaped/sanitized.
  * @return  string     Escaped table name variable.
  */

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Checks that lookup_code_descriptions() still finds ICD-10 descriptions for
+ * Checks that lookup_code_descriptions() and return_code_information() still find ICD-10 codes for
  * diagnoses saved as "I10." from the list that icd_import() built before #15254.
  *
  * @package   OpenEMR
@@ -55,6 +55,26 @@ final class IcdCodeDescriptionLookupTest extends TestCase
     {
         $this->assertSame('Not yet upgraded fixture', lookup_code_descriptions('ICD10:0Z1.'));
         $this->assertSame('Not yet upgraded fixture', lookup_code_descriptions('ICD10:0Z1'));
+    }
+
+    public function testSingleCodeLookupMatchesEitherForm(): void
+    {
+        foreach (['0Z0' => 'Three-character fixture', '0Z0.' => 'Three-character fixture', '0Z1' => 'Not yet upgraded fixture', '0Z0.1' => 'Longer fixture'] as $code => $desc) {
+            $row = $this->singleCode($code);
+            $this->assertIsArray($row, $code);
+            $this->assertSame($desc, $row['code_text'], $code);
+        }
+        $this->assertFalse($this->singleCode('0Z01'));
+    }
+
+    /**
+     * @return array<mixed>|false
+     */
+    private function singleCode(string $code): array|false
+    {
+        $result = return_code_information('ICD10', $code, false);
+        $this->assertInstanceOf(\ADORecordSet::class, $result);
+        return QueryUtils::fetchArrayFromResultSet($result);
     }
 
     public function testLongerCodesMatchOnlyTheirFormattedForm(): void

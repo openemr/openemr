@@ -790,8 +790,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     }
 
     /**
-     * Forward a fax
-     *
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string

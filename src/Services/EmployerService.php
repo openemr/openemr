@@ -144,8 +144,7 @@ class EmployerService extends BaseService
             $new['uuid'] = $uuid;
             $insert = $this->buildInsertColumns($new);
             $sql = "INSERT INTO employer_data SET " . $insert['set'] . ", `date` = NOW()";
-            $insert = QueryUtils::sqlInsert($sql, $insert['bind']);
-            return $insert;
+            return QueryUtils::sqlInsert($sql, $insert['bind']);
         }
 
         return '';

@@ -88,12 +88,12 @@ abstract class BaseFixtureManager
     {
         $idQuery = "SELECT IFNULL(MAX($idField), 0) + 1 FROM $tableName";
         $idResult = sqlQueryNoLog($idQuery);
-        $idValue = intval(array_values($idResult)[0]);
-        return $idValue;
+        return intval(array_values($idResult)[0]);
     }
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
     public function getUnregisteredUuid()

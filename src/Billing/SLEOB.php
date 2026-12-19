@@ -111,8 +111,7 @@ class SLEOB
             echo text($query) . "<br />\n";
         } else {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $sessionId = sqlInsert($query, [$payer_id, $session->get('authUserID'), 'ePay - ' . $check_number, $check_date, $pay_total, $post_to_date, $deposit_date]);
-            return $sessionId;
+            return sqlInsert($query, [$payer_id, $session->get('authUserID'), 'ePay - ' . $check_number, $check_date, $pay_total, $post_to_date, $deposit_date]);
         }
     }
 

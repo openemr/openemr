@@ -122,6 +122,7 @@ class UserSettingsService
 
     /**
      * Function to retain current user's choices from prior sessions
+     *
      * @param string $uspfx - Caller specified prefix to be used in settings key, typically script name
      * @param string $postvar - $_POST variable name containing current value
      * @param string $label - Caller specified constant added to $uspfx to create settings key
@@ -153,6 +154,7 @@ class UserSettingsService
 
     /**
      * Function to set the state of expandable forms as per user choice, user default or global default
+     *
      * @return string the current state of the file after updating table user_settings
      */
     public static function collectAndOrganizeExpandSetting($filenames = [])

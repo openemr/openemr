@@ -76,6 +76,7 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
      * Returns a RefreshToken if the repository's issueNewRefreshToken property is set to true.  Certain scopes like
      * offline_access determines whether a refresh token is issued to the requesting client.  If the scope is not
      * authorized we do not issue a refresh token for the app to have offline access.
+     *
      * @return RefreshTokenEntityInterface|RefreshTokenEntity|null
      */
     public function getNewRefreshToken()

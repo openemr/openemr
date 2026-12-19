@@ -4,6 +4,7 @@
  * ExportCannotEncodeException thrown when the system exporter cannot convert a resource into a format that can be
  * converted.  Current encoding at this time is ndjson format.  So if the system cannot convert a fhir resource into
  * that encoding, this exception is thrown.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

@@ -108,15 +108,14 @@ class CarecoordinationController extends AbstractActionController
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
-        $view = new ViewModel([
+
+        return new ViewModel([
             'records' => $records,
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
             'listenerObject' => $this->listenerObject
         ]);
-
-        return $view;
     }
 
     /*
@@ -498,8 +497,7 @@ class CarecoordinationController extends AbstractActionController
         $demographics_old[0]['race'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['race'], 'race', '');
         $demographics_old[0]['ethnicity'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['ethnicity'], 'ethnicity', '');
         $demographics_old[0]['state'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['state'], 'state', '');
-
-        $view = new ViewModel([
+        return new ViewModel([
             'carecoordinationTable' => $this->getCarecoordinationTable(),
             'commonplugin' => $this->CommonPlugin(), // this comes from the Application Module
             'demographics' => $demographics,
@@ -545,7 +543,6 @@ class CarecoordinationController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'documentationOf' => $documentationOf,
         ]);
-        return $view;
     }
 
     public function getCCDAComponentsAction()

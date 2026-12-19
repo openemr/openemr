@@ -421,8 +421,6 @@ class QrdaReportController
 
     /**
      * Helper method to clean up temporary directories
-     *
-     * @param string $directory
      */
     private function cleanupDirectory(string $directory): void
     {
@@ -444,9 +442,6 @@ class QrdaReportController
 
     /**
      * Helper method to stream zip download and cleanup
-     *
-     * @param string $filename
-     * @param string $file_path
      */
     private function streamZipDownload(string $filename, string $file_path): void
     {

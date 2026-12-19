@@ -1,11 +1,7 @@
 <?php
 
 /**
- *
  * AMC 304i STAGE2 Numerator
- *
- * Copyright (C) 2015 Ensoftek, Inc
- * Copyright (C) 2022 Discover and Change, Inc.
  *
  * Note the 2022 requirements state the following:
  * Apart from the three fields noted as required for the summary of care record (i.e., current
@@ -15,20 +11,11 @@
  * information to record), the MIPS eligible clinician may leave the field(s) blank and still meet
  * the measure.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @copyright Copyright (c) 2022 Discover and Change, Inc.
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -40,7 +27,6 @@ class AMC_304i_STG2_Numerator implements AmcFilterIF
     }
 
     /**
-     * @param AmcPatient $patient
      * @param $beginDate
      * @param $endDate
      * @return bool
@@ -59,10 +45,10 @@ class AMC_304i_STG2_Numerator implements AmcFilterIF
             /**
              * even if we've transferred a summary care we must verify the following per the 2015 ruleset
              * : A MIPS eligible clinician must verify that the fields for current problem list, current
-            medication list, and current medication allergy list are not blank and include the most recent
-            information known by the MIPS eligible clinician as of the time of generating the summary of
-            care document or include a notation of no current problem, medication and/or medication
-            allergies.
+             * medication list, and current medication allergy list are not blank and include the most recent
+             * information known by the MIPS eligible clinician as of the time of generating the summary of
+             * care document or include a notation of no current problem, medication and/or medication
+             * allergies.
              */
 
             // This uses the most current problems, allergies, and medications... that doesn't seem accurate at the time of care?

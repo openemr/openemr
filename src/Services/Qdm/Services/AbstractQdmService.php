@@ -62,8 +62,7 @@ abstract class AbstractQdmService
         // max bigint size is 8 bytes which will fit fine
         // string ID should be prefixed with 0s so the converted data type should be far smaller
         $trimmedId = ltrim((string) $id, '\x0');
-        $decimal = hexdec($trimmedId);
-        return $decimal;
+        return hexdec($trimmedId);
     }
 
     public function validDateOrNull($date)
