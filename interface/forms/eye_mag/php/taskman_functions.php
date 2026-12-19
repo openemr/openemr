@@ -1,18 +1,14 @@
 <?php
 
 /**
- *  php/taskman_functions.php
+ * php/taskman_functions.php
  *
  * Function which extend taskman.php, current a email-to-fax gateway
  *
  * @package   OpenEMR
- *
  * @link      https://www.open-emr.org
- * Copyright (C) 2016 Raymond Magauran <rmagauran@gmail.com>
  * @author    Ray Magauran <rmagauran@gmail.com>
- *
  * @copyright Copyright (c) 2016 Raymond Magauran <rmagauran@gmail.com>
- * LICENSE: This program is free software: you can redistribute it and/or modify
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

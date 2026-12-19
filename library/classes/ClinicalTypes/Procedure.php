@@ -1,8 +1,6 @@
 <?php
 
 /**
- * Copyright (C) 2016 Visolve <services@visolve.com>
- *
  * @package OpenEMR - MU2
  * @author  ViSolve Inc <services@visolve.com>
  * @link    http://www.visolve.com

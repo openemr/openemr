@@ -1,17 +1,12 @@
 <?php
 
-/*
- * Copyright Medical Information Integration,LLC info@mi-squared.com
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
+/**
+ * This file contains the C_AbstractClickmap class, used to control smarty.
  *
- * @file C_AbstractClickmap.php
- *
- * @brief This file contains the C_AbstractClickmap class, used to control smarty.
- *
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright Medical Information Integration, LLC <info@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* for encounter','fileroot','pid','srcdir','style','webroot']

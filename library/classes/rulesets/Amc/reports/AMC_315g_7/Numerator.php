@@ -11,12 +11,10 @@
  * a recipient (such as an HIE) requested the summary of care record, the provider must have documentation of the enquiry
  * which can be used to satisfy the confirmation request.
  *
- * Copyright (C) 2015 Ensoftek, Inc
- * Copyright (C) 2022 Discover and Change, Inc.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @copyright 2022 Discover and Change, Inc.
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */

@@ -1,22 +1,16 @@
 <?php
 
+/**
+ * This file contains the AbstractClickmapModel class, used to model form contents.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright Medical Information Integration, LLC <info@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
-
-/*
- * Copyright Medical Information Integration,LLC info@mi-squared.com
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
- * @file AbstractClickmapModel.php
- *
- * @brief This file contains the AbstractClickmapModel class, used to model form contents.
- *
- */
 
 /* for $GLOBALS['srcdir','pid'] */
 /* remember that include paths are calculated relative to the including script, not this file. */
