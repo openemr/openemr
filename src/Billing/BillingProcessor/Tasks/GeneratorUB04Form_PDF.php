@@ -47,7 +47,9 @@ class GeneratorUB04Form_PDF extends AbstractGenerator implements GeneratorInterf
      */
     public function generate(BillingClaim $claim)
     {
-        $this->ub04id = get_ub04_array($claim->getPid(), $claim->getEncounter());
+        $generationLog = '';
+        $this->ub04id = get_ub04_array($claim->getPid(), $claim->getEncounter(), $generationLog);
+        $this->appendToLog($generationLog);
         $ub_save = json_encode($this->ub04id);
         $tmp = BillingUtilities::updateClaim(
             true,
