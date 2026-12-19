@@ -4624,7 +4624,7 @@ function getListItemTitle($list, $option)
         $option = (string) $option;
     }
     // Hand back anything that cannot name a list option, as an unmatched lookup always has.
-    if (!is_string($list) || !(is_string($option) || $option === null)) {
+    if (!is_string($list) || !is_string($option) && $option !== null) {
         return $option;
     }
     return LayoutsUtils::getListItemTitle($list, $option);
