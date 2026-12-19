@@ -212,6 +212,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
         $type = List_Look($pmt['payment_type'], 'payment_type');
         $print .= "<td class='detail'>" . text($type) . "&nbsp;</td>";
         if ($unassigned) {
+              $adj_amt = 0;
               $pmt_amt = $pmt['pay_total'] - $pmt['applied'];
               $uac_bal = $pmt_amt * -1;
               $uac_appl = $pmt['applied'];
