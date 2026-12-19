@@ -1,11 +1,11 @@
 <?php
 
 /**
- *  @package OpenEMR
- *  @link    https://www.open-emr.org
- *  @author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  @copyright Copyright (c) 2020 Sherwin Gaddis <sherwingaddis@gmail.com>
- *  @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package OpenEMR
+ * @link    https://www.open-emr.org
+ * @author  Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2020 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\WenoModule\Services;
@@ -43,8 +43,7 @@ class LogImportBuild
     {
         $sql = "SELECT MAX(id) as id FROM prescriptions";
         $record = sqlQuery($sql);
-        $rec = 1 + $record['id'];
-        return $rec;
+        return 1 + $record['id'];
     }
 
     public function drugForm($title)

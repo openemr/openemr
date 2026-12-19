@@ -482,10 +482,9 @@ class RestControllerHelper
         }
         // TODO: Do we want to use JsonResponse here? makes it hard to interoperate with other PSR-7 implementations if we go w/ symfony internally
         $psrFactory = new Psr17Factory();
-        $response = $psrFactory->createResponse($statusCode)
+        return $psrFactory->createResponse($statusCode)
             ->withHeader("Content-Type", "application/json")
             ->withBody($psrFactory->createStream(json_encode($httpResponseBody)));
-        return $response;
     }
 
     /**
@@ -820,6 +819,7 @@ class RestControllerHelper
     /**
      * Given a payload, returns a JsonResponse or Response object based on the type of the payload.  If the payload type is not supported,
      * a TypeError is thrown.
+     *
      * @param $payload The payload to convert into a response.
      * @throws \TypeError if the payload is not a supported type
      * @return JsonResponse|Response

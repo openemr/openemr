@@ -34,6 +34,7 @@ trait VersionedProfileTrait
      * if the highest compatible version is not set, assume the latest version, currently 8.0.0 as of 2025-10
      * Individual FHIR resource services may override this method to define their own supported versions in case of breaking changes
      * most resources support all versions and will use the default implementation
+     *
      * @return array<int, string> List of supported US Core profile versions
      */
     public function getSupportedVersions(): array

@@ -72,6 +72,7 @@ use OpenEMR\Patient\Cards\PortalCard;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
@@ -379,7 +380,7 @@ $track_is_registered = (new FormRegistry())->isEnabled('track_anything');
 //
 $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
 
-$result2 = getEmployerData($pid);
+$result2 = (new EmployerService())->getMostRecentEmployerData($pid);
 $result3 = getInsuranceData(
     $pid,
     "primary",

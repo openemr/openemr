@@ -3,6 +3,7 @@
 /**
  * Psr17Factory is a Decorator around an external PSR17 factory.  It allows us to easily swap the library out for another
  * if we need to and insulates OpenEMR from external changes.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -99,6 +100,7 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
 
     /**
      * Create a Server Request object
+     *
      * @param UriInterface|string $uri
      */
     public function createServerRequest(string $method, $uri, array $serverParams = []): ServerRequestInterface

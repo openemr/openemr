@@ -2,6 +2,7 @@
 
 /**
  * Holds library functions used by events
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Z&H Consultancy Services Private Limited <sam@zhservices.com>
@@ -10,7 +11,7 @@
  * @author    Ian Jardine ( github.com/epsdky ) ( Modified calendar_arrived )
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
@@ -369,11 +370,12 @@ function InsertEvent($args, $from = 'general')
 }
 //================================================================================================================
 /**
- *  __increment()
- *  returns the next valid date for an event based on the
- *  current day,month,year,freq and type
- *  @private
- *  @returns string YYYY-MM-DD
+ * __increment()
+ * returns the next valid date for an event based on the
+ * current day,month,year,freq and type
+ *
+ * @private
+ * @returns string YYYY-MM-DD
  */
 function &__increment($d, $m, $y, $f, $t)
 {
@@ -436,9 +438,7 @@ function getTheNextAppointment($appointment_date, $freq)
         $date = date('Y-m-d', strtotime("next " . $day, strtotime((string) $appointment_date)));
         $date_arr[] = $date;
     }
-
-    $next_appointment = getEarliestDate($date_arr);
-    return $next_appointment;
+    return getEarliestDate($date_arr);
 }
 
 function getDayName($day_num)

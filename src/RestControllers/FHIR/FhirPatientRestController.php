@@ -76,6 +76,7 @@ class FhirPatientRestController
 
     /**
      * Creates a new FHIR patient resource
+     *
      * @param array<mixed> $fhirJson The FHIR patient resource
      * @returns 201 if the resource is created, 400 if the resource is invalid
      */
@@ -280,6 +281,7 @@ class FhirPatientRestController
 
     /**
      * Updates an existing FHIR patient resource
+     *
      * @param string $fhirId The FHIR patient resource id (uuid)
      * @param array $fhirJson The updated FHIR patient resource (complete resource)
      * @returns 200 if the resource is created, 400 if the resource is invalid
@@ -415,6 +417,7 @@ class FhirPatientRestController
 
     /**
      * Queries for a single FHIR patient resource by FHIR id
+     *
      * @param string $fhirId The FHIR patient resource id (uuid)
      * @returns Response 200 if the operation completes successfully
      */
@@ -572,6 +575,7 @@ class FhirPatientRestController
      * - name (title, first name, middle name, last name)
      * - phone (home, business, cell)
      * - telecom (email, phone)
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return Response FHIR bundle with query results, if found
      */

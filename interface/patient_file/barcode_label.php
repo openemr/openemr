@@ -9,7 +9,6 @@
  * this is from the barcode-coder and FPDF website I used the examples and code snippets
  * listed on the sites to create this program
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Terry Hill <terry@lillysystems.com>

@@ -82,6 +82,7 @@ class PatientService extends BaseService
 
     /**
      * Key of translated suffix values that can be in a patient's name.
+     *
      * @var array|null
      */
     private $patientSuffixKeys;
@@ -571,7 +572,7 @@ class PatientService extends BaseService
      */
     private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
-        $address = [
+        return [
             'id' => $record['contact_address_address_id'] ?? null
             ,'contact_id' => $record['contact_address_contact_id'] ?? null
             ,'contact_address_id' => $record['contact_address_id'] ?? null
@@ -588,7 +589,6 @@ class PatientService extends BaseService
             ,'postal_code' => $record['contact_address_postal_code'] ?? ''
             ,'country_code' => $record['contact_address_country'] ?? ''
         ];
-        return $address;
     }
 
     private function hydratedPatientInitialAddressInformation(&$patient): array
@@ -616,6 +616,7 @@ class PatientService extends BaseService
 
     /**
      * Returns a single patient record by patient id.
+     *
      * @param $puuidString - The patient uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -990,8 +991,6 @@ class PatientService extends BaseService
      * If the patient already exists in the list, the old row gets dropped and
      * the patient is added to the front of the array to provide a first in,
      * first out list.
-     *
-     * @param Array $patient
      */
     public function touchRecentPatientList(array $patient): void
     {

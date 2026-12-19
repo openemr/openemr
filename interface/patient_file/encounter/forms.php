@@ -1,18 +1,18 @@
 <?php
 
 /**
-* forms.php
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @author    Jerry Padgett <sjpadgett@gmail.com>
-* @author    Michael A. Smith <michael@opencoreemr.com>
-* @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
-* @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * forms.php
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();

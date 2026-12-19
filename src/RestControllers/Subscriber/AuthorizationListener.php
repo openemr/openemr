@@ -134,11 +134,6 @@ class AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @param RestApiSecurityCheckEvent $event
-     * @return RestApiSecurityCheckEvent
-     * @throws AccessDeniedException
-     */
-    /**
      * Routes that have no fine-grained resource/permission to gate on and
      * are protected entirely by the Bearer strategy's api:oemr scope check.
      * Listed here so the dispatcher's resource-level scope check (which would
@@ -153,6 +148,10 @@ class AuthorizationListener implements EventSubscriberInterface
         '/api/product',
     ];
 
+    /**
+     * @return RestApiSecurityCheckEvent
+     * @throws AccessDeniedException
+     */
     public function onRestApiSecurityCheck(RestApiSecurityCheckEvent $event): RestApiSecurityCheckEvent
     {
         $request = $event->getRestRequest();

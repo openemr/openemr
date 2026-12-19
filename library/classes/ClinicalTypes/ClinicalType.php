@@ -74,7 +74,6 @@ abstract class ClinicalType
                  "WHERE list_id = ? " .
                  "AND option_id = ? AND activity = 1";
         $results = sqlStatement($query, [ $this->getListId(), $id ]);
-        $arr = sqlFetchArray($results);
-        return $arr;
+        return sqlFetchArray($results);
     }
 }

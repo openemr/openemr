@@ -146,8 +146,7 @@ class TelehealthGlobalConfig
     {
         // this is the internal fhir path not the one accessible from the globals config
         $webroot = $this->getGlobalSetting('webroot');
-        $path = ($webroot ?? "") . '/apis/fhir/';
-        return $path;
+        return ($webroot ?? "") . '/apis/fhir/';
     }
 
     public function getAppTitle(): string
@@ -305,7 +304,7 @@ class TelehealthGlobalConfig
 
     public function getGlobalSettingSectionConfiguration(): array
     {
-        $settings = [
+        return [
             self::COMLINK_VIDEO_REGISTRATION_API => [
                 'title' => 'Telehealth Registration URI'
                 , 'description' => 'Registration endpoint URI'
@@ -403,7 +402,6 @@ class TelehealthGlobalConfig
 //                ]
 //            ]
         ];
-        return $settings;
     }
 
     public function renderFooterBox($fldid, $fldarray): string

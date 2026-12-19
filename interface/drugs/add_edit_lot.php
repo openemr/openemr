@@ -379,12 +379,12 @@ if (!$drug_id) {
 
         // Some fixups depending on transaction type.
         if ($form_trans_type == 3) { // return
-            $form_quantity = 0 - $form_quantity;
+            $form_quantity = -$form_quantity;
             $form_cost = 0 - $form_cost;
         } elseif ($form_trans_type == 5) { // adjustment
             $form_cost = 0;
         } elseif ($form_trans_type == 7) { // consumption
-            $form_quantity = 0 - $form_quantity;
+            $form_quantity = -$form_quantity;
             $form_cost = 0;
         } elseif ($form_trans_type == 0) { // no transaction
             $form_quantity = 0;
@@ -549,7 +549,7 @@ if (!$drug_id) {
                         $lot_id,
                         $session->get('authUser'),
                         $form_sale_date,
-                        (0 - $form_quantity),
+                        (-$form_quantity),
                         (0 - $form_cost),
                         $form_source_lot,
                         0,

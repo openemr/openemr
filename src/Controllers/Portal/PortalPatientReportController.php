@@ -216,7 +216,6 @@ class PortalPatientReportController
                 ];
             }
         }
-        $encounters = array_map(fn($encounterId): array => $encountersByEncounter[$encounterId], $encountersByDate);
-        return $encounters;
+        return array_map(fn($encounterId): array => $encountersByEncounter[$encounterId], $encountersByDate);
     }
 }

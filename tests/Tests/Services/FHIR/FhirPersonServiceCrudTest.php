@@ -15,8 +15,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Person Service CRUD Tests
- *
  * Person writes target the same `users` table as Practitioner. The fixture cleanup
  * is shared with PractitionerFixtureManager (which deletes users WHERE fname LIKE
  * 'test-fixture%') and our fixture uses a matching test-fixture-PersonFirst name.

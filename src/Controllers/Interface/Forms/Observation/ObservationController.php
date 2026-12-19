@@ -682,9 +682,6 @@ class ObservationController
 
     /**
      * Render observation report (unchanged from original)
-     *
-     * @param int $cols
-     * @param int|null $id
      */
     private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {

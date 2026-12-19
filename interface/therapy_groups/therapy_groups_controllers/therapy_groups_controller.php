@@ -35,43 +35,39 @@ class TherapyGroupsController extends BaseController
     // list of group statuses
     public static function prepareStatusesList(): array
     {
-        $statuses = [
+        return [
             '10' => xl('Active'),
             '20' => xl('Finished'),
             '30' => xl('Canceled')
         ];
-        return $statuses;
     }
 
     // list of participant statuses
     public static function prepareParticipantStatusesList(): array
     {
-        $participant_statuses = [
+        return [
                 '10' => xl('Active'),
                 '20' => xl('Not active')
         ];
-        return $participant_statuses;
     }
 
     // list of group types
     public static function prepareGroupTypesList(): array
     {
-        $group_types = [
+        return [
             '1' => xl('Closed'),
             '2' => xl('Open'),
             '3' => xl('Training')
         ];
-        return $group_types;
     }
 
     // list of participation types
     public static function prepareGroupParticipationList(): array
     {
-        $group_participation = [
+        return [
             '1' => xl('Mandatory'),
             '2' => xl('Optional')
         ];
-        return $group_participation;
     }
 
     // Max length of notes preview in groups list
@@ -81,6 +77,7 @@ class TherapyGroupsController extends BaseController
     /**
      * add / edit therapy group
      * making validation and saving in the match tables.
+     *
      * @param ?int $groupId - must pass when edit group
      */
     public function index(?int $groupId = null)
@@ -199,6 +196,7 @@ class TherapyGroupsController extends BaseController
 
     /**
      * check if exist group with the same name and same start date
+     *
      * @param $isEdit type of testing
      * @param array<mixed> $groupData
      * @return bool
@@ -213,10 +211,8 @@ class TherapyGroupsController extends BaseController
                 return false;
             }
         }
-
-        $isExistGroup = $this->therapyGroupModel->existGroup($groupData['group_name'], $groupData['group_start_date'], $isEdit ? $groupData['group_id'] : null);
         // true / false
-        return $isExistGroup;
+        return $this->therapyGroupModel->existGroup($groupData['group_name'], $groupData['group_start_date'], $isEdit ? $groupData['group_id'] : null);
     }
 
     /**
@@ -357,6 +353,7 @@ class TherapyGroupsController extends BaseController
 
     /**
      * insert a new group to therapy_group table and connect between user-counselor to group at therapy_Groups_Counselors table
+     *
      * @param array<mixed> $groupData
      * @return int $groupId
      */
@@ -377,6 +374,7 @@ class TherapyGroupsController extends BaseController
 
     /**
      * update group in therapy_group table and the connection between user-counselor to group at therapy_Groups_Counselors table
+     *
      * @param array<mixed> $groupData
      * @return int $groupId
      */

@@ -3051,8 +3051,7 @@ function generate_plaintext_field($frow, $currvalue)
         if ($data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) {
             // support for SmokingStatusType
             $smokingType = new SmokingStatusType();
-            $s = $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
-            return $s;
+            return $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
         }
 
         // VicarePlus :: A selection list for smoking status.
@@ -4822,7 +4821,8 @@ EOD;
 }
 
 /**
- *  Test if modifier($test) is in array of options for data type.
+ * Test if modifier($test) is in array of options for data type.
+ *
  * @deprecated use LayoutsUtils::isOption
  * @param mixed $options legacy callers pass raw layout values; only a string holds options
  */

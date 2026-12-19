@@ -1,6 +1,6 @@
 <?php
 
-/* Copyright (C) 2014 Kevin Yeh <kevin.y@integralemr.com>
+/** Copyright (C) 2014 Kevin Yeh <kevin.y@integralemr.com>
  *
  * LICENSE: This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -16,6 +16,7 @@
  * @package OpenEMR
  * @author  Kevin Yeh <kevin.y@integralemr.com>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 function find_or_create_constant($constant)
@@ -43,8 +44,7 @@ function find_or_create_constant($constant)
         }
         if ($row_count == 0) {
             $sqlInsert = " INSERT INTO lang_constants (constant_name) VALUES (?)";
-            $new_index = sqlInsert($sqlInsert, [$constant]);
-            return $new_index;
+            return sqlInsert($sqlInsert, [$constant]);
         }
     }
 }

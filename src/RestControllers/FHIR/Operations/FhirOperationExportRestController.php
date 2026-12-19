@@ -66,6 +66,7 @@ class FhirOperationExportRestController
 
     /**
      * Only allowed header format for the operation outcome
+     *
      * @see https://hl7.org/fhir/uv/bulkdata/export/index.html#headers
      */
     const ACCEPT_HEADER_OPERATION_OUTCOME = 'application/fhir+json';
@@ -130,6 +131,7 @@ class FhirOperationExportRestController
      * invalid the response will include an OperationOutcome for the error.  If the request is valid it will return
      * an empty body with the 'Content-Location' set to the URL that the calling agent can retrieve status updates on
      * the FHIR export.
+     *
      * @param $exportParams  The valid format's that the export can be in.  _outputFormat, _since, and type.
      * @param $exportType  The type of operation this is, Group, System, or Patient.
      * @param $acceptHeader  The 'Accept' http header that any body response format should be returned in.
@@ -347,6 +349,7 @@ class FhirOperationExportRestController
      * Return's an HTTP response with the result of the delete operation.  The delete response returns a status
      * code of StatusCode::ACCEPTED.  Subsequent calls to the DELETE will return a StatusCode::BAD_REQUEST as the
      * export job has been deleted or marked for deleted.
+     *
      * @param $jobUuidString The unique id of the job.
      * @return ResponseInterface
      */
@@ -422,6 +425,7 @@ class FhirOperationExportRestController
      * are saved in the FHIR_DOCUMENT_FOLDER under the file name of <resource>-<jobUuidString>.ndjson with the ndjson
      * mimetype.  The results and any errors of the export are saved back into the ExportJob.  The ExportJob's status
      * is marked as completed upon completion.
+     *
      * @param ExportJob $job The job to start processing the resource exports for.
      * @return ExportJob
      * @see ExportJob::OUTPUT_FORMAT_FHIR_NDJSON
@@ -586,6 +590,7 @@ class FhirOperationExportRestController
 
     /**
      * check's that the export request headers(Accept,Prefer) matches with the SMART Bulk FHIR requirements.
+     *
      * @param $acceptHeader The request 'Accept' header
      * @param $preferHeader The request 'Prefer' header
      * @throws InvalidExportHeaderException if the header is invalid.
@@ -602,6 +607,7 @@ class FhirOperationExportRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
+     *
      * @return ResponseInterface
      */
     private function createResponseForCode(int $statusCode)
@@ -612,6 +618,7 @@ class FhirOperationExportRestController
 
     /**
      * Checks if the passed in resource is valid and can be exported as part of this request.
+     *
      * @param $resource string The name of the resource to check
      * @param $exportType string The export operation type that is being requested.
      * @throws AccessDeniedException if the resource is not valid or the user does not have access to it.
@@ -645,6 +652,7 @@ class FhirOperationExportRestController
     /**
      * Return's the list of resources to be exported for the given request.  If the initial resources are empty it
      * returns all the resources possible for the system.
+     *
      * @param list<string> $resources
      * @return list<string>
      */
@@ -682,6 +690,7 @@ class FhirOperationExportRestController
     /**
      * Checks if the current user agent has access to the resource.
      * TODO: @adunsulag we need to write tests cases for these methods.
+     *
      * @param $resource The resource being checked
      * @return bool true if the user agent has access, false otherwise
      */
@@ -700,6 +709,7 @@ class FhirOperationExportRestController
 
     /**
      * Return the array hashmap of resources to Fhir resource services that can export resources
+     *
      * @return IFhirExportableResourceService[]
      */
     private function getExportServiceRegistry(): array

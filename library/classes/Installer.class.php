@@ -1852,9 +1852,7 @@ $config = ' . $configMarker . '; /////////////
      */
     protected function get_backup_filename(): string
     {
-        $backup_file = stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';
-
-        return $backup_file;
+        return stristr(PHP_OS, 'WIN') ? 'C:/windows/temp/setup_dump.sql' : '/tmp/setup_dump.sql';
     }
 
     /**
@@ -1897,8 +1895,7 @@ $config = ' . $configMarker . '; /////////////
     public function listThemes(): array
     {
         $themes_img_dir = "public/images/stylesheets/";
-        $arr_themes_img = array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
-        return $arr_themes_img;
+        return array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
     }
 
     protected function extractFileName(string $theme_file_name = ''): array

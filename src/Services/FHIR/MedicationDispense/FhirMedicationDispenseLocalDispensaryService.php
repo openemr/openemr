@@ -50,9 +50,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-/**
- * FHIR MedicationDispense Local Dispensary Service
- */
 class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase implements
     IResourceUSCIGProfileService,
     IPatientCompartmentResourceService,

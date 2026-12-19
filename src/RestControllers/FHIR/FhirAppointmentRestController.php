@@ -2,6 +2,7 @@
 
 /**
  * FhirAppointmentRestController handles the REST conversion for retrieving FHIR appointment resources.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -34,6 +35,7 @@ class FhirAppointmentRestController
 
     /**
      * Queries for a single FHIR appointment resource by FHIR id
+     *
      * @param $fhirId The FHIR appointment resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -85,6 +87,7 @@ class FhirAppointmentRestController
      * Queries for FHIR appointment resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -168,10 +171,10 @@ class FhirAppointmentRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Appointment', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Appointment resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -179,7 +182,6 @@ class FhirAppointmentRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Appointment',
         description: 'Creates a new Appointment resource.',

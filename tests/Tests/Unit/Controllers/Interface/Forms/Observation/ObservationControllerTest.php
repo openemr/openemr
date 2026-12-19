@@ -56,6 +56,7 @@ final class ObservationControllerTest extends TestCase
 
     /**
      * AI Generated: Set up test environment with mocked dependencies
+     *
      * @throws Exception
      */
     protected function setUp(): void
@@ -460,6 +461,7 @@ final class ObservationControllerTest extends TestCase
 
     /**
      * AI Generated: Test processEnhancedFormSave with existing observation
+     *
      * @throws \Exception
      */
     public function testProcessEnhancedFormSaveExistingObservation(): void

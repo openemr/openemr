@@ -240,9 +240,7 @@ class ContactAddressService extends BaseService
             return [];
         }
 
-        $addresses = $this->getAddressesForContact($contactId, $includeInactive);
-
-        return $addresses;
+        return $this->getAddressesForContact($contactId, $includeInactive);
     }
 
     private readonly \OpenEMR\Services\ListService $listService;

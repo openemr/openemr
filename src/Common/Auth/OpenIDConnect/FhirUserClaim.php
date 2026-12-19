@@ -40,8 +40,7 @@ class FhirUserClaim {
         } else {
             ServiceContainer::getLogger()->error("user role not supported for fhirUser claim ", ['role' => $userRole]);
         }
-        $fhirUser = $this->getFhirBaseUrl() . "/" . $fhirUserResource . "/" . $fhirUserId;
-        return $fhirUser;
+        return $this->getFhirBaseUrl() . "/" . $fhirUserResource . "/" . $fhirUserId;
     }
 
 
