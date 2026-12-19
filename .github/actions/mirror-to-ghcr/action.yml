@@ -13,9 +13,8 @@
 # `repo:openemr/openemr:environment:publish`. No secret is stored for any
 # of the three.
 #
-# ECR Public and Quay.io each run even if an earlier copy failed, so one
-# registry being down never stops the others. Any failed copy still fails
-# the job.
+# One registry being down never stops the copies to the others, but any
+# failed copy still fails the job.
 name: Mirror images
 description: >-
   Copy Docker Hub image refs onto ghcr.io, ECR Public, and quay.io with the
@@ -57,13 +56,6 @@ runs:
       username: ${{ github.actor }}
       password: ${{ github.token }}
 
-  - name: Copy images to GHCR
-    shell: bash
-    env:
-      IMAGE_REFS: ${{ inputs.image-refs }}
-      SCRIPT: ${{ github.action_path }}/../../scripts/mirror-image-to-ghcr.sh
-    run: '"${SCRIPT}"'
-
   - name: Configure AWS credentials for ECR Public
     if: ${{ !cancelled() && inputs.ecr-role-arn != '' && inputs.ecr-registry-alias != '' }}
     uses: aws-actions/configure-aws-credentials@v6
@@ -77,16 +69,6 @@ runs:
     uses: aws-actions/amazon-ecr-login@v2
     with:
       registry-type: public
-
-  - name: Copy images to ECR Public
-    if: ${{ !cancelled() && inputs.ecr-role-arn != '' && inputs.ecr-registry-alias != '' }}
-    shell: bash
-    env:
-      IMAGE_REFS: ${{ inputs.image-refs }}
-      MIRROR_REGISTRY: public.ecr.aws
-      MIRROR_NAMESPACE: ${{ inputs.ecr-registry-alias }}
-      SCRIPT: ${{ github.action_path }}/../../scripts/mirror-image-to-ghcr.sh
-    run: '"${SCRIPT}"'
 
   # Quay.io robot federation: trade the job's GitHub OIDC token for a
   # one-hour robot token, then log in with it.
@@ -102,11 +84,17 @@ runs:
       printf '::add-mask::%s\n' "${quay_token}"
       docker login quay.io --username "${QUAY_ROBOT}" --password-stdin <<< "${quay_token}"
 
-  - name: Copy images to Quay.io
-    if: ${{ !cancelled() && inputs.quay-robot-username != '' }}
+  # One step for every registry, so each tag is resolved to a digest once
+  # and every mirror gets that same digest. A registry whose login failed
+  # fails its own copies; the script still copies to the others.
+  - name: Copy images to the mirrors
+    if: ${{ !cancelled() }}
     shell: bash
     env:
       IMAGE_REFS: ${{ inputs.image-refs }}
-      MIRROR_REGISTRY: quay.io
+      MIRRORS: >-
+        ghcr.io
+        ${{ inputs.ecr-role-arn != '' && inputs.ecr-registry-alias != '' && format('public.ecr.aws/{0}', inputs.ecr-registry-alias) || '' }}
+        ${{ inputs.quay-robot-username != '' && 'quay.io' || '' }}
       SCRIPT: ${{ github.action_path }}/../../scripts/mirror-image-to-ghcr.sh
     run: '"${SCRIPT}"'
