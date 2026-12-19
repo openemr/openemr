@@ -214,12 +214,11 @@ $prov_data      = sqlQuery($query, [$provider_id]);
 $query = "SELECT * FROM users WHERE id=?";
 $pcp_data =  sqlQuery($query, [$pat_data['providerID']]);
 $ref_data =  sqlQuery($query, [$pat_data['ref_providerID']]);
-$insurance_info[1] = getInsuranceData($pid, "primary");
-$insurance_info[2] = getInsuranceData($pid, "secondary");
-$insurance_info[3] = getInsuranceData($pid, "tertiary");
-$ins_coA = $insurance_info[1]['provider_name'];
-$ins_coB = $insurance_info[2]['provider_name'];
-$ins_coC = $insurance_info[3]['provider_name'];
+// The policies in force on the visit date, as the Billing Manager offers them.
+$insurance_info = getEffectiveInsurances($pid, $encounter_data['encounter_date'] ?? '');
+$ins_coA = $insurance_info[0]['provider_name'] ?? '';
+$ins_coB = $insurance_info[1]['provider_name'] ?? '';
+$ins_coC = $insurance_info[2]['provider_name'] ?? '';
 // build $PMSFH array
 global $priors;
 global $earlier;

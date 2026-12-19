@@ -1441,7 +1441,9 @@ function dateToDB($date): string
  * The policies in force for a patient on a day, primary first, as rows: a
  * wrapper over the coverage service, as getEmployerData() is over
  * EmployerService. Each row is every insurance_data column of a policy
- * InsuranceService::getEffectiveInsuranceRows() returns.
+ * InsuranceService::getEffectiveInsuranceRows() returns, and provider_name,
+ * its company's name (null when the company has no row), as
+ * getInsuranceData() names it.
  *
  * It chooses by the service's rule (EffectiveInsuranceRule), so the
  * procedural screens and the service agree.
@@ -1464,7 +1466,7 @@ function dateToDB($date): string
  *   and for '12abc' patient 12's (MySQL compares it as 12).
  *
  * @param mixed  $patient_id The PID of the patient: an int or a digit string.
- * @param string $encdate    The day asked about: Y-m-d, or a DATETIME.
+ * @param mixed  $encdate    The day asked about: Y-m-d, or a DATETIME; anything else gives no policies.
  * @return list<array<mixed>> 0 to 3 insurance_data rows.
  */
 function getEffectiveInsurances($patient_id, $encdate): array
@@ -1482,7 +1484,7 @@ function getEffectiveInsurances($patient_id, $encdate): array
     }
     $byLevel = [];
     foreach ($service->getEffectiveInsuranceRows($pid, $day) as $row) {
-        $byLevel[$row->policy->level->value] = $row->columns;
+        $byLevel[$row->policy->level->value] = $row->columns + ['provider_name' => $row->companyName];
     }
     $rows = [];
     foreach (InsuranceLevel::cases() as $level) {

@@ -101,7 +101,8 @@ if ($transid) {
 if ($patient_id) {
     $patdata = getPatientData($patient_id);
     $patient_age = getPatientAge(str_replace('-', '', $patdata['DOB']));
-    $insurancedata = getInsuranceData($patient_id);
+    // The primary policy in force on the referral date.
+    $insurancedata = getEffectiveInsurances($patient_id, $refer_date)[0] ?? [];
 } else {
     $patdata = ['DOB' => ''];
     $patient_age = '';

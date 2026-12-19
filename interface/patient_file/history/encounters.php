@@ -841,7 +841,9 @@ window.onload = function() {
                         if ($arid) {
                                 $responsible = InvoiceSummary::arResponsibleParty($pid, $result4['encounter']);
                         }
-                        $subresult5 = getInsuranceDataByDate($pid, $raw_encounter_date, "primary");
+                        // The policies in force on the visit date, as the Billing Manager offers them.
+                        $insurances = getEffectiveInsurances($pid, $raw_encounter_date);
+                        $subresult5 = $insurances[0] ?? [];
                         if (!empty($subresult5["provider_name"])) {
                             $style = $responsible == 1 ? " style='color: var(--danger)'" : "";
                             $insured = "<span class='text'$style>&nbsp;" . xlt('Primary') . ": " .
@@ -849,14 +851,14 @@ window.onload = function() {
                         } else {
                             $insured = "<span class='text'>&nbsp;" . xlt('Primary') . ": </span><br />\n";
                         }
-                        $subresult6 = getInsuranceDataByDate($pid, $raw_encounter_date, "secondary");
+                        $subresult6 = $insurances[1] ?? [];
                         if (!empty($subresult6["provider_name"])) {
                             $style = $responsible == 2 ? " style='color: var(--danger)'" : "";
                             $insured .= "<span class='text'$style>&nbsp;" . xlt('Secondary') . ": " .
                                 text($subresult6["provider_name"]) . "</span><br />\n";
                         }
-                        $subresult7 = getInsuranceDataByDate($pid, $raw_encounter_date, "tertiary");
-                        if ($subresult6 && !empty($subresult7["provider_name"])) {
+                        $subresult7 = $insurances[2] ?? [];
+                        if (!empty($subresult7["provider_name"])) {
                             $style = $responsible == 3 ? " style='color: var(--danger)'" : "";
                             $insured .= "<span class='text'$style>&nbsp;" . xlt('Tertiary') . ": " .
                                 text($subresult7["provider_name"]) . "</span><br />\n";

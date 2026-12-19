@@ -94,12 +94,8 @@ function generate_order_summary($orderid): void
     $ins_city   = '';
     $ins_state  = '';
     $ins_zip    = '';
-    $irow = getInsuranceDataByDate(
-        $patient_id,
-        $encdate,
-        'primary',
-        "insd.provider, insd.policy_number, insd.group_number"
-    );
+    // The primary policy in force on the visit date, as the Billing Manager reads it.
+    $irow = getEffectiveInsurances($patient_id, $encdate)[0] ?? [];
     if (!empty($irow['provider'])) {
         $ins_policy = $irow['policy_number'];
         $ins_group  = $irow['group_number'];

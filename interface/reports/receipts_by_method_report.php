@@ -192,13 +192,9 @@ function showLineItem(
             echo "  <td class='font-weight-bold'>\n";
             if ($payer_type) {
                 $ptarr = [1 => 'primary', 2 => 'secondary', 3 => 'tertiary'];
-                $insrow = getInsuranceDataByDate(
-                    $patient_id,
-                    $dos,
-                    $ptarr[$payer_type],
-                    "policy_number"
-                );
-                echo "   " . text($insrow['policy_number']);
+                // The policies in force on the date of service, as the Billing Manager reads them.
+                $policyNumbers = array_column(getEffectiveInsurances($patient_id, $dos), 'policy_number', 'type');
+                echo "   " . text($policyNumbers[$ptarr[$payer_type]] ?? '');
             }
 
             echo "  </td>\n";
