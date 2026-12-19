@@ -39,7 +39,6 @@
         "SebastianBergmann\\CodeCoverage\\Report\\PHP",
         "SebastianBergmann\\FileIterator\\Facade",
         "__increment",
-        "addForm",
         "addNewDocument",
         "addPnote",
         "apache_request_headers",

@@ -47,6 +47,7 @@ use OpenEMR\Events\Encounter\EncounterFormsListRenderEvent;
 use OpenEMR\Events\Encounter\EncounterMenuEvent;
 use OpenEMR\Forms\LockedEncounterBillingForms;
 use OpenEMR\Services\EncounterService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
@@ -119,7 +120,7 @@ if (!empty($_GET['attachid'])) {
                 "procedure_order_id = ? AND patient_id = ? AND encounter_id = 0 AND activity = 1",
                 [$encounter, $aid, $pid]
             );
-            addForm($encounter, "Procedure Order", $aid, "procedure_order", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, "Procedure Order", $aid, "procedure_order", $pid, $userauthorized);
         }
     }
 }
@@ -927,7 +928,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         <?php
         if (
             $pass_sens_squad &&
-            ($result = getFormByEncounter(
+            ($result = (new FormService())->getFormByEncounter(
                 $attendant_id,
                 $encounter,
                 "id, date, form_id, form_name, formdir, user, deleted",

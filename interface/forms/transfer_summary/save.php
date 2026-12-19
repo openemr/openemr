@@ -20,6 +20,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -72,7 +73,7 @@ if (empty($id)) {
             $_POST["overall_status_of_discharge"]
         ]
     );
-    addForm($encounter, "Transfer Summary", $newid, "transfer_summary", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Transfer Summary", $newid, "transfer_summary", $pid, $userauthorized);
 } else {
     sqlStatement(
         "UPDATE form_transfer_summary SET $sets WHERE id = ?",
