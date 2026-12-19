@@ -47,8 +47,7 @@ function edih_271_transaction_html($obj271, $bht03): string
     //
     $trans = $obj271->edih_x12_transaction($bht03);
     if (empty($trans) || !count($trans)) {
-        $str_html = "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
-        return $str_html;
+        return "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
     }
 
     $de = $obj271->edih_delimiters()['e'];

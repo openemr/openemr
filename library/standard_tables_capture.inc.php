@@ -37,12 +37,7 @@ function temp_copy($filename, $type): bool
                 return false;
         }
     }
-
-    if (copy($filename, OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename))) {
-        return true;
-    }
-
-    return false;
+    return copy($filename, OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename));
 }
 
 // Function to unarchive a package

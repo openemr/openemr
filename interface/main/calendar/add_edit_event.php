@@ -223,8 +223,7 @@ function InsertEventFull()
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
     $args['followup_interval'] = $followup;
-    $pc_eid = InsertEvent($args);
-    return $pc_eid;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -365,8 +364,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
@@ -1468,20 +1467,12 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
     // Check if repeat is using the new 'days every week' mechanism.
 function isDaysEveryWeek($repeat): bool
 {
-    if ($repeat == 3) {
-        return true;
-    }
-
-    return false;
+    return in_array($repeat, [3, '3'], true);
 }
     // Check if using the regular repeat mechanism.
 function isRegularRepeat($repeat): bool
 {
-    if ($repeat == 1 || $repeat == 2) {
-        return true;
-    }
-
-    return false;
+    return in_array($repeat, [1, '1', 2, '2'], true);
 }
     /*
     If the appointment was set with the regular (old) repeat mechanism (using 'every', 'every 2', etc.), then will be

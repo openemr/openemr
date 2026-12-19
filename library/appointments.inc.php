@@ -3,8 +3,8 @@
 /**
  * RM - allow multiple providers to have been chosen
  *
- *
  * Holds library functions (and hashes) used by the appointment reporting module
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -12,7 +12,7 @@
  * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2023 Ian Jardine <https://github.com/epsdky>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . "/encounter_events.inc.php");
 require_once(__DIR__ . "/../interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php");
@@ -375,10 +375,7 @@ function fetchAllEvents($from_date, $to_date, $provider_id = null, $facility_id 
         $where .= " AND e.pc_facility = ? AND u.facility_id = ?";
         array_push($sqlBindArray, $facility_id, $facility_id);
     }
-
-
-    $appointments = fetchEvents($from_date, $to_date, $where, null, false, 0, $sqlBindArray);
-    return $appointments;
+    return fetchEvents($from_date, $to_date, $where, null, false, 0, $sqlBindArray);
 }
 
 // Support for therapy group appointments added by shachar z.
@@ -450,10 +447,7 @@ function fetchAppointments($from_date, $to_date, $patient_id = null, $provider_i
     if ($with_out_facility != '') {
         $where .= " AND e.pc_facility = 0";
     }
-
-
-    $appointments = fetchEvents($from_date, $to_date, $where, '', $tracker_board, $nextX, $sqlBindArray);
-    return $appointments;
+    return fetchEvents($from_date, $to_date, $where, '', $tracker_board, $nextX, $sqlBindArray);
 }
 
 // Support for therapy group appointments added by shachar z.

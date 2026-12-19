@@ -480,7 +480,29 @@ UPDATE `icd10_pcs_order_code` SET
   `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
 #EndIf
 
--- v_database 602: Follow-up interval of an appointment: free text typed in the appointment dialog.
+-- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."
+-- and stop joining to the cleaned formatted_dx_code, which drops their fee and shows
+-- inactive codes again. Undot them too, unless an "I10" row with the same modifier
+-- already exists, or another "I10." row with that modifier would become its twin.
+-- Safe to run again: undotted rows no longer match.
+#IfRow code_types ct_key ICD10
+UPDATE `codes` AS `dotted`
+  LEFT JOIN `codes` AS `undotted` ON `undotted`.`code_type` = `dotted`.`code_type`
+    AND `undotted`.`code` = LEFT(`dotted`.`code`, 3)
+    AND `undotted`.`modifier` = `dotted`.`modifier`
+  LEFT JOIN `codes` AS `twin` ON `twin`.`code_type` = `dotted`.`code_type`
+    AND LEFT(`twin`.`code`, 3) = LEFT(`dotted`.`code`, 3)
+    AND RTRIM(`twin`.`code`) LIKE '___.'
+    AND `twin`.`modifier` = `dotted`.`modifier`
+    AND `twin`.`id` <> `dotted`.`id`
+  SET `dotted`.`code` = LEFT(`dotted`.`code`, 3)
+  WHERE `dotted`.`code_type` = (SELECT `ct_id` FROM `code_types` WHERE `ct_key` = 'ICD10')
+    AND RTRIM(`dotted`.`code`) LIKE '___.'
+    AND `undotted`.`id` IS NULL
+    AND `twin`.`id` IS NULL;
+#EndIf
+
+-- v_database 603: Follow-up interval of an appointment: free text typed in the appointment dialog.
 #IfMissingColumn openemr_postcalendar_events pc_followup_interval
 ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
 #EndIf

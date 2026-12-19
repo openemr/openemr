@@ -37,6 +37,56 @@
     </properties>
   </rule>
 
+  <!--
+      Docblock layout: stars aligned under the opening slash, a blank line
+      between the short description and the tags, and none doubled up or
+      left over. The codes left out are style choices, not layout.
+      Bundled third-party code (see `exempt` in .license-headers.yaml) is
+      skipped so its upstream text stays, and so are the generated FHIR
+      classes and TableTypes.php, whose generators own their layout.
+  -->
+  <rule ref="Squiz.Commenting.DocCommentAlignment">
+    <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
+    <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
+    <exclude-pattern>*/gacl/*</exclude-pattern>
+    <exclude-pattern>*/library/smarty/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/php-barcode.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
+  </rule>
+  <rule ref="Generic.Commenting.DocComment">
+    <exclude name="Generic.Commenting.DocComment.ContentAfterOpen"/>
+    <exclude name="Generic.Commenting.DocComment.ContentBeforeClose"/>
+    <exclude name="Generic.Commenting.DocComment.Empty"/>
+    <exclude name="Generic.Commenting.DocComment.LongNotCapital"/>
+    <exclude name="Generic.Commenting.DocComment.MissingShort"/>
+    <exclude name="Generic.Commenting.DocComment.NonParamGroup"/>
+    <exclude name="Generic.Commenting.DocComment.ParamNotFirst"/>
+    <exclude name="Generic.Commenting.DocComment.ShortNotCapital"/>
+    <exclude name="Generic.Commenting.DocComment.SpacingBeforeShort"/>
+    <exclude name="Generic.Commenting.DocComment.TagsNotGrouped"/>
+    <exclude name="Generic.Commenting.DocComment.TagValueIndent"/>
+    <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
+    <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
+    <exclude-pattern>*/gacl/*</exclude-pattern>
+    <exclude-pattern>*/library/smarty/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
+    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
+    <exclude-pattern>*/library/classes/php-barcode.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
+    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
+  </rule>
+
   <!-- Stricter rules can be scoped to specific directories, e.g.:
   <rule ref="PSR12">
     <include-pattern>src/*</include-pattern>

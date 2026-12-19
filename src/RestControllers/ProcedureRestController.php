@@ -26,6 +26,7 @@ class ProcedureRestController
 
     /**
      * Fetches a single procedure resource by id.
+     *
      * @param $uuid- The procedure uuid identifier in string format.
      */
     #[OA\Get(

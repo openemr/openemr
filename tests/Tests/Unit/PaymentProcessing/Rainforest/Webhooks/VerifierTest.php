@@ -345,7 +345,6 @@ final class VerifierTest extends TestCase
         foreach ($headers as $name => $value) {
             $request = $request->withHeader($name, $value);
         }
-        $request = $request->withBody($this->factory->createStream($body));
-        return $request;
+        return $request->withBody($this->factory->createStream($body));
     }
 }

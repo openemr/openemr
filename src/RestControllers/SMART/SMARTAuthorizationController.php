@@ -2,6 +2,7 @@
 
 /**
  * SMARTAuthorizationController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -72,6 +73,7 @@ class SMARTAuthorizationController
 
     /**
      * TODO: @adunsulag this constructor has a lot of parameters, we should look at refactoring this to use a configuration object or reduce the scope of what this class does.
+     *
      * @param SessionInterface $session The session interface to use for storing session data.
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
      * @param string $authBaseFullURL The base URL of the oauth2 url
@@ -103,28 +105,22 @@ class SMARTAuthorizationController
 
     /**
      * Checks to make sure that the passed in end point points to a valid SMART oauth2 endpoint
+     *
      * @param $end_point string the route url
      * @return bool true if the route should be handled by this controller, false otherwise
      */
     public function isValidRoute(string $end_point): bool
     {
-        if (false !== stripos($end_point, self::PATIENT_SELECT_PATH)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::PATIENT_SELECT_CONFIRM_ENDPOINT)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::EHR_SMART_LAUNCH_AUTOSUBMIT)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::SMART_STYLE_URL)) {
-            return true;
-        }
-        return false;
+        $endPoint = strtolower($end_point);
+        return str_contains($endPoint, strtolower(self::PATIENT_SELECT_PATH))
+            || str_contains($endPoint, strtolower(self::PATIENT_SELECT_CONFIRM_ENDPOINT))
+            || str_contains($endPoint, strtolower(self::EHR_SMART_LAUNCH_AUTOSUBMIT))
+            || str_contains($endPoint, strtolower(self::SMART_STYLE_URL));
     }
 
     /**
      * Handles the route endpoint and terminates the process upon completion.
+     *
      * @param string $end_point The route endpoint that was requested, which should be one of the SMART oauth2 endpoints.
      * @param HttpRestRequest $request The request object containing the query parameters and other request data.
      */

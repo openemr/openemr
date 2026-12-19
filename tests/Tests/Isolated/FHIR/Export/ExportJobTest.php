@@ -2,6 +2,7 @@
 
 /**
  * ExportJobTest tests that the ExportJob class is functioning properly.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

@@ -719,10 +719,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $text_type ??= null;
 
         /**
-         *  When adding an issue, see if the issue is already here.
-         *  If so we need to update it.  If not we are adding it.
-         *  Check the PMSFH array first by title.
-         *  If not present in PMSFH, check the DB to be sure.
+         * When adding an issue, see if the issue is already here.
+         * If so we need to update it.  If not we are adding it.
+         * Check the PMSFH array first by title.
+         * If not present in PMSFH, check the DB to be sure.
          */
         foreach (($PMSFH[0][$panelType] ?? []) as $item) {
             if ($item['title'] == $_REQUEST['form_title']) {

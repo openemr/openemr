@@ -463,9 +463,8 @@ class InsuranceService extends BaseService
                 'date_end' => $compositeDateEnd
             ]
         );
-        $result = $insuranceDataResult->hasData() ? $insuranceDataResult->getData() : [];
 
-        return $result;
+        return $insuranceDataResult->hasData() ? $insuranceDataResult->getData() : [];
     }
 
     public function getPoliciesOrganizedByTypeForPatientPid($pid): array

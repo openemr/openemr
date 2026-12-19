@@ -35,6 +35,7 @@ class FhirImmunizationRestController
 
     /**
      * Queries for a single FHIR immunization resource by FHIR id
+     *
      * @param $fhirId The FHIR immunization resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -108,6 +109,7 @@ class FhirImmunizationRestController
     /**
      * Queries for FHIR immunization resources using various search parameters.
      * Search parameters include:
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -198,10 +200,10 @@ class FhirImmunizationRestController
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Immunization', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Immunization resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -209,7 +211,6 @@ class FhirImmunizationRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Immunization',
         description: 'Creates a new Immunization resource.',

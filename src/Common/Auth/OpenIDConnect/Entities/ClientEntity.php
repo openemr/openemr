@@ -37,6 +37,7 @@ class ClientEntity implements ClientEntityInterface
     /**
      * Confidential apps or apps with a 'launch' scope must be manually authorized by an administrator before their
      * client can be used.
+     *
      * @var bool
      */
     protected $isEnabled;
@@ -288,6 +289,7 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Array of records from the oauth2_trusted_users table
+     *
      * @return array[]
      */
     public function getTrustedUsers(): array

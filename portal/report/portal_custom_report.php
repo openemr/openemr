@@ -24,6 +24,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -477,7 +478,7 @@ foreach ($ar as $key => $val) {
             print "<h1>" . xlt('Patient Data') . ":</h1>";
             // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
             $result1 = getPatientData($pid);
-            $result2 = getEmployerData($pid);
+            $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
             echo "   <table>\n";
             display_layout_rows('DEM', $result1, $result2);
             echo "   </table>\n";
@@ -554,7 +555,6 @@ foreach ($ar as $key => $val) {
             echo "</div>\n"; // end of billing DIV
 
     /****
-
         } elseif ($val == "allergies") {
 
             print "<span class='font-weight-bold'>Patient Allergies:</span><br />";
@@ -569,7 +569,6 @@ foreach ($ar as $key => $val) {
 
             print "<span class='font-weight-bold'>Patient Medical Problems:</span><br />";
             printListData($pid, "medical_problem", "1");
-
     ****/
         } elseif ($val == "immunizations") {
             // if (AclMain::aclCheckCore('patients', 'med')) {
