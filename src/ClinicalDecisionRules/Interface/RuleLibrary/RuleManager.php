@@ -186,8 +186,6 @@ class RuleManager
     /**
      * Adds a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType to the given rule based on the sql result row
      * passed to it, evaluating the *_flag columns.
-     *
-     * @param Rule $rule
      */
     private function fillRuleTypes(Rule $rule, $ruleResult): void
     {
@@ -217,8 +215,6 @@ class RuleManager
      * Fills the given rule with criteria derived from the rule_filter
      * table. Relies on the OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaFilterFactory for the parsing of
      * rows in this table into concrete subtypes of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria.
-     *
-     * @param Rule $rule
      */
     private function fillRuleFilterCriteria(Rule $rule): void
     {
@@ -259,7 +255,6 @@ class RuleManager
     }
 
     /**
-     * @param Rule $rule
      * @return RuleTargets[]
      */
     private function fetchRuleTargetCriteria(Rule $rule): array
@@ -282,7 +277,6 @@ class RuleManager
     }
 
     /**
-     * @param Rule $rule
      * @return RuleActions[]
      */
     private function fetchRuleActions(Rule $rule): array
@@ -451,8 +445,6 @@ class RuleManager
     /**
      * Creates a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervals object from rows in the rule_reminder table,
      * and sets it in the supplied OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule.
-     *
-     * @param Rule $rule
      */
     private function fillRuleReminderIntervals(Rule $rule): void
     {

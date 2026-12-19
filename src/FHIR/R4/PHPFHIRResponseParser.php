@@ -195,7 +195,6 @@ class PHPFHIRResponseParser
     }
 
     /**
-     * @param \SimpleXMLElement $element
      * @param string $fhirElementName
      * @return mixed
      */

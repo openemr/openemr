@@ -991,8 +991,6 @@ class PatientService extends BaseService
      * If the patient already exists in the list, the old row gets dropped and
      * the patient is added to the front of the array to provide a first in,
      * first out list.
-     *
-     * @param Array $patient
      */
     public function touchRecentPatientList(array $patient): void
     {

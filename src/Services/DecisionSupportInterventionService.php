@@ -69,7 +69,6 @@ class DecisionSupportInterventionService extends BaseService
     /**
      * Note this may at some point return an array of services... but for now we are keeping it simple
      *
-     * @param ClientEntity $clientEntity
      * @return EvidenceBasedDSIServiceEntity|PredictiveDSIServiceEntity
      */
     public function getServiceForClient(ClientEntity $clientEntity, bool $isSummary = true)
