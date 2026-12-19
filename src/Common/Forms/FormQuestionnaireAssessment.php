@@ -45,7 +45,7 @@ class FormQuestionnaireAssessment extends BaseForm
 
     public function getFormTableDataForSave(): array
     {
-        $data = [
+        return [
             'date' => $this->getDate()->format("Y-m-d H:i:s")
             ,'response_id' => $this->getResponseId()
             ,'pid' => $this->getPid()
@@ -62,7 +62,6 @@ class FormQuestionnaireAssessment extends BaseForm
             ,'lform' => $this->getLform()
             ,'lform_response' => $this->getLformResponse()
         ];
-        return $data;
     }
 
     public function getFormTableName(): string

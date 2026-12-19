@@ -85,6 +85,10 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
         __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
+        // PHPStan rule tests analyze these files and assert the exact lines they
+        // report, so a rewrite here removes the cases the tests check.
+        __DIR__ . '/tests/Tests/Isolated/PHPStan/data',
+        __DIR__ . '/tests/Tests/Isolated/PHPStan/Sql/data',
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -210,7 +214,7 @@ return RectorConfig::configure()
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
-    ->withDeadCodeLevel(26)
+    ->withDeadCodeLevel(27)
     ->withCodeQualityLevel(15)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(22)

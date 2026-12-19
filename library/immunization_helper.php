@@ -19,6 +19,7 @@
  * @package OpenEMR
  * @author  Jan Jajalla <jansta23@gmail.com>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -52,7 +53,5 @@ function getImmunizationList($pid, $sortby, $showError)
     } else {
         $sql .= " administered_date desc";
     }
-
-        $results = sqlStatement($sql, [$pid]);
-        return $results;
+        return sqlStatement($sql, [$pid]);
 }

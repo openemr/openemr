@@ -73,8 +73,7 @@ function parseZPS($segment): string
     $labdir = $zps[0]['lab_director'][0] . " " . $zps[0]['lab_director'][1] . ", " . $zps[0]['lab_director'][2];
     $address = $zps[0]['lab_address'][0] . "\n" . $zps[0]['lab_address'][2] . " " . $zps[0]['lab_address'][3] .
         " " . $zps[0]['lab_address'][4];
-    $r = $zps[0]['lab_name'] . "\n" . $address . "\n" . $zps[0]['lab_phone'] . "\n" . $labdir . "\n";
-    return $r;
+    return $zps[0]['lab_name'] . "\n" . $address . "\n" . $zps[0]['lab_phone'] . "\n" . $labdir . "\n";
 }
 
 /**
@@ -196,9 +195,8 @@ function rhl7Text($s, $allow_newlines = false)
     $s = str_replace('\\T\\', '&', $s);
     $s = str_replace('\\X0d\\', "\r", $s);
     $s = str_replace('\\E\\', '\\', $s);
-    $s = $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
 
-    return $s;
+    return $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
 }
 
 function rhl7DateTime($s): string
@@ -554,9 +552,8 @@ function lookupTestCode($labid, $procedure_code)
         "(procedure_type LIKE 'ord' OR procedure_type LIKE 'pro') AND " .
         "activity = 1 AND procedure_code = ? " .
         "LIMIT 1";
-    $res = sqlQuery($query, [$labid, $procedure_code]);
 
-    return $res;
+    return sqlQuery($query, [$labid, $procedure_code]);
 }
 
 // create encounter

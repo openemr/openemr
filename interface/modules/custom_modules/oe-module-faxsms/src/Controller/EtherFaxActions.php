@@ -843,9 +843,8 @@ SQL;
         $pid = $this->getRequest('pid');
         $docId = $this->getRequest('docid') ?? $this->getRequest('docId');
         $fileName = $this->getRequest('file_name');
-        $result = $this->chartFaxDocument($pid, $docId, $fileName);
 
-        return $result;
+        return $this->chartFaxDocument($pid, $docId, $fileName);
     }
 
     public function chartFaxDocument($pid, $docId, $fileName = null): string
