@@ -31,7 +31,6 @@ class ReminderIntervalRange
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -49,10 +48,9 @@ class ReminderIntervalRange
 
     private static function map(): array
     {
-        $map = [
+        return [
             'pre' => new ReminderIntervalType('pre', xl('Warning')),
             'post' => new ReminderIntervalType('post', xl('Past due'))
         ];
-        return $map;
     }
 }

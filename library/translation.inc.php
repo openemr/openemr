@@ -306,9 +306,8 @@ function getLanguageTitle($val)
     $res = sqlStatement("select lang_description from lang_languages where lang_id =?", [$lang_id]);
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result[$iter] = $row;
-    };
-    $languageTitle = $result[0]["lang_description"];
-    return $languageTitle;
+    }
+    return $result[0]["lang_description"];
 }
 
 

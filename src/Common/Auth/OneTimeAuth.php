@@ -304,14 +304,9 @@ class OneTimeAuth
         if ($maxAccess > 0 && $accessCount >= $maxAccess) {
             return true;
         }
-
         // Hard safety cap on PIN-protected tokens, independent of the flags above,
         // so PIN guessing is always bounded.
-        if (!empty($actions['enforce_auth_pin']) && $accessCount >= $maxPinAttempts) {
-            return true;
-        }
-
-        return false;
+        return !empty($actions['enforce_auth_pin']) && $accessCount >= $maxPinAttempts;
     }
 
     /**

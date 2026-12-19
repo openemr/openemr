@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderBuiltInColumns
- *
  * The combined columns core offers in the Patient Finder besides plain
  * `patient_data` fields: alternative name orders, address lines, age, the next
  * and last appointment, and the primary insurance. An administrator turns one on

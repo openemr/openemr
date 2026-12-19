@@ -50,7 +50,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'auth' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => true,
@@ -75,8 +75,6 @@ class CareExperiencePreferenceViewCard extends CardModel
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
     private function getUserCardSetting(string $settingName)
@@ -97,7 +95,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->handlePost();
 
-        //$preferences = $this->service->getPreferencesByPatient($this->pid) ?? [];
+        // $preferences = $this->service->getPreferencesByPatient($this->pid) ?? [];
         $loincCodes  = $this->service->getAvailableLoincCodes();
         $result = $this->service->getPreferencesByPatient($this->pid);
 
@@ -149,9 +147,8 @@ class CareExperiencePreferenceViewCard extends CardModel
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
     /**
@@ -177,7 +174,7 @@ class CareExperiencePreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Care Experience Preferences'); }

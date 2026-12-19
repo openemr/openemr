@@ -253,12 +253,12 @@ class Document extends ORDataObject
      */
     public function __construct(public $id = "")
     {
-        //call the parent constructor so we have a _db to work with
+        // call the parent constructor so we have a _db to work with
         parent::__construct();
         $this->_table = self::TABLE_NAME;
 
-        //load the enum type from the db using the parent helper function,
-        //this uses psuedo-class variables so it is really cheap
+        // load the enum type from the db using the parent helper function,
+        // this uses psuedo-class variables so it is really cheap
         $this->type_array = $this->_load_enum("type");
 
         $this->type = array_key_first($this->type_array) ?? '';
@@ -338,10 +338,10 @@ class Document extends ORDataObject
     {
         $foreignId = $this->get_foreign_id();
         // TODO: if any information blocking rule checks were to be applied, they can be done here
-        if (!empty($foreignId) && $foreignId == $pid) {
-            return true;
+        if (!is_numeric($foreignId) || !is_numeric($pid)) {
+            return false;
         }
-        return false;
+        return (int) $foreignId > 0 && (int) $foreignId === (int) $pid;
     }
 
     /**
@@ -486,9 +486,9 @@ class Document extends ORDataObject
         $id = \OpenEMR\Common\Database\QueryUtils::fetchSingleValue($sql, 'id', [UuidRegistry::uuidToBytes($uuid)]);
         if (!empty($id)) {
             return new Document($id);
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     /**
@@ -653,9 +653,9 @@ class Document extends ORDataObject
     {
         if (!empty($this->hash) && strlen((string) $this->hash) < 50) {
             return "SHA1";
-        } else {
-            return "SHA3-512";
         }
+
+        return "SHA3-512";
     }
     public function set_url($url): void
     {
@@ -690,13 +690,13 @@ class Document extends ORDataObject
         if ($this->get_storagemethod() === self::STORAGE_METHOD_COUCHDB) {
             return null;
         }
-        //change full path to current webroot.  this is for documents that may have
-        //been moved from a different filesystem and the full path in the database
-        //is not current.  this is also for documents that may of been moved to
-        //different patients. Note that the path_depth is used to see how far down
-        //the path to go. For example, originally the path_depth was always 1, which
-        //only allowed things like documents/1/<file>, but now can have more structured
-        //directories. For example a path_depth of 2 can give documents/encounters/1/<file>
+        // change full path to current webroot.  this is for documents that may have
+        // been moved from a different filesystem and the full path in the database
+        // is not current.  this is also for documents that may of been moved to
+        // different patients. Note that the path_depth is used to see how far down
+        // the path to go. For example, originally the path_depth was always 1, which
+        // only allowed things like documents/1/<file>, but now can have more structured
+        // directories. For example a path_depth of 2 can give documents/encounters/1/<file>
         // etc.
         // NOTE that $from_filename and basename($url) are the same thing
         $filepath = $this->get_url_filepath();
@@ -708,8 +708,7 @@ class Document extends ORDataObject
         }
         $from_pathname_array = array_reverse($from_pathname_array);
         $from_pathname = implode("/", $from_pathname_array);
-        $filepath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
-        return $filepath;
+        return OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
     }
     /**
     * get the url filename only
@@ -1030,10 +1029,10 @@ class Document extends ORDataObject
             $resp = $couch->save_doc($couchdata);
             if (!$resp->id || !$resp->rev) {
                 return xl('CouchDB save failed');
-            } else {
-                $docid = $resp->id;
-                $revid = $resp->rev;
             }
+
+            $docid = $resp->id;
+            $revid = $resp->rev;
 
             $this->url = $filename;
             $this->couch_docid = $docid;

@@ -68,7 +68,7 @@ use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Services\HolidayService;
 
- //Check access control
+ // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/appt: Edit/Add Event", xl("Edit/Add Event"));
 }
@@ -145,8 +145,8 @@ $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(
 <?php
 $use_validate_js = 1;
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $have_group_global_enabled = true;
 if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'))) {
     $_GET['group'] = false;
@@ -154,12 +154,12 @@ if ((!$g_edit && !$g_view) || (!OEGlobalsBag::getInstance()->getBoolean('enable_
 }
 
 if ($_GET['group'] == true) {
-    //groups tab
+    // groups tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?group=true");
 } elseif (!empty($_GET['prov'])) {
-    //providers tab
+    // providers tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php?prov=true");
-} else { //patient tab
+} else { // patient tab
     $collectthis = collectValidationPageRules("/interface/main/calendar/add_edit_event.php");
 }
 
@@ -206,19 +206,18 @@ function InsertEventFull()
         // ====================================
         // single provider
         // ====================================
-    } else {
-        $args = $_POST;
-        // specify some special variables needed for the INSERT
-        $args['new_multiple_value'] = "";
-        $args['event_date'] = $event_date;
-        $args['duration'] = $duration * 60;
-        $args['recurrspec'] = $recurrspec;
-        $args['starttime'] = $starttime;
-        $args['endtime'] = $endtime;
-        $args['locationspec'] = $locationspec;
-        $pc_eid = InsertEvent($args);
-        return $pc_eid;
     }
+
+    $args = $_POST;
+    // specify some special variables needed for the INSERT
+    $args['new_multiple_value'] = "";
+    $args['event_date'] = $event_date;
+    $args['duration'] = $duration * 60;
+    $args['recurrspec'] = $recurrspec;
+    $args['starttime'] = $starttime;
+    $args['endtime'] = $endtime;
+    $args['locationspec'] = $locationspec;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -294,12 +293,12 @@ function setEventDate($start_date, $recurrence)
 {
     $timestamp = strtotime((string) $start_date);
     $day = date('w', $timestamp);
-    //If the 'start date' is one of the set days
+    // If the 'start date' is one of the set days
     if (in_array(($day + 1), explode(',', (string) $recurrence))) {
         return $start_date;
     }
 
-    //else: (we need to change start date to first occurrence of one of the set days)
+    // else: (we need to change start date to first occurrence of one of the set days)
 
     $new_date = getTheNextAppointment($start_date, $recurrence);
 
@@ -307,7 +306,7 @@ function setEventDate($start_date, $recurrence)
 }
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid) {
     $selfacil = '';
@@ -354,8 +353,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
@@ -390,10 +389,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
          // when editing recurring events -- JRM Oct-08
          $event_date = $_POST['form_date'];
 
-         //If used new recurrence mechanism of set days every week
+         // If used new recurrence mechanism of set days every week
     if (!empty($_POST['days_every_week'])) {
         $my_recurrtype = 3;
-       //loop through checkboxes and insert encounter days into array
+       // loop through checkboxes and insert encounter days into array
         $days_every_week_arr = [];
         for ($i = 1; $i <= 7; $i++) {
             if (!empty($_POST['day_' . $i])) {
@@ -812,9 +811,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
         // EVENTS TO FACILITIES
         $e2f = (int)$eid;
-        //Tell subscribers that a new multi appointment has been set
+        // Tell subscribers that a new multi appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $e2f;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $e2f;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     } else {
         /* =======================================================
@@ -822,9 +821,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
      * ======================================================*/
 
         $eid = InsertEventFull();
-        //Tell subscribers that a new single appointment has been set
+        // Tell subscribers that a new single appointment has been set
         $patientAppointmentSetEvent = new AppointmentSetEvent($_POST);
-        $patientAppointmentSetEvent->eid = $eid;  //setting the appointment id to an object
+        $patientAppointmentSetEvent->eid = $eid;  // setting the appointment id to an object
         $eventDispatcher->dispatch($patientAppointmentSetEvent, AppointmentSetEvent::EVENT_HANDLE);
     }
 
@@ -960,8 +959,8 @@ if ($eid) {
       $eventstartdate = $date; // for repeating event stuff - JRM Oct-08
 
       //-------------------------------------
-      //(CHEMED)
-      //Set default facility for a new event based on the given 'userid'
+      // (CHEMED)
+      // Set default facility for a new event based on the given 'userid'
     if ($userid) {
         $pc_facility = $session->get('pc_facility');
         if ($pc_facility) {
@@ -1443,23 +1442,15 @@ if ($_GET['group'] === true && $have_group_global_enabled) { ?>
      </div>
  </div> <!-- Done with providers now scheduling -->
 <?php
-    //Check if repeat is using the new 'days every week' mechanism.
+    // Check if repeat is using the new 'days every week' mechanism.
 function isDaysEveryWeek($repeat): bool
 {
-    if ($repeat == 3) {
-        return true;
-    } else {
-        return false;
-    }
+    return in_array($repeat, [3, '3'], true);
 }
-    //Check if using the regular repeat mechanism.
+    // Check if using the regular repeat mechanism.
 function isRegularRepeat($repeat): bool
 {
-    if ($repeat == 1 || $repeat == 2) {
-        return true;
-    } else {
-        return false;
-    }
+    return in_array($repeat, [1, '1', 2, '2'], true);
 }
     /*
     If the appointment was set with the regular (old) repeat mechanism (using 'every', 'every 2', etc.), then will be
@@ -1638,7 +1629,7 @@ if (empty($_GET['prov'])) { ?>
 </div>
 <div class="form-row mx-2 mt-3">
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-primary" type='button' name='form_save' id='form_save' value='<?php echo xla('Save'); ?>' />
-    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && !$visitListMode) { //multi providers appt is not supported by check slot avail window, so skip ?>
+    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && !$visitListMode) { // multi providers appt is not supported by check slot avail window, so skip ?>
         <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='find_available' value='<?php echo xla('Find Available{{Provider}}'); ?>' />
     <?php } ?>
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-danger" type='button' name='form_delete' id='form_delete' value='<?php echo xla('Delete'); ?>'<?php echo (!$eid) ? " disabled" : ""; ?> />
@@ -1903,7 +1894,7 @@ function SubmitForm() {
     }
     <?php } else { ?>
         <?php
-    /*Support Multi-Provider Events in features*/
+    /* Support Multi-Provider Events in features */
         $sdate = (string) $date;
         $edate = new DateTime($sdate);
         $edate->modify('tomorrow');

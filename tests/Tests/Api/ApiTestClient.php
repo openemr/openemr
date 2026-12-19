@@ -24,7 +24,6 @@ use Psr\Log\NullLogger;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class ApiTestClient
 {
@@ -508,12 +507,10 @@ class ApiTestClient
     public function put(string $url, string $id, array $body, array $headers = []): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $putResponse = $this->client->put($resourceUrl, [
+        return $this->client->put($resourceUrl, [
             "headers" => array_merge($this->headers, $headers),
             "body" => json_encode($body)
         ]);
-        return $putResponse;
     }
 
     /**
@@ -524,12 +521,10 @@ class ApiTestClient
     public function patch(string $url, string $id, array $body): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $patchResponse = $this->client->patch($resourceUrl, [
+        return $this->client->patch($resourceUrl, [
             "headers" => $this->headers,
             "body" => json_encode($body)
         ]);
-        return $patchResponse;
     }
 
     /**

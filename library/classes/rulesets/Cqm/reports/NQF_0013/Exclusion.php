@@ -20,6 +20,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class NQF_0013_Exclusion implements CqmFilterIF
@@ -48,10 +49,6 @@ class NQF_0013_Exclusion implements CqmFilterIF
                "AND (pr.date_ordered BETWEEN ? AND ?)";
         //echo $sql;
         $check = sqlQuery($sql, [$patient->id, $beginDate, $endDate]);
-        if ($check['cnt'] > 0) {
-            return true;
-        }
-
-        return false;
+        return $check['cnt'] > 0;
     }
 }

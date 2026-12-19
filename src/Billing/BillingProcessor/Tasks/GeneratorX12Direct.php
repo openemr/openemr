@@ -239,7 +239,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $claim->getSelectedPayerId()
         ))->isSelfOfInsured(0);
 
-        //$is_self_of_insured = $claim->isSelfOfInsured();
+        // $is_self_of_insured = $claim->isSelfOfInsured();
         $segs = explode("~\n", (string) X125010837P::genX12837P(
             $claim->getPid(),
             $claim->getEncounter(),

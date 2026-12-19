@@ -91,7 +91,7 @@ if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
     }
 }
 
-//Limit variables for filter
+// Limit variables for filter
 $records_per_page = 40;
 $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1);
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
@@ -404,7 +404,7 @@ function writeOptionLine($option_id, string $title, $seq, $default, $value, $map
     echo " <tr>\n";
 
     echo "  <td>";
-    //New line for hidden input, for update items
+    // New line for hidden input, for update items
     echo "<input type='hidden' name='opt[" . attr($opt_line_no) . "][real_id]' value='" .
         attr($option_id) . "' size='12' maxlength='127' class='optin form-control form-control-sm' />";
     $id_name = "opt[" . attr($opt_line_no) . "][id]";
@@ -1339,7 +1339,7 @@ function writeITLine($it_array): void
                     <th><?php echo xlt('Key'); ?></th>
                     <th><?php echo xlt('ID'); ?></th>
                     <th><?php echo xlt('Label'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
+                    <?php // show translation column if not english and the translation lists flag is set
                     if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th class='font-weight-bold'>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
@@ -1374,17 +1374,17 @@ function writeITLine($it_array): void
                     <th><?php echo xlt('Order{{Sequence}}'); ?></th>
                     <th><?php echo xlt('Type'); ?></th>
                     <th><?php echo xlt('Plural'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
+                    <?php // show translation column if not english and the translation lists flag is set
                     if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Singular'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
+                    <?php // show translation column if not english and the translation lists flag is set
                     if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Mini'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
+                    <?php // show translation column if not english and the translation lists flag is set
                     if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
@@ -1394,7 +1394,7 @@ function writeITLine($it_array): void
                 <?php else : ?>
                     <th title='<?php echo xla('Click to edit'); ?>'><?php echo xlt('ID'); ?></th>
                     <th><?php echo xlt('Title'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
+                    <?php // show translation column if not english and the translation lists flag is set
                     if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
@@ -1435,7 +1435,7 @@ function writeITLine($it_array): void
                     } elseif ($list_id == 'marital') {
                         echo xlt('Marital Status');
                     } elseif ($list_id == 'county') {
-                        echo xlt('INCITS Code'); //International Committee for Information Technology Standards
+                        echo xlt('INCITS Code'); // International Committee for Information Technology Standards
                     } elseif ($list_id == 'immunization_registry_status' || $list_id == 'imm_vac_eligibility_results') {
                         echo xlt('IIS Code');
                     } elseif ($list_id == 'publicity_code') {

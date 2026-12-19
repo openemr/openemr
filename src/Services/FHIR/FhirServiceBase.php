@@ -300,7 +300,7 @@ abstract class FhirServiceBase implements
     public function getAll($fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
         $provenanceRequest = false;
-        //Checking for provenance request
+        // Checking for provenance request
         if (isset($fhirSearchParameters['_revinclude'])) {
             if ($fhirSearchParameters['_revinclude'] == 'Provenance:target') {
                 $provenanceRequest = true;

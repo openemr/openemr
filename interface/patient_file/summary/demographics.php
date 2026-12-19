@@ -72,6 +72,7 @@ use OpenEMR\Patient\Cards\PortalCard;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
@@ -148,9 +149,9 @@ $ed = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 $active_reminders = false;
 $all_allergy_alerts = false;
 if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
-    //CDR Engine stuff
+    // CDR Engine stuff
     if (OEGlobalsBag::getInstance()->getBoolean('enable_allergy_check') && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
-        //Check for new allergies conflicts and throw popup if any exist(note need alert logging to support this)
+        // Check for new allergies conflicts and throw popup if any exist(note need alert logging to support this)
         $new_allergy_alerts = allergy_conflict($pid, 'new', $session->get('authUser'));
         if (!empty($new_allergy_alerts)) {
             $pod_warnings = '';
@@ -175,7 +176,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
         echo $allergyWarningMessage;
     }
 }
-//Check to see is only one insurance is allowed
+// Check to see is only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
 // The care plan card takes an int pid, and $pid arrives from the request as mixed.
@@ -203,9 +204,9 @@ function print_as_money($money): string
 
     if ($moneymatches[2] != "") {
         return "$ " . strrev($tmp) . "." . $moneymatches[2];
-    } else {
-        return "$ " . strrev($tmp);
     }
+
+    return "$ " . strrev($tmp);
 }
 
 // get an array from Photos category
@@ -248,26 +249,14 @@ function get_document_by_catg($pid, $doc_catg, $limit = 1)
 
 function isPortalEnabled(): bool
 {
-    if (
-        !OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable')
-    ) {
-        return false;
-    }
-
-    return true;
+    return OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable');
 }
 
 function isPortalSiteAddressValid(): bool
 {
-    if (
-        // maybe can use filter_var() someday but the default value in GLOBALS
-        // fails with FILTER_VALIDATE_URL
-        !OEGlobalsBag::getInstance()->has('portal_onsite_two_address')
-    ) {
-        return false;
-    }
-
-    return true;
+    // maybe can use filter_var() someday but the default value in GLOBALS
+    // fails with FILTER_VALIDATE_URL
+    return OEGlobalsBag::getInstance()->has('portal_onsite_two_address');
 }
 
 function isPortalAllowed($pid): bool
@@ -316,13 +305,7 @@ function isContactEmail($pid): bool
 
 function isEnforceSigninEmailPortal(): bool
 {
-    if (
-        OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')
-    ) {
-        return true;
-    }
-
-    return false;
+    return OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email');
 }
 
 function deceasedDays($days_deceased): string
@@ -397,7 +380,7 @@ $track_is_registered = (new FormRegistry())->isEnabled('track_anything');
 //
 $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
 
-$result2 = getEmployerData($pid);
+$result2 = (new EmployerService())->getMostRecentEmployerData($pid);
 $result3 = getInsuranceData(
     $pid,
     "primary",
@@ -416,10 +399,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Medical Record Dashboard'),
     'include_patient_name' => true,
     'expandable' => true,
-    'expandable_files' => ['demographics_xpd'], //all file names need suffix _xpd
-    'action' => "", //conceal, reveal, search, reset, link or back
+    'expandable_files' => ['demographics_xpd'], // all file names need suffix _xpd
+    'action' => "", // conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "", //only for actions - reset, link or back
+    'action_href' => "", // only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "medical_dashboard_help.php"
 ];
@@ -987,7 +970,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             var EncounterIdArray = [];
             var Count = 0;
                 <?php
-            //Encounter details are stored to javascript as array.
+            // Encounter details are stored to javascript as array.
                 $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
                 " left join openemr_postcalendar_categories on fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? order by fe.date desc", [$pid]);
                 if (sqlNumRows($result4) > 0) {
@@ -1491,7 +1474,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         if (!in_array('card_patientreminders', $hiddenCards)) {
                             echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
                         }
-                    endif; //end if prw is activated
+                    endif; // end if prw is activated
 
                     if (AclMain::aclCheckCore('patients', 'disclosure')) :
                         $authWriteDisclosure = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
@@ -1771,7 +1754,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     if (OEGlobalsBag::getInstance()->getBoolean('advance_directives_warning')) {
                         // advance directives expand collapse widget
 
-                        $counterFlag = false; //flag to record whether any categories contain ad records
+                        $counterFlag = false; // flag to record whether any categories contain ad records
                         $query = "SELECT id FROM categories WHERE name='Advance Directive'";
                         $myrow2 = sqlQuery($query);
                         $advDirArr = [];
@@ -2008,8 +1991,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $recallArr = [];
                             $count2 = 0;
                             while ($result2 = sqlFetchArray($query)) {
-                                //tabYourIt('recall', 'main/messages/messages.php?go=' + choice);
-                                //parent.left_nav.loadFrame('1', tabNAME, url);
+                                // tabYourIt('recall', 'main/messages/messages.php?go=' + choice);
+                                // parent.left_nav.loadFrame('1', tabNAME, url);
                                 $recallArr[] = [
                                     'date' => $result2['r_eventDate'],
                                     'reason' => $result2['r_reason'],
@@ -2038,7 +2021,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $toggleSet = true;
                         $priorDate = "";
 
-                        //Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
+                        // Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
                         $recurrences = fetchRecurrences($pid);
                         foreach ($recurrences as $row) {
                             if (!recurrence_is_current($row['pc_endDate'])) {

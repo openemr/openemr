@@ -23,6 +23,7 @@
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Users
@@ -57,9 +58,8 @@ class Users
         $sql = 'SELECT fname, lname FROM ' . self::TABLE . ' WHERE id = ?';
 
         $user_name = sqlQuery($sql, [$uid]);
-        $user_full_name = $user_name['fname'] . "   " . $user_name['lname'];
 
-        return $user_full_name;
+        return $user_name['fname'] . "   " . $user_name['lname'];
     }
 
     /**

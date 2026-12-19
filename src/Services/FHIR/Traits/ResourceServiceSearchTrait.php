@@ -149,8 +149,8 @@ trait ResourceServiceSearchTrait
         $searchFactory = $this->getSearchFieldFactory();
         if ($searchFactory->hasSearchField($fhirSearchField)) {
             return $searchFactory->buildSearchField($fhirSearchField, $searchValue);
-        } else {
-            throw new SearchFieldException($fhirSearchField, xlt("This search field does not exist or is not supported"));
         }
+
+        throw new SearchFieldException($fhirSearchField, xlt("This search field does not exist or is not supported"));
     }
 }

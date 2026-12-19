@@ -34,9 +34,6 @@ class ContactRelationService extends BaseService
 
     private readonly ContactService $contactService;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
@@ -1348,10 +1345,11 @@ class ContactRelationService extends BaseService
                                 'index' => $index
                             ]);
                             continue;
-                        } else {  // UPDATE
-                            $personService = new PersonService();
-                            $personService->update($targetId, $person_metadata);
                         }
+
+                        // UPDATE
+                        $personService = new PersonService();
+                        $personService->update($targetId, $person_metadata);
                     }
 
                     $contact_relation_metadata = [

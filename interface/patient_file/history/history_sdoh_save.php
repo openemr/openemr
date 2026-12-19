@@ -161,9 +161,9 @@ try {
         if (!$result->isValid()) {
             $logger->error("history_sdoh_save: Failed to insert sdoh record", ['validationErrors' => $result->getValidationMessages(), 'internalErrors' => $result->getInternalErrors()]);
             throw new Exception("Failed to insert sdoh record.");
-        } else {
-            $id = $result->getFirstDataResult()['id'];
         }
+
+        $id = $result->getFirstDataResult()['id'];
     }
     // TODO: not sure we need to do this here but it doesn't hurt.
     UuidRegistry::createMissingUuidsForTables(['form_history_sdoh']);

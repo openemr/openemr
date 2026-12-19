@@ -20,6 +20,7 @@
 
 namespace OpenEMR\Common\Auth;
 
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -146,9 +147,9 @@ class AuthHash
         // Process algos supported by standard password_hash
         if (empty($this->options)) {
             return password_hash((string) $password, $this->algo_constant);
-        } else {
-            return password_hash((string) $password, $this->algo_constant, $this->options);
         }
+
+        return password_hash((string) $password, $this->algo_constant, $this->options);
     }
 
     public function passwordNeedsRehash($hash)
@@ -173,9 +174,9 @@ class AuthHash
             // Process when going to and from algos supported by standard password_needs_rehash
             if (empty($this->options)) {
                 return password_needs_rehash($hash, $this->algo_constant);
-            } else {
-                return password_needs_rehash($hash, $this->algo_constant, $this->options);
             }
+
+            return password_needs_rehash($hash, $this->algo_constant, $this->options);
         }
     }
 
@@ -217,9 +218,9 @@ class AuthHash
                     $fixedSalt = substr((string) $hash, 0, 28) . "$";
                     if (strlen($fixedSalt) !== 29) {
                         return false;
-                    } else {
-                        $valid = hash_equals($hash, crypt((string) $password, $fixedSalt));
                     }
+
+                    $valid = hash_equals($hash, crypt((string) $password, $fixedSalt));
                 }
             }
         }
@@ -241,12 +242,9 @@ class AuthHash
         //   password_get_info() call can not identify older bcrypt hashes)
         //  (note also need to preg_match for /^\$6\$rounds=/ to support the SHA512HASH hashing option)
         $hash_info = password_get_info($hash);
-        if (empty($hash_info['algo']) && empty(preg_match('/^\$2a\$05\$/', (string) $hash)) && empty(preg_match('/^\$6\$rounds=/', (string) $hash))) {
-            // Invalid hash
-            return false;
-        } else {
-            // Valid hash
-            return true;
-        }
+        // Valid when password_get_info() or one of the legacy prefix checks recognizes the hash
+        return $hash_info['algo'] !== null
+            || Preg::isMatch('/^\$2a\$05\$/', (string) $hash)
+            || Preg::isMatch('/^\$6\$rounds=/', (string) $hash);
     }
 }

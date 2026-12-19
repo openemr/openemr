@@ -26,7 +26,6 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\Insurance\CoverageDay;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
@@ -137,7 +136,7 @@ function getFacility($facid = 0)
     }
 
     if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-        //facility is saved in sessions
+        // facility is saved in sessions
         $facility  = $facilityService->getById($session->get('facilityId'));
     } else {
         if ($facid == 0) {
@@ -226,12 +225,12 @@ function getFacilities($first = '')
 
     if ($first == 'first') {
         return $fres[0]['id'];
-    } else {
-        return $fres;
     }
+
+    return $fres;
 }
 
-//(CHEMED) facility filter
+// (CHEMED) facility filter
 function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
 {
     $param1 = "";
@@ -242,7 +241,7 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
     }
 
     //--------------------------------
-    //(CHEMED) facility filter
+    // (CHEMED) facility filter
     $param2 = "";
     $sqlBindArray = [];
     if ($facility) {
@@ -415,18 +414,6 @@ function getInsuranceNameByDate(
     return $row['provider_name'];
 }
 
-/**
- * To prevent sql injection on this function, if a variable is used for $given parameter, then
- * it needs to be escaped via whitelisting prior to using this function.
- * @deprecated use EmployerService->getMostRecentEmployerData()
- * @return array|false
- */
-function getEmployerData($pid, $given = "*")
-{
-    $employerService = new EmployerService();
-    return $employerService->getMostRecentEmployerData($pid, $given);
-}
-
 // Generate a consistent header and footer, used for printed patient reports
 function genPatientHeaderFooter($pid, $DOS = null): string
 {
@@ -498,15 +485,15 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
     }
 
     // Debugging section below
-    //if(array_key_exists('first',$names)) {
+    // if(array_key_exists('first',$names)) {
     //    error_log("first name search term :".$names['first']);
-    //}
-    //if(array_key_exists('middle',$names)) {
+    // }
+    // if(array_key_exists('middle',$names)) {
     //    error_log("middle name search term :".$names['middle']);
-    //}
-    //if(array_key_exists('last',$names)) {
+    // }
+    // if(array_key_exists('last',$names)) {
     //    error_log("last name search term :".$names['last']);
-    //}
+    // }
     // Debugging section above
 
     $sqlBindArray = [];
@@ -898,9 +885,7 @@ function getPatientNameFirstLast($pid): string
     if (empty($patientData[0]['lname'])) {
         return "";
     }
-
-    $patientName =  $patientData[0]['fname'] . " " . $patientData[0]['lname'];
-    return $patientName;
+    return $patientData[0]['fname'] . " " . $patientData[0]['lname'];
 }
 
 /* find patient data by DOB */
@@ -969,7 +954,7 @@ function getPatientSSN($ss = "%", $given = "pid, id, lname, fname, mname, provid
     return $returnval;
 }
 
-//(CHEMED) Search by phone number
+// (CHEMED) Search by phone number
 // To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
 // it needs to be escaped via whitelisting prior to using this function.
 function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, providerID", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0")
@@ -997,7 +982,7 @@ function getPatientPhone($phone = "%", $given = "pid, id, lname, fname, mname, p
     return $returnval;
 }
 
-//----------------------input functions
+// ----------------------input functions
 function newPatientData(
     $db_id = "",
     $title = "",
@@ -1127,9 +1112,9 @@ function pdValueOrNull($key, $value): string
         Utilities::isDateEmpty($value)
     ) {
         return "NULL";
-    } else {
-        return "'" . add_escape_custom($value) . "'";
     }
+
+    return "'" . add_escape_custom($value) . "'";
 }
 
 /**
@@ -1187,17 +1172,6 @@ function newEmployerData(
             state = ?, country = ?, pid = ?, date = NOW()",
         [$name, $street, $postal_code, $city, $state, $country, $pid]
     );
-}
-
-/**
- * Create or update employer data from an array.
- *
- * @deprecated Use EmployerService->updateEmployerData() instead.
- */
-function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
-{
-    $employerService = new EmployerService();
-    $employerService->updateEmployerData($pid, $new, $create, $patientData);
 }
 
 // This updates or adds the given insurance data info, while retaining any
@@ -1440,10 +1414,9 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
     // do the date math
     $dobtime = strtotime($dobYear . "-" . $dobMonth . "-" . $dobDay);
     $nowtime = strtotime($nowYear . "-" . $nowMonth . "-" . $nowDay);
-    $timediff = $nowtime - $dobtime;
-    $age = $timediff / 86400; // 24 hours * 3600 seconds/hour  = 86400 seconds
+    $timediff = $nowtime - $dobtime; // 24 hours * 3600 seconds/hour  = 86400 seconds
 
-    return $age;
+    return $timediff / 86400;
 }
 /**
  * Returns a string to be used to display a patient's age
@@ -1459,8 +1432,7 @@ function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
 }
 function dateToDB($date): string
 {
-    $date = substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
-    return $date;
+    return substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
 }
 
 /**
@@ -1637,15 +1609,15 @@ function is_patient_deceased($pid, $date = '')
     if (empty($results)) {
         // Patient is alive, so return false
         return false;
-    } else {
-        // Patient is dead, so return the number of days patient has been deceased.
-        //  Don't let it be zero days or else will confuse calls to this function.
-        if ($results['days_deceased'] === 0) {
-            $results['days_deceased'] = 1;
-        }
-
-        return $results;
     }
+
+    // Patient is dead, so return the number of days patient has been deceased.
+    //  Don't let it be zero days or else will confuse calls to this function.
+    if ($results['days_deceased'] === 0) {
+        $results['days_deceased'] = 1;
+    }
+
+    return $results;
 }
 
 /**
@@ -1670,7 +1642,7 @@ function get_unallocated_payment_id($pid)
     $res = sqlQuery($query, [$pid]);
     if ($res['session_id']) {
         return $res['session_id'];
-    } else {
-        return '';
     }
+
+    return '';
 }

@@ -178,8 +178,7 @@ class RuleManager
 
     public function newRule(): Rule
     {
-        $rule = new Rule();
-        return $rule;
+        return new Rule();
     }
 
     /**
@@ -552,8 +551,7 @@ class RuleManager
     public function getNextRuleId(): string
     {
         $result = sqlQuery("select count(*)+1 AS id from clinical_rules");
-        $ruleId = "rule_" . $result['id'];
-        return $ruleId;
+        return "rule_" . $result['id'];
     }
 
     /**
@@ -570,7 +568,7 @@ class RuleManager
             $typeDetails = $intervals->getDetailFor($type);
             foreach ($typeDetails as $detail) {
                 sqlStatement(self::SQL_INSERT_INTERVALS, [
-                    $rule->id,                                                      //id
+                    $rule->id,                                                      // id
                     $type->code . "_reminder_" . $detail->intervalRange->code,      // method
                     $detail->timeUnit->code,                                        // method_detail
                     $detail->amount                                                 // value
@@ -590,7 +588,7 @@ class RuleManager
 
         $guid = $criteria->guid;
         if (is_null($guid)) {
-            /// insert
+            // / insert
             sqlStatement(self::SQL_INSERT_FILTER, [
                 $rule->id,
                 $dbView->inclusion ? 1 : 0,
@@ -623,7 +621,7 @@ class RuleManager
         $group_id = $criteria->groupId;
 
         if (is_null($guid)) {
-            /// insert
+            // / insert
             if (!$group_id) {
                 $result = sqlQuery("SELECT max(group_id) AS group_id FROM rule_target WHERE id = ?", [$rule->id]);
                 $group_id = 1;
@@ -813,10 +811,6 @@ class RuleManager
     private function labelExists(string $listId, $optionId, $title): bool
     {
         $result = sqlQuery("SELECT COUNT(*) AS CT FROM list_options WHERE list_id = ? AND option_id = ? AND title = ? AND activity = 1", [$listId, $optionId, $title]);
-        if ($result && $result['CT'] > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return $result && $result['CT'] > 0;
     }
 }

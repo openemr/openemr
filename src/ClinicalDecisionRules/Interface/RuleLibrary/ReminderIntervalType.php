@@ -25,7 +25,6 @@ class ReminderIntervalType
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -43,10 +42,9 @@ class ReminderIntervalType
 
     private static function map(): array
     {
-        $map = [
+        return [
             'clinical' => new ReminderIntervalType('clinical', xl('Clinical')),
             'patient' => new ReminderIntervalType('patient', xl('Patient'))
         ];
-        return $map;
     }
 }

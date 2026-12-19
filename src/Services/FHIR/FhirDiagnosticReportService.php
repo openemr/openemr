@@ -128,7 +128,6 @@ class FhirDiagnosticReportService extends FhirServiceBase implements IPatientCom
                 $profileSets[] = $service->getProfileURIs();
             }
         }
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 }

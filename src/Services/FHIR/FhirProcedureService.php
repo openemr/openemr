@@ -40,20 +40,6 @@ class FhirProcedureService extends FhirServiceBase implements IResourceUSCIGProf
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @deprecated use EventStatusEnum::COMPLETED.
-     */
-    const FHIR_PROCEDURE_STATUS_COMPLETED = EventStatusEnum::COMPLETED->value;
-    /**
-     * @deprecated use EventStatusEnum::IN_PROGRESS.
-     */
-    const FHIR_PROCEDURE_STATUS_IN_PROGRESS = EventStatusEnum::IN_PROGRESS->value;
-
-    /**
-     * @deprecated use EventStatusEnum::UNKNOWN.
-     */
-    const FHIR_PROCEDURE_STATUS_UNKNOWN = EventStatusEnum::UNKNOWN->value;
-
     const PROCEDURE_STATUS_COMPLETED = EventStatusEnum::COMPLETED->value;
     const PROCEDURE_STATUS_PENDING = "pending";
     const PROCEDURE_STATUS_CANCELLED = "cancelled";

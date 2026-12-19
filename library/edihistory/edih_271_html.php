@@ -47,8 +47,7 @@ function edih_271_transaction_html($obj271, $bht03): string
     //
     $trans = $obj271->edih_x12_transaction($bht03);
     if (empty($trans) || !count($trans)) {
-        $str_html = "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
-        return $str_html;
+        return "<p>Did not find transaction " . text($bht03) . " in " . text($obj271->edih_filename()) . "</p>";
     }
 
     $de = $obj271->edih_delimiters()['e'];
@@ -585,9 +584,9 @@ function edih_271_html($filename, $bht03 = ''): string
                     $html_str .= "<p>edih_271_html: file parse error, envelope error</p>" . PHP_EOL;
                     $html_str .= text($obj271->edih_message());
                     return $html_str;
-                } else {
-                    $html_str .= "<div id='accordion'>" . PHP_EOL;
                 }
+
+                $html_str .= "<div id='accordion'>" . PHP_EOL;
 
                 foreach ($env_ar['ST'] as $st) {
                     foreach ($env_ar['GS'] as $gs) {

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListForm
- *
  * What the appointment editor shows for a Visit List patient: whether it is one, and its
  * Order # and Stop # as the form fields hold them ('' when not set).
  *

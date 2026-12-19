@@ -20,6 +20,7 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class AMC_304a_3_Denominator implements AmcFilterIF
@@ -33,10 +34,6 @@ class AMC_304a_3_Denominator implements AmcFilterIF
     {
         // MEASURE STAGE2: Medication Order(s) Check
         $options = [ ];
-        if ((Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options))) {
-            return true;
-        }
-
-        return false;
+        return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
     }
 }

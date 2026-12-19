@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentChange
- *
  * Changes the start time, provider, facility, category, status or comment of a patient's
  * appointment, or a Visit List patient's Order # or Stop #, from the calendar's hover box, keeping
  * everything else. Like AppointmentReschedule, only a single,

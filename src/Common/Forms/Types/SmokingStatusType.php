@@ -181,7 +181,7 @@ class SmokingStatusType implements IOptionFormType {
 
         // $s .= "<td class='text align-top'>$restype</td></tr>";
         // $s .= "<td class='text align-top'>$resnote</td></tr>";
-       //VicarePlus :: Tobacco field has a listbox, text box, date field and 3 radio buttons.
+       // VicarePlus :: Tobacco field has a listbox, text box, date field and 3 radio buttons.
         // changes on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         $smoke_codes = getSmokeCodes();
         $code_desc = '';
@@ -234,7 +234,7 @@ class SmokingStatusType implements IOptionFormType {
         $showEmpty = true;
         if (isset($frow['empty_title'])) {
             if ($frow['empty_title'] == "SKIP") {
-                //do not display an 'empty' choice
+                // do not display an 'empty' choice
                 $showEmpty = false;
                 $empty_title = "Unassigned";
             } else {
@@ -290,8 +290,8 @@ class SmokingStatusType implements IOptionFormType {
             " $string_maxlength" .
             " value='$resnote' $disabled />&nbsp;</td></tr>";
         $formView .= "<td>";
-        //Selection list for smoking status
-        $onchange = 'radioChange(this.options[this.selectedIndex].value)';//VicarePlus :: The javascript function for selection list.
+        // Selection list for smoking status
+        $onchange = 'radioChange(this.options[this.selectedIndex].value)';// VicarePlus :: The javascript function for selection list.
         $formView .= generate_select_list(
             "form_$field_id",
             $list_id,
@@ -363,7 +363,7 @@ class SmokingStatusType implements IOptionFormType {
 
         $formView .= " $disabled />" . xlt('N/A') . "&nbsp;</td>";
         //
-        //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
+        // Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         $formView .= "<td class='text'><div id='smoke_code'></div></td>";
         $formView .= "</tr>";
         // default display hidden field for cigarette pack years if $restype is not 'never' or 'not_applicable'

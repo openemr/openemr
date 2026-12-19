@@ -125,7 +125,7 @@ $sqlUpgradeService = new SQLUpgradeService();
     $sqlUpgradeService->flush_echo();
 
     echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
-    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
+    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
     require_once("library/globals.inc.php");
     foreach ($GLOBALS_METADATA as $grparr) {
         foreach ($grparr as $fldid => $fldarr) {

@@ -72,12 +72,12 @@ class FormLocator
         if ($finalPath != $initialFilename) {
             if (ModulesApplication::isSafeModuleFileForInclude($finalPath)) {
                 return $finalPath;
-            } else {
-                $this->logger->error(
-                    "Module attempted to load a file outside of its directory: {file} for form {formdir}",
-                    ['file' => $event->getFormIncludePath(), 'formdir' => $event->getFormName()]
-                );
             }
+
+            $this->logger->error(
+                "Module attempted to load a file outside of its directory: {file} for form {formdir}",
+                ['file' => $event->getFormIncludePath(), 'formdir' => $event->getFormName()]
+            );
         }
         if (!file_exists($finalPath)) {
             $this->logger->error("Form {formdir} is missing report.php file at {file}", ['file' => $finalPath, 'formdir' => $formDir]);

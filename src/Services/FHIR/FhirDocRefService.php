@@ -100,11 +100,7 @@ class FhirDocRefService
 
     private function isValidType(TokenSearchField $type): bool
     {
-
-        if ($type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE)) {
-            return true;
-        }
-        return false;
+        return $type->hasCodeValue(self::LOINC_CCD_CLINICAL_SUMMARY_OF_CARE);
     }
 
     /**
@@ -141,10 +137,8 @@ class FhirDocRefService
         if (empty($patient)) {
             $this->getSystemLogger()->error("Failed to find patient with uuid {uuids}", ['uuids' => $searchPatient->getValues()]);
             throw new SearchFieldException($field, "Invalid argument");
-        } else {
-            $patient = $patient[0];
         }
-        return $patient;
+        return $patient[0];
     }
 
     /**

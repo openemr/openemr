@@ -41,8 +41,7 @@ class MapperController extends AbstractActionController
         $table_list = $this->getMapperTable()->getTableList();
         $folders    = $this->getMapperTable()->getDocuments();
         $ccda_saved = $this->getMapperTable()->getMappedFields(1);
-
-        $index      = new ViewModel([
+        return new ViewModel([
             'menu'                      => ['system_based_forms' => 'System Based Forms','layout_based_forms' => 'Layout Based Forms', 'database_tables' => 'Database Tables', 'folders' => 'Document Folders'],
             'sections'                  => $index,
             'system_based_forms'        => $forms,
@@ -51,7 +50,6 @@ class MapperController extends AbstractActionController
         'saved'         => $ccda_saved,
             'folders'                   => $folders,
         ]);
-        return $index;
     }
 
     public function savedataAction()

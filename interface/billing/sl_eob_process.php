@@ -61,7 +61,7 @@ $last_code = '';
 /** @var string $StringToEcho a manual buffer */
 $StringToEcho = '';
 
-///////////////////////// Assorted Functions /////////////////////////
+// /////////////////////// Assorted Functions /////////////////////////
 
 /**
  * Gets a message line for the EOB report HTML table.
@@ -392,7 +392,7 @@ function eob_process_era_callback(array &$out): void
     }
 }
 
-/////////////////////////// End Functions ////////////////////////////
+// ///////////////////////// End Functions ////////////////////////////
 
 $info_msg = "";
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

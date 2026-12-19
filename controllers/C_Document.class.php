@@ -83,14 +83,14 @@ class C_Document extends Controller
 
         $this->assign("IMAGES_STATIC_RELATIVE", OEGlobalsBag::getInstance()->get('images_static_relative'));
 
-        //get global config options for this namespace
+        // get global config options for this namespace
         $this->_config = OEGlobalsBag::getInstance()->get('oer_config')['documents'];
 
         $this->_args = ["patient_id" => ($_GET['patient_id'] ?? null)];
 
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $t = new CategoryTree(1);
-        //print_r($t->tree);
+        // print_r($t->tree);
         $this->tree = $t;
 
         // Create a crypto object that will be used for for encryption/decryption
@@ -180,7 +180,7 @@ class C_Document extends Controller
         return $file_array;
     }
 
-    //Upload multiple files on single click
+    // Upload multiple files on single click
     public function upload_action_process()
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -513,14 +513,14 @@ class C_Document extends Controller
         }
         $this->assign("ENC_LIST", $encOptions);
 
-        //clear encounter tag
+        // clear encounter tag
         if ($d->get_encounter_id() != 0) {
             $this->assign('clear_encounter_tag', $this->_link('clear_encounter_tag') . "document_id=" . urlencode((string) $d->get_id()));
         } else {
             $this->assign('clear_encounter_tag', 'javascript:void(0)');
         }
 
-        //Populate the dropdown with category list
+        // Populate the dropdown with category list
         $visit_category_list = "<option value='0'>-- " . xlt('Select One') . " --</option>";
         $cres = sqlStatement("SELECT pc_catid, pc_catname FROM openemr_postcalendar_categories ORDER BY pc_catname");
         while ($crow = sqlFetchArray($cres)) {
@@ -557,7 +557,7 @@ class C_Document extends Controller
 
         $menu  = new HTML_TreeMenu();
 
-        //pass an empty array because we don't want the documents for each category showing up in this list box
+        // pass an empty array because we don't want the documents for each category showing up in this list box
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, []);
         $menu->addItem($rnode);
         $treeMenu_listbox  = new HTML_TreeMenu_Listbox($menu, ["promoText" => xl('Move Document to Category:')]);
@@ -605,7 +605,7 @@ class C_Document extends Controller
             $doEncryption = true;
         }
 
-            //controller public function ruins booleans, so need to manually re-convert to booleans
+            // controller public function ruins booleans, so need to manually re-convert to booleans
         if ($as_file == "true") {
                 $as_file = true;
         } elseif ($as_file == "false") {
@@ -697,7 +697,7 @@ class C_Document extends Controller
             // standard case for collecting a document from couchdb
             $couch = new CouchDB();
             $resp = $couch->retrieve_doc($couch_docid);
-            //Take thumbnail file when is not null and file is presented online
+            // Take thumbnail file when is not null and file is presented online
             $content = !$as_file && !is_null($th_url) && !$show_original ? $resp->th_data : $resp->data;
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                 $this->failCouchDbFetch($d);
@@ -727,14 +727,14 @@ class C_Document extends Controller
             exit; // exits only if file download from CouchDB is successful.
         }
         if ($couch_docid && $couch_revid) {
-            //special case when retrieving a document from couchdb that has been converted to a jpg and not directly referenced in openemr documents table
-            //try to convert it if it has not yet been converted
-            //first, see if the converted jpg already exists
+            // special case when retrieving a document from couchdb that has been converted to a jpg and not directly referenced in openemr documents table
+            // try to convert it if it has not yet been converted
+            // first, see if the converted jpg already exists
             $couch = new CouchDB();
             $resp = $couch->retrieve_doc("converted_" . $couch_docid);
             $content = $resp->data;
             if ($content == '') {
-                //create the converted jpg
+                // create the converted jpg
                 $couchM = new CouchDB();
                 $respM = $couchM->retrieve_doc($couch_docid);
                 if ($d->is_encrypted()) {
@@ -800,12 +800,12 @@ class C_Document extends Controller
             exit;
         }
 
-        //Take thumbnail file when is not null and file is presented online
+        // Take thumbnail file when is not null and file is presented online
         if (!$as_file && !is_null($th_url) && !$show_original) {
             $url = $th_url;
         }
 
-        //strip url of protocol handler
+        // strip url of protocol handler
         $url = preg_replace("|^(.*)://|", "", (string) $url);
 
         // change full path to current webroot.  this is for documents that may have
@@ -828,7 +828,7 @@ class C_Document extends Controller
             $from_pathname_array = array_reverse($from_pathname_array);
             $from_pathname = implode("/", $from_pathname_array);
             if ($couch_docid && $couch_revid) {
-                //for couchDB no URL is available in the table, hence using the foreign_id which is patientID
+                // for couchDB no URL is available in the table, hence using the foreign_id which is patientID
                 $temp_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/' . $d->get_foreign_id() . '_' . $from_filename;
             } else {
                 $temp_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
@@ -867,7 +867,7 @@ class C_Document extends Controller
             return '';
         }
         if ($original_file) {
-            //normal case when serving the file referenced in database
+            // normal case when serving the file referenced in database
             if ($d->is_encrypted()) {
                 $filetext = $this->cryptoGen->decryptFromFilesystem(file_get_contents($url));
             } else {
@@ -897,64 +897,64 @@ class C_Document extends Controller
                 echo $filetext ?? '';
             }
             exit;
-        } else {
-            //special case when retrieving a document that has been converted to a jpg and not directly referenced in database
-            //try to convert it if it has not yet been converted
-            $originalUrl = $url;
-            if (strrpos(basename_international($url), '.') === false) {
-                $convertedFile = basename_international($url) . '_converted.jpg';
-            } else {
-                $convertedFile = substr(basename_international($url), 0, strrpos(basename_international($url), '.')) . '_converted.jpg';
-            }
-            $url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $convertedFile;
-            if (!is_file($url)) {
-                if ($d->is_encrypted()) {
-                    // decrypt the from-file into a temporary file
-                    $from_file_unencrypted = $this->cryptoGen->decryptFromFilesystem(file_get_contents($originalUrl));
-                    $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                    file_put_contents($from_file_tmp_name, $from_file_unencrypted);
-                    // prepare a temporary file for the unencrypted to-file
-                    $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                    $to_file_tmp_name = $to_file_tmp . ".jpg";
-                    // convert file to jpg
-                    exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
-                    // remove unencrypted tmp file
-                    unlink($from_file_tmp_name);
-                    // make the encrypted to-file if a to-file was created in above convert call
-                    if (is_file($to_file_tmp_name)) {
-                        $to_file_encrypted = $this->cryptoGen->encryptForFilesystem(file_get_contents($to_file_tmp_name));
-                        file_put_contents($url, $to_file_encrypted);
-                        // remove unencrypted tmp files
-                        unlink($to_file_tmp);
-                        unlink($to_file_tmp_name);
-                    }
-                } else {
-                    // convert file to jpg
-                    exec("convert -density 200 " . escapeshellarg((string) $originalUrl) . " -append -resize 850 " . escapeshellarg($url));
-                }
-            }
-            if (is_file($url)) {
-                if ($d->is_encrypted()) {
-                    $filetext = $this->cryptoGen->decryptFromFilesystem(file_get_contents($url));
-                } else {
-                    $filetext = file_get_contents($url);
-                }
-            } else {
-                $filetext = '';
-                error_log("ERROR: Document '" . errorLogEscape(basename_international($url)) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
-            }
-            if ($disable_exit == true) {
-                return $filetext;
-            }
-            header("Pragma: public");
-            header("Expires: 0");
-            header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
-            header("Content-Type: image/jpeg");
-            header("Content-Length: " . strlen($filetext));
-            echo $filetext;
-            exit;
         }
+
+        // special case when retrieving a document that has been converted to a jpg and not directly referenced in database
+        // try to convert it if it has not yet been converted
+        $originalUrl = $url;
+        if (strrpos(basename_international($url), '.') === false) {
+            $convertedFile = basename_international($url) . '_converted.jpg';
+        } else {
+            $convertedFile = substr(basename_international($url), 0, strrpos(basename_international($url), '.')) . '_converted.jpg';
+        }
+        $url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $convertedFile;
+        if (!is_file($url)) {
+            if ($d->is_encrypted()) {
+                // decrypt the from-file into a temporary file
+                $from_file_unencrypted = $this->cryptoGen->decryptFromFilesystem(file_get_contents($originalUrl));
+                $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                file_put_contents($from_file_tmp_name, $from_file_unencrypted);
+                // prepare a temporary file for the unencrypted to-file
+                $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                $to_file_tmp_name = $to_file_tmp . ".jpg";
+                // convert file to jpg
+                exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
+                // remove unencrypted tmp file
+                unlink($from_file_tmp_name);
+                // make the encrypted to-file if a to-file was created in above convert call
+                if (is_file($to_file_tmp_name)) {
+                    $to_file_encrypted = $this->cryptoGen->encryptForFilesystem(file_get_contents($to_file_tmp_name));
+                    file_put_contents($url, $to_file_encrypted);
+                    // remove unencrypted tmp files
+                    unlink($to_file_tmp);
+                    unlink($to_file_tmp_name);
+                }
+            } else {
+                // convert file to jpg
+                exec("convert -density 200 " . escapeshellarg((string) $originalUrl) . " -append -resize 850 " . escapeshellarg($url));
+            }
+        }
+        if (is_file($url)) {
+            if ($d->is_encrypted()) {
+                $filetext = $this->cryptoGen->decryptFromFilesystem(file_get_contents($url));
+            } else {
+                $filetext = file_get_contents($url);
+            }
+        } else {
+            $filetext = '';
+            error_log("ERROR: Document '" . errorLogEscape(basename_international($url)) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
+        }
+        if ($disable_exit == true) {
+            return $filetext;
+        }
+        header("Pragma: public");
+        header("Expires: 0");
+        header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
+        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+        header("Content-Type: image/jpeg");
+        header("Content-Length: " . strlen($filetext));
+        echo $filetext;
+        exit;
     }
 
     /**
@@ -1078,7 +1078,7 @@ class C_Document extends Controller
         $new_category_id = $_POST['new_category_id'];
         $new_patient_id = $_POST['new_patient_id'];
 
-        //move to new category
+        // move to new category
         if (is_numeric($new_category_id)) {
             // caller must also be permitted to file into the destination category
             if (!$this->canAccessDestinationCategory($new_category_id)) {
@@ -1089,18 +1089,18 @@ class C_Document extends Controller
             }
             $sql = "UPDATE categories_to_documents set category_id = ? where document_id = ?";
             $messages .= sprintf("%s '%s' %s\n", xl('Document moved to new category'), $this->tree->_id_name[$new_category_id]['name'], xl('successfully.'));
-            //echo $sql;
+            // echo $sql;
             $this->tree->_db->Execute($sql, [$new_category_id, $document_id]);
         }
 
-        //move to new patient
+        // move to new patient
         if (is_numeric($new_patient_id)) {
             // $d was already loaded and access-checked by authorizeDocumentWrite() above
             $sql = "SELECT pid from patient_data where pid = ?";
             $result = QueryUtils::querySingleRow($sql, [$new_patient_id]);
 
             if ($result === false) {
-                //patient id does not exist
+                // patient id does not exist
                 $messages .= sprintf("%s '%s' %s\n", xl('Document could not be moved to patient id'), $new_patient_id, xl('because that id does not exist.'));
             } else {
                 $changefailed = !$d->change_patient($new_patient_id);
@@ -1135,16 +1135,16 @@ class C_Document extends Controller
         } else {
                 $url =  $d->get_url();
 
-                //strip url of protocol handler
+                // strip url of protocol handler
                 $url = preg_replace("|^(.*)://|", "", (string) $url);
 
-                //change full path to current webroot.  this is for documents that may have
-                //been moved from a different filesystem and the full path in the database
-                //is not current.  this is also for documents that may of been moved to
-                //different patients. Note that the path_depth is used to see how far down
-                //the path to go. For example, originally the path_depth was always 1, which
-                //only allowed things like documents/1/<file>, but now can have more structured
-                //directories. For example a path_depth of 2 can give documents/encounters/1/<file>
+                // change full path to current webroot.  this is for documents that may have
+                // been moved from a different filesystem and the full path in the database
+                // is not current.  this is also for documents that may of been moved to
+                // different patients. Note that the path_depth is used to see how far down
+                // the path to go. For example, originally the path_depth was always 1, which
+                // only allowed things like documents/1/<file>, but now can have more structured
+                // directories. For example a path_depth of 2 can give documents/encounters/1/<file>
                 // etc.
                 // NOTE that $from_filename and basename($url) are the same thing
                 $from_all = explode("/", (string) $url);
@@ -1253,7 +1253,7 @@ class C_Document extends Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->_last_node = null;
         $categories_list = $this->tree->_get_categories_array($patient_id);
-        //print_r($categories_list);
+        // print_r($categories_list);
 
         $menu  = new HTML_TreeMenu();
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, $categories_list);
@@ -1327,13 +1327,13 @@ class C_Document extends Controller
             $icon = 'folder.gif';
             if (is_array($ar)  || !empty($id)) {
                 if ($node == null) {
-                    //echo "r:" . $this->tree->get_node_name($id) . "<br />";
+                    // echo "r:" . $this->tree->get_node_name($id) . "<br />";
                     $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                     $current_node = &$rnode;
                 } else {
-                    //echo "p:" . $this->tree->get_node_name($id) . "<br />";
+                    // echo "p:" . $this->tree->get_node_name($id) . "<br />";
                     $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     $current_node = &$this->_last_node;
                 }
@@ -1342,13 +1342,13 @@ class C_Document extends Controller
             } else {
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
-                  //echo "b:" . $this->tree->get_node_name($id) . "<br />";
+                  // echo "b:" . $this->tree->get_node_name($id) . "<br />";
                     $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
-                    //there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
-                    //this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
+                    // there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
+                    // this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
-                      //echo "n:" . $this->tree->get_node_name($id) . "<br />";
+                      // echo "n:" . $this->tree->get_node_name($id) . "<br />";
                         $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
@@ -1414,7 +1414,7 @@ class C_Document extends Controller
         $this->terminator->error(500, xlt('File retrieval from CouchDB failed'));
     }
 
-    //public function for logging  the errors in writing file to CouchDB/Hard Disk
+    // public function for logging  the errors in writing file to CouchDB/Hard Disk
     public function document_upload_download_log($patientid, $content)
     {
         $log_path = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/couchdb/";
@@ -1459,17 +1459,17 @@ class C_Document extends Controller
             $retstatus = "email_sent";
         } else {
             $email_status = $mail->ErrorInfo;
-            //echo "EMAIL ERROR: ".$email_status;
+            // echo "EMAIL ERROR: ".$email_status;
             $retstatus =  "email_fail";
         }
     }
 
-//place to hold optional code
-//$first_node = array_keys($t->tree);
-        //$first_node = $first_node[0];
-        //$node1 = new HTML_TreeNode(array('text' => $t->get_node_name($first_node), 'link' => "test.php", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => true), array('onclick' => "alert('foo'); return false", 'onexpand' => "alert('Expanded')"));
+// place to hold optional code
+// $first_node = array_keys($t->tree);
+        // $first_node = $first_node[0];
+        // $node1 = new HTML_TreeNode(array('text' => $t->get_node_name($first_node), 'link' => "test.php", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => true), array('onclick' => "alert('foo'); return false", 'onexpand' => "alert('Expanded')"));
 
-        //$this->_last_node = &$node1;
+        // $this->_last_node = &$node1;
 
 // public function to tag a document to an encounter.
     public function tag_action_process(?string $patient_id, $document_id)
@@ -1611,7 +1611,7 @@ class C_Document extends Controller
         setGpRelation(1, $doc_id, 6, $noteid);
     }
 
-//clear encounter tag public function
+// clear encounter tag public function
     public function clear_encounter_tag_action(?string $patient_id, $document_id): string
     {
         // Anti-IDOR: only permit clearing the encounter tag on a document the

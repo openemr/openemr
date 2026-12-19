@@ -37,6 +37,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -233,7 +234,7 @@ function getContent()
                             $form_id_arr = [];
                             $form_dir_arr = [];
                             $last_key = '';
-                            //ksort($ar);
+                            // ksort($ar);
                             foreach ($ar as $key_search => $val_search) {
                                 if ($key_search == 'pdf' || $key_search == '') {
                                     continue;
@@ -246,7 +247,7 @@ function getContent()
                                 }
                             }
 
-                            //echo json_encode(json_encode($array_key_id));
+                            // echo json_encode(json_encode($array_key_id));
                             if (count($form_id_arr) > 0) {
                                 $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
                                 $arr = sqlStatement($query);
@@ -301,23 +302,23 @@ function getContent()
                 //
                 if (stristr((string) $key, "include_")) {
                     if ($val == "recurring_days") {
-                        /// label/header for recurring days
+                        // / label/header for recurring days
                         echo "<hr />";
                         echo "<div class='text' id='appointments'>\n";
                         print "<h4>" . xlt('Recurrent Appointments') . ":</h4>";
 
-                        //fetch the data of the recurring days
+                        // fetch the data of the recurring days
                         $recurrences = fetchRecurrences($pid);
 
-                        //print the recurring days to screen
-                        if (empty($recurrences)) { //if there are no recurrent appointments:
+                        // print the recurring days to screen
+                        if (empty($recurrences)) { // if there are no recurrent appointments:
                             echo "<div class='text' >";
                             echo "<span>" . xlt('None{{Appointment}}') . "</span>";
                             echo "</div>";
                             echo "<br />";
                         } else {
                             foreach ($recurrences as $row) {
-                                //checks if there are recurrences and if they are current (git didn't end yet)
+                                // checks if there are recurrences and if they are current (git didn't end yet)
                                 if (!recurrence_is_current($row['pc_endDate'])) {
                                     continue;
                                 }
@@ -346,7 +347,7 @@ function getContent()
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
                         // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
-                        $result2 = getEmployerData($pid);
+                        $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
                         display_layout_rows('DEM', $result1, $result2);
                         echo "   </table></div>\n";
@@ -415,7 +416,7 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
                             echo "<pre>";
-                            //print_r($billings);
+                            // print_r($billings);
                             echo "</pre>";
                         } else {
                             printPatientBilling($pid);
@@ -697,7 +698,7 @@ function getContent()
                                 echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                             }
 
-                            //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
+                            // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                             echo "</div>";
                         }
 
@@ -712,7 +713,7 @@ function getContent()
                             echo "   </table></div>\n";
                         }
 
-                        echo "</div>\n"; //end the issue DIV
+                        echo "</div>\n"; // end the issue DIV
                     } else {
                         // we have an "encounter form" form field whose name is like
                         // dirname_formid, with a value which is the encounter ID.

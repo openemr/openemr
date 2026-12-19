@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DrugService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -32,9 +30,6 @@ class DrugService extends BaseService
 {
     private const DRUG_TABLE = "drugs";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::DRUG_TABLE);

@@ -208,10 +208,8 @@ class ApplicationTable
             $output_date_arr[$key] = $input_date_arr[$index];
         }
 
-        $output_date = implode($seperator_output, $output_date_arr);
-
-        $output_date = $temp[1] ? $output_date . " " . $temp[1] : $output_date; // append the time, if exists, with the new formatted date
-        return $output_date;
+        $output_date = implode($seperator_output, $output_date_arr); // append the time, if exists, with the new formatted date
+        return $temp[1] ? $output_date . " " . $temp[1] : $output_date;
     }
 
     /*

@@ -330,9 +330,9 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
 
         if ($encode) {
             return json_encode($coverageResource);
-        } else {
-            return $coverageResource;
         }
+
+        return $coverageResource;
     }
 
     /**

@@ -241,10 +241,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Edit History and Lifestyle'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "back",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "back",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "history.php",//only for actions - reset, link or back
+    'action_href' => "history.php",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => ""
 ];
@@ -269,7 +269,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             }
             $condition_str = '';
 
-            /*Get the constraint from the DB-> LBF forms accordinf the form_id*/
+            /* Get the constraint from the DB-> LBF forms accordinf the form_id */
             $constraints = LBF_Validation::generate_validate_constraints("HIS");
             ?>
             <script> var constraints = <?php echo $constraints;?>; </script>
@@ -332,9 +332,9 @@ var skipArray = [
     });
 </script>
 
-<?php /*Include the validation script and rules for this form*/
+<?php /* Include the validation script and rules for this form */
 $form_id = "HIS";
-//LBF forms use the new validation depending on the global value
+// LBF forms use the new validation depending on the global value
 $use_validate_js = OEGlobalsBag::getInstance()->getBoolean('new_validate');
 
 ?><?php include_once($srcdir . "/validation/validation_script.js.php");?>

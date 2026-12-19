@@ -69,32 +69,13 @@ class Date_Calc
             return false;
         }
 
-        // must be digits only
-        if (preg_match("/\D/", (string) $year)) {
-            return false;
-        }
-
-        if (preg_match("/\D/", (string) $month)) {
-            return false;
-        }
-
-        if (preg_match("/\D/", (string) $day)) {
-            return false;
-        }
-
-        if ($year < 0 || $year > 9999) {
-            return false;
-        }
-
-        if ($month < 1 || $month > 12) {
-            return false;
-        }
-
-        if ($day < 1 || $day > 31 || $day > Date_Calc::daysInMonth($month, $year)) {
-            return false;
-        }
-
-        return true;
+        return ctype_digit((string) $year)
+            && ctype_digit((string) $month)
+            && ctype_digit((string) $day)
+            && $year <= 9999
+            && $month >= 1 && $month <= 12
+            && $day >= 1
+            && $day <= self::daysInMonth($month, $year);
     } // end func isValidDate
 
     public static function isLeapYear($year = ""): bool
@@ -230,9 +211,7 @@ class Date_Calc
                 floor(($year / 100) / 4) - 2 *
                 floor($year / 100) + 77);
 
-        $weekday_number = (($day - 7 * floor($day / 7)));
-
-        return $weekday_number;
+        return $day - 7 * floor($day / 7);
     } // end func dayOfWeek
 
     /**
@@ -265,10 +244,7 @@ class Date_Calc
         $week_day = $week_year * 365 + floor($week_year / 4) - 29872 + 1
                 - floor($week_year / 100) + floor(($week_year - 300) / 400);
 
-        $week_number =
-                ceil((Date_Calc::julianDate($day, $month, $year) + floor(($week_day + 4) % 7)) / 7);
-
-        return $week_number;
+        return ceil((Date_Calc::julianDate($day, $month, $year) + floor(($week_day + 4) % 7)) / 7);
     } // end func weekOfYear
 
     /**
@@ -334,9 +310,7 @@ class Date_Calc
             $day = Date_Calc::dateNow("%d");
         }
 
-        $year_quarter = (intval(($month - 1) / 3 + 1));
-
-        return $year_quarter;
+        return intval(($month - 1) / 3 + 1);
     } // end func quarterOfYear
 
     /**

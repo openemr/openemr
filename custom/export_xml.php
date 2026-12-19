@@ -84,7 +84,7 @@ function addInsurance($row, $seq): void
 }
 
  // This mess gets all the info for the patient.
- //~Well, now it does...-Art
+ // ~Well, now it does...-Art
  $insrow = [];
 foreach (['primary','secondary','tertiary'] as $value) {
     $insrow[] = sqlQuery("SELECT id FROM insurance_data WHERE " .
@@ -148,7 +148,7 @@ foreach (['primary','secondary','tertiary'] as $value) {
 
  $row = sqlFetchArray(sqlStatement($query, [($insrow[0]['id'] ?? null), ($insrow[1]['id'] ?? null), ($insrow[2]['id'] ?? null), $pid]));
 
- $rowed = getEmployerData($pid);
+ $rowed = (new \OpenEMR\Services\EmployerService())->getMostRecentEmployerData($pid);
 
  OpenTag("patient");
 

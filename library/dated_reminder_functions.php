@@ -243,7 +243,7 @@ function getRemindersHTML($today, $reminders = []): string
 // --------- check if reminder is  overdue
         if (strtotime((string) $r['dueDate']) < $today) {
             $warning = '<i class=\'fa fa-exclamation-triangle fa-lg text-danger\' aria-hidden=\'true\'></i> ' . xlt('OVERDUE');
-            //$class = 'bold alert dr';
+            // $class = 'bold alert dr';
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) == $today) {
             // --------- check if reminder is due
@@ -404,7 +404,7 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
             );
         };
         return true;
-    } //---- end of if block
+    } // ---- end of if block
     return false;
 }
 
@@ -478,7 +478,7 @@ function logRemindersArray(): array
 //------------------------------------------
 
 
-//-------- add the "WHERE" the string if string is not blank, avoid sql errors for blannk WHERE statements
+// -------- add the "WHERE" the string if string is not blank, avoid sql errors for blannk WHERE statements
     $where = ($where == '' ? '' : 'WHERE ' . $where);
 
 // ----- define a blank reminders array

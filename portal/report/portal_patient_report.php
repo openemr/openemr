@@ -33,7 +33,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
     $pid = $session->get('pid');
     $user = $session->get('sessionUser');
 } else {
-    //landing page definition -- where to go if something goes wrong
+    // landing page definition -- where to go if something goes wrong
     $landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
 
     SessionWrapperFactory::getInstance()->destroyPortalSession();
@@ -47,13 +47,13 @@ global $ignoreAuth_onsite_portal;
 require_once('../../interface/globals.php');
 
 // get various authorization levels
-$auth_notes_a = true; //AclMain::aclCheckCore('encounters', 'notes_a');
-$auth_notes = true; //AclMain::aclCheckCore('encounters', 'notes');
-$auth_coding_a = true; //AclMain::aclCheckCore('encounters', 'coding_a');
-$auth_coding = true; //AclMain::aclCheckCore('encounters', 'coding');
-$auth_relaxed = true; //AclMain::aclCheckCore('encounters', 'relaxed');
-$auth_med = true; //AclMain::aclCheckCore('patients'  , 'med');
-$auth_demo = true; //AclMain::aclCheckCore('patients'  , 'demo');
+$auth_notes_a = true; // AclMain::aclCheckCore('encounters', 'notes_a');
+$auth_notes = true; // AclMain::aclCheckCore('encounters', 'notes');
+$auth_coding_a = true; // AclMain::aclCheckCore('encounters', 'coding_a');
+$auth_coding = true; // AclMain::aclCheckCore('encounters', 'coding');
+$auth_relaxed = true; // AclMain::aclCheckCore('encounters', 'relaxed');
+$auth_med = true; // AclMain::aclCheckCore('patients'  , 'med');
+$auth_demo = true; // AclMain::aclCheckCore('patients'  , 'demo');
 
 $ignoreAuth_onsite_portal = true;
 

@@ -142,14 +142,12 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->facilityService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->facilityService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     protected function insertOpenEMRRecord($openEmrRecord)
     {
-        $processingResult = $this->facilityService->insert($openEmrRecord);
-        return $processingResult;
+        return $this->facilityService->insert($openEmrRecord);
     }
 
 
@@ -230,9 +228,9 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

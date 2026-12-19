@@ -16,7 +16,7 @@ class FacilityProperties
 
     public function __construct()
     {
-        //do epic stuff!!
+        // do epic stuff!!
     }
 
     public function getFacilities(): array

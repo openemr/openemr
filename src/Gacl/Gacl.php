@@ -72,13 +72,12 @@ class Gacl {
     private string $_group_switch = '_group_';
 
     /**
-     * Constructor
      * @param array<string, mixed>|null $options An array of options to override the class defaults
      */
     public function __construct($options = NULL) {
         $available_options = ['db','debug','items_per_page','max_select_box_items','max_search_return_items','db_table_prefix'];
 
-        //Values supplied in $options array overwrite those in the config file.
+        // Values supplied in $options array overwrite those in the config file.
         if ( file_exists($this->config_file) ) {
                 $config = parse_ini_file($this->config_file);
 
@@ -125,7 +124,7 @@ class Gacl {
             $this->db = &$this->_db;
         } else {
             $this->db = $db;
-            //Use NUM for slight performance/memory reasons.
+            // Use NUM for slight performance/memory reasons.
             $this->db->SetFetchMode(ADODB_FETCH_NUM);
 
             if (!empty(OEGlobalsBag::getInstance()->get('debug_ssl_mysql_connection'))) {
@@ -327,8 +326,8 @@ class Gacl {
 					LEFT JOIN	'. $this->_db_table_prefix .'axo_groups xg ON xg.id=axg.group_id';
         }
 
-            //Move the below line to the LEFT JOIN above for PostgreSQL's sake.
-            //AND   ac.acl_id=a.id
+            // Move the below line to the LEFT JOIN above for PostgreSQL's sake.
+            // AND   ac.acl_id=a.id
             $query .= '
 					WHERE		a.enabled=1
 						AND		(ac.section_value='. $this->db->Quote($aco_section_value) .' AND ac.value='. $this->db->Quote($aco_value) .')';
@@ -501,7 +500,7 @@ class Gacl {
                 break;
         }
 
-        //$profiler->startTimer( "acl_get_groups()");
+        // $profiler->startTimer( "acl_get_groups()");
 
             // Make sure we get the groups
             $query = '
@@ -530,8 +529,8 @@ class Gacl {
              * Useful for sites like sourceforge where you may separate groups by "project".
              */
         if ( $root_group != '') {
-            //It is important to note the below line modifies the tables being selected.
-            //This is the reason for the WHERE variable.
+            // It is important to note the below line modifies the tables being selected.
+            // This is the reason for the WHERE variable.
             $query .= ','. $group_table .' g3';
 
             $where .= '
@@ -554,7 +553,7 @@ class Gacl {
 
             $retarr = [];
 
-            //Unbuffered query?
+            // Unbuffered query?
         while (!$rs->EOF) {
             $retarr[] = reset($rs->fields);
             $rs->MoveNext();

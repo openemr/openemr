@@ -19,6 +19,7 @@
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Thumbnail
@@ -52,14 +53,8 @@ class Thumbnail
         $info = getimagesize($file);
 
         $type = $info['type'] ?? $info[2];
-
-        // Check support of file type
-        if (!(imagetypes() & $type)) {
-            // Server does not support file type
-            return false;
-        }
-
-        return true;
+        // Check whether the server supports this file type
+        return (imagetypes() & $type) !== 0;
     }
 
     /**
@@ -123,15 +118,13 @@ class Thumbnail
      * @param int $quality quality for 'jpeg' type
      * @return bool
      */
-    public function image_to_file($resource_file, $fileName, $quality = 80)
+    public function image_to_file($resource_file, $fileName, $quality = 80): bool
     {
         if (!$resource_file || file_exists($fileName)) {
             return false;
         }
 
-        $new_file = $this->create_file($resource_file, $fileName, $quality);
-
-        return $new_file;
+        return $this->create_file($resource_file, $fileName, $quality);
     }
 
     /**

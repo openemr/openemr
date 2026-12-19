@@ -73,7 +73,7 @@ should aim to register against.
    file-per-URL routing remains.
 3. **Modern routes ahead of the fallback:** controllers register against the primary router
    `public/index.php` is designed to grow (the `$container->get(Router::class)` seam),
-   reusing the API's central route-declaration model (`_rest_routes.inc.php` +
+   reusing the API's central route-declaration model (`apis/routes/` +
    `HttpRestRouteHandler`). A controller no longer needs its own entry-point file to be
    reachable; the `FallbackRouter` only handles what hasn't been migrated.
 4. **Fallback shrinks to nothing:** as routes cover more of the surface, the pool of files

@@ -92,7 +92,7 @@ echo "<a href='" . FormActionBarSettings::EXIT_URL . "'>[" . xlt('do nothing') .
   onClick='uncheckall()'>
 <br/><br/>
 <?php
-//experimental code start
+// experimental code start
 
 $pid = OEGlobalsBag::getInstance()->get('pid');
 $encounter = OEGlobalsBag::getInstance()->get('encounter');
@@ -114,7 +114,7 @@ while ($result = QueryUtils::fetchArrayFromResultSet($statement)) {
 }
 
 
-//experimental code end
+// experimental code end
 ?>
 </form>
 <?php

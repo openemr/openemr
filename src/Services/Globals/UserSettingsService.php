@@ -67,9 +67,9 @@ class UserSettingsService
         $curval = self::getUserSetting($label, $user);
         if (is_null($curval)) {
             return false;
-        } else {
-            return ($curval === $value);
         }
+
+        return ($curval === $value);
     }
 
     /**
@@ -102,7 +102,7 @@ class UserSettingsService
         }
     }
 
-//This will remove the selected user setting from the 'user_settings' table.
+// This will remove the selected user setting from the 'user_settings' table.
 // $label is used to determine which setting to remove
 // $user is the user id number from users table
     public static function removeUserSetting($label, $user = null)

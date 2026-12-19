@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirValidationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>

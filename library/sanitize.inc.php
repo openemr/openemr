@@ -60,10 +60,10 @@ function json_sanitize($json)
 {
     if (json_decode((string) $json)) {
         return json_encode(json_decode((string) $json, true));
-    } else {
-        error_log("OPENEMR ERROR: " . errorLogEscape($json) . " is not a valid json ");
-        return false;
     }
+
+    error_log("OPENEMR ERROR: " . errorLogEscape($json) . " is not a valid json ");
+    return false;
 }
 
 // If the label contains any illegal characters, then the script will die.
@@ -72,9 +72,9 @@ function check_file_dir_name($label)
     if (preg_match('/[^A-Za-z0-9_.-]/', (string) $label)) {
         error_log("ERROR: The following variable contains invalid characters:" . errorLogEscape($label));
         die(xlt("ERROR: The following variable contains invalid characters") . ": " . attr($label));
-    } else {
-        return $label;
     }
+
+    return $label;
 }
 
 // Convert all illegal characters to _
@@ -95,7 +95,7 @@ function check_integer($value): bool
     return (empty(preg_match('/[^0-9]/', (string) $value)));
 }
 
-//Basename functionality for nonenglish languages (without this, basename function omits nonenglish characters).
+// Basename functionality for nonenglish languages (without this, basename function omits nonenglish characters).
 function basename_international($path): string
 {
     $parts = preg_split('~[\\\\/]~', (string) $path);
@@ -106,9 +106,8 @@ function basename_international($path): string
 
     $encoded_path = implode("/", $parts);
     $encoded_file_name = basename($encoded_path);
-    $decoded_file_name = urldecode($encoded_file_name);
 
-    return $decoded_file_name;
+    return urldecode($encoded_file_name);
 }
 
 
@@ -165,10 +164,10 @@ function sanitizeNumber($number)
 
     if ($clean_number == $number) {
         return $clean_number;
-    } else {
-        error_log('Custom validation error: Parameter contains non-numeric value (A numeric value expected)');
-        return $clean_number;
     }
+
+    error_log('Custom validation error: Parameter contains non-numeric value (A numeric value expected)');
+    return $clean_number;
 }
 
 /**

@@ -70,7 +70,7 @@ $row = [
     'date_ordered' => date('Y-m-d'),
 ];
 
-if ($_POST['bn_save_ereq'] ?? null) { //labcorp
+if ($_POST['bn_save_ereq'] ?? null) { // labcorp
     $_POST['bn_xmit'] = "transmit";
 }
 
@@ -113,10 +113,7 @@ function isDornLab($ppid): bool
 
     $sql = "SELECT 1 FROM mod_dorn_routes WHERE ppid = ?";
     $dornRecord = sqlQuery($sql, [$ppid]);
-    if ($dornRecord !== false) {
-        return true;
-    }
-    return false;
+    return $dornRecord !== false;
 }
 
 function get_lab_name($id): string
@@ -158,9 +155,8 @@ function normalizeDirectoryName(string $input): string
     $normalized = preg_replace('/[^A-Za-z0-9_-]/', '', $normalized);
     $normalized = preg_replace('/_+/', '_', (string) $normalized);
     $normalized = trim((string) $normalized, '_-');
-    $normalized = strtolower($normalized);
 
-    return $normalized;
+    return strtolower($normalized);
 }
 
 // do not change from $_REQUEST.
@@ -1029,7 +1025,7 @@ if (!empty($row['lab_id'])) {
             // Might be nice to have a lab parameter for acceptable code types.
             // Also note the controlling script here runs from interface/patient_file/encounter/.
             let title = '<?php echo xla("Select Diagnosis Codes"); ?>';
-            <?php /*echo attr(collect_codetypes("diagnosis", "csv")); */?>
+            <?php /* echo attr(collect_codetypes("diagnosis", "csv")); */?>
             let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>;
             dlgopen(url, '_blank', 985, 750, '', title);
         }

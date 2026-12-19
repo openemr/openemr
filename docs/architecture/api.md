@@ -7,7 +7,7 @@ expressed as one — **prefer driving that endpoint over writing a parallel impl
 
 - The API layer is already the furthest-along example of the target architecture:
   `apis/dispatch.php` is a real front controller, routes are declared centrally in
-  `_rest_routes.inc.php`, and `src/Common/Http/HttpRestRouteHandler.php` dispatches to
+  `apis/routes/`, and `src/Common/Http/HttpRestRouteHandler.php` dispatches to
   controllers under `src/RestControllers/` that delegate to the *same* `src/Services/`
   classes the web UI should use.
 - Because REST controllers and web controllers call the same services, "use the API" and
