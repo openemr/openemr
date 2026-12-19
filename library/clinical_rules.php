@@ -1898,13 +1898,13 @@ function returnTargetGroups($rule): array
  * @param  string   $dateFocus   date used for determining left boundary of intervals (format Y-m-d H:i:s).
  * @param  string   $dateTarget  date used for determining right boundary of intervals (format Y-m-d H:i:s).
  * @return bool if target passes then true, otherwise false
-
-This can be called even if no targets defined for a rule
-
-HR: note: currently, this logic ignores inclusion/exclusion flag. Treats all as inclusion
-
-test_targets() was previously called only with a single date param, which was $dateFocus in calling function.
-I changed this to pass both $dateFocus and $dateTarget so left and right interval boundaries could be determined separately
+ *
+ * This can be called even if no targets defined for a rule
+ *
+ * HR: note: currently, this logic ignores inclusion/exclusion flag. Treats all as inclusion
+ *
+ * test_targets() was previously called only with a single date param, which was $dateFocus in calling function.
+ * I changed this to pass both $dateFocus and $dateTarget so left and right interval boundaries could be determined separately
  */
 function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus = null, $dateTarget = null): bool
 {

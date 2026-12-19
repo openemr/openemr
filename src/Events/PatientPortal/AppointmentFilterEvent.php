@@ -23,7 +23,7 @@ class AppointmentFilterEvent extends Event
 {
     /**
      * ,
-    ['dbRecord' => $row, 'appointment' => $formattedRecord]
+     * ['dbRecord' => $row, 'appointment' => $formattedRecord]
      */
     public const EVENT_NAME = 'home.appointment.filter';
 

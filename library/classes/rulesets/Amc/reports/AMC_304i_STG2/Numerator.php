@@ -3,9 +3,6 @@
 /**
  * AMC 304i STAGE2 Numerator
  *
- * Copyright (C) 2015 Ensoftek, Inc
- * Copyright (C) 2022 Discover and Change, Inc.
- *
  * Note the 2022 requirements state the following:
  * Apart from the three fields noted as required for the summary of care record (i.e., current
  * problem list, current medication list, and current medication allergy list), in circumstances
@@ -17,6 +14,8 @@
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @copyright Copyright (c) 2022 Discover and Change, Inc.
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -47,10 +46,10 @@ class AMC_304i_STG2_Numerator implements AmcFilterIF
             /**
              * even if we've transferred a summary care we must verify the following per the 2015 ruleset
              * : A MIPS eligible clinician must verify that the fields for current problem list, current
-            medication list, and current medication allergy list are not blank and include the most recent
-            information known by the MIPS eligible clinician as of the time of generating the summary of
-            care document or include a notation of no current problem, medication and/or medication
-            allergies.
+             * medication list, and current medication allergy list are not blank and include the most recent
+             * information known by the MIPS eligible clinician as of the time of generating the summary of
+             * care document or include a notation of no current problem, medication and/or medication
+             * allergies.
              */
 
             // This uses the most current problems, allergies, and medications... that doesn't seem accurate at the time of care?

@@ -3,11 +3,10 @@
 /**
  * CQM NQF 0038(2014) Denominator
  *
- * Copyright (C) 2015 Ensoftek, Inc
- *
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

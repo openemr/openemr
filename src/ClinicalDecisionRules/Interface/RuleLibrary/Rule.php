@@ -35,7 +35,7 @@ class Rule
      * US Regulation 170.315(b)(11)(iv)(A)(1)
      *
      * @var string Bibliographic citation of the intervention (clinical research or
-    guideline) that the rule is based on
+     * guideline) that the rule is based on
      */
     public string $bibliographic_citation;
 

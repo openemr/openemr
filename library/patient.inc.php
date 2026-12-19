@@ -212,13 +212,13 @@ function genFacilityTitle($repname = '', $facid = 0, $logo = ""): string
 }
 
 /**
-
-returns all facilities or just the id for the first one
-(FACILITY FILTERING (lemonsoftware))
-
-@param string $first if 'first' return first facility ordered by id
-@return array | int for 'first' case
-*/
+ *
+ * returns all facilities or just the id for the first one
+ * (FACILITY FILTERING (lemonsoftware))
+ *
+ * @param string $first if 'first' return first facility ordered by id
+ * @return array | int for 'first' case
+ */
 function getFacilities($first = '')
 {
     $fres = (new FacilityService())->getAllFacility();
@@ -467,6 +467,7 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
  *   searches for the substring anywhere in the name. This applies to either
  *   last name, first name, and middle name.
  * Also allows first name followed by middle and/or last name when separated by spaces.
+ *
  * @param string $term
  * @param string $given
  * @param string $orderby
@@ -558,6 +559,7 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
  * then split up the string if a comma or space exists. Return an array having
  * from 1 to 3 elements, named first, middle, and last.
  * See above getPatientLnames() function for details on how the splitting occurs.
+ *
  * @param string $term
  * @return array
  */
