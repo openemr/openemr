@@ -60,6 +60,7 @@ class FhirOrganizationRestController
      * - name
      * - phone (work)
      * - telecom (email, phone)
+     *
      * @return Response The http response object containing the FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -198,6 +199,7 @@ class FhirOrganizationRestController
 
     /**
      * Queries for a single FHIR organization resource by FHIR id
+     *
      * @param $fhirId string The FHIR organization resource id (uuid)
      * @param $puuidBind string|null Optional to restrict visibility of the organization to the one with this puuid.
      * @returns Response 200 if the operation completes successfully
@@ -292,6 +294,7 @@ class FhirOrganizationRestController
 
     /**
      * Creates a new FHIR organization resource
+     *
      * @param $fhirJson array The FHIR organization resource
      * @returns Response 201 if the resource is created, 400 if the resource is invalid
      */
@@ -437,6 +440,7 @@ class FhirOrganizationRestController
 
     /**
      * Updates an existing FHIR organization resource
+     *
      * @param $fhirId string The FHIR organization resource id (uuid)
      * @param $fhirJson array The updated FHIR organization resource (complete resource)
      * @returns Response 200 if the resource is created, 400 if the resource is invalid

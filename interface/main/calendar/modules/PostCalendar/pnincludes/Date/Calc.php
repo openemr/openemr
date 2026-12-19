@@ -26,6 +26,8 @@
  *
  * @version 1.2.5
  * @author Monte Ohrt <monte@ispi.net>
+ * @copyright Copyright (c) 1999, 2000 ispi
+ * @license http://www.php.net/license/2_02.txt PHP License 2.02
  */
 
 //This provides a cross-platform alternative to strftime() for when it will be removed from PHP.
@@ -48,9 +50,9 @@ class Date_Calc
     public static function dateNow($format = "%Y%m%d"): string
     {
         return(strftime($format, time()));
-    } // end func dateNow
+    }
 
-     /**
+    /**
      * Returns true for valid date, false for invalid date.
      *
      * @param string $year year in format CCYY
@@ -76,7 +78,7 @@ class Date_Calc
             && $month >= 1 && $month <= 12
             && $day >= 1
             && $day <= self::daysInMonth($month, $year);
-    } // end func isValidDate
+    }
 
     public static function isLeapYear($year = ""): bool
     {
@@ -94,7 +96,7 @@ class Date_Calc
         }
 
         return (($year % 4 == 0 && $year % 100 != 0) || $year % 400 == 0);
-    } // end func isLeapYear
+    }
 
     /**
      * Determines if given date is a future date from now.
@@ -128,7 +130,7 @@ class Date_Calc
         }
 
         return false;
-    } // end func isFutureDate
+    }
 
     /**
      * Determines if given date is a past date from now.
@@ -162,7 +164,7 @@ class Date_Calc
         }
 
         return false;
-    } // end func isPastDate
+    }
 
     /**
      * Returns day of week for given date, 0=Sunday
@@ -245,7 +247,7 @@ class Date_Calc
                 - floor($week_year / 100) + floor(($week_year - 300) / 400);
 
         return ceil((Date_Calc::julianDate($day, $month, $year) + floor(($week_day + 4) % 7)) / 7);
-    } // end func weekOfYear
+    }
 
     /**
      * Returns number of days since 31 December of year before given date.
@@ -282,7 +284,7 @@ class Date_Calc
         }
 
         return($julian);
-    } // end func julianDate
+    }
 
     /**
      * Returns quarter of the year for given date
@@ -311,7 +313,7 @@ class Date_Calc
         }
 
         return intval(($month - 1) / 3 + 1);
-    } // end func quarterOfYear
+    }
 
     /**
      * Returns date of begin of next month of given date.
@@ -350,7 +352,7 @@ class Date_Calc
         }
 
         return Date_Calc::dateFormat($day, $month, $year, $format);
-    } // end func beginOfNextMonth
+    }
 
     /**
      * Returns date of the last day of next month of given date.
@@ -390,7 +392,7 @@ class Date_Calc
         $day = Date_Calc::daysInMonth($month, $year);
 
         return Date_Calc::dateFormat($day, $month, $year, $format);
-    } // end func endOfNextMonth
+    }
 
     /**
      * Returns date of the first day of previous month of given date.
@@ -434,7 +436,7 @@ class Date_Calc
         }
 
         return Date_Calc::dateFormat((string) $day, (string) $month, (string) $year, $format);
-    } // end func beginOfPrevMonth
+    }
 
     /**
      * Returns date of the last day of previous month for given date.
@@ -520,7 +522,7 @@ class Date_Calc
         }
 
         return(Date_Calc::daysToDate($days, $format));
-    } // end func nextWeekday
+    }
 
     /**
      * Returns date of the previous weekday,
@@ -561,7 +563,7 @@ class Date_Calc
         }
 
         return(Date_Calc::daysToDate($days, $format));
-    } // end func prevWeekday
+    }
 
     /**
      * Returns date of the next specific day of the week
@@ -607,7 +609,7 @@ class Date_Calc
         }
 
         return(Date_Calc::daysToDate($days, $format));
-    } // end func nextDayOfWeek
+    }
 
     /**
      * Returns date of the previous specific day of the week
@@ -653,7 +655,7 @@ class Date_Calc
         }
 
         return(Date_Calc::daysToDate($days, $format));
-    } // end func prevDayOfWeek
+    }
 
     /**
      * Returns date of the next specific day of the week
@@ -673,7 +675,7 @@ class Date_Calc
     public static function nextDayOfWeekOnOrAfter($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d"): string
     {
         return(Date_Calc::nextDayOfWeek($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d", true));
-    } // end func nextDayOfWeekOnOrAfter
+    }
 
     /**
      * Returns date of the previous specific day of the week
@@ -693,7 +695,7 @@ class Date_Calc
     public static function prevDayOfWeekOnOrBefore($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d"): string
     {
         return(Date_Calc::prevDayOfWeek($dow, $day = "", $month = "", $year = "", $format = "%Y%m%d", true));
-    } // end func prevDayOfWeekOnOrAfter
+    }
 
     /**
      * Returns date of day after given date.
@@ -725,7 +727,7 @@ class Date_Calc
         $days = Date_Calc::dateToDays($day, $month, $year);
 
         return(Date_Calc::daysToDate($days + 1, $format));
-    } // end func nextDay
+    }
 
     /**
      * Returns date of day before given date.
@@ -757,7 +759,7 @@ class Date_Calc
         $days = Date_Calc::dateToDays($day, $month, $year);
 
         return(Date_Calc::daysToDate($days - 1, $format));
-    } // end func prevDay
+    }
 
     /**
      * Sets century for 2 digit year.
@@ -781,7 +783,7 @@ class Date_Calc
         } else {
             return( "20$year" );
         }
-    } // end func defaultCentury
+    }
 
     /**
      * Returns number of days between two given dates.
@@ -811,7 +813,7 @@ class Date_Calc
 
         return(abs((Date_Calc::dateToDays($day1, $month1, $year1))
                     - (Date_Calc::dateToDays($day2, $month2, $year2))));
-    } // end func dateDiff
+    }
 
     /**
      * Find the number of days in the given month.
@@ -844,7 +846,7 @@ class Date_Calc
         } else {
             return 31;
         }
-    } // end func daysInMonth
+    }
 
     /**
      * Returns the number of rows on a calendar month. Useful for
@@ -915,7 +917,7 @@ class Date_Calc
         }
 
         return(Date_Calc::dayOfWeek("01", $month, $year));
-    } // end func firstOfMonthWeekday
+    }
 
     /**
      * Return date of first day of month of given date.
@@ -940,7 +942,7 @@ class Date_Calc
         }
 
         return(Date_Calc::dateFormat("01", $month, $year, $format));
-    } // end of func beginOfMonth
+    }
 
     /**
      * Find the month day of the beginning of week for given date,
@@ -1026,7 +1028,7 @@ class Date_Calc
             + (6 - $this_weekday + DATE_CALC_BEGIN_WEEKDAY));
 
         return(Date_Calc::daysToDate($last_dayOfWeek, $format));
-    } // end func endOfWeek
+    }
 
     /**
      * Find the month day of the beginning of week after given date,
@@ -1068,7 +1070,7 @@ class Date_Calc
             - ($this_weekday - DATE_CALC_BEGIN_WEEKDAY));
 
         return(Date_Calc::daysToDate($beginOfWeek, $format));
-    } // end func beginOfNextWeek
+    }
 
     /**
      * Find the month day of the beginning of week before given date,
@@ -1110,7 +1112,7 @@ class Date_Calc
             - ($this_weekday - DATE_CALC_BEGIN_WEEKDAY));
 
         return(Date_Calc::daysToDate($beginOfWeek, $format));
-    } // end func beginOfPrevWeek
+    }
 
     /**
      * Return an array with days in week
@@ -1151,7 +1153,7 @@ class Date_Calc
         }
 
         return $week_array;
-    } // end func getCalendarWeek
+    }
 
     /**
      * Return a set of arrays to construct a calendar month for
@@ -1237,7 +1239,7 @@ class Date_Calc
         }
 
         return $year_array;
-    } // end func getCalendarYear
+    }
 
     /**
      * Converts a date to number of days since a
@@ -1274,7 +1276,7 @@ class Date_Calc
                 floor(( 1461 * $year)        /  4) +
                 floor(( 153 * $month +  2) /  5) +
                     $day +  1721119);
-    } // end func dateToDays
+    }
 
     /**
      * Converts number of days to a distant unspecified epoch.
@@ -1351,7 +1353,7 @@ class Date_Calc
         } else {
             return(Date_Calc::dateFormat($wdate, $month, $year, $format));
         }
-    } // end func NWeekdayOfMonth
+    }
 
     /**
      *  Formats the date in the given format, much like
@@ -1446,7 +1448,7 @@ class Date_Calc
     public static function getYear(): string
     {
         return Date_Calc::dateNow("%Y");
-    } // end func getYear
+    }
 
     /**
      * Returns the current local month in format MM
@@ -1459,7 +1461,7 @@ class Date_Calc
     public static function getMonth(): string
     {
         return Date_Calc::dateNow("%m");
-    } // end func getMonth
+    }
 
     /**
      * Returns the current local day in format DD
@@ -1472,7 +1474,7 @@ class Date_Calc
     public static function getDay(): string
     {
         return Date_Calc::dateNow("%d");
-    } // end func getDay
+    }
 
     /**
      * Returns the full month name for the given month
@@ -1496,7 +1498,7 @@ class Date_Calc
         return $month_names[$month];
         // getMonthNames returns months with correct indexes
         //return $month_names[($month - 1)];
-    } // end func getMonthFullname
+    }
 
     /**
      * Returns the abbreviated month name for the given month
@@ -1519,7 +1521,7 @@ class Date_Calc
         }
 
         return substr(Date_Calc::getMonthFullname($month), 0, $length);
-    } // end func getMonthAbbrname
+    }
 
     /**
      * Returns the full weekday name for the given date
@@ -1551,7 +1553,7 @@ class Date_Calc
         $weekday = Date_Calc::dayOfWeek($day, $month, $year);
 
         return $weekday_names[$weekday];
-    } // end func getWeekdayFullname
+    }
 
     /**
      * Returns the abbreviated weekday name for the given date
@@ -1582,17 +1584,17 @@ class Date_Calc
         }
 
         return substr(Date_Calc::getWeekdayFullname($day, $month, $year), 0, $length);
-    } // end func getWeekdayFullname
+    }
 
     /**
-    * Returns the numeric month from the month name or an abbreviation
-    *
-    * Both August and Aug would return 8.
-    * Month name is case insensitive.
-    *
-    * @param string $month month name
-    * @return int month number
-    */
+     * Returns the numeric month from the month name or an abbreviation
+     *
+     * Both August and Aug would return 8.
+     * Month name is case insensitive.
+     *
+     * @param string $month month name
+     * @return int month number
+     */
     public static function getMonthFromFullName($month)
     {
         $month = strtolower((string) $month);

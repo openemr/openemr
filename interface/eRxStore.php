@@ -27,6 +27,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Strip away any non numerical characters
+     *
      * @param  string $value Value to sanitize
      * @return string        Value sanitized of all non numerical characters
      */
@@ -42,6 +43,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return the primary business entity
+     *
      * @return array Primary business entity
      */
     public function getFacilityPrimary(): array
@@ -55,6 +57,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return the Federal EIN established with the primary business entity
+     *
      * @return string Federal EIN for the primary business entity
      */
     public function selectFederalEin()
@@ -66,6 +69,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return user information using user Id
+     *
      * @param int $id Id of user to return
      * @return array       Specified user information: index [id, username, lname, fname, mname, title, license, federaldrugid, upin, state_license_number, npi, newcrop_user_role]
      */
@@ -83,6 +87,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return user facility business entity
+     *
      * @param int $id Id of user to return
      * @return array       User facility business entity
      */
@@ -112,6 +117,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return patient information using patient Id
+     *
      * @param int $patientId Id of patient
      * @return array              Specified patient information: index [pid, fname, mname, lname, street, city, state, postal_code, country_code, phone_home, phone_cell, date_of_birth, sex]
      */
@@ -207,6 +213,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return TTL timestamp for provided patient Id and process
+     *
      * @param  string         $process   SOAP process to check
      * @param int $patientId Patient Id to check
      * @return string|boolean            TTL timestamp of last SOAP call for provided patient Id and process
@@ -232,6 +239,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Set TTL timestamp for provided patient Id and process
+     *
      * @param  string  $process   SOAP process to update
      * @param int $patientId Patient Id to update
      */
@@ -251,6 +259,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update external sourced prescripts active status for provided patient Id
+     *
      * @param int $patientId Patient Id to update
      * @param int $active Active status to set for provided patient
      */
@@ -393,6 +402,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return option Id for title text of specified list
+     *
      * @param  string $listId Id of list to reference
      * @param  string $title  Title text to find
      * @return string         Option Id of selected list item
@@ -419,6 +429,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return highest option Id for provided list Id
+     *
      * @param  string $listId  Id of list to reference
      * @return int Highest option Id for provided list Id
      */
@@ -442,6 +453,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return user Id by user name
+     *
      * @param  string  $name Name of user to reference
      * @return int Id of provided user name
      */
@@ -459,6 +471,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Insert new option to specified list
+     *
      * @param  string $listId   Id of list to add option to
      * @param  string $optionId Option Id to add to referenced list
      * @param  string $title    Title of option to add to new option
@@ -481,6 +494,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return Id of prescription selected by GUID and patient Id
+     *
      * @param  string   $prescriptionGuid GUID of prescription
      * @param int $patientId Id of patient
      * @return resource                   Prescription Id of specified GUID for selected patient, this resource comes from a call to mysql_query()
@@ -502,6 +516,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Insert new prescription as external sourced
+     *
      * @param  array   $prescriptionData Information for creating prescription: [PrescriptionDate, DrugName, DrugID, DrugInfo, DosageNumberDescription, Strength, Refills, PrescriptionNotes, SiteID, rxcui, PrescriptionGuid, ExternalPatientID]
      * @param int $encounter Id of encounter for prescription
      * @param int $providerId Id of provider for prescription
@@ -571,6 +586,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update prescription information as external sourced
+     *
      * @param  array   $prescriptionData Information for creating prescription: [DrugName, DrugID, DrugInfo, DosageNumberDescription, Strength, Refills, PrescriptionNotes, SiteID, rxcui, PrescriptionGuid, ExternalPatientID]
      * @param int $providerId Id of provider for prescription
      * @param  string  $authUserId       Id of user creating prescription
@@ -627,6 +643,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return eRx source of specified active allergy for selected patient
+     *
      * @param int $patientId Id of patient to select
      * @param  string  $name      Name of active allergy to return
      * @return int eRx source flag of specified allergy for selected patient: [0 = OpenEMR, 1 = External]
@@ -658,6 +675,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Insert new allergy as external sourced
+     *
      * @param  string  $name       Allergy name to insert
      * @param int $allergyId External allergy Id
      * @param int $patientId Patient Id
@@ -691,6 +709,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update allergy outcome and external Id as external sourced using patient Id and allergy name
+     *
      * @param int $outcome Allergy outcome Id to set
      * @param int $externalId External allergy Id to set
      * @param int $patientId Patient Id to select
@@ -716,6 +735,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update external sourced allergy outcome using patient Id, external Id, and allergy name
+     *
      * @param int $outcome Allergy outcome Id to set
      * @param int $patientId Patient Id to select
      * @param int $externalId External allergy Id to select
@@ -746,6 +766,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return all external sourced active allergies for patient using patient Id
+     *
      * @param int $patientId Patient Id to select
      * @return resource            Patients active allergies, this resource comes from a call to mysql_query()
      */
@@ -767,6 +788,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update allergy end date for specified patient Id and list Id
+     *
      * @param int $patientId Id of patient to lookup
      * @param int $listId Id of allergy to update
      */
@@ -792,6 +814,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update eRx uploaded status using list Id
+     *
      * @param int $listId Id of list item
      * @param int $erx [optional - defaults to 0] Upload status to set: [0 = Pending NewCrop upload, 1 = Uploaded TO NewCrop]
      */
@@ -810,6 +833,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Return patient import status using patient Id
+     *
      * @param int $patientId Id of patient
      * @return int Import status for specified patient: [1 = Prescription Press, 2 = Prescription Import, 3 = Allergy Press, 4 = Allergy Import]
      */
@@ -826,6 +850,7 @@ class eRxStore implements ErxStoreInterface
 
     /**
      * Update patient import status using patient Id
+     *
      * @param int $patientId Id of patient to update
      * @param int $status Import status to update specified patient: [1 = Prescription Press, 2 = Prescription Import, 3 = Allergy Press, 4 = Allergy Import]
      */

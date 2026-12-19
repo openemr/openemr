@@ -2,6 +2,7 @@
 
 /**
  * This class is used to locate the form files for the encounter forms.
+ *
  * @package openemr
  * @license   There are segments of code in this file that have been generated via Claude.ai and are licensed as Public Domain.  They have been marked with a header and footer.
  * @link      https://www.open-emr.org

@@ -3,6 +3,7 @@
 /**
  * FhirURLResolver is a simple class that takes in a FHIR base server url and can be used to extract pieces of the URL
  * that are needed within the FHIR system such as a resource's relative URI
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

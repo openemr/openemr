@@ -4,6 +4,7 @@
  * TrustedUserService handles CRUD operations for OAUTH2 Trusted Users.  A Trusted User represents an authorized
  * oauth2 connection that we use to validate against inside of OpenEMR.  Trusted User's can be revoked / removed which
  * prevents the associated client / user app from using their access tokens.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

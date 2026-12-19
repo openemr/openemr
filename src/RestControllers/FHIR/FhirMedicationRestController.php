@@ -32,6 +32,7 @@ class FhirMedicationRestController
 
     /**
      * Queries for a single FHIR medication resource by FHIR id
+     *
      * @param $fhirId The FHIR medication resource id (uuid)
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -103,6 +104,7 @@ class FhirMedicationRestController
      * Queries for FHIR medication resources using various search parameters.
      * Search parameters include:
      * - patient (puuid)
+     *
      * @param array<string, mixed> $searchParams
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -181,6 +183,7 @@ class FhirMedicationRestController
         $bundleSearchResult = $this->fhirService->createBundle('Medication', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Medication resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -188,7 +191,6 @@ class FhirMedicationRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Medication',
         description: 'Creates a new Medication (drugs master data) resource.',

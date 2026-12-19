@@ -251,9 +251,9 @@ class ModuleconfigForm extends Form
     }
 
     /**
-    * Function getOptions
-    * Get Select Options
-    */
+     * Function getOptions
+     * Get Select Options
+     */
     public function getUsers(): array
     {
         $users = ['0' => ''];

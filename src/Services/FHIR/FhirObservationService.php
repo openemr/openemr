@@ -31,8 +31,6 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Observation Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
@@ -151,6 +149,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
 
     /**
      * Take our uuid surrogate key and populate the underlying data elements and grabs the mapped key for it.
+     *
      * @param $fhirResourceId The uuid search field with the 1..* values to search on
      * @param $search Hashmap of search operators
      */

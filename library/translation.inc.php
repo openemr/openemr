@@ -315,6 +315,7 @@ function getLanguageTitle($val)
 
 /**
  * Returns language directionality as string 'rtl' or 'ltr'
+ *
  * @param int $lang_id language code
  * @return string 'ltr' 'rtl'
  * @author Amiel <amielel@matrix.co.il>

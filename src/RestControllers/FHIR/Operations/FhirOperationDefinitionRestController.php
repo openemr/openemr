@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\FHIR\Operations;
 
 use OpenApi\Attributes as OA;
@@ -28,6 +34,7 @@ class FhirOperationDefinitionRestController
 
     /**
      * Queries for FHIR OperationDefinition resources using various search parameters.
+     *
      * @param mixed $searchParams @searchParams
      * @return \Psr\Http\Message\ResponseInterface FHIR bundle with query results, if found
      */
@@ -122,6 +129,7 @@ class FhirOperationDefinitionRestController
     }
     /**
      * Create a response object for the given status code with our default set of headers.
+     *
      * @param $statusCode
      * @return \Psr\Http\Message\ResponseInterface
      */

@@ -43,8 +43,6 @@ use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Patient Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -122,6 +120,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * Returns an array mapping FHIR Patient Resource search parameters to OpenEMR Patient search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -1154,6 +1153,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     /**
      * We only have one profile URI we need to return here
+     *
      * @return array
      */
     public function getProfileURIs(): array

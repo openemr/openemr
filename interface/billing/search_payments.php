@@ -1,21 +1,20 @@
 <?php
 
 /**
-* Payments in database can be searched through this screen and edit popup is also its part.
-* Deletion of the payment is done with logging.
-*
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Eldho Chacko <eldho@zhservices.com>
-* @author    Paul Simon K <paul@zhservices.com>
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @author    Rod Roark <rod@sunsetsystems.com>
-* @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-* @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Payments in database can be searched through this screen and edit popup is also its part.
+ * Deletion of the payment is done with logging.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Paul Simon K <paul@zhservices.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("../../custom/code_types.inc.php");

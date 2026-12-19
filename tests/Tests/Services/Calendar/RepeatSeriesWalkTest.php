@@ -86,9 +86,6 @@ final class RepeatSeriesWalkTest extends TestCase
         $this->assertCount(92, $this->rowsOn('2024-06-01', '2024-08-31'));
     }
 
-    /**
-     * An unhandled repeat type finishes and skips days it cannot reach.
-     */
     #[Test]
     public function testAnUnhandledRepeatTypeFinishesAndSkipsDaysItCannotReach(): void
     {

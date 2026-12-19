@@ -177,6 +177,7 @@ class ConditionService extends BaseService
 
     /**
      * Returns a single condition record by uuid.
+     *
      * @param $uuid - The condition uuid identifier in string format.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
