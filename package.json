@@ -90,7 +90,6 @@
     "i18next-http-backend": "4.1.3",
     "interactjs": "1.10.29",
     "jquery": "3.8.0",
-    "jquery-creditcardvalidator": "1.2.0",
     "jquery-datetimepicker": "2.5.21",
     "jquery-ui": "npm:jquery-ui-dist@1.12.1",
     "jquery-validation": "1.22.1",

@@ -22,6 +22,7 @@ node_modules
 /public/themes/*
 !/public/assets/modified
 !/public/assets/bootstrap-rtl
+!/public/assets/jquery-creditcardvalidator
 !/public/assets/jquery-ui-themes
 !/public/assets/literallycanvas
 /.docs/.out/*
