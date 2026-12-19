@@ -45,7 +45,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
     public function getCustomUserEntityByUserCredentials(
         $userrole,
         $username,
-        $password,
+        #[\SensitiveParameter] $password,
         $email,
         $grantType,
         ClientEntityInterface $clientEntity
@@ -63,7 +63,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     public function getUserEntityByUserCredentials(
         $username,
-        $password,
+        #[\SensitiveParameter] $password,
         $grantType,
         ClientEntityInterface $clientEntity
     ) {
@@ -75,7 +75,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
      * Gets the user account by password.
      * @throws OAuthServerException
      */
-    protected function getAccountByPassword(UserEntity $user, $userrole, $username, $password, $email = ''): bool
+    protected function getAccountByPassword(UserEntity $user, $userrole, $username, #[\SensitiveParameter] $password, $email = ''): bool
     {
         if (($userrole == UuidUserAccount::USER_ROLE_USERS) && ((OEGlobalsBag::getInstance()->get('oauth_password_grant') == 1) || (OEGlobalsBag::getInstance()->get('oauth_password_grant') == 3))) {
             $auth = new AuthUtils('api');
