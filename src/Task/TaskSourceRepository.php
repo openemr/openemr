@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Task;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 
@@ -780,7 +781,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         }
         return new TaskSourceRecord(
             (int)$id,
-            'flag-renew:' . (int)$id . ':' . preg_replace('/\D/', '', $expires),
+            'flag-renew:' . (int)$id . ':' . Preg::replace('/\D/', '', $expires),
             (int)$patientId > 0 ? (int)$patientId : null,
             null,
             xl('Renew the flag') . ': ' . self::flagName($record),
