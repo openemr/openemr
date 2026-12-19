@@ -21,6 +21,9 @@ node_modules
 /public/assets/*
 /public/themes/*
 !/public/assets/modified
+!/public/assets/bootstrap-rtl
+!/public/assets/jquery-ui-themes
+!/public/assets/literallycanvas
 /.docs/.out/*
 
 # dev editor configs
