@@ -5,6 +5,10 @@
     </div>
     <div class="col-sm-4 form-group">
         <label for='form_followup_interval'>Follow-up:</label>
-        <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='64' value='r/s &quot;2 wks&quot; of 5' title='Optional; when this patient is to be seen again' />
-    </div>
+        <input class='form-control' type='text' name='form_followup_interval' id='form_followup_interval' maxlength='64' value='r/s &quot;2 wks&quot; of 5' title='Optional; when this patient is to be seen again' list='form_followup_interval_choices' />
+            <datalist id='form_followup_interval_choices'>
+                    <option value='2 wk'></option>
+                    <option value='r/s &quot;4 wk&quot;'></option>
+                </datalist>
+        </div>
 </div>

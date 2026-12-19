@@ -455,6 +455,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'showFollowupInterval' => $show,
                     'followupInterval' => 'r/s "2 wks" of 5',
                     'followupIntervalMaxLength' => 64,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
                 ],
                 $fixtureDir . "/appointment-comments-fields-$tab.html",
             ];

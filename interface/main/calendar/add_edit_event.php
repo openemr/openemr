@@ -679,7 +679,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
                             $_POST['form_comments'],
-                            FollowupInterval::posted(CurrentRequest::get()->request),
+                            $keptFollowup,
                             $_POST['form_room'],
                             $authUserID,
                             $event_date,
@@ -806,7 +806,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                         $_POST['form_title'],
                         $_POST['form_comments'],
-                        FollowupInterval::posted(CurrentRequest::get()->request),
+                        FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid')),
                         $_POST['form_room'],
                         $session->get('authUserID'),
                         $event_date,
@@ -1633,6 +1633,7 @@ echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_field
     'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
     'followupInterval' => $row['pc_followup_interval'] ?? null,
     'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
+    'followupChoices' => FollowupInterval::choices(),
 ]);
 ?>
 <?php

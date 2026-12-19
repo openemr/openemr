@@ -58,20 +58,47 @@ final class FollowupInterval
     }
 
     /**
-     * The interval for a row that replaces part of a repeating appointment (a Current or Future
-     * save): the posted one, or when the form has no such field, the one the series has, so a
-     * save from the Provider tab doesn't drop it.
+     * The interval for a row the editor saves over a stored appointment: an update, a row that
+     * replaces part of a repeating appointment (a Current or Future save), or a duplicate. It is
+     * the posted one, or when the form has no such field (the Provider tab, or the setting is
+     * off), the one stored, so the save doesn't drop it. A follow-up is about one patient, so
+     * when the form names another patient it is '' (none) rather than the stored one, which
+     * staff could not see.
      *
      * @param ParameterBag $post    the editor's posted form
-     * @param int          $eventId the repeating appointment being split
+     * @param int          $eventId the appointment being saved over
      */
     public static function kept(ParameterBag $post, int $eventId): ?string
     {
-        $stored = QueryUtils::fetchSingleValue(
-            'SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
-            'pc_followup_interval',
+        $posted = self::posted($post);
+        if ($posted !== null) {
+            return $posted;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT pc_pid, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
             [$eventId]
         );
-        return self::posted($post) ?? (is_string($stored) ? $stored : null);
+        if (!is_array($row) || !is_string($row['pc_followup_interval'] ?? null)) {
+            return null;
+        }
+        // No patient is stored as '', NULL or 0, and posted as '' or 0.
+        $storedPid = is_numeric($row['pc_pid'] ?? null) ? (int) $row['pc_pid'] : 0;
+        return $storedPid === $post->getInt('form_pid') ? $row['pc_followup_interval'] : '';
+    }
+
+    /**
+     * The follow-ups the field offers, from the Appointment Follow-ups list
+     * (appt_followup_intervals): its active options, in order. Staff may pick one or type
+     * their own.
+     *
+     * @return list<string>
+     */
+    public static function choices(): array
+    {
+        $titles = QueryUtils::fetchTableColumn(
+            "SELECT title FROM list_options WHERE list_id = 'appt_followup_intervals' AND activity = 1 ORDER BY seq, title",
+            'title'
+        );
+        return array_values(array_filter($titles, static fn(mixed $title): bool => is_string($title) && $title !== ''));
     }
 }

@@ -91,6 +91,42 @@ class FollowupIntervalInsertTest extends TestCase
         $this->assertNull($this->storedInterval($copy));
     }
 
+    public function testASaveForAnotherPatientWithoutTheFieldDropsTheInterval(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $source = self::insert([]);
+        // Set the patient directly: InsertEvent() would also add a Flow Board row for one.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$source]);
+
+        // A follow-up is about one patient: staff who can't see it don't copy or move it to another.
+        $samePatient = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_pid' => '1']);
+        $otherPatient = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_pid' => '2']);
+        $typed = new HttpRestRequest([], ['form_action' => 'duplicate', 'form_pid' => '2', 'form_followup_interval' => '6 wks']);
+        $this->assertSame('4 wks', FollowupInterval::kept($samePatient->request, $source));
+        $this->assertSame('', FollowupInterval::kept($otherPatient->request, $source));
+        $this->assertSame('6 wks', FollowupInterval::kept($typed->request, $source));
+    }
+
+    public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
+    {
+        $inactive = '9_mo_' . bin2hex(random_bytes(4));
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('appt_followup_intervals', ?, '9 mo', 75, 0)",
+            [$inactive]
+        );
+        try {
+            $this->assertSame(
+                ['1 wk', '2 wk', '3 wk', '4 wk', '2 mo', '3 mo', '6 mo', '1 year'],
+                FollowupInterval::choices()
+            );
+        } finally {
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM list_options WHERE list_id = 'appt_followup_intervals' AND option_id = ?",
+                [$inactive]
+            );
+        }
+    }
+
     public function testAPaymentCheckInOfARepeatingAppointmentKeepsItsCommentAndInterval(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
