@@ -27,58 +27,74 @@ final class PasswordChangeAuditLogTest extends TestCase
     private const KNOWN_PASSWORD = 'KnownFixturePwd-AuditLogTest-1!';
 
     private int $userId = 0;
+    private ?string $username = null;
+    private bool $sessionCaptured = false;
     private ?string $previousAuthPass = null;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $globals = OEGlobalsBag::getInstance();
-        if (!$globals->getBoolean('enable_auditlog') || !$globals->getBoolean('audit_events_security-administration')) {
-            $this->markTestSkipped('audit logging of user administration is turned off in this environment');
-        }
 
         // A self-service password change replaces the session's authPass, so tearDown puts it back.
         $authPass = SessionWrapperFactory::getInstance()->getActiveSession()->get('authPass');
         $this->previousAuthPass = is_string($authPass) ? $authPass : null;
+        $this->sessionCaptured = true;
 
+        $globals = OEGlobalsBag::getInstance();
+        if (!$globals->getBoolean('enable_auditlog') || !$globals->getBoolean('audit_events_security-administration')) {
+            // @codeCoverageIgnoreStart
+            // Defensive: CI installs with audit logging on, so this skip is not exercised there.
+            $this->markTestSkipped('audit logging of user administration is turned off in this environment');
+            // @codeCoverageIgnoreEnd
+        }
+
+        // Record the username first, so tearDown can remove the fixture even if a later setup step throws.
         $uuid = Uuid::uuid4()->toString();
-        $username = 'audit-log-fixture-' . $uuid;
+        $this->username = 'audit-log-fixture-' . $uuid;
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO `users` (`uuid`, `username`, `fname`, `lname`, `active`, `authorized`) VALUES (?, ?, ?, ?, 1, 0)',
-            [UuidRegistry::uuidToBytes($uuid), $username, 'PasswordChangeAuditLogTest', 'Fixture'],
+            [UuidRegistry::uuidToBytes($uuid), $this->username, 'PasswordChangeAuditLogTest', 'Fixture'],
             noLog: true
         );
-        $row = QueryUtils::querySingleRow('SELECT `id` FROM `users` WHERE `username` = ?', [$username], log: false);
+        $row = QueryUtils::querySingleRow('SELECT `id` FROM `users` WHERE `username` = ?', [$this->username], log: false);
         $id = is_array($row) ? $row['id'] ?? null : null;
         if (is_string($id) && ctype_digit($id)) {
             $id = (int) $id;
         }
         if (!is_int($id)) {
+            // @codeCoverageIgnoreStart
+            // Defensive: only fires if the INSERT above silently wrote nothing, which CI does not exercise.
             $this->fail('the fixture user was not inserted');
+            // @codeCoverageIgnoreEnd
         }
         $this->userId = $id;
 
         // Store the known password's hash without logging it.
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO `users_secure` (`id`, `username`, `password`) VALUES (?, ?, ?)',
-            [$this->userId, $username, password_hash(self::KNOWN_PASSWORD, PASSWORD_BCRYPT)],
+            [$this->userId, $this->username, password_hash(self::KNOWN_PASSWORD, PASSWORD_BCRYPT)],
             noLog: true
         );
     }
 
     protected function tearDown(): void
     {
-        if ($this->userId !== 0) {
-            QueryUtils::sqlStatementThrowException('DELETE FROM `users_secure` WHERE `id` = ?', [$this->userId], noLog: true);
-            QueryUtils::sqlStatementThrowException('DELETE FROM `users` WHERE `id` = ?', [$this->userId], noLog: true);
+        try {
+            if ($this->username !== null) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM `users_secure` WHERE `username` = ?', [$this->username], noLog: true);
+                QueryUtils::sqlStatementThrowException('DELETE FROM `users` WHERE `username` = ?', [$this->username], noLog: true);
+            }
+        } finally {
+            if ($this->sessionCaptured) {
+                $session = SessionWrapperFactory::getInstance()->getActiveSession();
+                if ($this->previousAuthPass === null) {
+                    $session->remove('authPass');
+                } else {
+                    $session->set('authPass', $this->previousAuthPass);
+                }
+            }
+            parent::tearDown();
         }
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        if ($this->previousAuthPass === null) {
-            $session->remove('authPass');
-        } else {
-            $session->set('authPass', $this->previousAuthPass);
-        }
-        parent::tearDown();
     }
 
     public function testPasswordChangeWritesNoHashToTheAuditLog(): void
@@ -107,7 +123,10 @@ final class PasswordChangeAuditLogTest extends TestCase
         $row = QueryUtils::querySingleRow('SELECT `password` FROM `users_secure` WHERE `id` = ?', [$this->userId], log: false);
         $hash = is_array($row) ? $row['password'] ?? null : null;
         if (!is_string($hash) || $hash === '') {
+            // @codeCoverageIgnoreStart
+            // Defensive: setUp always stores a hash, so CI does not reach this.
             $this->fail('the fixture user has no stored hash');
+            // @codeCoverageIgnoreEnd
         }
         return $hash;
     }
@@ -122,7 +141,10 @@ final class PasswordChangeAuditLogTest extends TestCase
         if (is_string($id) && ctype_digit($id)) {
             return (int) $id;
         }
+        // @codeCoverageIgnoreStart
+        // Defensive: COALESCE always yields a number, so CI does not reach this.
         $this->fail('MAX(id) returned no number');
+        // @codeCoverageIgnoreEnd
     }
 
     /**
@@ -139,7 +161,10 @@ final class PasswordChangeAuditLogTest extends TestCase
             }
             $decoded = base64_decode($encoded, true);
             if ($decoded === false) {
+                // @codeCoverageIgnoreStart
+                // Defensive: the audit logger always base64-encodes comments, so CI does not reach this.
                 $this->fail('an audit log comment was not valid base64');
+                // @codeCoverageIgnoreEnd
             }
             $comments[] = $decoded;
         }
