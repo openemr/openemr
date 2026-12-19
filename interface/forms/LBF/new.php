@@ -21,6 +21,7 @@ use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -1064,19 +1065,19 @@ if (
                     $data_type = $frow['data_type'];
                     $field_id = $frow['field_id'];
                     $list_id = $frow['list_id'];
-                    $edit_options = $frow['edit_options'];
+                    $edit_options = is_string($frow['edit_options']) ? $frow['edit_options'] : null;
                     $source = $frow['source'];
-                    $jump_new_row = isOption($edit_options, 'J');
-                    $prepend_blank_row = isOption($edit_options, 'K');
+                    $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
+                    $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
 
                     $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
 
-                    $graphable = isOption($edit_options, 'G');
+                    $graphable = LayoutsUtils::isOption($edit_options, 'G');
                     if ($graphable) {
                         $form_is_graphable = true;
                     }
 
-                    if (isOption($edit_options, 'EP') && $patient_portal) {
+                    if (LayoutsUtils::isOption($edit_options, 'EP') && $patient_portal) {
                         continue;
                     }
 
@@ -1085,7 +1086,7 @@ if (
 
                     $currvalue = '';
 
-                    if (isOption($edit_options, 'H')) {
+                    if (LayoutsUtils::isOption($edit_options, 'H')) {
                         // This data comes from static history
                         if (isset($shrow[$field_id])) {
                             $currvalue = $shrow[$field_id];
@@ -1098,7 +1099,7 @@ if (
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
-                        if (!$from_trend_form && empty($currvalue) && isOption($edit_options, 'P')) {
+                        if (!$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
                             if ($source == 'F' && !$formid) {
                                 // Form attribute for new form, get value from most recent form instance.
                                 // Form attributes of existing forms are expected to have existing values.
@@ -1266,9 +1267,9 @@ if (
                             if ($prepend_blank_row) {
                                 $tmp .= ' mt-3';
                             }
-                            if (isOption($edit_options, 'RS')) {
+                            if (LayoutsUtils::isOption($edit_options, 'RS')) {
                                 $tmp .= ' RS';
-                            } elseif (isOption($edit_options, 'RO')) {
+                            } elseif (LayoutsUtils::isOption($edit_options, 'RO')) {
                                 $tmp .= ' RO';
                             }
                             echo "<div class='$tmp'>";
@@ -1276,9 +1277,9 @@ if (
                             if ($prepend_blank_row) {
                                 echo "<tr><td class='text border-top-0' colspan='" . attr($CPR) . "'>&nbsp;</td></tr>\n";
                             }
-                            if (isOption($edit_options, 'RS')) {
+                            if (LayoutsUtils::isOption($edit_options, 'RS')) {
                                 echo " <tr class='RS'>";
-                            } elseif (isOption($edit_options, 'RO')) {
+                            } elseif (LayoutsUtils::isOption($edit_options, 'RO')) {
                                 echo " <tr class='RO'>";
                             } else {
                                 echo " <tr>";
@@ -1301,7 +1302,7 @@ if (
                     if ($titlecols > 0) {
                         lbf_new_end_cell();
                         $tmp = ' text-wrap';
-                        if (isOption($edit_options, 'SP')) {
+                        if (LayoutsUtils::isOption($edit_options, 'SP')) {
                             $datacols = 0;
                             $titlecols = $CPR;
                             $tmp = '';
@@ -1352,9 +1353,9 @@ if (
                     if ($datacols > 0) {
                         lbf_new_end_cell();
                         $tmp = ' text';
-                        if (isOption($edit_options, 'DS')) {
+                        if (LayoutsUtils::isOption($edit_options, 'DS')) {
                             $tmp .= ' RS';
-                        } elseif (isOption($edit_options, 'DO')) {
+                        } elseif (LayoutsUtils::isOption($edit_options, 'DO')) {
                             $tmp .= ' RO';
                         }
                         if ($USING_BOOTSTRAP) {
