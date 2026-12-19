@@ -97,9 +97,6 @@ class AuthorizationService
         return $this->auth_num;
     }
 
-    /**
-     * @param string $auth_num
-     */
     public function setAuthNum(string $auth_num): void
     {
         $this->auth_num = $auth_num;
@@ -129,9 +126,6 @@ class AuthorizationService
         return $this->end_date;
     }
 
-    /**
-     * @param string $end_date
-     */
     public function setEndDate(string $end_date): void
     {
         $this->end_date = $end_date;
@@ -145,9 +139,6 @@ class AuthorizationService
         return $this->cpt;
     }
 
-    /**
-     * @param string $cpt
-     */
     public function setCpt(string $cpt): void
     {
         $this->cpt = $cpt;
@@ -161,9 +152,6 @@ class AuthorizationService
         return $this->init_units;
     }
 
-    /**
-     * @param int $init_units
-     */
     public function setInitUnits(int $init_units): void
     {
         $this->init_units = $init_units;
@@ -177,9 +165,6 @@ class AuthorizationService
         return $this->remaining_units;
     }
 
-    /**
-     * @param int $remaining_units
-     */
     public function setRemainingUnits(int $remaining_units): void
     {
         $this->remaining_units = $remaining_units;

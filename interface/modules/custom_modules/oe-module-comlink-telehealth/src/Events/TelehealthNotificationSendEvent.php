@@ -75,7 +75,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $messageId
      * @return TelehealthNotificationSendEvent
      */
     public function setMessageId(string $messageId): TelehealthNotificationSendEvent
@@ -93,7 +92,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param array $patient
      * @return TelehealthNotificationSendEvent
      */
     public function setPatient(array $patient): TelehealthNotificationSendEvent
@@ -128,7 +126,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $subject
      * @return TelehealthNotificationSendEvent
      */
     public function setSubject(string $subject): TelehealthNotificationSendEvent
@@ -146,7 +143,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $joinLink
      * @return TelehealthNotificationSendEvent
      */
     public function setJoinLink(string $joinLink): TelehealthNotificationSendEvent
@@ -242,7 +238,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $textBody
      * @return TelehealthNotificationSendEvent
      */
     public function setTextBody(string $textBody): TelehealthNotificationSendEvent
@@ -260,7 +255,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $htmlBody
      * @return TelehealthNotificationSendEvent
      */
     public function setHtmlBody(string $htmlBody): TelehealthNotificationSendEvent

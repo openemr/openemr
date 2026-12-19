@@ -765,7 +765,6 @@ class EncounterccdadispatchTable
     /**
      * Convert advance directive data to XML format for CCDA
      *
-     * @param array $data
      * @param int   $pid
      */
     private function convertAdvanceDirectivesToXml(array $data, $pid): string

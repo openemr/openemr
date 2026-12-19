@@ -14,7 +14,6 @@ namespace OpenEMR\Common\Auth\OpenIDConnect\Grant;
 
 use DateInterval;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
-use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -49,9 +48,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      * The required value for the jwt assertion type
      */
     const OAUTH_JWT_CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
-    /**
-     * @param SessionInterface $session
-     */
     public function __construct(
         private readonly SessionInterface $session,
     ) {
@@ -59,9 +55,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         $this->userService = new UserService();
     }
 
-    /**
-     * @param JWTClientAuthenticationService $jwtAuthService
-     */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
     {
         $this->jwtAuthService = $jwtAuthService;
@@ -72,9 +65,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         return $this->userService;
     }
 
-    /**
-     * @param UserService $userService
-     */
     public function setUserService(UserService $userService): void
     {
         $this->userService = $userService;
@@ -84,10 +74,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      * We issue an access token, but we force the user account to be our OpenEMR API system user.  We also save off the
      * grant as a TrustedUser which we can use later for revocation if necessary.
      *
-     * @param DateInterval $accessTokenTTL
-     * @param ClientEntityInterface $client
      * @param string|null $userIdentifier
-     * @param array $scopes
      * @return \League\OAuth2\Server\Entities\AccessTokenEntityInterface
      * @throws OAuthServerException If there is a server error, or some other oauth2 violation
      * @throws \League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException
@@ -115,9 +102,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         $scopeList = [];
 
         foreach ($scopes as $scope) {
-            if ($scope instanceof ScopeEntityInterface) {
-                $scopeList[] = $scope->getIdentifier();
-            }
+            $scopeList[] = $scope->getIdentifier();
         }
 
         // we can't get past the api dispatcher without having a trusted user.
@@ -137,8 +122,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
     /**
      * Gets the client credentials from the request from the request body or
      * the Http Basic Authorization header
-     *
-     * @param ServerRequestInterface $request
      */
     protected function getClientCredentials(ServerRequestInterface $request): array
     {
@@ -172,8 +155,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      * Validate the client against the client's jwks
      *
      * @see https://tools.ietf.org/html/rfc7523#section-3
-     *
-     * @param ServerRequestInterface $request
      *
      * @throws OAuthServerException
      *

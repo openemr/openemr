@@ -27,7 +27,6 @@ class AMC_304i_STG2_Numerator implements AmcFilterIF
     }
 
     /**
-     * @param AmcPatient $patient
      * @param $beginDate
      * @param $endDate
      * @return bool
