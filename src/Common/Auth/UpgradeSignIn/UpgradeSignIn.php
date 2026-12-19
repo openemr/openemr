@@ -133,7 +133,7 @@ final readonly class UpgradeSignIn
             && CsrfUtils::verifyCsrfToken(InputString::of($form, 'csrf_token_form') ?? '', $session, self::RUN_CSRF_SUBJECT);
     }
 
-    private function tokenAccepted(string $token, SessionInterface $session): bool
+    private function tokenAccepted(#[\SensitiveParameter] string $token, SessionInterface $session): bool
     {
         return $this->hasCsrfKey($session) && CsrfUtils::verifyCsrfToken($token, $session, self::CSRF_SUBJECT);
     }
