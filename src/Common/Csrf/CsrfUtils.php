@@ -87,17 +87,19 @@ class CsrfUtils
     }
 
     /**
-     * A request with no query or body parameters carries nothing to protect.
+     * A plain GET navigation with no query or body parameters carries nothing to protect.
      * Cookies are deliberately ignored: they are not form input.
      */
     public static function verifyFormRequest(Request $request, SessionInterface $session): bool
     {
-        if ($request->query->count() === 0 && $request->request->count() === 0) {
+        if ($request->isMethod('GET') && $request->query->count() === 0 && $request->request->count() === 0) {
             return true;
         }
-        $token = $request->request->has('csrf_token_form')
-            ? $request->request->getString('csrf_token_form')
-            : $request->query->getString('csrf_token_form');
+        $source = $request->request->has('csrf_token_form') ? $request->request : $request->query;
+        $token = $source->all()['csrf_token_form'] ?? null;
+        if (!is_string($token)) {
+            return false;
+        }
         return self::verifyCsrfToken($token, $session);
     }
 

@@ -615,7 +615,7 @@ if (isset($_GET["mode"])) {
 }
 // AJAX form submits from usergroup_admin_add and user_admin.php
 // return the alert message (empty on success) and stop rendering the page
-if (isset($_POST["mode"]) || isset($_GET["mode"])) {
+if ($request->query->has('mode') || $request->request->has('mode')) {
     echo text(trim($alertmsg . ' ' . $taxonomyAlert));
     return;
 }
