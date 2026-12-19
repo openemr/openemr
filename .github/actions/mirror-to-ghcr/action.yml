@@ -71,18 +71,19 @@ runs:
       registry-type: public
 
   # Quay.io robot federation: trade the job's GitHub OIDC token for a
-  # one-hour robot token, then log in with it.
+  # one-hour robot token, then log in with it. Each request is time-boxed
+  # so a stalled Quay.io cannot hold up the copies to the other registries.
   - name: Log in to Quay.io
     if: ${{ !cancelled() && inputs.quay-robot-username != '' }}
     shell: bash
     env:
       QUAY_ROBOT: ${{ inputs.quay-robot-username }}
     run: |
-      oidc_token=$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}" | jq -er .value)
+      oidc_token=$(curl -fsS --connect-timeout 10 --max-time 30 -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}" | jq -er .value)
       printf '::add-mask::%s\n' "${oidc_token}"
-      quay_token=$(curl -fsS -u "${QUAY_ROBOT}:${oidc_token}" https://quay.io/oauth2/federation/robot/token | jq -er .token)
+      quay_token=$(curl -fsS --connect-timeout 10 --max-time 30 -u "${QUAY_ROBOT}:${oidc_token}" https://quay.io/oauth2/federation/robot/token | jq -er .token)
       printf '::add-mask::%s\n' "${quay_token}"
-      docker login quay.io --username "${QUAY_ROBOT}" --password-stdin <<< "${quay_token}"
+      timeout 120 docker login quay.io --username "${QUAY_ROBOT}" --password-stdin <<< "${quay_token}"
 
   # One step for every registry, so each tag is resolved to a digest once
   # and every mirror gets that same digest. A registry whose login failed
