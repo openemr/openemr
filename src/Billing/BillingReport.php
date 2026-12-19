@@ -316,6 +316,7 @@ class BillingReport
 
     /**
      * Parses the database value and prepares for display.
+     *
      * @return string[]
      */
     public static function buildArrayForReport($Query): array

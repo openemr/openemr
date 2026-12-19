@@ -243,6 +243,7 @@ class FhirServiceRequestRestController
         $bundleSearchResult = $this->fhirService->createBundle('ServiceRequest', $bundleEntries, false);
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR ServiceRequest resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -250,7 +251,6 @@ class FhirServiceRequestRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/ServiceRequest',
         description: 'Creates a new ServiceRequest (procedure / lab / imaging order). Each FHIR code.coding entry becomes one procedure_order_code row. The FHIR R4 1..1 `intent` field is persisted to procedure_order.order_intent; OpenEMR supports the values order/plan/directive/proposal/option; the other R4 intents (original-order, reflex-order, filler-order, instance-order) are rejected with a 400 (a validationErrors body) because no column preserves their meaning. The status is 400 rather than 422 because RestControllerHelper::handleFhirProcessingResult() answers every FHIR validation failure with HTTP_BAD_REQUEST.',

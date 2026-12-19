@@ -20,6 +20,7 @@ interface IRouteFinder
 {
     /**
      * Finds routes based on the provided HTTP request.
+     *
      * @param HttpRestRequest $request
      * @return array
      */

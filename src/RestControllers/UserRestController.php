@@ -66,6 +66,7 @@ class UserRestController
 
     /**
      * Fetches a single user resource by id.
+     *
      * @param $uuid- The user uuid identifier in string format.
      */
     #[OA\Get(

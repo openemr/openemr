@@ -82,6 +82,7 @@ class PatientService extends BaseService
 
     /**
      * Key of translated suffix values that can be in a patient's name.
+     *
      * @var array|null
      */
     private $patientSuffixKeys;
@@ -615,6 +616,7 @@ class PatientService extends BaseService
 
     /**
      * Returns a single patient record by patient id.
+     *
      * @param $puuidString - The patient uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.

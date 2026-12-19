@@ -31,8 +31,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR AllergyIntolerance Service
- *
  * @package   OpenEMR
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -60,6 +58,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
     /**
      * Returns an array mapping FHIR AllergyIntolerance Resource search parameters to OpenEMR AllergyIntolerance search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array

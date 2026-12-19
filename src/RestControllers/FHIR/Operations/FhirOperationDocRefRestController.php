@@ -46,6 +46,7 @@ class FhirOperationDocRefRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Psr\Http\Message\ResponseInterface FHIR bundle with query results, if found
      */
@@ -132,6 +133,7 @@ class FhirOperationDocRefRestController
 
     /**
      * Create a response object for the given status code with our default set of headers.
+     *
      * @return \Psr\Http\Message\ResponseInterface
      */
     private function createResponseForCode(int $statusCode)

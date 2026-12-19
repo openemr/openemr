@@ -162,8 +162,8 @@ class USPSAddressVerifyV3
     }
 
     /**
-    * Perform the address verification request
-    */
+     * Perform the address verification request
+     */
     protected function doRequest(array $query): array
     {
         $response = $this->client->get(self::ADDRESS_ENDPOINT, [

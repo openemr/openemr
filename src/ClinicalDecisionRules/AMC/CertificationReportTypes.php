@@ -30,6 +30,7 @@ class CertificationReportTypes
 
     /**
      * Checks to see if the passed in string is a valid AMC report type or not.
+     *
      * @param string $method The method we are checking to see if its an AMC or not
      * @return bool True if the passed in string is an AMC report type, false otherwise
      */

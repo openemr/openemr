@@ -71,6 +71,7 @@ class Controller extends Smarty implements ControllerInterface
     public string $template_mod;
     /**
      * Redeclared from parent to fix incorrect type info
+     *
      * @var string|string[]
      */
     protected $template_dir;

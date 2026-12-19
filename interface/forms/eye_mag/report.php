@@ -10,7 +10,6 @@
  *
  *   * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *  The HTML5 Sketch plugin stuff:
- *    Copyright (C) 2011 by Michael Bleigh and Intridea, Inc.
  *
  *  Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  *  and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -28,6 +27,7 @@
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Raymond Magauran <magauran@MedFetch.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2011 by Michael Bleigh and Intridea, Inc.
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -2419,7 +2419,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     <div style="padding:5px;text-align:justify;">
     <?php
     /**
-     *  Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
+     * Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
      */
     $query = "select * from form_" . $form_folder . "_impplan where form_id=? and pid=? order by IMPPLAN_order ASC";
     $result = sqlStatement($query, [$form_id, $pid]);

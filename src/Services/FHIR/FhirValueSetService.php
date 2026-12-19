@@ -2,6 +2,7 @@
 
 /**
  * FhirDeviceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Robert Jones (Analog Informatics Corporation) <robert@analoginfo.com>, <robert@justjones.org>
@@ -139,6 +140,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
