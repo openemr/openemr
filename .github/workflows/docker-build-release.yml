@@ -630,10 +630,12 @@ jobs:
     concurrency:
       group: docker-release-publish
       queue: max
-    # packages: write lets the reusable's mirror-ghcr job push to GHCR.
+    # packages: write and id-token: write let the reusable's mirror-ghcr
+    # job push to GHCR, ECR Public, and Quay.io.
     permissions:
       contents: read
       packages: write
+      id-token: write
     uses: ./.github/workflows/reusable-docker-publish.yml
     with:
       candidate_tag: ${{ needs.merge-manifest.outputs.candidate_tag }}
