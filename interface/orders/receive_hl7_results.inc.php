@@ -1674,7 +1674,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 function poll_hl7_results(&$info, $labs = 0): string
 {
     global $srcdir, $orphanLog, $lab_npi;
-    $labs = (int)$labs + 0;
+    $labs = (int)$labs;
     // echo "<!-- post: "; print_r($_POST); echo " -->\n"; // debugging
     // echo "<!-- in:   "; print_r($info); echo " -->\n"; // debugging
 
