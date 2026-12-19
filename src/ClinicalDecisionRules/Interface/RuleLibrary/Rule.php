@@ -227,9 +227,6 @@ class Rule
         return $this->feedback;
     }
 
-    /**
-     * @param string|null $feedback
-     */
     public function setFeedback(?string $feedback): void
     {
         $this->feedback = $feedback;

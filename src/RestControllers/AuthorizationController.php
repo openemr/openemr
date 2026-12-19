@@ -2211,7 +2211,6 @@ class AuthorizationController implements LoggerAwareInterface
      * Given a password grant response, save the trusted user information to the database so password grant users
      * can proceed.
      *
-     * @param ResponseInterface $result
      * @throws \JsonException
      */
     private function saveTrustedUserForPasswordGrant(HttpRestRequest $request, ResponseInterface $result): void

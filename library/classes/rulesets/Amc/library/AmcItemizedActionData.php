@@ -19,8 +19,6 @@ class AmcItemizedActionData implements JsonSerializable
 
     /**
      * Merges the actions in the passed in $obj with the current action data.  Any existing keys are overwritten
-     *
-     * @param AmcItemizedActionData $obj
      */
     public function addActionObject(AmcItemizedActionData $obj)
     {

@@ -149,7 +149,6 @@ class AuthorizationListener implements EventSubscriberInterface
     ];
 
     /**
-     * @param RestApiSecurityCheckEvent $event
      * @return RestApiSecurityCheckEvent
      * @throws AccessDeniedException
      */
