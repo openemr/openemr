@@ -1121,7 +1121,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password long enough?
      */
-    private function testMinimumPasswordLength(&$pwd): bool
+    private function testMinimumPasswordLength(#[\SensitiveParameter] &$pwd): bool
     {
         if ((OEGlobalsBag::getInstance()->get('gbl_minimum_password_length') != 0) && (check_integer(OEGlobalsBag::getInstance()->get('gbl_minimum_password_length')))) {
             if (strlen((string) $pwd) < OEGlobalsBag::getInstance()->get('gbl_minimum_password_length')) {
@@ -1148,7 +1148,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password short enough?
      */
-    private function testMaximumPasswordLength(&$pwd): bool
+    private function testMaximumPasswordLength(#[\SensitiveParameter] &$pwd): bool
     {
         if ((!empty(OEGlobalsBag::getInstance()->get('gbl_maximum_password_length'))) && (check_integer(OEGlobalsBag::getInstance()->get('gbl_maximum_password_length')))) {
             if (strlen((string) $pwd) > OEGlobalsBag::getInstance()->get('gbl_maximum_password_length')) {
@@ -1166,7 +1166,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password strong enough?
      */
-    private function testPasswordStrength(&$pwd): bool
+    private function testPasswordStrength(#[\SensitiveParameter] &$pwd): bool
     {
         if (OEGlobalsBag::getInstance()->getBoolean('secure_password')) {
             $features = 0;
@@ -1990,7 +1990,7 @@ class AuthUtils
      * Validates a google ID token and returns true on success. If validation
      * fails, return false.
      */
-    public static function verifyGoogleSignIn($token): bool
+    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
     {
         $event = 'login';
         $beginLog = 'Google Failure';
