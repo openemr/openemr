@@ -137,6 +137,19 @@ final class LegacyRescheduleStoreListLinesTest extends TestCase
         ));
     }
 
+    public function testALineIsNotChangedOnceTheAppointmentIsAnotherPatients(): void
+    {
+        $found = $this->found('a');
+        // Given to another patient after the box read it.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_pid = ? WHERE pc_eid = ?',
+            [(string) ($found->patientId + 1), $this->eids['a']]
+        );
+
+        $this->assertFalse($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
+        $this->assertSame('', $this->found('a')->followupInterval);
+    }
+
     public function testAFirstOrderNumberNumbersTheWholeList(): void
     {
         $this->assertTrue($this->store->change($this->found('unnumbered'), ChangeField::Order, '', '2'));

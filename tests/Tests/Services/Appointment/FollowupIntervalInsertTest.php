@@ -109,20 +109,29 @@ class FollowupIntervalInsertTest extends TestCase
 
     public function testTheFieldOffersTheActiveFollowUpsInOrder(): void
     {
-        $inactive = '9_mo_' . bin2hex(random_bytes(4));
-        QueryUtils::sqlStatementThrowException(
-            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('appt_followup_intervals', ?, '9 mo', 75, 0)",
-            [$inactive]
-        );
-        try {
-            $this->assertSame(
-                ['1 wk', '2 wk', '3 wk', '4 wk', '2 mo', '3 mo', '6 mo', '1 year'],
-                FollowupInterval::choices()
+        // Rows of its own, so options a site has added or turned off don't matter.
+        $tag = bin2hex(random_bytes(4));
+        $rows = [
+            ["later_$tag", "later $tag", 99998, 1],
+            ["sooner_$tag", "sooner $tag", 99997, 1],
+            ["off_$tag", "off $tag", 99996, 0],
+        ];
+        foreach ($rows as [$optionId, $title, $seq, $active]) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('appt_followup_intervals', ?, ?, ?, ?)",
+                [$optionId, $title, $seq, $active]
             );
+        }
+        try {
+            $choices = FollowupInterval::choices();
+            $this->assertSame(["sooner $tag", "later $tag"], array_values(array_filter(
+                $choices,
+                static fn(string $choice): bool => str_ends_with($choice, $tag)
+            )));
         } finally {
             QueryUtils::sqlStatementThrowException(
-                "DELETE FROM list_options WHERE list_id = 'appt_followup_intervals' AND option_id = ?",
-                [$inactive]
+                "DELETE FROM list_options WHERE list_id = 'appt_followup_intervals' AND option_id IN (?, ?, ?)",
+                array_column($rows, 0)
             );
         }
     }
@@ -140,6 +149,21 @@ class FollowupIntervalInsertTest extends TestCase
                 'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
                 [self::TITLE, $series]
             )
+        );
+    }
+
+    public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert(['recurrspec' => ['exdate' => '']]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_pid = 1 WHERE pc_eid = ?', [$series]);
+
+        // The series was given to another patient after the one checking in chose it.
+        update_event($series, new \DateTimeImmutable('2026-12-21'), 2);
+
+        $this->assertSame(
+            [],
+            QueryUtils::fetchRecords('SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?', [self::TITLE, $series])
         );
     }
 

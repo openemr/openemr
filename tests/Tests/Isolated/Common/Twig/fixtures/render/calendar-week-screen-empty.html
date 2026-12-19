@@ -486,7 +486,7 @@
                 return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, options: '1'});
             },
             change: function (line) {
-                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : '', sure: line.sure ? '1' : ''});
+                return pcHoverPost({pc_change: '1', eid: String(line.eid), pid: String(line.pid || 0), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : '', sure: line.sure ? '1' : ''});
             },
             changed: pcRedrawCalendar,
             datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {

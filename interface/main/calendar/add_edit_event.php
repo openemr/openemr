@@ -653,12 +653,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 foreach ($_POST['form_provider'] as $provider) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
+                        pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
                         pc_time = NOW(),
                         pc_hometext = ?,
-                        pc_followup_interval = NULLIF(COALESCE(?, pc_followup_interval), ''),
                         pc_room = ?,
                         pc_informant = ?,
                         pc_eventDate = ?,
@@ -675,11 +675,14 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_billing_location = ?
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
+                            // Before pc_pid changes: assignments run in order. Without the field,
+                            // the row's own follow-up stays while the patient does.
+                            FollowupInterval::posted(CurrentRequest::get()->request),
+                            CurrentRequest::get()->request->getInt('form_pid'),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
                             $_POST['form_comments'],
-                            $keptFollowup,
                             $_POST['form_room'],
                             $authUserID,
                             $event_date,
@@ -778,13 +781,13 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // simple provider case
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE openemr_postcalendar_events SET
+                    pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                     pc_catid = ?,
                     pc_aid = ?,
                     pc_pid = ?,
                     pc_title = ?,
                     pc_time = NOW(),
                     pc_hometext = ?,
-                    pc_followup_interval = NULLIF(COALESCE(?, pc_followup_interval), ''),
                     pc_room = ?,
                     pc_informant = ?,
                     pc_eventDate = ?,
@@ -801,12 +804,15 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_billing_location = ?
                     WHERE pc_eid = ?",
                     [
+                        // Before pc_pid changes: assignments run in order. Without the field, the
+                        // row's own follow-up stays while the patient does.
+                        FollowupInterval::posted(CurrentRequest::get()->request),
+                        CurrentRequest::get()->request->getInt('form_pid'),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                         $_POST['form_title'],
                         $_POST['form_comments'],
-                        FollowupInterval::kept(CurrentRequest::get()->request, CurrentRequest::get()->query->getInt('eid')),
                         $_POST['form_room'],
                         $session->get('authUserID'),
                         $event_date,

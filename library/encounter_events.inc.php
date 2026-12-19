@@ -63,7 +63,7 @@ function calendar_arrived($form_pid)
     if ($appt['pc_recurrtype'] == 0) {
         sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
     } else {
-        update_event($appt['pc_eid'], $now);
+        update_event($appt['pc_eid'], $now, is_numeric($form_pid) ? (int) $form_pid : null);
     }
     // No encounter (no patient UUID, or the insert failed): stop before a payment is recorded against 0.
     if (!$enc) {
@@ -226,12 +226,14 @@ function todaysEncounter($patient_id, $reason = '')
     return $encounter;
 }
 //===============================================================================
-// get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for
-function update_event($eid, \DateTimeImmutable $day): void
+// get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for,
+// $patientId the patient checking in (the split is skipped if the series is no longer theirs)
+function update_event($eid, \DateTimeImmutable $day, ?int $patientId = null): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
-    if ($origEvent === false) {
+    // Not split for the patient checking in when the series is now another patient's.
+    if ($origEvent === false || ($patientId !== null && (!is_numeric($origEvent['pc_pid']) || (int) $origEvent['pc_pid'] !== $patientId))) {
         return;
     }
     $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
