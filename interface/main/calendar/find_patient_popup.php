@@ -68,7 +68,7 @@ if ($request->request->has(PatientLookupEndpoint::FIELD)) {
     exit();
 }
 
-if ($globals->getBoolean('gbl_live_patient_search', true)) {
+if ($globals->getBoolean('gbl_live_patient_search')) {
     (new Response(ServiceContainer::getTwig()->render('patient/find_patient_popup.html.twig', [
         'webroot' => $globals->getWebRoot(),
         'csrfToken' => CsrfUtils::collectCsrfToken($session),

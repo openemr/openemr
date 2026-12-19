@@ -1137,15 +1137,15 @@ $GLOBALS_METADATA = [
 
     // UI/UX Enhancements Tab
     //
-    // Switches for screen features a practice may turn off, such as changes that have not had
-    // clinical safety review yet. Each is on by default.
+    // Switches for screen features a practice may turn on or off, such as changes that have not
+    // had clinical safety review yet.
     'UI/UX Enhancements' => [
 
         'gbl_live_patient_search' => [
             xl('Live Patient Search'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Search patients as you type in the appointment dialog\'s Patient box and in the Patient Finder popup. Turn off to use the popup with a Search by menu and Search button instead.')
+            '0',                              // default = false
+            xl('Search patients as you type in the appointment dialog\'s Patient box and in the Patient Finder popup. Leave off to use the popup with a Search by menu and Search button instead.')
         ],
 
     ],
