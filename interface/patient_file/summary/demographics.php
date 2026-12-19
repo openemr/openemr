@@ -43,6 +43,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormRegistry;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -2004,9 +2005,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         $recallCard = new RecallCardRenderer(OEGlobalsBag::getInstance(), $ed, $twig);
                         echo $recallCard->render($resNotNull, $count, static function (string $id) use ($pid): array {
-                            $query = sqlStatement("SELECT * FROM `medex_recalls` WHERE `r_pid` = ?", [(int)$pid]);
+                            $rows = is_numeric($pid)
+                                ? QueryUtils::fetchRecords('SELECT r_eventDate, r_reason FROM medex_recalls WHERE r_pid = ?', [(int) $pid])
+                                : [];
                             $recalls = [];
-                            while ($row = sqlFetchArray($query)) {
+                            foreach ($rows as $row) {
                                 $recalls[] = [
                                     'date' => is_string($row['r_eventDate']) ? $row['r_eventDate'] : '',
                                     'reason' => is_string($row['r_reason']) ? $row['r_reason'] : '',
