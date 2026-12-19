@@ -216,12 +216,12 @@ if (empty($SBCODES)) {
         $lines -= $lines_this_page;
         array_splice($SBCODES, $lines_this_page * 3 + $page_start_index, 0, '*C|');
         array_splice($SBCODES, $lines_this_page * 2 + $page_start_index, 0, '*C|');
-        array_splice($SBCODES, $lines_this_page * 1 + $page_start_index, 0, '*C|');
+        array_splice($SBCODES, $lines_this_page + $page_start_index, 0, '*C|');
         $page_start_index += $lines_this_page * 3 + 3;
     }
 
     array_splice($SBCODES, $lines * 2 + $page_start_index, 0, '*C|');
-    array_splice($SBCODES, $lines * 1 + $page_start_index, 0, '*C|');
+    array_splice($SBCODES, $lines + $page_start_index, 0, '*C|');
 }
 
 $lheight = sprintf('%d', ($page_height - $header_height) / $lines_per_page);
