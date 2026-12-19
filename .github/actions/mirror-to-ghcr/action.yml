@@ -81,7 +81,24 @@ runs:
     run: |
       oidc_token=$(curl -fsS --connect-timeout 10 --max-time 30 -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}" | jq -er .value)
       printf '::add-mask::%s\n' "${oidc_token}"
-      quay_token=$(curl -fsS --connect-timeout 10 --max-time 30 -u "${QUAY_ROBOT}:${oidc_token}" https://quay.io/oauth2/federation/robot/token | jq -er .token)
+      # On failure, print the token's issuer, subject and audience, the
+      # claims a federation binding matches on. Print Quay's body only for
+      # an HTTP error (curl exit 22): a transfer cut short after a 200 could
+      # hold part of the robot token.
+      status=0
+      response=$(curl -sS --fail-with-body --connect-timeout 10 --max-time 30 -u "${QUAY_ROBOT}:${oidc_token}" https://quay.io/oauth2/federation/robot/token) || status=$?
+      if (( status != 0 )); then
+        if (( status == 22 )); then
+          printf '::error::Quay.io refused the token exchange: %s\n' "${response}"
+        else
+          printf '::error::Quay.io token exchange failed (curl exit %s)\n' "${status}"
+        fi
+        payload=$(cut -d . -f 2 <<< "${oidc_token}" | tr '_-' '/+')
+        while (( ${#payload} % 4 )); do payload+='='; done
+        base64 -d <<< "${payload}" | jq -c '{iss, sub, aud}'
+        exit 1
+      fi
+      quay_token=$(jq -er .token <<< "${response}")
       printf '::add-mask::%s\n' "${quay_token}"
       timeout 120 docker login quay.io --username "${QUAY_ROBOT}" --password-stdin <<< "${quay_token}"
 
