@@ -379,7 +379,7 @@ function getGcacClientStatus($row) {
   }
   return $key;
 }
-*********************************************************************/
+ *********************************************************************/
 
 // Determine if a recent gcac service was performed.
 //
@@ -912,7 +912,7 @@ function process_issue($row) {
   // TBD: Load column data from the issue.
   // ippfLoadColumnData($key, $row);
 }
-*********************************************************************/
+ *********************************************************************/
 
 // This is called for each selected referral.
 // Row keys are the first specified MA code, if any.

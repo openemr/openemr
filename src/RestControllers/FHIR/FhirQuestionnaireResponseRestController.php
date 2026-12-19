@@ -238,6 +238,7 @@ class FhirQuestionnaireResponseRestController
     // TODO: @adunsulag create is defined in the private assessment module but depends on the symfony object deserializer...
     // before we can bring this into core we need to check w/ admin team on adding dependency
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR QuestionnaireResponse resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -245,7 +246,6 @@ class FhirQuestionnaireResponseRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/QuestionnaireResponse',
         description: 'Creates a new QuestionnaireResponse resource.',

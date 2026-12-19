@@ -37,6 +37,7 @@ class FhirPractitionerRoleRestController
      * Search parameters include:
      * - specialty
      * - practitioner
+     *
      * @param array<string, mixed> $searchParams
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -133,6 +134,7 @@ class FhirPractitionerRoleRestController
 
     /**
      * Queries for a single FHIR practitionerRole resource by FHIR id
+     *
      * @param $fhirId The FHIR practitionerRole resource id (uuid)
      * @returns 200 if the operation completes successfully
      */
@@ -207,6 +209,7 @@ class FhirPractitionerRoleRestController
         $processingResult = $this->fhirPractitionerRoleService->getOne($fhirId);
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR PractitionerRole resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -214,7 +217,6 @@ class FhirPractitionerRoleRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/PractitionerRole',
         description: 'Creates a new PractitionerRole. Practitioner and Organization references are required.',

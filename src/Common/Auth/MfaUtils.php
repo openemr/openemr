@@ -42,6 +42,7 @@ class MfaUtils
 
     /**
      * Load the settings of user from login_mfa_registrations
+     *
      * @param $uid User Id who try connect
      */
     public function __construct(private $uid)
@@ -124,6 +125,7 @@ class MfaUtils
 
     /**
      * Check the validity of the authentication token
+     *
      * @return bool
      * @throws \Exception
      */
@@ -138,6 +140,7 @@ class MfaUtils
 
     /**
      * Return the Error message
+     *
      * @return string
      */
     public function errorMessage()
@@ -153,6 +156,7 @@ class MfaUtils
 
     /**
      * Initial U2F settings
+     *
      * @return false|string
      * @throws \u2flib_server\Error
      */
@@ -366,6 +370,7 @@ class MfaUtils
 
     /**
      * check if token valid
+     *
      * @return bool
      * @throws \Exception
      */

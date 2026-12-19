@@ -51,6 +51,7 @@ class AllergyIntoleranceRestController
 
     /**
      * Fetches a single allergyIntolerance resource by id.
+     *
      * @param $uuid - The allergyIntolerance uuid identifier in string format.
      */
     #[OA\Get(

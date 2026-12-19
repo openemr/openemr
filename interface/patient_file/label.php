@@ -8,7 +8,6 @@
  *
  * Used the program example supplied with the Avery Label Print Class to produce this program
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Terry Hill <terry@lillysystems.com>

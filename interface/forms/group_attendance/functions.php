@@ -19,6 +19,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
  * Returns form_id of an existing attendance form for group encounter (if one already exists);
+ *
  * @return array|null
  */
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
@@ -120,6 +121,7 @@ function insert_patient_encounter($pid, $gid, $group_encounter_date, $participan
 
 /**
  * If the group encounter was created in relation to a group appointment, fetches the appointment relevant data.
+ *
  * @return array
  */
 function get_appt_data($encounter_id)
@@ -145,7 +147,6 @@ function getGroupAttendance($form_id): array
     return $participants;
 }
 /**
- * Gets group encounter data
  * @return array
  */
 function get_group_encounter_data($encounter_id)
@@ -157,6 +158,7 @@ function get_group_encounter_data($encounter_id)
 /**
  * Checks if to create appointment and encounter for patient himself based on the status in the attendance form.
  * [Note: `toggle_setting_1` in table `list_options` is used as a flag to know the statuses for which an appt or encounter should be created.]
+ *
  * @return bool
  */
 function if_to_create_for_patient($status)
@@ -174,6 +176,7 @@ function getAttendanceStatus($status)
 
 /**
  * Returns the number after the greatest id number in the table
+ *
  * @return int
  */
 function largest_id_plus_one($table)
@@ -185,6 +188,7 @@ function largest_id_plus_one($table)
 
 /**
  * Returns greatest id number in the table
+ *
  * @return mixed
  */
 function largest_id($table)

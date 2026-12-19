@@ -6,6 +6,7 @@
  * search field that can be used by the system.
  *
  * Types of fields constructed are defined in the FhirSearchParameterType class.
+ *
  * @see OpenEMR\FHIR\FhirSearchParameterType
  * @package openemr
  * @link      https://www.open-emr.org
@@ -73,6 +74,7 @@ class FHIRSearchFieldFactory
 
     /**
      * Factory method to build a search field using the factory's search field definitions.
+     *
      * @param $fhirSearchField string The passed in parameter name for the search field the user agent sent.  Can contain search modifiers
      * @param mixed $fhirSearchValues The search value the user agent sent for the $fhirSearchField, or an array of them
      * @throws \InvalidArgumentException If the factory does not have a search definition for $fhirSearchField
@@ -111,6 +113,7 @@ class FHIRSearchFieldFactory
      * Splits a request value into its OR values on each comma that is not escaped (\,). A repeated parameter arrives
      * as an array and its values are not split. Token and composite values keep their escapes until they are split on
      * | or $; all other values are unescaped here.
+     *
      * @see https://hl7.org/fhir/R4/search.html#escaping
      * @return array<mixed>
      */
@@ -142,6 +145,7 @@ class FHIRSearchFieldFactory
 
     /**
      * Creates a ISearchField for the given type
+     *
      * @param string $type a value from SearchFieldType
      * @param string|ServiceField $field The name of the search field or a service field definition
      * @param array<mixed> $fhirSearchValues The values that will be searched on, as parseSearchValues() returns them
@@ -184,6 +188,7 @@ class FHIRSearchFieldFactory
      * fail as they did before instead: an empty value (R4 search: "Empty parameters are not an error"), a
      * modifier, such as :missing, which date parameters don't support here, so the value was never meant as a date,
      * and the ap prefix before a well-formed date, which R4 defines but the date parser doesn't support.
+     *
      * @param array<mixed> $fhirSearchValues
      * @throws SearchParameterSyntaxException if a non-empty value isn't an ISO 8601 date with an optional comparator
      */
@@ -274,6 +279,7 @@ class FHIRSearchFieldFactory
 
     /**
      * Returns the relative url
+     *
      * @throws \BadMethodCallException if the FhirUrlResolver is not setup for this class
      * @throws \InvalidArgumentException if the URL does not match the server base URL
      */
@@ -292,6 +298,7 @@ class FHIRSearchFieldFactory
     /**
      * If a single search field has multiple mapped fields we create a composite field that is the union (logical OR) of
      * those values.  This field will return a value if ANY of the mapped fields has the $fhirSearchValues in it.
+     *
      * @param FhirSearchParameterDefinition $definition The search definition object
      * @param $fhirSearchField The name of the search definition
      * @param array<mixed> $fhirSearchValues The values that will be searched on for each of the composite fields.
@@ -322,6 +329,7 @@ class FHIRSearchFieldFactory
     /**
      * Given a search field that may or may not contain FHIR modifiers (noted by a : after the field name) it will remove
      * all the modifiers and return them as an array of strings to the caller.
+     *
      * @return list<string>
      */
     private function extractFieldModifiers($fhirSearchField): array
@@ -334,6 +342,7 @@ class FHIRSearchFieldFactory
 
     /**
      * Creates a composite search field (searching across multiple fhir sub-fields such as gender and birthdate in a patient)
+     *
      * @param FhirSearchParameterDefinition $definition  The definition for this FHIR composite search field
      * @param $fhirSearchField The name of the search field
      * @param array<mixed> $fhirSearchValues

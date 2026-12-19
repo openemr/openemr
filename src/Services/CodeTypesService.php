@@ -24,6 +24,7 @@ class CodeTypesService
 {
     /**
      * translates to code_types.ct_key WHERE code_types.external_id is 11 @see code_types.inc.php
+     *
      * @const string
      */
     const CODE_TYPE_SNOMED_CT = "SNOMED-CT";

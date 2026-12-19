@@ -149,6 +149,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
 
     /**
      * Given a patient pid return the most recent patient encounter for that patient
+     *
      * @param $pid The unique public id (pid) for the patient.
      * @return array|null Returns the encounter if found, null otherwise
      */
