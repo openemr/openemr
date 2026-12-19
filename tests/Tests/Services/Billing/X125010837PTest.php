@@ -511,6 +511,8 @@ final class X125010837PTest extends TestCase
             self::assertIsArray($claim->payers[0]);
             self::assertIsArray($claim->payers[0]['data']);
             $claim->payers[0]['data']['subscriber_fname'] = 'JANET';
+            self::assertIsArray($claim->facility);
+            $claim->facility['domain_identifier'] = 'LISTENER';
             $event->requestCliaNumber();
         };
 

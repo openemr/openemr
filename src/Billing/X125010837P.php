@@ -119,6 +119,8 @@ class X125010837P
         $today = time();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
+        // Extensions may customize the rendered claim, but the certificate belongs to the service facility.
+        $serviceFacilityClia = $claim->cliaCode();
         $event = new ProfessionalClaimRenderEvent($claim);
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($event, ProfessionalClaimRenderEvent::EVENT_NAME);
 
@@ -899,14 +901,14 @@ class X125010837P
         }
 
         if (
-            $claim->cliaCode()
+            $serviceFacilityClia
             && ($claim->claimType() === 'MB' || $claim->hasLabService() || $event->isCliaNumberRequested())
         ) {
             // REF*X4 carries the service facility's CLIA number in loop 2300.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .
-                "*" . $claim->cliaCode() .
+                "*" . $serviceFacilityClia .
                 "~\n";
         }
 

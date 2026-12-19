@@ -171,7 +171,13 @@ class BillingProcessor
         if (($processingTask instanceof Tasks\GeneratorX12 || $processingTask instanceof Tasks\GeneratorX12Direct)
             && OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->hasListeners(ProfessionalClaimRenderEvent::EVENT_NAME)
         ) {
-            QueryUtils::inOuterTransaction($process);
+            // Reserve the patients before rendering or reading claim versions. Acquire
+            // rows in the same order across batches, but render in the submitted order.
+            if ($processingTask->getAction() === self::VALIDATE_ONLY) {
+                QueryUtils::inOuterTransaction($process);
+            } else {
+                $this->processRevisionBatch($claims, $process);
+            }
         } else {
             $process();
         }
@@ -182,6 +188,33 @@ class BillingProcessor
             'claims' => $claims,
             'post' => $this->post
         ]);
+    }
+
+    /** @param array<BillingClaim> $claims */
+    private function processRevisionBatch(array $claims, callable $process): void
+    {
+        // Scope this to the new transaction. A wait for another batch must not
+        // leave version allocation reading a snapshot taken before that batch committed.
+        if (!QueryUtils::isInTransaction()) {
+            QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL READ COMMITTED', [], true);
+        }
+        QueryUtils::inOuterTransaction(static function () use ($claims, $process): void {
+            $patients = [];
+            foreach ($claims as $claim) {
+                $patients[(int) $claim->getPid()] = true;
+            }
+            ksort($patients);
+            $audit = EventAuditLogger::getInstance();
+            try {
+                foreach (array_keys($patients) as $pid) {
+                    $audit->setRequestPatientId($pid);
+                    QueryUtils::querySingleRow('SELECT pid FROM patient_data WHERE pid = ? FOR UPDATE', [$pid]);
+                }
+            } finally {
+                $audit->setRequestPatientId(null);
+            }
+            $process();
+        });
     }
 
     protected function buildProcessingTaskFromPost($post)
