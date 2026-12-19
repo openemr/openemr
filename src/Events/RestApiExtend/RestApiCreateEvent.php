@@ -85,9 +85,6 @@ class RestApiCreateEvent extends Event
         return $this->restRequest;
     }
 
-    /**
-     * @param HttpRestRequest $restRequest
-     */
     public function setRestRequest(HttpRestRequest $restRequest): void
     {
         $this->restRequest = $restRequest;

@@ -53,7 +53,6 @@ class FhirQuestionnaireResponseRestController
      * that was found for the given request.  Any query search parameters are processed by this method.  If the method
      * is run in the patient context (as a logged in patient) it restricts the search to just that patient.
      *
-     * @param  HttpRestRequest $request
      * @param  list<array<array-key, mixed>> $held the patient app's own writes held for review that
      *                                             the search matches, listed after the chart's records
      * @return ResponseInterface
@@ -132,7 +131,6 @@ class FhirQuestionnaireResponseRestController
      *
      * @see    HttpRestRouteHandler::dispatch to see how this parsing is done.
      * @param  string          $id      The unique id of the resource to be returned.
-     * @param  HttpRestRequest $request
      * @return ResponseInterface
      */
     #[OA\Get(

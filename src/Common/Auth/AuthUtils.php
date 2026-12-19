@@ -729,7 +729,8 @@ class AuthUtils
                 $passwordSQL = "INSERT INTO `users_secure`" .
                     " (`id`,`username`,`password`,`last_update_password`)" .
                     " VALUES (?,?,?,NOW()) ";
-                QueryUtils::sqlInsert($passwordSQL, [$newUserId, $new_username, $hash]);
+                // The id is already known, so run it unlogged like the other password writes.
+                QueryUtils::sqlStatementThrowException($passwordSQL, [$newUserId, $new_username, $hash], noLog: true);
             } else {
                 $this->errorMessage = xl("Missing user credentials") . ":" . $targetUser;
                 $this->clearFromMemory($newPwd);
@@ -848,7 +849,7 @@ class AuthUtils
                     // the transaction's rollback path — a helper that
                     // calls exit(1) on failure never returns, which
                     // would leave the transaction dangling.
-                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams);
+                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]

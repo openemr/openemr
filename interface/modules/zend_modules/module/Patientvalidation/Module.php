@@ -37,8 +37,6 @@ class Module
 
     /**
      * load global variables foe every controllers
-     *
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
