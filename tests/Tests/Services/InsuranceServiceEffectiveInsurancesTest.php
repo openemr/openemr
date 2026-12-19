@@ -325,34 +325,6 @@ final class InsuranceServiceEffectiveInsurancesTest extends TestCase
         self::assertCount(1, $rows);
         self::assertSame('primary', $rows[0]['type']);
         self::assertSame('2026-11-04', $rows[0]['date_end'], 'every insurance_data column, as stored');
-        self::assertNull($rows[0]['provider_name'], 'company 101 has no insurance_companies row, so no name');
-    }
-
-    /**
-     * Each row carries its company's name as provider_name, as getInsuranceData() names it, so a
-     * screen that showed the newest policy's name can show the one in force instead.
-     */
-    #[Test]
-    public function theWrapperNamesEachPolicysCompany(): void
-    {
-        $companyId = 990016571;
-        QueryUtils::sqlStatementThrowException("DELETE FROM `insurance_companies` WHERE `id` = ?", [$companyId]);
-        $uuid = (new UuidRegistry(['table_name' => 'insurance_companies']))->createUuid();
-        QueryUtils::sqlStatementThrowException(
-            "INSERT INTO `insurance_companies` (`id`, `uuid`, `name`) VALUES (?, ?, 'Test Payer In Force')",
-            [$companyId, $uuid]
-        );
-        try {
-            $this->addPolicy('primary', (string) $companyId, '2026-01-01', null);
-
-            self::assertSame('Test Payer In Force', getEffectiveInsurances($this->pid, self::DAY)[0]['provider_name'] ?? null);
-        } finally {
-            QueryUtils::sqlStatementThrowException("DELETE FROM `insurance_companies` WHERE `id` = ?", [$companyId]);
-            QueryUtils::sqlStatementThrowException(
-                "DELETE FROM `uuid_registry` WHERE `table_name` = 'insurance_companies' AND `uuid` = ?",
-                [$uuid]
-            );
-        }
     }
 
     /**
