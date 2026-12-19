@@ -678,8 +678,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
             throw new \BadMethodCallException("Data record should be correct instance class");
         }
         $provenanceService = new FhirProvenanceService();
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
     }
 
     public function getProfileURIs(): array

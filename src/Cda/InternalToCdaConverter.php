@@ -1387,8 +1387,7 @@ class InternalToCdaConverter
         if ($input === '' || $input === '0000-00-00') {
             return '';
         }
-        $input = str_replace(['-', ' ', ':'], '', $input);
-        return $input;
+        return str_replace(['-', ' ', ':'], '', $input);
     }
 
     private function renderAllergiesSection(DOMElement $structuredBody): void

@@ -3052,8 +3052,7 @@ function generate_plaintext_field($frow, $currvalue)
         if ($data_type == SmokingStatusType::OPTIONS_TYPE_INDEX) {
             // support for SmokingStatusType
             $smokingType = new SmokingStatusType();
-            $s = $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
-            return $s;
+            return $smokingType->buildPlaintextView($frow, is_scalar($currvalue) ? (string) $currvalue : null);
         }
 
         // VicarePlus :: A selection list for smoking status.

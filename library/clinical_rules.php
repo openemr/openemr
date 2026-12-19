@@ -1498,8 +1498,7 @@ function buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCoun
     $rez = sqlStatementCdrEngine($sql, $binds);
 
     if ($onlyCount) {
-        $patientNumber = sqlNumRows($rez);
-        return $patientNumber;
+        return sqlNumRows($rez);
     }
 
     $patientData = [];
@@ -1558,8 +1557,7 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
     $rez = sqlStatementCdrEngine($sql, $binds);
 
     if ($onlyCount) {
-        $patientNumber = sqlNumRows($rez);
-        return $patientNumber;
+        return sqlNumRows($rez);
     }
 
     $patientData = [];
@@ -2061,9 +2059,7 @@ function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = fa
         }
     }
 
-    $returnArray = $newReturnArray;
-
-    return $returnArray;
+    return $newReturnArray;
 }
 
 
@@ -2225,9 +2221,7 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
         }
     }
 
-    $returnArray = $newReturnArray;
-
-    return $returnArray;
+    return $newReturnArray;
 }
 
 /**

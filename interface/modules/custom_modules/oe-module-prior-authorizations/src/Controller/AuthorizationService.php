@@ -1,11 +1,13 @@
 <?php
 
-/*
- *  package OpenEMR
- *  link    https://www.open-emr.org
- *  author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  Copyright (c) 2022.
- *  All Rights Reserved
+/**
+ * Stores prior authorizations and counts the units used against them.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller;
@@ -192,8 +194,7 @@ class AuthorizationService
             ORDER BY pd.lname";
 
         try {
-            $result = sqlStatement($sql);
-            return $result;
+            return sqlStatement($sql);
         } catch (\Throwable $e) {
             error_log("Database error in listPatientAuths: " . $e->getMessage());
             return false;

@@ -47,8 +47,7 @@ class JWTRepository
             $sql .= " AND jti_exp > ?";
             $params[] = $expiration;
         }
-        $records = QueryUtils::fetchRecords($sql, $params, true);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $params, true);
     }
 
     /**

@@ -106,12 +106,11 @@ class TelehealthConfigurationVerifier
     {
         $password = $this->userRepository->decryptPassword($user->getAuthToken());
         $hashedPassword = TelehealthAuthUtils::getFormattedPassword($password);
-        $data = ["userId" => $user->getUsername(), "passwordHash" => $hashedPassword
+        return ["userId" => $user->getUsername(), "passwordHash" => $hashedPassword
             , "type" => "normal"
             , 'telehealthApiUrl' => $this->config->getTelehealthAPIURI()
             , 'successMessage' => xlj("Successfully verified settings")
             , 'errorMessage' => xlj("Telehealth Video API URI is invalid")
         ];
-        return $data;
     }
 }

@@ -550,15 +550,14 @@ function hl7SSN($s, bool $withDashes): string
  * @return string The escaped string
  * @see http://www.interfaceware.com/hl7_escape_protocol.html
  */
-function hl7Text($s)
+function hl7Text($s): string
 {
     $s = str_replace('\\', '\\E\\', $s);
     $s = str_replace('^', '\\S\\', $s);
     $s = str_replace('|', '\\F\\', $s);
     $s = str_replace('~', '\\R\\', $s);
     $s = str_replace('&', '\\T\\', $s);
-    $s = str_replace("\r", '\\X0d\\', $s);
-    return $s;
+    return str_replace("\r", '\\X0d\\', $s);
 }
 
 /**
@@ -583,7 +582,7 @@ function hl7Time($s, bool $withSeconds): string
  * @param string $s The input ZIP code
  * @return string The formatted ZIP code
  */
-function hl7Zip($s)
+function hl7Zip($s): string
 {
     return hl7Text(preg_replace('/[-\s]*/', '', (string) $s));
 }

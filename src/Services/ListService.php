@@ -72,8 +72,7 @@ class ListService
     {
         $sql = "SELECT * FROM list_options WHERE list_id IN (" . str_repeat('?,', count($lists) - 1) . "?) "
             . " ORDER BY list_id, seq";
-        $records = QueryUtils::fetchRecords($sql, $lists, false);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $lists, false);
     }
 
     /**
