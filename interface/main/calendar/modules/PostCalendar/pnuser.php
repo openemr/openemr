@@ -513,7 +513,7 @@ function postcalendar_user_search(): string
     $languageDirection = $session->get('language_direction');
     $tpl->assign('body_class', is_string($languageDirection) ? $languageDirection : '');
     // The appointment dialog opens at its own height (UI/UX Enhancements > New Appointment Dialog).
-    $tpl->assign('newAppointmentDialog', OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', true));
+    $tpl->assign('newAppointmentDialog', OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false));
     $pageSetup = pnModAPIFunc(__POSTCALENDAR__, 'user', 'pageSetup');
     $pageSetupStr = is_string($pageSetup) ? $pageSetup : '';
     // Only the 'default' PostCalendar template set ships with the

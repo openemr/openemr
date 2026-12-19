@@ -1158,8 +1158,8 @@ $GLOBALS_METADATA = [
         'gbl_appt_dialog_redesign' => [
             xl('New Appointment Dialog'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Use the redesigned appointment dialog: Details, When and Notes cards, with Save and Cancel always in view. Turn off to use the previous dialog. Both save appointments the same way.')
+            '0',                              // default = false
+            xl('Use the redesigned appointment dialog: Details, When and Notes cards, with Save and Cancel always in view. Leave off to use the previous dialog. Both save appointments the same way.')
         ],
 
     ],

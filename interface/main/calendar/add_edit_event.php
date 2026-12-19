@@ -1186,7 +1186,7 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
 </head>
 <?php
 // Shared by both dialogs: which tab is open, the calendar's query for the tab links, and the form's id.
-$newDialog = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', true);
+$newDialog = OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false);
 $appointmentKind = 'patient';
 if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $appointmentKind = 'provider';
