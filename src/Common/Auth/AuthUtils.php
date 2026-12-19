@@ -54,6 +54,7 @@ use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
+use SensitiveParameter;
 use SodiumException;
 
 class AuthUtils
@@ -128,7 +129,7 @@ class AuthUtils
      * @param $email    - used in case of portal auth when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
      */
-    public function confirmPassword($username, &$password, $email = '')
+    public function confirmPassword($username, #[SensitiveParameter] &$password, $email = '')
     {
         if ($this->portalApiAuth) {
             return $this->confirmPatientPassword($username, $password, $email);
@@ -143,7 +144,7 @@ class AuthUtils
      * @param $email    - used when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
      */
-    private function confirmPatientPassword($username, &$password, $email = ''): bool
+    private function confirmPatientPassword($username, #[SensitiveParameter] &$password, $email = ''): bool
     {
         // Set variables for log
         $event = 'portalapi';
@@ -293,7 +294,7 @@ class AuthUtils
      * @return bool returns true if the password for the given user is correct, false otherwise.
      * @throws SodiumException
      */
-    private function confirmUserPassword($username, &$password): bool
+    private function confirmUserPassword($username, #[SensitiveParameter] &$password): bool
     {
         // Set variables for log
         if ($this->loginAuth) {
@@ -539,7 +540,7 @@ class AuthUtils
      * @param $new_username    The username for a new user
      * @return bool Was the password successfully updated/created? If false, then $this->errorMessage will tell you why it failed.
      */
-    public function updatePassword($activeUser, $targetUser, &$currentPwd, &$newPwd, $create = false, array $userData = [], $new_username = null): bool
+    public function updatePassword($activeUser, $targetUser, #[SensitiveParameter] &$currentPwd, #[SensitiveParameter] &$newPwd, $create = false, array $userData = [], $new_username = null): bool
     {
         // Collect ip address for log
         $ip = collectIpAddresses();
@@ -1003,7 +1004,7 @@ class AuthUtils
      *
      * $pass passed by reference to prevent storage of pass in memory
      */
-    private function activeDirectoryValidation($user, &$pass): bool
+    private function activeDirectoryValidation($user, #[SensitiveParameter] &$pass): bool
     {
         // Make sure the connection is not anonymous.
         if ($pass === '' || preg_match('/^\0/', (string) $pass) || !preg_match('/^[\w.-]+$/', (string) $user)) {
@@ -1091,7 +1092,7 @@ class AuthUtils
      *
      * @return string
      */
-    private function rehashPassword($username, &$password): string
+    private function rehashPassword($username, #[SensitiveParameter] &$password): string
     {
         if (self::useActiveDirectory($username)) {
             // rehash for LDAP
@@ -1976,7 +1977,7 @@ class AuthUtils
      * @return void
      * @throws SodiumException
      */
-    private function clearFromMemory(&$password): void
+    private function clearFromMemory(#[SensitiveParameter] &$password): void
     {
         if (function_exists('sodium_memzero')) {
             sodium_memzero($password);
