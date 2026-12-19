@@ -40,6 +40,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Class SmartLaunchController handles the display and launching of SMART apps from the user interface.
+ *
  * @package OpenEMR\FHIR\SMART
  */
 class SmartLaunchController
@@ -203,6 +204,7 @@ class SmartLaunchController
     }
     /**
      * Retrieves the registered ClientEntities that are SMART only clients.
+     *
      * @return \OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity[]
      */
     private function getSMARTClients(): array

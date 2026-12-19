@@ -144,6 +144,7 @@ class FhirDocRefService
     /**
      * At some point we could return an already generated CCD, but we generate a CCD that covers the patient's entire
      * medical history as their most current
+     *
      * @param array<ISearchField> $oeSearchParameters
      * @throws \Exception
      */

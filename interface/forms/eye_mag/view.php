@@ -3958,16 +3958,16 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                     $class2 = 'nodisplay';
                                                                 }
                                                                 /**
-                                                                   *  This will link to a report generator for billable procedures/tests.
-                                                                   *  They items need to be read/interpreted/dictated/documented to be billable.
-                                                                   *  The reading may already be documented within the scanned item itself.
-                                                                   *  Thus this will be optional.
-                                                                   *  If needed, these reports should be categoriezed and filed ala the document engine.
-                                                                   *  If a procedure/test has a document category and there is a document uploaded for today's encounter
-                                                                   *  an icon should be displayed linked to the test/interpretation.
-                                                                   *  Procedures/surgeries performed will need an op-note like format.
-                                                                   *  This will be another series of forms then.
-                                                                   *  echo "<i class='far fa-file-word'></i>";
+                                                                   * This will link to a report generator for billable procedures/tests.
+                                                                   * They items need to be read/interpreted/dictated/documented to be billable.
+                                                                   * The reading may already be documented within the scanned item itself.
+                                                                   * Thus this will be optional.
+                                                                   * If needed, these reports should be categoriezed and filed ala the document engine.
+                                                                   * If a procedure/test has a document category and there is a document uploaded for today's encounter
+                                                                   * an icon should be displayed linked to the test/interpretation.
+                                                                   * Procedures/surgeries performed will need an op-note like format.
+                                                                   * This will be another series of forms then.
+                                                                   * echo "<i class='far fa-file-word'></i>";
                                                                    */
                                                                 echo '<td class="' . $class1 . ' ">';
                                                                 echo "<input type='checkbox' class='TESTS indent20' id='TEST_$counter' data-codetext='" . attr($codetext) . "' data-title='" . attr($codetext) . "' name='TEST[]' $checked value='" . attr($row['codes']) . "'> ";

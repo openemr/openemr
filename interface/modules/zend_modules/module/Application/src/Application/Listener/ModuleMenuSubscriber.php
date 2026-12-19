@@ -152,6 +152,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
 
     /**
      * load reports created by modules system
+     *
      * @param $menu_list  A tree of stdClass objects that represent a menu.
      */
     private function updateModulesReportsMenu(&$menu_list): void

@@ -15,8 +15,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Appointment Service CRUD Tests
- *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Chris Dickman <chrisd@opencoreemr.com>

@@ -1,18 +1,6 @@
 <?php
 
 /**
- * edih_csv_inc.php
- *
- * @package   OpenEMR
- * @link      https://www.open-emr.org
- * @author    Kevin McCormick Longview, Texas
- * @author    Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
- * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- */
-
-/**
  * The purpose of this file is to hold functions of general utility for
  * my edi_claim_history project.  It began as a php "class" but I am now
  * thinking that instantiating the class is too much bother and probably
@@ -64,6 +52,14 @@
  *    [ grep -nHIrF 'findtext']
  *
  * TO_DO functions to zip old files, put them aside, and remove them from csv tables
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Kevin McCormick Longview, Texas
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
+ * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -1679,7 +1675,6 @@ function csv_file_by_controlnum($type, $control_num)
  *
  * Note: the 997/999 trace is the ISA13 of a batch file
  *
- *
  * @param string $trace trace value (TRN02, TA101, or BHT03)
  * @param string $from_type from type (default is f835)
  * @param string $to_type to type (default is f835)
@@ -1834,13 +1829,13 @@ function csv_denied_by_file($filetype, $filename, $trace = ''): array
 
 
 /**
-* A function to try and assure the pid-encounter is correctly parsed
-*
-* assume a format of pid-encounter, since that is sent in the OpenEMR x12 837
-*
-* @param string $pid_enctr   the value from element CLM01
-* return array               array('pid' => $pid, 'enctr' => $enc)
-*/
+ * A function to try and assure the pid-encounter is correctly parsed
+ *
+ * assume a format of pid-encounter, since that is sent in the OpenEMR x12 837
+ *
+ * @param string $pid_enctr   the value from element CLM01
+ * return array               array('pid' => $pid, 'enctr' => $enc)
+ */
 function csv_pid_enctr_parse($pid_enctr)
 {
     // evaluate the patient account field

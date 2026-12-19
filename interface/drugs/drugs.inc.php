@@ -1,21 +1,30 @@
 <?php
 
-// Copyright (C) 2006-2016 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// Modified 7-2009 by BM in order to migrate using the form,
-// unit, route, and interval lists with the
-// functions in openemr/library/options.inc.php .
-// These lists are based on the constants found in the
-// openemr/library/classes/Prescription.class.php file.
+/**
+ * Shared helpers for the drug inventory pages.
+ *
+ * Copyright (C) 2006-2016 Rod Roark <rod@sunsetsystems.com>
+ * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * Modified 7-2009 by BM in order to migrate using the form,
+ * unit, route, and interval lists with the
+ * functions in openemr/library/options.inc.php .
+ * These lists are based on the constants found in the
+ * openemr/library/classes/Prescription.class.php file.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\DrugSalesService;
 
 // Decision was made in June 2013 that a sale line item in the Fee Sheet may
 // come only from the specified warehouse. Set this to false if the decision
@@ -41,56 +50,6 @@ function send_drug_email($subject, $body): void
         error_log("There has been a mail error sending to " . errorLogEscape($recipient .
         " " . $mail->ErrorInfo));
     }
-}
-
-/**
- * @deprecated Use DrugSalesService::sellDrug instead.
- * @param $drug_id
- * @param $quantity
- * @param $fee
- * @param $patient_id
- * @param $encounter_id
- * @param $prescription_id
- * @param $sale_date
- * @param $user
- * @param $default_warehouse
- * @param $testonly
- * @param $expiredlots
- * @param $pricelevel
- * @param $selector
- * @return bool|int|void
- */
-function sellDrug(
-    $drug_id,
-    $quantity,
-    $fee,
-    $patient_id = 0,
-    $encounter_id = 0,
-    $prescription_id = 0,
-    $sale_date = '',
-    $user = '',
-    $default_warehouse = '',
-    $testonly = false,
-    &$expiredlots = null,
-    $pricelevel = '',
-    $selector = ''
-) {
-    $drugSalesService = new DrugSalesService();
-    return $drugSalesService->sellDrug(
-        $drug_id,
-        $quantity,
-        $fee,
-        $patient_id,
-        $encounter_id,
-        $prescription_id,
-        $sale_date,
-        $user,
-        $default_warehouse,
-        $testonly,
-        $expiredlots,
-        $pricelevel,
-        $selector
-    );
 }
 
 // Determine if facility and warehouse restrictions are applicable for this user.

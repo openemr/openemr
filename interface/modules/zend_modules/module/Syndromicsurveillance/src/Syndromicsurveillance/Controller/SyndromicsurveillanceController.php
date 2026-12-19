@@ -113,10 +113,10 @@ class SyndromicsurveillanceController extends AbstractActionController
     }
 
     /**
-    * Table Gateway
-    *
-    * @return \Syndromicsurveillance\Model\SyndromicsurveillanceTable
-    */
+     * Table Gateway
+     *
+     * @return \Syndromicsurveillance\Model\SyndromicsurveillanceTable
+     */
     public function getSyndromicsurveillanceTable()
     {
         return $this->syndromicsurveillanceTable;

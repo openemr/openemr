@@ -1222,9 +1222,6 @@ final class ReferralReplyFhirApiTest extends TestCase
         $this->assertSame($new, UuidRegistry::uuidToString($told[1]['task_uuid']));
     }
 
-    /**
-     * With notices off the recipient is not told.
-     */
     public function testWithNoticesOffTheRecipientIsNotTold(): void
     {
         $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '0');

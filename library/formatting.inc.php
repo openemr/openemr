@@ -57,6 +57,7 @@ function oeTimestampFormatDateTime($timestamp): string
 
 /**
  * Format short date from time.
+ *
  * @return string
  */
 function oeFormatSDFT($time)
@@ -66,6 +67,7 @@ function oeFormatSDFT($time)
 
 /**
  * Format the body of a patient note.
+ *
  * @param string $note
  * @return string
  */
@@ -95,6 +97,7 @@ function oeFormatClientID($id)
 }
 /**
  * note this function is implemented in the javascript side in the js/xl/formatting.js file
+ *
  * @param string $mode
  */
 function DateFormatRead($mode = 'legacy'): string

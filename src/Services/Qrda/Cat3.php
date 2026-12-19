@@ -112,10 +112,10 @@ class Cat3 extends \Mustache_Engine
     {
         return $this->submission_program == 'CPCPLUS';
         /**
-        def cpcplus?
+         * def cpcplus?
          *
-        @submission_program == 'CPCPLUS'
-        end
+         * @submission_program == 'CPCPLUS'
+         * end
          */
     }
 
@@ -123,10 +123,10 @@ class Cat3 extends \Mustache_Engine
     {
         return $this->ry2022_submission;
         /**
-        def ry2022_submission?
+         * def ry2022_submission?
          *
-        @ry2022_submission
-        end
+         * @ry2022_submission
+         * end
          */
     }
 }
