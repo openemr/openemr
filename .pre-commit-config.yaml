@@ -20,6 +20,7 @@
 #     - library/fonts/ (Adobe font metrics files)
 #     - library/js/{Category,Document}TreeMenu.js, SearchHighlight.js (vendored plugins)
 #     - library/smarty_legacy/ (Smarty template engine)
+#     - public/assets/{bootstrap-rtl,jquery-ui-themes,literallycanvas}/ (third-party libs not on npm)
 #     - public/assets/modified/ (modified third-party libs)
 #     - swagger/ (Swagger UI distribution)
 exclude: |
@@ -50,6 +51,7 @@ exclude: |
     library/fonts/|
     library/js/(CategoryTreeMenu|DocumentTreeMenu|SearchHighlight)\.js$|
     library/smarty_legacy/|
+    public/assets/(bootstrap-rtl|jquery-ui-themes|literallycanvas)/|
     public/assets/modified/|
     swagger/
   )
