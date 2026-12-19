@@ -678,7 +678,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                             // Before pc_pid changes: assignments run in order. Without the field,
                             // the row's own follow-up stays while the patient does.
                             FollowupInterval::posted(CurrentRequest::get()->request),
-                            CurrentRequest::get()->request->getInt('form_pid'),
+                            FollowupInterval::postedPatientId(CurrentRequest::get()->request),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
@@ -807,7 +807,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         // Before pc_pid changes: assignments run in order. Without the field, the
                         // row's own follow-up stays while the patient does.
                         FollowupInterval::posted(CurrentRequest::get()->request),
-                        CurrentRequest::get()->request->getInt('form_pid'),
+                        FollowupInterval::postedPatientId(CurrentRequest::get()->request),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),

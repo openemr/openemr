@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Services\AppointmentService;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
 final class FollowupInterval
@@ -83,7 +84,19 @@ final class FollowupInterval
         }
         // No patient is stored as '', NULL or 0, and posted as '' or 0.
         $storedPid = is_numeric($row['pc_pid'] ?? null) ? (int) $row['pc_pid'] : 0;
-        return $storedPid === $post->getInt('form_pid') ? $row['pc_followup_interval'] : '';
+        return $storedPid === self::postedPatientId($post) ? $row['pc_followup_interval'] : '';
+    }
+
+    /**
+     * The patient the editor's form names (form_pid), as pc_pid is written: "05" and " 5" are
+     * patient 5. 0 when it names none, or anything that isn't a patient number.
+     *
+     * @param ParameterBag $post the editor's posted form
+     */
+    public static function postedPatientId(ParameterBag $post): int
+    {
+        $pid = AppointmentService::calendarPid($post->getString('form_pid'));
+        return ctype_digit($pid) ? (int) $pid : 0;
     }
 
     /**

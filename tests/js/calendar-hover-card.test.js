@@ -882,7 +882,10 @@ describe('Editing the follow-up interval in place', () => {
         line(card, 'followup').click();
         const editor = card.querySelector('.pc-hover-inline-input');
         editor.value = '2';
-        key(editor, 'Enter');
+        const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        editor.dispatchEvent(enter);
+        // Left to the browser, which may pick a suggestion with it.
+        expect(enter.defaultPrevented).toBe(false);
         // The pick lands after the key, as a browser fills in a suggestion.
         editor.value = '2 wk';
         expect(calls.changes).toEqual([]);

@@ -880,12 +880,12 @@ function pcSetUpHoverCards(root, config) {
             }
             // Not while an input method is composing: its Enter picks a candidate.
             if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('pc-hover-inline-input')) {
-                e.preventDefault();
                 if (e.target.hasAttribute('list')) {
-                    // A browser may fill in the suggestion Enter picked after this key is
-                    // handled, so save once it has.
+                    // Enter may also pick a suggestion from the list: leave the key to the
+                    // browser (the box is in no form), and save once it has filled it in.
                     view.setTimeout(saveInline, 0);
                 } else {
+                    e.preventDefault();
                     saveInline();
                 }
                 return;

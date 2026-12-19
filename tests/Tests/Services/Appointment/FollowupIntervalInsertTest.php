@@ -152,6 +152,23 @@ class FollowupIntervalInsertTest extends TestCase
         );
     }
 
+    public function testAPaymentCheckInOfAPrivateAppointmentDoesNotMakeItsTextPublic(): void
+    {
+        CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
+        $series = self::insert(['form_comments' => 'Bring the list', 'recurrspec' => ['exdate' => '']]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_sharing = 0 WHERE pc_eid = ?', [$series]);
+
+        update_event($series, new \DateTimeImmutable('2026-12-21'));
+
+        $this->assertSame(
+            [['pc_hometext' => '', 'pc_followup_interval' => null]],
+            QueryUtils::fetchRecords(
+                'SELECT pc_hometext, pc_followup_interval FROM openemr_postcalendar_events WHERE pc_title = ? AND pc_eid <> ?',
+                [self::TITLE, $series]
+            )
+        );
+    }
+
     public function testAPaymentCheckInForAnotherPatientDoesNotSplitTheSeries(): void
     {
         CurrentRequest::set(new HttpRestRequest([], ['form_action' => 'save', 'form_followup_interval' => '4 wks']));
