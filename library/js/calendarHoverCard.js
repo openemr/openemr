@@ -41,6 +41,10 @@ var PC_HOVER_FIELDS = [
 // The patient's own lines; a rule sets them apart from the appointment's lines above them.
 var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
+// The groups of lines a rule sets apart from the lines above them: the visit's state and notes
+// under its when, where and what, then the patient's own lines.
+var PC_HOVER_GROUPS = [['status', 'room', 'comment', 'followup'], PC_HOVER_PATIENT_FIELDS];
+
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
 var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment', 'followup'];
@@ -234,7 +238,7 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var list = doc.createElement('dl');
     list.className = 'pc-hover-fields';
-    var divided = false;
+    var divided = [];
     PC_HOVER_FIELDS.forEach(function (key) {
         var value = fields[key];
         var changeable = !!labels[key] && pcHoverCardChangeable(data, key, config);
@@ -250,8 +254,12 @@ function pcBuildHoverCard(card, data, config, state) {
         }
         var row = doc.createElement('div');
         row.className = 'pc-hover-field pc-hover-' + key;
-        if (!divided && PC_HOVER_PATIENT_FIELDS.indexOf(key) !== -1) {
-            divided = true;
+        // The first line shown of a group is ruled off, unless nothing is above it.
+        var group = PC_HOVER_GROUPS.find(function (fieldsOfGroup) {
+            return fieldsOfGroup.indexOf(key) !== -1;
+        });
+        if (group && divided.indexOf(group) === -1) {
+            divided.push(group);
             if (list.children.length) {
                 row.classList.add('pc-hover-divider');
             }

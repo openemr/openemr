@@ -162,13 +162,19 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('.pc-hover-heading').getAttribute('data-pc-hover-action')).toBe('group');
     });
 
-    test('a rule sets the patient lines apart from the appointment lines', () => {
+    test('rules set the status and notes, then the patient lines, apart from the lines above', () => {
         const card = document.createElement('div');
         const labels = Object.assign({}, LABELS, { born: 'DOB', address: 'Address' });
         const fields = Object.assign({}, PATIENT.fields, { born: '1950', address: '1 Main St' });
         hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: fields }), { labels: labels, text: TEXT });
         const divided = Array.from(card.querySelectorAll('.pc-hover-divider')).map((row) => row.querySelector('dt').textContent);
-        expect(divided).toEqual(['DOB']);
+        expect(divided).toEqual(['Status', 'DOB']);
+
+        // With no status, the rule goes on the first of its group that shows.
+        const noStatus = Object.assign({}, fields);
+        delete noStatus.status;
+        hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: noStatus }), { labels: labels, text: TEXT });
+        expect(Array.from(card.querySelectorAll('.pc-hover-divider'), (row) => row.querySelector('dt').textContent)).toEqual(['Comment', 'DOB']);
 
         hoverCard.pcBuildHoverCard(card, { kind: 'patient', heading: 'X', pid: 1, gid: 0, fields: { born: '1950' } }, { labels: labels, text: TEXT });
         expect(card.querySelector('.pc-hover-divider')).toBeNull();
