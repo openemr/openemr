@@ -213,7 +213,7 @@ final class FailOpenEventDispatchTest extends TestCase
     {
         $dispatcher = new EventDispatcher();
         $ran = [];
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \RuntimeException('first is down');
         }, 20);
         $dispatcher->addListener('test.event', [new class {
@@ -245,10 +245,10 @@ final class FailOpenEventDispatchTest extends TestCase
     public function testAllowingAnOpenTransactionStopsAtTheFirstFailure(): void
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \RuntimeException('down');
         });
-        $dispatcher->addListener('test.event', static function (): void {
+        $dispatcher->addListener('test.event', static function (): never {
             throw new \LogicException('a defect in a later listener');
         });
 
