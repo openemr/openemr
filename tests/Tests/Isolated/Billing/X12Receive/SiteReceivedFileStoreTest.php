@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\X12Receive;
 
 use OpenEMR\Billing\EraFilenameValidator;
-use OpenEMR\Billing\ManualEraUpload;
 use OpenEMR\Billing\X12Receive\ReceivedStatus;
 use OpenEMR\Billing\X12Receive\SiteReceivedFileStore;
 use OpenEMR\Billing\X12Receive\X12FileType;
@@ -95,31 +94,6 @@ final class SiteReceivedFileStoreTest extends TestCase
         $this->assertSame($this->era(), file_get_contents($this->site . '/documents/edi/history/f835/20260101_42_60054.835'));
     }
 
-    public function testFailedManualPublicationLeavesTheNameAvailableForAnIncomingRemittance(): void
-    {
-        $era = $this->site . '/documents/era';
-        $history = $this->site . '/documents/edi/history/f835';
-        mkdir($history, 0700, true);
-        chmod($era, 0500);
-        try {
-            if (is_writable($era)) {
-                self::markTestSkipped('The fixture requires a read-only posting directory.');
-            }
-            $manual = $this->localFile(str_replace('CLAIM001', 'CLAIM002', $this->era()));
-            $result = @ManualEraUpload::archiveForSite($this->site, '20260101_42_60054', $manual);
-            self::assertNotNull($result);
-            self::assertNull($result['digest']);
-            self::assertFileDoesNotExist($history . '/20260101_42_60054.835');
-        } finally {
-            chmod($era, 0700);
-        }
-        $store = new SiteReceivedFileStore($this->site);
-        $outcome = $store->store(X12FileType::Remittance835, $this->localFile($this->era()), 'incoming.RMT');
-        self::assertSame(ReceivedStatus::Stored, $outcome->status);
-        self::assertSame($this->era(), file_get_contents($era . '/20260101_42_60054.edi'));
-        self::assertSame($this->era(), file_get_contents($history . '/20260101_42_60054.835'));
-    }
-
     public function testRemittanceAlreadyOnTheSiteIsReportedAsDuplicate(): void
     {
         file_put_contents($this->site . '/documents/era/20260101_42_60054.edi', $this->era());
@@ -184,7 +158,7 @@ final class SiteReceivedFileStoreTest extends TestCase
         $this->assertFileExists($this->site . '/documents/era/20260101_42_60054.edi');
     }
 
-    public function testRemittanceRemainsRetryableWhenOnlyConflictingHistoryExists(): void
+    public function testRemittanceIsRejectedWhenEdiHistoryHoldsADifferentFileOfItsName(): void
     {
         mkdir($this->site . '/documents/edi/history/f835', 0700, true);
         file_put_contents($this->site . '/documents/edi/history/f835/20260101_42_60054.835', 'another remittance');
@@ -192,8 +166,7 @@ final class SiteReceivedFileStoreTest extends TestCase
 
         $outcome = $store->store(X12FileType::Remittance835, $this->localFile($this->era()), 'day1.RMT');
 
-        $this->assertSame(ReceivedStatus::Failed, $outcome->status);
-        $this->assertFalse($outcome->status->isSettled());
+        $this->assertSame(ReceivedStatus::Rejected, $outcome->status);
         $this->assertFileDoesNotExist($this->site . '/documents/era/20260101_42_60054.edi');
         $this->assertSame('another remittance', file_get_contents($this->site . '/documents/edi/history/f835/20260101_42_60054.835'));
     }

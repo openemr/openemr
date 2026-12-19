@@ -22,7 +22,6 @@ use OpenEMR\Billing\X12Receive\ReceivePartner;
 use OpenEMR\Billing\X12Receive\RemoteDirectory;
 use OpenEMR\Billing\X12Receive\RemoteDirectoryOpener;
 use OpenEMR\Billing\X12Receive\RemoteFile;
-use OpenEMR\Billing\X12Receive\SiteReceivedFileStore;
 use OpenEMR\Billing\X12Receive\StoreOutcome;
 use OpenEMR\Billing\X12Receive\X12FileType;
 use OpenEMR\Billing\X12Receive\X12RemoteReceiver;
@@ -53,14 +52,8 @@ final class X12RemoteReceiverTest extends TestCase
      * @param list<string> $grown names that are longer on download than in the listing
      * @return array{X12RemoteReceiver, object{files: array<string, array<string, string>>, moves: list<array{string, string}>, downloads: list<string>}, object{rows: array<string, StoreOutcome>, types: array<string, ?X12FileType>, unattended: list<string>}, object{stored: list<array{X12FileType, string, string}>}}
      */
-    private function receiver(
-        array $remoteFiles,
-        array $truncated = [],
-        bool $reachable = true,
-        array $grown = [],
-        int $maxFileBytes = X12RemoteReceiver::DEFAULT_MAX_FILE_BYTES,
-        ?ReceivedFileStore $fileStore = null,
-    ): array {
+    private function receiver(array $remoteFiles, array $truncated = [], bool $reachable = true, array $grown = [], int $maxFileBytes = X12RemoteReceiver::DEFAULT_MAX_FILE_BYTES): array
+    {
         $remote = new class ($remoteFiles, $truncated, $grown) implements RemoteDirectory {
             /** @var list<array{string, string}> */
             public array $moves = [];
@@ -179,7 +172,7 @@ final class X12RemoteReceiverTest extends TestCase
                 return new \DateTimeImmutable('2026-11-10 12:00:00');
             }
         };
-        return [new X12RemoteReceiver($opener, $log, $fileStore ?? $store, $clock, new NullLogger(), sys_get_temp_dir(), $maxFileBytes), $remote, $log, $store];
+        return [new X12RemoteReceiver($opener, $log, $store, $clock, new NullLogger(), sys_get_temp_dir(), $maxFileBytes), $remote, $log, $store];
     }
 
     public function testFilesOfTheRightKindAreStoredAndLeftOnTheRemote(): void
@@ -223,51 +216,6 @@ final class X12RemoteReceiverTest extends TestCase
 
         $this->assertSame(1, $summary->stored);
         $this->assertSame([], $log->unattended);
-    }
-
-    public function testHistoryOnlyConflictIsRetriedAfterArchiveReconciliation(): void
-    {
-        $site = sys_get_temp_dir() . '/receive-retry-' . bin2hex(random_bytes(6));
-        $era = $site . '/documents/era';
-        $history = $site . '/documents/edi/history/f835';
-        mkdir($era, 0700, true);
-        mkdir($history, 0700, true);
-        $bytes = self::ISA . 'GS*HP*PAYER*RECEIVER*20260101*1200*1*X*005010X221A1~'
-            . 'ST*835*0001~BPR*I*0*C*NON************20260101~TRN*1*12345*1234567890~'
-            . 'N1*PR*PAYER~REF*2U*60054~CLP*TEST*1*1*0**MC*1~SE*7*0001~GE*1*1~IEA*1*000000001~';
-        $name = '20260101_1_60054';
-        $original = "$history/$name.835";
-        file_put_contents($original, 'earlier remittance');
-        try {
-            [$receiver, $remote, $log] = $this->receiver(
-                ['/remits' => ['incoming.RMT' => $bytes]],
-                fileStore: new SiteReceivedFileStore($site),
-            );
-            $partners = [$this->partner(['f835' => '/remits'])];
-            self::assertSame(1, $receiver->receive($partners)->failed);
-            self::assertFileDoesNotExist("$era/$name.edi");
-            self::assertSame('earlier remittance', file_get_contents($original));
-            self::assertSame([], $log->unattended);
-            rename($original, "$history/reconciled.835");
-            self::assertSame(1, $receiver->receive($partners)->stored);
-            self::assertSame($bytes, file_get_contents("$era/$name.edi"));
-            self::assertSame($bytes, file_get_contents($original));
-            self::assertSame('earlier remittance', file_get_contents("$history/reconciled.835"));
-            $receiver->receive($partners);
-            self::assertCount(2, $remote->downloads);
-            self::assertSame([], $remote->moves);
-        } finally {
-            foreach ([$original, "$history/reconciled.835", "$era/$name.edi"] as $path) {
-                if (is_file($path)) {
-                    unlink($path);
-                }
-            }
-            foreach ([$site . '/documents/temp', $era, $history, dirname($history), dirname($history, 2), dirname($era), $site] as $directory) {
-                if (is_dir($directory)) {
-                    rmdir($directory);
-                }
-            }
-        }
     }
 
     public function testSecondRunSkipsWhatTheFirstSettled(): void

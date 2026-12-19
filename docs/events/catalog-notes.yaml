@@ -15,7 +15,7 @@
 
 'OpenEMR\Events\Billing\ManualEraArchivedEvent':
   note: >-
-    The validated manual upload and its configured history copy are available for check selection.
+    The digest identifies the parsed manual upload and verified posting original. It does not identify an EDI History copy.
     Identical retries can dispatch the event again. It does not authorize posting.
 
 'OpenEMR\Events\Services\ServiceSaveEvent':
