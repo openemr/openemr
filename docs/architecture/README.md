@@ -193,9 +193,11 @@ Place each piece before writing. (This gate is mirrored as a trigger list in `AG
 - **Compliance-governed output?** (C-CDA, FHIR/US-Core/SMART, QRDA/CQM, Direct messaging, a
   code-system/OID mapping, or API app approval) → treat it as a regulated surface and
   re-validate against the standard, not just CI. ([compliance.md](compliance.md))
-- **Multi-site / tenant identity, `sqlconf.php`, hub admin, or DB credentials?** → fail
-  closed on site id (no `?? 'default'`), no passwords on disk, socket XOR TCP, ops-gated
-  provisioning, new surfaces on `public/index.php`. ([multi-site.md](multi-site.md))
+- **Multi-site / tenant identity, `sqlconf.php`, hub admin, or DB credentials?** → one
+  shared site resolver (DI must not disagree with the request via process-wide
+  `OPENEMR_SITE` alone); fail closed (no unsafe `?? 'default'`); no passwords on disk;
+  per-site env DB settings; socket XOR TCP; required `--site` on multi-site CLI; ops-gated
+  provisioning; authenticated hub; prefer `public/index.php`. ([multi-site.md](multi-site.md))
 
 If a single file would answer "yes" to several of these, that is the smell the layering
 exists to remove — split it.
