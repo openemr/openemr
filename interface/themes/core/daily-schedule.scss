@@ -3,8 +3,8 @@
  *
  * IBM Plex Sans (the page loads it, from @fontsource/ibm-plex-sans) throughout; the provider's
  * name at the top left and the date at the top right; each patient's three lines set off by a black rule above and below, with vertical rules after the
- * time and before the status; category and status changeable in place (a pen on hover); and a
- * printed page in landscape.
+ * time and before the status; category, status and comment changeable in place (a pen on hover);
+ * Visit List patients draggable within their list; and a printed page in landscape.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -111,7 +111,7 @@
     padding-left: 0.625rem;
   }
 
-  // A category or status that can be changed: the value is a button, with a pen on hover.
+  // A category, status or comment that can be changed: the value is a button, with a pen on hover.
   .daily-schedule-change {
     align-items: center;
     background: none;
@@ -143,9 +143,39 @@
     }
   }
 
+  // The comment's button fills its cell, so an empty comment still shows the pen.
+  .daily-schedule-change[data-field='comment'] {
+    display: flex;
+    justify-content: space-between;
+    min-height: 1.35em;
+    width: 100%;
+  }
+
   .daily-schedule-choices {
     font: inherit;
     max-width: 100%;
+  }
+
+  .daily-schedule-comment-input {
+    font: inherit;
+    width: 100%;
+  }
+
+  // A Visit List patient drags to another place on its list; a line shows where it will land.
+  .daily-schedule-draggable {
+    cursor: grab;
+  }
+
+  .daily-schedule-dragging {
+    opacity: 0.5;
+  }
+
+  .daily-schedule-drop-before tr:first-child td {
+    box-shadow: inset 0 4px 0 var(--primary);
+  }
+
+  .daily-schedule-drop-after tr:last-child td {
+    box-shadow: inset 0 -4px 0 var(--primary);
   }
 
   .daily-schedule-when {

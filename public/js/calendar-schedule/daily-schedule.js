@@ -1,10 +1,13 @@
 /**
  * The Daily Schedule window (templates/calendar/schedule/daily.html.twig): each patient's lines
  * take the appointment status color, the time (or a double-click on the patient's lines) opens
- * the appointment dialog, the name opens the patient, and Print prints the page. A category or
- * status shown as a button changes in place: a click turns it into a list of its choices, and
- * picking one saves it through the calendar's change endpoint (the one the hover box uses). The
- * schedule reloads after the dialog closes or a change is saved, so a change shows at once.
+ * the appointment dialog, the name opens the patient, and Print prints the page. A category,
+ * status or comment shown as a button changes in place: a click turns a category or status into a
+ * list of its choices, and picking one saves it; a click turns the comment into a text box, and
+ * Enter (or leaving the box) saves it. A Visit List patient dragged onto another patient on the
+ * same list takes that patient's place. Each saves through the calendar's change endpoint (the
+ * one the hover box uses). The schedule reloads after the dialog closes or a change is saved, so
+ * a change shows at once.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -15,6 +18,9 @@
 
 /** The tab the patient dashboard opens in, as the patient finder uses. */
 export const PATIENT_TAB = 'pat';
+
+/** The longest comment the endpoint takes (AppointmentChange::MAX_COMMENT). */
+export const MAX_COMMENT = 1000;
 
 /**
  * The appointment dialog's URL for an appointment on a date.
@@ -93,73 +99,213 @@ export function postChange(win, webroot, fields) {
 }
 
 /**
- * Turns a category or status button into a list of its choices; picking one saves it.
+ * Saves a change, asking once when the endpoint says it needs a "use it anyway"; reloads when it
+ * is saved, and otherwise tells the user and reloads.
  *
- * @param {HTMLButtonElement} button the value's button (data-field: category or status)
+ * @param {object} ctx {win, webroot, text: {failed, anyway, tooLong}}
+ * @param {Record<string, string>} fields eid, field, expect and value
+ * @returns {Promise<void>}
+ */
+export function saveChange(ctx, fields) {
+    const { win, webroot, text } = ctx;
+    const send = (anyway) => postChange(win, webroot, Object.assign({}, fields, {
+        anyway: anyway ? '1' : '', sure: anyway ? '1' : '',
+    })).then((result) => {
+        if (result && result.saved) {
+            win.location.reload();
+        } else if (result && result.confirm && !anyway && win.confirm(text.anyway)) {
+            return send(true);
+        } else {
+            win.alert(result && result.reason === 'too_long' && text.tooLong ? text.tooLong : text.failed);
+            win.location.reload();
+        }
+        return undefined;
+    }, () => {
+        win.alert(text.failed);
+        win.location.reload();
+    });
+    return send(false);
+}
+
+/**
+ * Turns a category, status or comment button into its editor: a list of choices, or for the
+ * comment a text box. Picking a choice saves it; the text box saves on Enter or when it is left.
+ * Escape (or leaving an unchanged one) puts the button back.
+ *
+ * @param {HTMLButtonElement} button the value's button (data-field: category, status or comment)
  * @param {string} eventId the appointment's pc_eid
- * @param {object} ctx {win, webroot, text: {refused, failed, anyway}}
+ * @param {object} ctx {win, webroot, text: {refused, failed, anyway, tooLong}}
  */
 export function editInPlace(button, eventId, ctx) {
     const { win, webroot, text } = ctx;
     const field = button.dataset.field || '';
     const doc = button.ownerDocument;
-    const fail = (message) => {
-        win.alert(message);
-        win.location.reload();
-    };
+    const typed = field === 'comment';
     postChange(win, webroot, { eid: eventId, field, options: '1' }).then((answer) => {
-        if (!answer || !Array.isArray(answer.options)) {
-            fail(text.refused);
+        if (!answer || typeof answer.current !== 'string' || (!typed && !Array.isArray(answer.options))) {
+            win.alert(text.refused);
+            win.location.reload();
             return;
         }
-        const select = doc.createElement('select');
-        select.className = 'daily-schedule-choices';
-        select.setAttribute('aria-label', button.getAttribute('aria-label') || field);
-        answer.options.forEach((option) => {
-            const item = doc.createElement('option');
-            item.value = option.value;
-            item.textContent = option.label || option.text || option.value;
-            item.selected = option.value === answer.current;
-            select.appendChild(item);
-        });
+        let editor;
+        if (typed) {
+            editor = doc.createElement('input');
+            editor.type = 'text';
+            editor.className = 'daily-schedule-comment-input';
+            editor.maxLength = MAX_COMMENT;
+            editor.value = answer.current;
+        } else {
+            editor = doc.createElement('select');
+            editor.className = 'daily-schedule-choices';
+            answer.options.forEach((option) => {
+                const item = doc.createElement('option');
+                item.value = option.value;
+                item.textContent = option.label || option.text || option.value;
+                item.selected = option.value === answer.current;
+                editor.appendChild(item);
+            });
+        }
+        editor.setAttribute('aria-label', button.getAttribute('aria-label') || field);
+        // Selecting text in the box would otherwise drag a Visit List patient's whole lines.
+        const holder = button.closest('[draggable="true"]');
+        if (holder) {
+            holder.setAttribute('draggable', 'false');
+        }
         let done = false;
         const restore = () => {
             if (!done) {
                 done = true;
-                select.replaceWith(button);
+                editor.replaceWith(button);
+                if (holder) {
+                    holder.setAttribute('draggable', 'true');
+                }
                 button.focus();
             }
         };
-        const save = (anyway) => postChange(win, webroot, {
-            eid: eventId, field, expect: answer.current, value: select.value, anyway: anyway ? '1' : '', sure: anyway ? '1' : '',
-        }).then((result) => {
-            if (result && result.saved) {
-                win.location.reload();
-            } else if (result && result.confirm && !anyway && win.confirm(text.anyway)) {
-                return save(true);
-            } else {
-                fail(text.failed);
+        const save = () => {
+            if (done) {
+                return;
             }
-            return undefined;
-        });
-        select.addEventListener('change', () => {
-            if (select.value === answer.current) {
+            if ((typed ? editor.value.trim() : editor.value) === answer.current) {
                 restore();
                 return;
             }
             done = true;
-            select.disabled = true;
-            save(false);
-        });
-        select.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                restore();
+            editor.disabled = true;
+            saveChange(ctx, { eid: eventId, field, expect: answer.current, value: editor.value });
+        };
+        if (typed) {
+            editor.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    save();
+                } else if (event.key === 'Escape') {
+                    restore();
+                }
+            });
+            editor.addEventListener('blur', save);
+        } else {
+            editor.addEventListener('change', save);
+            editor.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    restore();
+                }
+            });
+            editor.addEventListener('blur', restore);
+        }
+        button.replaceWith(editor);
+        editor.focus();
+        if (typed) {
+            editor.select();
+        }
+    }, () => {
+        win.alert(text.failed);
+        win.location.reload();
+    });
+}
+
+/**
+ * Where a dragged Visit List patient lands when dropped on another: it takes that patient's
+ * Order #, and the line marking the drop goes on the side it will end up on.
+ *
+ * @param {number} fromOrder the dragged patient's Order #
+ * @param {number} toOrder the Order # of the patient it is dropped on
+ * @returns {{position: number, side: 'before'|'after'}|null} null when it would not move
+ */
+export function dropPlace(fromOrder, toOrder) {
+    if (!Number.isInteger(fromOrder) || !Number.isInteger(toOrder) || fromOrder === toOrder) {
+        return null;
+    }
+    return { position: toOrder, side: toOrder < fromOrder ? 'before' : 'after' };
+}
+
+/**
+ * Lets a Visit List patient be dragged onto another patient on the same list, taking that
+ * patient's place; the others on the list move to make room (the endpoint's Order # change).
+ *
+ * @param {Element} root the schedule
+ * @param {object} ctx {win, webroot, text}
+ */
+export function setUpVisitListDrag(root, ctx) {
+    const marks = ['daily-schedule-drop-before', 'daily-schedule-drop-after'];
+    let dragged = null;
+    const clearMarks = () => {
+        root.querySelectorAll('.' + marks.join(', .')).forEach((group) => group.classList.remove(...marks));
+    };
+    const placeOn = (group) => {
+        if (!dragged || group === dragged || group.dataset.list !== dragged.dataset.list) {
+            return null;
+        }
+        return dropPlace(Number(dragged.dataset.order), Number(group.dataset.order));
+    };
+    root.querySelectorAll('.daily-schedule-draggable').forEach((group) => {
+        group.addEventListener('dragstart', (event) => {
+            dragged = group;
+            group.classList.add('daily-schedule-dragging');
+            if (event.dataTransfer) {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', group.dataset.eid || '');
             }
         });
-        select.addEventListener('blur', restore);
-        button.replaceWith(select);
-        select.focus();
-    }, () => fail(text.failed));
+        group.addEventListener('dragend', () => {
+            group.classList.remove('daily-schedule-dragging');
+            dragged = null;
+            clearMarks();
+        });
+        group.addEventListener('dragover', (event) => {
+            const place = placeOn(group);
+            if (!place) {
+                return;
+            }
+            event.preventDefault();
+            if (event.dataTransfer) {
+                event.dataTransfer.dropEffect = 'move';
+            }
+            if (!group.classList.contains('daily-schedule-drop-' + place.side)) {
+                clearMarks();
+                group.classList.add('daily-schedule-drop-' + place.side);
+            }
+        });
+        group.addEventListener('dragleave', (event) => {
+            if (!(event.relatedTarget instanceof Node) || !group.contains(event.relatedTarget)) {
+                group.classList.remove(...marks);
+            }
+        });
+        group.addEventListener('drop', (event) => {
+            const place = placeOn(group);
+            const source = dragged;
+            clearMarks();
+            if (!place || !source) {
+                return;
+            }
+            event.preventDefault();
+            source.classList.remove('daily-schedule-dragging');
+            dragged = null;
+            saveChange(ctx, {
+                eid: source.dataset.eid || '', field: 'order', expect: source.dataset.order || '', value: String(place.position),
+            });
+        });
+    });
 }
 
 /**
@@ -206,6 +352,7 @@ export function initDailySchedule(doc, win) {
         refused: root.dataset.textRefused || '',
         failed: root.dataset.textFailed || '',
         anyway: root.dataset.textAnyway || '',
+        tooLong: root.dataset.textTooLong || '',
     };
     root.querySelectorAll('.daily-schedule-patient-group').forEach((group) => {
         group.querySelectorAll('.daily-schedule-appointment').forEach((button) => {
@@ -218,11 +365,12 @@ export function initDailySchedule(doc, win) {
         // change in place keep their own clicks.
         group.addEventListener('dblclick', (event) => {
             const target = event.target instanceof Element ? event.target : null;
-            if (!target || !target.closest('.daily-schedule-patient, .daily-schedule-change, .daily-schedule-choices')) {
+            if (!target || !target.closest('.daily-schedule-patient, .daily-schedule-change, .daily-schedule-choices, .daily-schedule-comment-input')) {
                 openAppointment(group);
             }
         });
     });
+    setUpVisitListDrag(root, { win, webroot, text });
     root.querySelectorAll('.daily-schedule-patient').forEach((button) => {
         button.addEventListener('click', () => openPatient(webroot, button.dataset.pid || '', win));
     });

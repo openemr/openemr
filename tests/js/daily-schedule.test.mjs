@@ -18,7 +18,8 @@
 
 import { jest } from '@jest/globals';
 import {
-    appointmentUrl, editInPlace, initDailySchedule, openPatient, PATIENT_TAB, patientUrl,
+    appointmentUrl, dropPlace, editInPlace, initDailySchedule, openPatient, PATIENT_TAB, patientUrl,
+    setUpVisitListDrag,
 } from '../../public/js/calendar-schedule/daily-schedule.js';
 
 function page() {
@@ -155,5 +156,104 @@ describe('daily schedule', () => {
         expect(document.querySelector('select')).toBeNull();
         expect(document.querySelector('button').textContent).toBe('Office Visit');
         expect(win.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('a comment changes in a text box: Enter saves it, sent as typed', async () => {
+        document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button class="daily-schedule-change" data-field="comment">old</button></td></tr></tbody></table>';
+        const answers = [{ current: 'old', options: [] }, { saved: true }];
+        const win = {
+            top: {},
+            fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve(answers.shift()) })),
+            location: { reload: jest.fn() },
+            alert: jest.fn(),
+            confirm: jest.fn(),
+        };
+        editInPlace(document.querySelector('button'), '9', { win, webroot: '', text: { refused: 'r', failed: 'f', anyway: 'a' } });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        const input = document.querySelector('input.daily-schedule-comment-input');
+        expect(input.value).toBe('old');
+        expect(input.maxLength).toBe(1000);
+        expect(document.querySelector('tbody').getAttribute('draggable')).toBe('false');
+        input.value = 'new note';
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(Object.fromEntries(win.fetch.mock.calls[1][1].body)).toMatchObject({ eid: '9', field: 'comment', expect: 'old', value: 'new note' });
+        expect(win.location.reload).toHaveBeenCalled();
+    });
+
+    test('an unchanged comment puts the button back when the box is left', async () => {
+        document.body.innerHTML = '<table><tbody draggable="true"><tr><td><button class="daily-schedule-change" data-field="comment"></button></td></tr></tbody></table>';
+        const win = {
+            top: {},
+            fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ current: '', options: [] }) })),
+            location: { reload: jest.fn() },
+            alert: jest.fn(),
+        };
+        editInPlace(document.querySelector('button'), '9', { win, webroot: '', text: { refused: 'r', failed: 'f', anyway: 'a' } });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        document.querySelector('input').dispatchEvent(new Event('blur'));
+        expect(document.querySelector('input')).toBeNull();
+        expect(document.querySelector('tbody').getAttribute('draggable')).toBe('true');
+        expect(win.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('a too-long comment says so', async () => {
+        document.body.innerHTML = '<td><button class="daily-schedule-change" data-field="comment">x</button></td>';
+        const answers = [{ current: 'x', options: [] }, { saved: false, reason: 'too_long' }];
+        const win = {
+            top: {},
+            fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve(answers.shift()) })),
+            location: { reload: jest.fn() },
+            alert: jest.fn(),
+        };
+        editInPlace(document.querySelector('button'), '9', { win, webroot: '', text: { refused: 'r', failed: 'f', anyway: 'a', tooLong: 'long' } });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const input = document.querySelector('input');
+        input.value = 'y';
+        input.dispatchEvent(new Event('blur'));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(win.alert).toHaveBeenCalledWith('long');
+    });
+
+    test('a dropped patient takes the place of the one it lands on', () => {
+        expect(dropPlace(3, 1)).toEqual({ position: 1, side: 'before' });
+        expect(dropPlace(1, 3)).toEqual({ position: 3, side: 'after' });
+        expect(dropPlace(2, 2)).toBeNull();
+        expect(dropPlace(Number.NaN, 2)).toBeNull();
+    });
+
+    test('dragging a Visit List patient onto another on its list saves its new Order #', async () => {
+        document.body.innerHTML = `<div class="daily-schedule"><table>
+            <tbody class="daily-schedule-draggable" draggable="true" data-eid="11" data-list="100" data-order="1"><tr><td>a</td></tr></tbody>
+            <tbody class="daily-schedule-draggable" draggable="true" data-eid="12" data-list="100" data-order="2"><tr><td>b</td></tr></tbody>
+            <tbody class="daily-schedule-draggable" draggable="true" data-eid="13" data-list="100" data-order="3"><tr><td>c</td></tr></tbody>
+            <tbody class="daily-schedule-draggable" draggable="true" data-eid="21" data-list="200" data-order="1"><tr><td>d</td></tr></tbody>
+        </table></div>`;
+        const win = {
+            top: {},
+            fetch: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ saved: true }) })),
+            location: { reload: jest.fn() },
+            alert: jest.fn(),
+        };
+        const root = document.querySelector('.daily-schedule');
+        setUpVisitListDrag(root, { win, webroot: '', text: { failed: 'f', anyway: 'a' } });
+        const [first, , third, other] = root.querySelectorAll('tbody');
+        const fire = (target, type) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            target.dispatchEvent(event);
+            return event;
+        };
+
+        fire(third, 'dragstart');
+        expect(fire(other, 'dragover').defaultPrevented).toBe(false);
+        expect(fire(first, 'dragover').defaultPrevented).toBe(true);
+        expect(first.classList.contains('daily-schedule-drop-before')).toBe(true);
+        fire(first, 'drop');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(first.classList.contains('daily-schedule-drop-before')).toBe(false);
+        expect(Object.fromEntries(win.fetch.mock.calls[0][1].body)).toMatchObject({ eid: '13', field: 'order', expect: '3', value: '1' });
+        expect(win.location.reload).toHaveBeenCalled();
     });
 });

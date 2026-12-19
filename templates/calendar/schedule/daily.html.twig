@@ -7,8 +7,9 @@
  #   Patient:  name and age | follow-up | date of birth, social security number
  #   Address:  street | city, state, ZIP | primary insurance: policy number
  #   Phone:    mobile | (blank) | appointment comment
- #   Category and Status on the first line; a user who may change appointments changes either in
- #   place (public/js/calendar-schedule/daily-schedule.js saves it as the calendar's hover box does).
+ #   Category and Status on the first line. A user who may change appointments changes the
+ #   category, status or comment in place, and drags a Visit List patient to another place on its
+ #   list (public/js/calendar-schedule/daily-schedule.js saves each as the calendar's hover box does).
  #
  # It receives only `schedule`, plain arrays from ScheduleDataset::toArray() (see that class for
  # the keys and its version number). Names, comments and addresses are typed by people, and
@@ -28,8 +29,8 @@
     {{ setupHeader(['common', 'ibm-plex-sans']) }}
 {% endblock %}
 
-{# A category or status: a button that opens its choices in place when the user may change
-   appointments, plain text otherwise. #}
+{# A category, status or comment: a button that opens its choices (or, for the comment, a text
+   box) in place when the user may change appointments, plain text otherwise. #}
 {% macro changeable(field, changeLabel, value, mayEdit) %}
     {%- if mayEdit -%}
         <button type="button" class="daily-schedule-change" data-field="{{ field|attr }}" aria-label="{{ changeLabel|attr }}: {{ value|attr }}">
@@ -40,11 +41,16 @@
     {%- endif -%}
 {% endmacro %}
 
-{% macro patientGroup(appointment, onList, mayEdit) %}
+{# listId: the Visit List block's pc_eid for a patient on a list, else null. A patient with an
+   Order # can be dragged to another place on its list. #}
+{% macro patientGroup(appointment, listId, mayEdit) %}
     {% import _self as schedule %}
     {% set patient = appointment.patient %}
     {% set details = patient.details %}
-    <tbody class="daily-schedule-patient-group" data-eid="{{ appointment.eventId|attr }}" data-date="{{ appointment.date|attr }}" data-status-color="{{ appointment.status.color|attr }}">
+    {% set onList = listId is not null %}
+    {% set draggable = onList and mayEdit and appointment.order is not null %}
+    <tbody class="daily-schedule-patient-group{{ draggable ? ' daily-schedule-draggable' : '' }}" data-eid="{{ appointment.eventId|attr }}" data-date="{{ appointment.date|attr }}" data-status-color="{{ appointment.status.color|attr }}"
+        {%- if draggable %} draggable="true" data-list="{{ listId|attr }}" data-order="{{ appointment.order|attr }}"{% endif %}>
         <tr>
             <td class="daily-schedule-when">
                 <button type="button" class="btn btn-link p-0 daily-schedule-appointment" title="{{ 'Open the appointment'|xla }}">
@@ -98,7 +104,7 @@
                     {{ details.insuranceName|text }}: {{ details.insuranceId|text }}
                 {% endif %}
             </td>
-            <td class="daily-schedule-comment">{{ appointment.comment|text }}</td>
+            <td class="daily-schedule-comment">{{ schedule.changeable('comment', 'Change comment'|xl, appointment.comment, mayEdit) }}</td>
             <td></td>
             <td></td>
         </tr>
@@ -110,7 +116,8 @@
 <div class="container-fluid daily-schedule" data-webroot="{{ webroot|attr }}"
     data-text-refused="{{ 'This appointment can\'t be changed here. Open it to change it.'|xla }}"
     data-text-failed="{{ 'The change was not saved. The schedule will now reload.'|xla }}"
-    data-text-anyway="{{ 'Save it anyway?'|xla }}">
+    data-text-anyway="{{ 'Save it anyway?'|xla }}"
+    data-text-too-long="{{ 'The comment is too long.'|xla }}">
     {% for day in schedule.days %}
         {% for provider in day.providers %}
             <div class="daily-schedule-heading">
@@ -157,10 +164,10 @@
                                 </tr>
                             </tbody>
                             {% for appointment in visitList.appointments %}
-                                {{ _self.patientGroup(appointment, true, mayEdit) }}
+                                {{ _self.patientGroup(appointment, visitList.eventId, mayEdit) }}
                             {% endfor %}
                         {% else %}
-                            {{ _self.patientGroup(item.appointment, false, mayEdit) }}
+                            {{ _self.patientGroup(item.appointment, null, mayEdit) }}
                         {% endif %}
                     {% endfor %}
                 </table>
